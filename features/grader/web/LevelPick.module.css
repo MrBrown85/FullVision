@@ -1,7 +1,5 @@
 .bar {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  display: flex;
   padding: 2px;
   border-radius: 10px;
   background: var(--seg-track);
@@ -10,11 +8,15 @@
 .level {
   position: relative;
   display: flex;
+  flex: 1 1 0;
   min-width: 0;
   border-radius: var(--radius-sm);
 }
 
+/* It has its − and + too, and takes the room they need from the others. */
 .level[data-level] {
+  min-width: max-content;
+  max-width: 60%;
   background: var(--level);
   box-shadow: var(--shadow-sm);
   color: var(--on-mark);
@@ -35,24 +37,17 @@
   white-space: nowrap;
 }
 
-/* Its short name is drawn over the whole one, which stays to be measured (useSize.ts). */
 .name {
-  position: relative;
   min-width: 0;
   overflow: hidden;
 }
 
 .name[data-short] {
-  overflow: visible;
-  visibility: hidden;
+  font-size: 0;
 }
 
 .name[data-short]::after {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  justify-content: center;
-  visibility: visible;
+  font-size: var(--text-base);
   content: attr(data-name);
 }
 
@@ -67,9 +62,8 @@
   padding-right: 2px;
 }
 
-/* As narrow as today's, so the name beside it fits whole. */
 .sign {
-  width: 22px;
+  width: 28px;
   height: 28px;
   border-radius: 6px;
   font-size: var(--text-xl);
@@ -91,6 +85,11 @@
   background: none;
   opacity: 0.45;
   cursor: default;
+}
+
+/* With them beside it, its name needs no edge on that side. */
+.pick:not(:last-child) {
+  padding-right: 0;
 }
 
 .level :focus-visible {

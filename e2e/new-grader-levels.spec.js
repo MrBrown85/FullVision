@@ -203,6 +203,13 @@ test('a rubric’s own six levels are numbered, say what they count as, and take
   await expect(levels).toHaveCount(6);
   const { scores, signs } = await saved(page, NOOR, RUBRIC);
   expect([scores[0], signs[0]]).toEqual([3, 1]);
+  // On a phone's width too, nothing runs out of its button.
+  await page.setViewportSize({ width: 400, height: 900 });
+  for (const font of FONTS) {
+    await useFont(page, font);
+    const out = () => levels.evaluateAll(all => all.filter(each => each.scrollWidth > each.clientWidth + 1).length);
+    await expect.poll(out, font).toBe(0);
+  }
 });
 
 test('a competency and a single-point standard say Not Scored until a level is picked (L1 L21 L23, L18 in part)', async ({
@@ -248,7 +255,7 @@ test('level names shorten together before one is cut, and boxes become rows on a
   for (const [width, font, short] of [
     [1440, 'page', [false, false, false, false]],
     [1024, 'wide', [false, false, false, false]],
-    [620, 'page', [false, true, false, false]],
+    [620, 'page', [false, false, false, false]],
     [400, 'wide', [true, true, true, true]],
   ]) {
     await useFont(page, font);
@@ -259,6 +266,37 @@ test('level names shorten together before one is cut, and boxes become rows on a
   const boxes = await card(page, 'Scientific Inquiry').getByRole('checkbox').all();
   const lefts = await Promise.all(boxes.map(async each => Math.round((await each.boundingBox()).x)));
   expect(new Set(lefts).size).toBe(1);
+});
+
+test('at 400 px every name is inside its own button, whichever level is chosen (L31 L32)', async ({ page }) => {
+  await openGradebook(page, withNoWork);
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await page.setViewportSize({ width: 400, height: 900 });
+  const first = card(page, 'Scientific Inquiry');
+  /** Which names aren't clear of their button's edges and of − and +. */
+  const out = () =>
+    grader(page).evaluate(page =>
+      [...page.querySelectorAll('[data-name]')].flatMap(name => {
+        const [words, button] = [name.getBoundingClientRect(), name.parentElement.getBoundingClientRect()];
+        const isIn = words.width > 0 && words.left >= button.left && words.right <= button.right;
+        return isIn && name.scrollWidth <= name.clientWidth + 1 ? [] : [name.textContent];
+      }),
+    );
+  for (const font of FONTS) {
+    await useFont(page, font);
+    const { height } = await first.boundingBox();
+    for (const name of ['Emerging', 'Developing', 'Proficient', 'Extending']) {
+      const button = level(page, 'Scientific Inquiry', name);
+      if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(out, `${name}, ${font}`).toEqual([]);
+      expect((await first.boundingBox()).height).toBe(height);
+      const isShort = await first
+        .locator('[data-name]')
+        .evaluateAll(all => all.map(each => each.hasAttribute('data-short')));
+      expect(new Set(isShort).size).toBe(1);
+    }
+  }
 });
 
 test('nothing is cut beside the student’s work, in either font (E5 in part)', async ({ page }) => {
@@ -305,7 +343,6 @@ test('beside the work, a level’s name is whole wherever today’s is (L11)', a
           );
       await expect.poll(whole, `today’s, ${font}`).not.toEqual([]);
       const wanted = await whole();
-      console.log(font, name, wanted, await ours());
       await expect.poll(ours, `${name} chosen, ${font}`).toEqual(expect.arrayContaining(wanted));
     }
   }
