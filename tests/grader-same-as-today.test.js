@@ -478,7 +478,7 @@ describe('Undo of a group’s comments, at the server', () => {
 });
 
 describe('A comment on a row', () => {
-  it('is a change of its own: undoing it leaves the level, and nothing newer on the row is undone over (N4)', async () => {
+  it('is a change of its own: undoing it leaves the level, and undoing the level leaves it (N4)', async () => {
     const at = await openIn('proficiency');
     const { FullVisionDoor: door, FullVisionRules: rules } = at.ctx;
     const cell = { classId: at.cid, studentId: 'st1', assessmentId: 'sci8a18' };
@@ -495,13 +495,15 @@ describe('A comment on a row', () => {
     comment('comment', 'Add dates.');
     const commented = door.lastChange(at.cid);
     comment('wentBeyond', 'A second map.');
-    expect(door.undoChange(picked)).toBe(null); // the comments are newer
-    expect(door.undoChange(commented)).toBe(null);
-    expect(now()).toEqual([next, 'Add dates.', 'A second map.']);
+    comment('comment', 'Add two dates.');
+    expect(door.undoChange(commented)).toBe(null); // there is a newer one
+    door.undoLast(at.cid);
     door.undoLast(at.cid);
     expect(now()).toEqual([next, 'Add dates.', beyond]);
     door.redoLast(at.cid);
     expect(now()).toEqual([next, 'Add dates.', 'A second map.']);
+    door.undoChange(picked);
+    expect(now()).toEqual([level, 'Add dates.', 'A second map.']);
   });
 
   it('is refused under Missing, on a row that isn’t there, and where the work has only the Overall Comment', async () => {
@@ -557,11 +559,46 @@ describe('Undo with something else changed since', () => {
     expect(door.readMark(at).levels[ROW_1]).toMatchObject({ level: 3 });
   });
 
-  it('takes back nothing over a student’s own line, or their own total, added since', async () => {
+  it('puts a cleared level back under the comments written since, here or in another tab, and keeps them', async () => {
     const { ctx, door, rules, at } = await open();
+    const { Grader } = ctx;
     rules.levelPicked(at, ROW_1, 3);
-    ctx.Grader.setCriterionOwn(at.classId, 'st1', 'made-lab', ROW_1, 'You led this.');
-    expect(door.undoLast(at.classId)).toBe(null);
+    const { change } = rules.levelPicked(at, ROW_1, 3); // "Score cleared", with Undo
+    rules.commentLeft(at, 'See me.');
+    Grader.setCriterionComment(at.classId, 'st1', 'made-lab', ROW_1, 'Add dates.');
+    Grader.setCriterionOwn(at.classId, 'st1', 'made-lab', ROW_1, 'You led this.');
+    Grader.setReportNote(at.classId, 'st1', 'made-lab', 'Led the lab.');
+    expect(door.canUndo(change)).toBe(true);
+    door.undoChange(change);
+    const now = () => ({ level: door.readMark(at).levels[ROW_1]?.level, comment: door.readMark(at).comment });
+    const row = () => {
+      const { comments, ownLine } = rules.readGrader({ ...at, order: [], byGroup: false }).cards[0];
+      return [comments[0].text, ownLine.text];
+    };
+    const words = ['Add dates.', 'You led this.'];
+    expect(now()).toEqual({ level: 3, comment: 'See me.' });
+    expect(row()).toEqual(words);
+    door.undoLast(at.classId); // the Overall Comment
+    expect(now()).toEqual({ level: 3, comment: '' });
+    door.undoLast(at.classId); // the level first picked, on a row that had nothing
+    expect(now()).toEqual({ level: undefined, comment: '' });
+    expect(row()).toEqual(words);
+    expect(ctx.getScoreReportNote(at.classId, 'st1', 'made-lab')).toBe('Led the lab.');
+  });
+
+  it('keeps an Overall Comment written after the only score, once that is undone', async () => {
+    const { door, rules, at } = await open();
+    const quiz = { ...at, studentId: 'st9', assessmentId: 'sci8q1' };
+    rules.scoreLeft(quiz, '');
+    rules.scoreLeft(quiz, '7');
+    const typed = door.lastChange(at.classId);
+    rules.commentLeft(quiz, 'See me.');
+    door.undoChange(typed);
+    expect(door.readMark(quiz)).toMatchObject({ points: null, comment: 'See me.' });
+  });
+
+  it('takes back nothing over their own total, added since', async () => {
+    const { ctx, door, rules, at } = await open();
     const quiz = { ...at, assessmentId: 'sci8q1' };
     rules.scoreLeft(quiz, '7');
     ctx.Grader.setPoints(at.classId, 'st1', 'sci8q1', 7, 8);

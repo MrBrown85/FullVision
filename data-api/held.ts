@@ -13,8 +13,10 @@ import {
   getDibelsScore,
   getRubricCheckIds,
   getScoreComment,
+  getScoreReportNote,
   getTagById,
   Grader,
+  isPointsScored,
   isScoreEntered,
   putCellBack,
   saveAssessments,
@@ -29,8 +31,13 @@ export const entriesOf = ({ classId, studentId, assessmentId }: Cell): readonly 
 export const ticksOf = ({ classId, studentId, assessmentId }: Cell): readonly string[] =>
   listOf(getRubricCheckIds(classId, studentId, assessmentId)).map(textOf);
 
-const WORDS = ['note', 'reportNote', 'critNote', 'critBeyond', 'critOwn'] as const;
+/** What an entry says besides its score: a row's own comments, and those every entry of the work carries. */
+const ROW_WORDS = ['critNote', 'critBeyond', 'critOwn'] as const;
+const WORDS = ['note', 'reportNote', ...ROW_WORDS] as const;
+type RowWord = (typeof ROW_WORDS)[number];
+const isRowWord = (word: string | undefined): word is RowWord => ROW_WORDS.some(each => each === word);
 const ROW = 'row ';
+type Entry = Readonly<Record<string, unknown>>;
 
 /** A reading benchmark's numbers, by the window they are for. */
 const readingsOf = ({ classId, studentId, assessmentId }: Cell) =>
@@ -38,20 +45,28 @@ const readingsOf = ({ classId, studentId, assessmentId }: Cell) =>
     DIBELS_PERIODS.map(window => [window, fieldsOf(getDibelsScore(classId, studentId, assessmentId, window))]),
   );
 
-/** Each thing a save can change, by name, in words that can be compared: each row's mark and comments, the Overall
-    Comment, the status, a reading benchmark's numbers in each window, and each box ticked. A row with neither mark nor
-    comment is the same as none. */
+const isScoredIn = ({ classId, assessmentId }: Cell, entry: Entry | undefined): boolean =>
+  Boolean(isScoreEntered(pieceOf(classId, assessmentId) ?? {}, entry));
+
+/** Each thing a save can change, by name, in words that can be compared: each row's score, each comment on it, the
+    Overall Comment, the Note for the Report, the status, a reading benchmark's numbers in each window, and each box ticked. Each is its own, so
+    an undo of one is not stopped by another. A row with no score is the same as none. */
 function partsOf(cell: Cell): Readonly<Record<string, string>> {
   const { classId, studentId, assessmentId } = cell;
-  const piece = pieceOf(classId, assessmentId) ?? {};
-  const rows = entriesOf(cell)
-    .map(fieldsOf)
-    .filter(entry => isScoreEntered(piece, entry) || WORDS.some(word => entry[word]));
-  const saysOf = ({ score, mod, outOf, ...rest }: Readonly<Record<string, unknown>>) =>
-    JSON.stringify([numberOf(score), numberOf(mod) ?? 0, numberOf(outOf), ...WORDS.map(word => textOf(rest[word]))]);
+  const rows = entriesOf(cell).map(fieldsOf);
+  const scores = rows
+    .filter(row => isScoredIn(cell, row))
+    .map(({ tagId, score, mod, outOf }) => {
+      const says = JSON.stringify([numberOf(score), numberOf(mod) ?? 0, numberOf(outOf)]);
+      return [ROW + textOf(tagId), says] as const;
+    });
+  const words = rows.flatMap(row =>
+    ROW_WORDS.filter(word => row[word]).map(word => [`${word} ${textOf(row['tagId'])}`, textOf(row[word])] as const),
+  );
   return {
-    ...Object.fromEntries(rows.map(entry => [ROW + textOf(entry['tagId']), saysOf(entry)])),
+    ...Object.fromEntries([...scores, ...words]),
     comment: getScoreComment(classId, studentId, assessmentId),
+    reportNote: getScoreReportNote(classId, studentId, assessmentId),
     status: textOf(getAssignmentStatus(classId, studentId, assessmentId)),
     ...Object.fromEntries(Object.entries(readingsOf(cell)).map(([window, row]) => [window, JSON.stringify(row)])),
     ...Object.fromEntries(ticksOf(cell).map(tick => [tick, 'ticked'])),
@@ -89,17 +104,42 @@ export const changedIn = (was: Held, now: Held): readonly string[] =>
     part => was.parts[part] !== now.parts[part],
   );
 
-/** Takes off a row's comments that the student did not have: putCellBack sends no comment that was taken out. */
-function clearRowComments(was: Member, rows: readonly string[]): void {
-  const { classId, studentId, assessmentId } = was.cell;
-  for (const row of rows) {
-    const isRow = (entry: Readonly<Record<string, unknown>>) => entry['tagId'] === row;
-    const now = entriesOf(was.cell).map(fieldsOf).find(isRow);
-    const before = was.entries.map(fieldsOf).find(isRow);
-    const setComment = getTagById(classId, row) ? Grader.setCompetencyComment : Grader.setCriterionComment;
-    if (now?.['critNote'] && !before?.['critNote']) setComment(classId, studentId, assessmentId, row, '');
-    if (now?.['critBeyond'] && !before?.['critBeyond']) Grader.setWentBeyond(classId, studentId, assessmentId, row, '');
+/** Puts back each comment on a row that the save changed. */
+function putRowWordsBack({ cell, parts }: Member, changed: readonly string[]): void {
+  const { classId, studentId, assessmentId } = cell;
+  for (const part of changed) {
+    const { word, row = '' } = /^(?<word>critNote|critBeyond|critOwn) (?<row>.+)$/.exec(part)?.groups ?? {};
+    const setNote = getTagById(classId, row) ? Grader.setCompetencyComment : Grader.setCriterionComment;
+    const setWords = { critNote: setNote, critBeyond: Grader.setWentBeyond, critOwn: Grader.setCriterionOwn };
+    if (isRowWord(word)) setWords[word](classId, studentId, assessmentId, row, parts[part] ?? '');
   }
+}
+
+/** The student's entries with the scores the save changed as they were. Every comment on them stays as it is now. */
+function entriesBack(was: Member, changed: readonly string[]): readonly Entry[] {
+  const { classId, studentId, assessmentId } = was.cell;
+  const isWord = (name: string) => WORDS.some(word => word === name);
+  const pick = (entry: Entry, isPicked: (name: string) => boolean): Entry =>
+    Object.fromEntries(Object.entries(entry).filter(([name]) => isPicked(name)));
+  const before = was.entries.map(fieldsOf);
+  const now = entriesOf(was.cell).map(fieldsOf);
+  const unscored = isPointsScored(pieceOf(classId, assessmentId) ?? {}) ? null : 0;
+  const blank = (entry: Entry): Entry => ({ ...pick(entry, name => !/^(mod|outOf)$/.test(name)), score: unscored });
+  const onRow = (entries: readonly Entry[], row: unknown) => entries.find(entry => entry['tagId'] === row);
+  // Every entry carries the Overall Comment and the Note for the Report.
+  const reportNote = getScoreReportNote(classId, studentId, assessmentId);
+  const shared = { note: getScoreComment(classId, studentId, assessmentId), ...(reportNote && { reportNote }) };
+  const rows = [...new Set([...now, ...before].map(entry => entry['tagId']))];
+  const back = rows.flatMap((row): readonly Entry[] => {
+    const [then, here] = [onRow(before, row), onRow(now, row)];
+    if (changed.includes(ROW + textOf(row))) {
+      if (then) return [{ ...pick(then, name => !isWord(name)), ...pick(here ?? {}, isWord), ...shared }];
+    } else if (then || isScoredIn(was.cell, here)) return here ? [here] : [];
+    // The student had nothing on it: Missing leaves a 0, which says nothing.
+    return here && ROW_WORDS.some(word => here[word]) ? [blank(here)] : [];
+  });
+  const isCarried = Object.entries(shared).every(([name, says]) => !says || back.some(entry => entry[name]));
+  return isCarried ? back : (back.length ? back : now.slice(0, 1).map(blank)).map(entry => ({ ...entry, ...shared }));
 }
 
 /** Puts back the parts of one student's marks that the save changed, and leaves the rest. The status goes first: Missing
@@ -117,18 +157,13 @@ function putMemberBack(was: Member, changed: readonly string[]): void {
     Grader.setDibels(classId, studentId, assessmentId, window, was.readings[window] ?? {});
   if (changed.includes('comment'))
     Grader.setOverallComment(classId, studentId, assessmentId, was.parts['comment'] ?? '');
-  const rows = changed.filter(part => part.startsWith(ROW)).map(part => part.slice(ROW.length));
-  clearRowComments(was, rows);
-  const now = partsOf(cell);
-  // And a row with nothing in it either time: Missing leaves a 0, which says nothing.
-  const isTheirs = (entry: unknown) => {
-    const id = textOf(fieldsOf(entry)['tagId']);
-    return rows.includes(id) || !(ROW + id in was.parts || ROW + id in now);
-  };
+  putRowWordsBack(was, changed);
   const ticksOn = was.ticks.filter(tick => changed.includes(tick));
-  const entries = [...entriesOf(cell).filter(entry => !isTheirs(entry)), ...was.entries.filter(isTheirs)];
+  const entries = entriesBack(was, changed);
   if (ticksOn.length || !isSame(entries, entriesOf(cell)))
     putCellBack(classId, studentId, assessmentId, null, entries, ticksOn);
+  if (changed.includes('reportNote'))
+    Grader.setReportNote(classId, studentId, assessmentId, was.parts['reportNote'] ?? '');
   for (const tick of ticksOf(cell).filter(each => changed.includes(each) && !was.ticks.includes(each)))
     Grader.setTick(classId, studentId, assessmentId, tick, false);
 }

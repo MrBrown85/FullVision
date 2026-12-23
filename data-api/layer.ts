@@ -278,6 +278,7 @@ export {
   getRubricCriterionComment,
   getRubricCriterionOwn,
   getScoreComment,
+  getScoreReportNote,
   getTagComment,
 } from '../shared/data-report-notes.ts';
 export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
