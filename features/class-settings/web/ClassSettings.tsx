@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import { readAssessments } from '../../../data-api/assessments.ts';
+import { readAssessmentCount } from '../../../data-api/assessments.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { readClassAgain, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
 import { readCompetencies } from '../../../data-api/competencies.ts';
@@ -73,7 +73,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
 }
 
 function Line({ of }: { readonly of: ClassDetails }) {
-  const assessments = useDoor(() => readAssessments(of.id)).length;
+  const assessments = useDoor(() => readAssessmentCount(of.id));
   const { folders, loose } = useDoor(() => readCompetencies(of.id));
   const competencies = folders.reduce((sum, folder) => sum + folder.competencies.length, loose.length);
   return (
