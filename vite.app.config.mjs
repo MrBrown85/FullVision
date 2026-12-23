@@ -19,6 +19,7 @@ const AS_WRITTEN = [
   'shared/sentry-init.js',
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
+  'vendor/exceljs.min.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
   'favicon.svg',
