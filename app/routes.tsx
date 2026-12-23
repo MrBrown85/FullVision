@@ -2,8 +2,9 @@ import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect 
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
+import { NewAssessmentPage } from './NewAssessmentPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
-import { PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
+import { NEW_ASSESSMENT_PAGE, PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
 import { HelpKeeper } from './useHelp.tsx';
@@ -41,8 +42,19 @@ const pages = PAGES.map(({ path, name }) =>
   }),
 );
 
+const newAssessment = createRoute({
+  getParentRoute: () => frame,
+  path: NEW_ASSESSMENT_PAGE,
+  component: NewAssessmentPage,
+  /** The class it is for, and competencies to start with, by their ids with commas between. */
+  validateSearch: (asks: { course?: unknown; competencies?: unknown }) => ({
+    ...(typeof asks.course === 'string' && { course: asks.course }),
+    ...(typeof asks.competencies === 'string' && { competencies: asks.competencies }),
+  }),
+});
+
 export const router = createRouter({
-  routeTree: root.addChildren([signIn, settings, home, frame.addChildren(pages)]),
+  routeTree: root.addChildren([signIn, settings, home, frame.addChildren([...pages, newAssessment])]),
   // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
   // passed on here to be reported (shared/sentry-init.js).
   defaultErrorComponent: () => (
@@ -50,3 +62,9 @@ export const router = createRouter({
   ),
   defaultOnCatch: error => reportError(error),
 });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

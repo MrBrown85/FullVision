@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useRef } from 'react';
 import { readPicker } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
@@ -9,7 +10,6 @@ import { Segments } from '../../../ui/Segments.tsx';
 import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
 import { LABELS } from '../model/labels.ts';
-import type { TodayAt } from './Gradebook.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
 import { SearchAndFilter } from './SearchAndFilter.tsx';
 import css from './Toolbar.module.css';
@@ -38,7 +38,7 @@ export function Toolbar(props: {
   readonly onView: (view: View) => void;
   /** The kind of work Show's pointer rests on. */
   readonly onPreview: (show: Show) => void;
-  readonly todayAt: TodayAt;
+  readonly newAssessment: (name: string, look: string | undefined) => ReactNode;
   readonly onPrint: (filtered: Page['filtered']) => void;
 }) {
   const { classId, page } = props;
@@ -63,9 +63,7 @@ export function Toolbar(props: {
       <div className={css['more']}>
         <MoreMenu classId={classId} onPrint={() => props.onPrint(page.filtered)} />
       </div>
-      <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
-        {LABELS.newAssessment}
-      </a>
+      {props.newAssessment(LABELS.newAssessment, css['new'])}
     </div>
   );
 }

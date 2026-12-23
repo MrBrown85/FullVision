@@ -3,9 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
-import { addressOf } from './new-gradebook-today.js';
 import { FONTS, useFont } from './wide-font.js';
-import { appBooted } from './app-booted.js';
 
 // The wide font is a style the page's own rules would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
@@ -360,15 +358,10 @@ test('⋯ holds Print Grades and Export, which saves the whole class whatever is
   await expect.poll(() => columns(page)).toBe(days.length + 1);
 });
 
-test('+ New Assessment opens today’s assessment form on this class (B17)', async ({ page, baseURL, browserName }) => {
-  const { pathname, search: asks } = await addressOf(newAssessment(page), browserName);
-  // The same address in this build of today's app.
-  await page.goto(baseURL + '/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/);
-  await appBooted(page);
-  await page.goto(baseURL + pathname + asks);
+test('+ New Assessment opens the new form on this class (B17)', async ({ page }) => {
+  await newAssessment(page).click();
+  await expect(page).toHaveURL(/\/assignments\/new\?course=sci8$/);
   await expect(page.getByLabel('Assignment Title')).toHaveValue('');
-  expect(asks).toContain('course=sci8');
 });
 
 test('is one row, and nothing in it moves between the views or as Show is pressed (B18)', async ({ page }) => {

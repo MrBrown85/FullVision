@@ -215,6 +215,12 @@ export {
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
+// Making an assessment (newAssessment.ts).
+export { rubricScoredTagIds } from '../shared/calc.ts';
+export { COMPLETE_MAX_POINTS } from '../shared/constants.ts';
+export { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
+export { getRubrics } from '../shared/data-rubrics.ts';
+export { uid } from '../shared/data-utilities.ts';
 export {
   courseBlockLabel,
   courseDisplayName,

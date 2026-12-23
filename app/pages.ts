@@ -8,11 +8,17 @@ export const PAGES = [
   { path: '/reports', name: 'Reporting' },
 ] as const;
 
+/** Reached from + New Assessment, on whichever page. */
+export const NEW_ASSESSMENT_PAGE = '/assignments/new';
+
 /** Reached from the account menu, not a tab. */
 export const SETTINGS_PAGE = '/settings';
 
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
+
+/** The tab an address belongs to. Settings has none. */
+export const tabOf = (address: string) => PAGES.find(({ path }) => address === path || address.startsWith(`${path}/`));
 
 const TODAY = 'https://fullvision.ca';
 

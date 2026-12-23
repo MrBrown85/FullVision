@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
@@ -17,11 +18,13 @@ import { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
 /** An address in today's FullVision, for what isn't built here yet. */
-export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
+type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
 
 interface Props {
   readonly classId: ClassId;
   readonly todayAt: TodayAt;
+  /** The link to the page that makes an assessment. */
+  readonly newAssessment: (name: string, look: string | undefined) => ReactNode;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;

@@ -20,6 +20,7 @@
 | `benchmark.ts`                                               | A reading benchmark's windows, and who moved                                                                               |
 | `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                               |
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
+| `newAssessment.ts`                                           | Making an assessment: what the form starts with, its rubrics and competencies, and creating it                             |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
 | `saving.ts`                                                  | What the sync dot shows; no internet; keeping a new release out while typed words are unsaved (the web only)               |

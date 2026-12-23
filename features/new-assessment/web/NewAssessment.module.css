@@ -1,0 +1,117 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.form {
+  width: min(100%, 840px);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.scroll > .form {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-5) var(--space-8);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.class {
+  color: var(--text-2);
+  font-size: var(--text-base);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+  gap: var(--space-4);
+}
+
+.link {
+  color: var(--link);
+  font-weight: 500;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.foot {
+  flex: none;
+  border-top: 1px solid var(--divider-medium);
+  background: var(--surface);
+}
+
+.foot > .form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 10px;
+}
+
+.more {
+  display: grid;
+  flex: 1 1 260px;
+  font-size: var(--text-sm);
+}
+
+.more > span {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.more > .link {
+  justify-self: start;
+}
+
+.problem {
+  flex: 1 1 100%;
+  order: -1;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.create {
+  composes: main from '../../../ui/Button.module.css';
+}

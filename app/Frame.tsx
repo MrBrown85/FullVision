@@ -5,6 +5,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
 import { HelpBeside } from './HelpBeside.tsx';
 import { NoClasses } from './NoClasses.tsx';
+import { NEW_ASSESSMENT_PAGE } from './pages.ts';
 import { Sidebar } from './Sidebar.tsx';
 import { TopBar } from './TopBar.tsx';
 import { useRosterPanel } from './useRosterPanel.ts';
@@ -16,8 +17,9 @@ export function Frame() {
   const [isLeaving, setIsLeaving] = useState(false);
   const list = useRosterPanel();
   const [helpButton, setHelpButton] = useState<HTMLElement | null>(null);
-  // The Gradebook has every student's name in its own first column, and wants the room.
-  const hasList = useLocation({ select: ({ pathname }) => pathname !== '/gradebook' });
+  // The Gradebook has every student's name in its own first column, and wants the room. A new assessment is for one class,
+  // and the list's picker would change it.
+  const hasList = useLocation({ select: ({ pathname }) => !['/gradebook', NEW_ASSESSMENT_PAGE].includes(pathname) });
   return (
     <>
       <TopBar

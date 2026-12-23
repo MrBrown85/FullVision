@@ -1,0 +1,52 @@
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chip,
+.choose {
+  min-height: 28px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-sm);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px;
+  background: var(--control-fill);
+}
+
+.chip b {
+  font-weight: 600;
+}
+
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: -6px;
+  border-radius: var(--radius-xs);
+  color: var(--text-2);
+}
+
+.chip button:hover {
+  background: var(--overlay-pressed);
+  color: var(--text);
+}
+
+.choose {
+  padding: 3px 10px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-weight: 600;
+}
+
+.choose:hover {
+  background: color-mix(in srgb, var(--active) 18%, transparent);
+}

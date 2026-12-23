@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
@@ -9,7 +10,7 @@ import { useOffer } from '../features/gradebook/web/useOffer.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { todayAt } from './pages.ts';
+import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -50,6 +51,11 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       <Gradebook
         classId={classId}
         todayAt={todayAt}
+        newAssessment={(name, look) => (
+          <Link to={NEW_ASSESSMENT_PAGE} search={{ course: classId }} className={look}>
+            {name}
+          </Link>
+        )}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
         results={hasSide ? results : behindHelp}

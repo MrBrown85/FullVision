@@ -1,0 +1,137 @@
+.behind {
+  composes: behind from '../../../ui/Box.module.css';
+}
+
+.box {
+  width: 720px;
+  max-width: calc(100vw - var(--space-8));
+  height: min(640px, calc(100vh - var(--space-8)));
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  outline: none;
+  font-size: var(--text-base);
+}
+
+.head,
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-5);
+}
+
+.head {
+  border-bottom: 1px solid var(--divider-medium);
+}
+
+.foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--divider-medium);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.count {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.find {
+  width: 240px;
+  margin-left: auto;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+}
+
+.none {
+  color: var(--text-2);
+}
+
+.folder {
+  min-width: 0;
+  border: 0;
+}
+
+.folder + .folder {
+  margin-top: var(--space-5);
+}
+
+.folderName {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.folderName label,
+.competency {
+  display: flex;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.folderName label {
+  align-items: center;
+  padding-left: calc(var(--space-2) + 3px);
+}
+
+.competency {
+  align-items: baseline;
+  padding: 6px var(--space-2);
+  border-left: 3px solid;
+}
+
+.competency:hover {
+  background: var(--overlay-hover);
+}
+
+.competency input,
+.folderName input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--active-fill);
+  color-scheme: light dark;
+}
+
+.competency input {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+.competency b {
+  flex: none;
+  min-width: 44px;
+  font-weight: 600;
+}
+
+.wording {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.done {
+  composes: main from '../../../ui/Button.module.css';
+}

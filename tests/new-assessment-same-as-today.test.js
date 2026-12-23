@@ -1,0 +1,264 @@
+/**
+ * The new form that makes an assessment (features/new-assessment/, data-api/newAssessment.ts) against today's
+ * (teacher/page-assignments.ts, saveNewAssess): the same choices, each through its own form, must start with the same
+ * values, store the same assessment, send the server the same, and give every student the same grade, in all three
+ * grading styles. It goes when the old page does.
+ */
+import './setup.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearClass,
+  click,
+  closePages,
+  fire,
+  openAssignments,
+  seedClass,
+  settle,
+  signIn,
+  tick,
+  U,
+} from './helpers/pin-save-paths.js';
+import { readRubrics } from '../data-api/newAssessment.ts';
+import { readGrade } from '../data-api/grades.ts';
+import { draftCreated, firstDraft, withAssigned, withRubric } from '../features/new-assessment/model/draft.ts';
+
+const CID = U(1);
+const STUDENTS = ['Ava', 'Ben', 'Cy'].map((firstName, i) => ({ id: U(11 + i), firstName, lastName: 'Lee' }));
+const [Q1, P1, P2, L1] = [U(41), U(42), U(43), U(44)]; // tags; P2 is a second tag in P1's section
+const [SEC_Q, SEC_P, SEC_L] = [U(51), U(52), U(53)];
+const [TESTS, TASKS] = [U(61), U(62)];
+const UNIT = U(65);
+const [SCORED, PLAIN] = [U(71), U(72)];
+const OLD = U(31);
+
+const criterion = (id, linkedTagIds) => ({
+  id,
+  name: 'Idea ' + id,
+  linkedTagIds,
+  levels: { 4: 'a', 3: 'b', 2: 'c', 1: 'd' },
+});
+const tag = (id, label) => ({ id, code: label, label, text: 'I can ' + label });
+
+function seed(style, last = {}) {
+  const old = {
+    id: OLD,
+    title: 'Lab',
+    tagIds: [Q1],
+    categoryId: TESTS,
+    category_id: TESTS,
+    date: '2026-09-10',
+    ...last,
+  };
+  seedClass(CID, {
+    students: STUDENTS,
+    learningMaps: {
+      subjects: [],
+      sections: [
+        { id: SEC_Q, name: 'Question', tags: [tag(Q1, 'Q1')] },
+        { id: SEC_P, name: 'Plan', tags: [tag(P1, 'P1'), tag(P2, 'P2')] },
+        { id: SEC_L, name: 'Listen', tags: [tag(L1, 'L1')] },
+      ],
+      _customized: true,
+      _version: 1,
+      _flatVersion: 2,
+    },
+    categories: [
+      { id: TESTS, name: 'Tests', weight: 60 },
+      { id: TASKS, name: 'Tasks', weight: 40 },
+    ],
+    modules: [{ id: UNIT, name: 'Unit 1' }],
+    rubrics: [
+      { id: SCORED, name: 'Lab Report', criteria: [criterion('c1', [P1]), criterion('c2', [L1])] },
+      { id: PLAIN, name: 'Effort', criteria: [criterion('c3', [])] },
+    ],
+    assessments: [old],
+    scores: Object.fromEntries(
+      STUDENTS.map(({ id }, i) => [
+        id,
+        [{ id: U(81 + i), assessmentId: OLD, tagId: Q1, score: i + 1, date: '2026-09-10' }],
+      ]),
+    ),
+  });
+  COURSES[CID].gradingSystem = style;
+  _rememberServerState('assessments', CID, [structuredClone(old)]);
+}
+
+/* ── The same choices, made on each form ── */
+const TAG_OF = { [SEC_Q]: Q1, [SEC_P]: P1, [SEC_L]: L1 };
+const TODAY_MODE = { rubric: 'proficiency' };
+const field = id => document.getElementById(id);
+function put(id, value, type) {
+  // linkedom has no defaultValue, and its select takes its value from the option that says it is selected.
+  field(id).defaultValue ??= field(id).value;
+  if (field(id).tagName === 'SELECT')
+    for (const option of field(id).querySelectorAll('option'))
+      option.toggleAttribute('selected', option.getAttribute('value') === value);
+  else field(id).value = value;
+  fire(field(id), type);
+}
+
+/** Today's form, by what a teacher presses. */
+function byToday(choices) {
+  if (choices.title) put('af-title', choices.title, 'input');
+  if (choices.description) put('af-desc', choices.description, 'input');
+  if (choices.assigned !== undefined) put('af-date-assigned', choices.assigned, 'change');
+  if (choices.due !== undefined) put('af-due', choices.due, 'change');
+  if (choices.categoryId) put('af-category', choices.categoryId, 'change');
+  if (choices.moduleId) put('af-module', choices.moduleId, 'change');
+  for (const id of choices.competencyIds ?? []) tick(document.querySelector(`.af-tag-cb[value="${TAG_OF[id]}"]`), true);
+  if (choices.rubric) put('af-rubric', choices.rubric, 'change');
+  if (choices.scoring) {
+    const mode = TODAY_MODE[choices.scoring] ?? choices.scoring;
+    click(document.querySelector(`[data-action="setScoreMode"][data-mode="${mode}"]`));
+  }
+  if (choices.points) put('af-maxpoints', choices.points, 'input');
+  click(document.querySelector('.af-actions .btn-primary[data-action="saveNewAssess"]'));
+}
+
+/** The new form, by the rules its page calls for the same presses. */
+function byNew({ rubric, assigned, ...rest }) {
+  let draft = firstDraft(CID, []);
+  if (assigned !== undefined) draft = withAssigned(draft, assigned);
+  if (rest.competencyIds) draft = { ...draft, competencyIds: rest.competencyIds };
+  if (rubric)
+    draft = withRubric(
+      draft,
+      readRubrics(CID).find(({ id }) => id === rubric),
+    );
+  draft = { ...draft, ...rest, competencyIds: draft.competencyIds };
+  return draftCreated(CID, draft);
+}
+
+/** The Assignments page on the class, with today's form open. */
+function openToday(style, last) {
+  openAssignments(() => seed(style, last), CID, {});
+  vi.stubGlobal('CustomEvent', document.defaultView.CustomEvent);
+  click(document.querySelector('[data-action="showNewForm"]'));
+}
+
+/** Marks for the new work, as each kind takes them, then everyone's grade and level. */
+function gradesWith(piece) {
+  STUDENTS.forEach(({ id }, i) => {
+    const kind = piece.scoreMode ?? 'proficiency';
+    const rows = kind === 'proficiency' ? piece.tagIds : [piece.id];
+    const score = { proficiency: 4 - i, points: 9 - 3 * i, complete: i % 2 }[kind];
+    for (const tagId of rows)
+      getScores(CID)[id].push({ id: uid(), assessmentId: piece.id, tagId, score, date: piece.date });
+  });
+  clearProfCache();
+  return STUDENTS.map(({ id }) => [
+    studentGradeSummary(CID, id),
+    readGrade(CID, id),
+    getSections(CID).map(section => getSectionProficiency(CID, id, section.id)),
+    getOverallProficiency(CID, id),
+  ]);
+}
+
+let session, wasDemo;
+beforeEach(() => {
+  wasDemo = window.isDemoMode;
+  window.isDemoMode = () => false;
+  localStorage.clear();
+  session = signIn();
+  _teacherId = 'teacher';
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+});
+afterEach(() => {
+  closePages();
+  clearClass(CID);
+  v2Queue.clear();
+  session.signOut();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  window.isDemoMode = wasDemo;
+});
+
+/** The class with the choices made on one form: what is stored, what was sent, and the grades. */
+async function outcome(style, last, make) {
+  openToday(style, last);
+  await settle();
+  session.since();
+  make();
+  await settle();
+  // Not a time or a new id, which differ each time.
+  const same = value =>
+    JSON.parse(JSON.stringify(value, (key, held) => (/^(id|created|p_created_at|p_id)$/.test(key) ? '<new>' : held)));
+  const made = getAssessments(CID).filter(({ id }) => id !== OLD);
+  expect(made.every(({ id }) => _isUuid(id))).toBe(true); // the server's id in place of the local one
+  const sent = session.since().filter(([name]) => name !== 'patch_teacher_preferences');
+  const result = { made: same(made), sent: same(sent), grades: made.map(piece => same(gradesWith(piece))) };
+  closePages();
+  clearClass(CID);
+  localStorage.clear();
+  return result;
+}
+
+const day = '2026-10-05';
+const base = { title: '  Cell Lab  ', categoryId: TASKS };
+const CASES = {
+  'only a title and a category': [base],
+  'a description, a module and its own dates': [
+    { ...base, description: ' Bring goggles. \n', moduleId: UNIT, assigned: day, due: '2026-10-07' },
+  ],
+  'a new Date Assigned, which the due date follows': [{ ...base, assigned: day }],
+  'no dates at all': [{ ...base, assigned: '', due: '' }],
+  'competencies ticked, on a rubric with none chosen': [{ ...base, scoring: 'rubric', competencyIds: [SEC_L, SEC_Q] }],
+  'a rubric that scores competencies': [{ ...base, scoring: 'rubric', competencyIds: [SEC_Q], rubric: SCORED }],
+  'a rubric that scores none': [{ ...base, scoring: 'rubric', competencyIds: [SEC_Q], rubric: PLAIN }],
+  'competencies, each scored': [{ ...base, scoring: 'competencies', competencyIds: [SEC_P, SEC_Q] }],
+  'points, with a decimal': [{ ...base, scoring: 'points', points: '12.5' }],
+  'points left at 100': [{ ...base, scoring: 'points', competencyIds: [SEC_P] }],
+  'points, with a rubric chosen first': [{ ...base, rubric: SCORED, scoring: 'points' }],
+  'complete or incomplete': [{ ...base, scoring: 'complete', competencyIds: [SEC_Q] }],
+  'the scoring of the last work: points': [base, { scoreMode: 'points', maxPoints: 20 }],
+  'the scoring of the last work: complete': [base, { scoreMode: 'complete', maxPoints: 1 }],
+  'the scoring of the last work: a rubric': [base, { rubricId: PLAIN }],
+};
+
+describe.each(['proficiency', 'letter', 'both'])('in a %s class', style => {
+  it.each(Object.entries(CASES))('stores, sends and grades %s as today’s form does', async (_name, [choices, last]) => {
+    // With other work, the form stays on the scoring that had: the point of those cases.
+    const chosen = last ? choices : { scoring: 'rubric', ...choices };
+    const today = await outcome(style, last, () => byToday(chosen));
+    const now = await outcome(style, last, () => expect(byNew(chosen)).toBeNull());
+    expect(today.made).toHaveLength(1);
+    expect(today.sent.map(([name]) => name)).toEqual(['create_assessment']);
+    expect(now).toEqual(today);
+  });
+});
+
+it.each([
+  ['nothing yet', { deletedAt: '2026-09-11' }],
+  ['levels with no rubric', {}],
+  ['a rubric', { rubricId: SCORED }],
+  ['points', { scoreMode: 'points', maxPoints: 20 }],
+  ['complete', { scoreMode: 'complete', maxPoints: 1 }],
+])('starts as today’s form does, after %s', (_name, last) => {
+  openToday('both', last);
+  const draft = firstDraft(CID, []);
+  expect({
+    title: draft.title,
+    assigned: draft.assigned,
+    due: draft.due,
+    category: draft.categoryId ?? '',
+    module: draft.moduleId ?? '',
+    scoring: TODAY_MODE[draft.scoring] ?? draft.scoring,
+    points: draft.points,
+    factor: 1, // the new form has none, so its work counts once
+    rubric: draft.rubricId ?? '',
+    ticked: draft.competencyIds,
+    isAsLast: draft.isAsLast,
+  }).toEqual({
+    title: field('af-title').value,
+    assigned: field('af-date-assigned').value,
+    due: field('af-due').value,
+    category: field('af-category').value ?? '',
+    module: field('af-module').value ?? '',
+    scoring: field('af-scoremode').value,
+    points: field('af-maxpoints').value,
+    factor: Number(field('af-weight').value),
+    rubric: field('af-rubric').value ?? '',
+    ticked: [...document.querySelectorAll('.af-tag-cb:checked')].map(box => box.value),
+    isAsLast: !!field('af-score-last'),
+  });
+});

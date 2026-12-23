@@ -166,6 +166,23 @@ extension Door {
     }
   }
 
+  public struct Choosable: Codable, Hashable, Sendable, Identifiable {
+    public var id: CompetencyId
+    public var storedAs: String
+    public var code: String
+    public var name: String
+    public var wording: String
+    public var colour: String
+    public init(id: CompetencyId, storedAs: String, code: String, name: String, wording: String, colour: String) {
+      self.id = id
+      self.storedAs = storedAs
+      self.code = code
+      self.name = name
+      self.wording = wording
+      self.colour = colour
+    }
+  }
+
   public struct ClassChoice: Decodable, Hashable, Sendable, Identifiable {
     public let id: ClassId
     public let name: String
@@ -240,6 +257,12 @@ extension Door {
     public let assessments: [AssessmentId]
   }
 
+  public enum Created: String, Codable, CaseIterable, Sendable {
+    case created
+    case notAllowed = "not allowed"
+    case notFound = "not found"
+  }
+
   public struct Designation: Codable, Hashable, Sendable {
     public var code: String
     public var words: String
@@ -269,6 +292,19 @@ extension Door {
     public let rawValue: String
     public init(rawValue: String) {
       self.rawValue = rawValue
+    }
+  }
+
+  public struct FormStart: Codable, Hashable, Sendable {
+    public var today: String
+    public var scoring: NewScoring?
+    public var lastRubricId: RubricId?
+    public var studentsSee: Bool
+    public init(today: String, scoring: NewScoring?, lastRubricId: RubricId?, studentsSee: Bool) {
+      self.today = today
+      self.scoring = scoring
+      self.lastRubricId = lastRubricId
+      self.studentsSee = studentsSee
     }
   }
 
@@ -389,6 +425,31 @@ extension Door {
     }
   }
 
+  public struct NewAssessment: Codable, Hashable, Sendable {
+    public var title: String
+    public var description: String
+    public var categoryId: CategoryId?
+    public var moduleId: ModuleId?
+    public var assigned: String
+    public var due: String
+    public var scoring: NewScoring
+    public var outOf: Double?
+    public var rubricId: RubricId?
+    public var competencyIds: [CompetencyId]
+    public init(title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, outOf: Double?, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+      self.title = title
+      self.description = description
+      self.categoryId = categoryId
+      self.moduleId = moduleId
+      self.assigned = assigned
+      self.due = due
+      self.scoring = scoring
+      self.outOf = outOf
+      self.rubricId = rubricId
+      self.competencyIds = competencyIds
+    }
+  }
+
   public struct NewObservation: Codable, Hashable, Sendable {
     public var text: String
     public var type: ObservationType?
@@ -408,6 +469,13 @@ extension Door {
       self.mapLineId = mapLineId
       self.starterId = starterId
     }
+  }
+
+  public enum NewScoring: String, Codable, CaseIterable, Sendable {
+    case rubric
+    case points
+    case complete
+    case competencies
   }
 
   public struct NewStarter: Codable, Hashable, Sendable {
@@ -603,9 +671,29 @@ extension Door {
     public let wholePercent: String
   }
 
+  public struct Rubric: Codable, Hashable, Sendable, Identifiable {
+    public var id: RubricId
+    public var name: String
+    public var criteria: Double
+    public var competencyIds: [CompetencyId]?
+    public init(id: RubricId, name: String, criteria: Double, competencyIds: [CompetencyId]?) {
+      self.id = id
+      self.name = name
+      self.criteria = criteria
+      self.competencyIds = competencyIds
+    }
+  }
+
   public enum RubricColumns: String, Codable, CaseIterable, Sendable {
     case criteria
     case competencies
+  }
+
+  public struct RubricId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
   }
 
   public struct Saved: Decodable, Hashable, Sendable {
@@ -840,6 +928,7 @@ extension Door {
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
+  public func createAssessment(_ classId: ClassId, work: NewAssessment) async throws -> Created { try await ask("createAssessment", classId, work) }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
@@ -870,6 +959,7 @@ extension Door {
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readCellWaiting(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellWaiting { try await ask("readCellWaiting", classId, studentId, assessmentId) }
+  public func readChoosable(_ classId: ClassId) async throws -> [Choosable] { try await ask("readChoosable", classId) }
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
   public func readClassFigure(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ClassFigure { try await ask("readClassFigure", classId, assessmentId) }
@@ -880,6 +970,7 @@ extension Door {
   public func readCourseShare(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Double? { try await ask("readCourseShare", classId, assessmentId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
   public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
+  public func readFormStart(_ classId: ClassId) async throws -> FormStart { try await ask("readFormStart", classId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
   public func readLevelCounts(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [LevelCount] { try await ask("readLevelCounts", classId, assessmentId) }
   public func readMaking() async throws -> String { try await ask("readMaking") }
@@ -905,6 +996,7 @@ extension Door {
   public func readRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind]) async throws -> [AssessmentId] { try await ask("readRowCells", classId, studentId, assessmentIds, kinds) }
   public func readRowShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId) async throws -> RowShown { try await ask("readRowShown", classId, studentId, assessmentId, rowId) }
   public func readRubricColumns(_ classId: ClassId) async throws -> RubricColumns { try await ask("readRubricColumns", classId) }
+  public func readRubrics(_ classId: ClassId) async throws -> [Rubric] { try await ask("readRubrics", classId) }
   public func readSaving() async throws -> Saving { try await ask("readSaving") }
   public func readScoreSpread(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ScoreSpread? { try await ask("readScoreSpread", classId, assessmentId) }
   public func readSpan(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Span? { try await ask("readSpan", classId, assessmentId) }

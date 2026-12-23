@@ -1,0 +1,63 @@
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.name {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* As tall as the Picker beside it. */
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  height: var(--control-h);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: 20px;
+  color-scheme: light dark;
+}
+
+textarea.box {
+  height: auto;
+  field-sizing: content;
+  max-height: 240px;
+  min-height: 52px;
+  resize: vertical;
+}
+
+.box::placeholder {
+  color: var(--text-3);
+}
+
+.part[data-wrong] :is(.box, select) {
+  border-color: var(--danger);
+}
+
+.problem,
+.hint {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.problem {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--text-2);
+}

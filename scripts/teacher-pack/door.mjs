@@ -55,6 +55,7 @@ import {
   setStatus,
 } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import { createAssessment, readChoosable, readFormStart, readRubrics } from '../../data-api/newAssessment.ts';
 import {
   addObservation,
   addStarter,
@@ -112,6 +113,7 @@ globalThis.FullVisionDoor = {
   canUndo,
   clearScore,
   countToGrade,
+  createAssessment,
   dataVersion,
   findCopies,
   forgetClasses,
@@ -144,6 +146,7 @@ globalThis.FullVisionDoor = {
   readCategories,
   readCellShown,
   readCellWaiting,
+  readChoosable,
   readClass,
   readClassAverage,
   readClassFigure,
@@ -154,6 +157,7 @@ globalThis.FullVisionDoor = {
   readCourseShare,
   readDeletionDay,
   readFeedback,
+  readFormStart,
   readGrade,
   readLevelCounts,
   readMaking,
@@ -179,6 +183,7 @@ globalThis.FullVisionDoor = {
   readRowCells,
   readRowShown,
   readRubricColumns,
+  readRubrics,
   readSaving,
   readScoreSpread,
   readSpan,

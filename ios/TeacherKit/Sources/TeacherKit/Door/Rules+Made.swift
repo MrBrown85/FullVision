@@ -13,16 +13,20 @@ extension Rules {
   public typealias CellShown = Door.CellShown
   public typealias CellWaiting = Door.CellWaiting
   public typealias ChangeId = Door.ChangeId
+  public typealias Choosable = Door.Choosable
   public typealias ClassCompetencies = Door.ClassCompetencies
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias FolderId = Door.FolderId
+  public typealias FormStart = Door.FormStart
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
+  public typealias NewScoring = Door.NewScoring
   public typealias NewStarter = Door.NewStarter
   public typealias ObservationContext = Door.ObservationContext
   public typealias ObservationType = Door.ObservationType
@@ -32,7 +36,9 @@ extension Rules {
   public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
+  public typealias Rubric = Door.Rubric
   public typealias RubricColumns = Door.RubricColumns
+  public typealias RubricId = Door.RubricId
   public typealias ScoresAs = Door.ScoresAs
   public typealias Shown = Door.Shown
   public typealias SpreadDot = Door.SpreadDot
@@ -51,6 +57,35 @@ extension Rules {
 }
 
 extension Rules {
+  public struct AssessmentDraft: Codable, Hashable, Sendable {
+    public var title: String
+    public var description: String
+    public var categoryId: CategoryId?
+    public var moduleId: ModuleId?
+    public var assigned: String
+    public var due: String
+    public var followed: String
+    public var scoring: NewScoring
+    public var isAsLast: Bool
+    public var points: String
+    public var rubricId: RubricId?
+    public var competencyIds: [CompetencyId]
+    public init(title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, followed: String, scoring: NewScoring, isAsLast: Bool, points: String, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+      self.title = title
+      self.description = description
+      self.categoryId = categoryId
+      self.moduleId = moduleId
+      self.assigned = assigned
+      self.due = due
+      self.followed = followed
+      self.scoring = scoring
+      self.isAsLast = isAsLast
+      self.points = points
+      self.rubricId = rubricId
+      self.competencyIds = competencyIds
+    }
+  }
+
   public struct Attached: Codable, Hashable, Sendable {
     public var page: String
     public var version: String
@@ -183,6 +218,12 @@ extension Rules {
       self.filters = filters
       self.show = show
     }
+  }
+
+  public struct ChoosingFolder: Decodable, Hashable, Sendable, Identifiable {
+    public let id: FolderId?
+    public let name: String
+    public let shown: [Choosable]
   }
 
   public struct ClassLine: Decodable, Hashable, Sendable {
@@ -831,6 +872,18 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public struct Stop: Decodable, Hashable, Sendable {
+    public enum At: String, Codable, CaseIterable, Sendable {
+      case title
+      case category
+      case points
+      case competencies
+      case form
+    }
+    public let at: At
+    public let words: String
+  }
+
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -1074,6 +1127,51 @@ extension Rules {
     public static let lateMarks = "Late Marks"
   }
 
+  public enum NewAssessmentLabels {
+    public static let newAssessment = "New Assessment"
+    public static let title = "Assignment Title"
+    public static let titleExample = "e.g. Persuasive Essay — Rights & Freedoms"
+    public static let description = "Description"
+    public static let studentsRead = "Students see this on their page."
+    public static let category = "Category"
+    public static let chooseCategory = "Choose a Category"
+    public static let noCategory = "No Category"
+    public static let noCategories = "This class has no grading categories yet."
+    public static let addCategories = "Add Categories"
+    public static let module = "Module"
+    public static let noModule = "No Module"
+    public static let assigned = "Date Assigned"
+    public static let due = "Due Date (Optional)"
+    public static let dueEarly = "The due date is before the date assigned."
+    public static let competencies = "Competencies"
+    public static let chooseCompetencies = "+ Choose Competencies"
+    public static let chooseTitle = "Choose Competencies"
+    public static let findCompetency = "Find a Competency"
+    public static let findExample = "Type a code or words"
+    public static let clearSearch = "Clear Search"
+    public static let noMatch = "No competency matches."
+    public static let otherCompetencies = "Other Competencies"
+    public static let fromRubric = "From the rubric’s criteria. To change them, edit the rubric."
+    public static let countsTowardNone = "None chosen yet, so this counts toward no proficiency."
+    public static let scoring = "Scoring"
+    public static let asLast = "The same as your last assessment."
+    public static let rubric = "Rubric"
+    public static let noRubric = "No Rubric"
+    public static let noRubrics = "This class has no rubrics yet."
+    public static let lastUsed = "Last used:"
+    public static let useAgain = "Use It Again"
+    public static let maxPoints = "Max Points"
+    public static let commonPoints = "Common Maximums"
+    public static let eachCompetency = "Each competency you choose is scored Emerging to Extending, with + and −."
+    public static let moreOptions = "More Options in Today’s FullVision"
+    public static let startsAgain = "What you typed here doesn’t go with it."
+    public static let create = "Create Assessment"
+    public static let done = "Done"
+    public static let discard = "Discard"
+    public static let discardTitle = "Discard This Assessment?"
+    public static let keepEditing = "Keep Editing"
+  }
+
   public enum ObservationsLabels {
     public static let addObservation = "Add Observation"
     public static let add = "Add"
@@ -1139,13 +1237,22 @@ extension Rules {
   public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
+  public func chosenWords(_ count: Double) async throws -> String { try await ask("chosenWords", count) }
+  public func countsTowardNone(_ classId: ClassId, draft: AssessmentDraft) async throws -> Bool { try await ask("countsTowardNone", classId, draft) }
+  public func discardMessage(_ draft: AssessmentDraft) async throws -> String { try await ask("discardMessage", draft) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
+  public func draftCreated(_ classId: ClassId, draft: AssessmentDraft) async throws -> Stop? { try await ask("draftCreated", classId, draft) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
+  public func firstDraft(_ classId: ClassId, linked: [CompetencyId]) async throws -> AssessmentDraft { try await ask("firstDraft", classId, linked) }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
+  public func foldersShown(_ competencies: ClassCompetencies, choosable: [Choosable], search: String) async throws -> [ChoosingFolder] { try await ask("foldersShown", competencies, choosable, search) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
+  public func isDueEarly(_ draft: AssessmentDraft) async throws -> Bool { try await ask("isDueEarly", draft) }
+  public func isFilledIn(_ draft: AssessmentDraft, first: AssessmentDraft) async throws -> Bool { try await ask("isFilledIn", draft, first) }
+  public func isFromRubric(_ draft: AssessmentDraft, rubrics: [Rubric]) async throws -> Bool { try await ask("isFromRubric", draft, rubrics) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
@@ -1157,6 +1264,7 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func pointsFrom(_ text: String) async throws -> Double? { try await ask("pointsFrom", text) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
@@ -1165,6 +1273,7 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func seenFrom(_ draft: AssessmentDraft, start: FormStart) async throws -> String { try await ask("seenFrom", draft, start) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
@@ -1176,5 +1285,8 @@ extension Rules {
   public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
   public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
+  public func withAssigned(_ draft: AssessmentDraft, assigned: String) async throws -> AssessmentDraft { try await ask("withAssigned", draft, assigned) }
   public func withNewTag(_ draft: Draft, name: String) async throws -> Draft { try await ask("withNewTag", draft, name) }
+  public func withRubric(_ draft: AssessmentDraft, rubric: Rubric?) async throws -> AssessmentDraft { try await ask("withRubric", draft, rubric) }
+  public func withTicked(_ chosen: [CompetencyId], ids: [CompetencyId]) async throws -> [CompetencyId] { try await ask("withTicked", chosen, ids) }
 }

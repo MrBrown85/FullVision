@@ -34,6 +34,20 @@ import {
   withNewTag,
 } from '../../features/observations/model/draft.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
+import { chosenWords, foldersShown, withTicked } from '../../features/new-assessment/model/choosing.ts';
+import {
+  countsTowardNone,
+  discardMessage,
+  draftCreated,
+  firstDraft,
+  isDueEarly,
+  isFilledIn,
+  isFromRubric,
+  seenFrom,
+  withAssigned,
+  withRubric,
+} from '../../features/new-assessment/model/draft.ts';
+import { pointsFrom } from '../../features/new-assessment/model/points.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -82,4 +96,18 @@ globalThis.FullVisionRules = {
   flaggedWords,
   reportTyped,
   report,
+  chosenWords,
+  foldersShown,
+  withTicked,
+  countsTowardNone,
+  discardMessage,
+  draftCreated,
+  firstDraft,
+  isDueEarly,
+  isFilledIn,
+  isFromRubric,
+  seenFrom,
+  withAssigned,
+  withRubric,
+  pointsFrom,
 };

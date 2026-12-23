@@ -1,0 +1,28 @@
+.head,
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.head {
+  align-items: center;
+}
+
+.settings {
+  align-items: flex-end;
+}
+
+.settings select {
+  width: 340px;
+  max-width: 100%;
+}
+
+.settings input {
+  width: 96px;
+}
+
+.settings > p {
+  align-self: flex-end;
+  line-height: var(--control-h);
+}

@@ -11,6 +11,7 @@ export type CompetencyId = Id<'competency'>;
 /** A folder of competencies. */
 export type FolderId = Id<'folder'>;
 export type ModuleId = Id<'module'>;
+export type RubricId = Id<'rubric'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
 /** What an observation is tagged with: a disposition, a Core Competency or a tag the class made. */
@@ -35,6 +36,7 @@ export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'categor
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
+export const toRubricId = (value: unknown): RubricId => idOf(value, 'rubric');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
