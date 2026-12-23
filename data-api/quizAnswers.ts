@@ -1,5 +1,7 @@
-// Every quiz answer in a class, for a count that must leave none out. GraderQuiz.load asks a few pieces at a time, and
-// doesn't say when it is done or that a read failed.
+// A class's quiz answers, read at once for a count. A piece this device has marked "no quiz" isn't asked again here:
+// GraderQuiz's slow round does that.
+// TEMPORARY until 2027-03-31: goes when GraderQuiz can read them all and say whether they came, which is a pull request
+// of its own, because teachers use that code today.
 import type { AssessmentId, ClassId } from './ids.ts';
 import { readAssessments } from './assessments.ts';
 import {
@@ -38,21 +40,23 @@ function unread(classId: ClassId): AssessmentId[] {
     );
 }
 
-/** False when any of them didn't come. */
+async function readOne(classId: ClassId, id: AssessmentId): Promise<boolean> {
+  const found = await loadQuiz(classId, id);
+  if (!found) return false;
+  _safeLSSet(seenKey(classId), JSON.stringify({ ...readSeen(classId), [id]: [found.quiz ? 1 : 0, Date.now()] }));
+  return !found.quiz || Boolean(await loadQuizTries(classId, id));
+}
+
+/** False when any of them didn't come. The rest are read all the same. */
 export async function readQuizAnswers(classId: ClassId): Promise<boolean> {
   if (!GraderQuiz.on() || !_quizOnServer(classId)) return true;
   // A server with no quizzes has no answers to wait for.
   if (!(await probeQuizzes(classId))) return _quizProbe[classId]?.state === 'missing';
   const left = unread(classId);
-  const readRest = async (): Promise<boolean> => {
-    const id = left.shift();
-    if (!id) return true;
-    const found = await loadQuiz(classId, id);
-    if (!found) return false;
-    _safeLSSet(seenKey(classId), JSON.stringify({ ...readSeen(classId), [id]: [found.quiz ? 1 : 0, Date.now()] }));
-    if (found.quiz && !(await loadQuizTries(classId, id))) return false;
-    return readRest();
+  let isWhole = true;
+  const readRest = async () => {
+    for (let id = left.shift(); id; id = left.shift()) if (!(await readOne(classId, id))) isWhole = false;
   };
-  const all = await Promise.all(Array.from({ length: AT_ONCE }, readRest));
-  return all.every(Boolean);
+  await Promise.all(Array.from({ length: AT_ONCE }, readRest));
+  return isWhole;
 }

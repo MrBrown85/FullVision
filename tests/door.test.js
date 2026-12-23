@@ -1052,7 +1052,8 @@ describe('the work students sent', () => {
     }));
     const [{ enrollment_id }] = made.gradebook.students;
     const sent = { id: 'sent-1', assessment_id: piece, enrollment_id, version: 1, state: 'sent', files: [] };
-    return Object.assign(serverWith(made), {
+    const host = serverWith(made);
+    return Object.assign(host, {
       parts: {
         list_course_submissions_since: () => ({
           course: { send_work: true },
@@ -1065,6 +1066,7 @@ describe('the work students sent', () => {
         list_quiz: ({ p_assessment_id: id }) => ({ quiz: id === quiz ? {} : null, questions: [] }),
         list_quiz_tries: () => ({ students: [] }),
       },
+      asked: name => host.requests.filter(({ path }) => path.endsWith('/' + name)).length,
     });
   }
   async function openOn(host, storage) {
@@ -1083,11 +1085,25 @@ describe('the work students sent', () => {
     Object.assign(host.answers, host.parts, { [part]: () => null });
     const { door, classId, look } = await openOn(host);
     expect(door.readWorkLoad(classId)).toBe('reading');
-    expect((await look())[0]).toBe('failed');
+    // Without some quiz answers there is still a count, of the rest.
+    expect(await look()).toEqual(part.includes('quiz') ? ['partial', 1] : ['failed', expect.anything()]);
     Object.assign(host.answers, host.parts);
     expect(await look()).toEqual(['ready', 1]);
     host.online = false;
     expect(await look()).toEqual(['ready', 1]);
+  });
+
+  it('asks for each quiz once, however many look at the same time', async () => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts);
+    const { look } = await openOn(host);
+    expect(await Promise.all([look(), look()])).toEqual([
+      ['ready', 1],
+      ['ready', 1],
+    ]);
+    await settle(50);
+    // Whether the server keeps quizzes at all, then the one piece that may have one.
+    expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([2, 1]);
   });
 
   it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {

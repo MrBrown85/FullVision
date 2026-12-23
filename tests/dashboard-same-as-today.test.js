@@ -230,3 +230,55 @@ it('says what today’s cards say of any class, and starts grading where they do
     { numRuns: Number(process.env.FC_RUNS) || 300 },
   );
 }, 60_000);
+
+/** Three pieces' worth of work to grade: `sent` is who sent what, and when. */
+function sendIn(pieces, sent) {
+  make({ gradingSystem: 'proficiency', weights: [50, 50], cells: [[], [], []], hasWithdrawn: false, override: null });
+  _cache.assessments[CID] = pieces.map(piece => ({
+    date: '2026-10-01',
+    scoreMode: 'proficiency',
+    tagIds: [],
+    ...piece,
+  }));
+  const assessments = pieces.map(({ id }) => ({ id, students_send: 'photos', group_work: 'group' }));
+  const submissions = sent.map(([enrollment_id, assessment_id, sent_at]) => ({
+    ...{ id: enrollment_id + assessment_id, enrollment_id, assessment_id, sent_at },
+    ...{ version: 1, state: 'sent', sent_by: 'student', files: [] },
+  }));
+  saveDemoStudentWork(CID, { course: { send_work: true }, assessments, submissions });
+}
+function sameStart(expected) {
+  noteChoice();
+  const [{ aid, studentIds }] = DashInboxQueue.order(CID);
+  expect([aid, studentIds]).toEqual(expected);
+  expect(readWorkSummary(CID).start).toEqual({ assessmentId: aid, studentIds });
+}
+
+it('goes by title past a group whose only sender is graded already, as today’s does (C10)', async () => {
+  const group = { collaboration: 'pair', pairs: [['s0', 's1']], gradedSeparately: ['s0'] };
+  sendIn(
+    [
+      { id: 'zoo', title: 'Zoo Group', ...group },
+      { id: 'essay', title: 'Essay' },
+    ],
+    [
+      ['s0', 'zoo', '2026-12-01T18:00:00Z'],
+      ['s2', 'essay', '2026-12-20T18:00:00Z'],
+    ],
+  );
+  Grader.setOverallComment(CID, 's0', 'zoo', 'Seen.');
+  await null;
+  expect(GraderWork.workCounts(CID, 'zoo').ids.tograde).toEqual(['s1']);
+  sameStart(['essay', ['s2']]);
+});
+
+it('keeps the class list’s order for work sent at the same moment (C10)', async () => {
+  const at = '2026-12-20T18:00:00Z';
+  sendIn(
+    [{ id: 'essay', title: 'Essay' }],
+    ['s0', 's1', 's2'].map(sid => [sid, 'essay', at]),
+  );
+  _cache.students[CID] = ['s2', 's0', 's1'].map(id => ({ id, firstName: 'Student', lastName: `N${id}` }));
+  await null;
+  sameStart(['essay', ['s2', 's0', 's1']]);
+});
