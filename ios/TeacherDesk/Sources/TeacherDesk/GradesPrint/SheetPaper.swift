@@ -7,25 +7,33 @@ import WebKit
 @MainActor
 final class SheetPaper: NSObject, WKNavigationDelegate {
   let view = PageView()
-  private var opened: CheckedContinuation<Void, Never>?
+  private var opened: CheckedContinuation<Bool, Never>?
 
+  /// Nil when the page can't be loaded: the box still opens, with no picture.
   static func open(_ resources: Bundle) async -> SheetPaper? {
     guard let page = resources.url(forResource: "print-page", withExtension: "html") else { return nil }
     let paper = SheetPaper()
     // Paper is white in dark mode too.
     paper.view.appearance = NSAppearance(named: .aqua)
     paper.view.navigationDelegate = paper
-    await withCheckedContinuation {
+    let isOpen = await withCheckedContinuation {
       paper.opened = $0
       paper.view.loadFileURL(page, allowingReadAccessTo: page)
     }
-    return paper
+    return isOpen ? paper : nil
   }
 
-  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation) {
-    opened?.resume()
+  private func answer(_ isOpen: Bool) {
+    opened?.resume(returning: isOpen)
     opened = nil
   }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation) { answer(true) }
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation, withError error: any Error) { answer(false) }
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation, withError error: any Error
+  ) { answer(false) }
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { answer(false) }
 
   /// Puts the pages in, with the one to show in the box.
   func put(_ box: Rules.PrintBox, showing page: Int, scale: CGFloat) async {

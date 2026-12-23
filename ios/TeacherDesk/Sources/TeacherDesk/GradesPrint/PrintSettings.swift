@@ -115,7 +115,8 @@ private struct DayPicker: View {
     LabeledContent(name) {
       HStack {
         Toggle(name, isOn: isSet)
-        DatePicker(name, selection: date, displayedComponents: .date).fixedSize().disabled(day.isEmpty)
+        // Beside a stepper, the Mac draws the date against the edge of its field.
+        DatePicker(name, selection: date, displayedComponents: .date).datePickerStyle(.field).disabled(day.isEmpty)
       }
       .labelsHidden()
     }

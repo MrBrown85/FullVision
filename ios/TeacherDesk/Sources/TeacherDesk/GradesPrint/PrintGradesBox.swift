@@ -79,7 +79,7 @@ struct PrintGradesBox: View {
         Task { if await model.print(desk, in: printPanel) { dismiss() } }
       }
       .keyboardShortcut(.defaultAction)
-      .disabled(pages.isEmpty || model.isPrinting)
+      .disabled(pages.isEmpty || model.paper == nil || model.isPrinting)
     }
   }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import PDFKit
+import SwiftUI
 import TeacherKitTesting
 import Testing
 
@@ -159,6 +160,42 @@ extension PrintGradesProofTests {
     #expect(dated.contains("Sep 1 – Sep 30, 2026") && (model.box?.picks.count ?? all) < all)
     _ = try await pages { $0.work = .pick }
     #expect(model.box?.summary.contains("Blank Grid") == true && model.box?.pages.count == 1)
+  }
+
+  // A page that can't be loaded leaves out the picture, and the box still opens.
+  @Test(.timeLimit(.minutes(1))) func opensWithoutItsPicture() async throws {
+    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for file in ["door-pack.js", "curriculum.json"] {
+      try FileManager.default.copyItem(at: OneMac.pack.appending(path: file), to: folder.appending(path: file))
+    }
+    let page = folder.appending(path: "print-page.html")
+    try Data().write(to: page)
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: page.path)
+    let desk = try mac.desk(resources: try #require(Bundle(path: folder.path)))
+    await desk.open()
+    await desk.startDemo()
+    let model = PrintGradesModel(try #require(desk.classId), shown: nil)
+    await model.read(desk)
+    #expect(model.paper == nil && model.box?.pages.count == 4)
+  }
+
+  // Custom Dates: a field with no stepper, the one style the Mac draws with room after the date.
+  @Test func theDatesClearTheirFields() async throws {
+    let opened = try await open()
+    defer { opened.window.close() }
+    opened.model.choices?.term = "custom"
+    await opened.model.read(opened.desk)
+    let (choices, box) = (try #require(opened.model.choices), try #require(opened.model.box))
+    let settings = NSHostingView(rootView: PrintSettings(choices: .constant(choices), box: box))
+    settings.frame = NSRect(x: 0, y: 0, width: 459, height: 480)
+    opened.window.contentView = settings
+    settings.layoutSubtreeIfNeeded()
+    func pickers(in view: NSView) -> [NSDatePicker] {
+      view.subviews.flatMap { ($0 as? NSDatePicker).map { [$0] } ?? pickers(in: $0) }
+    }
+    let dates = pickers(in: settings)
+    #expect(dates.count == 2 && dates.allSatisfy { $0.datePickerStyle == .textField })
   }
 }
 
