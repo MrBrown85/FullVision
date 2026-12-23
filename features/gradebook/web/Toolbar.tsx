@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { readPicker } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { openClass } from '../../../data-api/open.ts';
@@ -40,8 +41,10 @@ export function Toolbar(props: {
 }) {
   const { classId, page } = props;
   const classes = useDoor(() => readPicker(classId));
+  const bar = useRef<HTMLDivElement>(null);
+  const toFilter = () => bar.current?.querySelector<HTMLElement>('button[aria-label="Filter"]')?.focus();
   return (
-    <div className={css['bar']}>
+    <div ref={bar} className={css['bar']}>
       <div className={css['class']}>
         <Picker
           label="Select course"
@@ -55,7 +58,7 @@ export function Toolbar(props: {
       <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
       <SearchAndFilter page={page} />
       <ShowControl page={page} onPreview={props.onPreview} />
-      <Chips page={page} />
+      <Chips page={page} onGone={toFilter} />
       <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
         {LABELS.newAssessment}
       </a>
@@ -86,8 +89,8 @@ function ShowControl({ page, onPreview }: { readonly page: Page; readonly onPrev
   );
 }
 
-/** A chip for each filter that is on. A press takes it off. */
-function Chips({ page }: { readonly page: Page }) {
+/** A chip for each filter that is on. A press takes it off, and the keyboard goes to Filter. */
+function Chips({ page, onGone }: { readonly page: Page; readonly onGone: () => void }) {
   if (!page.chips.length) return null;
   return (
     <div className={css['chips']}>
@@ -100,7 +103,10 @@ function Chips({ page }: { readonly page: Page }) {
             className={css['chip']}
             title={isStudents ? 'Show All Students' : 'Remove Filter'}
             aria-label={isStudents ? 'Show All Students' : `Remove Filter: ${text}`}
-            onClick={() => page.setFilters(without)}
+            onClick={() => {
+              page.setFilters(without);
+              onGone();
+            }}
           >
             {text}
             <Icon name="close" />

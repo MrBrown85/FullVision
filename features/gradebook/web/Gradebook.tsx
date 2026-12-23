@@ -38,7 +38,7 @@ export function Gradebook(props: {
     students: page.students,
     assessments: page.assessments,
     waiting: page.waiting,
-    preview,
+    preview: view === 'scores' ? preview : 'all',
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
