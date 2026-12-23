@@ -4,7 +4,7 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the students' iPhone app built and tested in the simulator, when a pull request touches `ios/`, `docs/api/` or the sample handouts; it passes on its own otherwise). Run the checks on the Mac first: GitHub's run is the gate, not the place to find out.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge and every night). Run the checks on the Mac first: GitHub's run is the gate, not the place to find out.
 
 The 32 browser shards fill the account's 40 jobs, so a second run waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
@@ -156,3 +156,9 @@ They and `e2e-real` share one live test account (`e2e-real/README.md`), so one r
 `scripts/hooks/typecheck.mjs` type-checks after each edit to a checked file and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Fix its errors before moving on.
 
 Both let the call through if the script itself fails. Change each with its test.
+
+## The Mac as a runner
+
+The Swift jobs in `.github/workflows/ios.yml` run where the repository variable `MAC_RUNNER` says: `self-hosted` is Colin's own Mac, and with no variable they run on GitHub's Macs (Colin, 2026-12-22: his Mac for now, GitHub's later). To go back to GitHub's, delete the variable: `gh variable delete MAC_RUNNER`.
+
+The repository is public, so while the Mac is a runner **Settings › Actions › Require approval for all external contributors stays on**: without it, a stranger's pull request could run its own code on the Mac. The workflow also sends a fork's pull request to GitHub's Macs whatever the variable says, but a fork can rewrite the workflow, so the setting is the lock. There are five runners, so the Swift jobs run side by side: `~/actions-runner` and `~/actions-runner-2` to `-5`. Each starts at login and has a simulator of its own, FullVision CI 1 to 5, named in its `.env` file as `FV_SIMULATOR`. `cd ~/actions-runner && ./svc.sh status` says whether one is up. A job waits, and then times out, when the Mac is off.
