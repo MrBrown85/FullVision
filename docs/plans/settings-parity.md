@@ -65,16 +65,16 @@ Nothing in today's app changes a display name, an email or a password for someon
 
 | #   | What it does                                                                                                                 | Today's proof                                | Web | Mac | Where                  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | ---------------------- |
-| E1  | Saves one Excel file, named FullVision, the teacher's name and the date                                                      | `e/download-all-my-data`                     |     |     | `export` `run`         |
-| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn | `e/download-all-my-data`, `u/export-all`     |     |     | `export` `rows`        |
-| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average                                    | `e/download-all-my-data`, `u/export-all`     |     |     | `export` `gridSheet`   |
-| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               |     |     | `export` `rows`        |
-| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               |     |     | `export` `rows`        |
-| E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               |     |     | `export` `rows`        |
-| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        |     |     | `export` `rows`        |
-| E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               |     |     | `export` `PHOTOS_NOTE` |
-| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               |     |     | `export` `classIds`    |
-| E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) |     |     | `export` `status`      |
+| E1  | Saves one Excel file, named FullVision, the teacher's name and the date                                                      | `e/download-all-my-data`                     | ✓   |     | `export` `run`         |
+| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn | `e/download-all-my-data`, `u/export-all`     | ✓   |     | `export` `rows`        |
+| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average                                    | `e/download-all-my-data`, `u/export-all`     | ✓   |     | `export` `gridSheet`   |
+| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               | ✓   |     | `export` `rows`        |
+| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               | ✓   |     | `export` `rows`        |
+| E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               | ✓   |     | `export` `rows`        |
+| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        | ✓   |     | `export` `rows`        |
+| E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               | ✓   |     | `export` `PHOTOS_NOTE` |
+| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               | ✓   |     | `export` `classIds`    |
+| E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) | ✓   |     | `export` `status`      |
 
 ## Report a Problem
 
@@ -190,7 +190,7 @@ Only these are ticked above. `w/` is the web's `e2e/new-sign-in.spec.js`, and `m
 
 **Yes.** It is in the desktop account menu, in Demo Mode too (`teacher/export-all.ts`). It saves one Excel file with up to 14 kinds of sheet, plus one gradebook sheet for each class: lines E1 to E10. `e2e/download-all-my-data.spec.js` downloads the file and reads it back, and `tests/export-all.test.js` checks the sheets. It is for reading and keeping; it can't be loaded back in. The rebuilt web and Mac apps don't have it.
 
-**One gap to know about:** the decision of 2026-11-06 says "an Excel workbook of every class", but archived classes are left out, and the file mentions only deleted ones.
+**Archived classes** were left out until 2026-12-22; they are in now, marked Archived (line E9), and the rebuilt web app has the same download in its account menu (`e2e/new-download-all-my-data.spec.js`).
 
 ## Decided
 

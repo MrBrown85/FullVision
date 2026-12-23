@@ -2,29 +2,30 @@
 
 `data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`).
 
-| File                                                         | Holds                                                                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `open.ts`                                                    | Starting, opening a class, Demo Mode                                                                           |
-| `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                          |
-| `competencies.ts`                                            | The competencies in their folders, and the modules                                                             |
-| `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                           |
-| `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                         |
-| `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                              |
-| `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                       |
-| `typed.ts`                                                   | A score typed into the grid or cleared, and why it can't be saved                                              |
-| `card.ts`                                                    | What the card on a student's name says                                                                         |
-| `undo.ts`, `blanks.ts`, `rowMarks.ts`                        | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused            |
-| `results.ts`, `resultRows.ts`, `scoreSpread.ts`, `copies.ts` | Class Results: an assessment's average, spread and lists; by rubric or competency; on points; in other classes |
-| `benchmark.ts`                                               | A reading benchmark's windows, and who moved                                                                   |
-| `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                   |
-| `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                         |
-| `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                       |
-| `changes.ts`                                                 | The one signal that something changed                                                                          |
-| `saving.ts`                                                  | What the sync dot shows; keeping a new release out while typed words are unsaved (the web only)                |
-| `access.ts`                                                  | What the person signed in may do in a class                                                                    |
-| `ids.ts`, `check.ts`                                         | An id type for each kind of thing; checking what the data layer gives                                          |
-| `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); signing out                                                   |
-| `layer.ts`                                                   | The one file that imports `shared/`                                                                            |
+| File                                                         | Holds                                                                                                                      |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `open.ts`                                                    | Starting, opening a class, Demo Mode                                                                                       |
+| `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
+| `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
+| `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
+| `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                                     |
+| `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
+| `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |
+| `typed.ts`                                                   | A score typed into the grid or cleared, and why it can't be saved                                                          |
+| `card.ts`                                                    | What the card on a student's name says                                                                                     |
+| `undo.ts`, `blanks.ts`, `rowMarks.ts`                        | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused                        |
+| `results.ts`, `resultRows.ts`, `scoreSpread.ts`, `copies.ts` | Class Results: an assessment's average, spread and lists; by rubric or competency; on points; in other classes             |
+| `benchmark.ts`                                               | A reading benchmark's windows, and who moved                                                                               |
+| `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                               |
+| `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
+| `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
+| `changes.ts`                                                 | The one signal that something changed                                                                                      |
+| `saving.ts`                                                  | What the sync dot shows; keeping a new release out while typed words are unsaved (the web only)                            |
+| `access.ts`                                                  | What the person signed in may do in a class                                                                                |
+| `ids.ts`, `check.ts`                                         | An id type for each kind of thing; checking what the data layer gives                                                      |
+| `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); signing out                                                               |
+| `allMyData.ts`                                               | Download All My Data: the Excel file of every class, made by `shared/all-my-data.ts` (the web only; loaded when asked for) |
+| `layer.ts`                                                   | The one file that imports `shared/`                                                                                        |
 
 ## How It Works
 
