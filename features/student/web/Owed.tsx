@@ -21,7 +21,14 @@ export function Owed({ name, titles }: { readonly name: string; readonly titles:
   );
   return (
     <DialogTrigger onOpenChange={() => setIsPointedAt(false)}>
-      <Button ref={count} className={css['owed'] ?? ''} data-status={name} onHoverChange={setIsPointedAt}>
+      <Button
+        ref={count}
+        className={css['owed'] ?? ''}
+        data-status={name}
+        // Not as the pointer enters: Escape puts the list away from over it, and the titles would be back at once.
+        onPointerMove={({ pointerType }) => setIsPointedAt(pointerType === 'mouse')}
+        onHoverEnd={() => setIsPointedAt(false)}
+      >
         <b>{titles.length}</b> {name}
       </Button>
       <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8}>

@@ -211,7 +211,8 @@ test('counts work missing, excused and late, only when there is some (C6 D4)', a
   await says(list);
   await page.keyboard.press('Escape');
   await expect(list).toHaveCount(0);
-  await expect(tip).toHaveCount(0); // though the pointer is still on the count
+  await page.waitForTimeout(300); // the pointer is still on the count, so they would be back by now
+  await expect(tip).toHaveCount(0);
   await missing.click();
   await page.mouse.move(700, 600);
   await says(list); // it stays with the pointer gone
