@@ -120,6 +120,12 @@ extension Rules {
     public let strength: Double
   }
 
+  public enum Changing: String, Codable, CaseIterable, Sendable {
+    case name
+    case email
+    case password
+  }
+
   public enum Chart: String, Codable, CaseIterable, Sendable {
     case bars
     case donut
@@ -196,6 +202,14 @@ extension Rules {
   public struct ExportFile: Decodable, Hashable, Sendable {
     public let name: String
     public let text: String
+  }
+
+  public enum FieldName: String, Codable, CaseIterable, Sendable {
+    case name
+    case email
+    case current
+    case next
+    case again
   }
 
   public struct Figure: Decodable, Hashable, Sendable {
@@ -585,6 +599,12 @@ extension Rules {
     public let rows: [RowOfCounts]
   }
 
+  public struct Said: Decodable, Hashable, Sendable {
+    public let news: String
+    public let problem: String
+    public let at: FieldName?
+  }
+
   public struct Seen: Decodable, Hashable, Sendable {
     public let count: Double
     public let newest: [ObservationSeen]
@@ -780,6 +800,21 @@ extension Rules {
     public let places: [TrendPlace]
   }
 
+  public struct Typed: Codable, Hashable, Sendable {
+    public var name: String
+    public var email: String
+    public var current: String
+    public var next: String
+    public var again: String
+    public init(name: String, email: String, current: String, next: String, again: String) {
+      self.name = name
+      self.email = email
+      self.current = current
+      self.next = next
+      self.again = again
+    }
+  }
+
   public enum View: String, Codable, CaseIterable, Sendable {
     case scores
     case competencies
@@ -922,6 +957,7 @@ extension Rules {
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }
+  public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }

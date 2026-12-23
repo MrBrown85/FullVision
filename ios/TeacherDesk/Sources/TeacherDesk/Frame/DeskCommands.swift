@@ -30,6 +30,9 @@ public struct DeskCommands: Commands {
         }
       }
     }
+    CommandGroup(replacing: .importExport) {
+      DownloadAllMyData().environment(desk).disabled(desk.phase != .open)
+    }
     CommandGroup(after: .textEditing) {
       Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil)
     }

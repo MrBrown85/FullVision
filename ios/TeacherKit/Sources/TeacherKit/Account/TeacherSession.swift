@@ -8,6 +8,9 @@ public struct TeacherSession: Codable, Sendable, Equatable {
   public var userID: String
   public var email: String
   public var displayName: String?
+  /// The email asked for, and when: its link waits to be opened.
+  var newEmail: String?
+  var emailChangeSentAt: String?
 
   /// Runs out within a minute: refresh before the next request.
   var isEnding: Bool { expiresAt.timeIntervalSinceNow < 60 }
@@ -15,9 +18,11 @@ public struct TeacherSession: Codable, Sendable, Equatable {
 
   /// What the data layer reads (scripts/teacher-pack/host.mjs, session): the token, when it runs out and who it is.
   var json: String {
-    let user: [String: Any] = [
+    var user: [String: Any] = [
       "id": userID, "email": email, "user_metadata": ["display_name": displayName ?? ""],
     ]
+    user["new_email"] = newEmail
+    user["email_change_sent_at"] = emailChangeSentAt
     let all: [String: Any] = [
       "access_token": accessToken, "expires_at": Int(expiresAt.timeIntervalSince1970), "user": user,
     ]
@@ -32,21 +37,17 @@ public struct TeacherSession: Codable, Sendable, Equatable {
       let user = all["user"] as? [String: Any], let id = user["id"] as? String
     else { return nil }
     let seconds = (all["expires_in"] as? Double) ?? 3600
-    let meta = user["user_metadata"] as? [String: Any]
-    self.init(
-      accessToken: access, refreshToken: refresh, expiresAt: now.addingTimeInterval(seconds), userID: id,
-      email: (user["email"] as? String) ?? "",
-      displayName: (meta?["display_name"] ?? meta?["full_name"] ?? meta?["name"]) as? String)
+    (accessToken, refreshToken, expiresAt) = (access, refresh, now.addingTimeInterval(seconds))
+    (userID, email) = (id, "")
+    take(user)
   }
 
-  init(
-    accessToken: String, refreshToken: String, expiresAt: Date, userID: String, email: String, displayName: String?
-  ) {
-    self.accessToken = accessToken
-    self.refreshToken = refreshToken
-    self.expiresAt = expiresAt
-    self.userID = userID
-    self.email = email
-    self.displayName = displayName
+  /// Who the teacher is, as Supabase Auth now has them.
+  mutating func take(_ user: [String: Any]) {
+    let meta = user["user_metadata"] as? [String: Any]
+    email = (user["email"] as? String) ?? ""
+    displayName = (meta?["display_name"] ?? meta?["full_name"] ?? meta?["name"]) as? String
+    newEmail = user["new_email"] as? String
+    emailChangeSentAt = user["email_change_sent_at"] as? String
   }
 }

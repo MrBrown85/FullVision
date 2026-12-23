@@ -18,6 +18,11 @@
 //   session()             the session as JSON text, { access_token, expires_at, user: { id, email } }, or null.
 //   refresh(done)         a fresh session: done(json text or null).
 //   signOut()             forget the session.
+//   signInAgain(password, done)
+//                         a new session for the same teacher, if the password is theirs.
+//   changeAccount(json, done)
+//                         json: { email }, { password, current_password } or { data: { display_name } }.
+//                         Both: done(''), the session changed, or done(json): why not, { name, code } as supabase-js says it.
 //   curriculum()          the curriculum bank (curriculum_by_course.json) as JSON text, read the first time it is
 //                         asked for, as the web page fetches it.
 const g = globalThis;
@@ -169,6 +174,15 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
 const notHere = () =>
   Promise.resolve({ data: null, error: { message: "The app signs in on its own screen, not the web page's." } });
 
+/* What the app asks Supabase Auth itself (Account.swift). */
+const askAuth = ask =>
+  new Promise(resolve =>
+    ask(problem => {
+      const now = session();
+      resolve({ data: { session: now, user: now?.user ?? null }, error: problem ? JSON.parse(problem) : null });
+    }),
+  );
+
 function createClient(url, key, options) {
   const headers = (options && options.global && options.global.headers) || {};
   return {
@@ -210,11 +224,12 @@ function createClient(url, key, options) {
         host().signOut();
         return Promise.resolve({ error: null });
       },
-      signInWithPassword: notHere,
+      // The app knows who is signed in, so this can't put another teacher in their place.
+      signInWithPassword: ({ password }) => askAuth(done => host().signInAgain(password, done)),
       signInWithOAuth: notHere,
       signUp: notHere,
       resend: notHere,
-      updateUser: notHere,
+      updateUser: change => askAuth(done => host().changeAccount(JSON.stringify(change), done)),
     },
   };
 }

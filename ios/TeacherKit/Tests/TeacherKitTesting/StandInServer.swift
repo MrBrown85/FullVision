@@ -26,6 +26,12 @@ public final class StandInServer: @unchecked Sendable {
   private var isOffline = false
   private var tokens = 0
   private var opened: [StandInLine] = []
+  /// The teacher and their password, as Supabase Auth has them.
+  private var teacher: [String: Any] = [
+    "id": "aaaaaaaa-0000-4000-8000-00000000000a", "email": "t@example.ca",
+    "user_metadata": ["display_name": "Ms. Test"],
+  ]
+  private var password = StandInServer.password
 
   public init(folder: URL) throws {
     let served = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appending(path: "answers.json")))
@@ -77,20 +83,36 @@ public final class StandInServer: @unchecked Sendable {
   public func hold(_ name: String) { lock.withLock { _ = held.insert(name) } }
   public func letGo(_ name: String) { lock.withLock { _ = held.remove(name) } }
 
+  /// The teacher changed somewhere else, as by the link in an email: nil takes a field away.
+  public func teacher(_ changes: [String: Any?]) {
+    lock.withLock { for (name, value) in changes { teacher[name] = value } }
+  }
+
+  /// What Supabase Auth does with a change (supabase/auth, internal/api/user.go).
+  private func change(_ asks: [String: Any]) -> [String: Any] {
+    lock.withLock {
+      if let data = asks["data"] { teacher["user_metadata"] = data }
+      if let email = asks["email"] {
+        (teacher["new_email"], teacher["email_change_sent_at"]) = (email, "2026-12-23T18:00:00Z")
+      }
+      if let new = asks["password"] as? String {
+        password = new
+        teacher["email_change_sent_at"] = nil
+      }
+      return teacher
+    }
+  }
+
   /// A session as signing in gives one, that runs out in `seconds`.
   public func session(seconds: Double = 3600) -> TeacherSession {
     TeacherSession(answer: (try? JSONSerialization.data(withJSONObject: signedIn(seconds))) ?? Data())!
   }
 
   private func signedIn(_ seconds: Double) -> [String: Any] {
-    let made = lock.withLock {
+    let (made, user) = lock.withLock {
       tokens += 1
-      return tokens
+      return (tokens, teacher)
     }
-    let user: [String: Any] = [
-      "id": "aaaaaaaa-0000-4000-8000-00000000000a", "email": "t@example.ca",
-      "user_metadata": ["display_name": "Ms. Test"],
-    ]
     return ["access_token": "access-\(made)", "refresh_token": "refresh-\(made)", "expires_in": seconds, "user": user]
   }
 
@@ -108,9 +130,13 @@ public final class StandInServer: @unchecked Sendable {
     if gone { return nil }
     if let refusal { return (refusal.status, Data(refusal.body.utf8)) }
     let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any]
-    if request.name == "token", request.query["grant_type"] == "password", body?["password"] as? String != Self.password
+    if request.name == "token", request.query["grant_type"] == "password",
+      body?["password"] as? String != lock.withLock({ password })
     {
       return (400, Data(#"{"error_code":"invalid_credentials","msg":"Invalid login credentials"}"#.utf8))
+    }
+    if request.name == "user", let body {
+      return (200, (try? JSONSerialization.data(withJSONObject: change(body))) ?? Data())
     }
     let value: Any = request.name == "token" ? signedIn(3600) : lock.withLock { answers[request.name] ?? NSNull() }
     return (200, (try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)) ?? Data())

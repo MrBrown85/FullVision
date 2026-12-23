@@ -22,6 +22,7 @@ import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
 import { keepPrintChoices, openPrintBox, readPrintBox } from '../../features/grades-print/web/printBox.ts';
+import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
   firstChoices,
   readSheet,
@@ -51,4 +52,5 @@ globalThis.FullVisionRules = {
   openPrintBox,
   keepPrintChoices,
   readPrintBox,
+  changeTyped,
 };

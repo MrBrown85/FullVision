@@ -48,3 +48,32 @@ export async function changePassword(next: string, again: string, current: strin
     'Your password is changed, and your other devices are signed out.',
   );
 }
+
+type Changing = 'name' | 'email' | 'password';
+
+/** What is in the form's fields: '' for one it doesn't have. */
+interface Typed {
+  readonly name: string;
+  readonly email: string;
+  readonly current: string;
+  readonly next: string;
+  readonly again: string;
+}
+
+/** An `Answer` as Swift takes one, with nothing left out. */
+interface Said {
+  readonly news: string;
+  readonly problem: string;
+  readonly at: FieldName | null;
+}
+
+const change = (what: Changing, { name, email, current, next, again }: Typed, now: string): Promise<Answer> => {
+  if (what === 'name') return changeName(name);
+  return what === 'email' ? changeEmail(email, current, now) : changePassword(next, again, current);
+};
+
+/** The Mac's one way to make each of these changes. */
+export async function changeTyped(what: Changing, typed: Typed, now: string): Promise<Said> {
+  const { news = '', problem = '', at = null } = await change(what, typed, now);
+  return { news, problem, at };
+}
