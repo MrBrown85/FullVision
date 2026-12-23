@@ -161,9 +161,11 @@ test('a class with no students says how to add them', async ({ page }) => {
 });
 
 test('a class that did not load never says it has no students', async ({ page }) => {
-  await page.addInitScript(() => (window.__e2eFailReads = true));
   await signIn(page, []);
-  await expect(bar(page).getByText('This class could not be loaded.')).toBeVisible();
+  await expect(page.getByText('Add Your Students')).toBeVisible();
+  await page.addInitScript(() => (window.__e2eFailReads = true));
+  await page.reload();
+  await expect(page.getByText('This class could not be loaded.')).toBeVisible();
   await expect(page.getByText('Add Your Students')).toHaveCount(0);
 });
 

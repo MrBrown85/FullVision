@@ -7,13 +7,18 @@
 
 /* A long name shortens to fit its column. Resting on it says it in full. */
 .chip {
+  display: flex;
+  gap: 3px;
   min-width: 0;
-  overflow: hidden;
   padding: 2px 6px;
   border-radius: var(--radius-xs);
   background: var(--surface-2);
   color: var(--text);
   font-size: var(--text-xs);
+}
+
+.name {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

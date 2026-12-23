@@ -28,7 +28,7 @@ export function DesignationChips(props: {
             onGive(code, false);
           }}
         >
-          <strong>{code}</strong> {name} <span aria-hidden="true">×</span>
+          <strong>{code}</strong> <span className={css['name']}>{name}</span> <span aria-hidden="true">×</span>
         </button>
       ))}
       {has.some(({ iep }) => iep) && <span className={css['iep']}>IEP</span>}

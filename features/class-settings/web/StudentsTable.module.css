@@ -61,6 +61,6 @@
   grid-column: 1 / -1;
   justify-self: start;
   padding-bottom: var(--space-2);
-  color: var(--priority);
+  color: var(--score-1-text);
   font-size: var(--text-sm);
 }
