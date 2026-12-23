@@ -77,7 +77,9 @@ test.describe('Issued reports — persistence across sign-out', () => {
               termId: 'term-2',
               termLabel: 'Term 2',
               paper: 'letter',
-              form: null,
+              // The shape the Reports page sends (teacher/page-reports.ts). With no setup here, the account
+              // refused every real copy for six weeks while this file passed (migration 2026122301).
+              form: { one: { parts: ['grades'], feedback: {}, perStudent: {} } },
               students: ids.map((sid, i) => ({
                 sid,
                 name: 'Student ' + i,
