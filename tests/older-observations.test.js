@@ -54,7 +54,7 @@ afterEach(async () => {
   await _olderObservationsLoading[CID];
   window.v2.getObservations = kept;
   forgetOlderHere();
-  for (const cached of [_cache.observations, _cache.withdrawn, _classVersion]) delete cached[CID];
+  for (const cached of [_cache.observations, _cache.withdrawn, _classVersion, _refreshState]) delete cached[CID];
   ClassCopies.removeClasses(cid => cid === CID);
   vi.restoreAllMocks();
 });
@@ -108,6 +108,22 @@ it('asks again only for a class with older ones to come, from the page after wha
   window.v2.getObservations.mockClear();
   askForOlder(CID);
   expect(window.v2.getObservations.mock.calls[0][1].page).toBe(3);
+});
+
+it('still owes them when the teacher changed the notes as the class was read again, and has it read again only for those', async () => {
+  load({ total: 600 });
+  await older();
+  const reading = { snapshot: { observations: -1 } }; // a note was written after it started
+  _refreshState[CID] = reading;
+  answer = came([row('old')]);
+  askForOlder(CID);
+  expect(await older()).toBe(true);
+  expect(reading.skipped).toBe(true);
+  delete reading.skipped;
+  answer = came([row('n1')]);
+  askForOlder(CID);
+  expect(await older()).toBe(false);
+  expect(reading.skipped).toBeUndefined();
 });
 
 it('takes a copy saved before this was kept as one that may owe some, until it has asked and been answered', async () => {
