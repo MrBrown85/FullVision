@@ -2,7 +2,7 @@
 // Demo Mode. Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
-import { chooseCell } from './new-grader.js';
+import { chooseCell, grader } from './new-grader.js';
 
 const grid = page => page.getByRole('grid');
 const nameOf = (page, who) => page.getByRole('rowheader').getByRole('link', { name: who });
@@ -177,6 +177,12 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
     await page.keyboard.press('4');
     await expect(page.getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
     await pick(page, cell, 'Edit Score');
+    // Complete or Incomplete work has no box in Scores, so Edit Score is the Grader's, whatever is on it.
+    if (work === 'Lab Safety Contract') {
+      await expect(grader(page)).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+    await expect(grader(page)).toHaveCount(0);
     await expect(cell.getByRole('spinbutton')).toHaveCount(0);
     await expect(cell).toHaveText(mark);
   }

@@ -12,6 +12,7 @@ export const COMPETENCIES = 'Mid-Year Lab Skills Check';
 export const COMPLETE = 'Periodic Table Scavenger Hunt';
 export const POINTS = 'Data Reading Quiz';
 export const GROUP = 'The Conscription Crisis';
+export const BENCHMARK = 'Scientific Method Quiz';
 
 export const grid = page => page.getByRole('grid', { name: 'Scores' });
 export const grader = page => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Done' }) });
@@ -34,6 +35,13 @@ export async function openGradebook(page, change) {
   if (change) await page.evaluate(change);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
+}
+
+/** For `openGradebook`: Demo Mode has no reading benchmark, so this makes BENCHMARK one. */
+export function withBenchmark() {
+  const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+  works.find(each => each.title === 'Scientific Method Quiz').scoreMode = 'dibels';
+  localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
 }
 
 export async function cell(page, who, work) {

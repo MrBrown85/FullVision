@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {
+  BENCHMARK,
   CECE,
   HANNAH,
   NOOR,
@@ -19,6 +20,7 @@ import {
   scoreBox,
   status,
   step,
+  withBenchmark,
 } from './new-grader.js';
 
 test.beforeEach(({ page }) => openDemo(page));
@@ -128,14 +130,11 @@ test('a click on Late straight after typing saves both, and Missing off gives th
 });
 
 test('a reading benchmark keeps each window’s own numbers, and has no comment (L2 L44–L49)', async ({ page }) => {
-  await openGradebook(page, () => {
-    const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
-    works.find(each => each.title === 'Circuit Design Challenge').scoreMode = 'dibels';
-    localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
-  });
-  await openGrader(page, CECE, RUBRIC);
+  await openGradebook(page, withBenchmark);
+  await openGrader(page, CECE, BENCHMARK);
   const box = name => grader(page).getByRole('textbox', { name, exact: true });
   const window = name => grader(page).getByRole('button', { name });
+  await expect(box('Words correct')).toBeFocused();
   await expect(grader(page)).toContainText('Doesn’t count toward grades');
   await expect(status(page, 'Late')).toHaveCount(0);
   await expect(comment(page)).toHaveCount(0);
@@ -158,4 +157,13 @@ test('a reading benchmark keeps each window’s own numbers, and has no comment 
   await expect(grader(page).getByRole('region', { name: 'Oral Reading Fluency' })).toContainText('Accuracy97.2%');
   await expect(foot(page)).toContainText('ORF');
   await expect(foot(page)).not.toContainText('Grade');
+});
+
+test('Tab from a new score saves it and goes to the Overall Comment (T17)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, POINTS);
+  await page.keyboard.type('6');
+  await page.keyboard.press('Tab');
+  await expect(comment(page)).toBeFocused();
+  expect((await saved(page, CECE, POINTS)).scores).toEqual([6]);
 });

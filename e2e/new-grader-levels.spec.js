@@ -163,31 +163,25 @@ test('ticks set the highest level whose boxes are all ticked, and never move one
   await expect(inquiry.getByRole('checkbox')).toHaveCount(0);
 });
 
+/** Gives each of the class's rubrics six levels of its own. */
+function withOwnLevels() {
+  const rubrics = JSON.parse(localStorage.getItem('gb-rubrics-sci8'));
+  const scale = [
+    ['Unacceptable', 1, 0],
+    ['Inadequate', 1, 1],
+    ['Barely Adequate', 2, 0],
+    ['Competent', 3, 0],
+    ['Proficient', 3, 1],
+    ['Superior', 4, 0],
+  ].map(([name, level, mod], i) => ({ k: i + 1, name, level, mod }));
+  rubrics.forEach(each => (each.scale = scale));
+  localStorage.setItem('gb-rubrics-sci8', JSON.stringify(rubrics));
+}
+
 test('a rubric’s own six levels are numbered, say what they count as, and take no − or + (L15 L16 T5)', async ({
   page,
 }) => {
-  await openGradebook(page, () => {
-    const rubrics = JSON.parse(localStorage.getItem('gb-rubrics-sci8'));
-    const names = ['Unacceptable', 'Inadequate', 'Barely Adequate', 'Competent', 'Proficient', 'Superior'];
-    const counts = [
-      [1, 0],
-      [1, 1],
-      [2, 0],
-      [3, 0],
-      [3, 1],
-      [4, 0],
-    ];
-    const { rubricId } = JSON.parse(localStorage.getItem('gb-assessments-sci8')).find(
-      each => each.title === 'Circuit Design Challenge',
-    );
-    rubrics.find(each => each.id === rubricId).scale = names.map((name, i) => ({
-      k: i + 1,
-      name,
-      level: counts[i][0],
-      mod: counts[i][1],
-    }));
-    localStorage.setItem('gb-rubrics-sci8', JSON.stringify(rubrics));
-  });
+  await openGradebook(page, withOwnLevels);
   await openGrader(page, NOOR, RUBRIC);
   const levels = card(page, FIRST).getByRole('group').getByRole('button');
   await expect(levels).toHaveCount(6);
@@ -265,4 +259,54 @@ test('Complete and Incomplete save 1 and 0, and a second click clears it (L25 L2
   await button('Complete').click();
   await expect(foot(page)).toContainText('Not Graded');
   expect((await mark()).filter(each => each !== null)).toEqual([]);
+});
+
+test('ticks on a rubric with its own levels give the column they fill, and save what it counts as (L17)', async ({
+  page,
+}) => {
+  await openGradebook(page, withOwnLevels);
+  await openGrader(page, HANNAH, CHECKLISTS);
+  const inquiry = card(page, 'Scientific Inquiry');
+  for (const words of ['Writes a testable question', 'Keeps other variables the same', 'Follows the safety steps'])
+    await inquiry.getByRole('checkbox', { name: words }).check();
+  await expect(inquiry.getByRole('button', { name: 'Barely Adequate' })).toHaveAttribute('aria-pressed', 'true');
+  const { scores, signs } = await saved(page, HANNAH, CHECKLISTS);
+  expect([scores[0], signs[0]]).toEqual([2, 0]);
+});
+
+test('work with no competency has one card, Overall, and no comment but the Overall Comment (L22)', async ({
+  page,
+}) => {
+  await openGradebook(page, () => {
+    const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+    Object.assign(
+      works.find(each => each.title === 'Mid-Year Lab Skills Check'),
+      { tagIds: [] },
+    );
+    localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+    // Nothing given to a competency before it lost them.
+    localStorage.setItem('gb-scores-sci8', '{}');
+  });
+  await openGrader(page, HANNAH, COMPETENCIES);
+  await expect(grader(page).locator('[data-keys="card"]')).toHaveCount(1);
+  await expect(card(page, 'Overall')).toBeFocused();
+  await expect(grader(page).getByRole('textbox')).toHaveCount(1);
+  await page.keyboard.press('4');
+  await expect(foot(page)).toContainText('Extending (4.0)');
+});
+
+test('a standard’s levels stay in their own half, clear of its words, from 1024 px (L20)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, SINGLE_POINT);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const font of ['usual', 'wide']) {
+    if (font === 'wide') await useFont(page, font);
+    for (const each of await grader(page).locator('[data-keys="card"]').all()) {
+      const box = await each.boundingBox();
+      const levels = await each.getByRole('group', { name: 'Level' }).boundingBox();
+      const words = await each.locator('p').last().boundingBox();
+      expect(levels.x, font).toBeGreaterThanOrEqual(words.x + words.width);
+      expect(levels.x + levels.width, font).toBeLessThanOrEqual(box.x + box.width);
+    }
+  }
 });

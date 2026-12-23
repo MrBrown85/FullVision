@@ -61,8 +61,11 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
 /** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */
 function useStep(studentId: StudentId, page: RefObject<HTMLElement | null>, work: RefObject<HTMLElement | null>): void {
   const last = useRef(studentId);
-  // The keyboard starts on the first criterion, so 1 to 4 grade it at once.
-  useEffect(() => page.current?.querySelector<HTMLElement>('[data-keys="card"]')?.focus(), [page]);
+  // The keyboard starts on the first criterion, so 1 to 4 grade it at once, or in the first box.
+  useEffect(() => {
+    const first = work.current?.querySelector<HTMLElement>('[data-keys]:not(:disabled)');
+    (first ?? page.current)?.focus();
+  }, [page, work]);
   useEffect(() => {
     if (last.current === studentId || !work.current) return;
     last.current = studentId;

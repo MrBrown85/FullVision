@@ -122,6 +122,7 @@
   height: 16px;
   margin-top: 1px;
   accent-color: var(--active-fill);
+  color-scheme: light dark;
 }
 
 .competency {

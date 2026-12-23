@@ -11,6 +11,7 @@ import {
   RUBRIC,
   card,
   cell,
+  chooseCell,
   foot,
   grader,
   grid,
@@ -188,4 +189,69 @@ test('Edit Score opens it on work with no box in Scores, and so does Return whil
   await expect(grid(page).getByRole('status')).toContainText('Press Return to open it');
   await page.keyboard.press('Enter');
   await expect(nameShown(page)).toHaveText(CECE);
+});
+
+test('the bar has the student by the preferred name, cut with … when long, and ‹ › end at each end (B1–B3)', async ({
+  page,
+}) => {
+  const long = 'Featherstonehaugh-Cholmondeley-Marjoribanks of Upper Fernwood';
+  await page.evaluate(lastName => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    const noor = students.find(each => each.firstName === 'Noor');
+    Object.assign(noor, { preferred: 'Nour', lastName });
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+  }, long);
+  await openGradebook(page);
+  await openGrader(page, `Nour ${long}`, RUBRIC);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(nameShown(page)).toHaveCSS('text-overflow', 'ellipsis');
+  expect(await nameShown(page).evaluate(name => name.scrollWidth > name.clientWidth)).toBe(true);
+  const bar = grader(page).locator('header');
+  await expect(bar.getByRole('heading', { name: RUBRIC })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 });
+  const go = name => bar.getByRole('button', { name, exact: true });
+  for (const [key, way, back] of [
+    ['ArrowLeft', 'Previous Student', 'Next Student'],
+    ['ArrowRight', 'Next Student', 'Previous Student'],
+  ]) {
+    // Once more than there are students to pass.
+    for (let i = 0; i < 27; i++) await page.keyboard.press(key);
+    await expect(go(way)).toHaveAttribute('aria-disabled', 'true');
+    await expect(go(back)).toHaveAttribute('aria-disabled', 'false');
+  }
+});
+
+test('Escape closes a menu first and comes back to the Grader, which then closes (T9, A18 in part)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, NOOR, RUBRIC);
+  const more = grader(page).locator('header').getByRole('button', { name: 'More' });
+  await more.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(grader(page)).toHaveCount(0);
+});
+
+test('closing leaves the Gradebook scrolled as it was, showing the new grade (A15)', async ({ page }) => {
+  await openGradebook(page);
+  const last = await cell(page, 'Mateo Cruz', RUBRIC);
+  await chooseCell(last);
+  await page.setViewportSize({ width: 1024, height: 400 });
+  // The keyboard brings it on screen.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  const where = () => grid(page).evaluate(({ scrollTop, scrollLeft }) => [scrollTop, scrollLeft]);
+  await last.click();
+  const before = await where();
+  expect(before[1]).toBeGreaterThan(0);
+  const was = await last.innerText();
+  await level(page, 'Variable Identification', 'Emerging').click();
+  await page.keyboard.press('Escape');
+  await expect(grader(page)).toHaveCount(0);
+  expect(await where()).toEqual(before);
+  await expect(last).not.toHaveText(was, { useInnerText: true });
 });
