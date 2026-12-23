@@ -24,6 +24,12 @@ final class SpokenWindow {
     NSApplication.shared.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
   }
 
+  /// Reads a window that is open already.
+  init(reading window: NSWindow) {
+    self.window = window
+    NSApplication.shared.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+  }
+
   func close() { window.close() }
 
   /// The sheet or the question over it, or itself.
@@ -33,6 +39,20 @@ final class SpokenWindow {
   var words: [String] {
     parts(of: front).flatMap { [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityValue")] }
       .compactMap { $0 as? String }.filter { !$0.isEmpty }
+  }
+
+  /// The names of what has the keyboard.
+  var hasKeyboard: [String] {
+    parts(of: front).filter { $0.isOn("accessibilityFocused") }
+      .compactMap { Self.asked($0, "accessibilityLabel") as? String }
+  }
+
+  /// Whether what folds with this name is open. Nil when nothing does.
+  func isOpen(_ name: String) -> Bool? {
+    parts(of: front).first {
+      Self.asked($0, "accessibilityRole") as? String == "AXDisclosureTriangle"
+        && Self.asked($0, "accessibilityLabel") as? String == name
+    }?.isOn("accessibilityDisclosed")
   }
 
   func canPress(_ name: String) -> Bool { button(name)?.value(forKey: "accessibilityEnabled") as? Bool == true }
@@ -69,9 +89,19 @@ final class SpokenWindow {
   private func button(_ name: String) -> NSObject? {
     parts(of: front).first {
       let names = [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityTitle")]
-      return ["AXButton", "AXLink"].contains(Self.asked($0, "accessibilityRole") as? String)
+      return ["AXButton", "AXLink", "AXCheckBox", "AXDisclosureTriangle"].contains(
+        Self.asked($0, "accessibilityRole") as? String)
         && names.contains { $0 as? String == name }
     }
+  }
+
+  /// Where everything with words is, on the screen.
+  var places: [String: NSRect] {
+    let named = parts(of: front).compactMap { part -> (String, NSRect)? in
+      guard let name = Self.asked(part, "accessibilityLabel") as? String, !name.isEmpty else { return nil }
+      return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+    }
+    return Dictionary(named) { first, _ in first }
   }
 
   private func parts(of one: NSObject) -> [NSObject] {
@@ -83,6 +113,12 @@ final class SpokenWindow {
   private static func asked(_ part: NSObject, _ what: String) -> Any? {
     let what = NSSelectorFromString(what)
     return part.responds(to: what) ? part.perform(what)?.takeUnretainedValue() : nil
+  }
+}
+
+extension NSObject {
+  fileprivate func isOn(_ what: String) -> Bool {
+    responds(to: NSSelectorFromString("isA" + what.dropFirst())) && value(forKey: what) as? Bool == true
   }
 }
 

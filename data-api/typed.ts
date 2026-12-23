@@ -15,9 +15,8 @@ import {
 } from './layer.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
-import { changedIn, entriesOf, type Held, holdNow, putBack, ticksOf } from './held.ts';
+import { changedIn, entriesOf, type Held, holdNow, isAs, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
-import { isSame } from './same.ts';
 import { canGoOn, canUndo, dropChange, lastChange, remember } from './undo.ts';
 
 /** A cell, and the row of the work it shows where it shows only one: a competency, or a rubric's criterion. */
@@ -39,19 +38,15 @@ function remembered(
   const left = holdNow(cell, was.students);
   const changed = changedIn(was, left);
   if (!changed.length) return saved; // there is nothing to take back
-  const isAs = (then: Held): boolean => {
-    const now = holdNow(cell, was.students);
-    return isSame(then.given, now.given) && !changedIn(then, now).some(part => changed.includes(part));
-  };
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
-    stands: () => !refusal(cell) && isAs(left),
+    stands: () => !refusal(cell) && isAs(cell, left, changed),
     isHeld,
     takeBack: () => {
-      putBack(cell, was, changed);
+      putBack(cell, was, left, changed);
       const back = holdNow(cell, was.students);
-      return () => isAs(back) && remembered(cell, write, rowId, isHeld).saved;
+      return () => isAs(cell, back, changed) && remembered(cell, write, rowId, isHeld).saved;
     },
   });
   return saved;

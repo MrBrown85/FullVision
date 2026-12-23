@@ -90,7 +90,8 @@ jobs:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true'
     runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
-    timeout-minutes: 20
+    # A run is about nine minutes, and may wait for another's to end first (ios/test-mac.sh).
+    timeout-minutes: 40
     steps:
       - &checkout
         name: Check out repository

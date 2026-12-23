@@ -233,7 +233,7 @@ struct GradebookMenuProofTests {
     }
   }
 
-  // H14: a rubric's competency is not typed on: the cell says where to open it. The Mac has no grader.
+  // H14: a rubric's competency is not typed on: the cell says where to open it.
   @Test func aRubricsCompetencySaysWhereToOpenIt() async throws {
     let page = try await GridInWindow(mac, .competencies)
     try await page.desk.door.setRubricColumns(page.page.classId, columns: .competencies)
@@ -245,6 +245,34 @@ struct GradebookMenuProofTests {
     #expect(page.model.said?.words == "Scored on the rubric. Press Return to open it.")
     #expect(page.grid.bubble?.said == page.model.said)
     #expect(try await page.saved(0, column) == was)
+  }
+
+  // F1 G4: Edit Score on work with no box here, and Grade This Assessment, open the Grader. Missing work keeps its words.
+  @Test func theMenusOpenTheGrader() async throws {
+    let page = try await GridInWindow(mac)
+    let (rubric, points) = (try page.column("sci8a3"), try page.column("sci8q12"))
+    page.grid.menus.cellChose(.edit, try page.score(place(2, rubric)))
+    try await page.settle()
+    #expect(page.model.grading?.shown.cell == page.page.cell(2, rubric))
+    page.model.grading = nil
+    page.grid.menus.cellChose(.missing, try page.score(place(1, points)))
+    page.grid.menus.cellChose(.edit, try page.score(place(1, points)))
+    try await page.settle()
+    #expect(page.model.grading == nil && page.model.said?.words.hasPrefix("Marked Missing.") == true)
+    page.grid.menus.titleChose(.grade, try page.work(points))
+    try await until { page.model.grading != nil }
+    #expect(page.model.grading?.shown.cell == page.page.cell(0, points) && page.model.place == place(0, points))
+  }
+
+  // Typed down from its title, a column of rubric work says to press Return, and Return opens the Grader.
+  @Test func returnOpensTheGraderDownAColumn() async throws {
+    let page = try await GridInWindow(mac)
+    let column = try page.column("sci8a3")
+    page.model.typeDown(column)
+    try await page.settle()
+    #expect(page.model.box == nil && page.model.said?.words == "Scored on the rubric. Press Return to open it.")
+    try await page.press("Enter")
+    #expect(page.model.grading?.shown.cell == page.page.cell(0, column) && page.model.isTypingDown == false)
   }
 
   // H15: a score, its student's Overall and the Class Average change in the same showing.

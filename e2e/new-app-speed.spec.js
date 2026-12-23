@@ -9,6 +9,7 @@ import { appendFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { chooseCell } from './new-grader.js';
 
 // A kept copy would answer for the server on every try after the first.
 test.use({ serviceWorkers: 'block' });
@@ -79,7 +80,7 @@ test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
     .getByRole('columnheader')
     .evaluateAll(titles => titles.findIndex(title => /Quick Check/.test(title.innerText)));
   const cell = row => page.locator(`[data-row="${row}"][data-column="${column}"]`);
-  await cell(0).click();
+  await chooseCell(cell(0));
   const times = [];
   for (let row = 0; row < TRIES; row++) {
     const mark = (await cell(row).innerText()).startsWith('3') ? '2' : '3';
