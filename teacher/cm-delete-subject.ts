@@ -54,9 +54,8 @@ export async function deleteSubject(cid: string, subId: string, render: () => vo
   // A withdrawn student's scores go too; after a reload only the server has them.
   const counted = whole && getWithdrawnStudents(cid).every(w => w.records);
   const { scores, students } = scoresOn(cid, all);
-  const name = getLearningMap(cid).subjects.find(
-    (s: FvSubject) => s.id === resolveLearningMapId(cid, 'subject', subId),
-  )?.name;
+  const id = resolveLearningMapId(cid, 'subject', subId);
+  const name = getLearningMap(cid).subjects.find((s: FvSubject) => s.id === id)?.name;
   const what = all.length
     ? ' and its ' +
       count(all.length, 'competency', 'competencies') +
