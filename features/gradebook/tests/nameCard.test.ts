@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { categoryWords, gradeWords, linePlaces } from '../model/nameCard.ts';
+import { toClassId, toStudentId } from '../../../data-api/ids.ts';
+import { categoryWords, gradeWords, linePlaces, nameCardAt } from '../model/nameCard.ts';
 
 const grade = (text: string) => ({ text, level: 3 });
 
@@ -28,4 +29,44 @@ test('draws the line inside its edges, higher for a higher grade', () => {
     { x: 36, y: 17 },
     { x: 100, y: 4 },
   ]);
+});
+
+test('gives the card whole, in the web card’s words and places (D4 D5)', () => {
+  const said = {
+    grade: grade('B 78%'),
+    word: '',
+    move: { isUp: true, words: '5% Since Oct 26' },
+    line: [
+      { across: 0, up: 0 },
+      { across: 1, up: 1 },
+    ],
+    categories: [{ name: 'Tests', share: 100, grade: grade('78%'), fill: 78 }],
+    missing: [
+      { title: 'Lab', day: 'Oct 10', gain: 4 },
+      { title: 'Quiz', day: 'Oct 12', gain: null },
+    ],
+    more: 3,
+    withAll: { words: 'With All 5 Handed In', grade: grade('B 82%') },
+  };
+  const card = nameCardAt(toClassId('c1'), toStudentId('mateo'), { readStudentCard: () => said });
+  expect(card).toMatchObject({
+    said,
+    grade: 'B 78%',
+    bars: 'Tests 78%, 100% of the grade',
+    shares: ['100%'],
+    places: [
+      { x: 4, y: 30 },
+      { x: 100, y: 4 },
+    ],
+    lineSize: { width: 104, height: 34 },
+    lineWords: 'The grade over the year',
+    missingHead: 'Missing Work',
+    gainsHead: 'If Handed In',
+    gains: ['+4%', ''],
+    more: '3 More',
+  });
+  // A Proficiency class can't tell what a piece would add, and a card with it all listed says no more.
+  const plain = { ...said, more: 0, missing: [{ title: 'Lab', day: 'Oct 10', gain: null }] };
+  const without = nameCardAt(toClassId('c1'), toStudentId('mateo'), { readStudentCard: () => plain });
+  expect(without).toMatchObject({ gainsHead: '', gains: [''], more: '' });
 });

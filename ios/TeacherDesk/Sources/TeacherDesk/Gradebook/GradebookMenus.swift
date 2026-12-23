@@ -7,24 +7,13 @@ struct MenuQuestion {
   let yes: @MainActor () async -> Void
 }
 
-/// A menu's lines, in the groups a thin line parts, and a note over them.
-struct MenuAsked: Equatable {
-  var groups: [[Rules.MenuLine]] = []
-  var note = ""
-
-  /// Without the lines for what the Mac does not have yet.
-  func without(_ id: String) -> MenuAsked {
-    MenuAsked(groups: groups.map { $0.filter { $0.id != id } }.filter { !$0.isEmpty }, note: note)
-  }
-}
-
 /// The menus on a score and on a title. Their lines, and what a line does, are the page rules' (model/menuActs.ts).
 extension GradebookModel {
   /// The menu on a score, as the cell is now. The Mac has no Add Observation yet.
   func cellMenu(at place: Rules.Place, _ desk: Desk) async -> MenuAsked {
     guard let at = score(at: place, desk), let groups = try? await desk.door.rules.cellMenuAt(at.cell)
     else { return MenuAsked() }
-    return MenuAsked(groups: groups).without(Rules.CellAction.observe.rawValue)
+    return MenuAsked(groups).without(Rules.CellAction.observe.rawValue)
   }
 
   func choose(_ action: Rules.CellAction, at place: Rules.Place, _ desk: Desk) {
@@ -50,7 +39,7 @@ extension GradebookModel {
   /// The menu on a title. The Mac has no Class Results yet.
   func titleMenu(_ work: Rules.Work, _ desk: Desk) async -> MenuAsked {
     guard let menu = try? await desk.door.rules.titleMenuAt(work) else { return MenuAsked() }
-    return MenuAsked(groups: menu.groups, note: menu.note).without(Rules.TitleAction.results.rawValue)
+    return MenuAsked(menu.groups, note: menu.note).without(Rules.TitleAction.results.rawValue)
   }
 
   /// Return 3 Graded, under a title in Competencies. Its words name no one, so it asks first and says who.

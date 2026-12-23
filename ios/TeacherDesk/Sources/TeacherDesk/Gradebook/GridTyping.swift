@@ -33,14 +33,17 @@ extension GridKey {
 /// Typing in the grid: one key at a time, the box over a cell, the words beside it, and the menus.
 extension GridScroll {
   func send(_ key: GridKey) {
-    isBusy = true
+    if opensNameMenu(key) { return }
+    // Escape puts the card away, whatever else it lets go of.
+    if key.name == "Escape" { cards.close() }
+    (isBusy, cards.byKey) = (true, key.isMove)
     if key.isMove { onKey(key.name, key.shift) } else { onType(key.name) }
   }
 
   /// The page has answered the last key, and what it changed is on screen: the next key waiting has its turn. It goes to
   /// the box if one has opened, as it would have had the box opened at once.
   func settle() {
-    isBusy = false
+    (isBusy, cards.byKey) = (false, false)
     while !isBusy, !waiting.isEmpty {
       let key = waiting.removeFirst()
       if let field { field.take(key) } else { send(key) }
@@ -100,27 +103,45 @@ extension GridScroll {
 
   // MARK: Menus
 
-  /// A right-click, or a click with Control: the menu on a score in Scores, or on a title. False when there is none.
+  /// A right-click, or a click with Control: the menu on a score in Scores, on a title, or on a student's name. False
+  /// when there is none.
   func askMenu(at inWindow: NSPoint) -> Bool {
     switch hit(inWindow) {
     case .score(let row, let column) where row < shown.layout.rows && shown.layout.isScores:
-      let place = Rules.Place(row: Double(row), column: Double(column))
-      window?.makeFirstResponder(self)
-      onChoose(place)
-      Task { [weak self] in
-        guard let self else { return }
-        let asked = await menus.cell(place)
-        popUp(asked, at: inWindow) { [weak self] id in
-          if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, place) }
-        }
-      }
+      askCellMenu(Rules.Place(row: Double(row), column: Double(column)), at: inWindow)
       return true
     case .slanted(let x, let up):
       askTitleMenu(x, up, at: inWindow)
       return true
+    case .name(let row, _):
+      askNameMenu(row, at: inWindow)
+      return true
     default:
       return false
     }
+  }
+
+  /// The menu on a score, open at a point in the window.
+  private func askCellMenu(_ place: Rules.Place, at inWindow: NSPoint) {
+    window?.makeFirstResponder(self)
+    onChoose(place)
+    Task { [weak self] in
+      guard let self else { return }
+      let asked = await menus.cell(place)
+      popUp(asked, at: inWindow) { [weak self] id in
+        if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, place) }
+      }
+    }
+  }
+
+  /// A screen reader asked for the menu on a cell: it opens under the cell, or under the name.
+  func askMenu(on place: Rules.Place) {
+    let (row, column) = (Int(place.row), Int(place.column))
+    guard row < shown.layout.rows else { return }
+    if column == GridLayout.name { return askNameMenu(row, at: nil) }
+    guard shown.layout.isScores, shown.layout.columns.indices.contains(column) else { return }
+    let box = cells.box(row, column)
+    askCellMenu(place, at: cells.convert(NSPoint(x: box.minX, y: box.maxY), to: nil))
   }
 
   /// The menu on the slanted title at a point, once the page rules have said whose it is.
@@ -134,7 +155,7 @@ extension GridScroll {
     }
   }
 
-  private func popUp(_ asked: MenuAsked, at inWindow: NSPoint, chose: @escaping (String) -> Void) {
+  func popUp(_ asked: MenuAsked, at inWindow: NSPoint, chose: @escaping (String) -> Void) {
     guard !asked.groups.isEmpty else { return }
     let lines = LineMenu(chose: chose)
     picker = lines

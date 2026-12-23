@@ -1,17 +1,13 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
-import { readCategories } from '../../../data-api/assessments.ts';
-import { readClass } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import type { RowKind } from '../../../data-api/rowMarks.ts';
-import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../../data-api/rowMarks.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
-import type { MarkLine } from '../model/nameMenu.ts';
-import { markedWords, missingList, nameMenu } from '../model/nameMenu.ts';
+import type { NameChose, NameRow } from '../model/nameActs.ts';
+import { nameChose, nameMenuAt } from '../model/nameActs.ts';
 import { cellId } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
@@ -58,58 +54,30 @@ function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, c
   return isPointed ? { row, at: { x: event.clientX, y: event.clientY }, isByKey: false } : under(row);
 }
 
-/** The work on screen where the student's cell holds each kind. */
-function cellsOf({ classId, columns }: GridSheet, studentId: StudentId) {
-  const pieces = [...new Set(columns.map(({ assessment }) => assessment))];
-  const ids = pieces.map(({ id }) => id);
-  const holding = (kind: RowKind) => {
-    const found = readRowCells(classId, studentId, ids, [kind]);
-    return pieces.filter(({ id }) => found.includes(id));
-  };
-  return {
-    blank: holding('blank'),
-    missing: holding('missing'),
-    excused: holding('excused'),
-    late: holding('late'),
-  };
+/** Puts the list on the clipboard, and says whether it got there. */
+async function copy({ text, done, failed }: NonNullable<NameChose['copies']>, offer: ReturnType<typeof useOffer>) {
+  const isCopied = await navigator.clipboard.writeText(text).then(
+    () => true,
+    () => false,
+  );
+  offer.say(isCopied ? done : failed);
 }
 
-/** What the menu says of a student, and does. */
+/** What the menu says of a student, and does: the page rules' to say (model/nameActs.ts). */
 function actsOn(sheet: GridSheet, student: Student, offer: ReturnType<typeof useOffer>, only: Only) {
-  const { classId } = sheet;
-  const cells = cellsOf(sheet, student.id);
-  const isOnly = only.students.length === 1 && only.students[0] === student.id;
-  const lines = nameMenu({
-    cells,
-    categories: readCategories(classId),
-    isOnly,
-    hasMarkedRow: hasMarkedRow(classId, student.id),
-  });
-  const copy = async () => {
-    const byDay = [...cells.missing].sort((a, b) => a.assigned.localeCompare(b.assigned));
-    const list = missingList(student.name, readClass(classId)?.name ?? 'this class', byDay);
-    const isCopied = await navigator.clipboard.writeText(list).then(
-      () => true,
-      () => false,
-    );
-    offer.say(isCopied ? 'Missing work list copied' : 'The list could not be copied');
-  };
-  const mark = (line: MarkLine) => {
-    const ids = line.pieces.map(({ id }) => id);
-    const count = markRowCells(classId, student.id, ids, line.kinds, line.status);
-    if (count) offer.tell(markedWords(line, count, student.name));
+  const row: NameRow = {
+    classId: sheet.classId,
+    studentId: student.id,
+    shown: [...new Set(sheet.columns.map(({ assessment }) => assessment.id))],
+    only: only.students,
   };
   const act = (id: string) => {
-    if (id === 'only') only.show(isOnly ? [] : [student.id]);
-    else if (id === 'copy') copy().catch(reportError);
-    else if (id === 'undo') unmarkRowCells(classId, student.id);
-    const line = lines
-      .flat()
-      .flatMap(({ lines: list = [] }) => list.flat())
-      .find(each => each.id === id);
-    if (line) mark(line);
+    const chose = nameChose(row, id);
+    if (chose.only) only.show(chose.only);
+    if (chose.copies) copy(chose.copies, offer).catch(reportError);
+    if (chose.told) offer.give(chose.told);
   };
-  return { lines, act };
+  return { lines: nameMenuAt(row), act };
 }
 
 /** The menu on a student's name. It counts and marks only the work on screen. */

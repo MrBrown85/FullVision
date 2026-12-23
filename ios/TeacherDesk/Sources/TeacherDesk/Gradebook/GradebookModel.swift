@@ -28,6 +28,9 @@ final class GradebookModel {
   var room: CGFloat = 0
   var isShort = false
 
+  /// Puts words on the clipboard, and answers whether they got there.
+  @ObservationIgnored var copy: @MainActor (String) -> Bool = Clipboard.put
+
   @ObservationIgnored private var read: Read?
   @ObservationIgnored private var kept = GridMeasure.Kept()
 
@@ -44,11 +47,15 @@ final class GradebookModel {
   var sheet: Rules.Sheet? { shown?.sheet }
 
   private func choose(
-    view: Rules.View? = nil, order: Rules.RowOrder? = nil, search: String? = nil, show: Rules.Show? = nil
+    view: Rules.View? = nil, order: Rules.RowOrder? = nil, search: String? = nil, show: Rules.Show? = nil,
+    only: [Door.StudentId]? = nil
   ) {
     guard let now = choices else { return }
+    let filters = Rules.Filters(
+      categories: now.filters.categories, competencies: now.filters.competencies, modules: now.filters.modules,
+      students: only ?? now.filters.students)
     choices = Rules.Choices(
-      view: view ?? now.view, order: order ?? now.order, search: search ?? now.search, filters: now.filters,
+      view: view ?? now.view, order: order ?? now.order, search: search ?? now.search, filters: filters,
       show: show ?? now.show)
   }
 
@@ -65,6 +72,8 @@ final class GradebookModel {
   }
   func sort(_ order: Rules.RowOrder) { choose(order: order) }
   func show(_ show: Rules.Show) { choose(show: show) }
+  /// Only these students, by name: Show Only This Student. None is everyone again.
+  func narrow(to students: [Door.StudentId]) { choose(only: students) }
 
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
   func read(_ desk: Desk) async {

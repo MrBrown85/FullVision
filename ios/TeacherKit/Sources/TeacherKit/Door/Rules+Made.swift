@@ -22,6 +22,7 @@ extension Rules {
   public typealias RubricColumns = Door.RubricColumns
   public typealias Shown = Door.Shown
   public typealias Student = Door.Student
+  public typealias StudentCard = Door.StudentCard
   public typealias StudentId = Door.StudentId
   public typealias Undone = Door.Undone
 }
@@ -79,6 +80,12 @@ extension Rules {
     }
   }
 
+  public struct Copies: Decodable, Hashable, Sendable {
+    public let text: String
+    public let done: String
+    public let failed: String
+  }
+
   public struct EmptyPage: Decodable, Hashable, Sendable {
     public let text: String
     public let wayOut: WayOut?
@@ -117,6 +124,22 @@ extension Rules {
     public let name: String
   }
 
+  public struct LinePlace: Decodable, Hashable, Sendable {
+    public let x: Double
+    public let y: Double
+  }
+
+  public struct LineSize: Decodable, Hashable, Sendable {
+    public let width: Double
+    public let height: Double
+  }
+
+  public struct ListLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let count: Double
+  }
+
   public struct Measured: Codable, Hashable, Sendable {
     public let longestName: Double
     public let longestTitle: Double
@@ -140,6 +163,60 @@ extension Rules {
     public let id: String
     public let name: String
     public let off: String
+  }
+
+  public enum NameAction: String, Codable, CaseIterable, Sendable {
+    case page
+    case only
+    case observe
+    case copy
+    case undo
+    case missing
+    case excuse
+    case clear
+  }
+
+  public struct NameCardShown: Decodable, Hashable, Sendable {
+    public let said: StudentCard
+    public let grade: String
+    public let bars: String
+    public let shares: [String]
+    public let places: [LinePlace]
+    public let lineSize: LineSize
+    public let lineWords: String
+    public let missingHead: String
+    public let gainsHead: String
+    public let gains: [String]
+    public let more: String
+  }
+
+  public struct NameChose: Decodable, Hashable, Sendable {
+    public let opensPage: Bool
+    public let observes: Bool
+    public let only: [StudentId]?
+    public let copies: Copies?
+    public let told: Told?
+  }
+
+  public struct NameMenuLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: NameAction
+    public let name: String
+    public let count: Double?
+    public let off: String
+    public let list: [[ListLine]]
+  }
+
+  public struct NameRow: Codable, Hashable, Sendable {
+    public let classId: ClassId
+    public let studentId: StudentId
+    public let shown: [AssessmentId]
+    public let only: [StudentId]
+    public init(classId: ClassId, studentId: StudentId, shown: [AssessmentId], only: [StudentId]) {
+      self.classId = classId
+      self.studentId = studentId
+      self.shown = shown
+      self.only = only
+    }
   }
 
   public enum Opens: String, Codable, CaseIterable, Sendable {
@@ -374,6 +451,9 @@ extension Rules {
   public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
+  public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
+  public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }

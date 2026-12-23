@@ -22,10 +22,14 @@ export function NameMenu(props: {
   if (!opened) return null;
   const { student } = opened;
   const groups = opened.lines.map(group =>
-    group.map(line => ({
-      ...line,
-      icon: ICONS[line.id],
-      href: line.id === 'page' ? props.studentPage(student.id) : undefined,
+    group.map(({ id, name, count, off, list }) => ({
+      id,
+      name,
+      icon: ICONS[id],
+      off: off || undefined,
+      href: id === 'page' ? props.studentPage(student.id) : undefined,
+      ...(count !== null && { count }),
+      ...(list.length > 0 && { lines: list }),
     })),
   );
   return (
