@@ -133,10 +133,11 @@
   --score-4-dark: #0d47a1;
 
   /* The new Gradebook's grid (features/gradebook/): the quieter level colours a whole sheet of scores is read in, the
-     tint behind each, and its marks. The same values teacher/gradebook.css sets on .gb-grid, which goes with that page. */
+     tint behind each, and its marks. The values teacher/gradebook.css sets on .gb-grid, which goes with that page, but
+     for --mark-2 and --mark-3: darker, so white on them is 4.5:1 (Colin, Dec 22 2026). */
   --mark-1: #d32f2f;
-  --mark-2: #b8893a;
-  --mark-3: #548c5a;
+  --mark-2: #96702f;
+  --mark-3: #4e8254;
   --mark-4: #3e7d91;
   --mark-1-tint: rgba(211, 47, 47, 0.1);
   --mark-2-tint: rgba(192, 122, 0, 0.1);
