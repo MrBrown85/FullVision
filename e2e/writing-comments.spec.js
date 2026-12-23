@@ -271,6 +271,46 @@ test('a group’s writing and kept file show on every member’s Grader, and a c
   expect(errors).toEqual([]);
 });
 
+test('a half-typed comment is kept: another student, an earlier comment’s save, a second comment begun', async ({
+  page,
+}) => {
+  await demo(page);
+  const dialog = await openGrader(page);
+  const field = dialog.locator('.wc-field');
+  const cards = dialog.locator('.wc-card[data-id] .wc-card-text');
+  const comment = async (from, to) => {
+    await select(page, from, to);
+    await dialog.locator('[data-wc="pick"]').click();
+    await expect(field).toBeFocused();
+  };
+  // The first comment's save answers while the second is being typed: the words, the caret and the keys stay.
+  await page.evaluate(() => {
+    const save = window.saveWritingComments;
+    window.saveWritingComments = (...args) =>
+      save(...args).then(res => new Promise(done => (window.answerSave = () => done(res))));
+  });
+  await comment('What happens to the temperature', 'melts and boils?');
+  await field.fill('First.');
+  await field.press('Enter');
+  await comment('The temperature stayed at', 'even though the hot plate was on.');
+  await field.pressSequentially('Half ped');
+  for (let i = 0; i < 3; i++) await field.press('ArrowLeft');
+  await page.evaluate(() => window.answerSave());
+  await page.waitForTimeout(100);
+  await page.keyboard.type('ty');
+  await expect(field).toHaveValue('Half typed');
+  // To another student and back.
+  await dialog.locator('[data-grader="next"]').click();
+  await expect(field).toHaveCount(0);
+  await dialog.locator('[data-grader="prev"]').click();
+  await expect(field).toHaveValue('Half typed');
+  await expect(cards).toHaveText(['First.']);
+  // A comment begun on other words saves it, as Comment does.
+  await comment('The energy was going into', 'not into making them move faster.');
+  await expect(field).toHaveValue('');
+  await expect(cards).toHaveText(['First.', 'Half typed']);
+});
+
 for (const [size, viewport] of [
   ['a Dell', { width: 1366, height: 657 }],
   ['an iPad', { width: 1024, height: 768 }],
