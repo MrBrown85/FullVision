@@ -108,7 +108,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 
 ### The Cell Menu
 
-A right-click, Shift+F10 or the Menu key.
+A right-click, Shift+F10 or the Menu key. On the Mac, here and in H16 and H17: a right-click, a Control-click, or VoiceOver's menu on a score.
 
 | #   | What it does                                                                                    | Today's proof                                    | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
