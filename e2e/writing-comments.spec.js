@@ -229,6 +229,48 @@ test('From the Bank fills the field to edit, most used first; Edit and Delete; R
   await expect(dialog.locator('.wc-col')).toHaveCount(0);
 });
 
+test('a group’s writing and kept file show on every member’s Grader, and a comment is saved on the writer’s own', async ({
+  page,
+}) => {
+  const { cid, errors } = await demo(page);
+  // Fatima's report, a second report from st11 and st12's older Word file, in one group with st10, who sent nothing.
+  await page.evaluate(cid => {
+    const work = getCourseSubmissions(cid);
+    const fatima = work.submissions.find(s => s.id === 'demo-sub-st8-sci8a4');
+    const kept = { ...fatima, id: 'kept-st12', enrollment_id: 'st12', writing: null, kept: { kind: 'doc', bytes: 9 } };
+    work.submissions = work.submissions.filter(
+      s => s.assessment_id !== 'sci8a4' || !['st10', 'st11', 'st12'].includes(s.enrollment_id),
+    );
+    work.submissions.push(kept, { ...fatima, id: 'second-st11', enrollment_id: 'st11' });
+    work.assessments.find(a => a.id === 'sci8a4').group_work = 'group';
+    saveDemoStudentWork(cid, work);
+    const list = getAssessments(cid);
+    Object.assign(
+      list.find(a => a.id === 'sci8a4'),
+      { collaboration: 'group', groups: [['st8', 'st10', 'st11', 'st12']] },
+    );
+    saveAssessments(cid, list);
+  }, cid);
+  await page.evaluate(() => PageAssignments.openGrader(getActiveCourse(), 'sci8a4', 'st10'));
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  const writing = dialog.locator('.grader-work-writing');
+  await expect(writing.locator('h1')).toHaveCount(2);
+  await expect(dialog.locator('[data-kept-sub="kept-st12"]')).toHaveText('Download the Word File');
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute(
+    'title',
+    /for the group.* · Writing · Older Word File$/,
+  );
+  await expect(dialog.getByText('Handed in on paper')).toHaveCount(0);
+  // Opened from st10, a comment is saved on Fatima's own submission.
+  await dialog.locator('[data-wc="pick"]').click();
+  await writing.first().locator('h1').click();
+  await dialog.locator('.wc-field').fill('Clear title.');
+  await dialog.locator('.wc-field').press('Enter');
+  await expect(writing.first().locator('.wc-num')).toHaveText('1');
+  expect((await stored(page, cid)).comments.map(c => c.text)).toEqual(['Clear title.']);
+  expect(errors).toEqual([]);
+});
+
 for (const [size, viewport] of [
   ['a Dell', { width: 1366, height: 657 }],
   ['an iPad', { width: 1024, height: 768 }],

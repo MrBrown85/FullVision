@@ -137,6 +137,10 @@
 
 /* A .doc or Pages file a student handed in as it is (shared/kept-file.js, behind keepFile): what it is, a plain
    line, and its download, in the grader's work pane where pages would be. */
+.grader-work-pages ~ .kept-file,
+.kept-file + .kept-file {
+  margin-top: var(--space-3);
+}
 .kept-file-what {
   display: flex;
   align-items: center;

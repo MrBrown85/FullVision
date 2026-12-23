@@ -150,12 +150,11 @@ export const AssignGraderWork = (function () {
       sent_by: first.sent_by,
       sent_at: first.sent_at,
       created_at: first.created_at,
-      on_paper: subs.every(function (x) {
-        return x.on_paper;
-      }),
+      on_paper: subs.every(x => x.on_paper),
       note: noted ? noted.note : null,
       noteBy: noted ? noted.enrollment_id : null,
       files: getGroupWorkFiles(cid, sid, aid),
+      parts: subs,
       own: own,
     };
   }
@@ -172,7 +171,7 @@ export const AssignGraderWork = (function () {
         (by ? 'Sent by ' + _workShortName(by) + ' for the group' : 'Added by you for the group') +
         (day ? ', ' + day : '') +
         ' · ' +
-        _workPhotos((sub.files || []).length)
+        _workPhotosAndLinks(sub)
       );
     }
     if (sub) {
@@ -347,8 +346,8 @@ export const AssignGraderWork = (function () {
             })
             .join('') +
           '</div>';
-    // Links the teacher attached from the row's + (Demo Mode), under the pages.
-    html += links;
+    // Under the pages: a group's kept file, and links the teacher attached from the row's + (Demo Mode).
+    html += (KeptFile.words(sub) ? KeptFile.paneOr(cid, sub, '') : '') + links;
     // A revision's note is on its Revision card (S11-F3).
     if (sub.note && !(versions && !onFirst)) {
       var noteBy = sub.group ? _workStudent(cid, sub.noteBy) : null;
