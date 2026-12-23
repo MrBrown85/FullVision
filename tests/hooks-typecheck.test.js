@@ -4,7 +4,7 @@
  * cases pin which files start it and what it says.
  */
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +12,7 @@ import {
   afterEdit,
   afterShell,
   beforeCommit,
+  folderOf,
   leftChanged,
   trimmed,
   watched,
@@ -134,6 +135,14 @@ describe('after a shell command', () => {
       'ui/a.ts:1:1: broken',
     );
     expect(afterShell(['docs/x.md'], { root: ROOT, run: () => 'error', runNew })).toBe('');
+  });
+  it('checks the worktree the command moved to, not the one the session is in', () => {
+    const [session, builder] = ['a', 'b'].map(name => path.join(mkdtempSync(path.join(tmpdir(), 'fv-hook-')), name));
+    mkdirSync(path.join(builder, 's'), { recursive: true });
+    expect(folderOf('sed -i s/a/b/ s/app.ts', session)).toBe(session);
+    expect(folderOf(`cd "${builder}" && npm test`, session)).toBe(builder);
+    expect(folderOf(`cd ${builder}\n(cd s; ls)`, session)).toBe(path.join(builder, 's'));
+    expect(folderOf('cd /not/there && ls', session)).toBe(session);
   });
   it('finds the changed files it checks, and knows when they have changed again', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'fv-hook-'));
