@@ -7,13 +7,17 @@ const grid = page => page.getByRole('grid');
 const name = page => page.getByRole('rowheader').getByRole('link').first();
 const menu = page => page.getByRole('menu');
 
-async function check(page) {
+// Today's colours are under 4.5:1 on five of these pages, and the look is the owner's to change. Until he has, those
+// pages are held to every rule but that one, and the last test here keeps the wait in sight.
+const COLOURS_WAIT = true;
+
+async function check(page, coloursWait = false) {
   // A panel half faded in would be read in half its colours.
   await page.evaluate(() => Promise.all(document.getAnimations().map(each => each.finished)));
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  const found = violations.flatMap(({ id, nodes }) =>
-    nodes.map(node => `${id}: ${node.target.join(' ')} ${node.failureSummary}`),
-  );
+  const found = violations
+    .filter(({ id }) => !(coloursWait && id === 'color-contrast'))
+    .flatMap(({ id, nodes }) => nodes.map(node => `${id}: ${node.target.join(' ')} ${node.failureSummary}`));
   expect(found).toEqual([]);
 }
 async function openGradebook(page) {
@@ -31,36 +35,32 @@ test('the sign-in page, to sign in and to sign up', async ({ page }) => {
   await check(page);
 });
 
-// Waiting on the owner: today’s colours are under 4.5:1 here.
-test.fixme('the frame, on a page not built yet', async ({ page }) => {
+test('the frame, on a page not built yet', async ({ page }) => {
   await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').first()).toBeVisible();
-  await check(page);
+  await check(page, COLOURS_WAIT);
 });
 
 test.describe('the Gradebook', () => {
   test.beforeEach(({ page }) => openGradebook(page));
 
-  // Waiting on the owner: today’s colours are under 4.5:1 here.
-  test.fixme('Scores', async ({ page }) => {
-    await check(page);
+  test('Scores', async ({ page }) => {
+    await check(page, COLOURS_WAIT);
   });
 
-  // Waiting on the owner: today’s colours are under 4.5:1 here.
-  test.fixme('Competencies', async ({ page }) => {
+  test('Competencies', async ({ page }) => {
     await page.getByRole('tab', { name: 'Competencies' }).click();
     await expect(page.getByRole('grid', { name: 'Scores by competency' })).toBeVisible();
-    await check(page);
+    await check(page, COLOURS_WAIT);
   });
 
-  // Waiting on the owner: today’s colours are under 4.5:1 here.
-  test.fixme('Class Results', async ({ page }) => {
+  test('Class Results', async ({ page }) => {
     await page
       .getByRole('button', { name: /^Class Results for / })
       .first()
       .click();
     await expect(page.getByLabel('Close Class Results')).toBeVisible();
-    await check(page);
+    await check(page, COLOURS_WAIT);
   });
 
   test('Add Observation', async ({ page }) => {
@@ -70,11 +70,10 @@ test.describe('the Gradebook', () => {
     await check(page);
   });
 
-  // Waiting on the owner: today’s colours are under 4.5:1 here.
-  test.fixme('the Filter panel', async ({ page }) => {
+  test('the Filter panel', async ({ page }) => {
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     await expect(page.getByRole('checkbox').first()).toBeVisible();
-    await check(page);
+    await check(page, COLOURS_WAIT);
   });
 
   test('the menu on a score', async ({ page }) => {
@@ -88,4 +87,9 @@ test.describe('the Gradebook', () => {
     await expect(menu(page)).toBeVisible();
     await check(page);
   });
+});
+
+test.fixme('every page’s colours meet 4.5:1 (waiting on the owner’s choice of colours)', async ({ page }) => {
+  await openGradebook(page);
+  await check(page);
 });
