@@ -13,6 +13,8 @@
 # runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
 # so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
 # external contributors" stays on while MAC_RUNNER is self-hosted.
+# A pull request from a fork runs on GitHub's Macs whatever the variable says; the setting is what stops a fork that
+# rewrites this file.
 name: iPhone app
 
 on:
@@ -85,7 +87,7 @@ jobs:
   mac-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true'
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - &checkout
@@ -115,7 +117,7 @@ jobs:
   students-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.students == 'true'
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - *checkout
@@ -147,7 +149,7 @@ jobs:
   teachers-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true' && github.event_name == 'pull_request'
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - *checkout
@@ -167,7 +169,7 @@ jobs:
   teachers-app-all:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true' && github.event_name != 'pull_request'
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
