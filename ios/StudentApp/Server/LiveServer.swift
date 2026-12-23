@@ -18,7 +18,7 @@ struct LiveServer: StudentServer {
   /// The contract's address. A build for testing can be pointed at ios/local-server.mjs.
   static var address: URL {
     #if DEBUG
-      if let local = ProcessInfo.processInfo.environment["FV_SERVER"].flatMap(URL.init(string:)) { return local }
+    if let local = ProcessInfo.processInfo.environment["FV_SERVER"].flatMap(URL.init(string:)) { return local }
     #endif
     do { return try Servers.Server1.url() } catch {
       preconditionFailure("The contract's server address is not a web address: \(error)")

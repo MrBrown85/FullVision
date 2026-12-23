@@ -6,9 +6,9 @@ import Sentry
 /// localhost, so the simulator and the tests never send one.
 public enum CrashReports {
   #if DEBUG
-    static let isDebugBuild = true
+  static let isDebugBuild = true
   #else
-    static let isDebugBuild = false
+  static let isDebugBuild = false
   #endif
 
   /// `dsn` is the Sentry project's address. An empty one, and nothing starts.
@@ -23,11 +23,11 @@ public enum CrashReports {
       options.environment = environment
       options.sendDefaultPii = false
       #if os(iOS)
-        options.attachScreenshot = false
-        options.attachViewHierarchy = false
+      options.attachScreenshot = false
+      options.attachViewHierarchy = false
       #else
-        // A Mac app carries on after most exceptions unless it is told to report them.
-        options.enableUncaughtNSExceptionReporting = true
+      // A Mac app carries on after most exceptions unless it is told to report them.
+      options.enableUncaughtNSExceptionReporting = true
       #endif
       options.tracesSampleRate = 0
       options.enableAutoBreadcrumbTracking = true
