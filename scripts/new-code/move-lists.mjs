@@ -239,6 +239,15 @@ async function main() {
     }
     git(['add', file]);
   }
+  // As git leaves a conflict of its own: it won't commit until each is settled and added.
+  for (const file of left) {
+    const stages = [base, ours, split].flatMap((commit, i) => {
+      const [mode, , hash] = git(['ls-tree', commit, '--', file]).split(/\s/);
+      return hash ? [`${mode} ${hash} ${i + 1}\t${file}`] : [];
+    });
+    const input = [`0 ${'0'.repeat(40)}\t${file}`, ...stages].join('\n') + '\n';
+    execFileSync('git', ['update-index', '--index-info'], { input });
+  }
   const wiring = git(['diff', '-U0', base, ours, '--', ...MAINS]).split('\n').filter(l => /^\+[^+]/.test(l)); // prettier-ignore
   if (wiring.length) console.log(`\nThese are main's now (each page is wired there already). What you had added:\n${wiring.join('\n')}`); // prettier-ignore
   if (left.length) return console.log(`\nSettle these, then git add and git commit:\n  ${left.join('\n  ')}`);
