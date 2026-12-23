@@ -66,6 +66,30 @@ test('marks the blank cells on screen Missing, and takes them back three ways (D
   await expect(item(page, 'Undo Last Marking')).toBeHidden();
 });
 
+test('the message has its Undo button’s edge in dark, none in light, and is the same size in both', async ({
+  page,
+}) => {
+  await name(page, 'Mateo Cruz').click();
+  await item(page, 'Mark Missing').hover();
+  await item(page, /^All Blank Cells/).click();
+  const undo = message(page).getByRole('button', { name: 'Undo' });
+  await expect(message(page)).toHaveCSS('outline-style', 'none');
+  await expect(message(page)).toHaveCSS('transform', /matrix\(1, 0, 0, 1, -?[\d.]+, 0\)/);
+  const boxes = async () => [await message(page).boundingBox(), await undo.boundingBox()];
+  const light = await boxes();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(message(page)).toHaveCSS('outline-style', 'solid');
+  await expect(message(page)).toHaveCSS('outline-width', '1px');
+  const edge = await undo.evaluate(button => getComputedStyle(button).borderTopColor);
+  await expect(message(page)).toHaveCSS('outline-color', edge);
+  expect(await boxes()).toEqual(light);
+  // The system draws its own colours: still the one line, with no border under it.
+  await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+  await expect(message(page)).toHaveCSS('outline-width', '1px');
+  await expect(message(page)).toHaveCSS('border-top-width', '0px');
+  await expect(message(page)).toHaveCSS('box-shadow', 'none');
+});
+
 test('excuses, clears and copies missing work, in either view (D8 D10 D11)', async ({ page, context, browserName }) => {
   // Each browser knows its own permissions; Firefox has none for the clipboard.
   const allowed = { chromium: ['clipboard-read', 'clipboard-write'], webkit: ['clipboard-read'], firefox: [] };
