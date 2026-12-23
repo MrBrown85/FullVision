@@ -1,0 +1,71 @@
+{
+  "group": "Habit Ratings",
+  "sets": {
+    "as-worded": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl002",
+          "text": "Every piece of assigned work this term was complete and on time.",
+          "when": { "completes": 4 }
+        },
+        {
+          "id": "hl005",
+          "text": "All of {his} assigned work this term was finished by the day it was due.",
+          "when": { "completes": 4 }
+        },
+        {
+          "id": "hl007",
+          "text": "Most of {his} work this term was complete and done by its due date.",
+          "when": { "completes": 3 }
+        },
+        {
+          "id": "hl008",
+          "text": "Across the term, most tasks were complete by the day they were due.",
+          "when": { "completes": 3 }
+        },
+        {
+          "id": "hl010",
+          "text": "Most of what {he} [was|were] assigned this term was finished on time.",
+          "when": { "completes": 3 }
+        },
+        {
+          "id": "hl015",
+          "text": "Part of {his} work is complete and on time, and the aim this term is a plan for each task.",
+          "when": { "completes": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl034",
+          "text": "{His} materials are with {him} some days, and the aim this term is a checklist of what to bring.",
+          "when": { "ready": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl055",
+          "text": "Working with others is beginning to go well, and the aim this term is a shared plan for each task.",
+          "when": { "others": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl075",
+          "text": "In some lessons {he} [adds|add] to the discussion, and the aim this term is to do that in every lesson.",
+          "when": { "part": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl095",
+          "text": "Using feedback is beginning to show, and the aim this term is to read each comment and make one change.",
+          "when": { "feedback": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl115",
+          "text": "In some lessons {his} screen is on the task, and the aim this term is the same in every lesson.",
+          "when": { "devices": 2 },
+          "advises": true
+        }
+      ]
+    }
+  }
+}

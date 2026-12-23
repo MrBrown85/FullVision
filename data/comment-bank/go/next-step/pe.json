@@ -1,0 +1,236 @@
+{
+  "group": "Next Step",
+  "subjects": ["pe"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "ng61",
+          "text": "A next step is to set a personal goal in each activity and check progress toward it."
+        },
+        { "id": "ng62", "text": "A next step for {him} is to name one skill to practise in each activity." }
+      ]
+    },
+    "habit": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "g202",
+          "text": "For the rest of the term, {his} focus in PE is steady effort and trying each skill with full attention.",
+          "claims": []
+        },
+        {
+          "id": "g203",
+          "text": "Moving every class, not just on the days {he} [enjoys|enjoy], is the next step for {him}.",
+          "when": { "completes": 2 },
+          "claims": ["habits"],
+          "advises": true
+        },
+        {
+          "id": "g204",
+          "text": "Being dressed and ready for every class is the first goal.",
+          "when": { "ready": 1 },
+          "claims": ["habits"]
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g418",
+          "text": "Next, {he} can explain how to stay safe in an activity.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "g419",
+          "text": "The next step for {him} is to name the safety rules of a game before it starts.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "g420",
+          "text": "Explaining why a safety rule exists is what {he} can practise next.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "g421",
+          "text": "{His} next step is to check the space and equipment for risks before playing.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "g422",
+          "text": "Next, {he} can describe one healthy choice and how it helps the body or mind.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "g423",
+          "text": "The next step for {him} is to explain how one daily choice affects the body or the mind.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "g424",
+          "text": "Describing the link between a choice and how a person feels is {his} next step.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "g425",
+          "text": "{His} next step is to name one way to care for the mind as well as the body.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "g426",
+          "text": "Next, {he} can encourage teammates and include others in an activity.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "g427",
+          "text": "The next step for {him} is to invite others into a game and pass to them.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "g428",
+          "text": "Encouraging a teammate during a game is what {he} can practise next.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "g429",
+          "text": "{His} next step is to lead a warm-up or explain a game to a group.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "g430",
+          "text": "Next, {he} can set a fitness goal and track progress toward it.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "g431",
+          "text": "The next step for {him} is to choose one fitness goal and record each attempt at it.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "g432",
+          "text": "Tracking a fitness goal from week to week is {his} next step.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "g433",
+          "text": "{His} next step is to plan an activity that builds toward a fitness goal.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "g434",
+          "text": "Next, {he} can practise a movement skill and use it in a game.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "g435",
+          "text": "The next step for {him} is to practise one skill until it works in a game.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "g436",
+          "text": "Using a practised skill during a real game is what {he} can practise next.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "g437",
+          "text": "{His} next step is to adjust a movement skill to fit a new game.",
+          "when": { "nextSkill": "movement" }
+        }
+      ]
+    },
+    "outdoor": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "outdoor" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g554", "text": "Next, {he} can check the weather and pack for it before an outdoor activity." },
+        { "id": "g555", "text": "The next step for {him} is to follow the route on a map and say where the group is." },
+        { "id": "g556", "text": "Carrying water, food and a layer for cold on every outdoor trip is {his} next step." },
+        { "id": "g557", "text": "{His} next step is to leave a place as it was found, with no litter or damage." }
+      ]
+    },
+    "strategy": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "strategy" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g558", "text": "Next, {he} can find open space before a teammate passes, not after." },
+        {
+          "id": "g559",
+          "text": "The next step for {him} is to name the plan for a game before it starts and follow it."
+        },
+        { "id": "g560", "text": "Choosing when to pass and when to keep the ball is {his} next step." },
+        { "id": "g561", "text": "{His} next step is to watch where the other team is before deciding where to go." }
+      ]
+    },
+    "nutrition": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "nutrition" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g562", "text": "Next, {he} can plan the food and water for a day with a practice or a game in it." },
+        { "id": "g563", "text": "The next step for {him} is to name what each food group does for the body." },
+        { "id": "g564", "text": "Reading a food label and saying what the numbers on it mean is {his} next step." },
+        {
+          "id": "g565",
+          "text": "{His} next step is to explain why water matters during activity and when to drink it."
+        }
+      ]
+    },
+    "relationships": {
+      "every": {
+        "needs": ["nextSkill"],
+        "when": { "nextSkill": "relationships" },
+        "claims": ["nextStep"],
+        "src": "new"
+      },
+      "sentences": [
+        { "id": "g566", "text": "Next, {he} can name the signs of a healthy friendship and of one that is not." },
+        {
+          "id": "g567",
+          "text": "The next step for {him} is to say what respect looks like in a friendship and online."
+        },
+        { "id": "g568", "text": "Naming a trusted adult and the places where help is available is {his} next step." },
+        {
+          "id": "g569",
+          "text": "{His} next step is to describe a way to settle a disagreement without anyone being hurt."
+        }
+      ]
+    },
+    "substances": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "substances" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g570", "text": "Next, {he} can list the short-term and long-term effects of one substance." },
+        { "id": "g571", "text": "The next step for {him} is to practise a way to refuse an offer and leave." },
+        {
+          "id": "g572",
+          "text": "Explaining how ads and friends can shape a choice about substances is {his} next step."
+        },
+        {
+          "id": "g573",
+          "text": "{His} next step is to name where help is available for someone worried about substance use."
+        }
+      ]
+    },
+    "pacing": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "pacing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g574", "text": "Next, {he} can start a run at a pace that lasts to the end." },
+        {
+          "id": "g575",
+          "text": "The next step for {him} is to run the second half of a distance as fast as the first."
+        },
+        {
+          "id": "g576",
+          "text": "Checking the heart rate or breathing during a run and adjusting the pace is {his} next step."
+        },
+        { "id": "g577", "text": "{His} next step is to set a time for each lap and keep close to it." }
+      ]
+    },
+    "stress": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "stress" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g578", "text": "Next, {he} can name what stress feels like in the body and one thing that helps." },
+        { "id": "g579", "text": "The next step for {him} is to use a breathing routine before a test or a game." },
+        { "id": "g580", "text": "Planning a busy week so that sleep and breaks are in it is {his} next step." },
+        { "id": "g581", "text": "{His} next step is to describe who to tell when a worry grows, and when." }
+      ]
+    }
+  }
+}

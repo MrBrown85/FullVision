@@ -1,0 +1,216 @@
+{
+  "group": "For the Family",
+  "subjects": ["ela"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f09",
+          "text": "At home, you can ask {him} what {he} [is|are] reading and what {he} [thinks|think] of it."
+        },
+        { "id": "f10", "text": "At home, you can ask {him} to read you a paragraph of {his} writing." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f47", "text": "You can ask {him} to tell you what the class is reading, as if you were new to it." },
+        {
+          "id": "f48",
+          "text": "If {he} [is|are] writing something for class, ask what {he} [wants|want] a reader to notice."
+        },
+        { "id": "f49", "text": "Ask {him} which character from class reading {he} would like to meet and why." },
+        {
+          "id": "f50",
+          "text": "When a piece of writing comes home, you can ask {him} to read you the sentence {he} [likes|like] best."
+        },
+        {
+          "id": "f51",
+          "text": "It helps to ask {him} what the class talked about this week and what {he} thought of it."
+        },
+        { "id": "f52", "text": "Ask {him} to read you a page of anything {he} [enjoys|enjoy], in any language." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f162",
+          "text": "At home, you can ask {him} what a character wants and which detail in the story shows it.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "f163",
+          "text": "If {he} [tells|tell] you about a story, ask what moment changed how {he} saw a character.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "f164",
+          "text": "Ask {him} to read you a passage and say what the writer hints at without saying it.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "f165",
+          "text": "When {he} [shares|share] an idea about a text, you can ask which line gave {him} that idea.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "f166",
+          "text": "One thing to try: ask {him} what a character would say about one event in the story.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "f167",
+          "text": "At home, you can ask {him} what {he} [thinks|think] of a story and what makes {him} think so.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "f168",
+          "text": "If {he} [disagrees|disagree] with a character, ask what the character could have done instead.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "f169",
+          "text": "Ask {him} whether a story from class is worth reading and to give two reasons.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "f170",
+          "text": "If you both know the same story, you can ask {him} what it was really about.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "f171",
+          "text": "You could invite {him} to argue for a view of a story that is not {his} own.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "f172",
+          "text": "At home, you can ask {him} what {he} [plans|plan] to say before {he} [writes|write] a piece.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "f173",
+          "text": "If {he} [is|are] starting a piece of writing, ask what the main idea is in one sentence.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "f174",
+          "text": "Ask {him} to name the parts of a piece of writing before starting it.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "f175",
+          "text": "When {he} [describes|describe] a writing task, you can ask what {he} [wants|want] a reader to feel.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "f176",
+          "text": "It helps to ask {him} to say the first sentence of a piece aloud before writing it.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "f177",
+          "text": "At home, you can ask {him} to read you a draft and say which sentence {he} would change.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "f178",
+          "text": "If {he} [shows|show] you a draft, ask which idea came first and whether it belongs there.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "f179",
+          "text": "Ask {him} what one change would make a piece of writing clearer to a reader.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "f180",
+          "text": "When {he} [reads|read] a draft aloud, you can ask which part a listener might not follow.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "f181",
+          "text": "One thing to try: ask {him} to cut one sentence from a draft and say whether it is missed.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "f182",
+          "text": "At home, you can ask {him} to read a final copy aloud and listen for a missing word.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "f183",
+          "text": "If {he} [finishes|finish] a piece of writing, you can ask to hear it read aloud once.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "f184",
+          "text": "Ask {him} to show you one spelling or punctuation rule from class and where it applies.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "f185",
+          "text": "When a piece comes home marked, you can ask {him} what {he} would fix in a second copy.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "f186",
+          "text": "You could invite {him} to show you one sentence where a comma changes the meaning.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "f187",
+          "text": "At home, you can ask {him} what the class discussed this week and what {he} would have added.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "f188",
+          "text": "If {he} [has|have] an opinion about something, ask {him} to say it and then listen to yours.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "f189",
+          "text": "Ask {him} to tell you one idea someone else shared in class and what {he} thought of it.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "f190",
+          "text": "When you disagree at home about something small, you can ask {him} to give one reason for {his} view.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "f191",
+          "text": "It helps to ask {him} to say one idea in a sentence and then to ask what you think.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "f192",
+          "text": "At home, you can ask {him} what the source of a fact {he} mentioned was and whether it is reliable.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "f193",
+          "text": "If {he} [is|are] researching a topic, ask which source {he} [trusts|trust] most and why.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "f194",
+          "text": "Ask {him} how {he} would decide whether a website is reliable.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "f195",
+          "text": "When someone at home states a surprising fact, you can ask {him} how {he} would check it.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "f196",
+          "text": "One thing to try: ask {him} to find the same fact in two places and say which is more reliable.",
+          "when": { "nextSkill": "information" }
+        }
+      ]
+    }
+  }
+}
