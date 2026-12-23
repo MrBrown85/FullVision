@@ -1,15 +1,16 @@
 import { useMemo, useRef } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
+import { readCellShown } from '../../../data-api/grades.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
-import { scoreColumns } from '../model/gridColumns.ts';
-import { EDGE, TITLES } from '../model/gridSize.ts';
+import { longReadings, scoreColumns } from '../model/gridColumns.ts';
+import { TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
-import { AverageCell } from './AverageCell.tsx';
 import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
@@ -52,9 +53,12 @@ interface Props extends ViewProps {
 function useScores({ classId, students, assessments, only, onObserve, offer, results }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { names, titles } = useGridSizes(frame, classId, students, assessments);
+  const { names, titles, reading } = useGridSizes(frame, classId, students, assessments);
   const row = useRowHeight(false);
-  const columns = useMemo(() => scoreColumns(assessments), [assessments]);
+  const long = useDoor(() =>
+    longReadings(assessments, students, (student, piece) => readCellShown(classId, student, piece)).join('|'),
+  );
+  const columns = useMemo(() => scoreColumns(assessments, long.split('|'), reading), [assessments, long, reading]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
   const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
   const { box: question, ask } = useQuestion();
@@ -70,7 +74,7 @@ const TitlesEdge = (props: { readonly titles: ReturnType<typeof useGridSizes>['t
     {...props.titles}
     {...TITLES}
     way="down"
-    at={props.titles.size + EDGE}
+    at={props.titles.size}
     from={props.from}
     label="Titles Row Height"
   />
@@ -95,7 +99,6 @@ export function ScoresGrid(props: Props) {
         box={box}
         keys={keys}
         Cell={ScoreCell}
-        Average={AverageCell}
         head={(drawn, lit) => (
           <Titles
             columns={sheet.columns}
@@ -108,7 +111,7 @@ export function ScoresGrid(props: Props) {
           />
         )}
         headingAt={event => titleUnder(event, sheet)}
-        held={titleMenu.opened?.column}
+        held={cellMenu.opened?.place ?? titleMenu.opened}
         onMenu={cellMenu.open}
         nameMenu={nameMenu}
         results={props.results}

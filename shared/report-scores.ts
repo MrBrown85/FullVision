@@ -31,7 +31,7 @@
       give the set calc.js is using at that moment.
    3. Anything a report keeps to draw faster. Its key holds
       reportScoreSet(surface), so the two sets never share a kept copy. */
-import { getRubricCriterionOwn } from '../shared/data-report-notes.ts';
+import { getRubricCriterionOwn } from './data-report-notes.ts';
 
 export const ReportScores = (function () {
   'use strict';
@@ -67,7 +67,7 @@ export const ReportScores = (function () {
 
   function _row(surface: string) {
     if (!Object.prototype.hasOwnProperty.call(SURFACES, surface)) {
-      throw new Error('"' + surface + '" is not a report surface (teacher/report-scores.js). No report was drawn.');
+      throw new Error('"' + surface + '" is not a report surface (shared/report-scores.ts). No report was drawn.');
     }
     return SURFACES[surface];
   }

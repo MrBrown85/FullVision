@@ -13,8 +13,8 @@ const menu = page => page.getByRole('menu');
 const COLOURS_WAIT = true;
 
 async function check(page, coloursWait = false) {
-  // A panel half faded in would be read in half its colours.
-  await page.evaluate(() => Promise.all(document.getAnimations().map(each => each.finished)));
+  // A panel half faded in would be read in half its colours. An animation that is cancelled is over too.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map(each => each.finished)));
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   const found = violations
     .filter(({ id }) => !(coloursWait && id === 'color-contrast'))

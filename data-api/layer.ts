@@ -132,6 +132,9 @@ import '../shared/grader-quiz.ts';
 import '../shared/rubric-checks.ts';
 import '../shared/rubric-scale.ts';
 
+/** Loaded when a teacher asks for the file (allMyData.ts), so no page carries it. */
+export const loadAllMyData = () => import('../shared/all-my-data.ts');
+
 export {
   assessmentCellValue,
   courseGradeMode,

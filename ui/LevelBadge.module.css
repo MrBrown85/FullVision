@@ -3,7 +3,7 @@
   --tint: 0%;
 
   flex: none;
-  padding: 2px 8px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-xs);
   color: var(--level);
   background: color-mix(in srgb, var(--level) var(--tint), transparent);

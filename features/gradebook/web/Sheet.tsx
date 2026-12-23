@@ -7,15 +7,17 @@ import type {
   ReactNode,
   RefObject,
 } from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
+import type { Place } from '../model/moves.ts';
 import { kindsWaiting } from '../model/waiting.ts';
+import { AverageCell } from './AverageCell.tsx';
 import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
-import type { AverageProps, CellProps, Results } from './gridContext.ts';
+import type { CellProps, Results } from './gridContext.ts';
 import { GridContext } from './gridContext.ts';
 import { NameCard } from './NameCard.tsx';
 import { NameMenu } from './NameMenu.tsx';
@@ -33,15 +35,14 @@ interface Props extends GridSheet {
   readonly studentPage: (studentId: StudentId) => string;
   readonly box: RefObject<HTMLDivElement | null>;
   readonly keys: ReturnType<typeof useGridKeys>;
-  /** The view's own score, and its Class Average. */
+  /** The view's own score. */
   readonly Cell: ComponentType<CellProps>;
-  readonly Average: ComponentType<AverageProps>;
   /** The headings, given the columns to draw and the one the pointer is on. */
   readonly head: (columns: readonly number[], lit: number | null) => ReactNode;
   /** The column of a heading the pointer is on, where that isn't the one it is drawn over. */
   readonly headingAt?: (event: PointerEvent) => number | null;
-  /** The column whose menu is open: it stays lit. */
-  readonly held?: number | null | undefined;
+  /** The score, or the title, whose menu is open: its row and its column stay lit. */
+  readonly held?: Partial<Place> | null | undefined;
   readonly onMenu?: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
   readonly nameMenu: ReturnType<typeof useNameMenu>;
   readonly results: Results;
@@ -53,6 +54,14 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
   const [lit, setLit] = useState<number | null>(null);
   const { place, choose, onKeyDown } = keys;
   const card = useNameCard(students, place);
+  const [isReached, setReached] = useState(false);
+  // Asked once what came with the focus is drawn: an undo chooses its own cell as it brings the keyboard here.
+  const chooseFirst = useEffectEvent(() => {
+    if (!place) choose({ row: 0, column: 0 });
+  });
+  useEffect(() => {
+    if (isReached) chooseFirst();
+  }, [isReached]);
   const openMenu: typeof nameMenu.open = event => {
     card.close();
     onMenu?.(event);
@@ -66,10 +75,12 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
     onKeyUp: card.onKeyUp,
     onContextMenu: openMenu,
     onFocus: event => {
-      const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
-      if (byKeyboard && !place) choose({ row: 0, column: 0 });
+      setReached(event.target === event.currentTarget && event.currentTarget.matches(':focus-visible'));
     },
-    onBlur: card.close,
+    onBlur: () => {
+      setReached(false);
+      card.close();
+    },
     onScroll: card.close,
     onPointerOver: card.onPointerOver,
     onPointerMove: event => setLit(columnUnder(event) ?? headingAt?.(event) ?? null),
@@ -109,7 +120,7 @@ export function Sheet(props: Props) {
         aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
         {...on}
       >
-        <Drawn {...props} seen={seen} lit={props.held ?? lit} />
+        <Drawn {...props} seen={seen} lit={props.held?.column ?? lit} />
       </div>
       {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
       <NameMenu menu={nameMenu} studentPage={props.studentPage} />
@@ -144,7 +155,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
                 top={head + index * row}
                 chosen={isHere ? place.column : null}
                 typing={isHere ? typing : null}
-                isHeld={index === props.nameMenu.opened?.row}
+                isHeld={index === (props.nameMenu.opened ?? props.held)?.row}
                 waits={kindsWaiting(props.waiting, student.id).join(' ')}
               />
             )
@@ -153,7 +164,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
       </GridContext>
       <AverageRow
         {...drawn}
-        Average={props.Average}
+        Average={AverageCell}
         row={students.length}
         top={head + students.length * row}
         results={props.results}
@@ -163,10 +174,11 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
   );
 }
 
-/** Slanted titles lean past the last column by their height, and the sheet scrolls that much further to show them. */
+/** Slanted titles lean past the last column, and the line that ends it, by their height: the sheet scrolls that much
+    further to show them. */
 function sheetWidth({ names, columns, titles, headingAt }: Props): number {
   const last = columns.at(-1);
-  return names + (last ? last.left + last.width : 0) + (headingAt ? titles : 0);
+  return names + (last ? last.left + last.width : 0) + (headingAt ? titles + 1 : 0);
 }
 
 /** The ones in view, and the chosen one wherever it is: it keeps the keyboard, and what is typed in it. */
@@ -179,8 +191,8 @@ function useDrawn({ from, to }: Range, chosen: number | undefined): readonly num
   }, [from, to, extra]);
 }
 
-/** The column of the score, or the upright heading, under the pointer. */
+/** The column of the score under the pointer. */
 function columnUnder({ target }: PointerEvent): number | null {
-  const on = target instanceof Element && target.closest<HTMLElement>('[data-column]');
+  const on = target instanceof Element && target.closest<HTMLElement>('[role="gridcell"]');
   return on ? Number(on.dataset['column']) : null;
 }

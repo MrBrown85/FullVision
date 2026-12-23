@@ -1,5 +1,5 @@
 /**
- * Reports read grades through one entry, teacher/report-scores.ts (student
+ * Reports read grades through one entry, shared/report-scores.ts (student
  * page build plan, S2-T1), checked on the page itself.
  *
  * The Reports page redraws from timers (a resize, the class fit) and

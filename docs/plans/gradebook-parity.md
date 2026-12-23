@@ -14,7 +14,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------ | --- | --- |
 | A1  | Opens on Scores every time, even after Competencies was used                                    | `e/gradebook`                        | ✓   | ✓   |
 | A2  | A link can name a class, a set of students and one competency (`course`, `students`, `section`) | `e/gb-toolbar`                       |     |     |
-| A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     |     |
+| A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     | ✓   |
 | A4  | Draft assessments are left out                                                                  | None found                           | ✓   | ✓   |
 | A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   |     |
 | A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           | ✓   | ✓   |
@@ -31,7 +31,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B1  | Class picker, without archived classes, unless the one open is archived                            | `u/picker-courses`                               | ✓   | ✓   |
 | B2  | Scores and Competencies switch; the sort and filters hold across it                                | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
 | B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
-| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   |     |
+| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   | ✓   |
 | B5  | Class Average stays the whole class's during a search                                              | `u/gb-search-class-average`                      | ✓   | ✓   |
 | B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   |     |
 | B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it          | `e/gb-toolbar`                                   | ✓   |     |
@@ -45,7 +45,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   |     |
 | B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   |     |     |
 | B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
-| B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   |     |
+| B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   | ✓   |
 
 ## The Grid
 
@@ -94,7 +94,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E2  | A cell shows what the printed sheet and the export show, from one rule in `calc.ts`                                  | `e/pin-gb-edits-reload`, `u/gb-views-agree`                              | ✓   | ✓   |
 | E3  | A class that shows both grades stacks the level over its %                                                           | `e/gb-scores-grade-setting`                                              | ✓   | ✓   |
 | E4  | M and EXC replace the score; L follows it; S follows it for a member graded separately                               | `e/gradebook`, `e/gb-group-marks`                                        | ✓   | ✓   |
-| E5  | Complete and Incomplete show ✓ and ✗; a DIBELS benchmark shows its reading level                                     | None found for the cell                                                  |     | ✓   |
+| E5  | Complete and Incomplete show ✓ and ✗; a DIBELS benchmark shows its reading level                                     | None found for the cell                                                  | ✓   | ✓   |
 | E6  | A score out of range is outlined, with a warning mark                                                                | `u/gradebook` (the rule, not the look)                                   | ✓   | ✓   |
 | E7  | A draft grade has a dashed outline and no fill                                                                       | `e/gb-draft-cells`, `u/gb-draft-cells`                                   | ✓   | ✓   |
 | E8  | Marks in the cell: To Grade tray, camera for photos, returned for revision, question waiting, each with a hover line | `u/to-grade-everywhere`, `u/reflect-teacher-places`, `u/grader-revision` | ✓   |     |

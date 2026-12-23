@@ -15,7 +15,7 @@ import type { Filters } from '../model/filters.ts';
 import { chips, shownAssessments, shownStudents } from '../model/filters.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
-import { FIRST_CHOICES } from '../model/sheet.ts';
+import { FIRST_CHOICES, showYear } from '../model/sheet.ts';
 import type { Show } from '../model/waiting.ts';
 import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
 
@@ -31,6 +31,7 @@ function useChoices() {
 /** The rows and columns on screen, and what the toolbar and the empty page say of them. */
 export function useGradebook(classId: ClassId) {
   const choices = useChoices();
+  useEffect(() => showYear(classId), [classId]);
   const { order, search, filters } = choices;
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   const everything = useDoor(() => readAssessments(classId));

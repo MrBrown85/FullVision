@@ -14,12 +14,14 @@ final class GradebookWindow {
   private let window: NSWindow
   /// The addresses its links opened.
   private(set) var opened: [URL] = []
+  /// The window whose search box a test types in.
+  private static var typedIn: NSWindow?
 
-  init(_ desk: Desk) async throws {
+  init(_ desk: Desk, width: CGFloat = 1440) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
     window = NSWindow(
-      contentRect: NSRect(x: -9000, y: 0, width: 1440, height: 800), styleMask: .borderless, backing: .buffered,
+      contentRect: NSRect(x: -9000, y: 0, width: width, height: 800), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
     let host = NSHostingView(
@@ -35,7 +37,10 @@ final class GradebookWindow {
     try await until { search != nil }
   }
 
-  func close() { window.close() }
+  func close() {
+    if Self.typedIn === window { Self.typedIn = nil }
+    window.close()
+  }
 
   private func all<Part: NSView>(_ part: Part.Type, in view: NSView? = nil) -> [Part] {
     guard let view = view ?? window.contentView else { return [] }
@@ -52,10 +57,27 @@ final class GradebookWindow {
     views?.sendAction(views?.action, to: views?.target)
   }
 
-  func write(_ text: String) throws {
-    let search = try #require(search)
+  /// Puts the keyboard in the search box. One window at a time: SwiftUI has one editor for every text box in the app, so
+  /// a box typed in takes it from every other window's.
+  func goToSearch() async throws {
+    while let other = Self.typedIn, other !== window { try await Task.sleep(for: .milliseconds(20)) }
+    Self.typedIn = window
     window.makeFirstResponder(search)
-    (search.currentEditor() as? NSTextView)?.insertText(
+  }
+  var isSearching: Bool { search?.currentEditor().map { $0 === window.firstResponder } ?? false }
+
+  /// A key as the keyboard sends it, to whatever the keyboard is in.
+  func press(_ typed: String, code: UInt16 = 0) throws {
+    let event = NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+      windowNumber: window.windowNumber, context: nil, characters: typed, charactersIgnoringModifiers: typed,
+      isARepeat: false, keyCode: code)
+    window.sendEvent(try #require(event))
+  }
+
+  func write(_ text: String) async throws {
+    try await goToSearch()
+    (search?.currentEditor() as? NSTextView)?.insertText(
       text, replacementRange: NSRange(location: NSNotFound, length: 0))
   }
 
@@ -70,20 +92,35 @@ final class GradebookWindow {
     }
   }
 
-  /// The middle of every button right of the student list. SwiftUI draws them, so each is found by the ring it would
-  /// have with the keyboard on it.
-  private var buttons: [NSPoint] {
+  /// Every button right of the student list. SwiftUI draws them, so each is found by the ring it would have with the
+  /// keyboard on it.
+  private var rings: [NSRect] {
     guard let content = window.contentView else { return [] }
     return rings(content).map { $0.convert($0.bounds, to: nil) }.filter { $0.minX > 250 }
-      .map { NSPoint(x: $0.midX, y: $0.midY) }.sorted { $0.x < $1.x }
   }
+  private var buttons: [NSPoint] {
+    rings.map { NSPoint(x: $0.midX, y: $0.midY) }.sorted { $0.x < $1.x }
+  }
+  /// The toolbar's own buttons, a line at a time: Show's, then + New Assessment.
+  var buttonsInBar: [NSRect] {
+    let top = grid.map { $0.convert($0.bounds, to: nil).maxY } ?? 0
+    return rings.filter { $0.minY > top && !bar.contains($0) }
+      .sorted { abs($0.midY - $1.midY) > 12 ? $0.midY > $1.midY : $0.minX < $1.minX }
+  }
+  var viewsAndSearch: [NSRect] { [views, search].compactMap { $0 }.map { $0.convert($0.bounds, to: nil) } }
   private var bar: NSRect { search.map { $0.convert($0.bounds, to: nil) } ?? .zero }
   var buttonsInPage: [NSPoint] { buttons.filter { $0.y < bar.minY } }
 
   /// Clicks a button of the toolbar, by its place after the search box.
   func pressInBar(_ index: Int) throws {
-    let inBar = buttons.filter { $0.x > bar.maxX && abs($0.y - bar.midY) < 12 }
-    try click(try #require(inBar.dropFirst(index).first))
+    let button = try #require(buttonsInBar.dropFirst(index).first)
+    try click(NSPoint(x: button.midX, y: button.midY))
+  }
+
+  /// Clicks the button inside the search box.
+  func pressInSearch() throws {
+    let inside = buttons.first { bar.contains($0) }
+    try click(try #require(inside))
   }
 
   private func rings(_ view: NSView) -> [NSView] {

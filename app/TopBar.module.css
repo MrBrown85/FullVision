@@ -143,6 +143,20 @@
   text-overflow: ellipsis;
 }
 
+.working {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: var(--z-popover);
+  padding: 10px var(--space-5);
+  border-radius: var(--radius);
+  background: var(--message);
+  box-shadow: var(--shadow-lg);
+  color: var(--on-fill);
+  font-size: var(--text-md);
+  transform: translateX(-50%);
+}
+
 @media (max-width: 1099px) {
   .tab {
     padding-inline: var(--space-2);

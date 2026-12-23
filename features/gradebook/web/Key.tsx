@@ -42,7 +42,7 @@ export function Key(props: {
     <div className={css['key']} role="group" aria-label={LABELS.key}>
       {keyEntries(props.assessments, props.waiting, hasRevisions).map(({ mark, name }) => (
         <Fragment key={mark}>
-          <span className={css['entry']}>
+          <span className={css['entry']} data-mark={mark}>
             {MARKS[mark]}
             {name}
           </span>

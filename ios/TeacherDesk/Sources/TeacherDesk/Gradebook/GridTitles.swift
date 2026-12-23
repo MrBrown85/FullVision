@@ -5,7 +5,7 @@ import TeacherKit
 @MainActor
 enum GridTitles {
   /// The widest a column is: a reading benchmark's (model/gridSize.ts).
-  private static let widest: CGFloat = 64
+  private static let widest: CGFloat = 58
   private static let stripe: CGFloat = 4
   /// A line of a title: 12 px set solid.
   private static let line: CGFloat = 13.8

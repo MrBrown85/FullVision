@@ -5,12 +5,34 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  line-height: normal;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background 0.1s,
     opacity 150ms ease;
+}
+
+/* A cell holds half of each line round it, so its score is in the middle of all of it. The first row has none on top. */
+.cell[data-row='0'] {
+  padding-bottom: 0.5px;
+  border-block: 0;
+}
+
+/* Where one assessment's columns end and the next one's begin. */
+.cell[data-starts] {
+  padding-left: 1.5px;
+}
+
+.cell:has(+ [data-starts]) {
+  padding-right: 1.5px;
+}
+
+.cell[data-starts]::after {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px -1.5px;
+  width: 3px;
+  background: var(--border-2);
 }
 
 /* A row lights up under the pointer (StudentRow.module.css), and so does the column, over any colour of the cell's. */

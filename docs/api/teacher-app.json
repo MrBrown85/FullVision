@@ -657,6 +657,26 @@
         "summary": "get_gradebook"
       }
     },
+    "/rpc/get_learning_map": {
+      "post": {
+        "operationId": "getLearningMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "get_learning_map"
+      }
+    },
     "/rpc/get_observations": {
       "post": {
         "operationId": "getObservations",

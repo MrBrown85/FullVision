@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 // The wide font is a style the page's own rules would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
@@ -329,6 +330,7 @@ test('+ New Assessment opens today’s assessment form on this class (B17)', asy
   // The same address in this build of today's app.
   await page.goto(baseURL + '/login.html?demo=1');
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.goto(baseURL + pathname + asks);
   await expect(page.getByLabel('Assignment Title')).toHaveValue('');
   expect(asks).toContain('course=sci8');

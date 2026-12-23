@@ -85,7 +85,7 @@
 .nameRow {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .name {
@@ -96,6 +96,7 @@
 .mark {
   flex: none;
   color: var(--text-3);
+  font-size: var(--text-md);
   line-height: 1;
   transform: rotate(45deg);
 }
@@ -110,7 +111,7 @@
 }
 
 .needs {
-  color: var(--score-2-text);
+  color: var(--mark-2-words);
   font-weight: 600;
 }
 

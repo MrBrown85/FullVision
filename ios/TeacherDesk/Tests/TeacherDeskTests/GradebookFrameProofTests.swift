@@ -52,7 +52,7 @@ struct GradebookFrameProofTests {
     let student = try #require(page.sheet?.rows[1].student)
     page.grid?.menus.nameChose("only", student.id)
     try await until { page.sheet?.rows.map(\.student.id) == [student.id] }
-    try page.write(student.lastName)
+    try await page.write(student.lastName)
     try await until { page.search?.stringValue == student.lastName }
     let next = try #require(page.desk.classes.map(\.id).first { $0 != first })
     await page.desk.openClass(next)
@@ -86,7 +86,7 @@ struct GradebookFrameProofTests {
     switch changed {
     case "page": desk.place = .page(.dashboard)
     case "class": await desk.openClass(try #require(desk.classes.map(\.id).first { $0 != classId }))
-    case "search": try page.write("a")
+    case "search": try await page.write("a")
     case "show": try page.pressInBar(2)
     default: page.show(.competencies)
     }
@@ -192,7 +192,7 @@ struct GradebookFrameProofTests {
     try await until { page.sheet?.rows.count == 27 }
     let order = try #require(page.sheet?.rows.map(\.student.id))
     try page.pressInBar(1)
-    try page.write("a")
+    try await page.write("a")
     try await until { page.sheet?.show == .toGrade && (page.sheet?.rows.count ?? 27) < 20 }
     try page.click(page.sortByStudent())
     try await until { page.sheet?.sorts.student.order == "Last Name Z–A" }

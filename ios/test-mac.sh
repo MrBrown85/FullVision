@@ -18,9 +18,23 @@ const teacher = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 't@example.
 const answers = { bootstrap_teacher: teacher, list_teacher_courses: [bundle.gradebook.course], get_class_bundle: bundle };
 writeFileSync('ios/build/door-pack/answers.json', JSON.stringify(answers));
 JS
+# Four tests at once in a package. Each test runs the web's data layer in its own JavaScript engine, and with every
+# test's engine asking for memory at the same moment the system's JavaScript library stops the run inside its own
+# allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often
+# the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
+export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
+tested() {
+  local log="ios/build/$1-tests.log"
+  for _ in 1 2; do
+    xcrun swift test --package-path "ios/$1" --scratch-path "ios/build/$1" --quiet 2>&1 | tee "$log" && return
+    grep -q 'unexpected signal code 5' "$log" || return 1
+    echo "::warning::$1: the JavaScript library stopped the tests (signal 5). Running them once more."
+  done
+  return 1
+}
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" --quiet &
+  tested "$package" &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done

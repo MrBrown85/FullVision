@@ -56,7 +56,7 @@ Until the sign-in check passes the page is locked, nothing is sent and no server
 - **Observations › Starters**, `page-starters.ts`.
 - **Reporting**, `page-reports.ts`: two tabs. The Term Questionnaire is `report-questionnaire.ts` and `report-qn-*.ts`, with Write Comments in `report-wc*.ts`. Print Reports is One Report (`report-one*.ts`), placed by `report-sheets.ts` and drawn by `report-blocks.ts`, `report-response.ts`, `report-legend.ts`, `report-student-page.ts` and `grade-report.ts`. The Comment Bank is data in `shared/comment-bank.js` and an engine in `teacher/comment-bank.ts`; no model writes text.
 
-Report files compute no grade. Every report surface reads scores through `teacher/report-scores.ts` (`ReportScores`); `tests/report-score-seam.test.js` holds that.
+Report files compute no grade. Every report surface reads scores through `shared/report-scores.ts` (`ReportScores`); `tests/report-score-seam.test.js` holds that.
 
 Quizzes on the desktop: the Quiz Creator is `teacher/quiz-creator*.ts` (with `teacher/quiz-builder.ts` and `teacher/question-cards.ts`), results are `teacher/quiz-results.ts`, and grading on the card is `teacher/quiz-card-*.ts`. Work Together groups are `teacher/team-*.ts`. Preview as Student is `teacher/preview-student.ts` and `teacher/view-as-student.ts`; its Hand In My Work (`teacher/preview-send.ts`) runs the student page's own Send screens in memory and sends nothing.
 

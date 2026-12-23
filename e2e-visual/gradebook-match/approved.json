@@ -1,0 +1,205 @@
+[
+  {
+    "kind": "Not Built Yet",
+    "part": "More Button",
+    "what": "is there",
+    "why": "The ⋯ button: Print Grades and Export (B16 and section M)."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu Line: Grade This Assessment",
+    "what": "is there",
+    "why": "Grade This Assessment waits for the grader (F1)."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu Line: Print Rubrics",
+    "what": "is there",
+    "why": "Print Rubrics (G7)."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu Line: Delete Assessment",
+    "what": "is there",
+    "why": "Delete Assessment (G11): it deletes data, so it waits for Colin’s review."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu",
+    "what": "height",
+    "view": "Scores",
+    "state": "Menu on a Title",
+    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu Line: *",
+    "what": "top",
+    "view": "Scores",
+    "state": "Menu on a Title",
+    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu Line: *",
+    "what": "words top",
+    "view": "Scores",
+    "state": "Menu on a Title",
+    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Menu Line: *",
+    "what": "icon top",
+    "view": "Scores",
+    "state": "Menu on a Title",
+    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Menu on a Title",
+    "atMost": 8000,
+    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Titles Edge",
+    "what": "is there",
+    "view": "Competencies",
+    "why": "The titles’ drag edge in Competencies: today it shows there, changes nothing there, and saves the height Scores uses."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "what": "drawn *",
+    "why": "A line between cells is drawn as its own layer, not as the cell’s border."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "what": "border",
+    "view": "Competencies",
+    "why": "A line between cells is drawn as its own layer, not as the cell’s border."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Menu Line: *",
+    "what": "padding",
+    "why": "A menu line’s room is on the part inside it, which also carries the tip that says why a line is off."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Menu",
+    "what": "shadow",
+    "why": "The menu’s shadow is 15.06% black, not 15%: the colour mix rounds."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Pointer on a Cell",
+    "atMost": 200,
+    "why": "The ring on a score sits on the line at its left; today’s sits on the line at its right. The same ring, one pixel over."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Keyboard Enters the Grid",
+    "atMost": 200,
+    "why": "The ring on a score sits on the line at its left; today’s sits on the line at its right. The same ring, one pixel over."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Keyboard on a Cell",
+    "atMost": 200,
+    "why": "The ring on a score sits on the line at its left; today’s sits on the line at its right. The same ring, one pixel over."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Menu on a Score",
+    "atMost": 200,
+    "why": "The ring on a score sits on the line at its left; today’s sits on the line at its right. The same ring, one pixel over."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Picture of the Grid",
+    "state": "Scrolled to Missing Work",
+    "atMost": 12,
+    "why": "A dozen pixels or fewer where two lines cross."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Picture of the Grid",
+    "state": "Scrolled to the Class Average",
+    "atMost": 12,
+    "why": "A dozen pixels or fewer where two lines cross."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Newest First",
+    "what": "background",
+    "why": "Newest First’s pressed fill is the app’s blue (--active) at 10%; today’s is a blue used nowhere else."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Filter Button",
+    "what": "background",
+    "why": "The Filter button under the pointer is the 12% grey every such button uses; today’s is 16%."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Search Box",
+    "what": "shadow",
+    "why": "In dark, the search box’s ring is dark mode’s blue; today’s keeps light mode’s."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Name Card or Tip",
+    "what": "shadow",
+    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Picture of the Grid",
+    "state": "Pointer on a Name",
+    "atMost": 600,
+    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Pointer on a Title",
+    "atMost": 200,
+    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+  },
+  {
+    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Menu on a Title",
+    "atMost": 200,
+    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+  },
+  {
+    "kind": "Waits on Colin",
+    "part": "Tried Cell",
+    "what": "focus ring",
+    "view": "Competencies",
+    "state": "Menu on a Score",
+    "why": "A right-click on a score in Competencies selects it today and does nothing in the rebuilt page: question 1 of the parity list, menus in Competencies."
+  },
+  {
+    "kind": "Waits on Colin",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Menu on a Score",
+    "atMost": 700,
+    "why": "A right-click on a score in Competencies selects it today and does nothing in the rebuilt page: question 1 of the parity list, menus in Competencies."
+  }
+]

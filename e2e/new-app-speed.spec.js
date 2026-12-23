@@ -1,6 +1,11 @@
 // The rebuild's speed bar (Mac-Build-Plan.md): 1 s to open a page and 0.1 s a click, held on the Gradebook. The times
 // are read in the page, the middle of 10 tries, on the plan's class of 30 students and 60 assessments: Demo Mode's own,
 // filled up with copies of its first students and assessments, marks and all.
+//
+// The bar is for a teacher's computer, and fails a run on one. GitHub's shared machines are several times slower and
+// uneven (a typed mark: 27 ms on a 2026 Mac, 130 and 180 ms there), so there the times go to the run's summary and
+// nothing fails on them, as the Speed workflow does for today's app (e2e-perf/speed.spec.js).
+import { appendFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
@@ -13,6 +18,13 @@ const grid = page => page.getByRole('grid', { name: 'Scores' });
 const middle = times => {
   const sorted = [...times].sort((a, b) => a - b);
   return (sorted[TRIES / 2 - 1] + sorted[TRIES / 2]) / 2;
+};
+const held = (what, times, most) => {
+  const ms = middle(times);
+  const line = `${what} in ${ms.toFixed(0)} ms (the bar: ${most})`;
+  console.log(line);
+  if (!process.env.CI) expect(ms).toBeLessThan(most);
+  else if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`);
 };
 
 test.beforeEach(async ({ page }) => {
@@ -59,8 +71,7 @@ test('the Gradebook opens in under 1 s', async ({ page }) => {
     await page.goto(NEW_APP + '/gradebook');
     times.push(await (await page.waitForFunction(() => window.__drawn)).jsonValue());
   }
-  console.log(`Gradebook opened in ${middle(times).toFixed(0)} ms`);
-  expect(middle(times)).toBeLessThan(1000);
+  held('Gradebook opened', times, 1000);
 });
 
 test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
@@ -89,6 +100,5 @@ test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
     await page.keyboard.press('Enter');
     times.push(await (await page.waitForFunction(() => window.__took)).jsonValue());
   }
-  console.log(`Typed mark shown in ${middle(times).toFixed(0)} ms`);
-  expect(middle(times)).toBeLessThan(100);
+  held('Typed mark shown', times, 100);
 });

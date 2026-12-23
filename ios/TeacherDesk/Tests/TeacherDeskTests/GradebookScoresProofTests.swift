@@ -199,7 +199,7 @@ struct GradebookScoresProofTests {
     #expect(try page.drawn(0, points).count(Look.mark1) > 5)
   }
 
-  // E7 E8: a draft is dashes on plain paper, and each kind of waiting has its mark; what came in or was asked is said.
+  // E7 E8: a draft is dashes on plain paper, and each kind of waiting has its mark; what came in or was asked is said, with no word of the grader the Mac does not have.
   @Test func draftsAndWaitingHaveTheirMarks() async throws {
     let page = try await GridInWindow(mac)
     func tip(_ row: Int, _ column: Int) -> String {
@@ -211,7 +211,7 @@ struct GradebookScoresProofTests {
     page.grid.reveal(Rules.Place(row: Double(sofia), column: Double(lab)))
     #expect(page.mark(sofia, lab).waiting.toGrade)
     #expect(try page.drawn(sofia, lab).count(Look.activeFill) > 150)
-    #expect(tip(sofia, lab).contains(/^Sent .+ photos?\. Click to open in the grader\.$/))
+    #expect(tip(sofia, lab).contains(/^Sent .+ photos?\.$/))
     // The same level, a draft and then returned.
     let work = page.sheet.pieces[lab].assessment
     for row in work.rows {

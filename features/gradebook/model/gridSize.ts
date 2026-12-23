@@ -1,8 +1,11 @@
 // The Gradebook grid's measurements, in pixels.
 
-/** A score column. Its title leans over the columns to its right. A reading benchmark's holds a word: "Intensive". */
+/** A score column. Its title leans over the columns to its right. */
 export const COLUMN = 48;
-export const READING = 64;
+/** A reading benchmark's, wider for a long word, "Intensive": the word as drawn and its line. The same font is drawn a
+    few pixels wider on one computer than on the next, so the page measures the word; 58 is the Mac's. */
+export const READING = 58;
+export const readingWidth = (longestWord: number): number => Math.max(COLUMN, Math.round(longestWord) + 1);
 
 /** The line under the titles, and the one beside the names. */
 export const EDGE = 2;

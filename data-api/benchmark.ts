@@ -75,6 +75,9 @@ const levelOf = (key: string): ReadingLevel => ({
   name: textOf(fieldsOf(fieldsOf(DIBELS_LEVELS)[key])['label']),
 });
 
+/** "Intensive" and "Strategic": the level names too long for a score's column. */
+export const LONG_READINGS: readonly string[] = LEVELS.slice(0, 2).map(key => levelOf(key).name);
+
 type Results = ReturnType<typeof dibelsClassResults>;
 
 function windowOf(classId: ClassId, { periods, rows }: Results, key: string): ReadingWindow | null {

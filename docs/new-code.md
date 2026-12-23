@@ -41,7 +41,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 - Every bug fix starts with a test that fails.
 - A comment says why, not what.
 - A page uses the `ui/` part for a button, a plain text box or a React Aria `Dialog` too, when one fits.
-- Spacing uses the `--space-*` tokens where one fits. Today's screens use sizes between them, and matching those comes first.
+- A margin, padding or gap that equals a `--space-*` token uses the token; the style check refuses the plain size. Today's screens also use sizes between the tokens (6, 10, 14 px), and matching those comes first.
 - When a page is built, it gets its accessibility check in the browser and its speed check.
 
 ## The Tools

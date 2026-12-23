@@ -105,13 +105,13 @@ This serves the app at `http://localhost:8347`. Open `http://localhost:8347/logi
 
 ### Run the checks
 
-Run these before you open a pull request. Each one is also in [docs/testing.md](docs/testing.md).
+Before you open a pull request, run only the tests for what you changed; GitHub runs the full sweep on the pull request, and Safari after the merge. The rules are in [docs/testing.md](docs/testing.md).
 
 ```bash
-npm test                  # unit tests (Vitest)
-npx playwright install    # once per machine: the browsers the browser tests need
-npm run test:e2e          # browser tests (Playwright) against the static build
-npm run format:check      # Prettier; CI fails on unformatted files
+npx vitest run tests/<your test>.test.js          # the unit tests for your change
+npx playwright install                            # once per machine: the browsers the browser tests need
+npx playwright test e2e/<your spec>.spec.js       # the browser test for your change
+npm run format:check                              # Prettier; CI fails on unformatted files
 ```
 
 Two developer tools (neither is a check):
