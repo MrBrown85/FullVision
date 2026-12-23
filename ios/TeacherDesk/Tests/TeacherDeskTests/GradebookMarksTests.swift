@@ -13,6 +13,11 @@ struct GradebookMarksTests {
   init() throws { mac = try OneMac() }
 
   private static let test = "sci8q12"
+  /// Work some students are still to be graded on, with no rubric, and the class with nothing else in it.
+  private static let work = "sci8a21"
+  private static let only = """
+    saveAssessments('sci8', getAssessments('sci8').filter(a => a.id === '\(work)').map(({ rubricId, ...a }) => a))
+    """
 
   /// Takes a student out of the class, as another device would: every row under them moves up.
   private func takeOut(_ row: Int, _ page: GridInWindow) -> String {
@@ -27,21 +32,19 @@ struct GradebookMarksTests {
 
   // Under To Grade a level takes its student off the page. The next digit is the next student's.
   @Test func theNextLevelIsTheNextStudentsWhenTheLastOneLeavesThePage() async throws {
-    let work = "sci8a21"
-    let only = "saveAssessments('sci8', getAssessments('sci8').filter(a => a.id === '\(work)'))"
-    let page = try await GridInWindow(mac, .competencies, setUp: only)
+    let page = try await GridInWindow(mac, .competencies, setUp: Self.only)
     page.model.show(.toGrade)
     try await page.settle()
     let students = page.sheet.rows
-    let was = try await shown(page, students[2], work)
+    let was = try await shown(page, students[2], Self.work)
     try await page.click(0, 0)
     try await page.press("3")
     try #require(page.sheet.rows.map(\.student.id) == students.dropFirst().map(\.student.id))
     #expect(page.model.place?.row == 0)
     try await page.press("4")
-    #expect(try await shown(page, students[0], work) == "3.0")
-    #expect(try await shown(page, students[1], work) == "4.0")
-    #expect(try await shown(page, students[2], work) == was)
+    #expect(try await shown(page, students[0], Self.work) == "3.0")
+    #expect(try await shown(page, students[1], Self.work) == "4.0")
+    #expect(try await shown(page, students[2], Self.work) == was)
   }
 
   // The box moves with its student, and what is in it: so do the words beside a score that was not saved.
@@ -81,16 +84,20 @@ struct GradebookMarksTests {
     #expect(try await shown(page, page.sheet.rows[2], Self.test) == was)
   }
 
-  // A student who leaves the page with their box open: what was typed is saved, and is theirs.
+  // A level from another device takes a student off the page while their box is open: what was typed is saved, and is theirs.
   @Test func aBoxWhoseStudentLeavesThePageSaves() async throws {
-    let page = try await GridInWindow(mac)
-    let (column, student) = (try page.column(Self.test), page.sheet.rows[2])
-    try await page.click(2, column)
-    try await page.press("6")
-    page.model.narrow(to: [page.sheet.rows[0].student.id])
+    let page = try await GridInWindow(mac, setUp: Self.only)
+    page.model.show(.toGrade)
     try await page.settle()
+    let student = page.sheet.rows[0]
+    try await page.click(0, 0)
+    try await page.press("4")
+    try #require(page.grid.field != nil)
+    _ = try await page.desk.door.typeLevel(page.page.cell(0, 0), level: 2)
+    try await page.settle()
+    try #require(!page.sheet.rows.contains { $0.student.id == student.student.id })
     try await page.settle()
     #expect(page.model.box == nil && page.grid.field == nil)
-    #expect(try await shown(page, student, Self.test) == "6")
+    #expect(try await shown(page, student, Self.work) == "4.0")
   }
 }
