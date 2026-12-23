@@ -1537,6 +1537,7 @@ export async function mockPersistentAuthFlow(
       },
     });
 
+    // The whole document: in Safari there is no <html> yet when this runs, and observing nothing stops the scripts after it.
     const seedObserver = new MutationObserver(() => {
       if (typeof window.seedIfNeeded === 'function' && !window._seedStubbed) {
         window._seedStubbed = true;
@@ -1544,7 +1545,7 @@ export async function mockPersistentAuthFlow(
         window.migrateAllStudents = async () => {};
       }
     });
-    seedObserver.observe(document.documentElement, { childList: true, subtree: true });
+    seedObserver.observe(document, { childList: true, subtree: true });
     setTimeout(() => {
       if (typeof window.seedIfNeeded === 'function') window.seedIfNeeded = async () => {};
       if (typeof window.migrateAllStudents === 'function') window.migrateAllStudents = async () => {};
