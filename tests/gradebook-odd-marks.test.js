@@ -125,7 +125,7 @@ const allOut = fc
     ];
   });
 // The whole work cleared, or given one level, which leaves a row it was blank on, or at that level, as it was. That row is
-// scored elsewhere, then ⌘Z.
+// scored elsewhere, then ⌘Z, then ⌘⇧Z.
 const newerRow = fc
   .record({
     ...at,
@@ -137,7 +137,7 @@ const newerRow = fc
     { does: 'elsewhere', ...work, row: 0, level },
     clears ? { does: 'cell', ...work, line: 'clear' } : { does: 'type', ...work, digit: `${level}`, text: null },
     { does: 'elsewhere', ...work, row: clears ? 1 : 0, level: newer },
-    { does: 'undo', again: false },
+    { does: 'undo', again: true },
   ]);
 const madeUp = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
@@ -479,7 +479,7 @@ const same = fc.property(madeUp, made =>
         if (cell && !isApart(shared, cell.assessmentId, cell.studentId)) expect(saved(rebuilt), 'redo').toEqual(before);
         undoLast(rebuilt);
         expect(saved(rebuilt), 'undo after redo').toEqual(saved(old));
-      }
+      } else expect(saved(rebuilt), 'no redo').toEqual(saved(old));
       const isIdle = JSON.stringify(saved(old)) === was;
       const sharing = sharedIn(rebuilt);
       const isTheirs =
