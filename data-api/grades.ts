@@ -1,6 +1,6 @@
 // Grades as the class shows them. All of it comes from shared/calc.ts, in the class's grading style: a screen draws these
 // words and never works out or formats a grade.
-import { kept } from './changes.ts';
+import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { assessmentCellValue, isGradedSeparately, levelWord, studentGradeSummary, viewedReportTerm } from './layer.ts';
@@ -55,23 +55,25 @@ const NOTHING: CellShown = {
 };
 
 /** What the Gradebook shows for one student on one assessment. */
-export const readCellShown = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown => {
-  const piece = pieceOf(classId, assessmentId);
-  if (!piece) return NOTHING;
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
-  const kind = oneOf(cell['kind'], KINDS) ?? 'none';
-  const text = textOf(cell['text']);
-  const level = numberOf(cell['level']) ?? 0;
-  const reading = oneOf(fieldsOf(cell['dibels'])['level'], READINGS);
-  return {
-    kind,
-    text,
-    lines: linesOf(text),
-    level: reading ? READINGS.indexOf(reading) + 1 : level,
-    word: kind === 'level' ? textOf(levelWord(classId, level)) : '',
-    late: cell['late'] === true,
-    outOf: numberOf(cell['outOf']),
-    outOfRange: cell['outOfRange'] === true,
-    separate: Boolean(isGradedSeparately(piece, studentId)),
-  };
-});
+export const readCellShown = keptForStudent(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown => {
+    const piece = pieceOf(classId, assessmentId);
+    if (!piece) return NOTHING;
+    const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
+    const kind = oneOf(cell['kind'], KINDS) ?? 'none';
+    const text = textOf(cell['text']);
+    const level = numberOf(cell['level']) ?? 0;
+    const reading = oneOf(fieldsOf(cell['dibels'])['level'], READINGS);
+    return {
+      kind,
+      text,
+      lines: linesOf(text),
+      level: reading ? READINGS.indexOf(reading) + 1 : level,
+      word: kind === 'level' ? textOf(levelWord(classId, level)) : '',
+      late: cell['late'] === true,
+      outOf: numberOf(cell['outOf']),
+      outOfRange: cell['outOfRange'] === true,
+      separate: Boolean(isGradedSeparately(piece, studentId)),
+    };
+  },
+);

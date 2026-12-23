@@ -181,7 +181,7 @@ export function _readCopy<F>(part: string, cid: string | null, fallback: F, keep
 /** And saved as above. `onlyStudent` when nothing but that student's own marks changed (bumpGradeData). */
 export function _saveCopy(part: string, cid: string | null, text: string, kind?: string, onlyStudent?: string) {
   if (_GRADE_PARTS.has(part)) bumpGradeData(onlyStudent);
-  tellData('data');
+  tellData('data', onlyStudent);
   return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
 }
 
