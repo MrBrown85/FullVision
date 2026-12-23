@@ -5,7 +5,7 @@ import { openClass } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { GradingStart } from '../../../data-api/work.ts';
 import { lookForWork } from '../../../data-api/work.ts';
-import { Picker } from '../../../ui/Picker.tsx';
+import { ClassPicker } from '../../../ui/ClassPicker.tsx';
 import { LABELS } from '../model/labels.ts';
 import { Card, CardText } from './Card.tsx';
 import css from './Dashboard.module.css';
@@ -36,6 +36,7 @@ export function Dashboard(props: Props) {
   const page = useDashboard(classId);
   return (
     <div className={css['page']}>
+      <h1 className={css['name']}>{LABELS.dashboard}</h1>
       <Toolbar {...props} />
       <div className={css['parts']}>
         {page.problem ? <Box title={page.problem} /> : <Cards {...props} page={page} />}
@@ -58,16 +59,7 @@ function Toolbar({ classId, hasPicker, ways }: Props) {
   const classes = useDoor(() => readPicker(classId));
   return (
     <div className={css['bar']}>
-      {hasPicker && (
-        <Picker
-          label="Select course"
-          choices={classes}
-          chosen={classId}
-          onChoose={id => {
-            openClass(id).catch(reportError);
-          }}
-        />
-      )}
+      {hasPicker && <ClassPicker classes={classes} chosen={classId} open={openClass} />}
       <a className={css['settings']} href={ways.settings}>
         {LABELS.classSettings}
       </a>

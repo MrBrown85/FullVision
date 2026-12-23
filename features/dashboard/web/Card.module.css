@@ -63,6 +63,7 @@
   color: var(--level-words);
   font-size: var(--text-md);
   font-weight: 600;
+  line-height: 1;
   letter-spacing: 0;
 }
 

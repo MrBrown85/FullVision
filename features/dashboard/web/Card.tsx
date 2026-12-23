@@ -49,7 +49,8 @@ const Notes = ({ notes }: { readonly notes: readonly CardNote[] }) => (
       <Fragment key={words}>
         {i > 0 && ' · '}
         <span className={css['note']} data-old={isOld}>
-          {count !== null && <b>{count}</b>} {words}
+          {count !== null && <b>{count} </b>}
+          {words}
         </span>
       </Fragment>
     ))}

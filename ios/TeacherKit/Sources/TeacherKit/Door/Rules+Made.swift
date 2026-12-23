@@ -1290,6 +1290,7 @@ extension Rules {
   }
 
   public enum DashboardLabels {
+    public static let dashboard = "Dashboard"
     public static let glance = "Class at a Glance"
     public static let classAverage = "Class Average"
     public static let toGrade = "To Grade"

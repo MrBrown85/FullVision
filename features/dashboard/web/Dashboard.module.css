@@ -3,6 +3,15 @@
   min-width: 0;
 }
 
+/* For a screen reader: the tab above says it to everyone else. */
+.name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -13,13 +22,17 @@
   background: var(--surface);
 }
 
+/* Tinted, where the app's main button is filled. */
 .settings {
   composes: main from '../../../ui/Button.module.css';
+}
+
+.bar .settings {
   background: var(--active-light);
   color: var(--link);
 }
 
-.settings:hover:where(:not(:disabled)) {
+.bar .settings:hover {
   background: color-mix(in srgb, var(--active) 18%, transparent);
 }
 
@@ -56,14 +69,19 @@
   line-height: 20px;
 }
 
+.box,
+.elsewhere {
+  border: 1px solid var(--divider-medium);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
 .box {
   display: grid;
   justify-items: center;
   gap: var(--space-2);
   padding: var(--space-8) var(--space-6);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
   text-align: center;
 }
 
@@ -82,7 +100,7 @@
 }
 
 .elsewhere {
-  padding: var(--space-1) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   color: var(--text-2);
   font-size: var(--text-sm);
 }

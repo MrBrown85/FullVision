@@ -33,7 +33,9 @@ function useShownClass(): ClassId | null {
 /** Does what the address asks, then takes it off: opens the class it names, or a part of today's Class Settings. True
     until that is done. */
 function useAddress(classId: ClassId | null): boolean {
-  const asks = new URLSearchParams(useLocation({ select: ({ searchStr }) => searchStr }));
+  // On the way to another page the address is already that page's.
+  const asked = useLocation({ select: ({ pathname, searchStr }) => (pathname === '/dashboard' ? searchStr : '') });
+  const asks = new URLSearchParams(asked);
   const [course, manage] = [asks.get('course'), asks.get('manage')];
   const navigate = useNavigate();
   useEffect(() => {

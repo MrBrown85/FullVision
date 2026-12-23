@@ -23,8 +23,8 @@ export const NO_FILTERS: Filters = { categories: [], competencies: [], modules: 
 export const hasFilters = ({ categories, competencies, modules }: Filters): boolean =>
   categories.length + competencies.length + modules.length > 0;
 
-/** Clear Filters keeps the students and the assessments. */
-export const cleared = ({ students, assessments }: Filters): Filters => ({ ...NO_FILTERS, students, assessments });
+/** Clear Filters keeps the students. */
+export const cleared = ({ students }: Filters): Filters => ({ ...NO_FILTERS, students });
 
 /** `items` with `item` put in, or taken out if it was there. */
 export const toggled = <T>(items: readonly T[], item: T): readonly T[] =>

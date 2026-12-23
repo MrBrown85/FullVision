@@ -1,5 +1,6 @@
 // The Dashboard's fixed words. The web page and the Mac app both take them from here (Rules+Made.swift, `DashboardLabels`).
 export const LABELS = {
+  dashboard: 'Dashboard',
   glance: 'Class at a Glance',
   classAverage: 'Class Average',
   toGrade: 'To Grade',

@@ -6,6 +6,7 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
 import { courseToday, getQuestionsWaiting, getReflectOnFeedback, GraderQuiz, GraderWork, inDemoMode } from './layer.ts';
 import { everyone } from './students.ts';
+// To move to layer.ts, which others are changing now.
 import { courseDayOf } from '../shared/data.ts';
 import { refreshCourseFeedback } from '../shared/data-feedback-live.ts';
 import { refreshStudentWork } from '../shared/data-student-work.ts';
@@ -19,11 +20,13 @@ export const readWorkLoad = (classId: ClassId): WorkLoad =>
   inDemoMode() ? 'ready' : (loads.get(classId) ?? 'reading');
 
 /** Asks the server for the work students sent and the questions they asked. Once it has come, a later failure leaves the
- * last counts. Not while the page is locked: nothing is asked for then. */
+ * last counts. Not while the page is locked: nothing is asked for then, and it would look as if nothing waits. */
 export async function lookForWork(classId: ClassId): Promise<void> {
   const hadCome = readWorkLoad(classId) === 'ready';
-  if (!hadCome) loads.set(classId, 'reading');
-  noteChoice();
+  if (!hadCome) {
+    loads.set(classId, 'reading');
+    noteChoice();
+  }
   const answers = await Promise.all<unknown>([refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
   if (!hadCome) loads.set(classId, answers.some(answer => fieldsOf(answer)['error']) ? 'failed' : 'ready');
   noteChoice();
