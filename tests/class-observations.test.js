@@ -90,7 +90,7 @@ it('places a note with no time by its own day, and leaves out one with neither, 
 it('reads a class whose time zone means nothing, by the day today is then too', () => {
   COURSES[cid].timezone = 'Nowhere/Land';
   expect(only()).toMatchObject({ day: '2026-10-17' });
-  expect(readToday(cid)).toBe(new Date().toISOString().slice(0, 10));
+  expect(readToday(cid)).toBe(new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' })); // UTC's day, on purpose
 });
 
 it('names the work it is about when no title was saved with it (F7)', () => {
