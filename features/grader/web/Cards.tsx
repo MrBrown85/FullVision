@@ -7,6 +7,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { boxTicked, levelPicked, plusMinusPicked, rowCommentLeft } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
+import { lastTime } from '../model/offers.ts';
 import css from './Cards.module.css';
 import { CommentBox } from './CommentBox.tsx';
 import { LevelPick } from './LevelPick.tsx';
@@ -158,19 +159,25 @@ function Comment({ grading, shown, card, comment }: CommentProps) {
   const { which, label, spoken, placeholder, text } = comment;
   const save = grading.saveTo((cell, typed) => rowCommentLeft(cell, rowId, which, typed));
   const box = grading.typed.boxOf(`${rowId} ${which}`, text, save);
-  const field = { box, placeholder, 'aria-label': spoken, disabled: shown.isLocked };
+  const attributes = { placeholder, 'aria-label': spoken, disabled: shown.isLocked };
   if (!isCommentClosed)
     return (
       <label className={css['comment']}>
         {label}
-        <CommentBox {...field} />
+        <CommentBox box={box} {...attributes} />
       </label>
     );
+  const last = lastTime(shown.cell, rowId);
   return (
     <div className={css['offered']}>
+      {last && (
+        <p className={css['last']} title={last.words}>
+          <b>{last.label}</b> {last.words}
+        </p>
+      )}
       <OfferedBox
-        {...field}
-        maxLength={LONGEST_KEPT}
+        box={box}
+        attributes={{ ...attributes, maxLength: LONGEST_KEPT }}
         grading={grading}
         cell={shown.cell}
         rowId={rowId}

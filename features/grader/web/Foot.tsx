@@ -42,21 +42,27 @@ function Comment({ grading, shown }: Props) {
   const id = useId();
   const [hasKeyboard, setKeyboard] = useState(false);
   if (!comment) return null;
+  const leave = () => setKeyboard(false);
   const save = grading.saveTo(commentLeft);
   const box = grading.typed.boxOf('comment', comment.text, save, comment.savesAfter);
   return (
     <div
       className={css['comment']}
       onFocus={() => setKeyboard(true)}
-      onBlur={({ currentTarget, relatedTarget }) => setKeyboard(currentTarget.contains(relatedTarget))}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (currentTarget.contains(relatedTarget)) return;
+        // Gone at once, they would move Return out from under the press that took the keyboard.
+        const isPressed = document.querySelector(':active') !== null;
+        if (isPressed) window.addEventListener('pointerup', () => setTimeout(leave), { once: true });
+        else leave();
+      }}
     >
       <label htmlFor={id} className={css['label']}>
         {LABELS.overallComment}
       </label>
       <OfferedBox
-        id={id}
         box={box}
-        placeholder={comment.placeholder}
+        attributes={{ id, placeholder: comment.placeholder }}
         grading={grading}
         cell={cell}
         rowId={null}

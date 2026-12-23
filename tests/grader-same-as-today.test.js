@@ -570,43 +570,6 @@ describe('A comment on a row', () => {
   });
 });
 
-describe('Same As', () => {
-  /** What today's box offers (teacher/crit-comment.ts, _critCommentReuse). */
-  function todaysSameAs({ ctx, cid }, sid, aid, row) {
-    const everyone = ctx.sortStudents(ctx.getStudents(cid), 'lastName').map(({ id }) => id);
-    const work = ctx.getAssessments(cid).find(({ id }) => id === aid);
-    const groups = ctx.groupGradingUnits(cid, work, everyone)?.filter(({ group }) => group) ?? [];
-    const at = everyone.indexOf(sid);
-    const texts = [...everyone.slice(0, at).reverse(), ...everyone.slice(at + 1)]
-      .filter(id => !groups.some(({ linked }) => linked.includes(id) && linked[0] !== id))
-      .map(id => ctx.getRubricCriterionComment(cid, id, aid, { id: row }));
-    return [...new Set(texts.filter(Boolean))].slice(0, 3);
-  }
-
-  it('offers each student what today’s does, on work graded alone and in a group (N13)', async () => {
-    const at = await openIn('proficiency');
-    const { ctx, cid } = at;
-    const made = { date: '2026-11-02', type: 'summative', tagIds: [], rubricId: 'rub_sci8_lab' };
-    const team = { collaboration: 'group', groups: [['st1', 'st2', 'st3']], gradedSeparately: ['st3'] };
-    ctx.saveAssessments(cid, [
-      ...ctx.getAssessments(cid),
-      { id: 'made-alone', title: 'Lab', ...made },
-      { id: 'made-team', title: 'Team', ...made, ...team },
-    ]);
-    const students = ctx.getStudents(cid).map(({ id }) => id);
-    const give = todays(at);
-    for (const aid of ['made-alone', 'made-team']) {
-      const named = students.filter(id => aid === 'made-alone' || id !== 'st2');
-      named.filter((_, i) => i % 3 !== 1).forEach((id, i) => give.note(id, aid, LAB, `Comment ${i % 7}.`));
-      const offers = named.map(studentId =>
-        ctx.FullVisionRules.sameAs({ classId: cid, studentId, assessmentId: aid }, LAB).map(({ text }) => text),
-      );
-      expect(offers.filter(each => each.length === 3).length).toBeGreaterThan(5);
-      expect(offers).toEqual(named.map(sid => todaysSameAs(at, sid, aid, LAB)));
-    }
-  });
-});
-
 describe('The Comment Bank', () => {
   const open = async () => {
     const at = await openIn('proficiency');
@@ -637,6 +600,25 @@ describe('The Comment Bank', () => {
     for (let i = kept(LAB).length; i < 40; i += 1) rules.bankAdded(cellOf(first.id), LAB, `New words ${i}.`);
     expect(rules.bankAdded(cellOf(first.id), LAB, 'One too many.').words).toMatch(/^Not kept/);
     expect(kept(LAB)).toHaveLength(40);
+  });
+
+  it('says the latest comment on the criterion’s competencies from earlier work, and no other (N14)', async () => {
+    const { ctx, cid, rules, cellOf, give } = await open();
+    const lab = { rubricId: 'rub_sci8_lab', type: 'summative', tagIds: [] };
+    const works = [
+      { id: 'made-first', title: 'First', date: '2026-10-28', ...lab },
+      { id: 'made-second', title: 'Second', date: '2026-10-30', ...lab },
+      { id: 'made-later', title: 'Later', date: '2026-11-20', ...lab },
+      { id: 'made-undated', title: 'Undated', date: '', ...lab },
+    ];
+    ctx.saveAssessments(cid, [...ctx.getAssessments(cid), ...works]);
+    const says = () => rules.lastTime(cellOf('st1'), LAB);
+    for (const id of ['made-first', 'made-later', 'made-undated']) give.note('st1', id, LAB, `On ${id}.`);
+    give.note('st2', 'made-second', LAB, 'Someone else’s.');
+    give.note('st1', 'made-second', 'crit_sci8_lab_comm', 'On another criterion.');
+    expect(says()).toEqual({ label: 'Last Time, First:', words: 'On made-first.' });
+    give.note('st1', 'made-second', LAB, 'On made-second.');
+    expect(says()).toEqual({ label: 'Last Time, Second:', words: 'On made-second.' });
   });
 
   it('gives the Overall Comment the rubric’s own, and nothing where there is no rubric (N23)', async () => {

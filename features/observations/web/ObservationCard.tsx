@@ -1,10 +1,10 @@
 import { Icon } from '../../../ui/Icon.tsx';
+import { Dot } from '../../../ui/Options.tsx';
 import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import type { Card } from '../model/feed.ts';
 import { typeName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ObservationCard.module.css';
-import { Dot } from './Options.tsx';
 
 /** One note about one student. */
 export function ObservationCard({ card, onToggle }: { readonly card: Card; readonly onToggle: () => void }) {

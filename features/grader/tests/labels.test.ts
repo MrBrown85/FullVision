@@ -12,6 +12,8 @@ const SAID = [
   'scoreHint',
   'markHint',
   'notSaved',
+  'searchBank',
+  'bankEmpty',
   'bankFull',
   'tooLong',
 ];

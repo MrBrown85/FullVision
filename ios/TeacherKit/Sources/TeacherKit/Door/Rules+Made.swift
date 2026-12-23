@@ -81,7 +81,7 @@ extension Rules {
   public struct BankLevel: Decodable, Hashable, Sendable {
     public let name: String
     public let level: Double
-    public let offers: [BankOffer]
+    public let picks: [BankOffer]
   }
 
   public struct BankOffer: Decodable, Hashable, Sendable {
@@ -576,6 +576,11 @@ extension Rules {
     }
     public let mark: Mark
     public let name: String
+  }
+
+  public struct LastTime: Decodable, Hashable, Sendable {
+    public let label: String
+    public let words: String
   }
 
   public struct LinePlace: Decodable, Hashable, Sendable {
@@ -1442,13 +1447,15 @@ extension Rules {
     public static let maze = "Maze"
     public static let comment = "Comment"
     public static let commentOptional = "Comment (Optional)"
+    public static let lastTime = "Last Time"
     public static let sameAs = "Same As"
     public static let bank = "Bank"
-    public static let bankTip = "Every comment kept for this"
     public static let addToBank = "Add to Bank"
     public static let inTheBank = "In the Bank"
+    public static let searchBank = "Search comments…"
+    public static let bankEmpty = "No comments are kept here yet."
     public static let bankFull = "Not kept. The Bank holds 40 comments here."
-    public static let tooLong = "Not added. A comment holds 500 characters."
+    public static let tooLong = "Not added. That is over 500 characters."
     public static let show = "Show"
     public static let toReturn = "To Return"
     public static let returned = "Returned"
@@ -1580,12 +1587,14 @@ extension Rules {
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func graderKeyDoes(_ key: String, focus: GraderFocus, isTyped: Bool, hasShift: Bool, hasModifier: Bool, isHeld: Bool) async throws -> GraderKey { try await ask("graderKeyDoes", key, focus, isTyped, hasShift, hasModifier, isHeld) }
+  public func greyAfter(_ key: String, grey: String, texts: [String]) async throws -> String? { try await ask("greyAfter", key, grey, texts) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func isReturnKey(_ key: String, focus: GraderFocus, hasCommand: Bool, isHeld: Bool, hasDraft: Bool) async throws -> Bool { try await ask("isReturnKey", key, focus, hasCommand, isHeld, hasDraft) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func lastTime(_ cell: Cell, rowId: RowId) async throws -> LastTime? { try await ask("lastTime", cell, rowId) }
   public func levelPicked(_ cell: Cell, rowId: RowId, key: Double) async throws -> GraderTold? { try await ask("levelPicked", cell, rowId, key) }
   public func markPicked(_ cell: Cell, isComplete: Bool) async throws -> GraderTold? { try await ask("markPicked", cell, isComplete) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
@@ -1627,7 +1636,7 @@ extension Rules {
   public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
   public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
-  public func tooLong(_ rowId: RowId?, text: String) async throws -> GraderTold? { try await ask("tooLong", rowId, text) }
+  public func tooLong(_ text: String) async throws -> GraderTold? { try await ask("tooLong", text) }
   public func withNewTag(_ draft: Draft, name: String) async throws -> Draft { try await ask("withNewTag", draft, name) }
   public func withOffer(_ typed: String, found: String, offer: String) async throws -> String { try await ask("withOffer", typed, found, offer) }
 }

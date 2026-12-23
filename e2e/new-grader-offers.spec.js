@@ -83,8 +83,8 @@ const SAFETY = 'your safety steps were complete and you followed them without re
 const TWO = 'You tested more than one variable and explained why your design was fair.';
 const labBox = page => card(page, LAB_ROW).getByRole('textbox', { name: `Comment on ${LAB_ROW}` });
 const bank = page => card(page, LAB_ROW).getByRole('group', { name: 'Bank', exact: true });
-const openLab = async page => {
-  await openGrader(page, HANNAH, CHECKLISTS);
+const openLab = async (page, who = HANNAH, work = CHECKLISTS) => {
+  await openGrader(page, who, work);
   await card(page, LAB_ROW)
     .getByRole('button', { name: `Comment on ${LAB_ROW}` })
     .click();
@@ -105,7 +105,8 @@ test('the Bank follows the level, narrows to what is typed, and a pick is saved 
   await press(bank(page), TWO);
   await expect(labBox(page)).toHaveValue(TWO);
   await expect(labBox(page)).toBeFocused();
-  await expect(bank(page)).toContainText('In the Bank');
+  // Said only after Add to Bank.
+  await expect(bank(page)).not.toContainText('In the Bank');
   // Kept in the box, it is Hannah's and nobody else's.
   await openGradebook(page);
   await openGrader(page, HANNAH, CHECKLISTS);
@@ -122,6 +123,9 @@ test('Add to Bank keeps new words with a blank for the name, and the next studen
   await press(bank(page), 'Add to Bank');
   await expect(labBox(page)).toBeFocused();
   await expect(bank(page)).toContainText('In the Bank');
+  await page.keyboard.type(' More');
+  await expect(bank(page)).not.toContainText('In the Bank');
+  await labBox(page).fill('Hannah, write the units.');
   await step(page, 'Next').click();
   const first = (await nameShown(page).innerText()).split(' ')[0];
   await card(page, LAB_ROW)
@@ -131,16 +135,90 @@ test('Add to Bank keeps new words with a blank for the name, and the next studen
   await expect(bank(page).getByRole('button', { name: `${first}, write the units. 1×` })).toBeVisible();
 });
 
-test('Bank opens every kept comment in full, and one pressed goes after what is written (N22)', async ({ page }) => {
+test('Add to Bank on another criterion keeps it there and nowhere else, and never with a name in it (N20)', async ({
+  page,
+}) => {
+  const other = 'Data & Analysis';
+  const its = card(page, other).getByRole('group', { name: 'Bank', exact: true });
+  const openOther = () =>
+    card(page, other)
+      .getByRole('button', { name: `Comment on ${other}` })
+      .click();
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await openOther();
+  await page.keyboard.type('Berg, draw the line of best fit.');
+  await expect(its.getByRole('button', { name: 'Add to Bank' })).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Draw the line of best fit.');
+  await press(its, 'Add to Bank');
+  await step(page, 'Next').click();
+  await openOther();
+  await page.keyboard.type('best fit');
+  await expect(its.getByRole('button', { name: 'Draw the line of best fit. 1×' })).toBeVisible();
+  await card(page, LAB_ROW)
+    .getByRole('button', { name: `Comment on ${LAB_ROW}` })
+    .click();
+  await page.keyboard.type('best fit');
+  await expect(bank(page).getByRole('button')).toHaveText(['Bank', 'Add to Bank']);
+});
+
+const whole = page => page.getByRole('listbox', { name: 'Bank' });
+
+test('Bank opens every kept comment in full, to search, and one pressed goes after what is written (N22 but for Edit Comments)', async ({
+  page,
+}) => {
   await openLab(page);
   await level(page, LAB_ROW, 'Extending').click();
   await labBox(page).fill('A good lab.');
   await press(bank(page), 'Bank');
-  const levels = card(page, LAB_ROW).getByRole('heading', { level: 4 });
-  await expect(levels).toHaveText(['Extending', 'Developing', 'Proficient']);
-  await press(card(page, LAB_ROW), new RegExp(`^Hannah, ${SAFETY}`));
+  await expect(page.getByRole('combobox', { name: 'Search comments…' })).toBeFocused();
+  const names = await whole(page)
+    .getByRole('group')
+    .evaluateAll(groups => groups.map(group => group.ariaLabel));
+  expect(names).toEqual(['Extending', 'Developing', 'Proficient']);
+  await page.keyboard.type('SAFETY steps');
+  await expect(whole(page).getByRole('option')).toHaveCount(1);
+  await page.keyboard.press('Enter');
   await expect(labBox(page)).toHaveValue(`A good lab. Hannah, ${SAFETY}`);
-  await expect(levels).toHaveCount(0);
+  await expect(labBox(page)).toBeFocused();
+  await expect(whole(page)).toHaveCount(0);
+  // Escape closes the list alone, and the comment has the keyboard again.
+  await press(bank(page), 'Bank');
+  await page.keyboard.press('Escape');
+  await expect(whole(page)).toHaveCount(0);
+  await expect(labBox(page)).toBeFocused();
+});
+
+test('the open Bank is in full view at any size and moves nothing, on a criterion and on the Overall Comment (N22 N23)', async ({
+  page,
+}) => {
+  await openLab(page);
+  await level(page, LAB_ROW, 'Extending').click();
+  const button = foot(page).getByRole('button', { name: 'Return & Next' });
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 700, height: 620 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const [box, inside] of [
+      [labBox(page), card(page, LAB_ROW)],
+      [comment(page), foot(page)],
+    ]) {
+      await box.click();
+      const opens = inside.getByRole('button', { name: 'Bank', exact: true });
+      await expect(opens).toBeInViewport({ ratio: 1 });
+      const was = [await opens.boundingBox(), await button.boundingBox()];
+      await opens.click();
+      const search = page.getByRole('combobox', { name: 'Search comments…' });
+      for (const each of [search, whole(page)]) await expect(each).toBeInViewport({ ratio: 1 });
+      expect([await opens.boundingBox(), await button.boundingBox()]).toEqual(was);
+      const [list, line] = [await search.locator('..').boundingBox(), was[0]];
+      expect(list.y >= line.y + line.height || list.y + list.height <= line.y).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(whole(page)).toHaveCount(0);
+      await expect(box).toBeFocused();
+    }
+  }
 });
 
 test('the Overall Comment has the rubric’s own while the keyboard is in it (N23)', async ({ page }) => {
@@ -173,7 +251,92 @@ test('a pick that would pass 500 characters is refused, and the words typed stay
   const long = 'Say more about your method here. '.repeat(14).trim();
   await labBox(page).fill(long);
   await press(bank(page), 'Bank');
-  await press(card(page, LAB_ROW), TWO);
-  await expect(page.getByText('Not added. A comment holds 500 characters.')).toBeVisible();
+  await whole(page).getByRole('option', { name: TWO }).click();
+  await expect(page.getByText('Not added. That is over 500 characters.')).toBeVisible();
   await expect(labBox(page)).toHaveValue(long);
+});
+
+const greyIn = field => field.getAttribute('placeholder');
+
+test('↓ shows each offer whole in grey, ↑ goes back, and Enter takes it or starts a new line (N18)', async ({
+  page,
+}) => {
+  await openLab(page);
+  await level(page, LAB_ROW, 'Proficient').click();
+  await labBox(page).focus();
+  const was = await greyIn(labBox(page));
+  await page.keyboard.press('ArrowDown');
+  await expect(labBox(page)).toHaveAttribute('placeholder', /^Your question was testable/);
+  await page.keyboard.press('ArrowDown');
+  await expect(labBox(page)).toHaveAttribute('placeholder', `Hannah, ${SAFETY}`);
+  // Only shown: nothing is in the box, and leaving it saves nothing.
+  await expect(labBox(page)).toHaveValue('');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  expect(await greyIn(labBox(page))).toBe(was);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Two lines');
+  await expect(labBox(page)).toHaveValue('\nTwo lines');
+  await labBox(page).fill('');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Shift+Enter');
+  await expect(labBox(page)).toHaveValue('\n');
+  await labBox(page).fill('');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(labBox(page)).toHaveValue(`Hannah, ${SAFETY}`);
+  await expect(labBox(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('More.');
+  await expect(labBox(page)).toHaveValue(`Hannah, ${SAFETY}\nMore.`);
+});
+
+test('pointing at an offer shows it whole in grey and moves nothing, so a press takes that one (N18)', async ({
+  page,
+}) => {
+  await openLab(page);
+  await level(page, LAB_ROW, 'Developing').click();
+  await page.setViewportSize({ width: 700, height: 900 });
+  const offer = bank(page).getByRole('button', { name: /^You followed the steps/ });
+  const height = async () => (await labBox(page).boundingBox()).height;
+  const [was, line, place] = [await greyIn(labBox(page)), await height(), await offer.boundingBox()];
+  await offer.hover();
+  await expect(labBox(page)).toHaveAttribute('placeholder', /^You followed the steps/);
+  expect(await height()).toBeGreaterThan(line);
+  expect(await offer.boundingBox()).toEqual(place);
+  await page.mouse.move(5, 5);
+  expect(await greyIn(labBox(page))).toBe(was);
+  expect(await height()).toBe(line);
+  await offer.click();
+  await expect(labBox(page)).toHaveValue(/^You followed the steps/);
+  // Emptied again, the box has its own placeholder.
+  await page.mouse.move(5, 5);
+  await labBox(page).fill('');
+  expect(await greyIn(labBox(page))).toBe(was);
+});
+
+test('Last Time is the student’s own comment from earlier work, above the box (N14)', async ({ page }) => {
+  const earlier = 'Cell Microscope Lab';
+  await openLab(page, HANNAH, earlier);
+  await page.keyboard.type('Name <b>one</b> variable.');
+  await step(page, 'Next').click();
+  await openGradebook(page);
+  await openLab(page);
+  await expect(card(page, LAB_ROW)).toContainText(`Last Time, ${earlier}: Name <b>one</b> variable.`);
+  await expect(labBox(page)).toHaveValue('');
+  await openGradebook(page);
+  await openLab(page, NOOR);
+  await expect(card(page, LAB_ROW)).not.toContainText('Last Time');
+});
+
+test('a press on Return & Next counts with all of the Overall Comment’s Bank open under it (N23)', async ({ page }) => {
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await level(page, LAB_ROW, 'Extending').click();
+  await comment(page).click();
+  const kept = foot(page).getByRole('group', { name: 'Bank', exact: true });
+  await press(kept, 'Bank');
+  await expect(whole(page)).toBeVisible();
+  await foot(page).getByRole('button', { name: 'Return & Next' }).click();
+  await expect(nameShown(page)).not.toHaveText(HANNAH);
 });

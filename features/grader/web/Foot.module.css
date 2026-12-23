@@ -1,5 +1,4 @@
 .foot {
-  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -9,15 +8,8 @@
   background: var(--surface);
 }
 
-/* Its offers go over the cards, the row they open from staying put: in the foot they would move Return from under a press. */
-.comment > div + div:not(:empty) {
-  position: absolute;
-  inset: auto 0 100%;
-  display: flex;
-  flex-direction: column-reverse;
-  padding: var(--space-2) var(--space-4);
-  border-top: 1px solid var(--divider-strong);
-  background: var(--surface);
+.comment > div + div {
+  margin-top: var(--space-2);
 }
 
 .label {

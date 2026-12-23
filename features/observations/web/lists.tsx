@@ -3,13 +3,14 @@ import { readAssessments } from '../../../data-api/assessments.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Dot } from '../../../ui/Options.tsx';
+import type { Spot } from '../../../ui/PickList.tsx';
+import { PickList } from '../../../ui/PickList.tsx';
 import { CONTEXTS } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import { newestWork } from '../model/note.ts';
+import { folded } from '../model/search.ts';
 import css from './lists.module.css';
-import { Dot } from './Options.tsx';
-import type { Spot } from './PickList.tsx';
-import { PickList } from './PickList.tsx';
 import { StarterLook } from './StarterLook.tsx';
 import type { Writing } from './useNote.ts';
 
@@ -40,6 +41,7 @@ export function StarterList(props: Props & { readonly onEditStarters: () => void
       at={props.at}
       width={420}
       search={has ? 'Search starters…' : undefined}
+      fold={folded}
       note={has ? undefined : 'You have no sentence starters yet.'}
       groups={[{ name: null, lines: [...lines, EDIT] }]}
       foot={has && <p className={css['foot']}>A starter fills the type, context and tags you haven’t set.</p>}
@@ -69,6 +71,7 @@ export function StudentList({ writing, at, onClose }: Props) {
       at={at}
       width={280}
       search="Search students…"
+      fold={folded}
       groups={[{ name: null, lines }]}
       hasTicks
       isMany
@@ -104,6 +107,7 @@ export function TagList({ writing, at, onClose }: Props) {
       at={at}
       width={280}
       search="Search tags…"
+      fold={folded}
       groups={lines}
       hasTicks
       isMany
@@ -168,6 +172,7 @@ export function WorkList({ classId, writing, at, onClose }: Props & { readonly c
       at={at}
       width={280}
       search="Search assessments…"
+      fold={folded}
       note={lines.length ? undefined : 'This class has no assessments yet.'}
       groups={[{ name: null, lines }]}
       hasTicks
@@ -197,6 +202,7 @@ export function MapList({ classId, writing, at, onClose }: Props & { readonly cl
       at={at}
       width={280}
       search="Search competencies…"
+      fold={folded}
       note={groups.length ? undefined : 'This class has no learning map yet.'}
       groups={groups}
       hasTicks

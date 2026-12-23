@@ -51,7 +51,15 @@ import {
 import { readGrader } from '../../features/grader/model/grader.ts';
 import { openOn } from '../../features/grader/model/queue.ts';
 import { graderKeyDoes, isReturnKey } from '../../features/grader/model/keys.ts';
-import { bankAdded, bankAt, sameAs, tooLong, withOffer } from '../../features/grader/model/offers.ts';
+import {
+  bankAdded,
+  bankAt,
+  greyAfter,
+  lastTime,
+  sameAs,
+  tooLong,
+  withOffer,
+} from '../../features/grader/model/offers.ts';
 import { returnAgreed, returnChose } from '../../features/grader/model/returning.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
@@ -113,6 +121,8 @@ globalThis.FullVisionRules = {
   commentLeft,
   rowCommentLeft,
   sameAs,
+  lastTime,
+  greyAfter,
   bankAt,
   withOffer,
   tooLong,
