@@ -1095,8 +1095,7 @@ export const { Grader, GraderWork } = (function () {
         ' deleted, and ' +
         who +
         ' can send it again. ' +
-        stays +
-        ' Deleted photos can’t come back.',
+        `${stays}${kept ? ` The ${KeptFile.KINDS[kept].app} file goes with them.` : ''} Deleted photos can’t come back.`,
       danger: true,
     };
   }

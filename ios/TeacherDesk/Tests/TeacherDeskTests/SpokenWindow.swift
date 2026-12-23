@@ -1,0 +1,94 @@
+import AppKit
+import SwiftUI
+import Testing
+
+@testable import TeacherDesk
+
+/// A window off the screen, read and pressed as VoiceOver does: SwiftUI's words and buttons are in no view of their own.
+@MainActor
+final class SpokenWindow {
+  let window: NSWindow
+
+  init(_ view: some View, look: NSAppearance.Name = .aqua) {
+    window = NSWindow(
+      contentRect: .zero, styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.appearance = NSAppearance(named: look)
+    window.toolbarStyle = .unified
+    let screen = NSHostingController(rootView: view)
+    screen.sizingOptions = []
+    window.contentViewController = screen
+    window.setContentSize(NSSize(width: 1440, height: 800))
+    window.orderBack(nil)
+    // What VoiceOver tells an app as it starts. SwiftUI keeps no words for it until then.
+    NSApplication.shared.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+  }
+
+  func close() { window.close() }
+
+  /// The sheet or the question over it, or itself.
+  var front: NSWindow { window.attachedSheet ?? window }
+
+  /// Every word in front, a button's and a link's included.
+  var words: [String] {
+    parts(of: front).flatMap { [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityValue")] }
+      .compactMap { $0 as? String }.filter { !$0.isEmpty }
+  }
+
+  func canPress(_ name: String) -> Bool { button(name)?.value(forKey: "accessibilityEnabled") as? Bool == true }
+
+  func press(_ name: String) throws {
+    let press = NSSelectorFromString("accessibilityPerformPress")
+    _ = try #require(button(name)).perform(press)
+  }
+
+  /// A key, as the app hands it to the window in front: to its buttons first, when it is held with ⌘.
+  func key(_ characters: String, _ code: UInt16, _ held: NSEvent.ModifierFlags = []) throws {
+    let event = try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: held, timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: front.windowNumber, context: nil, characters: characters,
+        charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+    if held.isEmpty { front.sendEvent(event) } else { _ = front.performKeyEquivalent(with: event) }
+  }
+
+  /// The account menu, at the end of the toolbar. SwiftUI writes its lines as it opens.
+  func accountMenu() async throws -> NSMenu {
+    var button: NSPopUpButton?
+    try await until {
+      button = window.toolbar?.items.last?.view?.all(NSPopUpButton.self).first
+      return button != nil
+    }
+    let menu = try #require(button?.menu)
+    let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
+    _ = menu.delegate?.perform(willShow, with: button?.cell, with: menu)
+    try await until { menu.items.count > 1 }
+    return menu
+  }
+
+  private func button(_ name: String) -> NSObject? {
+    parts(of: front).first {
+      let names = [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityTitle")]
+      return ["AXButton", "AXLink"].contains(Self.asked($0, "accessibilityRole") as? String)
+        && names.contains { $0 as? String == name }
+    }
+  }
+
+  private func parts(of one: NSObject) -> [NSObject] {
+    let inside = Self.asked(one, "accessibilityChildren") as? [NSObject] ?? []
+    return [one] + inside.flatMap(parts)
+  }
+
+  /// SwiftUI's parts answer these, but don't say they are `NSAccessibilityProtocol`.
+  private static func asked(_ part: NSObject, _ what: String) -> Any? {
+    let what = NSSelectorFromString(what)
+    return part.responds(to: what) ? part.perform(what)?.takeUnretainedValue() : nil
+  }
+}
+
+extension NSMenu {
+  /// Its lines, and the headings over them.
+  var lines: [String] { items.map(\.title).filter { !$0.isEmpty } }
+
+  func choose(_ line: String) { performActionForItem(at: indexOfItem(withTitle: line)) }
+}

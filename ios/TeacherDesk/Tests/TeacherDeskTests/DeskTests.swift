@@ -70,6 +70,8 @@ struct DeskTests {
     #expect(desk.place == .page(.dashboard))
     #expect(desk.classId == classId)
     #expect(try await desk.door.readMark(cell).comment != "Mine")
+    // H9: Demo Mode sends nothing to an account.
+    #expect(mac.server.requests.isEmpty && mac.server.lines.isEmpty)
   }
 
   @Test func aClassThatCannotOpenSaysSo() async throws {

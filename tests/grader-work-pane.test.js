@@ -552,6 +552,16 @@ describe('Unsubmit (was Delete Work; ruling 102, item 9)', () => {
     expect(c.ok.className).toContain('danger');
   });
 
+  it('with photos beside the kept file, Unsubmit names it too', () => {
+    const files = [{ id: 'f1', added_by: 'teacher' }];
+    const said = GraderWork.unsubmitAsk(
+      { title: 'Conscription' },
+      { id: DEE, firstName: 'Dee' },
+      sub(DEE, files, { kept: { kind: 'pptx', bytes: 90000 } }),
+    );
+    expect(said.message).toContain('The PowerPoint file goes with them.');
+  });
+
   it('work handed in on paper: Unsubmit asks lightly, and Add Work is back', async () => {
     const overlay = openGrader(
       () => {

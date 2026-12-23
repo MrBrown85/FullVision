@@ -8,5 +8,4 @@ enum Today {
   }
 
   static let help = at("/help/")
-  static let reportAProblem = at("/dashboard", [URLQueryItem(name: "report", value: "1")])
 }
