@@ -67,6 +67,42 @@ extension GradebookPictures {
     try take(try #require(page.sheet), "grader-taking-back-\(look)")
   }
 
+  /// The app's whole window with the Grader over it, by day or with `FV_WINDOW=dark` by night, as the window server has
+  /// it: the student list and the top bar draw themselves nowhere else. It stands behind every other window, and in a
+  /// run of its own.
+  @Test(.enabled(if: folder != nil && ProcessInfo.processInfo.environment["FV_WINDOW"] != nil))
+  func takesTheWindow() async throws {
+    let name = ProcessInfo.processInfo.environment["FV_WINDOW"] == "dark" ? "dark" : "light"
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    desk.place = .page(.gradebook)
+    let page = SpokenWindow(DeskWindow(desk: desk), look: name == "dark" ? .darkAqua : .aqua)
+    defer { page.close() }
+    page.window.setFrame(NSRect(x: 0, y: 0, width: 1440, height: 900), display: true)
+    var grid: GridScroll? { page.window.contentView?.all(GridScroll.self).first }
+    try await until { grid?.shown.sheet.rows.isEmpty == false }
+    page.window.beKey()
+    try await Task.sleep(for: .seconds(1))
+    try #require(grid).model.gradeFromTop(Door.AssessmentId(rawValue: GraderTests.rubric))
+    try await until { page.window.attachedSheet?.isVisible == true && grid?.model.grading?.focus != nil }
+    let sheet = try #require(page.window.attachedSheet)
+    sheet.beKey()
+    try await Task.sleep(for: .seconds(2))
+    try write(try onScreen([sheet, page.window]), "window-grader-1440-\(name)")
+  }
+
+  /// The test's own windows, the front one first. What is on the screen besides is not looked at.
+  private func onScreen(_ windows: [NSWindow]) throws -> NSBitmapImageRep {
+    typealias Take = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+    let found = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
+    var ids = windows.map { UnsafeRawPointer(bitPattern: $0.windowNumber) }
+    let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
+    // Without their shadows, and as sharp as the screen.
+    let image = try #require(unsafeBitCast(found, to: Take.self)(.null, list, 1 | 8))
+    return NSBitmapImageRep(cgImage: image.takeRetainedValue())
+  }
+
   /// Work that is out for revision, and then what is said when a level is taken off.
   @Test(.enabled(if: folder != nil), .serialized, arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesTheRevising(_ look: NSAppearance.Name) async throws {

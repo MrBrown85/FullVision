@@ -105,7 +105,7 @@ struct GradebookPictures {
     try write(screen, name)
   }
 
-  private func write(_ screen: NSBitmapImageRep, _ name: String) throws {
+  func write(_ screen: NSBitmapImageRep, _ name: String) throws {
     let folder = try #require(Self.folder)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try #require(screen.representation(using: .png, properties: [:])).write(to: folder.appending(path: name + ".png"))
