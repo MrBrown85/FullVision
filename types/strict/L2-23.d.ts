@@ -72,8 +72,12 @@ export interface RiSheet {
 export interface RiEntry {
   id: string;
   serverId?: string;
-  /** The server read it and will not take it: never sent again. */
-  refused?: boolean;
+  /** Why the server can never take it ('too large'): not sent again. */
+  refused?: string;
+  /** Deleted here before the server had it: off the list, and deleted there if it lands. */
+  removed?: boolean;
+  /** This device no longer has its pages, so there is nothing to send. */
+  pagesGone?: boolean;
   cid: string;
   termId: string;
   termLabel: string;

@@ -3,6 +3,7 @@
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _classMeta } from './data-class-bundle.ts';
 import { _classUnavailable, _showClassState } from './class-state.ts';
+import { ClassCopies } from './class-copies.ts';
 import { tellData } from './data-heard.ts';
 import { AppLevel, appOldDotState } from './app-level.ts';
 import { retrySupabaseRecovery } from './data-landing.ts';
@@ -170,6 +171,17 @@ export function _withTimeout(
   );
 }
 
+/* Printed report copies go to the server past the outbox (teacher/report-issues.ts), so the dot asks for them here: one
+   the server has not got, with its pages still on this device, or null when none waits. */
+function _printedCopiesDotState() {
+  if (_isDemoSession()) return null;
+  const waits = (e: import('../types/strict/L2-23').RiEntry) => !e.serverId && !e.removed && !e.pagesGone;
+  const lists = Object.keys(COURSES).map(cid => ClassCopies.parsed('report-issues', cid, []));
+  if (!lists.some(list => Array.isArray(list) && list.some(waits))) return null;
+  if (_pendingSyncs > 0) return { status: 'syncing', title: 'Syncing...' };
+  return { status: 'error', title: 'Some printed reports are saved only on this device' };
+}
+
 /* The sync dot's state: the one place sync shows (DECISIONS, "Product
    shape"), with no count of changes. Desktop and phone both draw the dot from
    here. With the outbox loaded, its queue (shared by every tab) is the whole
@@ -199,12 +211,10 @@ export function getSyncDotState() {
     if (queued > 0) return { status: 'syncing', title: 'Syncing...' };
     // The outbox's store may hold saves this page cannot read (stats().unread): told here only, never as unsent writes.
     if (stats.unread) return { status: 'error', title: 'Some changes may be waiting on this device' };
-    if (photos) return photos;
-    return { status: 'idle', title: 'All changes saved' };
+    return photos || _printedCopiesDotState() || { status: 'idle', title: 'All changes saved' };
   }
   if (_pendingSyncs > 0) return { status: 'syncing', title: 'Syncing...' };
-  if (photos) return photos;
-  return { status: 'idle', title: 'All changes saved' };
+  return photos || _printedCopiesDotState() || { status: 'idle', title: 'All changes saved' };
 }
 window.getSyncDotState = getSyncDotState;
 

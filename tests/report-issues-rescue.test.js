@@ -33,7 +33,7 @@ function makeAccount() {
     if (a.owner[p.p_course_id] !== a.teacher) return fail('P0002');
     if (p.p_students.some(s => !a.students.includes(s.enrollment_id))) return fail('22023');
     const row = {
-      id: '77777777-7777-4777-8777-' + String(a.rows.length + 1).padStart(12, '0'),
+      id: '77777777-7777-4777-8777-' + String(a.sent.length + 1).padStart(12, '0'),
       course_id: p.p_course_id,
       term: p.p_term,
       term_label: p.p_term_label,
@@ -56,6 +56,7 @@ function makeAccount() {
         const rows = a.rows.filter(r => r.course_id === p.p_course_id);
         return { data: rows.sort((x, y) => y.issued_at.localeCompare(x.issued_at)), error: null };
       }
+      if (name === 'delete_report_issue') a.rows = a.rows.filter(r => r.id !== p.p_issue_id);
       if (name !== 'create_report_issue') return { data: null, error: null };
       a.most = Math.max(a.most, ++a.atOnce);
       await wait(40); // long enough for the next one to start, if it did not wait
@@ -220,29 +221,70 @@ describe('never twice', () => {
     expect(creates()).toEqual([]);
     expect(entries()).toMatchObject([{ id, serverId: ENR(9) }]);
   });
+
+  it.each([
+    ['another term', { term: 1 }],
+    ['another paper', { paper: 'letter' }],
+    ['other sheets', { hashes: { [ENR(1)]: 'other', [ENR(2)]: 'other' } }],
+    ['a time days away', { issued_at: PRINTED[2] }],
+  ])('a row with %s is another print: this one is still sent', async (_, other) => {
+    const id = await print(PRINTED[0]);
+    const row = { term: 2, paper: 'legal', issued_at: PRINTED[0], student_count: 2, hashes: entries()[0].hashes };
+    account.rows.push({ id: ENR(9), course_id: CID, ...row, ...other });
+    await openReports();
+    expect(creates()).toHaveLength(1);
+    expect(entries()).toHaveLength(2);
+    expect(entries().find(e => e.id === id).serverId).toBe(account.rows.find(r => r.id !== ENR(9)).id);
+  });
 });
 
 describe('never forever', () => {
-  it('one the account refuses is tried once, marked, and stays on this computer; the rest still go', async () => {
-    const refused = await print(PRINTED[0], { students: [{ sid: ENR(7), name: 'Gone', sheets: 1, html: '<p>7</p>' }] });
+  it('one student of three gone from the class: the whole copy stays here, is tried again, and goes when it can', async () => {
+    const students = [1, 2, 3].map(n => ({ sid: ENR(n), name: 'S' + n, sheets: 1, html: `<p>${n}</p>` }));
+    const waiting = await print(PRINTED[0], { students });
     const fine = await print(PRINTED[1]);
+    account.students = [ENR(1), ENR(2)];
     await openReports();
-    expect(creates()).toHaveLength(2);
-    expect(entries().map(e => [e.id, !!e.serverId, !!e.refused])).toEqual([
-      [fine, true, false],
-      [refused, false, true],
+    expect(entries().map(e => [e.id, !!e.serverId, e.refused])).toEqual([
+      [fine, true, undefined],
+      [waiting, false, undefined],
+    ]);
+    expect((await window.ReportIssues.load(waiting, CID)).students.map(s => s.html)).toEqual([
+      '<p>1</p>',
+      '<p>2</p>',
+      '<p>3</p>',
+    ]);
+    account.calls.length = 0;
+    await openReports(await anotherTab());
+    expect(creates()).toHaveLength(1);
+    account.students.push(ENR(3));
+    await openReports();
+    expect(account.rows).toHaveLength(2);
+    expect(entries().every(e => e.serverId)).toBe(true);
+  });
+
+  it('a wrong rule on the account does not use a copy up: it goes once the rule is put right', async () => {
+    await print(PRINTED[0]);
+    account.next.push('refuse form');
+    await openReports();
+    expect(account.rows).toEqual([]);
+    await openReports();
+    expect(account.rows).toHaveLength(1);
+  });
+
+  it('one too large for the account is tried once, marked with the reason, and stays; the rest still go', async () => {
+    const large = await print(PRINTED[0]);
+    await print(PRINTED[1]);
+    account.next.push('too large');
+    await openReports();
+    expect(entries().map(e => [!!e.serverId, e.refused])).toEqual([
+      [true, undefined],
+      [false, 'too large'],
     ]);
     account.calls.length = 0;
     await openReports(await anotherTab());
     expect(creates()).toEqual([]);
-    expect((await window.ReportIssues.load(refused, CID)).students[0].html).toBe('<p>7</p>');
-  });
-
-  it('pages too large for the account count as refused', async () => {
-    await print(PRINTED[0]);
-    account.next.push('too large');
-    await openReports();
-    expect(entries()[0]).toMatchObject({ refused: true });
+    expect((await window.ReportIssues.load(large, CID)).students).toHaveLength(2);
   });
 
   it('a failed network is tried again the next time', async () => {
@@ -262,6 +304,144 @@ describe('never forever', () => {
     expect(creates()).toEqual([]);
     expect(entries()).toMatchObject([{ id }]);
     expect(entries()[0].refused).toBeUndefined();
+  });
+});
+
+describe('never dropped here before the account has it', () => {
+  const again = () => ({ cid: CID, termId: 'term-1', students: [{ sid: ENR(1), sheets: 1, html: '<p>x</p>' }] });
+
+  it('a waiting copy followed by 12 prints is still there, with its pages, and is sent', async () => {
+    const waiting = await print(PRINTED[0]);
+    const made = [];
+    for (let i = 0; i < 12; i++) made.push((await window.ReportIssues.issue(again())).entry);
+    expect(entries().map(e => e.id)).toContain(waiting);
+    // A thirteenth: the oldest the account has gives up its pages here, and stays on the list.
+    await window.ReportIssues.issue(again());
+    const kept = idb.dumpKeys('fv-report-issues', 'issues');
+    expect(kept).toContain(waiting);
+    expect(kept).not.toContain(made[0].id);
+    expect(entries()).toHaveLength(14);
+    await openReports();
+    expect(entries().find(e => e.id === waiting).serverId).toBeTruthy();
+  });
+
+  it('in Demo Mode, which has no account, only the newest 12 stay', async () => {
+    vi.stubGlobal('isDemoMode', () => true);
+    for (let i = 0; i < 14; i++) await window.ReportIssues.issue(again());
+    vi.unstubAllGlobals();
+    expect(entries()).toHaveLength(12);
+    expect(idb.dumpKeys('fv-report-issues', 'issues')).toHaveLength(12);
+  });
+});
+
+describe('the sync dot', () => {
+  const dot = () => window.getSyncDotState();
+  beforeEach(() => (COURSES[CID] = { id: CID, name: 'Science 8' }));
+  afterEach(() => delete COURSES[CID]);
+
+  it('is red while a copy is only here, says so on the page at once, and is green once it is sent', async () => {
+    const drawn = {};
+    vi.spyOn(document, 'getElementById').mockReturnValue(drawn);
+    const title = () => drawn.title;
+    expect(dot().status).toBe('idle');
+    await print(PRINTED[0]);
+    expect(dot()).toEqual({ status: 'error', title: 'Some printed reports are saved only on this device' });
+    expect(title()).toBe(dot().title);
+    await openReports();
+    expect(dot()).toEqual({ status: 'idle', title: 'All changes saved' });
+    expect(title()).toBe('All changes saved');
+  });
+
+  it('is saving, not red, while a print is on its way', async () => {
+    vi.stubGlobal('v2Queue', { stats: () => ({ queued: 0 }) }); // the outbox, which these copies go past
+    const printing = window.ReportIssues.issue({
+      cid: CID,
+      termId: 'term-1',
+      students: [{ sid: ENR(1), sheets: 1, html: 'x' }],
+    });
+    await wait(10);
+    expect(dot().status).toBe('syncing');
+    await printing;
+    expect(dot().status).toBe('idle');
+    vi.unstubAllGlobals();
+  });
+
+  it('is red for one too large, and not for one whose pages are gone or for Demo Mode', async () => {
+    await print(PRINTED[0]);
+    account.next.push('too large');
+    await openReports();
+    expect(dot().status).toBe('error');
+    vi.stubGlobal('isDemoMode', () => true);
+    expect(dot().status).toBe('idle');
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    await print(PRINTED[1]);
+    await new Promise(done => (idb.indexedDB.deleteDatabase('fv-report-issues').onsuccess = done));
+    await openReports();
+    expect(dot().status).toBe('idle');
+  });
+});
+
+describe('a delete wins over a send', () => {
+  it('deleted while it is on its way: gone from the account too, and never listed again', async () => {
+    const id = await print(PRINTED[0]);
+    await window.ReportIssues.sync(CID);
+    while (!account.atOnce) await wait(1);
+    await window.ReportIssues.remove(CID, id);
+    expect(entries()).toEqual([]);
+    await quiet();
+    expect(account.sent).toHaveLength(1); // it landed
+    expect(account.rows).toEqual([]);
+    await openReports();
+    await openReports();
+    expect(entries()).toEqual([]);
+    expect(creates()).toHaveLength(1);
+  });
+
+  it('deleted after its answer was lost: found in the list, deleted there, never shown', async () => {
+    const id = await print(PRINTED[0]);
+    account.next.push('lose the answer');
+    await openReports();
+    await window.ReportIssues.remove(CID, id);
+    expect(account.rows).toHaveLength(1);
+    await openReports();
+    expect(entries()).toEqual([]);
+    expect(account.rows).toEqual([]);
+    await openReports();
+    expect(entries()).toEqual([]);
+  });
+});
+
+describe('a print being sent', () => {
+  it('its own call is the only one, in this tab and in another', async () => {
+    const other = await anotherTab();
+    const printing = real.tab.issue({
+      cid: CID,
+      termId: 'term-1',
+      form: { one: {} },
+      students: [{ sid: ENR(1), sheets: 1, html: 'x' }],
+    });
+    await idb.settle();
+    await Promise.all([real.tab.sync(CID), other.sync(CID)]);
+    await printing;
+    await quiet();
+    expect(creates()).toHaveLength(1);
+    expect(creates()[0].p.p_form).toEqual({ one: {} });
+    expect(account.rows).toHaveLength(1);
+  });
+
+  it('one slower than two minutes is still its own in this tab', async () => {
+    const printing = window.ReportIssues.issue({
+      cid: CID,
+      termId: 'term-1',
+      students: [{ sid: ENR(1), sheets: 1, html: 'x' }],
+    });
+    await idb.settle();
+    vi.setSystemTime(Date.now() + 600000);
+    await window.ReportIssues.sync(CID);
+    await printing;
+    await quiet();
+    expect(creates()).toHaveLength(1);
   });
 });
 
