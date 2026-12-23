@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
-import { takeBackConfirmed, titleChose, titleLines } from '../model/menuActs.ts';
+import { takeBackConfirmed, titleChose, titleMenuAt } from '../model/menuActs.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
 import type { Results } from './gridContext.ts';
 import { titleUnder } from './Titles.tsx';
@@ -68,5 +68,5 @@ export function useTitleMenu(
       .then(isYes => isYes && takeBackConfirmed(work))
       .catch(reportError);
   };
-  return { opened, menu: work && titleLines(work), open, choose, close: () => setOpened(null) };
+  return { opened, menu: work && titleMenuAt(work), open, choose, close: () => setOpened(null) };
 }

@@ -13,9 +13,9 @@ import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { Told } from './act.ts';
 import { nameOf, toldOf } from './act.ts';
-import type { CellAction } from './cellMenu.ts';
+import type { CellAction, CellMenuLine } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
-import type { TitleAction } from './titleMenu.ts';
+import type { TitleAction, TitleMenuLine } from './titleMenu.ts';
 import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
 import { clearedWords, refusedWords } from './typing.ts';
 
@@ -39,27 +39,15 @@ const DOOR = {
 };
 export type MenuActs = typeof DOOR;
 
-/** A line of a menu. */
-interface MenuLine {
-  readonly id: string;
-  readonly name: string;
-  /** Why it can't be chosen. '' when it can. */
-  readonly off: string;
-}
-
 const whole = (cell: Cell) => ({ ...cell, rowId: null });
 
 /** The lines of the menu on a score, in the groups a thin line parts. */
-export const cellLines = (cell: Cell, door: MenuActs = DOOR) =>
+export const cellMenuAt = (cell: Cell, door: MenuActs = DOOR): readonly (readonly CellMenuLine[])[] =>
   cellMenu({
     status: door.readMark(cell).status,
     hasScore: door.hasScore(whole(cell)),
     isReturned: door.readReturned(cell.classId, cell.assessmentId, [cell.studentId]).students.length > 0,
   });
-
-/** The same, as they cross to the Mac. */
-export const cellMenuAt = (cell: Cell, door: MenuActs = DOOR): readonly (readonly MenuLine[])[] =>
-  cellLines(cell, door).map(group => group.map(({ id, name, off }) => ({ id, name, off: off ?? '' })));
 
 /** What choosing a line of a score's menu did. */
 export interface CellChose {
@@ -104,7 +92,7 @@ export interface Work {
 
 /** The menu on a title. */
 export interface TitleMenu {
-  readonly groups: readonly (readonly MenuLine[])[];
+  readonly groups: readonly (readonly TitleMenuLine[])[];
   /** The class's average on the work, beside View Class Results. */
   readonly average: string;
   /** Who Return would give their grades to, over the lines. '' with no one. */
@@ -112,7 +100,7 @@ export interface TitleMenu {
 }
 
 /** The menu on a title, for the work as it is now. */
-export function titleLines(work: Work, door: MenuActs = DOOR) {
+export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
   const { classId, assessmentId, shown } = work;
   const waiting = door.readToReturn(classId, assessmentId, shown);
   const scoring = door.readAssessment(classId, assessmentId)?.scoring ?? 'dibels';
@@ -127,12 +115,6 @@ export function titleLines(work: Work, door: MenuActs = DOOR) {
     average: scoring === 'dibels' ? '' : door.readClassFigure(classId, assessmentId).text,
     note: waiting?.who ?? '',
   };
-}
-
-/** The same, as it crosses to the Mac. */
-export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
-  const menu = titleLines(work, door);
-  return { ...menu, groups: menu.groups.map(group => group.map(line => ({ ...line, off: '' }))) };
 }
 
 /** What a screen asks before it goes on. */

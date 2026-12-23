@@ -5,7 +5,7 @@ import type { Cell } from '../../../data-api/marks.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { CellAction } from '../model/cellMenu.ts';
-import { cellChose, cellLines } from '../model/menuActs.ts';
+import { cellChose, cellMenuAt } from '../model/menuActs.ts';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
 import { cellId } from './StudentRow.tsx';
@@ -20,7 +20,7 @@ interface Opened {
   readonly cell: Cell;
   readonly student: Student;
   readonly assessment: Assessment;
-  readonly lines: ReturnType<typeof cellLines>;
+  readonly lines: ReturnType<typeof cellMenuAt>;
 }
 
 /** What the menu says about the cell at a place. Null on a name. */
@@ -28,7 +28,7 @@ function openedAt({ classId, students, columns }: GridSheet, place: Place, at: P
   const [student, column] = [students[place.row], columns[place.column]];
   if (!student || !column) return null;
   const cell = { classId, studentId: student.id, assessmentId: column.assessment.id };
-  return { at, place, cell, student, assessment: column.assessment, lines: cellLines(cell) };
+  return { at, place, cell, student, assessment: column.assessment, lines: cellMenuAt(cell) };
 }
 
 /** Under the middle of the chosen cell, for a menu opened from the keyboard. */
