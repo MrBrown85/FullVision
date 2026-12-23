@@ -77,6 +77,104 @@ extension Door {
     case excused
   }
 
+  public struct Bulletin: Codable, Hashable, Sendable, Identifiable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case announcement
+      case reminder
+    }
+    public enum State: String, Codable, CaseIterable, Sendable {
+      case posted
+      case waiting
+      case stalled
+    }
+    public var id: BulletinId
+    public var kind: Kind
+    public var words: String
+    public var link: BulletinLink?
+    public var files: [BulletinFile]
+    public var isPinned: Bool
+    public var pinnedUntil: String
+    public var posted: String
+    public var state: State
+    public var seen: BulletinSeen?
+    public var reactions: String
+    public var work: BulletinWork?
+    public init(id: BulletinId, kind: Kind, words: String, link: BulletinLink?, files: [BulletinFile], isPinned: Bool, pinnedUntil: String, posted: String, state: State, seen: BulletinSeen?, reactions: String, work: BulletinWork?) {
+      self.id = id
+      self.kind = kind
+      self.words = words
+      self.link = link
+      self.files = files
+      self.isPinned = isPinned
+      self.pinnedUntil = pinnedUntil
+      self.posted = posted
+      self.state = state
+      self.seen = seen
+      self.reactions = reactions
+      self.work = work
+    }
+  }
+
+  public struct BulletinFile: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case pdf
+      case photo
+    }
+    public var kind: Kind
+    public var name: String
+    public var pages: Double
+    public init(kind: Kind, name: String, pages: Double) {
+      self.kind = kind
+      self.name = name
+      self.pages = pages
+    }
+  }
+
+  public struct BulletinId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct BulletinLink: Codable, Hashable, Sendable {
+    public var href: String
+    public var site: String
+    public var name: String
+    public init(href: String, site: String, name: String) {
+      self.href = href
+      self.site = site
+      self.name = name
+    }
+  }
+
+  public struct BulletinSeen: Codable, Hashable, Sendable {
+    public var words: String
+    public var notSeen: String
+    public var percent: Double
+    public init(words: String, notSeen: String, percent: Double) {
+      self.words = words
+      self.notSeen = notSeen
+      self.percent = percent
+    }
+  }
+
+  public struct BulletinWork: Codable, Hashable, Sendable, Identifiable {
+    public var id: AssessmentId
+    public var title: String
+    public init(id: AssessmentId, title: String) {
+      self.id = id
+      self.title = title
+    }
+  }
+
+  public enum BulletinsState: String, Codable, CaseIterable, Sendable {
+    case here
+    case coming
+    case failed
+    case missing
+  }
+
   public struct CameIn: Decodable, Hashable, Sendable {
     public enum How: String, Codable, CaseIterable, Sendable {
       case paper
@@ -520,6 +618,21 @@ extension Door {
     public let correct: Double
   }
 
+  public struct Readers: Codable, Hashable, Sendable {
+    public var isPageOn: Bool
+    public var hasStudents: Bool
+    public var withoutCard: Double
+    public var paused: Double
+    public var pausedNames: [String]
+    public init(isPageOn: Bool, hasStudents: Bool, withoutCard: Double, paused: Double, pausedNames: [String]) {
+      self.isPageOn = isPageOn
+      self.hasStudents = hasStudents
+      self.withoutCard = withoutCard
+      self.paused = paused
+      self.pausedNames = pausedNames
+    }
+  }
+
   public struct ReadingCount: Decodable, Hashable, Sendable {
     public let level: Double
     public let name: String
@@ -888,6 +1001,7 @@ extension Door {
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
+  public func followBulletins(_ classId: ClassId) async throws { try await tell("followBulletins", classId) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
   public func hasMarkedRow(_ classId: ClassId, studentId: StudentId) async throws -> Bool { try await ask("hasMarkedRow", classId, studentId) }
@@ -899,6 +1013,7 @@ extension Door {
   public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
+  public func leaveBulletins() async throws { try await tell("leaveBulletins") }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
@@ -914,6 +1029,8 @@ extension Door {
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readBelow(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Below] { try await ask("readBelow", classId, assessmentId) }
   public func readBenchmark(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Benchmark { try await ask("readBenchmark", classId, assessmentId) }
+  public func readBulletins(_ classId: ClassId) async throws -> [Bulletin] { try await ask("readBulletins", classId) }
+  public func readBulletinsState(_ classId: ClassId) async throws -> BulletinsState { try await ask("readBulletinsState", classId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readCellWaiting(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellWaiting { try await ask("readCellWaiting", classId, studentId, assessmentId) }
@@ -943,6 +1060,7 @@ extension Door {
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
+  public func readReaders(_ classId: ClassId) async throws -> Readers { try await ask("readReaders", classId) }
   public func readResultRows(_ classId: ClassId, assessmentId: AssessmentId, by: ResultsBy) async throws -> [ResultRow] { try await ask("readResultRows", classId, assessmentId, by) }
   public func readReturned(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Returned { try await ask("readReturned", classId, assessmentId, studentIds) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }
@@ -972,6 +1090,7 @@ extension Door {
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
+  public func refreshBulletins(_ classId: ClassId) async throws { try await tell("refreshBulletins", classId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }

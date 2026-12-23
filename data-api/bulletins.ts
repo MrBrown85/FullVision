@@ -28,12 +28,32 @@ interface BulletinFile {
   readonly pages: number;
 }
 
+interface BulletinLink {
+  readonly href: string;
+  readonly site: string;
+  readonly name: string;
+}
+
+interface BulletinSeen {
+  /** "Seen by 18 of 26" */
+  readonly words: string;
+  /** "8 Not Seen", or '' for none. */
+  readonly notSeen: string;
+  /** The share who have, of 100. */
+  readonly percent: number;
+}
+
+interface BulletinWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+}
+
 export interface Bulletin {
   readonly id: BulletinId;
   readonly kind: 'announcement' | 'reminder';
   readonly words: string;
   /** Where the link really goes, with any user name in it dropped. Null for none, and for one that isn't safe to open. */
-  readonly link: { readonly href: string; readonly site: string; readonly name: string } | null;
+  readonly link: BulletinLink | null;
   readonly files: readonly BulletinFile[];
   readonly isPinned: boolean;
   /** "2026-11-19", or '' for no last day. */
@@ -42,12 +62,11 @@ export interface Bulletin {
   readonly posted: string;
   /** waiting: not sent yet. stalled: its file never finished, so no student has it. */
   readonly state: 'posted' | 'waiting' | 'stalled';
-  /** Of the students who can open their page: "Seen by 18 of 26", "8 Not Seen" ('' for none), and the share who have.
-   * Null, with no reactions or work, for one no student has. */
-  readonly seen: { readonly words: string; readonly notSeen: string; readonly percent: number } | null;
+  /** Of the students who can open their page. Null, with no reactions or work, for one no student has. */
+  readonly seen: BulletinSeen | null;
   /** "❤️ 4 · 👍 2". '' for none, and with reactions off. */
   readonly reactions: string;
-  readonly work: { readonly id: AssessmentId; readonly title: string } | null;
+  readonly work: BulletinWork | null;
 }
 
 /** Who can read a class's bulletins. */
@@ -167,9 +186,12 @@ export function refreshBulletins(classId: ClassId): void {
     .catch(reportError);
 }
 
-/** Keeps them fresh while they are on screen: asks at once, every 15 seconds, and when the teacher comes back to the tab.
- * Stops when the function it answers with is called. */
-export function followBulletins(classId: ClassId): () => void {
+let leave = (): void => {};
+
+/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds, and when the teacher comes back to
+ * the tab. Another class takes its place, and `leaveBulletins` ends it. */
+export function followBulletins(classId: ClassId): void {
+  leave();
   const ask = () => {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
   };
@@ -179,8 +201,10 @@ export function followBulletins(classId: ClassId): () => void {
     .catch(reportError); // who is paused
   const timer = setInterval(ask, BULLETIN_REFRESH_MS);
   document.addEventListener('visibilitychange', ask);
-  return () => {
+  leave = () => {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', ask);
   };
 }
+
+export const leaveBulletins = (): void => leave();

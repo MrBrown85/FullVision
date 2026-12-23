@@ -7,6 +7,8 @@ extension Rules {
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
   public typealias BlankStatus = Door.BlankStatus
+  public typealias Bulletin = Door.Bulletin
+  public typealias BulletinsState = Door.BulletinsState
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
   public typealias Cell = Door.Cell
@@ -29,6 +31,7 @@ extension Rules {
   public typealias ObservationType = Door.ObservationType
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
+  public typealias Readers = Door.Readers
   public typealias ReadingMove = Door.ReadingMove
   public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
@@ -109,6 +112,38 @@ extension Rules {
   public enum BoxScoring: String, Codable, CaseIterable, Sendable {
     case points
     case levels
+  }
+
+  public struct BulletinFeed: Decodable, Hashable, Sendable {
+    public let sections: [BulletinSection]
+    public let empty: NoBulletins?
+  }
+
+  public struct BulletinFileShown: Decodable, Hashable, Sendable {
+    public let name: String
+    public let pages: String
+  }
+
+  public struct BulletinSection: Decodable, Hashable, Sendable {
+    public let name: String
+    public let isPinned: Bool
+    public let cards: [BulletinShown]
+  }
+
+  public struct BulletinShown: Decodable, Hashable, Sendable {
+    public let bulletin: Bulletin
+    public let label: String
+    public let time: String
+    public let files: [BulletinFileShown]
+    public let problem: String
+  }
+
+  public struct BulletinsPage: Decodable, Hashable, Sendable {
+    public let state: BulletinsState
+    public let isPageOn: Bool
+    public let hasStudents: Bool
+    public let readers: ReadersSaid
+    public let feed: BulletinFeed
   }
 
   public struct CardFigure: Decodable, Hashable, Sendable {
@@ -413,6 +448,11 @@ extension Rules {
     public let students: [Student]
   }
 
+  public struct NoBulletins: Decodable, Hashable, Sendable {
+    public let title: String
+    public let hint: String
+  }
+
   public struct Note: Codable, Hashable, Sendable {
     public var type: ObservationType?
     public var context: ObservationContext?
@@ -610,6 +650,11 @@ extension Rules {
     public let message: String
     public let yes: String
     public let isDanger: Bool
+  }
+
+  public struct ReadersSaid: Decodable, Hashable, Sendable {
+    public let withoutCard: String
+    public let paused: String
   }
 
   public struct ReadingPart: Decodable, Hashable, Sendable {
@@ -1170,6 +1215,7 @@ extension Rules {
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
+  public func feedOf(_ state: BulletinsState, bulletins: [Bulletin], today: String) async throws -> BulletinFeed { try await ask("feedOf", state, bulletins, today) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
@@ -1185,8 +1231,10 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func readBulletinsPage(_ classId: ClassId) async throws -> BulletinsPage { try await ask("readBulletinsPage", classId) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func readersWords(_ readers: Readers) async throws -> ReadersSaid { try await ask("readersWords", readers) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }

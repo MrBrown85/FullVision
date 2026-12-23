@@ -68,7 +68,7 @@ test.describe('in Demo Mode', () => {
     await at(form, 'Edit or See Who').toHaveAttribute('href', today('/bulletins', { seen: ids[0] }));
     await at(form, 'Cell Microscope Lab').toHaveAttribute('href', today('/assignments', { open: 'sci8a1' }));
     await at(reading, 'Cell Theory Reading').toHaveAttribute('href', today('/bulletins', { open: ids[1] }));
-    await expect(reading).toContainText('PDF · Cell Theory Reading 2 pages');
+    await expect(reading).toContainText('PDF · Cell Theory Reading 2 Pages');
 
     const video = link(reading, 'Cell Theory Video');
     await expect(video).toHaveText('Cell Theory Videokhanacademy.orgStudents are asked before it opens');
@@ -202,7 +202,7 @@ test.describe('signed in', () => {
   };
 
   test('never calls bulletins that did not load none, and Try Again brings them (M9)', async ({ page }) => {
-    await expect(page.getByRole('alert')).toContainText('Bulletins could not be read.Try again in a moment.');
+    await expect(page.getByRole('alert')).toContainText('Bulletins Didn’t LoadTry again in a moment.');
     await expect(page.getByText('Nothing posted yet.')).toHaveCount(0);
     await page.getByRole('button', { name: 'Try Again' }).click();
     await answer(page, ONE, said('From the server'));

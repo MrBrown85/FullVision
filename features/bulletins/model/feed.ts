@@ -1,36 +1,60 @@
 // The page of a class's bulletins: the pinned ones, then the rest by day, and what each card says.
 import type { Bulletin, BulletinsState, Readers } from '../../../data-api/bulletins.ts';
+import { readBulletins, readBulletinsState, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
+import { kept } from '../../../data-api/changes.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
 
-export interface Card extends Omit<Bulletin, 'files'> {
+interface BulletinFileShown {
+  readonly name: string;
+  /** "12 Pages" */
+  readonly pages: string;
+}
+
+export interface BulletinShown {
+  readonly bulletin: Bulletin;
   /** "Reminder · Until Thu, Nov 19" */
   readonly label: string;
   readonly time: string;
-  readonly files: readonly { readonly name: string; readonly pages: string }[];
+  readonly files: readonly BulletinFileShown[];
   /** In place of who has seen it, for one no student has. */
   readonly problem: string;
 }
 
-interface Section {
+interface BulletinSection {
   readonly name: string;
   readonly isPinned: boolean;
-  readonly cards: readonly Card[];
+  readonly cards: readonly BulletinShown[];
 }
 
-interface Empty {
+interface NoBulletins {
   readonly title: string;
   readonly hint: string;
 }
 
-export interface Feed {
-  readonly sections: readonly Section[];
+export interface BulletinFeed {
+  readonly sections: readonly BulletinSection[];
   /** In place of the bulletins. Null when there are some, and while they are on their way. */
-  readonly empty: Empty | null;
+  readonly empty: NoBulletins | null;
 }
 
-const EMPTY: Readonly<Record<BulletinsState, Empty | null>> = {
+interface ReadersSaid {
+  readonly withoutCard: string;
+  readonly paused: string;
+}
+
+export interface BulletinsPage {
+  readonly state: BulletinsState;
+  /** Whether the class's Student Page is on. */
+  readonly isPageOn: boolean;
+  readonly hasStudents: boolean;
+  readonly readers: ReadersSaid;
+  readonly feed: BulletinFeed;
+}
+
+const EMPTY: Readonly<Record<BulletinsState, NoBulletins | null>> = {
   here: { title: 'Nothing posted yet.', hint: 'Write the first bulletin above.' },
   coming: null,
-  failed: { title: 'Bulletins could not be read.', hint: 'Try again in a moment.' },
+  failed: { title: 'Bulletins Didn’t Load', hint: 'Try again in a moment.' },
   missing: { title: 'Bulletins are not available yet.', hint: '' },
 };
 
@@ -64,15 +88,15 @@ function labelOf({ kind, pinnedUntil, link, files }: Bulletin): string {
   return !link && files.length === 1 && files[0]?.kind === 'photo' ? 'Photo' : 'Announcement';
 }
 
-const toFile = ({ kind, name, pages }: Bulletin['files'][number]): Card['files'][number] => ({
+const toFile = ({ kind, name, pages }: Bulletin['files'][number]): BulletinFileShown => ({
   name: kind === 'pdf' ? `PDF · ${name || 'PDF'}` : name || 'Photo',
-  pages: `${pages} ${pages === 1 ? 'page' : 'pages'}`,
+  pages: `${pages} ${pages === 1 ? 'Page' : 'Pages'}`,
 });
 
-function toCard(bulletin: Bulletin, day: string): Card {
+function toCard(bulletin: Bulletin, day: string): BulletinShown {
   const time = clock.format(new Date(bulletin.posted));
   return {
-    ...bulletin,
+    bulletin,
     label: labelOf(bulletin),
     time: day === 'Today' ? time : `${day} ${time}`,
     files: bulletin.files.map(toFile),
@@ -81,9 +105,9 @@ function toCard(bulletin: Bulletin, day: string): Card {
 }
 
 /** `bulletins` in the door's order. `today`: "2026-11-17". */
-export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], today: string): Feed {
+export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], today: string): BulletinFeed {
   if (state !== 'here' || !bulletins.length) return { sections: [], empty: EMPTY[state] };
-  const sections: { name: string; isPinned: boolean; cards: Card[] }[] = [];
+  const sections: { name: string; isPinned: boolean; cards: BulletinShown[] }[] = [];
   for (const bulletin of bulletins) {
     const { isPinned, posted } = bulletin;
     const day = dayName(new Date(posted), today);
@@ -95,10 +119,28 @@ export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], to
 }
 
 /** "4 Have No Card Yet", and "Ana Ruiz and Ben Lee Not Counted (Page Paused)". '' for none. */
-export function readersWords({ withoutCard, paused, pausedNames }: Readers) {
+export function readersWords(readers: Readers): ReadersSaid {
+  const { withoutCard, paused, pausedNames } = readers;
   const isNamed = paused <= 2 && pausedNames.length === paused;
   return {
     withoutCard: withoutCard ? `${withoutCard} Have No Card Yet` : '',
     paused: paused ? `${isNamed ? pausedNames.join(' and ') : paused} Not Counted (Page Paused)` : '',
   };
+}
+
+const pageOn = kept((classId: ClassId, today: string): BulletinsPage => {
+  const [state, readers] = [readBulletinsState(classId), readReaders(classId)];
+  const { isPageOn, hasStudents } = readers;
+  return {
+    state,
+    isPageOn,
+    hasStudents,
+    readers: readersWords(readers),
+    feed: feedOf(state, readBulletins(classId), today),
+  };
+});
+
+/** Everything the page says of a class: one rule answers for the whole of it, on the web and on the Mac. */
+export function readBulletinsPage(classId: ClassId): BulletinsPage {
+  return pageOn(classId, readDeviceDay());
 }

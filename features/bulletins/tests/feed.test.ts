@@ -51,9 +51,14 @@ it('says none are posted only when it knows (M9 M10 M11)', () => {
   expect(words.map(each => each && `${each.title} ${each.hint}`.trim())).toEqual([
     'Nothing posted yet. Write the first bulletin above.',
     null,
-    'Bulletins could not be read. Try again in a moment.',
+    'Bulletins Didn’t Load Try again in a moment.',
     'Bulletins are not available yet.',
   ]);
+});
+
+it('counts a file’s pages (T4)', () => {
+  const files = [1, 12].map(pages => ({ kind: 'pdf' as const, name: 'Reading', pages }));
+  expect(only({ files }).files?.map(({ pages }) => pages)).toEqual(['1 Page', '12 Pages']);
 });
 
 it('says why no student has one', () => {

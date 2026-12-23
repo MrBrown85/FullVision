@@ -1,12 +1,13 @@
 import { Icon } from '../../../ui/Icon.tsx';
-import type { Card } from '../model/feed.ts';
+import type { BulletinShown } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './BulletinCard.module.css';
 import type { TodayAt } from './Bulletins.tsx';
 
 /** One bulletin: what it says, and what came of it. */
-export function BulletinCard({ card, todayAt }: { readonly card: Card; readonly todayAt: TodayAt }) {
-  const { id, kind, label, time, words, link, files } = card;
+export function BulletinCard({ card, todayAt }: { readonly card: BulletinShown; readonly todayAt: TodayAt }) {
+  const { bulletin, label, time, files } = card;
+  const { id, kind, words, link } = bulletin;
   return (
     <article id={id} className={css['card']} aria-label={`${label}, ${time}`}>
       <header className={css['head']}>
@@ -37,8 +38,9 @@ export function BulletinCard({ card, todayAt }: { readonly card: Card; readonly 
 }
 
 /** Who has seen it, the reactions and the linked work, or why no student has it. */
-function Foot({ card, todayAt }: { readonly card: Card; readonly todayAt: TodayAt }) {
-  const { id, state, problem, seen, reactions, work } = card;
+function Foot({ card, todayAt }: { readonly card: BulletinShown; readonly todayAt: TodayAt }) {
+  const { bulletin, problem } = card;
+  const { id, state, seen, reactions, work } = bulletin;
   const [label, asks] = state === 'stalled' ? [LABELS.delete, { open: id }] : [LABELS.change, { seen: id }];
   return (
     <footer className={css['foot']}>

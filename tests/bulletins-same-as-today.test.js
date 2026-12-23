@@ -19,10 +19,10 @@ globalThis.reportError = error => {
 };
 await import('../teacher/bulletin-edit-files.ts');
 const { PageBulletins } = await import('../teacher/page-bulletins.ts');
-const { followBulletins, readBulletins, readBulletinsState, readDeviceDay, readReaders, refreshBulletins } =
+const { followBulletins, leaveBulletins, readBulletins, readBulletinsState, readReaders, refreshBulletins } =
   await import('../data-api/bulletins.ts');
 const { onChange } = await import('../data-api/changes.ts');
-const { feedOf, readersWords } = await import('../features/bulletins/model/feed.ts');
+const { readBulletinsPage, readersWords } = await import('../features/bulletins/model/feed.ts');
 
 const NOW = new Date(2026, 10, 17, 12); // a Tuesday
 const ago = (days, minutes = 0) => new Date(NOW.getTime() - days * 86_400_000 - minutes * 60_000).toISOString();
@@ -41,6 +41,7 @@ beforeEach(() => {
   cid = newClass();
 });
 afterEach(() => {
+  leaveBulletins();
   for (const undo of reset.splice(0)) undo();
   server.signOut();
   vi.useRealTimers();
@@ -122,23 +123,22 @@ function cardToday(card) {
 
 /** The same, from the door and the page's rules. */
 function rebuilt() {
-  const readers = readReaders(cid);
-  const { withoutCard, paused } = readersWords(readers);
+  const { isPageOn, readers, feed } = readBulletinsPage(cid);
   const off = 'Students cannot see Bulletins until the Student Page is turned on. Class Settings →';
-  const { sections } = feedOf(readBulletinsState(cid), readBulletins(cid), readDeviceDay());
   return {
-    head: readers.isPageOn ? [withoutCard, paused].filter(Boolean).join(' · ') : off,
-    sections: sections.map(({ name, cards }) => ({ name, cards: cards.map(cardRebuilt) })),
+    head: isPageOn ? [readers.withoutCard, readers.paused].filter(Boolean).join(' · ') : off,
+    sections: feed.sections.map(({ name, cards }) => ({ name, cards: cards.map(cardRebuilt) })),
   };
 }
 
-function cardRebuilt({ id, label, time, words, link, files, problem, seen, reactions, work }) {
+function cardRebuilt({ bulletin, label, time, files, problem }) {
+  const { id, words, link, seen, reactions, work } = bulletin;
   const linked = work ? `Linked to ${work.title}` : '';
   const seenWords = seen && [seen.words, seen.notSeen].filter(Boolean).join(' · ');
   return {
     ...{ id, label, time, words },
     link: link && [link.href, link.name, link.site, 'Students are asked before it opens'],
-    files: files.map(({ name, pages }) => name + pages),
+    files: files.map(({ name, pages }) => name + pages.replace(' P', ' p')), // "2 Pages": the owner's change
     bar: seen && String(seen.percent),
     foot: [problem, seenWords, reactions, linked].filter(Boolean).map(plain),
   };
@@ -280,10 +280,9 @@ describe('the door', () => {
     const other = newClass();
     const waiting = {};
     server.fake.on('list_bulletins', ({ p_course_id: id }) => new Promise(resolve => (waiting[id] = resolve)));
-    const leave = followBulletins(cid);
+    followBulletins(cid);
     await settle();
-    leave();
-    reset.push(followBulletins(other));
+    followBulletins(other);
     await settle();
     waiting[cid](answer([row(ago(0), { body: 'For the first class' })]));
     await settle();
@@ -328,7 +327,10 @@ describe('the door', () => {
       vi.advanceTimersByTime(seconds * 1000);
       await settle();
     };
-    const leave = followBulletins(cid);
+    followBulletins(newClass()); // another class takes its place
+    await settle();
+    asked = 0;
+    followBulletins(cid);
     const counts = [];
     for (const step of [
       () => wait(0),
@@ -341,7 +343,7 @@ describe('the door', () => {
       await step();
       counts.push(asked);
     }
-    leave();
+    leaveBulletins();
     await wait(60);
     await show('visible');
     expect([...counts, asked]).toEqual([1, 2, 3, 3, 3, 4, 4]);
@@ -377,7 +379,7 @@ describe('the door', () => {
     let paused;
     serverHas([one], { paused: 1 });
     server.fake.on('list_student_page_options', () => new Promise(resolve => (paused = resolve)));
-    reset.push(followBulletins(cid));
+    followBulletins(cid);
     await settle();
     expect(readersWords(readReaders(cid)).paused).toBe('1 Not Counted (Page Paused)');
     changes = 0;

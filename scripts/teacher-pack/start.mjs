@@ -11,8 +11,6 @@ g.PhotoQueue.configure({ store: g.FullVisionTeacher.photoStore });
 g.__MOBILE = true;
 const changed = (from = '', to = '') => g.FullVisionHost && g.FullVisionHost.changed(from, to);
 g.GB.registerMobileRerender(() => changed());
-// Bulletins say so after every read, news or not. Before the app has a Bulletins page, that must go through the web's
-// check for news (data-api/bulletins.ts, tellNews), or its screens are read again every 15 seconds.
 for (const type of ['fv:bulletins-changed', 'fv:resources-changed', 'fv:follow-ups-changed']) {
   g.document.addEventListener(type, () => changed());
 }

@@ -1,11 +1,10 @@
 import { useRef } from 'react';
-import type { Readers } from '../../../data-api/bulletins.ts';
 import { refreshBulletins } from '../../../data-api/bulletins.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { DaySection } from '../../../ui/DaySection.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
-import { readersWords } from '../model/feed.ts';
+import type { BulletinsPage } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
 import { BulletinCard } from './BulletinCard.tsx';
 import css from './Bulletins.module.css';
@@ -16,7 +15,8 @@ export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) =>
 
 /** What the class has been told, the pinned first, then the newest. */
 export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; readonly todayAt: TodayAt }) {
-  const { state, readers, feed } = useBulletins(classId);
+  const page = useBulletins(classId);
+  const { state, feed } = page;
   const column = useRef<HTMLDivElement>(null);
   useGlide(column, state === 'here', feed);
   return (
@@ -24,7 +24,7 @@ export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; rea
       <div ref={column} className={css['column']}>
         <header className={css['head']}>
           <h1 className={css['title']}>{LABELS.bulletins}</h1>
-          {state === 'here' && <WhoCanRead readers={readers} todayAt={todayAt} />}
+          {state === 'here' && <WhoCanRead page={page} todayAt={todayAt} />}
         </header>
         {state !== 'missing' && (
           <a className={css['write']} href={todayAt('/bulletins', { write: '1' })}>
@@ -37,7 +37,7 @@ export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; rea
         {feed.sections.map(({ name, isPinned, cards }) => (
           <DaySection key={name} name={name} icon={isPinned && <Icon name="pin" />}>
             {cards.map(card => (
-              <BulletinCard key={card.id} card={card} todayAt={todayAt} />
+              <BulletinCard key={card.bulletin.id} card={card} todayAt={todayAt} />
             ))}
           </DaySection>
         ))}
@@ -47,15 +47,15 @@ export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; rea
 }
 
 /** Beside the title: only what keeps students from reading, and the way to see what they see. */
-function WhoCanRead({ readers, todayAt }: { readonly readers: Readers; readonly todayAt: TodayAt }) {
+function WhoCanRead({ page, todayAt }: { readonly page: BulletinsPage; readonly todayAt: TodayAt }) {
   const settings = todayAt('/dashboard', { manage: 'student-page' });
-  if (!readers.isPageOn)
+  if (!page.isPageOn)
     return (
       <p className={css['note']}>
         {LABELS.pageOff} <a href={settings}>{LABELS.classSettings}</a>
       </p>
     );
-  const { withoutCard, paused } = readersWords(readers);
+  const { withoutCard, paused } = page.readers;
   return (
     <>
       <p className={css['note']}>
@@ -63,7 +63,7 @@ function WhoCanRead({ readers, todayAt }: { readonly readers: Readers; readonly 
         {withoutCard && paused && ' · '}
         {paused}
       </p>
-      {readers.hasStudents && (
+      {page.hasStudents && (
         <a className={css['view']} href={todayAt('/bulletins')}>
           {LABELS.viewAsStudent}
         </a>
