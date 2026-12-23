@@ -12,7 +12,8 @@ final class GradeUITests: XCTestCase {
     app.launchEnvironment["FV_STORE"] = UUID().uuidString
     app.launch()
     app.buttons["Try Demo Mode"].tap()
-    XCTAssertTrue(app.tabBars.buttons["Grade"].waitForExistence(timeout: 20))
+    // The top bar comes with the first frame drawn. The tabs are there before it, and a tap on one then is lost.
+    XCTAssertTrue(app.buttons["Choose a Class, Science 8, Demo"].waitForExistence(timeout: 20))
     app.tabBars.buttons["Grade"].firstMatch.tap()
 
     // The counts are read from the screen: Demo Mode's work is dated from today, so they change with the day.
