@@ -28,6 +28,9 @@ export function useList(classId: ClassId) {
   );
   return {
     list,
+    /** Known to have none: the page offers to make the first. */
+    hasNone: state === 'here' && !assignments.length,
+    mayMakeQuiz: studentsHavePage,
     onCard: (id: AssessmentId) => setAsked(was => pressCard(was, id)),
     onFolder: (folder: Folder) => {
       setAsked(was => pressFolder(was, folder));

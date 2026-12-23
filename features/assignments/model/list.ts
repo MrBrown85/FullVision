@@ -19,12 +19,14 @@ export interface Listed {
   readonly studentsHavePage: boolean;
 }
 
-/** The cards the teacher has opened on this visit. */
+/** What the teacher has opened on this visit. */
 export interface Asked {
-  readonly open: ReadonlySet<AssessmentId>;
+  readonly open: readonly AssessmentId[];
+  /** Ungrouped Assignments, pressed with nothing in it. */
+  readonly isUngroupedShown: boolean;
 }
 
-export const NOTHING_ASKED: Asked = { open: new Set() };
+export const NOTHING_ASKED: Asked = { open: [], isUngroupedShown: false };
 
 /** Something a card says of its work in a word or two, with what that means for a tip. */
 export interface Chip {
@@ -32,10 +34,10 @@ export interface Chip {
     | 'category'
     | 'needs'
     | 'outline'
+    | 'rubric'
     | 'core'
-    | 'quiet'
+    | 'blue'
     | 'draft'
-    | 'sees'
     | 'missing'
     | 'toGrade'
     | 'toReturn'
@@ -75,7 +77,7 @@ export interface Folder {
   readonly count: string;
   readonly isOpen: boolean;
   readonly cards: readonly Card[];
-  /** What an open module with no work says. '' otherwise. */
+  /** What an open folder with no work says. '' until the class is known to have none. */
   readonly hint: string;
 }
 
@@ -137,14 +139,14 @@ function scoringChip({ scoring, points, rubric }: Assignment): readonly Chip[] {
 /** Draft, or on assigned work whose day hasn't come, "Students See It Nov 20". */
 function seenChip({ isDraft, assigned }: Assignment, { today, studentsHavePage }: Listed): readonly Chip[] {
   if (isDraft) return [chip('draft', LABELS.draft, LABELS.draftTip)];
-  return assigned > today && studentsHavePage ? [chip('sees', `Students See It ${shortDay(assigned, today)}`)] : [];
+  return assigned > today && studentsHavePage ? [chip('blue', `Students See It ${shortDay(assigned, today)}`)] : [];
 }
 
 function chipsOf(work: Assignment, listed: Listed): readonly Chip[] {
   const { rubric, factor, factorTimes } = work;
   return [
     categoryChip(work),
-    ...(rubric === null ? [] : [chip('outline', rubric, LABELS.rubricTip)]),
+    ...(rubric === null ? [] : [chip('rubric', rubric, LABELS.rubricTip)]),
     ...scoringChip(work),
     ...(factor
       ? [chip('outline', `Factor ${factor}`, `Counts ${factorTimes} times as much as work at Factor 1×.`)]
@@ -152,7 +154,7 @@ function chipsOf(work: Assignment, listed: Listed): readonly Chip[] {
     ...work.coreCompetencies.map(({ code, name, colour, words }) =>
       chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words }),
     ),
-    ...(work.together ? [chip('quiet', work.together)] : []),
+    ...(work.together ? [chip('blue', work.together)] : []),
     ...seenChip(work, listed),
   ];
 }
@@ -175,7 +177,7 @@ function bodyOf({ isDraft, description, assigned }: Assignment, today: string): 
 }
 
 function toCard(work: Assignment, listed: Listed, asked: Asked): Card {
-  const isOpen = asked.open.has(work.id);
+  const isOpen = asked.open.includes(work.id);
   return {
     id: work.id,
     title: work.title,
@@ -191,9 +193,15 @@ function toCard(work: Assignment, listed: Listed, asked: Asked): Card {
   };
 }
 
-/** A folder shows itself open while a card in it is open. Empty Ungrouped is only a heading. */
-function toFolder(key: string, name: string, colour: string, cards: readonly Card[], closed: readonly string[]) {
-  const isOpenAsLeft = !closed.includes(key) && (key !== UNGROUPED || cards.length > 0);
+/** A folder shows itself open while a card in it is open. Ungrouped with no work is a heading until it is pressed. */
+function toFolder(
+  { id: key, name, colour }: { readonly id: string; readonly name: string; readonly colour: string },
+  cards: readonly Card[],
+  { closed, state }: Listed,
+  { isUngroupedShown }: Asked,
+): Folder {
+  const none = key === UNGROUPED ? LABELS.noUngrouped : LABELS.emptyModule;
+  const isOpenAsLeft = key === UNGROUPED && !cards.length ? isUngroupedShown : !closed.includes(key);
   return {
     key,
     name,
@@ -201,7 +209,7 @@ function toFolder(key: string, name: string, colour: string, cards: readonly Car
     count: plural(cards.length, 'Assignment', 'Assignments'),
     isOpen: isOpenAsLeft || cards.some(card => card.isOpen),
     cards,
-    hint: key === UNGROUPED || cards.length ? '' : LABELS.emptyModule,
+    hint: cards.length || state !== 'here' ? '' : none,
   };
 }
 
@@ -217,25 +225,22 @@ export function listOf(listed: Listed, asked: Asked): List {
       .map(({ card }) => card);
   return {
     empty,
-    folders: [
-      ...modules.map(({ id, name, colour }) => toFolder(id, name, colour, inFolder(id), listed.closed)),
-      toFolder(UNGROUPED, LABELS.ungrouped, '', inFolder(UNGROUPED), listed.closed),
-    ],
+    folders: [...modules, { id: UNGROUPED, name: LABELS.ungrouped, colour: '' }].map(module =>
+      toFolder(module, inFolder(module.id), listed, asked),
+    ),
     loose: [],
   };
 }
 
 /** A card's header pressed: it opens, or closes. */
 export function pressCard(asked: Asked, id: AssessmentId): Asked {
-  const open = new Set(asked.open);
-  if (!open.delete(id)) open.add(id);
-  return { open };
+  const others = asked.open.filter(each => each !== id);
+  return { ...asked, open: others.length < asked.open.length ? others : [...others, id] };
 }
 
 /** A folder's header pressed: one showing open is kept closed (`keepFolderClosed`), and the cards open in it close too,
     so none holds it open. One showing closed is let open. */
-export function pressFolder(asked: Asked, { isOpen, cards }: Folder): Asked {
-  const open = new Set(asked.open);
-  if (isOpen) for (const { id } of cards) open.delete(id);
-  return { open };
+export function pressFolder(asked: Asked, { key, isOpen, cards }: Folder): Asked {
+  const isUngroupedShown = key === UNGROUPED ? !isOpen : asked.isUngroupedShown;
+  return { open: asked.open.filter(id => !isOpen || !cards.some(card => card.id === id)), isUngroupedShown };
 }

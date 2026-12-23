@@ -214,6 +214,7 @@ export {
 } from '../shared/constants.ts';
 export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
 export { NEEDS_CATEGORY_LABEL, NEEDS_CATEGORY_TIP, tintText } from '../shared/constants.ts';
+export { _safeParseLS } from '../shared/data-local-copies.ts';
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';

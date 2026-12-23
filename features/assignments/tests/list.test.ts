@@ -24,7 +24,7 @@ const cardOf = (work: Assignment, more: Partial<Listed> = {}, asked: Asked = NOT
 const namesOf = (work: Assignment, more: Partial<Listed> = {}) => cardOf(work, more).chips.map(({ name }) => name);
 const opened = (...titles: readonly string[]): Asked => ({
   ...NOTHING_ASKED,
-  open: new Set(titles.map(toAssessmentId)),
+  open: titles.map(toAssessmentId),
 });
 
 it('a card says its category, and what the category is worth (D4, D5)', () => {
@@ -138,7 +138,7 @@ it('shows its description only once it is opened (D1, D23)', () => {
   const work = madeWork('Essay', { description: 'Two pages.\nDouble spaced.' });
   expect(cardOf(work)).toMatchObject({ isOpen: false, body: '' });
   expect(cardOf(work, {}, opened('Essay'))).toMatchObject({ isOpen: true, body: 'Two pages.\nDouble spaced.' });
-  expect(pressCard(pressCard(NOTHING_ASKED, work.id), work.id).open.size).toBe(0);
+  expect(pressCard(pressCard(NOTHING_ASKED, work.id), work.id).open).toEqual([]);
 });
 
 it('says of an open Draft that students can’t see it, and from when they would (D24)', () => {

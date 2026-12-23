@@ -2,11 +2,12 @@
 // counts (the web only, so far). The Gradebook's are in assessments.ts, which leaves Drafts out.
 import type { Scoring } from './assessments.ts';
 import { scoringOf } from './assessments.ts';
-import { kept } from './changes.ts';
+import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, ModuleId, StudentId } from './ids.ts';
 import { toAssessmentId, toModuleId } from './ids.ts';
 import {
+  _safeParseLS,
   assessmentNeedsCategory,
   categoryTintByIndex,
   CORE_COMPETENCIES,
@@ -158,10 +159,14 @@ export const readAssignments = kept((classId: ClassId): readonly Assignment[] =>
   return inTheirOrder(pieces).map(piece => toAssignment(classId, piece, studentIds, holds));
 });
 
-/** The module folders the teacher left closed in this class, kept with their settings. '__none__' is Ungrouped's. */
-export const readClosedModules = kept((classId: ClassId): readonly string[] =>
-  listOf(fieldsOf(fieldsOf(getDashboardPrefs())['closedModules'])[classId]).map(textOf),
-);
+/** The module folders the teacher left closed in this class, kept with their settings. '__none__' is Ungrouped's. Until
+ * the first is kept there, they are the ones an older FullVision kept on this device, as in today's page. */
+export const readClosedModules = kept((classId: ClassId): readonly string[] => {
+  const saved = fieldsOf(fieldsOf(getDashboardPrefs())['closedModules'])[classId];
+  if (Array.isArray(saved)) return saved.map(textOf);
+  const older = fieldsOf(_safeParseLS(`gb-assign-modules-closed-${classId}`, {}));
+  return Object.keys(older).filter(key => older[key]);
+});
 
 /** Keeps a folder closed, or lets it open again, with the teacher's settings. Today's page keeps the same list. */
 export function keepFolderClosed(classId: ClassId, key: string, isClosed: boolean): void {
@@ -169,6 +174,7 @@ export function keepFolderClosed(classId: ClassId, key: string, isClosed: boolea
   const all = fieldsOf(fieldsOf(getDashboardPrefs())['closedModules']);
   const closedModules = { ...all, [classId]: isClosed ? [...others, key] : others };
   saveDashboardPrefs({ closedModules }, { closedModules: { [classId]: true } });
+  noteChoice(); // on a full disk the data layer keeps the choice, and says nothing
 }
 
 /** Whether the class's students have their page, so work dated ahead is not yet seen. */

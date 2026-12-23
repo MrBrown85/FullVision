@@ -5,7 +5,20 @@
 }
 
 .new {
-  composes: away from '../../../ui/Button.module.css';
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.quiz {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+/* The first to make, under what the page says of having none. */
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-8);
 }
 
 .cards {
@@ -69,6 +82,13 @@
 
 .toggle[aria-expanded='true'] svg {
   transform: none;
+}
+
+.colour {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
 }
 
 .name {

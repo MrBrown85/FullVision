@@ -23,6 +23,7 @@
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
 | `classObservations.ts`                                       | Everything noticed in a class, by the class's own days, and whether it has loaded (the web only, so far)                   |
+| `classAssignments.ts`                                        | A class's assessments as the Assignments page lists them, Drafts too, and its closed module folders (the web only, so far) |
 | `useUncovered.ts`                                            | Which private notes the teacher is showing (the web's screens)                                                             |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
 | `saving.ts`                                                  | What the sync dot shows; no internet; keeping a new release out while typed words are unsaved (the web only)               |

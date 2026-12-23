@@ -14,6 +14,7 @@ export function AssignmentsPage() {
         key={classId}
         classId={classId}
         newPage={todayAt('/assignments', { course: classId, new: '1' })}
+        quizPage={todayAt('/assignments', { course: classId })}
         todayPageOf={open => todayAt('/assignments', { course: classId, open })}
       />
     )

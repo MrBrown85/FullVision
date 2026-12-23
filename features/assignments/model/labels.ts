@@ -2,9 +2,11 @@
 export const LABELS = {
   assignments: 'Assignments',
   newAssessment: 'New Assessment in Today’s FullVision',
+  newQuiz: 'New Quiz in Today’s FullVision',
   openInTodays: 'Open in Today’s FullVision',
   ungrouped: 'Ungrouped Assignments',
   emptyModule: 'No assignments in this module yet.',
+  noUngrouped: 'No assignments outside a module.',
   draft: 'Draft',
   draftTip: 'Only you see it until you assign it',
   draftBody: 'Students can’t see this yet, and it isn’t in the gradebook.',

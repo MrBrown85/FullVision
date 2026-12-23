@@ -237,6 +237,28 @@ const DRAWINGS = {
       </>
     ),
   },
+  warning: {
+    size: 12,
+    on: 24,
+    line: 2.2,
+    shape: (
+      <>
+        <path d="M12 3l9.5 17h-19z" />
+        <path d="M12 10v4M12 17v.5" />
+      </>
+    ),
+  },
+  rubric: {
+    size: 11,
+    on: 24,
+    line: 2.2,
+    shape: (
+      <>
+        <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z" />
+        <path d="M4 19V5" />
+      </>
+    ),
+  },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   late: {
     size: 14,
