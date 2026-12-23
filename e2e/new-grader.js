@@ -44,6 +44,15 @@ export function withBenchmark() {
   localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
 }
 
+/** For `openGradebook`: CHECKLISTS takes no student work and has none in, so the rubric has the Grader to itself. */
+export function withNoWork() {
+  const work = JSON.parse(localStorage.getItem('gb-student-work-sci8'));
+  work.course.send_work = false;
+  // Demo Mode puts its sample file back unless it finds it: it goes on another piece.
+  work.submissions = work.submissions.filter(each => each.kept).map(each => ({ ...each, assessment_id: 'sci8a21' }));
+  localStorage.setItem('gb-student-work-sci8', JSON.stringify(work));
+}
+
 export async function cell(page, who, work) {
   const column = await page.getByRole('button', { name: new RegExp(`^${work}`) }).getAttribute('data-title');
   return page

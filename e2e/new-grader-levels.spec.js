@@ -18,6 +18,7 @@ import {
   openGradebook,
   saved,
   sign,
+  withNoWork,
 } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
 
@@ -225,11 +226,21 @@ test('a competency and a single-point standard say Not Scored until a level is p
   await expect(card(page, 'Hypothesis & Method')).toContainText(/Proficient Standard.*States a testable hypothesis/);
 });
 
+/** Every label with a part that can't be seen. */
+const cutIn = page =>
+  grader(page).evaluate(page =>
+    [...page.querySelectorAll('header button, header p, h2, h3, footer *, label, [data-name]:not([data-short])')]
+      .filter(each => each.scrollWidth > each.clientWidth + 1 && getComputedStyle(each).display !== 'inline')
+      .filter(each => each.clientWidth > 1)
+      .map(each => each.textContent),
+  );
+
 test('level names shorten together before one is cut, and boxes become rows on a narrow rubric (L11 L31 B23 B24)', async ({
   page,
 }) => {
-  await openGradebook(page);
+  await openGradebook(page, withNoWork);
   await openGrader(page, HANNAH, CHECKLISTS);
+  await expect(grader(page).getByRole('region', { name: 'Student Work' })).toHaveCount(0);
   const shown = () =>
     card(page, 'Scientific Inquiry').evaluate(card =>
       [...card.querySelectorAll('[data-name]')].map(each => each.hasAttribute('data-short')),
@@ -243,17 +254,24 @@ test('level names shorten together before one is cut, and boxes become rows on a
     await useFont(page, font);
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(shown, `${width} ${font}`).toEqual(short);
-    const cut = await grader(page).evaluate(page =>
-      [...page.querySelectorAll('header button, header p, h2, h3, footer *, label, [data-name]:not([data-short])')]
-        .filter(each => each.scrollWidth > each.clientWidth + 1 && getComputedStyle(each).display !== 'inline')
-        .filter(each => each.clientWidth > 1)
-        .map(each => each.textContent),
-    );
-    expect(cut, `${width} ${font}`).toEqual([]);
+    expect(await cutIn(page), `${width} ${font}`).toEqual([]);
   }
   const boxes = await card(page, 'Scientific Inquiry').getByRole('checkbox').all();
   const lefts = await Promise.all(boxes.map(async each => Math.round((await each.boundingBox()).x)));
   expect(new Set(lefts).size).toBe(1);
+});
+
+test('nothing is cut beside the student’s work, in either font (E5 in part)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
+  for (const font of ['page', 'wide']) {
+    await useFont(page, font);
+    for (const width of [744, 820, 1024, 1194, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => cutIn(page), `${width} ${font}`).toEqual([]);
+    }
+  }
 });
 
 test('Complete and Incomplete save 1 and 0, and a second click clears it (L25 L26)', async ({ page }) => {
