@@ -1,0 +1,53 @@
+{
+  "group": "Attendance",
+  "note": "The exact counts: {absentClasses} \"three classes\", {lateTimes} \"once\". A sentence about absences only, or lates only, needs the other count to be zero.",
+  "sets": {
+    "whole": {
+      "sentences": [
+        {
+          "id": "h79",
+          "text": "So far this year, {he} [has|have] {attendance}.",
+          "needs": ["attendance"],
+          "claims": ["attendance"],
+          "src": "1210"
+        }
+      ]
+    },
+    "absences": {
+      "every": { "needs": ["absentClasses", "absentOnly"], "claims": ["attendance"], "src": "new" },
+      "sentences": [
+        { "id": "h80", "text": "Absences so far this year total {absentClasses}." },
+        { "id": "h63", "text": "In attendance, {he} [has|have] missed {absentClasses} so far." },
+        { "id": "h81", "text": "{He} [has|have] been away for {absentClasses} so far this year." },
+        { "id": "h82", "text": "The attendance record shows {absentClasses} missed so far this year." },
+        { "id": "h83", "text": "{He} [has|have] missed {absentClasses} so far this year." }
+      ]
+    },
+    "lates": {
+      "every": { "needs": ["lateTimes", "lateOnly"], "claims": ["attendance"], "src": "new" },
+      "sentences": [
+        { "id": "h84", "text": "{He} [has|have] been late {lateTimes} so far this year." },
+        { "id": "h69", "text": "In attendance, {he} [has|have] been late {lateTimes} so far." },
+        { "id": "h85", "text": "{He} [has|have] arrived late to class {lateTimes} so far this year." },
+        { "id": "h86", "text": "The attendance record shows {him} late {lateTimes} so far this year." },
+        { "id": "h87", "text": "{He} [has|have] come to class late {lateTimes} so far this year." }
+      ]
+    },
+    "both": {
+      "every": { "needs": ["absentClasses", "lateTimes"], "claims": ["attendance"], "src": "new" },
+      "sentences": [
+        { "id": "h74", "text": "{He} [has|have] been late {lateTimes} and away for {absentClasses}." },
+        { "id": "h75", "text": "In attendance, {he} [has|have] missed {absentClasses} and arrived late {lateTimes}." },
+        { "id": "h88", "text": "{He} [has|have] missed {absentClasses} and been late {lateTimes} so far this year." },
+        {
+          "id": "h89",
+          "text": "The attendance record shows {absentClasses} missed so far this year, with {him} late {lateTimes}."
+        },
+        {
+          "id": "h90",
+          "text": "The record so far this year shows {him} away for {absentClasses} and late {lateTimes}."
+        }
+      ]
+    }
+  }
+}
