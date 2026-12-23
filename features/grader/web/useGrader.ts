@@ -8,6 +8,7 @@ import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import type { GraderPlace } from '../model/queue.ts';
+import { openOn } from '../model/queue.ts';
 import type { Telling } from './useTold.ts';
 import { useTyped } from './useTyped.ts';
 
@@ -26,15 +27,14 @@ export interface GraderProps {
   /** What was pressed, to grow from. Null for none. */
   readonly from: DOMRect | null;
   readonly telling: Telling;
-  /** The teacher has gone on to another student. */
+  /** Whose cell it comes back to if it closes now. */
   readonly onStudent: (studentId: StudentId) => void;
   readonly onClose: () => void;
 }
 
 /** Whose grade is open, what is being typed, and the ways on from it. */
 export function useGrader({ place: opened, telling, onStudent, onClose }: GraderProps) {
-  const [studentId, setStudentId] = useState(opened.studentId);
-  const place = useMemo(() => ({ ...opened, studentId }), [opened, studentId]);
+  const [place, setPlace] = useState(() => openOn(opened, opened.studentId));
   const shown = useShown(place);
   const { tell } = telling;
   // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
@@ -45,8 +45,7 @@ export function useGrader({ place: opened, telling, onStudent, onClose }: Grader
   const goTo = (to: StudentId | null) => {
     typed.leave();
     if (!to) return;
-    setStudentId(to);
-    onStudent(to);
+    setPlace(openOn(place, to));
   };
   const close = () => {
     typed.leave();
@@ -61,7 +60,12 @@ export function useGrader({ place: opened, telling, onStudent, onClose }: Grader
   const undoOne = (change: ChangeId) => showUndone(undoChange(change));
   const undo = () => showUndone(undoSince(opened.classId, since));
   const redo = () => showUndone(redoSince(opened.classId, since));
-  // Its assessment or its student is gone.
+  const endsOn = shown?.endsOn;
+  const tellWho = useEffectEvent(onStudent);
+  useEffect(() => {
+    if (endsOn) tellWho(endsOn);
+  }, [endsOn]);
+  // Its assessment, its student or its group is gone.
   const isGone = shown === null;
   const closeGone = useEffectEvent(close);
   useEffect(() => {

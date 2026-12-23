@@ -17,6 +17,7 @@ import { readMarked, readMarking } from '../../../data-api/marking.ts';
 import type { Cell, Mark, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { lookForReadings, readReadings } from '../../../data-api/readings.ts';
+import type { StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { GraderBenchmark } from './benchmark.ts';
 import { benchmarkOf } from './benchmark.ts';
@@ -24,7 +25,7 @@ import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
-import { openUnit, stepsFrom } from './queue.ts';
+import { endsOn, openUnit, stepsFrom } from './queue.ts';
 
 const DOOR = {
   hasQuiz,
@@ -88,6 +89,8 @@ interface GraderGrade {
 export interface GraderShown {
   /** Whose mark is on the page. Everything here is saved for it: a group's goes to every member still with it. */
   readonly cell: Cell;
+  /** Whose cell the page behind goes back to when it closes. */
+  readonly endsOn: StudentId;
   readonly kind: 'standard' | 'advanced' | 'singlePoint' | 'competencies' | 'points' | 'complete' | 'dibels';
   readonly bar: GraderBar;
   /** Over the cards: the rubric's name, or Competencies. '' on work with neither. */
@@ -187,13 +190,13 @@ function gradingOf({ classId, studentId, assessmentId }: Cell, piece: Assessment
   } as const;
 }
 
-/** Null once the assessment or the student is gone, which closes it. */
+/** Null once the assessment, the student or the group is gone, which closes it. */
 export function readGrader(place: GraderPlace, door: GraderReads = DOOR): GraderShown | null {
   const { classId, assessmentId } = place;
   const piece = door.readAssessment(classId, assessmentId);
   const unit = openUnit(place, door);
-  const student = door.readStudents(classId, 'lastName').find(({ id }) => id === unit.studentId);
-  if (!piece || !student) return null;
+  const student = door.readStudents(classId, 'lastName').find(({ id }) => id === unit?.studentId);
+  if (!piece || !unit || !student) return null;
   const cell = { classId, assessmentId, studentId: unit.studentId };
   const mark = door.readMark(cell);
   const isBenchmark = piece.scoring === 'dibels';
@@ -201,6 +204,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
     cell,
+    endsOn: endsOn(place, unit),
     bar: barOf(place, unit, piece, student.name, door),
     notHere,
     note: door.hasQuiz(classId, assessmentId) ? LABELS.quizAnswers : '',

@@ -156,3 +156,36 @@ test('a student still with a group opens the group, and a level goes to every me
   }
   await expect(await cell(page, NOOR, GROUP)).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a pair stays open when the one it was opened on keeps their own grade, which no press changes (P1 P2 A16)', async ({
+  page,
+}) => {
+  const [SAM, LIAM, PAIR] = ['Sam Blackwood', 'Liam Chen', 'Plate Tectonics Presentation'];
+  await openGradebook(page, () => {
+    const [works, students, scores] = ['assessments', 'students', 'scores'].map(key =>
+      JSON.parse(localStorage.getItem(`gb-${key}-sci8`)),
+    );
+    const pair = ['Sam', 'Liam'].map(name => students.find(each => each.firstName === name).id);
+    const work = works.find(each => each.title === 'Plate Tectonics Presentation');
+    Object.assign(work, { collaboration: 'pair', pairs: [pair] });
+    scores[pair[0]] = scores[pair[0]].filter(each => each.assessmentId !== work.id);
+    localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+    localStorage.setItem('gb-scores-sci8', JSON.stringify(scores));
+  });
+  const own = await saved(page, LIAM, PAIR);
+  expect((await saved(page, SAM, PAIR)).scores).toEqual([]);
+  await (await cell(page, LIAM, PAIR)).click();
+  await expect(nameShown(page)).toHaveText('Pair 1');
+  const cards = grader(page).locator('[data-keys="card"]');
+  for (const at of [0, 1]) {
+    await cards
+      .nth(at)
+      .getByRole('button', { name: /^Emerging/ })
+      .click();
+    await expect(nameShown(page)).toHaveText('Pair 1');
+  }
+  expect((await saved(page, SAM, PAIR)).scores).toEqual([1, 1]);
+  expect(await saved(page, LIAM, PAIR)).toEqual(own);
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await expect(await cell(page, SAM, PAIR)).toHaveAttribute('aria-selected', 'true');
+});

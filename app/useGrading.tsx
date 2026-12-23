@@ -22,7 +22,7 @@ export function useGrading(classId: ClassId): { readonly box: ReactNode; readonl
   const isGrading = useLocation({ select: ({ state }) => state.isGrading });
   const navigate = useNavigate();
   const telling = useTold();
-  /** Who it is on now, and who to tell when it closes. */
+  /** Whose cell it comes back to, and who to tell when it closes. */
   const ends = useRef<{ studentId: StudentId; onClosed: (studentId: StudentId) => void }>(null);
   const isClosing = useRef(false);
   const isOpen = opened !== null && isGrading;
@@ -39,7 +39,7 @@ export function useGrading(classId: ClassId): { readonly box: ReactNode; readonl
     if (!studentId) return;
     ends.current = { studentId, onClosed };
     isClosing.current = false;
-    setOpened({ place: { classId, assessmentId, studentId, order, byGroup: false }, from });
+    setOpened({ place: { classId, assessmentId, studentId, order, byGroup: false, opened: null }, from });
     navigate({
       to: '.',
       search: true,

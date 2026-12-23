@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import type { Student } from '../../../data-api/students.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
-import { openUnit, stepsFrom } from '../model/queue.ts';
+import type { GradeUnit } from '../../../data-api/groups.ts';
+import { endsOn, openOn, openUnit, stepsFrom } from '../model/queue.ts';
 import { ana, ben, cy, group, madeDoor, madePlace, single } from './made.ts';
 
 /** Who ‹ and › open. */
@@ -40,4 +41,38 @@ it('says Previous and Next Student, or only Previous and Next on a group (B3)', 
   const labels = (student: Student) => stepsFrom(from(student), door).map(({ label }) => label);
   expect(labels(cy)).toEqual(['Previous Student', 'Next Student']);
   expect(labels(ana)).toEqual(['Previous', 'Next']);
+});
+
+/** The page opened on Ben, in a pair with Ana, then read again with these grades in the class. */
+function openedThen(units: readonly GradeUnit[] | null, order: readonly Student[] = []) {
+  const before = madeDoor({ readGradeUnits: () => [group('Pair 1', ana, ben), single(cy)] });
+  const place = openOn(from(ben, order), ben.id, before);
+  const door = madeDoor({ readGradeUnits: () => units });
+  const unit = openUnit(place, door);
+  return { unit, place, door, ends: unit && endsOn(place, unit) };
+}
+
+it('stays on the group when the one it was opened on leaves it, and goes back to one still in it (P1, A16)', () => {
+  const { unit, place, door, ends } = openedThen([group('Pair 1', ana), single(ben), single(cy)], [ben, cy, ana]);
+  expect(unit).toMatchObject({ studentId: ana.id, group: 'Pair 1' });
+  expect(ends).toBe(ana.id);
+  // › goes on from where it was opened, so nobody between is passed over.
+  expect(around(place, door)).toEqual([null, ben.id]);
+  expect(openUnit(openOn(place, ben.id, door), door)).toEqual(single(ben));
+});
+
+it('takes the member back who left, as an undo does, and a new number for the group (P1)', () => {
+  expect(openedThen([group('Pair 1', ana, ben), single(cy)])).toMatchObject({
+    unit: { members: [ana.id, ben.id] },
+    ends: ben.id,
+  });
+  expect(openedThen([group('Pair 2', ben, ana)]).unit?.group).toBe('Pair 2');
+});
+
+it('closes when its group is gone, everyone has left it, or it has someone new, and goes on to nobody (P1, A17)', () => {
+  expect(openedThen(null).unit).toBe(null);
+  expect(openedThen([single(ana), single(ben), single(cy)]).unit).toBe(null);
+  expect(openedThen([group('Pair 1', ben, cy), single(ana)]).unit).toBe(null);
+  const own = openOn(from(cy), cy.id, madeDoor());
+  expect(openUnit(own, madeDoor({ readGradeUnits: () => [group('Pair 1', cy, ana)] }))).toBe(null);
 });

@@ -19,6 +19,7 @@ extension Rules {
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias GradeUnit = Door.GradeUnit
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -411,12 +412,14 @@ extension Rules {
     public var studentId: StudentId
     public var order: [StudentId]
     public var byGroup: Bool
-    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool) {
+    public var opened: GradeUnit?
+    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool, opened: GradeUnit?) {
       self.classId = classId
       self.assessmentId = assessmentId
       self.studentId = studentId
       self.order = order
       self.byGroup = byGroup
+      self.opened = opened
     }
   }
 
@@ -444,6 +447,7 @@ extension Rules {
       case never
     }
     public let cell: Cell
+    public let endsOn: StudentId
     public let kind: Kind
     public let bar: GraderBar
     public let heading: String
@@ -1431,6 +1435,7 @@ extension Rules {
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
+  public func openOn(_ place: GraderPlace, studentId: StudentId) async throws -> GraderPlace { try await ask("openOn", place, studentId) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func plusMinusPicked(_ cell: Cell, rowId: RowId, sign: Int) async throws -> GraderTold? { try await ask("plusMinusPicked", cell, rowId, sign) }
   public func readGrader(_ place: GraderPlace) async throws -> GraderShown? { try await ask("readGrader", place) }
