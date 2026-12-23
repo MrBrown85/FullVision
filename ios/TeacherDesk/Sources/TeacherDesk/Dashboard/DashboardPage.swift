@@ -79,6 +79,10 @@ struct DashboardPage: View {
         }
       } else {
         box(shown.problem) {}
+          // VoiceOver hears it at once. `spoken` waits for words to change, and these are there from the start.
+          .onChange(of: shown.problem, initial: true) { _, problem in
+            AccessibilityNotification.Announcement(problem).post()
+          }
       }
       VStack(alignment: .leading, spacing: Look.space1) {
         Text(Labels.elsewhere).foregroundStyle(Look.text2)
