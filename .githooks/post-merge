@@ -1,5 +1,13 @@
 #!/bin/sh
 # After a merge or a pull, and a branch or commit checked out (post-checkout): the door's Swift, which is not in git, is
-# made again, so no build uses an older commit's (docs/testing.md, "Hooks"). A worktree with no node_modules yet is left.
-[ -d node_modules ] && [ -f scripts/door-swift.mjs ] && npm run -s prepare
+# made again, so no build uses an older commit's (docs/testing.md, "Hooks"). Where it can't be, this says so in a line.
+# It never stops anything: what builds the Swift makes it first.
+swift=ios/TeacherKit/Sources/TeacherKit/Door/Door+Made.swift
+if ! git check-ignore -q "$swift" 2>/dev/null; then
+  echo "The door's Swift was not made: this commit is from before it was made here."
+elif [ ! -e node_modules ]; then
+  echo "The door's Swift was not made: there is no node_modules. Before a bare swift build: node scripts/door-swift.mjs"
+elif ! node scripts/door-swift.mjs >/dev/null 2>&1; then
+  echo "The door's Swift was NOT made. To see why: node scripts/door-swift.mjs"
+fi
 exit 0
