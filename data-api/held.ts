@@ -1,7 +1,7 @@
 // All that one save can change, copied before it so that its undo can put it back: a student's marks on one piece, and
 // with a group every member's, since a group's save is copied to them all.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import { timesGiven } from './given.ts';
+import { givenNow } from './given.ts';
 import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
 import {
@@ -116,8 +116,10 @@ export function holdNow(cell: Cell, students = gradedWith(cell)) {
     [SPLIT, split],
   ]);
   const shares = sharesIn(cell);
-  const copies = shares.filter(id => isCopyOf(cell, id));
-  const given = members.map(member => timesGiven(member.cell));
+  // With the group's grade set aside, one who isn't Missing or Excused has none, or their own.
+  const isSetAside = students.some(id => id in fieldsOf(aside));
+  const copies = isSetAside ? [] : shares.filter(id => isCopyOf(cell, id));
+  const given = members.map(member => givenNow(member.cell));
   return { students, members, aside, shares, copies, parts: all, given };
 }
 export type Held = ReturnType<typeof holdNow>;
@@ -227,25 +229,31 @@ function stillShared(cell: Cell, left: Held, changed: readonly string[]): readon
   return changed.filter(part => part !== SPLIT && !gone.some(theirs => part.startsWith(theirs)));
 }
 
-/** Whether what a save changed is still as `left`, and has not been returned since. */
+/** Whether what a save changed is still as `left`, and no one it reached has been given another grade since. */
 export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolean {
   const now = holdNow(cell, left.students);
   const since = changedIn(left, now);
-  return isSame(left.given, now.given) && !stillShared(cell, left, changed).some(part => since.includes(part));
+  const isGiven = now.given.some((grade, at) => grade !== null && !isSame(grade, left.given[at]));
+  return !isGiven && !stillShared(cell, left, changed).some(part => since.includes(part));
 }
 
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
     one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
     One the save split off stays graded separately: their grade is their own, and back in the group they would lose it.
     Missing or Excused, put on or taken off one who has the group's grade, is undone as by hand: the grade may be a newer
-    one by now, or set aside. */
+    one by now, or set aside. A score that is still what it was has its own day put back. */
 export function putBack(cell: Cell, was: Held, left: Held, changed: readonly string[]): void {
   const { classId, studentId, assessmentId } = cell;
   const before = cellEntries(classId, studentId, assessmentId);
   const [parts, joined] = [stillShared(cell, left, changed), sharesIn(cell).filter(id => !left.shares.includes(id))];
   const isCopy = was.copies.includes(studentId) !== left.copies.includes(studentId) && gradedWith(cell).length > 1;
   const status = partFor(studentId, 'status');
-  if (isCopy && parts.includes(status)) return putStatusBack(cell, was.parts[status]);
+  const own = was.members.find(member => member.cell.studentId === studentId);
+  if (own && isCopy && parts.includes(status)) {
+    putStatusBack(cell, was.parts[status]);
+    _groupWrite(classId, '', assessmentId, () => putMemberBack(own, []), arguments);
+    return;
+  }
   _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts), arguments);
   for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, before, id);
 }

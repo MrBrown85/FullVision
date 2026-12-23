@@ -501,6 +501,13 @@ describe('typing in the Gradebook', () => {
     door.typePoints(cell, 6);
     expect(door.redoLast(classId)).toBe(null);
     expect(points()).toBe(6);
+    // Something new on another student's work ends it too, though this cell could take it.
+    door.undoLast(classId);
+    const other = { ...cell, studentId: door.readStudents(classId, 'lastName')[1].id };
+    door.setStatus(other, null);
+    door.typePoints(other, 2);
+    expect(door.redoLast(classId)).toBe(null);
+    expect(points()).toBe(4);
   });
 
   it('does nothing again over newer work, or under Missing (J8)', () => {

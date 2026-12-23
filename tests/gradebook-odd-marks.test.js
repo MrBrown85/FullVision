@@ -34,6 +34,7 @@ const mark = fc.record({
   mod: fc.constantFrom(-1, 0, 1),
   note: fc.constantFrom('', '', 'Say more.'),
   status: fc.constantFrom(null, null, null, 'NS', 'EXC', 'LATE'),
+  day: fc.constantFrom('2026-10-01', '2026-11-05'), // it was scored, on work with no date
 });
 const piece = fc.record({
   kind: fc.constantFrom('proficiency', 'points', 'points', 'complete', 'rubric'),
@@ -123,11 +124,26 @@ const allOut = fc
       ...rest,
     ];
   });
+// The whole work cleared, or given one level, which leaves a row it was blank on, or at that level, as it was. That row is
+// scored elsewhere, then ⌘Z.
+const newerRow = fc
+  .record({
+    ...at,
+    level: fc.integer({ min: 1, max: 4 }),
+    newer: fc.integer({ min: 1, max: 4 }),
+    clears: fc.boolean(),
+  })
+  .map(({ level, newer, clears, ...work }) => [
+    { does: 'elsewhere', ...work, row: 0, level },
+    clears ? { does: 'cell', ...work, line: 'clear' } : { does: 'type', ...work, digit: `${level}`, text: null },
+    { does: 'elsewhere', ...work, row: clears ? 1 : 0, level: newer },
+    { does: 'undo', again: false },
+  ]);
 const madeUp = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
   pieces: fc.array(piece, { minLength: 1, maxLength: 2 }),
   steps: fc
-    .array(fc.oneof({ weight: 19, arbitrary: step }, allOut), { minLength: 3, maxLength: 10, size: 'max' })
+    .array(fc.oneof({ weight: 18, arbitrary: step }, allOut, newerRow), { minLength: 3, maxLength: 10, size: 'max' })
     .map(steps => steps.flat()),
 });
 
@@ -164,7 +180,7 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
       work.flatMap(({ id, scoreMode, rubricId, tagIds, date }, i) => {
         const { marks, together, isOwn } = pieces[i];
         const { score, mod, note } = marks[s < together && !(isOwn && s === 1) ? 0 : s];
-        const { status } = marks[s];
+        const { status, day = '2026-10-01' } = marks[s];
         if (status) _cache.statuses[cid][sid + ':' + id] = status;
         // Marked Missing or Excused, one of a pair or group keeps no copy of its grade.
         if (['NS', 'EXC'].includes(status) && together > 1 && s < together) return [];
@@ -176,8 +192,9 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
           tagId,
           score: scoreMode === 'complete' ? Number(score > 1) : score,
           mod: isLevel ? normalizeScoreMod(score, mod) : 0,
-          date: date || '2026-10-01', // work with no date keeps the day it was scored
+          date: date || day,
           note: k ? '' : note,
+          type: scoreTypeFor(work[i]), // as every score the app saves or loads has
         }));
       }),
     ]),
@@ -223,8 +240,16 @@ function giveStatus(old, rebuilt, { sid, aid, line }) {
   const was = getAssignmentStatus(old, sid, aid);
   const now = was === CODES[line] ? null : CODES[line];
   Grader.setStatus(old, sid, aid, now);
-  const before = lastChange(rebuilt);
+  const [before, had] = [lastChange(rebuilt), saved(rebuilt)];
   typeStatus({ classId: rebuilt, studentId: sid, assessmentId: aid }, now && line);
+  if (lastChange(rebuilt) !== before) {
+    // At once, ⌘Z gives back exactly what was there, its day too, and Redo what it took back.
+    const left = saved(rebuilt);
+    undoLast(rebuilt);
+    expect(saved(rebuilt), 'undo of a status').toEqual(had);
+    redoLast(rebuilt);
+    expect(saved(rebuilt), 'redo of a status').toEqual(left);
+  }
   const change = lastChange(rebuilt);
   const back = () => Grader.setStatus(old, sid, aid, was);
   if (change !== before) oldUndos.push({ cid: old, statuses: [], still: () => canUndo(change), back });
@@ -323,11 +348,17 @@ function sharedIn(cid) {
         [sid].filter(e => e.assessmentId === aid)
         .map(({ tagId, score, mod = 0, note = '', date }) => [tagId, score, mod, note, day && date]),
     );
-  return _cache.assessments[cid].flatMap(({ id }) => {
+  return _cache.assessments[cid].flatMap(({ id, groupGradeAside }) => {
     const sharing = STUDENTS.filter(sid => isLinkedGroupMember(cid, id, sid) && !isGroupWithheld(cid, sid, id));
     const isSame = (one, two, day) => marks(one, id, day) === marks(two, id, day);
     return sharing.flatMap(one =>
-      sharing.map(two => ({ of: `${id} ${one}`, two, isAlike: isSame(one, two), isSame: isSame(one, two, true) })),
+      sharing.map(two => ({
+        of: `${id} ${one}`,
+        two,
+        isAlike: isSame(one, two),
+        // With the group's grade set aside, whoever isn't Missing or Excused has none, or their own.
+        isSame: !groupGradeAside && isSame(one, two, true),
+      })),
     );
   });
 }
@@ -343,6 +374,24 @@ function leaveUndosOut({ does, aid, line }, rebuilt, { undos, change, isIdle, is
   // A grade that reached a partner who had none, or that very grade as their own, or a status on one whose grade is not
   // the pair's: today's page gives them the pair's grade, and ours what they had.
   else if (isOld && isNew && isTheirs) dropChange((oldUndos.pop(), lastChange(rebuilt)));
+}
+/** Item 4 of docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md: a newer score stops ⌘Z only on a row the edit
+    altered. Today's page differs for an edit of the whole work (Clear Score, or one level for every competency), where one
+    on any row stops it. So a row the edit left as it was, and that has changed since, comes off today's own list. */
+function leaveNewerRowsOut(undo) {
+  if (!(undo?.tagIds?.length > 1)) return;
+  const { cid, sid, aid, tagIds, prevEntries } = undo;
+  const says = e =>
+    JSON.stringify(e && (isScoreEntered(pieceOf(cid, aid), e) || e.note) ? [e.score, e.mod || 0, e.note || ''] : null);
+  const after = JSON.parse(undo.after);
+  const isNewer = (tagId, i) => {
+    const left = JSON.stringify(after[i] && after[i].slice(0, 3));
+    const now = getScores(cid)[sid].find(e => e.assessmentId === aid && e.tagId === tagId);
+    return says(prevEntries[i]) === left && says(now) !== left;
+  };
+  const kept = tagIds.map((tagId, i) => !isNewer(tagId, i));
+  const [ids, entries, states] = [tagIds, prevEntries, after].map(list => list.filter((_, i) => kept[i]));
+  Object.assign(undo, { tagIds: ids, prevEntries: entries, after: JSON.stringify(states) });
 }
 /** Steps the two sides are known to take differently. Each is for the owner to settle, then comes out of here. */
 function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, classId) {
@@ -419,6 +468,7 @@ const same = fc.property(madeUp, made =>
       const shared = sharedIn(rebuilt);
       const at = { undos: oldUndos.length, change: lastChange(rebuilt) };
       const before = saved(rebuilt);
+      if (does === 'undo' || does === 'row') leaveNewerRowsOut(oldUndos.at(-1));
       const isTaken = bothDo(does, where, old, rebuilt);
       expect(saved(rebuilt), does).toEqual(saved(old));
       const redone = isTaken && again && redoLast(rebuilt);
@@ -549,6 +599,52 @@ it.each(['missing', 'excused'])('⌘Z still works once the partner is %s, and gi
 /* Missing on s0 in the Grader, then on s1, and ⌘Z: with everyone out, the pair's grade is set aside. */
 const [OUT, PARTNER_OUT] = [{ does: 'status', line: 'missing' }, { does: 'cell', sid: 's1', line: 'missing' }]; // prettier-ignore
 
+it('⌘Z of Missing gives back the day of the mark, though the partner’s same grade has another', () => {
+  const marks = [{ ...TWO, score: 3, day: '2026-11-05' }, { ...TWO, score: 3 }, TWO, TWO];
+  const before = work({ date: '2026-10-15', marks: [{ ...TWO, score: 1 }, TWO, TWO, TWO] });
+  const pieces = [work({ date: '', together: 2, marks, isOwn: true }), before];
+  inBoth({ gradingSystem: 'proficiency', pieces, config: { calcMethod: 'mostRecent' } }, (old, rebuilt) => {
+    const read = () => [
+      getScores(rebuilt)
+        .s0.map(({ score, date }) => [score, date])
+        .sort(),
+      getOverallProficiency(rebuilt, 's0'),
+    ];
+    const had = read();
+    expect(had[1]).toBe(3);
+    typeStatus({ classId: rebuilt, studentId: 's0', assessmentId: 'a0' }, 'missing');
+    undoLast(rebuilt);
+    expect(read()).toEqual(had);
+  });
+});
+
+it('⌘Z of Missing leaves blank a partner who was blank, though the pair’s grade is set aside', () => {
+  const marks = [{ ...TWO, score: null }, TWO, TWO, TWO];
+  inBoth({ gradingSystem: 'proficiency', pieces: [work({ together: 2, isOwn: true, marks })] }, (_, rebuilt) => {
+    const give = sid => typeStatus({ classId: rebuilt, studentId: sid, assessmentId: 'a0' }, 'missing');
+    give('s1');
+    expect(both(rebuilt)).toEqual([[], []]);
+    give('s0');
+    undoLast(rebuilt);
+    expect(both(rebuilt)).toEqual([[], []]);
+    undoLast(rebuilt);
+    expect(both(rebuilt)).toEqual([[], [2, 2]]);
+  });
+});
+
+it('⌘Z of Clear Score puts back one criterion though the other was scored since, where today’s does nothing', () => {
+  const none = { ...TWO, score: null };
+  const steps = [
+    { does: 'key', key: '1' },
+    { does: 'cell', line: 'clear' },
+    { does: 'elsewhere', row: 1, level: 1 },
+    { does: 'undo' },
+  ];
+  const read = cid => levels(cid).filter(([, score]) => score).sort(); // prettier-ignore
+  const found = afterBoth([work({ kind: 'rubric', marks: [none, none, none, none] })], steps, read);
+  expect(found).toEqual([[['C2', 1]], [['C1', 1], ['C2', 1]]]); // prettier-ignore
+});
+
 it('⌘Z of Missing, with the partner Missing too, leaves no copy of a grade that is then cleared', () => {
   const steps = [OUT, PARTNER_OUT, { does: 'undo' }, { does: 'cell', line: 'clear' }, PARTNER_OUT];
   expect(afterBoth([pair()], steps, both)).toEqual(Array(2).fill([[], []]));
@@ -604,6 +700,19 @@ it('⌘Z after a Redo that only splits the partner off leaves the mark before it
       expect([getScores(rebuilt).s3[0].score, pieceOf(rebuilt, 'a0').gradedSeparately]).toEqual([4, ['s1']]);
     },
   );
+});
+
+it('⌘Z of a cleared group score gives a member who was scored alone the same row as today’s', () => {
+  const alone = work({
+    tagIds: [],
+    together: 3,
+    isOwn: true,
+    marks: [TWO, ...Array(3).fill({ ...TWO, score: null })],
+  });
+  const steps = [{ does: 'elsewhere', sid: 's1', level: 2 }, { does: 'key', key: '0' }, { does: 'undo' }];
+  const [then, now] = afterBoth([alone], steps, cid => saved(cid).scores);
+  expect(now).toEqual(then);
+  expect(now.map(rows => rows.length)).toEqual([1, 1, 1, 0]);
 });
 
 it('⌘Z puts back the day of a comment’s row, though its score was cleared before', () => {
