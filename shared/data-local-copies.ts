@@ -9,6 +9,7 @@ import { _evictOldestSavedCopy } from './saved-copy-cleanup.ts';
 import { _builtInLearningMap } from './data-map-helpers.ts';
 import { _plainObject } from './data-utilities.ts';
 import { _gradeScoresLoaded, _savedScoresAreMine } from './data-server-rows.ts';
+import { _heldScores, _holdScores } from './data-write-scores.ts';
 import { ClassCopies } from './class-copies.ts';
 import { migrateStudent } from './data-shape-upgrades.ts';
 import {
@@ -188,15 +189,14 @@ export function _saveCopy(part: string, cid: string | null, text: string, kind?:
 
 /* Saves a class's scores once for all that `write` changes, then sends each change (_upsertScoreOne). With no room for the
    last text, which has them all, each is saved in turn as without this, so a full disk keeps what it always kept. */
-export let _heldScores: { texts: string[]; sends: (() => boolean)[] } | null = null;
 export function _saveScoresOnce(cid: string, write: () => boolean): boolean {
   if (_heldScores || !_savedScoresAreMine(cid)) return write();
-  const { texts, sends } = (_heldScores = { texts: [] as string[], sends: [] as (() => boolean)[] });
+  const { texts, sends } = _holdScores({ texts: [] as string[], sends: [] as (() => boolean)[] })!;
   let saved = false;
   try {
     saved = write();
   } finally {
-    _heldScores = null;
+    _holdScores(null);
     try {
       texts.slice(-1).forEach(text => {
         ClassCopies.set('scores', cid, text);

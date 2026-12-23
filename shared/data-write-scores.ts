@@ -11,7 +11,6 @@
    as summative; otherwise the assessment's own type, formative when it has
    none. Desktop and phone both save through this, so a score saved on one
    reads the same on the other and after a reload. */
-import { _heldScores } from './data-local-copies.ts';
 import { _addScoreParams } from './score-own-total.ts';
 
 export function scoreTypeFor(assessment: Partial<FvAssessment> | null | undefined) {
@@ -26,6 +25,35 @@ export function _keepScores(cid: string, sid: string, scores: Record<string, FvS
   const same = _cache.scores[cid] === scores;
   _cache.scores[cid] = scores;
   return same ? sid : undefined;
+}
+
+/* While one typed mark saves (_saveScoresOnce): each text the class's scores would have been saved as, and each change's
+   send to the server, which waits until the last text is saved. */
+export let _heldScores: { texts: string[]; sends: (() => boolean)[] } | null = null;
+export function _holdScores(held: typeof _heldScores) {
+  return (_heldScores = held);
+}
+
+/* Queues one saved score for the server and tells this teacher's other tabs. False when the outbox had no room: the
+   server won't get this score, so the baseline mustn't say it has, and the caller hears it didn't save. */
+function _sendScore(
+  cid: string,
+  sid: string,
+  aid: string,
+  tid: string,
+  scoreVal: number | null,
+  note: string,
+  nextMod: number,
+  scores: Record<string, FvScoreEntry[]>,
+) {
+  var refusals = _writeRefusals;
+  if (_writesEnabled()) {
+    _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
+    if (_writeRefusals !== refusals) return false;
+    _rememberScoreCell(cid, sid, aid, tid, scores);
+  }
+  _broadcastChange(cid, 'scores');
+  return true;
 }
 
 export function _upsertScoreOne(
@@ -77,18 +105,7 @@ export function _upsertScoreOne(
   // A realtime refresh that started before this edit must not overwrite it.
   _markLocalWrite('scores', cid, only);
 
-  const send = () => {
-    var refusals = _writeRefusals;
-    if (_writesEnabled()) {
-      _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
-      // The outbox had no room: the server won't get this score, so the
-      // baseline mustn't say it has, and the caller hears it didn't save.
-      if (_writeRefusals !== refusals) return false;
-      _rememberScoreCell(cid, sid, aid, tid, scores);
-    }
-    _broadcastChange(cid, 'scores');
-    return lsOk;
-  };
+  const send = () => _sendScore(cid, sid, aid, tid, scoreVal, note, nextMod, scores) && lsOk;
   return _heldScores ? _heldScores.sends.push(send) > 0 : send();
 }
 

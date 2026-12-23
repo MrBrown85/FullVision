@@ -120,9 +120,7 @@ export function saveDemoStudentWork(cid: string, work: FvStoredWork) {
     assessments: _studentWorkCopy(Array.isArray(work.assessments) ? work.assessments : []),
     submissions: _studentWorkCopy(subs),
   };
-  var raw = JSON.stringify(stored);
-  _safeLSSet('gb-student-work-' + cid, raw);
-  _studentWork[cid] = { raw: raw, value: stored };
+  _studentWorkWrite(cid, stored);
   return true;
 }
 
