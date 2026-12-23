@@ -23,6 +23,7 @@ import { CmWithdrawn } from './cm-withdrawn.ts';
 import { CmWizard } from './cm-wizard.ts';
 import { closeColorPop } from './ui.ts';
 import { loadCurriculumIndex } from '../shared/data-curriculum-index.ts';
+import { _isOffline } from '../shared/data-draft-returned.ts';
 
 export interface CmState {
   _listeners: Array<{ type: string; handler: (e: Event) => void; options?: boolean | AddEventListenerOptions }>;
@@ -897,12 +898,11 @@ export const DashClassManager = (function () {
           }
         }
       }
-      // Nothing in flight and no canonical id in sight: either create_course
-      // failed or we're offline / local-only, where the rekey never happens.
-      // Bail rather than blocking the wizard for the full timeout — createCourse
+      // create_course failed, or it can't be answered yet (offline, local-only):
+      // bail rather than blocking the wizard for the full timeout. createCourse
       // clears the pending marker only after the rekey, so a successful create
       // is always caught by the lookup above first.
-      if (typeof hasPendingLocalCid === 'function' && !hasPendingLocalCid(localId)) return null;
+      if (!hasPendingLocalCid(localId) || _isOffline()) return null;
       await new Promise(function (r) {
         setTimeout(r, 75);
       });

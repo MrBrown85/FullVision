@@ -34,7 +34,7 @@ export function createCourse(data: B20CourseInput) {
   _saveCopy('courses', null, JSON.stringify(COURSES));
   saveLearningMap(localId, { subjects: [], sections: [], _customized: true, _version: 1 });
 
-  if (_useSupabase) {
+  if (_writesEnabled()) {
     const sb = getSupabase();
     if (sb) {
       // v2 create_course(p_name, p_grade_level, p_description, p_color,
@@ -49,7 +49,7 @@ export function createCourse(data: B20CourseInput) {
       // create that lands after a reload still re-keys and replays
       // (_onCourseCreated, driven from the outbox's success event).
       _pendingLocalCids.add(localId);
-      var rec = _registerPendingCreate(localId, 'course', localId, 'create_course', { row: course });
+      var rec = _registerPendingCreate(localId, 'course', localId, 'create_course', { row: { ...course } });
       var createPromise = _writeRpc(
         'create_course',
         {
@@ -97,7 +97,7 @@ export function updateCourse(id: string, updates: B20CourseUpdates) {
   var edits = _localWrites[id] || (_localWrites[id] = { at: 0, fields: {} });
   edits.fields[_COURSE_ROW_FIELD] = (edits.fields[_COURSE_ROW_FIELD] || 0) + 1;
 
-  if (_useSupabase) {
+  if (_writesEnabled()) {
     const sb = getSupabase();
     if (sb) {
       // v2 update_course(p_id, p_patch jsonb). Policy fields (grading_system,
@@ -206,13 +206,12 @@ export function _clearCourseLocalState(id: string) {
 export async function deleteCourseData(id: string) {
   // Soft-delete in Supabase before clearing local state so a failed delete
   // never leaves the class hidden locally while still visible remotely.
-  if (_useSupabase && _isUuid(id)) {
-    const sb = getSupabase();
-    if (sb) {
-      const res = await _writeRpc('delete_course', { p_course_id: id });
-      if (res.error) throw res.error;
-    }
+  if (_useSupabase && _isUuid(id) && getSupabase()) {
+    const res = await _writeRpc('delete_course', { p_course_id: id });
+    if (res.error) throw res.error;
   }
+  const waiting = _pendingCreateFor('course', id); // not sent yet: it is not made at all
+  if (waiting) _outbox()?.remove(waiting.entryId);
 
   _clearCourseLocalState(id);
 }

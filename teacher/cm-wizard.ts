@@ -882,12 +882,12 @@ export const CmWizard = (function () {
       if (map) {
         var mapSaved = saveLearningMap(course.id, map);
         updateCourse(course.id, { curriculumTags: state.cwSelectedTags.slice() });
-        // A class whose create never landed has no server id, so its
-        // curriculum can't be sent yet. Otherwise wait for the map to reach
-        // the server, within reason: offline, the outbox keeps it for later.
+        // Wait for the map to reach the server, within reason: offline, and
+        // while the class itself waits to be sent, the outbox keeps it for
+        // later. A class the server refused has no id to send it to.
         // Demo Mode has no server, so its map is saved once it's cached.
-        var localOnly = typeof _writesEnabled === 'function' && !_writesEnabled();
-        dispatchOk = canonicalCid || localOnly ? await _resolvesTrueWithin(mapSaved, 15000) : false;
+        var waits = hasPendingLocalCid(course.id) || !_writesEnabled();
+        dispatchOk = canonicalCid || waits ? await _resolvesTrueWithin(mapSaved, 15000) : false;
       }
     }
 

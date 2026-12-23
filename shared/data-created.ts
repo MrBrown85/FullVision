@@ -115,6 +115,10 @@ export function _onCourseCreated(rec: PendingCreate, canonicalId: string) {
   _migrateCourseDataLocalToCanonical(localId, canonicalId);
   _pendingLocalCids.delete(localId);
   _broadcastRekey(localId, 'course', localId, canonicalId);
+  // What was changed on it while it waited: its create was sent as it was first made.
+  const made = Object.assign({}, rec.row, { id: canonicalId });
+  const later = Object.entries(course).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((made as AnyMap)[k]));
+  if (rec.row && later.length) updateCourse(canonicalId, Object.fromEntries(later));
 }
 
 /* A create that will never land: forget it, and drop the writes waiting on

@@ -174,6 +174,25 @@ describe('Name Your Class: Competencies', () => {
     expect(COURSES[cid].gradeLevel).toBe('10');
     expect(COURSES[cid].description || '').toBe('');
   });
+
+  it('opened offline, Create Class does not wait for the server or say the competencies failed', async () => {
+    var said = [];
+    globalThis.alert = m => said.push(m);
+    var realClient = globalThis.getSupabase;
+    globalThis.getSupabase = () => ({});
+    _supabaseDegraded = true;
+    try {
+      await act('cwFinishCreate');
+    } finally {
+      _supabaseDegraded = false;
+      globalThis.getSupabase = realClient;
+    }
+    expect(said).toEqual([]);
+    var made = Object.values(COURSES).find(c => c.name === 'Drafting 10');
+    expect(hasPendingLocalCid(made.id)).toBe(true);
+    expect(getLearningMap(made.id).sections).toHaveLength(27);
+    _onCreateAbandoned(_pendingCreateFor('course', made.id).entryId, false);
+  });
 });
 
 describe('Name Your Class for Humanities 8', () => {
