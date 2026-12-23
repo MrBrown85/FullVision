@@ -8,7 +8,7 @@
  *   kept and nothing is sent.
  * - A page of work added offline does the same: kept through a restart, uploaded once, handed in, then let go.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { FROZEN_AT } from './helpers/golden-grades.js';
 import { syntheticClass } from './eval-fixture.js';
 import { addGoldenReaders, fakeHost, golden, openApp, runPack, serverWith, settle } from './helpers/teacher-pack.js';
@@ -203,6 +203,84 @@ describe('the teacher app engine', () => {
     expect(handedIn.map(r => [r.body.p_submission_id, r.body.p_files.map(f => f.file_id)])).toEqual([[sub, ids]]);
     expect(again.PhotoQueue.stats().queued).toBe(0);
     expect(host.files.bytes.size).toBe(0);
+  });
+
+  describe('reads an address as a browser does', () => {
+    const PARTS = 'href origin protocol username password host hostname port pathname search hash'.split(' ');
+    let ctx;
+    beforeAll(async () => {
+      ({ ctx } = await runPack({ host: demoHost() }));
+    });
+    /** Its parts as given, then with the name and password taken out (bulletinLinkShown). Null when it is refused. */
+    const read = (URL, address) => {
+      try {
+        const url = new URL(address);
+        const given = PARTS.map(part => url[part]);
+        [url.username, url.password] = ['', ''];
+        return [given, PARTS.map(part => url[part])];
+      } catch {
+        return null;
+      }
+    };
+
+    it.each([
+      'https://www.example.com/news/story?id=12&page=2#top',
+      'https://docs.example.com/a/b-c_d/edit?usp=sharing',
+      'https://example.com/a?list[]=1|2&x={y}#a b',
+      'https://example.com/a?b\\c#d\\e',
+      'https://example.com?#',
+      'HTTPS://WWW.Example.COM/Path',
+      'https:example.com/a',
+      'https:/example.com/a',
+      'https:////example.com/a',
+      'https:\\\\example.com\\a\\b',
+      'https://example.com\\@example.org/a',
+      'https://example.com\\.example.org/',
+      'https://XN--cole-9oa.example.com/',
+      'https://name@example.org/a',
+      'https://name:word@example.org/a',
+      'https://name:@example.org/a',
+      'https://:word@example.org/a',
+      'https://@example.org/a',
+      'https://name@example.org:8443/a?b#c',
+      'https://example.com/@name/a:b',
+      'http://example.com:80/a',
+      'https://example.com:443/a',
+      'https://example.com:80/a',
+      'https://example.com:/a',
+      'https://example.com:0080/a',
+      ' \u0001https://example.com/a\n',
+      'ht\ntps://exam\tple.com/a\r\nb?c\td',
+      'https://example.com/a/./b/../c/%2e%2E/d/..',
+      'https://example.com/é/ü?ñ=ç#ö',
+      'https://example.com/%zz%20/"<>^`{}|\'',
+      'http://127.0.0.1:8347/a',
+      'http://localhost:8347/a',
+    ])('%j', address => {
+      const browser = read(URL, address);
+      expect(browser).not.toBeNull();
+      expect(read(ctx.URL, address)).toEqual(browser);
+    });
+
+    it('refuses what a browser does', () => {
+      const none = ['', 'example.com', 'https://', 'https://name@', 'https://a b.com', 'https://example.com:65536'];
+      for (const address of [...none, 'https://example.com:8a', 'https://[example.com]', 'https://256.1.1.1'])
+        expect([address, read(URL, address), read(ctx.URL, address)]).toEqual([address, null, null]);
+    });
+
+    // A browser takes these. Here they are refused, since they could be read another way.
+    it.each([
+      ['letters outside a to z in the name, with no app to ask', 'https://école.example.com/'],
+      ['a name in code beside letters outside a to z, with no app to ask', 'https://xn--cole-9oa.écoles.example.com/'],
+      ['a name with a % in it', 'https://ex%61mple.com/'],
+      ['a name with other marks in it', 'https://a!b.example.com/'],
+      ['a number in place of a name, not written as four', 'http://127.1/'],
+      ['a number in brackets', 'http://[::1]/'],
+      ['a user name with other marks in it', 'https://a;b@example.com/'],
+    ])('refuses %s', (_, address) => {
+      expect(read(URL, address)).not.toBeNull();
+      expect(read(ctx.URL, address)).toBeNull();
+    });
   });
 
   it('reads a web address as a browser does, and fetches a picture for a screen to show', async () => {
