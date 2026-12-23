@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Designation, NewStudent, StudentRefusal } from '../../../data-api/classStudents.ts';
 import { addStudent, DESIGNATIONS, PRONOUNS, SUPPORTS } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
@@ -42,6 +42,7 @@ export function AddStudent({ classId, onClose }: { readonly classId: ClassId; re
   const [typed, setTyped] = useState(NOBODY);
   const [problem, setProblem] = useState<string>();
   const [added, setAdded] = useState<readonly string[]>([]);
+  const boxes = useRef<HTMLDivElement>(null);
   useUnsaved('class-settings|add-student', typed !== NOBODY);
   const type = (part: Partial<NewStudent>) => {
     setTyped({ ...typed, ...part });
@@ -49,7 +50,11 @@ export function AddStudent({ classId, onClose }: { readonly classId: ClassId; re
   };
   const save = (isAnother: boolean) => {
     const why = addStudent(classId, typed);
-    if (why) return setProblem(REFUSED[why]);
+    if (why) {
+      setProblem(REFUSED[why]);
+      boxes.current?.querySelector('input')?.focus();
+      return;
+    }
     if (!isAnother) return onClose();
     setAdded([...added, addedNote(typed)]);
     setTyped(NOBODY);
@@ -61,6 +66,8 @@ export function AddStudent({ classId, onClose }: { readonly classId: ClassId; re
     <form
       className={css['form']}
       aria-label="Add Student"
+      // Its own words say what is missing, not the browser's.
+      noValidate
       onSubmit={event => {
         event.preventDefault();
         save(true);
@@ -68,24 +75,33 @@ export function AddStudent({ classId, onClose }: { readonly classId: ClassId; re
       onKeyDown={event => event.key === 'Escape' && onClose()}
     >
       {/* A fresh set of boxes for each student, with the cursor in the first. */}
-      <div key={added.length} className={css['boxes']}>
-        {BOXES.map(({ part, ...box }, index) => (
-          <Field
-            key={part}
-            {...box}
-            text={typed[part]}
-            problem={index ? undefined : problem}
-            onType={text => type({ [part]: text })}
-            isFirst={!index}
-            isOptional={index > 0}
-          />
-        ))}
+      <div key={added.length} ref={boxes} className={css['boxes']}>
+        <Boxes {...{ typed, problem }} onType={type} />
       </div>
       <Checklist title="Designations" of={DESIGNATIONS} ticked={typed.designations} onTick={tick} />
       <Checklist title="Language Support" of={SUPPORTS} ticked={typed.designations} onTick={tick} />
       <Foot added={added.at(-1)} onClose={onClose} onSave={() => save(false)} />
     </form>
   );
+}
+
+function Boxes(props: {
+  readonly typed: NewStudent;
+  /** What is wrong with the first. */
+  readonly problem: string | undefined;
+  readonly onType: (part: Partial<NewStudent>) => void;
+}) {
+  return BOXES.map(({ part, ...box }, index) => (
+    <Field
+      key={part}
+      {...box}
+      text={props.typed[part]}
+      problem={index ? undefined : props.problem}
+      onType={text => props.onType({ [part]: text })}
+      isFirst={!index}
+      isOptional={index > 0}
+    />
+  ));
 }
 
 /** Who was added last, and the three ways on. Save and Add Another is what Enter presses. */

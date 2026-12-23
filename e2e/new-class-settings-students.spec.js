@@ -397,7 +397,20 @@ test('Add Student opens a form above the table, and needs only a first name (C5,
   await expect(first).toBeFocused();
   await expect(first).toHaveAccessibleDescription('First name is required');
   await expect(first).toHaveAttribute('aria-invalid', 'true');
+  // Every time, whichever way it is saved.
+  for (const name of ['Save', 'Save', 'Save and Add Another', 'Save and Add Another']) {
+    await form(page).getByRole('button', { name, exact: true }).click();
+    await expect(first, name).toBeFocused();
+    await expect(first, name).toHaveAccessibleDescription('First name is required');
+  }
   expect(await calls(page, 'create_student_and_enroll')).toEqual([]);
+  // Enter with it blank says so too, with nothing said before.
+  await form(page).getByLabel('Last Name').fill('Achter');
+  await expect(first).toHaveAttribute('aria-invalid', 'false');
+  await page.keyboard.press('Enter');
+  await expect(first).toBeFocused();
+  await expect(first).toHaveAccessibleDescription('First name is required');
+  await form(page).getByLabel('Last Name').fill('Achterberg');
   await first.fill('Tamsin');
   await expect(first).toHaveAttribute('aria-invalid', 'false');
   const listed = await form(page)
