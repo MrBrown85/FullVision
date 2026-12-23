@@ -24,6 +24,8 @@ async function titleFoot(page, side, view) {
 async function enterGrid(page, side) {
   await page.keyboard.press('Shift'); // so the browser shows the focus as it does for someone on the keys
   await [cell({ row: 0, column: 0 })[0], scroller[1]][side](page).focus();
+  // The rebuilt grid chooses its first cell a moment after the keyboard arrives: a key pressed sooner would only do that.
+  if (side) await expect(scroller[1](page)).toHaveAttribute('aria-activedescendant', /./);
 }
 
 /** Each state of the page: what to do to a page to get it. `side` is 0 for today's page and 1 for the rebuilt one. */

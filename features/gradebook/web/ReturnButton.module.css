@@ -2,7 +2,7 @@
   /* It reaches into the heading's padding, so "Return 3 Graded" fits the narrowest one on a line. */
   max-width: calc(100% + 8px);
   min-height: 22px;
-  margin: 4px -4px 0;
+  margin: var(--space-1) -4px 0;
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: 11px;

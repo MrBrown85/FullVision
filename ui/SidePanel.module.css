@@ -28,7 +28,7 @@
   width: var(--panel-w);
   height: 100%;
   overflow-y: auto;
-  padding: 24px;
+  padding: var(--space-6);
   border-left: 1px solid var(--divider-medium);
   background: var(--surface);
   font-size: var(--text-base);
@@ -65,7 +65,7 @@
 
 @media (max-width: 560px) {
   .panel {
-    padding: 16px;
+    padding: var(--space-4);
   }
 }
 

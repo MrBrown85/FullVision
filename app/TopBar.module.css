@@ -148,7 +148,7 @@
   bottom: 24px;
   left: 50%;
   z-index: var(--z-popover);
-  padding: 10px 20px;
+  padding: 10px var(--space-5);
   border-radius: var(--radius);
   background: var(--message);
   box-shadow: var(--shadow-lg);
