@@ -67,6 +67,36 @@ extension GradebookPictures {
     try take(try #require(page.sheet), "grader-taking-back-\(look)")
   }
 
+  /// Work that is out for revision, and then what is said when a level is taken off.
+  @Test(.enabled(if: folder != nil), .serialized, arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheRevising(_ look: NSAppearance.Name) async throws {
+    let page = try await GraderInWindow(try OneMac())
+    defer { page.close() }
+    page.window.appearance = NSAppearance(named: look)
+    let name = look == .aqua ? "light" : "dark"
+    let student = try page.at(0, GraderTests.rubric).cell.studentId.rawValue
+    try await page.run(
+      """
+      returnForRevision('sci8', '\(student)', '\(GraderTests.rubric)',
+        { what_to_fix: 'Add a date.', revise_by: null, criterion_ids: [], keep_grade: true }, 'key-1')
+      """)
+    let grader = try await page.open(0, GraderTests.rubric)
+    let sheet = try #require(page.sheet)
+    sheet.beKey()
+    try await until { grader.shown.returning?.mark == Rules.GraderLabels.revising }
+    try await Task.sleep(for: .milliseconds(500))
+    try take(sheet, "grader-revising-\(name)")
+    try page.press("ArrowRight")
+    try await until { try grader.shown.cell == page.at(1, GraderTests.rubric).cell }
+    let card = try #require(grader.shown.cards.first)
+    let chosen = try #require(card.levels.first { $0.isChosen })
+    grader.pick(chosen.key, on: card.rowId, for: grader.shown.cell)
+    try await until { grader.told?.change != nil }
+    try await page.settle()
+    try await Task.sleep(for: .milliseconds(400))
+    try take(sheet, "grader-undo-\(name)")
+  }
+
   /// Show and the ▾ open, and a question, by day or with `FV_MENUS=dark` by night. In a run of its own: once a menu has
   /// been open, the next event to reach the app ends the run (GradebookMenuKeysTests.swift).
   @Test(.enabled(if: folder != nil && ProcessInfo.processInfo.environment["FV_MENUS"] != nil))
@@ -90,8 +120,8 @@ extension GradebookPictures {
     grader.asked = nil
     try await until { sheet.attachedSheet == nil }
     for (line, file) in [(Rules.GraderLabels.toReturn, "show"), (Rules.GraderLabels.returnOne, "more")] {
-      nonisolated(unsafe) let menu = try #require(page.menu(with: line))
-      let button = try #require(sheet.contentView?.all(NSPopUpButton.self).first { $0.menu === menu })
+      let button = try #require(page.menuButton(with: line))
+      nonisolated(unsafe) let menu = try #require(button.menu)
       var failed: (any Error)? = CancellationError()
       let timer = Timer(timeInterval: 0.4, repeats: false) { _ in
         MainActor.assumeIsolated {

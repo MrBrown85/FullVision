@@ -24,9 +24,11 @@ struct GraderCard: View {
         if card.checklist != nil, grader.isOpen(card) { checks }
         RowComments(card: card, grader: grader, focus: focus)
       }
-      .modifier(Locks(isLocked: shown.isLocked))
+      .disabled(shown.isLocked)
     }
-    .modifier(OnCard(isIn: focus.wrappedValue == .card(card.rowId)))
+    // The keyboard stays on it while it is locked, but 1 to 4 pick nothing.
+    .modifier(OnCard(isIn: focus.wrappedValue == .card(card.rowId) && !shown.isLocked))
+    .opacity(shown.isLocked ? Locks.pale : 1)
     // Beside what is on the card and not around it, or its first box draws itself as having the keyboard too.
     .background {
       Color.clear.focusable().focusEffectDisabled().focused(focus, equals: .card(card.rowId))
@@ -56,7 +58,7 @@ struct GraderCard: View {
           icon: "text.bubble", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
           isMarked: !grader.text(in: .row(card.rowId, .comment)).isEmpty
         ) { grader.comment(on: card) }
-        .modifier(Locks(isLocked: shown.isLocked))
+        .disabled(shown.isLocked)
       }
     }
     .frame(minHeight: 24)
@@ -161,7 +163,7 @@ private struct LevelPicker: View {
         } label: {
           segment(level, names)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OnLockedCard())
         .help(level.tip)
         .accessibilityLabel(level.spoken)
         .accessibilityAddTraits(level.isChosen ? .isSelected : [])

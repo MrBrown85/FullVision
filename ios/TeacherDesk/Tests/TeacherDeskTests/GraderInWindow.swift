@@ -96,11 +96,11 @@ final class GraderInWindow {
     try click(at: place(of: name, along), count, in: try #require(sheet))
   }
 
-  /// Clicks a slanted title in the Gradebook, as the `count`th click of a double one.
-  func click(title column: Int, count: Int) throws {
-    let layout = grid.shown.layout
-    let foot = NSPoint(x: layout.columns[column].left + layout.columns[column].width / 2, y: layout.head - 8)
-    try click(at: grid.heads.convert(foot, to: nil), count, in: window)
+  /// Clicks the slanted title that is in the middle of the Gradebook, as the `count`th click of a double one.
+  func clickATitle(count: Int) throws {
+    // Well up from the titles' foot, where an edge can be dragged.
+    let onTitle = NSPoint(x: grid.heads.visibleRect.midX, y: grid.shown.layout.head - 40)
+    try click(at: grid.heads.convert(onTitle, to: nil), count, in: window)
   }
 
   private func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
@@ -156,11 +156,12 @@ final class GraderInWindow {
   var question: SpokenWindow? { sheet?.attachedSheet.map { SpokenWindow(reading: $0) } }
 
   /// The Grader's menu with this line in it. SwiftUI writes a menu's lines as it is about to show.
-  func menu(with line: String) -> NSMenu? {
+  func menu(with line: String) -> NSMenu? { menuButton(with: line)?.menu }
+  func menuButton(with line: String) -> NSPopUpButton? {
     let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
     for button in sheet?.contentView?.all(NSPopUpButton.self) ?? [] {
       _ = button.menu?.delegate?.perform(willShow, with: button.cell, with: button.menu)
-      if let menu = button.menu, menu.lines.contains(line) { return menu }
+      if button.menu?.lines.contains(line) == true { return button }
     }
     return nil
   }

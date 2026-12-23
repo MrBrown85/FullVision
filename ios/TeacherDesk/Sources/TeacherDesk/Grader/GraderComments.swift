@@ -16,7 +16,7 @@ struct RowComments: View {
         } label: {
           Text(words).modifier(Quoted(edge: Look.link)).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OnLockedCard())
       }
     } else if !card.comments.isEmpty {
       // Work On at the left and Went Beyond at the right, as on paper.

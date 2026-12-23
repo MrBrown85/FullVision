@@ -150,13 +150,14 @@ extension GraderTests {
     try await page.isClosed()
     try await page.settle()
     let model = page.grid.model
-    let isTyping = { model.boxPlace?.column == 0 || model.saidPlace?.column == 0 }
-    try page.click(title: 0, count: 2)
+    let isTyping = { model.boxPlace != nil || model.saidPlace != nil }
+    try #require(!isTyping())
+    try page.clickATitle(count: 2)
     try await page.settle()
     #expect(!isTyping())
     // A double click of its own there types down the column.
-    try page.click(title: 0, count: 1)
-    try page.click(title: 0, count: 2)
+    try page.clickATitle(count: 1)
+    try page.clickATitle(count: 2)
     try await until { isTyping() }
   }
 

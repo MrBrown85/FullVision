@@ -93,6 +93,8 @@ struct GraderKeys: NSViewRepresentable {
     private var isAsking = false
     private var held: Date?
     private var watching: Any?
+    /// Where the first click of a double one was.
+    private weak var firstClicked: NSWindow?
     /// The mouse went down on a press that counts for nothing.
     private var isSecond = false
 
@@ -122,8 +124,21 @@ struct GraderKeys: NSViewRepresentable {
     }
 
     func stop() {
-      if let watching { NSEvent.removeMonitor(watching) }
-      watching = nil
+      guard let watching else { return }
+      NSEvent.removeMonitor(watching)
+      self.watching = nil
+      Self.refuseSecondClick()
+    }
+
+    /// The first click of a double one closed the Grader. The second counts for nothing on the page behind it.
+    private static func refuseSecondClick() {
+      var watching: Any?
+      watching = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { event in
+        if event.clickCount > 1 { return nil }
+        if let last = watching { NSEvent.removeMonitor(last) }
+        watching = nil
+        return event
+      }
     }
 
     /// Another student is on screen. Undo in a box must not bring back what was typed for the one before.
@@ -153,13 +168,16 @@ struct GraderKeys: NSViewRepresentable {
     /// where it picks a word. Anything else can have changed under the mouse with the first: a menu, a question or the
     /// Undo has closed over a level, a level has its + there, the page has scrolled or is the next student's.
     func isSecondClick(_ event: NSEvent) -> Bool {
-      guard let on = event.window, on === window || on.sheetParent === window else { return false }
+      guard let on = event.window else { return false }
       if event.type == .leftMouseDown {
         if event.clickCount == 1 {
+          firstClicked = on
           let hit = on.contentView?.superview?.hitTest(event.locationInWindow)
           grader.countsTwice = hit is NSText || hit is NSTextField
         }
-        isSecond = event.clickCount > 1 && !grader.countsTwice
+        // Settings keeps its own double clicks.
+        let isHere = on === window || on.sheetParent === window
+        isSecond = event.clickCount > 1 && (isHere ? !grader.countsTwice : on !== firstClicked)
       }
       return isSecond
     }

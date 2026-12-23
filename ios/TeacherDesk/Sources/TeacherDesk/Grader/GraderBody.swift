@@ -75,11 +75,19 @@ struct GraderBody: View {
   }
 }
 
-/// Missing or Excused: the grading is grey, and takes nothing.
+/// Missing or Excused: the grading is pale all over, with its words still easy to read, and takes nothing.
 struct Locks: ViewModifier {
+  static let pale = 0.65
   let isLocked: Bool
 
-  func body(content: Content) -> some View { content.disabled(isLocked).opacity(isLocked ? 0.45 : 1) }
+  func body(content: Content) -> some View { content.disabled(isLocked).opacity(isLocked ? Self.pale : 1) }
+}
+
+/// A plain button that is no paler than its card when it is off.
+struct OnLockedCard: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
+  }
 }
 
 /// The next student fades in where they are.
@@ -159,7 +167,7 @@ private struct QuietButton: View {
         .background { if isOn { RoundedRectangle(cornerRadius: 6).fill(colour) } }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(OnLockedCard())
     .accessibilityLabel(name)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }

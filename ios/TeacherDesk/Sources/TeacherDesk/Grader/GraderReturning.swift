@@ -29,9 +29,14 @@ struct GraderReturning: View {
             .disabled(button.isOff)
             .help(button.tip)
           if !returning.menu.isEmpty {
-            Menu(Rules.GraderLabels.returnOne, systemImage: "chevron.down") { menu }
-              .labelStyle(.iconOnly)
-              .menuIndicator(.hidden)
+            // Words, so it is as tall as the button beside it: a menu that is only a picture is shorter.
+            Menu {
+              menu
+            } label: {
+              Text(Image(systemName: "chevron.down"))
+            }
+            .menuIndicator(.hidden)
+            .accessibilityLabel(Rules.GraderLabels.returnOne)
           }
         }
         .fixedSize()

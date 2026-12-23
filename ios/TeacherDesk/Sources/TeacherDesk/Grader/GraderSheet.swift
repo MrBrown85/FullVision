@@ -13,12 +13,9 @@ struct GraderSheet: View {
   @Environment(Desk.self) private var desk
   @Environment(\.dismiss) private var dismiss
   @FocusState private var focus: Grader.Focus?
-  @State private var height: CGFloat = 0
   /// How much of the page a comment of several lines is over.
   @State private var covered: CGFloat = 0
 
-  /// The bar and the foot, which are always in view.
-  private static let around: CGFloat = 204
   private static let top = "top"
 
   var body: some View {
@@ -31,7 +28,8 @@ struct GraderSheet: View {
       GraderFoot(grader: grader, focus: $focus, covers: $covered)
     }
     .focusEffectDisabled(false)
-    .frame(width: min(960, max(room.width - 48, 704)))
+    // As tall as the page for every student, so Return & Next is always in the same place.
+    .frame(width: min(960, max(room.width - 48, 704)), height: room.height - 16)
     .foregroundStyle(Look.text)
     .background(Look.surface)
     .background(GraderKeys(grader: grader))
@@ -51,20 +49,13 @@ struct GraderSheet: View {
     .accessibilityLabel(shown.bar.title)
   }
 
-  /// As tall as what is in it, and no taller than the page: then it scrolls.
   private var grading: some View {
     ScrollViewReader { scroll in
       ScrollView {
         GraderBody(grader: grader, focus: $focus)
           .id(Self.top)
-          .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-          } action: {
-            height = $0
-          }
       }
       .contentMargins(.bottom, covered, for: .scrollContent)
-      .frame(height: min(height, max(room.height - Self.around, 300)))
       .onChange(of: grader.shown.cell) { scroll.scrollTo(Self.top, anchor: .top) }
       .onChange(of: focus) {
         if case .card(let row) = focus { withAnimation(.easeOut(duration: Look.motionFast)) { scroll.scrollTo(row) } }
@@ -154,7 +145,7 @@ private struct GraderTop: View {
   }
 
   private var more: some View {
-    Menu(Labels.more, systemImage: "ellipsis") {
+    Menu {
       Toggle(
         Labels.levelWords,
         isOn: Binding {
@@ -162,11 +153,13 @@ private struct GraderTop: View {
         } set: {
           grader.showLevelWords($0)
         })
+    } label: {
+      Text(Image(systemName: "ellipsis"))
     }
-    .labelStyle(.iconOnly)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
+    .accessibilityLabel(Labels.more)
   }
 }
 
