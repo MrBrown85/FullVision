@@ -211,7 +211,7 @@ struct GradebookScoresProofTests {
     page.grid.reveal(Rules.Place(row: Double(sofia), column: Double(lab)))
     #expect(page.mark(sofia, lab).waiting.toGrade)
     #expect(try page.drawn(sofia, lab).count(Look.activeFill) > 150)
-    #expect(tip(sofia, lab).contains(/^Sent .+ photos?\.$/))
+    #expect(tip(sofia, lab).contains(/^Sent .+ photos?\. Click to open in the grader\.$/))
     // The same level, a draft and then returned.
     let work = page.sheet.pieces[lab].assessment
     for row in work.rows {
