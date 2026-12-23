@@ -9,7 +9,7 @@ extension Rules.FilterLists: @retroactive Identifiable {
 /// The filters on the page, and Show while the pointer rests on it. What a filter leaves is the page rules' to say
 /// (model/filters.ts), when the sheet is read with it.
 extension GradebookModel {
-  func filterLists(_ desk: Desk) async -> Rules.FilterLists? {
+  func filterLists() async -> Rules.FilterLists? {
     guard let classId = desk.classId, let categories = try? await desk.door.readCategories(classId),
       let competencies = try? await desk.door.readCompetencies(classId),
       let modules = try? await desk.door.readModules(classId)
@@ -18,8 +18,8 @@ extension GradebookModel {
   }
 
   /// A chip for each filter that is on (model/filters.ts, `chips`). With none on there is nothing to ask.
-  func chips(for filters: Rules.Filters, _ desk: Desk) async -> [Rules.Chip] {
-    guard hasFilters || !filters.students.isEmpty, let has = await filterLists(desk) else { return [] }
+  func chips(for filters: Rules.Filters) async -> [Rules.Chip] {
+    guard hasFilters || !filters.students.isEmpty, let has = await filterLists() else { return [] }
     return (try? await desk.door.rules.chips(filters, has: has)) ?? []
   }
 

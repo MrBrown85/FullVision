@@ -20,7 +20,7 @@ describe('the menu on a score', () => {
   it('says why there is nothing to clear', () => {
     const off = (hasScore: boolean) => cellMenu(about({ hasScore }))[0]?.find(({ id }) => id === 'clear')?.off;
     expect(off(false)).toBe('There is no score to clear.');
-    expect(off(true)).toBeUndefined();
+    expect(off(true)).toBe('');
   });
 
   it('offers Take Back only on a grade the student has been given (F5)', () => {

@@ -23,7 +23,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | B1  | A click, Return or Space on a Class Average opens it; the same again closes it                          | `e/class-results`                      | ✓   | ✓   |
 | B2  | View Class Results in the title's menu opens it, with the column's average beside the line              | `e/class-results`                      | ✓   | ✓   |
 | B3  | It opens beside the page and the page narrows; at 1,100 px or less it opens over the page               | None found                             | ✓   | ✓   |
-| B4  | It slides in and out, or fades under Reduce Motion                                                      | None found                             | ✓   |     |
+| B4  | It slides in and out, or fades under Reduce Motion                                                      | None found                             | ✓   | ✓   |
 | B5  | Its title takes the focus. × or Escape closes it and gives the focus back to what opened it             | `e/class-results`                      | ✓   | ✓   |
 | B6  | Escape closes an open menu or dialog first, and does nothing while the teacher is elsewhere on the page | `e/class-results`                      | ✓   | ✓   |
 | B7  | The column whose results are open is marked                                                             | `u/class-results-refresh-when-changed` | ✓   | ✓   |

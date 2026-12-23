@@ -62,7 +62,7 @@ struct GradebookKeysProofTests {
     #expect(page.model.said?.words == "Type a level from 1 to 4." && page.model.box == nil)
     try await choose(.clear, at: at)
     #expect(page.mark(2, column).shown.kind == .none)
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await page.settle()
     #expect(text() == "3")
     let points = place(0, try page.column("sci8q12"))
@@ -103,7 +103,7 @@ struct GradebookKeysProofTests {
     try await until { page.model.told != nil }
     try await page.settle()
     #expect(blanks > 0 && page.sheet.rows.allSatisfy { $0.marks[layout.columns[code].piece].shown.kind != .none })
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await page.settle()
     #expect(page.sheet.rows.count { $0.marks[layout.columns[code].piece].shown.kind == .none } == blanks)
     let waiting = try #require(page.sheet.pieces.firstIndex { !$0.returns.isEmpty })
@@ -128,7 +128,7 @@ struct GradebookKeysProofTests {
     try await page.goToSearch()
     for (column, inside, shift) in [(last, last - 1, false), (0, 1, true)] {
       grid.window?.makeFirstResponder(grid)
-      grid.onChoose(Rules.Place(row: 1, column: Double(inside)))
+      grid.choose(Rules.Place(row: 1, column: Double(inside)))
       try await until { grid.marks.place?.column == Double(inside) }
       try page.press(shift ? "\u{19}" : "\t", code: 48, shift: shift)
       try await until { grid.marks.place?.column == Double(column) && !grid.isBusy }
@@ -139,7 +139,7 @@ struct GradebookKeysProofTests {
     }
     guard view == .competencies else { return }
     grid.window?.makeFirstResponder(grid)
-    grid.onChoose(Rules.Place(row: 1, column: Double(last)))
+    grid.choose(Rules.Place(row: 1, column: Double(last)))
     try await until { grid.marks.place?.column == Double(last) }
     try page.press("\u{F703}", code: 124)
     try await until { grid.marks.place == Rules.Place(row: 2, column: 0) }

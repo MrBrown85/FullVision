@@ -1,4 +1,5 @@
 import { LevelDot, levelWords } from '../../../ui/LevelBar.tsx';
+import { LABELS } from '../model/labels.ts';
 import { levelKey } from '../model/picks.ts';
 import { arcs, shareOf } from '../model/ring.ts';
 import css from './Donut.module.css';
@@ -15,7 +16,7 @@ export function Donut({ spread, picked, onPick }: SpreadProps) {
   const total = levels.reduce((sum, { count }) => sum + count, 0);
   return (
     <div className={css['donut']}>
-      <Ring size={168} words={levelWords(levels)} middle={total} name="Scored">
+      <Ring size={168} words={levelWords(levels)} middle={total} name={LABELS.scored}>
         <Slices levels={levels} />
       </Ring>
       <div className={css['levels']}>

@@ -11,14 +11,14 @@ it('opens on 1 to 4 for a level and on any digit for points', () => {
 it('says what to do where a digit is not a score', () => {
   const tip = (more: Parameters<typeof madeAssessment>[1], shown = madeShown()) =>
     digitTyped('3', madeAssessment('a', more), shown);
-  expect(tip({ scoring: 'complete' })).toHaveProperty('tip', expect.stringContaining('marked in the grader'));
-  expect(tip({ scoring: 'dibels' })).toHaveProperty('tip', 'Press Return to enter the scores.');
-  expect(tip({ onRubric: true })).toHaveProperty('tip', expect.stringContaining('Scored on the rubric'));
-  expect(tip({}, madeShown({ kind: 'status', text: 'M' }))).toHaveProperty(
+  expect(tip({ scoring: 'complete' })).toHaveProperty('tip', 'Mark this Complete or Incomplete in Competencies.');
+  expect(tip({ scoring: 'dibels' })).toHaveProperty('tip', 'Enter these scores in today’s FullVision.');
+  expect(tip({ onRubric: true })).toHaveProperty('tip', 'Scored on the rubric. Open it in today’s FullVision.');
+  expect(tip({}, madeShown({ kind: 'missing', text: 'M' }))).toHaveProperty(
     'tip',
     expect.stringMatching(/^Marked Missing/),
   );
-  expect(tip({}, madeShown({ kind: 'status', text: 'EXC' }))).toHaveProperty('tip', expect.stringMatching(/^Excused/));
+  expect(tip({}, madeShown({ kind: 'excused', text: 'EXC' }))).toHaveProperty('tip', expect.stringMatching(/^Excused/));
 });
 
 it('starts the box with the points, or the whole level', () => {
@@ -46,9 +46,9 @@ it('says why a score was not saved, and leaves a full device to the sync dot', (
 });
 
 it('opens no box on Missing or Excused work, however it is scored (I4)', () => {
-  for (const text of ['M', 'EXC'])
+  for (const kind of ['missing', 'excused'] as const)
     for (const scoring of ['levels', 'points', 'complete', 'dibels'] as const)
-      expect(digitTyped('3', madeAssessment('a', { scoring }), madeShown({ kind: 'status', text }))).toHaveProperty(
+      expect(digitTyped('3', madeAssessment('a', { scoring }), madeShown({ kind }))).toHaveProperty(
         'tip',
         expect.stringMatching(/^(Marked Missing|Excused)\. Take it off/),
       );

@@ -81,7 +81,7 @@ it('marks the cells a list’s line names, and offers them back (D9 D10 D11 D14)
     ['blank', 'missing'],
     'excused',
   );
-  expect(chose.told).toEqual({ words: '2 cells marked Excused for Mateo Cruz', change: 'change-7', takingBack: null });
+  expect(chose.told).toEqual({ words: '2 cells marked Excused for Mateo Cruz', undoes: { change: 'change-7' } });
   // Nothing changed: nothing to offer back. A line that is not the menu's does nothing.
   const none = door({ markRowCells: vi.fn(() => 0) });
   expect(nameChose(row, 'missing All Blank Cells', none).told).toBeNull();

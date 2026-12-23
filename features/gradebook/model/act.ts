@@ -48,7 +48,7 @@ export type Acts = typeof DOOR;
 type BoxScoring = 'points' | 'levels';
 
 /** The box a score is typed in, over its cell. */
-interface Box {
+export interface Box {
   /** What it holds as it opens: the digit typed, or the score. */
   readonly text: string;
   readonly scoring: BoxScoring;
@@ -60,13 +60,14 @@ interface Box {
   readonly label: string;
 }
 
+/** What Undo takes back: a change, or a grade on its way back from the student, which stays returned. */
+type Undoes = { readonly change: ChangeId } | { readonly takingBack: Cell };
+
 /** What was just done, for as long as it can be taken back: "Score cleared for Mateo Cruz". */
 export interface Told {
   readonly words: string;
-  /** The change Undo takes back. */
-  readonly change: ChangeId | null;
-  /** The grade on its way back, which Undo keeps. */
-  readonly takingBack: Cell | null;
+  /** Null when there is nothing to take back: a list was copied. */
+  readonly undoes: Undoes | null;
 }
 
 /** What a key did. */
@@ -88,7 +89,7 @@ const TAKEN: Pressed = { ...NOTHING, isTaken: true };
 /** Offers back the change just made. */
 export function toldOf(cell: Pick<Cell, 'classId'>, words: string, door: Pick<Acts, 'lastChange'> = DOOR): Told | null {
   const change = door.lastChange(cell.classId);
-  return change && { words, change, takingBack: null };
+  return change && { words, undoes: { change } };
 }
 
 /** A student's name, for what is said of their row or their score. */
@@ -228,15 +229,17 @@ export function boxLeft(view: View, at: Place, key: string, hasShift: boolean, r
 
 /** Whether what was told can still be taken back. */
 export function toldStands(told: Told, door: Acts = DOOR): boolean {
-  const { change, takingBack } = told;
-  if (change) return door.canUndo(change);
-  return !takingBack || door.isTakingBack(takingBack.classId, takingBack.assessmentId, takingBack.studentId);
+  const { undoes } = told;
+  if (!undoes) return true;
+  if ('change' in undoes) return door.canUndo(undoes.change);
+  const { classId, assessmentId, studentId } = undoes.takingBack;
+  return door.isTakingBack(classId, assessmentId, studentId);
 }
 
 /** Undo on what was told. Answers with the cell that came back, to show it. */
 export function toldBack(told: Told, door: Acts = DOOR): Undone | null {
-  const { change, takingBack } = told;
-  if (change) return door.undoChange(change);
-  if (takingBack) door.keepReturned();
+  const { undoes } = told;
+  if (undoes && 'change' in undoes) return door.undoChange(undoes.change);
+  if (undoes) door.keepReturned();
   return null;
 }

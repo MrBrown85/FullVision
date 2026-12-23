@@ -53,6 +53,32 @@ struct DoorTests {
     #expect(await heard.next() == "Error: thrown")
   }
 
+  /// A screen asks with `try?`, so a rule that fails would look like a key that did nothing.
+  @Test(.timeLimit(.minutes(1))) func aRuleThatFailsReachesTheAppAndADoorThatRefusesDoesNot() async throws {
+    let (words, tell) = AsyncStream.makeStream(of: String.self)
+    let engine = Engine(
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      failed: { tell.yield($0) })
+    try await engine.start()
+    _ = try await engine.call(
+      "FullVisionDoor = { refuse() { throw new Error('no') }, odd: () => 'x' }, FullVisionRules = { broken: () => null.id }, 0"
+    )
+    await #expect(throws: Engine.Failure.self) { try await Door(engine).tell("refuse") }
+    await #expect(throws: DecodingError.self) { let _: Int = try await Door(engine).ask("odd") }
+    await #expect(throws: Engine.Failure.self) { try await Rules(engine).tell("broken") }
+    var heard = words.makeAsyncIterator()
+    #expect(await heard.next() == "FullVisionDoor.odd: the answer is not Int")
+    #expect(await heard.next()?.hasPrefix("FullVisionRules.broken: TypeError") == true)
+  }
+
+  @Test(.timeLimit(.minutes(1))) func aScriptThatCannotBeReadFailsRatherThanWaiting() async throws {
+    let engine = Engine(
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack")
+    try await engine.start()
+    await #expect(throws: Engine.Failure.self) { try await engine.call("one two") }
+    #expect(try await engine.call("1 + 1") == "2")
+  }
+
   /// Every read, on Demo Mode's class: each answer is the shape Door+Made.swift says.
   @Test func everyReadIsUnderstood() async throws {
     let door = try await Pack.open(Pack.freshStore(), host: nil)

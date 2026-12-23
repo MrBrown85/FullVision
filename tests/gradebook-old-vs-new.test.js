@@ -327,7 +327,9 @@ describe('a class whose students have a page', () => {
     for (const cell of document.querySelectorAll('.gb-scores-cell')) {
       const { sid, aid } = cell.dataset;
       const waiting = readCellWaiting(cid, sid, aid);
-      expect(cellTip(waiting)).toBe(cell.getAttribute('title') || '');
+      // Today's cell opens the grader, which isn't in the new app yet.
+      const today = (cell.getAttribute('title') ?? '').replace(' Click to open in the grader.', '');
+      expect(cellTip(waiting)).toBe(today);
       expect(cellSpoken(students.get(sid), pieces.get(aid), readCellShown(cid, sid, aid), waiting)).toBe(
         cell.getAttribute('aria-label'),
       );

@@ -4,6 +4,7 @@ import Foundation
 /// engine. Its types and calls are made from data-api/ (Door+Made.swift).
 public struct Door: Asked {
   static let name = "FullVisionDoor"
+  static let refuses = true
   let engine: Engine
 
   public init(_ engine: Engine) { self.engine = engine }
@@ -25,6 +26,7 @@ public struct Door: Asked {
 /// every word on it, are the web page's own. Its types and calls are made from the rules (Rules+Made.swift).
 public struct Rules: Asked {
   static let name = "FullVisionRules"
+  static let refuses = false
   let engine: Engine
 
   public init(_ engine: Engine) { self.engine = engine }
@@ -33,19 +35,37 @@ public struct Rules: Asked {
 /// What the engine answers by name (scripts/teacher-pack/door.mjs and rules.mjs).
 protocol Asked: Sendable {
   static var name: String { get }
+  /// It fails on purpose, as the door does when sign-in is refused. A page rule that fails is a fault.
+  static var refuses: Bool { get }
   var engine: Engine { get }
 }
 
+/// Screens ask with `try?`: a fault is reported here, or nobody would hear of it.
 extension Asked {
   /// What it answers.
   func ask<T: Decodable>(_ call: String, _ asked: any Encodable...) async throws -> T {
-    let answer = try await engine.call(Self.script(call, asked)) ?? "null"
-    return try JSONDecoder().decode(T.self, from: Data(answer.utf8))
+    let answer = try await answer(call, asked) ?? "null"
+    do {
+      return try JSONDecoder().decode(T.self, from: Data(answer.utf8))
+    } catch {
+      // Not the error's own words, which can hold a student's.
+      engine.failed("\(Self.name).\(call): the answer is not \(T.self)")
+      throw error
+    }
   }
 
   /// A call that answers nothing.
   func tell(_ call: String, _ asked: any Encodable...) async throws {
-    _ = try await engine.call(Self.script(call, asked))
+    _ = try await answer(call, asked)
+  }
+
+  private func answer(_ call: String, _ asked: [any Encodable]) async throws -> String? {
+    do {
+      return try await engine.call(Self.script(call, asked))
+    } catch Engine.Failure.script(let words) where !Self.refuses {
+      engine.failed("\(Self.name).\(call): \(words)")
+      throw Engine.Failure.script(words)
+    }
   }
 
   private static func script(_ call: String, _ asked: [any Encodable]) throws -> String {

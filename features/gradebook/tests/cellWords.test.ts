@@ -16,8 +16,8 @@ it('reads out each kind of score', () => {
   expect(spoken({ kind: 'level', text: 'B' })).toBe('Teddy, Lab: B');
   expect(spoken({ kind: 'points', text: '8' }, {}, 10)).toBe('Teddy, Lab: 8 out of 10');
   expect(spoken({ kind: 'points', text: '8', outOf: 9 }, {}, 10)).toBe('Teddy, Lab: 8 out of 9');
-  expect(spoken({ kind: 'complete', text: '✗' })).toBe('Teddy, Lab: Incomplete');
-  expect(spoken({ kind: 'status', text: 'M', late: true })).toBe('Teddy, Lab: Missing');
+  expect(spoken({ kind: 'incomplete', text: '✗' })).toBe('Teddy, Lab: Incomplete');
+  expect(spoken({ kind: 'missing', text: 'M', late: true })).toBe('Teddy, Lab: Missing');
   expect(spoken({ kind: 'dibels', text: 'Strategic' })).toBe('Teddy, Lab: Strategic');
   // A benchmark not taken yet draws the same dash as any blank cell.
   expect(spoken({ kind: 'dibels', text: '—' })).toBe('Teddy, Lab: no score');
@@ -34,12 +34,10 @@ it('reads out what is waiting after it', () => {
 
 it('says what came in, and the question first', () => {
   expect(cellTip(QUIET)).toBe('');
-  expect(cellTip({ ...QUIET, cameIn: PHOTOS })).toBe('Sent Oct 30 · 2 photos. Click to open in the grader.');
-  expect(cellTip({ ...QUIET, cameIn: { ...PHOTOS, how: 'teacher', day: '' } })).toBe(
-    'Added by you · 2 photos. Click to open in the grader.',
-  );
+  expect(cellTip({ ...QUIET, cameIn: PHOTOS })).toBe('Sent Oct 30 · 2 photos.');
+  expect(cellTip({ ...QUIET, cameIn: { ...PHOTOS, how: 'teacher', day: '' } })).toBe('Added by you · 2 photos.');
   expect(cellTip({ ...QUIET, asked: 'Nov 4', cameIn: { ...PHOTOS, how: 'paper' } })).toBe(
-    'Asked you a question Nov 4. Handed in on paper. Click to open in the grader.',
+    'Asked you a question Nov 4. Handed in on paper.',
   );
-  expect(cellTip({ ...QUIET, asked: '' })).toBe('Asked you a question. Click to open in the grader.');
+  expect(cellTip({ ...QUIET, asked: '' })).toBe('Asked you a question.');
 });

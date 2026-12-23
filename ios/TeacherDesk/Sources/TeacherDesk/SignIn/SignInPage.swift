@@ -165,7 +165,7 @@ private struct GoogleButton: View {
   var body: some View {
     Button {
       guard let window = NSApp.keyWindow ?? NSApp.windows.first else { return }
-      Task { await steps.continueWithGoogle(over: window) }
+      Task { await steps.continueWithGoogle { try await $0.google(from: window) } }
     } label: {
       HStack(spacing: 10) {
         GoogleMark().frame(width: 18, height: 18).accessibilityHidden(true)

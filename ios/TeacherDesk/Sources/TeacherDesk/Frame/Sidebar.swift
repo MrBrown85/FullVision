@@ -5,12 +5,7 @@ import TeacherKit
 struct Sidebar: View {
   /// Everything the list shows, read together so it changes together.
   struct Roster: Equatable {
-    struct Row: Equatable, Identifiable {
-      let student: Door.Student
-      let badges: [Door.RosterBadge]
-      var id: Door.StudentId { student.id }
-    }
-    var rows: [Row] = []
+    var rows: [Door.RosterRow] = []
     var order = Door.RosterOrder.lastName
     var show = Door.RosterShow.grade
     var shows: [Door.RosterShow] = []
@@ -21,12 +16,10 @@ struct Sidebar: View {
       order = try await door.readRosterOrder(classId)
       show = try await door.readRosterShow(classId)
       shows = try await door.readRosterShows(classId)
-      for student in try await door.readRoster(classId) {
-        rows.append(Row(student: student, badges: try await door.readRosterBadges(classId, studentId: student.id)))
-      }
+      rows = try await door.readRosterRows(classId)
     }
 
-    func found(_ typed: String) -> [Row] {
+    func found(_ typed: String) -> [Door.RosterRow] {
       let wanted = typed.trimmingCharacters(in: .whitespaces)
       guard !wanted.isEmpty else { return rows }
       return rows.filter {
@@ -92,8 +85,12 @@ struct Sidebar: View {
   }
 }
 
+extension Door.RosterRow: @retroactive Identifiable {
+  public var id: Door.StudentId { student.id }
+}
+
 private struct StudentRow: View {
-  let row: Sidebar.Roster.Row
+  let row: Door.RosterRow
 
   var body: some View {
     HStack(spacing: Look.space2) {

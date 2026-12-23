@@ -25,25 +25,25 @@ struct GradebookChipProofTests {
   // B11: a chip for each filter that is on, one for a whole folder, and "Showing 1 Student". × takes off its own.
   @Test func aChipForEachFilterTakesOffItsOwn() async throws {
     let page = try await GradebookOpened.open(mac)
-    let (model, desk) = (page.model, page.desk)
-    let has = try #require(await model.filterLists(desk))
+    let model = page.model
+    let has = try #require(await model.filterLists())
     let (whole, some) = (has.competencies.folders[0], has.competencies.folders[1])
     model.narrow(to: [page.shown.sheet.rows[0].student.id])
     model.filter(
       categories: [has.categories[0].id], competencies: whole.competencies.map(\.id) + [some.competencies[0].id],
       modules: [has.modules[0].id])
-    await model.read(desk)
+    await model.read()
     let names = [has.categories[0].name, has.modules[0].name, whole.name, some.competencies[0].name]
     #expect(model.chips.map(\.text) == names + ["Showing 1 Student"])
     model.remove(model.chips[2])
-    await model.read(desk)
+    await model.read()
     #expect(model.chips.map(\.text) == [names[0], names[1], names[3], "Showing 1 Student"])
     #expect(model.choices?.filters.competencies == [some.competencies[0].id])
     model.remove(try #require(model.chips.last))
-    await model.read(desk)
+    await model.read()
     #expect(model.chips.count == 3 && model.choices?.filters.students.isEmpty == true)
     model.clearFilters()
-    await model.read(desk)
+    await model.read()
     #expect(model.chips.isEmpty)
   }
 

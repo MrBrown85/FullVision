@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { memo } from 'react';
 import type { GridColumn } from '../model/gridColumns.ts';
 import { titleAt, titleRoom } from '../model/gridSize.ts';
+import { isMenuKey } from './menuPoint.ts';
 import { Title } from './Title.tsx';
 import css from './Titles.module.css';
 import type { GridSheet } from './useChosen.ts';
@@ -14,9 +15,6 @@ export function titleUnder({ target, clientX, clientY }: PointerEvent | MouseEve
   const ends = sheet.columns.map(({ left, width }) => left + width);
   return titleAt(clientX - head.left - sheet.names, head.top + sheet.titles - clientY, ends);
 }
-
-/** Shift+F10. The Menu key is a right-click to the browser. */
-export const isMenuKey = ({ key, shiftKey }: KeyboardEvent): boolean => shiftKey && key === 'F10';
 
 /** The slanted titles over the columns that are drawn. They are one Tab stop, and the arrows go along them. */
 export const Titles = memo(function Titles(props: {

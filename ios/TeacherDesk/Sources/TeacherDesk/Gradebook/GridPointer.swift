@@ -10,7 +10,7 @@ extension GridScroll {
     /// On the Return button under an assessment's title, in Competencies.
     case returns(piece: Int, column: Int)
     /// On the slanted titles, which lean over the columns to their right.
-    case slanted(x: CGFloat, up: CGFloat)
+    case slanted(column: Int?)
     /// On an assessment's title or a code under it, in Competencies.
     case heading(column: Int)
     case nothing
@@ -26,7 +26,7 @@ extension GridScroll {
     }
     let onHeads = heads.convert(inWindow, from: nil)
     if heads.bounds.contains(onHeads) {
-      if layout.isScores { return .slanted(x: onHeads.x, up: layout.head - 2 - onHeads.y) }
+      if layout.isScores { return .slanted(column: layout.title(at: onHeads.x, up: layout.head - 2 - onHeads.y)) }
       guard let column = layout.column(at: onHeads.x) else { return .nothing }
       let piece = layout.columns[column].piece
       let isOnReturn = GridHeadings.returnBox(shown, at: piece)?.contains(onHeads) == true
@@ -53,41 +53,24 @@ extension GridScroll {
     case .score(let row, let column):
       (marked.hoverRow, marked.hoverColumn) = (row < shown.layout.rows ? row : nil, column)
     case .name(let row, let isOnName): (marked.hoverRow, marked.onName) = (row, isOnName ? .words : .cell)
-    case .slanted(let x, let up): return lightTitle(x, up)
+    case .slanted(let column):
+      marked.hoverColumn = column
+      heading = column.map { .title($0) }
     case .heading(let column):
       heading = inWindow.map { self.heading(at: heads.convert($0, from: nil), column: column) }
       if case .title(let piece) = heading { marked.onTitle = piece }
     case .nothing: break
     }
     tips.rest(on: heading)
-    moves += 1
-    mark(marked)
-  }
-
-  /// Lights the column whose slanted title the pointer is on, once the page rules have said which.
-  private func lightTitle(_ x: CGFloat, _ up: CGFloat) {
-    moves += 1
-    let asked = moves
-    Task { [weak self] in
-      guard let self else { return }
-      let column = await titleAt(x, up)
-      guard asked == moves else { return }
-      light(column: column)
-      tips.rest(on: column.map { .title($0) })
-    }
-  }
-
-  private func light(row: Int? = nil, column: Int?, onName: GridMarks.OnName? = nil) {
-    var marked = marks
-    (marked.hoverRow, marked.hoverColumn, marked.onName) = (row, column, onName)
     mark(marked)
   }
 
   /// Keeps what a menu is on lit until it closes, wherever the pointer goes.
   func hold(row: Int? = nil, column: Int? = nil, onName: GridMarks.OnName? = nil, _ open: () async -> Void) async {
-    moves += 1
     isMenuOpen = true
-    light(row: row, column: column, onName: onName)
+    var marked = marks
+    (marked.hoverRow, marked.hoverColumn, marked.onName) = (row, column, onName)
+    mark(marked)
     await open()
     isMenuOpen = false
     hover(window?.mouseLocationOutsideOfEventStream)

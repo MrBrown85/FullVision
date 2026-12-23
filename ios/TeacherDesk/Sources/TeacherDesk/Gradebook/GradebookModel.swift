@@ -7,6 +7,7 @@ import TeacherKit
 /// grid's sizes and where a key goes. Nothing here works any of it out.
 @MainActor @Observable
 final class GradebookModel {
+  let desk: Desk
   /// What the page opens on, once the rules have said (model/sheet.ts, `FIRST_CHOICES`). It starts fresh each visit.
   private(set) var choices: Rules.Choices?
   /// The sheet and where everything on it goes. Nil until both are known.
@@ -30,7 +31,7 @@ final class GradebookModel {
   /// What a menu asks before it goes on.
   var asked: MenuQuestion?
   /// Class Results, beside the grid.
-  let results = ClassResults()
+  let results: ClassResults
   /// Print Grades, while it is open.
   var printing: PrintGradesModel?
   /// Add Observation, while it is open.
@@ -67,6 +68,11 @@ final class GradebookModel {
   @ObservationIgnored var forgetting: Task<Void, Never>?
   @ObservationIgnored var quieting: Task<Void, Never>?
   @ObservationIgnored var resting: Task<Void, Never>?
+
+  init(_ desk: Desk) {
+    self.desk = desk
+    results = ClassResults(desk)
+  }
 
   var sheet: Rules.Sheet? { shown?.sheet }
 
@@ -112,14 +118,14 @@ final class GradebookModel {
   }
 
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
-  func read(_ desk: Desk) async {
+  func read() async {
     guard let classId = desk.classId else { return }
     let rules = desk.door.rules
     if choices == nil { choices = try? await rules.firstChoices() }
     guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
     let kept = GridMeasure.Kept(
       names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())
-    let chips = await chips(for: asked.filters, desk)
+    let chips = await chips(for: asked.filters)
     guard asked == choices, classId == desk.classId else { return }
     self.chips = chips
     if !isDragging { self.kept = kept }
@@ -128,15 +134,15 @@ final class GradebookModel {
     read = Read(
       classId: classId, sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
     empty = sheet.empty
-    await fit(desk)
+    await fit()
     // Undone another way, or changed since: there is nothing left to take back.
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
-    await results.read(desk)
+    await results.read()
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
-  func fit(_ desk: Desk) async {
+  func fit() async {
     guard let read, room > 0 else { return }
     let measured = GridMeasure.of(
       read.sheet, read.view, gridWidth: room, isShort: isShort, kept: kept)
@@ -147,7 +153,7 @@ final class GradebookModel {
 
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
   /// either end of a row, with whether it was going back.
-  func press(_ key: String, shift: Bool, _ desk: Desk, leaves: @escaping @MainActor (Bool) -> Void) {
+  func press(_ key: String, shift: Bool, leaves: @escaping @MainActor (Bool) -> Void) {
     inTurn { [self] in
       isTypingDown = false
       guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
@@ -181,13 +187,5 @@ final class GradebookModel {
       last = pressing
       await last?.value
     } while last != pressing
-  }
-
-  /// The column whose slanted title is at a point (model/gridSize.ts, `titleAt`).
-  func title(at x: Double, up: Double, _ desk: Desk) async -> Int? {
-    guard let shown else { return nil }
-    let ends = shown.layout.columns.map { Double($0.left + $0.width) }
-    let column = try? await desk.door.rules.titleAt(x, up: up, ends: ends)
-    return column.flatMap { $0 }.map { Int($0) }
   }
 }

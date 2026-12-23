@@ -39,14 +39,14 @@ enum RowCell {
     _ row: Door.Column, _ mark: Rules.SheetMark, _ score: Rules.SheetScore, in box: NSRect
   ) -> Bool {
     let piece = mark.shown
-    if piece.kind == .status {
-      let text = piece.text == Shared.missingMark ? Shared.missingMark : Shared.excusedMark
+    if piece.kind == .missing || piece.kind == .excused {
+      let text = piece.kind == .missing ? Shared.missingMark : Shared.excusedMark
       Marks.status(text, in: box, mono: row.takes != .piece)
     } else if let points = score.points {
       draw(points, isLate: piece.late, in: box)
     } else if row.takes == .piece, piece.kind != .none {
-      let isTick = piece.kind == .complete
-      let colour = Ink.colour(isTick ? (piece.text == "✓" ? Look.mark3 : Look.mark1) : Look.text)
+      let isTick = piece.kind == .complete || piece.kind == .incomplete
+      let colour = Ink.colour(isTick ? (piece.kind == .complete ? Look.mark3 : Look.mark1) : Look.text)
       let words = Ink.words(piece.text, isTick ? tick : self.score, colour)
       line([words], isLate: piece.late, in: box)
     } else if row.takes == .piece {

@@ -1,27 +1,16 @@
-import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import type { FocusEvent, FormEvent, KeyboardEvent, RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Assessment } from '../../../data-api/assessments.ts';
-import type { CellShown } from '../../../data-api/grades.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { pointsTyped } from '../../../data-api/rowGrades.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Way } from '../model/moves.ts';
+import type { Box } from '../model/act.ts';
 import { boxDone, boxWay } from '../model/act.ts';
-import { boxStart } from '../model/typing.ts';
 import { useGrid } from './gridContext.ts';
 import css from './ScoreBox.module.css';
 
-interface Props {
-  readonly cell: Cell;
-  readonly assessment: Assessment;
-  readonly shown: CellShown;
-  readonly digit: string | null;
-  /** The % beside points as they are typed, in Competencies. */
-  readonly hasPercent?: boolean;
-}
-
 /** Saves what the box holds, and answers with what to tell the teacher: '' when there is nothing to say. */
-function save(cell: Cell, box: HTMLInputElement, isTyped: boolean, scoring: 'points' | 'levels'): string {
+function save(cell: Cell, box: HTMLInputElement, isTyped: boolean, scoring: Box['scoring']): string {
   // A number box reads a typo ("8..5") as blank. It isn't one, so the score stays.
   return box.validity.badInput ? '' : boxDone(cell, box.value, isTyped, scoring);
 }
@@ -51,33 +40,18 @@ function useGone(box: RefObject<HTMLInputElement | null>, onGone: (input: HTMLIn
   }, [box]);
 }
 
-/** What the box opened with, what it holds now, and whether anyone has typed in it: the digit that opened it counts. */
-function useTyped({ digit, shown }: Props) {
-  // The score may change from another device while the box is open: the box keeps what it opened with.
-  const [start] = useState(() => digit ?? boxStart(shown));
-  const [text, setText] = useState(start);
-  const isTyped = useRef(digit !== null);
-  const onInput = (event: FormEvent<HTMLInputElement>) => {
-    isTyped.current = true;
-    setText(event.currentTarget.value);
-  };
-  return { start, text, isTyped, onInput };
-}
-
-/** The box a score is typed in, over the cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
-    was, and leaving any other way saves. */
-export function ScoreBox(props: Props) {
+/** What the box holds, and what a key, a click elsewhere or leaving does with it. */
+function useBox(cell: Cell, { scoring, selects, text: start }: Box) {
   const grid = useGrid();
   const box = useRef<HTMLInputElement>(null);
   const isDone = useRef(false);
-  const scoring = props.assessment.scoring === 'points' ? 'points' : 'levels';
-  const { start, text, isTyped, onInput } = useTyped(props);
-
-  useKeyboard(box, props.digit === null);
+  const isTyped = useRef(!selects); // the digit that opened it counts
+  const [text, setText] = useState(start);
+  useKeyboard(box, selects);
   const end = (input: HTMLInputElement, way: Way | null) => {
     if (isDone.current) return;
     isDone.current = true;
-    const words = save(props.cell, input, isTyped.current, scoring);
+    const words = save(cell, input, isTyped.current, scoring);
     grid.endTyping(way);
     if (words) grid.refuse(words);
   };
@@ -94,25 +68,39 @@ export function ScoreBox(props: Props) {
       event.preventDefault(); // or the browser changes the score by one
     }
   };
+  const onInput = (event: FormEvent<HTMLInputElement>) => {
+    isTyped.current = true;
+    setText(event.currentTarget.value);
+  };
+  return {
+    box,
+    text,
+    on: { onInput, onKeyDown, onBlur: (event: FocusEvent<HTMLInputElement>) => end(event.currentTarget, null) },
+  };
+}
+
+/** The box a score is typed in, over the cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
+    was, and leaving any other way saves. It keeps what it opened with if the score changes on another device. */
+export function ScoreBox({ cell, opened }: { readonly cell: Cell; readonly opened: Box }) {
+  const { box, text, on } = useBox(cell, opened);
+  const isPoints = opened.scoring === 'points';
   const input = (
     <input
       ref={box}
-      className={css[props.hasPercent ? 'line' : 'box']}
+      className={css[opened.hasPercent ? 'line' : 'box']}
       type="number"
-      inputMode={scoring === 'points' ? 'decimal' : 'numeric'}
-      step={scoring === 'points' ? 'any' : 1}
-      aria-label={`Score for ${props.assessment.title}`}
-      defaultValue={start}
-      onInput={onInput} // not onChange, which says nothing of a 3 typed over a 3
-      onKeyDown={onKeyDown}
-      onBlur={event => end(event.currentTarget, null)}
+      inputMode={isPoints ? 'decimal' : 'numeric'}
+      step={isPoints ? 'any' : 1}
+      aria-label={opened.label}
+      defaultValue={opened.text}
+      {...on} // onInput, not onChange, which says nothing of a 3 typed over a 3
     />
   );
-  if (!props.hasPercent) return input;
+  if (!opened.hasPercent) return input;
   return (
     <span className={css['withPercent']}>
       {input}
-      <Percent cell={props.cell} text={text} />
+      <Percent cell={cell} text={text} />
     </span>
   );
 }

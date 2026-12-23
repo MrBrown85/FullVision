@@ -27,31 +27,31 @@ struct GradebookTypingTests {
 
   @Test func typesAScoreInTheBoxAndGoesOnToTheNextStudent() async throws {
     let page = try await opened()
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let column = try page.column(.levels)
     let at = Rules.Place(row: 0, column: Double(column))
     model.choose(at)
     // E12: a level that isn't one says what to press, and Escape lets go of the words, then of the cell.
-    model.type("7", desk)
+    model.type("7")
     try await until { model.said != nil }
     let score = ScoreAt(cell: page.cell(0, column), rowId: nil)
     #expect(model.said == CellSaid(words: "Type a level from 1 to 4.", at: score, isRefusal: false))
     #expect(model.box == nil)
-    model.type("Escape", desk)
+    model.type("Escape")
     try await until { model.said == nil }
     #expect(model.place == at)
     // A digit opens the box holding it. Return saves and opens the next student's, on their score (E13).
-    model.type("3", desk)
+    model.type("3")
     try await until { model.box != nil }
     #expect(model.box?.box.text == "3" && model.box?.box.selects == false)
-    model.endBox("3", isTyped: true, key: "Enter", shift: false, desk)
+    model.endBox("3", isTyped: true, key: "Enter", shift: false)
     let below = Rules.Place(row: 1, column: Double(column))
     try await until { model.boxPlace == below }
     #expect(model.place == below && model.box?.box.selects == true)
     #expect(try await page.score(0, column).level == 3)
     // Escape leaves the score as it was.
     let was = try await page.score(1, column)
-    model.endBox("1", isTyped: true, key: "Escape", shift: false, desk)
+    model.endBox("1", isTyped: true, key: "Escape", shift: false)
     try await until { model.box == nil }
     #expect(try await page.score(1, column) == was)
     #expect(model.place == below)
@@ -59,14 +59,14 @@ struct GradebookTypingTests {
 
   @Test func saysWhyPointsWereNotSavedByName() async throws {
     let page = try await opened()
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let column = try page.column(.points)
     let was = try await page.score(0, column)
     model.choose(Rules.Place(row: 0, column: Double(column)))
-    model.type("9", desk)
+    model.type("9")
     try await until { model.box != nil }
     #expect(model.box?.box.scoring == .points)
-    model.endBox("99999", isTyped: true, key: "Enter", shift: false, desk)
+    model.endBox("99999", isTyped: true, key: "Enter", shift: false)
     try await until { model.said != nil }
     // I4: said over the cell, named, since Return has gone on to the next student.
     let name = page.shown.sheet.rows[0].student.name
@@ -78,33 +78,33 @@ struct GradebookTypingTests {
 
   @Test func savesALevelAtOnceInCompetenciesAndTakesChangesBack() async throws {
     let page = try await opened(.competencies)
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let column = try page.column(.levels, onRubric: true)
     let at = Rules.Place(row: 0, column: Double(column))
     func level() async throws -> String? {
-      await model.read(desk)
+      await model.read()
       return page.shown.sheet.rows[0].scores[column].level?.text
     }
     // H9: a level saves at once and goes down.
     model.choose(at)
-    model.type("3", desk)
+    model.type("3")
     let below = Rules.Place(row: 1, column: Double(column))
     try await until { model.place == below }
     #expect(model.box == nil)
     #expect(try await level() == "3")
     // H10: + stays on the cell.
     model.choose(at)
-    model.type("+", desk)
+    model.type("+")
     try await until { try await level() == "3+" }
     #expect(model.place == at)
     // H13: clearing offers the score back by name, and Undo puts it back and shows where.
-    model.type("Backspace", desk)
+    model.type("Backspace")
     try await until { model.told != nil }
     #expect(model.told?.words == "Score cleared for \(page.shown.sheet.rows[0].student.name)")
     #expect(try await level() != "3+")
     model.choose(below)
     try await until { model.place == below }
-    model.takeBack(desk)
+    model.takeBack()
     try await until { model.place == at }
     #expect(model.told == nil)
     #expect(try await level() == "3+")
@@ -112,19 +112,18 @@ struct GradebookTypingTests {
     #expect(model.hasUndo)
     model.choose(below)
     try await until { model.place == below }
-    model.undo(desk)
+    model.undo()
     try await until { model.place == at }
     #expect(try await level() == "3")
   }
 
   @Test func typesDownAColumnAsFastAsTheKeysCome() async throws {
     let page = try await opened()
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let column = try page.column(.levels)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
-    GridBox.wire(grid, to: model, desk)
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
     // Every key at once: none waits for the page to answer the one before. 3 ⏎ 4 ⏎ 2 ⏎.
     for typed in ["3", "4", "2"] {
       grid.keyDown(with: try key(typed))
@@ -150,19 +149,20 @@ struct GradebookTypingTests {
 
   @Test func theBoxTakesWhatANumberBoxTakesAndSaysWhatPointsComeTo() async throws {
     let page = try await opened(.competencies)
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let column = try page.column(.points)
     let at = Rules.Place(row: 0, column: Double(column))
     model.choose(at)
     // H11: a digit on points opens the box, with the % beside what is typed.
-    model.type("5", desk)
+    model.type("5")
     try await until { model.box != nil }
     let open = try #require(model.box)
     #expect(open.box.hasPercent && open.box.text == "5")
-    #expect(await model.percent("5", desk)?.percent.hasSuffix("%") == true)
-    let field = ScoreField(open, over: NSRect(x: 0, y: 0, width: 60, height: 48))
+    #expect(await model.percent("5")?.percent.hasSuffix("%") == true)
     var ended: [String] = []
-    field.onEnd = { text, isTyped, key in ended.append("\(text) \(isTyped) \(key.name)") }
+    let field = ScoreField(open, over: NSRect(x: 0, y: 0, width: 60, height: 48), percentOf: model.percent) {
+      ended.append("\($0) \($1) \($2.name)")
+    }
     field.take(GridKey(name: "."))
     field.take(GridKey(name: "5"))
     field.take(GridKey(name: "x"))
