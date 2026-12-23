@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { EDGE, NAMES } from '../model/gridSize.ts';
+import { LABELS } from '../model/labels.ts';
 import type { Show } from '../model/waiting.ts';
 import { EdgeHandle } from './EdgeHandle.tsx';
 import css from './GridFrame.module.css';
@@ -29,8 +30,8 @@ export function GridFrame(props: {
         {...NAMES}
         way="across"
         at={names.size}
-        label="Names Column Width"
-        tip="Drag to widen the names. Double-click to fit them."
+        label={LABELS.namesWidth}
+        tip={LABELS.namesWidthTip}
       />
     </div>
   );

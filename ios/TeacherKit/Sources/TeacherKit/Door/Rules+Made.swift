@@ -1030,7 +1030,7 @@ extension Rules {
     public static let clearFilters = "Clear Filters"
     public static let showAllStudents = "Show All Students"
     public static let namesWidth = "Names Column Width"
-    public static let namesWidthTip = "Drag to widen the names, or double-click to fit them"
+    public static let namesWidthTip = "Drag to widen the names. Double-click to fit them."
     public static let titlesHeight = "Titles Row Height"
     public static let key = "Key"
     public static let bonusUnit = "bonus"

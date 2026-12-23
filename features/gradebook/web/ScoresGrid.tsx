@@ -7,6 +7,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import { longReadings, scoreColumns } from '../model/gridColumns.ts';
 import { TITLES } from '../model/gridSize.ts';
+import { LABELS } from '../model/labels.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
@@ -67,7 +68,7 @@ const TitlesEdge = (props: { readonly titles: ReturnType<typeof useGridSizes>['t
     way="down"
     at={props.titles.size}
     from={props.from}
-    label="Titles Row Height"
+    label={LABELS.titlesHeight}
   />
 );
 
@@ -84,7 +85,7 @@ export function ScoresGrid(props: ViewProps) {
     >
       <Sheet
         {...sheet}
-        label="Scores"
+        label={LABELS.scores}
         waiting={props.waiting}
         studentPage={props.studentPage}
         box={box}
