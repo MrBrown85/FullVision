@@ -197,6 +197,7 @@ test('the panel stays inside the window with every folder open, in a wide font t
       await expect(panel(page).getByRole('button', { name: 'Clear Filters' })).toBeInViewport({ ratio: 1 });
     }
     await page.keyboard.press('Escape');
+    await expect(panel(page)).toBeHidden();
   }
 });
 
@@ -287,7 +288,7 @@ test('Show’s counts follow a score, and stay as its options are pressed (B14)'
   await expect.poll(counts).toEqual([before[0] - 1, before[1] + 2, before[2]]);
 });
 
-test('resting on a Show option dims what it would hide, in Scores only (B15)', async ({ page }) => {
+test('resting on a Show option dims what it would hide, in Scores only (B15)', async ({ page, browserName }) => {
   const cell = name => page.getByRole('gridcell', { name });
   const waiting = cell(/^Amara Osei, Plate Boundaries Explainer: no score, sent/);
   const name = who => page.getByRole('rowheader').filter({ hasText: who });
@@ -312,7 +313,8 @@ test('resting on a Show option dims what it would hide, in Scores only (B15)', a
   await page.mouse.move(700, 880);
   // The keyboard rests on one too, and a pressed one is the list itself.
   await show(page, /^All/).focus();
-  await page.keyboard.press('Tab');
+  // Safari's Tab stops at buttons only with Option held, unless the teacher has set it otherwise.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await expect(graded).toHaveCSS('opacity', dimmed);
   await page.keyboard.press('Enter');
   await expect(graded).toHaveCSS('opacity', '1');
@@ -356,11 +358,16 @@ test('⋯ holds Print Grades and Export, which saves the whole class whatever is
   await expect.poll(() => columns(page)).toBe(days.length + 1);
 });
 
-test('+ New Assessment opens today’s assessment form on this class (B17)', async ({ page, baseURL }) => {
-  const asked = page.waitForRequest(/fullvision\.ca/);
-  await page.route('https://fullvision.ca/**', route => route.fulfill({ body: '' }));
-  await newAssessment(page).click();
-  const { pathname, search: asks } = new URL((await asked).url());
+test('+ New Assessment opens today’s assessment form on this class (B17)', async ({ page, baseURL, browserName }) => {
+  const follow = async () => {
+    const asked = page.waitForRequest(/fullvision\.ca/);
+    await page.route('https://fullvision.ca/**', route => route.fulfill({ body: '' }));
+    await newAssessment(page).click();
+    return (await asked).url();
+  };
+  // Never pressed in WebKit: on a Mac with FullVision added to the Dock, the link opens that app, on the live site.
+  const address = browserName === 'webkit' ? await newAssessment(page).getAttribute('href') : await follow();
+  const { pathname, search: asks } = new URL(address);
   // The same address in this build of today's app.
   await page.goto(baseURL + '/login.html?demo=1');
   await page.waitForURL(/\/dashboard/);
