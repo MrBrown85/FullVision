@@ -33,6 +33,7 @@ struct DashboardPage: View {
     .sheet(item: Bindable(model).grading) { grader in
       GraderSheet(grader: grader, room: size).onDisappear { Task { await model.closed(grader) } }
     }
+    .focusedSceneValue(model)
     .task(id: desk.version) { await model.read() }
     // Again when the internet is back: what didn't load then comes by itself.
     .task(id: [desk.isLocked, desk.isOffline]) { await model.look() }
@@ -49,14 +50,9 @@ struct DashboardPage: View {
   private var bar: some View {
     HStack(spacing: Look.space2) {
       if !desk.isListOpen { ClassMenu(classId: model.classId).fixedSize() }
-      Link(
-        Labels.classSettings,
-        destination: Today.at(
-          "/dashboard",
-          [URLQueryItem(name: "manage", value: "details"), URLQueryItem(name: "class", value: model.classId.rawValue)])
-      )
-      .buttonStyle(.bordered)
-      .tint(Look.link)
+      Link(Labels.classSettings, destination: Today.classSettings(model.classId))
+        .buttonStyle(.bordered)
+        .tint(Look.link)
       Spacer(minLength: 0)
     }
     .frame(minHeight: 26)
@@ -70,7 +66,7 @@ struct DashboardPage: View {
     VStack(spacing: Look.space3) {
       if shown.problem.isEmpty {
         GlanceCards(shown: shown, model: model, isNarrow: size.width <= 660)
-        if !shown.hasStudents {
+        if shown.hasNoStudents {
           box(Labels.noStudents) {
             Text(Labels.howToAdd).foregroundStyle(Look.text2)
             Link(

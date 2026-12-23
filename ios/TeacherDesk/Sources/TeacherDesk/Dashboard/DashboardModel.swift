@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import TeacherKit
 
 /// One class's Dashboard as it is on screen. Every number and word is the page rules' (features/dashboard/model), read
@@ -47,8 +48,23 @@ final class DashboardModel {
     desk.place = .page(.gradebook)
   }
 
-  /// Opens the Grader on the first of the work waiting. The second click of a double can come before it is up.
-  func grade(_ start: Rules.GradingStart) async {
+  /// The cards are there, not why they can't be.
+  var hasCards: Bool { shown?.problem.isEmpty == true }
+  /// To Grade has a number, which opens something.
+  var canGrade: Bool { [.ready, .partial].contains(shown?.toGrade?.load) }
+
+  /// Opens the Grader on the first of the work waiting, or today's Assignments when there is none to start on.
+  func grade(_ open: OpenURLAction) {
+    if let start = shown?.toGrade?.start {
+      Task { await openGrader(start) }
+    } else {
+      let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "show", value: "tograde")]
+      open(Today.at("/assignments", asks))
+    }
+  }
+
+  /// The second click of a double can come before the Grader is up.
+  private func openGrader(_ start: Rules.GradingStart) async {
     guard !isOpening, grading == nil, let first = start.studentIds.first else { return }
     isOpening = true
     defer { isOpening = false }

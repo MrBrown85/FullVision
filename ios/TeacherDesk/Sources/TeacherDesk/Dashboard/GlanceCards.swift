@@ -151,7 +151,7 @@ private struct WorkCard: View {
   @State private var isAgain = false
 
   private var isReading: Bool { says.load == .reading }
-  private var hasNumber: Bool { says.load == .ready || says.load == .partial }
+  private var hasNumber: Bool { model.canGrade }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -208,14 +208,5 @@ private struct WorkCard: View {
     }
   }
 
-  private func grade() {
-    if let start = says.start {
-      Task { await model.grade(start) }
-    } else {
-      let asks = [
-        URLQueryItem(name: "course", value: model.classId.rawValue), URLQueryItem(name: "show", value: "tograde"),
-      ]
-      openURL(Today.at("/assignments", asks))
-    }
-  }
+  private func grade() { model.grade(openURL) }
 }

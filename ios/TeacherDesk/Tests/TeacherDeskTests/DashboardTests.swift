@@ -53,12 +53,21 @@ struct DashboardTests {
       ]
     }
     #expect(shown() == [Set(card.students.map(\.rawValue)), Set(card.assessments.map(\.rawValue))])
-    #expect(model.chips.count == 2)
+    let (students, pieces) = (card.students.count, card.assessments.count)
+    try #require(students > 1 && pieces > 1)
+    let names = ["Showing \(students) Students", "Showing \(pieces) Assessments"]
+    #expect(model.chips.map(\.text) == names)
     // The students' chip taken off leaves the assessments', which still says why some are not there.
     model.remove(try #require(model.chips.first))
     await model.read()
     #expect(model.sheet?.rows.count == 27 && shown()[1] == Set(card.assessments.map(\.rawValue)))
-    #expect(model.chips.count == 1)
+    #expect(model.chips.map(\.text) == [names[1]])
+    // With both off, the whole class is back.
+    model.remove(try #require(model.chips.first))
+    await model.read()
+    #expect(model.chips.isEmpty && model.sheet?.rows.count == 27)
+    let everything = try await page.desk.door.readAssessments(try #require(page.desk.classId)).count
+    #expect(model.sheet?.pieces.count == everything && everything > card.assessments.count)
     // Once: the Gradebook opened another way has everything.
     let again = GradebookModel(page.desk)
     await again.read()
@@ -200,6 +209,34 @@ struct DashboardTests {
     mac.server.letGo("get_class_bundle")
     await opening.value
     try await page.shows("No scores yet.")
+  }
+
+  // A check the server is slow to answer: the page says it is checking, or in the end that it
+  // did not load, never that there is nothing in the class.
+  @Test func aSlowCheckNeverSaysThereIsNone() async throws {
+    var one = try OneClassChanged()
+    for name in ["score_rows", "tag_rows"] { one.book[name] = [Any]() }
+    one.serve(mac, others: [one.another(2, "Another Class")])
+    let desk = try await mac.signedIn()
+    let first = try #require(desk.classId)
+    let next = try #require(desk.classes.map(\.id).first { $0 != first })
+    // Opened once, so this Mac has a copy of each.
+    for id in [next, first] {
+      await desk.openClass(id)
+      try await until { desk.classId == id && !desk.isLocked }
+    }
+    let page = DashboardInWindow(desk)
+    defer { page.close() }
+    try await page.shows("No scores yet.")
+    mac.server.hold("get_class_bundle")
+    let opening = Task { await desk.openClass(next) }
+    try await until { desk.classId == next && !page.has("No scores yet.") }
+    try await until { page.has(Labels.checking) || page.has(Labels.classFailed) }
+    #expect(!page.has("No scores yet.") && !page.has(Labels.noStudents))
+    mac.server.letGo("get_class_bundle")
+    await opening.value
+    try await page.shows("No scores yet.")
+    #expect(!page.has(Labels.checking))
   }
 
   // A6: the term another page left on does not carry over.

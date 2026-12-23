@@ -1,10 +1,17 @@
 import Foundation
+import TeacherKit
 
 /// Today's FullVision, which has every page not built here yet.
 enum Today {
   static func at(_ path: String, _ asks: [URLQueryItem] = []) -> URL {
     let url = URL(string: "https://fullvision.ca")!.appending(path: path)
     return asks.isEmpty ? url : url.appending(queryItems: asks)
+  }
+
+  /// Class Settings, on this class.
+  static func classSettings(_ classId: Door.ClassId) -> URL {
+    let asks = [URLQueryItem(name: "manage", value: "details"), URLQueryItem(name: "class", value: classId.rawValue)]
+    return at("/dashboard", asks)
   }
 
   static let help = at("/help/")
