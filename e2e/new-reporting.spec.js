@@ -292,14 +292,14 @@ test.describe('signed in', () => {
   test('never shows another class’s, student’s or report’s words while one is loading', async ({ page }) => {
     await openSignedIn(page, '/reports');
     await expect(main(page)).toContainText('ana-sci8 in 1');
-    // Every comment drawn from here on, as it is drawn: who and which report the page said it was, and the words.
+    // Every comment drawn from here on, as it is drawn: the class, student and report the page said it was, and the words.
     await page.evaluate(() => {
       window.__seen = new Set();
       const look = () => {
         const name = document.querySelector('h1')?.textContent ?? '';
         const picked = document.querySelector('[aria-label="Report"]:is(select, button)');
         const words = /\w+-sci\d in \d/.exec(document.querySelector('#root, body').innerText)?.[0] ?? '';
-        const [course] = [new URLSearchParams(location.search).get('course')];
+        const course = document.querySelector('[aria-label="Select course"]')?.selectedOptions?.[0]?.text.slice(-4);
         if (words) window.__seen.add(`${course}|${name}|${picked?.selectedOptions?.[0]?.text}|${words}`);
       };
       new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
@@ -324,6 +324,17 @@ test.describe('signed in', () => {
     await expect(main(page)).toContainText('ana-sci8 in 2');
     await rows(page).nth(1).getByRole('link').click();
     await expect(main(page)).toContainText('ben-sci8 in 2');
+    // And to the other class again, held, then let through.
+    await page.evaluate(() => (window.__held = []));
+    await classes.selectOption({ label: 'Class sci9' });
+    await expect(page.getByText(/-sci8 in/)).toHaveCount(0);
+    const letThrough = setInterval(
+      () => page.evaluate(() => window.__held.forEach(done => done())).catch(() => {}),
+      200,
+    );
+    await expect(main(page)).toContainText(/-sci\d in \d/);
+    clearInterval(letThrough);
+    await expect(main(page)).toContainText('ana-sci9 in 1');
     const seen = await page.evaluate(() => [...window.__seen]);
     expect(seen.length).toBeGreaterThan(1);
     for (const each of seen) {
