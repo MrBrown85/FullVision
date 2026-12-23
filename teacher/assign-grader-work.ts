@@ -109,12 +109,12 @@ export const AssignGraderWork = (function () {
     );
   }
 
-  // "Oct 30, 8:41 pm"
-  function _workWhen(ts: string | null | undefined): string {
+  // "Oct 30, 8:41 pm": the class's day, as the chip says it, not the UTC day.
+  function _workWhen(cid: string, ts: string | null | undefined): string {
     if (!ts) return '';
     var d = new Date(ts);
     if (isNaN(d.getTime())) return '';
-    var day = formatShortDate(String(ts).slice(0, 10));
+    const day = formatShortDate(courseDayOf(cid, ts));
     var time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
     return day + ', ' + time;
   }
@@ -165,8 +165,7 @@ export const AssignGraderWork = (function () {
     if (sub && sub.group && !sub.on_paper) {
       // "Sent by Priya S. for the group, Nov 3 · 4 photos"
       var by = sub.sent_by === 'teacher' ? null : _workStudent(cid, sub.sender);
-      var day =
-        sub.sent_at || sub.created_at ? formatShortDate(String(sub.sent_at || sub.created_at).slice(0, 10)) : '';
+      const day = formatShortDate(courseDayOf(cid, sub.sent_at || sub.created_at || ''));
       return (
         (by ? 'Sent by ' + _workShortName(by) + ' for the group' : 'Added by you for the group') +
         (day ? ', ' + day : '') +
@@ -183,7 +182,7 @@ export const AssignGraderWork = (function () {
         return 'Revised' + (at ? ' ' + at : '') + ' · ' + n + (n === 1 ? ' new page' : ' new pages');
       }
       if (sub.on_paper) return 'Handed in on paper';
-      var when = _workWhen(sub.sent_at || sub.created_at);
+      var when = _workWhen(cid, sub.sent_at || sub.created_at);
       var verb = sub.sent_by === 'teacher' ? 'Added by you' : 'Submitted';
       return verb + (when ? ' ' + when : '') + ' · ' + _workPhotosAndLinks(sub);
     }
