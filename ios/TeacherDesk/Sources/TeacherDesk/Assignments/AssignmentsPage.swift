@@ -36,7 +36,6 @@ struct AssignmentsPage: View {
     .background(Look.bg)
     .task(id: model.desk.version) { await model.read() }
     .onChange(of: heads.first) { was, first in if was == nil { at = first } }
-    .spoken(model.shown?.empty.flatMap { $0.canTryAgain ? $0.title : nil })
   }
 
   /// Every heading in the order they are down the page.
@@ -52,7 +51,9 @@ struct AssignmentsPage: View {
 
   @ViewBuilder private func work(_ list: Rules.WorkList) -> some View {
     if !list.hasNone { newAssessment.frame(maxWidth: .infinity, alignment: .trailing) }
-    if let empty = list.empty { nothing(empty) }
+    if let empty = list.empty {
+      NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
+    }
     if list.hasNone {
       HStack(spacing: Look.space2) {
         if list.mayMakeQuiz { Link("+ \(Labels.newQuiz)", destination: model.newQuiz).buttonStyle(.bordered) }
@@ -74,18 +75,6 @@ struct AssignmentsPage: View {
 
   private var newAssessment: some View {
     Link("+ \(Labels.newAssessment)", destination: model.newAssessment).buttonStyle(.borderedProminent)
-  }
-
-  private func nothing(_ empty: Rules.NoWork) -> some View {
-    VStack(spacing: Look.space1) {
-      Text(empty.title).font(.system(size: Look.textMd, weight: .semibold))
-      if !empty.hint.isEmpty { Text(empty.hint).font(.system(size: Look.textBase)).foregroundStyle(Look.text2) }
-      if empty.canTryAgain {
-        Button(Shared.tryAgain) { Task { await model.tryAgain() } }.padding(.top, Look.space3)
-      }
-    }
-    .multilineTextAlignment(.center)
-    .padding(.vertical, Look.space12)
   }
 }
 

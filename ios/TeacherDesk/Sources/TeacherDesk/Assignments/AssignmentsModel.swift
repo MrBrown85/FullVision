@@ -52,7 +52,7 @@ final class AssignmentsModel {
   }
 
   /// Asks again for a class that didn't load.
-  func tryAgain() async { try? await desk.door.trySavingAgain() }
+  func tryAgain() { Task { try? await desk.door.trySavingAgain() } }
 
   // MARK: Today's FullVision, where work is made, graded and changed
 
