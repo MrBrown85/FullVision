@@ -8,6 +8,7 @@ import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
 import type { NameChose, NameRow } from '../model/nameActs.ts';
 import { nameChose, nameMenuAt } from '../model/nameActs.ts';
+import { isMenuKey, pointOf } from './menuPoint.ts';
 import { cellId } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
@@ -35,23 +36,23 @@ function under(row: number): Asked {
 }
 
 /** Return, Space, Shift+F10 or the Menu key. */
-function isMenuKey(event: MouseEvent | KeyboardEvent): boolean {
+function isAsked(event: MouseEvent | KeyboardEvent): boolean {
   if (!('key' in event)) return event.type === 'contextmenu';
   const isAlone = !event.metaKey && !event.ctrlKey && !event.altKey;
-  return isAlone && (event.shiftKey ? event.key === 'F10' : event.key === 'Enter' || event.key === ' ');
+  return isAlone && (isMenuKey(event) || (!event.shiftKey && (event.key === 'Enter' || event.key === ' ')));
 }
 
 /** Where the menu is asked for: a click or a right-click on a name, or a key on the grid with a name chosen. A click
  * with ⌘, Ctrl or Shift is the link's own: it opens the student's page in a new tab. */
 function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, chosen: Place | null): Asked | null {
   const isOnGrid = event.target === event.currentTarget;
-  if (isOnGrid) return isMenuKey(event) && chosen?.column === NAME ? under(chosen.row) : null;
+  if (isOnGrid) return isAsked(event) && chosen?.column === NAME ? under(chosen.row) : null;
   if ('key' in event || !(event.target instanceof Element)) return null;
   const name = event.target.closest<HTMLElement>('[data-name]');
   if (!name || (event.type === 'click' && (event.metaKey || event.ctrlKey || event.shiftKey))) return null;
   const row = Number(name.dataset['name']);
-  const isPointed = event.clientX !== 0 || event.clientY !== 0;
-  return isPointed ? { row, at: { x: event.clientX, y: event.clientY }, isByKey: false } : under(row);
+  const at = pointOf(event);
+  return at ? { row, at, isByKey: false } : under(row);
 }
 
 /** Puts the list on the clipboard, and says whether it got there. */

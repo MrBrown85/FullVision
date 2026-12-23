@@ -4,7 +4,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 **A change to any of this in today's app adds or edits its line here in the same pull request.**
 
-**Web** and **Mac** take a ✓ when the line works there and a test proves it. n/a: the Mac app has no such thing. Its menus are macOS's own (A4), one copy runs at a time (B6), an email's link opens in the browser (C10, C14), and Demo Mode has a store of its own, so opening it erases nothing (H2). Its Help is the help site, by Colin's answer 5 (G1 to G10), and it is no phone (J3). **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
+**Web** and **Mac** take a ✓ when the line works there and a test proves it. n/a: the Mac app has no such thing. Its menus are macOS's own (A4), one copy runs at a time (B6), an email's link opens in the browser (C10, C11, C14, D6), and Demo Mode has a store of its own, so opening it erases nothing (H2). Its Help is the help site, by Colin's answer 5 (G1 to G10), and it is no phone (J3). **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
 
 **Today's desktop app has no Settings page.** It has an account menu, a Help panel and the sign-in page. The page tabs, the student list and the sync dot are the frame's own and are not listed. Archiving, deleting, backing up and restoring a class belong to Class Settings.
 
@@ -16,7 +16,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
 | A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` | ✓   | ✓   | `ui` `renderDock`                |
 | A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   | ✓   | n/a | `ui` (after `_populateDockUser`) |
-| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   |     | `ui` `openHelpFromMenu`          |
+| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   | ✓   | `ui` `openHelpFromMenu`          |
 
 ## Sign Out
 
@@ -24,7 +24,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | --- | --------------------------------------------------------------------------------------------- | ------------------------- | --- | --- | ---------------------------------- |
 | B1  | Sign Out goes to the sign-in page                                                             | `e/regression-smoke`      | ✓   | ✓   | `supabase` `signOut`               |
 | B2  | The classes kept on this device, and the sign-in, are removed                                 | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `_clearDeviceData`      |
-| B3  | So are printed report copies and photos of student work still waiting                         | `u/signout-offline-queue` |     |     | `supabase` `signOut`               |
+| B3  | So are printed report copies and photos of student work still waiting                         | `u/signout-offline-queue` |     | ✓   | `supabase` `signOut`               |
 | B4  | Changes not yet saved stop it: it says how many would be lost, with Sign Out Anyway or Cancel | `u/signout-offline-queue` | ✓   | ✓   | `ui` `signOut`                     |
 | B5  | Only this device is signed out; the phone and other computers stay signed in                  | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `signOut`               |
 | B6  | Other FullVision tabs in the same browser sign out too                                        | `u/signout-offline-queue` | ✓   | n/a | `supabase` `_onSignedOutElsewhere` |
@@ -37,15 +37,15 @@ What a teacher can reach today that is about their account or all of FullVision,
 | --- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | --- | --- | -------------------------------- |
 | C1  | Sign In with an email and a password; a wrong one says so                                              | `e/regression-smoke` (the sign-in only) | ✓   | ✓   | `login` `handleSignIn`           |
 | C2  | Someone already signed in goes straight to their classes                                               | None found                              | ✓   | ✓   | `login` (on opening)             |
-| C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   |     | `login` `handleGoogle`           |
-| C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  | ✓   |     | `sign-in` `ensureDisplayName`    |
-| C5  | A cancelled Google sign-in says it didn't finish                                                       | `e/google-sign-in`                      | ✓   |     | `login` `confirmLinkFailed`      |
+| C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   | ✓   | `login` `handleGoogle`           |
+| C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  | ✓   | ✓   | `sign-in` `ensureDisplayName`    |
+| C5  | A cancelled Google sign-in says it didn't finish                                                       | `e/google-sign-in`                      | ✓   | ✓   | `login` `confirmLinkFailed`      |
 | C6  | Sign Up asks for Display Name, Email, and a password of at least 6 characters, twice                   | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
 | C7  | Two passwords that differ are refused                                                                  | None found                              | ✓   | ✓   | `login` `handleSignUp`           |
 | C8  | An email that already has an account goes to Sign In and says so                                       | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
 | C9  | Check Your Inbox follows, with Resend Email (once a minute), Use a Different Email and Back to Sign In | `e/signup-confirmation`                 | ✓   | ✓   | `sign-in` `startCheckInbox`      |
 | C10 | The link in the email opens FullVision signed in                                                       | `e/signup-confirmation`                 | ✓   | n/a | `login` `isConfirmLink`          |
-| C11 | A used or expired link says so                                                                         | `e/signup-confirmation`                 | ✓   |     | `login` `confirmLinkFailed`      |
+| C11 | A used or expired link says so                                                                         | `e/signup-confirmation`                 | ✓   | n/a | `login` `confirmLinkFailed`      |
 | C12 | Signing in before confirming the email goes to Check Your Inbox                                        | None found                              | ✓   | ✓   | `login` `handleSignIn`           |
 | C13 | Forgot password? emails a link, and asks for the email first if it is blank                            | `u/password-reset` (the link only)      | ✓   | ✓   | `login` `handleForgot`           |
 | C14 | That link opens Choose a New Password, then FullVision; a used link says so                            | `u/password-reset`                      | ✓   | n/a | `login` `startPasswordReset`     |
@@ -66,7 +66,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 | D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   | ✓   | `features/settings` |
 | D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   | ✓   | `features/settings` |
 | D5  | A changed email needs the current password, and waits for the link sent to the new address                                                                                              | New           | ✓   | ✓   | `features/settings` |
-| D6  | When the server asks both addresses, the first link opened says to open the other                                                                                                       | New           | ✓   |     | `app/sign-in`       |
+| D6  | When the server asks both addresses, the first link opened says to open the other                                                                                                       | New           | ✓   | n/a | `app/sign-in`       |
 | D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one                                                                                    | New           | ✓   | ✓   | `features/settings` |
 | D8  | What was wrong is said at its own field, which takes the cursor                                                                                                                         | New           | ✓   | ✓   | `ui/Field`          |
 | D9  | **Before the new app opens to teachers:** a changed name reaches the student page, and the old email is free for another account. `bootstrap_teacher` keeps the first ones it was given | New           |     |     | the database        |
@@ -131,22 +131,22 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                             | Today's proof                       | Web | Mac | Where                |
 | --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- | --- | --- | -------------------- |
-| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `row`        |
-| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `toGrade`    |
-| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `flipped`    |
+| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `row`        |
+| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `toGrade`    |
+| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `flipped`    |
 | I4  | It is kept on this device, and the number can change while FullVision is closed                          | `e/app-icon-count` (the signing up) | ✓   |     | `badge` `connect`    |
-| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `signingOut` |
+| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `signingOut` |
 
 ## The Whole App
 
 | #   | What it does                                                                                                                   | Today's proof                 | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
 | J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  | ✓   | ✓   | `shared/tokens.css`              |
-| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   |     | `shared/data-config-settings.ts` |
+| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   | ✓   | `shared/data-config-settings.ts` |
 | J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     | n/a | `shared/device.js`               |
-| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   |     | `ui` `refreshSyncStatusUI`       |
-| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   |     | `shared/app-old.ts`              |
-| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      | ✓   |     | `ui` `queueSessionExpiredRetry`  |
+| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   | ✓   | `ui` `refreshSyncStatusUI`       |
+| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   | ✓   | `shared/app-old.ts`              |
+| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      | ✓   | ✓   | `ui` `queueSessionExpiredRetry`  |
 
 ## The Phone, Where It Differs
 

@@ -435,7 +435,7 @@ test('Phone grade tab', async ({ page }, testInfo) => {
 });
 
 /* The student page, from a printed card: load to the card screen drawn (readyMs, the number perf-ab compares), then
-   Yes, That's Me to the Assignments tab drawn. Demo Mode's sample card; nothing is asked of a server. Added with the
+   Yes to the Assignments tab drawn. Demo Mode's sample card; nothing is asked of a server. Added with the
    student page's move to modules (docs/plans/es-modules-plan.md, slice 8), which perf-ab could not see before. */
 test('Student page', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -448,7 +448,7 @@ test('Student page', async ({ page }, testInfo) => {
   await page.getByLabel('Student Number').fill('1234567');
   const signIn = await clickNumbers(
     page,
-    () => page.getByRole('button', { name: 'Yes, That’s Me' }).click(),
+    () => page.getByRole('button', { name: 'Yes', exact: true }).click(),
     () => page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().waitFor(),
   );
   record(testInfo, 'Student page', { ...load, signInMs: signIn.clickToDrawnMs });

@@ -19,9 +19,26 @@ enum Look {
     Color(nsColor: solid(UInt32(hex.dropFirst(), radix: 16) ?? 0, 1))
   }
 
-  /// A level's colour in the grid and on a chart, 1 to 4, then the words on it, and its pale fill.
-  @MainActor static func mark(_ level: Double) -> Color { Color(nsColor: Ink.level(level)) }
-  @MainActor static func markWords(_ level: Double) -> Color { Color(nsColor: Ink.draftWords(level)) }
+  /// A level's colour in the grid and on a chart, 1 to 4, then the words on it, and its pale fill. No level is the quiet
+  /// grey of a dash.
+  static func mark(_ level: Double) -> Color {
+    switch level {
+    case 1: mark1
+    case 2: mark2
+    case 3: mark3
+    case 4: mark4
+    default: text3
+    }
+  }
+  static func markWords(_ level: Double) -> Color {
+    switch level {
+    case 1: score1Text  // --mark-1-words
+    case 2: mark2Words
+    case 3: mark3Words
+    case 4: mark4Words
+    default: text3
+    }
+  }
   static func markSoft(_ level: Double) -> Color {
     switch level {
     case 1: score1Bg
@@ -32,14 +49,14 @@ enum Look {
     }
   }
 
-  /// A level's colour, 1 to 4. 0 is no level.
-  static func level(_ level: Double) -> Color {
+  /// A level's colour, 1 to 4. 0 is no level, and has the grey of the words around it.
+  static func level(_ level: Double, none: Color = text2) -> Color {
     switch level {
     case 1: score1
     case 2: score2
     case 3: score3
     case 4: score4
-    default: text2
+    default: none
     }
   }
 }

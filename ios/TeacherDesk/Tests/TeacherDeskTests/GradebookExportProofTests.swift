@@ -79,7 +79,7 @@ struct GradebookExportProofTests {
         asked += 1
         return nil
       }, tell: { told.append($0) })
-    page.model.export(page.desk, in: cancelled)
+    page.model.export(in: cancelled)
     try await until { asked == 1 }
     try await page.settle()
     #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty && told.isEmpty)
@@ -87,7 +87,7 @@ struct GradebookExportProofTests {
     let file = folder.appending(path: "a.csv")
     let chosen = SavePanel(ask: { _ in file }, tell: { told.append($0) })
     try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
-    page.model.export(page.desk, in: chosen)
+    page.model.export(in: chosen)
     try await until { told.count == 1 }
     #expect((told[0] as? CocoaError)?.code == .fileWriteNoPermission)
     #expect(!told[0].localizedDescription.isEmpty && !FileManager.default.fileExists(atPath: file.path))
@@ -97,7 +97,7 @@ struct GradebookExportProofTests {
     try await page.click(0, column)
     try await page.press("7")
     try #require(page.model.box != nil)
-    page.model.export(page.desk, in: chosen)
+    page.model.export(in: chosen)
     try await until { FileManager.default.fileExists(atPath: file.path) }
     #expect(try await page.saved(0, column).points == 7)
     let classId = try #require(page.desk.classId)

@@ -38,12 +38,11 @@ struct GradebookMenuKeysTests {
     #expect(keys.lit.dropFirst(5).contains("Clear"))
     #expect(chosen.count == 1 && window.firstResponder === grid)
     // A click on a score that closes the menu chooses no cell.
-    var pressed = 0
-    grid.onChoose = { _ in pressed += 1 }
     window.orderBack(nil)
     defer { window.orderOut(nil) }
     try keys.press(click: NSPoint(x: 700, y: 100), open: open(cell))
-    #expect(chosen.count == 1 && pressed == 0)
+    try await page.settle()
+    #expect(chosen.count == 1 && page.model.place == nil)
     let screen = try #require(window.screen?.frame)
     window.setFrameOrigin(NSPoint(x: screen.maxX - 700, y: screen.minY))
     try keys.press("Escape", open: open(name, at: NSPoint(x: 690, y: 10)))

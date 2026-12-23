@@ -13,5 +13,6 @@ struct NotBuilt: View {
     } actions: {
       Link("Open It in Today’s FullVision", destination: url)
     }
+    .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
   }
 }

@@ -132,6 +132,12 @@ extension Rules {
     public let told: Told?
   }
 
+  public struct CellMenuLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: CellAction
+    public let name: String
+    public let off: String
+  }
+
   public struct CellOfRow: Decodable, Hashable, Sendable {
     public let key: String
     public let level: Double
@@ -335,12 +341,6 @@ extension Rules {
       self.namesKept = namesKept
       self.titlesKept = titlesKept
     }
-  }
-
-  public struct MenuLine: Decodable, Hashable, Sendable, Identifiable {
-    public let id: String
-    public let name: String
-    public let off: String
   }
 
   public struct MovesShown: Decodable, Hashable, Sendable {
@@ -881,19 +881,22 @@ extension Rules {
   }
 
   public struct TitleMenu: Decodable, Hashable, Sendable {
-    public let groups: [[MenuLine]]
+    public let groups: [[TitleMenuLine]]
     public let average: String
     public let note: String
   }
 
+  public struct TitleMenuLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: TitleAction
+    public let name: String
+  }
+
   public struct Told: Codable, Hashable, Sendable {
     public var words: String
-    public var change: ChangeId?
-    public var takingBack: Cell?
-    public init(words: String, change: ChangeId?, takingBack: Cell?) {
+    public var undoes: Undoes?
+    public init(words: String, undoes: Undoes?) {
       self.words = words
-      self.change = change
-      self.takingBack = takingBack
+      self.undoes = undoes
     }
   }
 
@@ -926,6 +929,15 @@ extension Rules {
       self.current = current
       self.next = next
       self.again = again
+    }
+  }
+
+  public struct Undoes: Codable, Hashable, Sendable {
+    public var change: ChangeId?
+    public var takingBack: Cell?
+    public init(change: ChangeId?, takingBack: Cell?) {
+      self.change = change
+      self.takingBack = takingBack
     }
   }
 
@@ -1030,7 +1042,7 @@ extension Rules {
     public static let clearFilters = "Clear Filters"
     public static let showAllStudents = "Show All Students"
     public static let namesWidth = "Names Column Width"
-    public static let namesWidthTip = "Drag to widen the names, or double-click to fit them"
+    public static let namesWidthTip = "Drag to widen the names. Double-click to fit them."
     public static let titlesHeight = "Titles Row Height"
     public static let key = "Key"
     public static let bonusUnit = "bonus"
@@ -1113,6 +1125,8 @@ extension Rules {
     public static let excusedMark = "EXC"
     public static let lateMark = "L"
     public static let separateMark = "S"
+    public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let updated = "FullVision Was Updated"
   }
 }
 
@@ -1122,7 +1136,7 @@ extension Rules {
   public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
-  public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }
+  public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }

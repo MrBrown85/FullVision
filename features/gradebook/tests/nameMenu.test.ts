@@ -53,6 +53,13 @@ describe('the menu on a name', () => {
     expect(listOf(lines, 'clear')).toEqual([['All Missing 1', 'All Excused 0', 'All Late 1']]);
   });
 
+  it('tells apart the lines of two categories with one name', () => {
+    const twins = [labs, tests].map(id => ({ id, name: 'Labs' }));
+    const lines = menu({ categories: twins, cells: { ...none, blank: [lab, quiz] } }).flat();
+    const ids = lines.flatMap(({ lines: list = [] }) => list.flat().map(({ id }) => id));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('leaves out the months when there is only one', () => {
     const lines = menu({ cells: { ...none, blank: [lab, essay] } });
     expect(listOf(lines, 'missing')).toEqual([['All Blank Cells 2'], ['In Labs 2']]);

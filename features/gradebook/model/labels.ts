@@ -31,7 +31,7 @@ export const LABELS = {
   clearFilters: 'Clear Filters',
   showAllStudents: 'Show All Students',
   namesWidth: 'Names Column Width',
-  namesWidthTip: 'Drag to widen the names, or double-click to fit them',
+  namesWidthTip: 'Drag to widen the names. Double-click to fit them.',
   titlesHeight: 'Titles Row Height',
   key: 'Key',
   bonusUnit: 'bonus',

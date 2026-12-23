@@ -64,12 +64,11 @@ it('does what a line of a score’s menu says (F2 F3 F5)', () => {
   expect(vi.mocked(acts.setStatus).mock.calls.map(([, status]) => status)).toEqual([null, 'excused']);
   expect(cellChose(cell, 'clear', acts).told).toMatchObject({
     words: 'Score cleared for Mateo Cruz',
-    change: 'change-3',
+    undoes: { change: 'change-3' },
   });
   expect(cellChose(cell, 'takeBack', acts).told).toEqual({
     words: 'Taking back from Mateo',
-    change: null,
-    takingBack: cell,
+    undoes: { takingBack: cell },
   });
   expect(acts.takeBackSoon).toHaveBeenCalledWith(classId, lab.id, mateo.id);
 });

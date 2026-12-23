@@ -2,6 +2,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { exportFile } from '../model/exportFile.ts';
+import { LABELS } from '../model/labels.ts';
 
 function saveExport(classId: ClassId): void {
   const { name, text } = exportFile(classId);
@@ -16,10 +17,10 @@ function saveExport(classId: ClassId): void {
 export function MoreMenu({ classId, onPrint }: { readonly classId: ClassId; readonly onPrint: () => void }) {
   return (
     <ActionMenu
-      label="More"
+      label={LABELS.more}
       actions={[
         { name: 'Print Grades', onChoose: onPrint },
-        { name: 'Export', onChoose: () => saveExport(classId) },
+        { name: LABELS.export, onChoose: () => saveExport(classId) },
       ]}
     >
       <Icon name="more" />

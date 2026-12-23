@@ -118,6 +118,6 @@
   font-weight: 700;
 }
 
-.mark[data-mark='✓'] {
+.mark[data-kind='complete'] {
   color: var(--mark-3);
 }

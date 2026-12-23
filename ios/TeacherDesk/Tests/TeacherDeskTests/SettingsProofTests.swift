@@ -25,7 +25,7 @@ struct SettingsProofTests {
   // D3: Settings is in it. Demo Mode's has Reset Demo Data as well.
   @Test func theAccountMenuIsHeadedByTheTeachersName() async throws {
     let desk = try await mac.signedIn()
-    let all = ["Settings…", "Report a Problem…", "Download All My Data", "Sign Out"]
+    let all = ["Settings…", "Report a Problem…", "Download All My Data", "App Icon Count", "Sign Out"]
     #expect(try await lines(desk) == ["Ms. Test"] + all)
 
     mac.server.teacher(["user_metadata": [String: String]()])

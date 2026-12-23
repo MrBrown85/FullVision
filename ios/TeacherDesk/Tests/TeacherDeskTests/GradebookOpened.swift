@@ -38,12 +38,12 @@ struct GradebookOpened {
     let desk = try mac.desk()
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
-    let model = GradebookModel()
+    let model = GradebookModel(desk)
     model.room = 1200
-    await model.read(desk)
+    await model.read()
     if view != .scores {
       model.view = view
-      await model.read(desk)
+      await model.read()
     }
     _ = try #require(model.shown)
     return GradebookOpened(desk: desk, model: model, classId: try #require(desk.classId))
@@ -55,12 +55,12 @@ extension GradebookModel {
   func choose(_ place: Rules.Place) {
     if let cell = shown?.chosen(at: place) { choose(cell) }
   }
-  func choose(_ action: Rules.CellAction, at place: Rules.Place, _ desk: Desk) {
-    if case .score(let score)? = shown?.chosen(at: place) { choose(action, at: score, desk) }
+  func choose(_ action: Rules.CellAction, at place: Rules.Place) {
+    if case .score(let score)? = shown?.chosen(at: place) { choose(action, at: score) }
   }
-  func cellMenu(at place: Rules.Place, _ desk: Desk) async -> MenuAsked {
+  func cellMenu(at place: Rules.Place) async -> MenuAsked {
     guard case .score(let score)? = shown?.chosen(at: place) else { return MenuAsked() }
-    return await cellMenu(at: score, desk)
+    return await cellMenu(at: score)
   }
   var boxPlace: Rules.Place? { shown?.place(of: box.map { .score($0.at) }) }
   var saidPlace: Rules.Place? { shown?.place(of: said.map { .score($0.at) }) }

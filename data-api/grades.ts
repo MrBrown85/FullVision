@@ -12,7 +12,8 @@ export interface Shown {
   readonly level: number;
 }
 
-const KINDS = ['none', 'level', 'points', 'complete', 'status', 'dibels'] as const;
+const KINDS = ['none', 'level', 'points', 'complete', 'incomplete', 'missing', 'excused', 'dibels'] as const;
+const STATUS_KINDS: Readonly<Record<string, string>> = { NS: 'missing', EXC: 'excused' };
 
 /** A reading benchmark's level by its colour: Above, Core, Strategic, Intensive. */
 const READINGS = ['intensive', 'strategic', 'core', 'above'] as const;
@@ -60,7 +61,7 @@ export const readCellShown = keptForStudent(
     const piece = pieceOf(classId, assessmentId);
     if (!piece) return NOTHING;
     const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
-    const kind = oneOf(cell['kind'], KINDS) ?? 'none';
+    const kind = oneOf(STATUS_KINDS[textOf(cell['status'])] ?? cell['mark'] ?? cell['kind'], KINDS) ?? 'none';
     const text = textOf(cell['text']);
     const level = numberOf(cell['level']) ?? 0;
     const reading = oneOf(fieldsOf(cell['dibels'])['level'], READINGS);

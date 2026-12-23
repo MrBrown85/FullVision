@@ -44,8 +44,9 @@ interface About {
 /** The day under a piece's title: when it was assigned, or due with no other date. */
 const dayOf = ({ assigned, due }: Piece): string => assigned || due;
 
-const line = (name: string, { pieces, kinds, status }: Marking): MarkLine => ({
-  id: `${status ?? 'clear'} ${name}`,
+/** `key` tells it from the others that mark the same: two categories can have one name. */
+const line = (name: string, { pieces, kinds, status }: Marking, key = name): MarkLine => ({
+  id: `${status ?? 'clear'} ${key}`,
   name,
   count: pieces.length,
   pieces,
@@ -60,13 +61,12 @@ const monthName = (month: string): string =>
 function narrowed(marking: Marking, categories: About['categories']): readonly (readonly MarkLine[])[] {
   const { pieces } = marking;
   const inCategories = categories
-    .map(({ id, name }) => line(`In ${name}`, { ...marking, pieces: pieces.filter(p => p.categoryId === id) }))
+    .map(({ id, name }) => line(`In ${name}`, { ...marking, pieces: pieces.filter(p => p.categoryId === id) }, id))
     .filter(({ count }) => count);
   const months = [...new Set(pieces.map(piece => dayOf(piece).slice(0, 7)))].filter(Boolean).sort();
-  const inMonths = months.map(month => ({
-    ...line(`From ${monthName(month)}`, { ...marking, pieces: pieces.filter(p => dayOf(p).startsWith(month)) }),
-    id: `${marking.status} ${month}`,
-  }));
+  const inMonths = months.map(month =>
+    line(`From ${monthName(month)}`, { ...marking, pieces: pieces.filter(p => dayOf(p).startsWith(month)) }, month),
+  );
   return [inCategories, months.length > 1 ? inMonths : []];
 }
 

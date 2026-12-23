@@ -33,6 +33,7 @@ import { readStudentCard } from '../../data-api/card.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
+import { countToGrade } from '../../data-api/iconCount.ts';
 import {
   readNamesWidth,
   readNewestFirst,
@@ -79,6 +80,7 @@ import {
   readRosterBadges,
   readRosterOpen,
   readRosterOrder,
+  readRosterRows,
   readRosterShow,
   readRosterShows,
   setRosterOpen,
@@ -87,7 +89,7 @@ import {
 } from '../../data-api/roster.ts';
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
-import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
+import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
@@ -98,6 +100,7 @@ import {
   typePoints,
   typeRowLevel,
 } from '../../data-api/typed.ts';
+import { isTooOld } from '../../data-api/updated.ts';
 import { canUndo, lastChange, redoLast, undoChange, undoLast } from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
@@ -108,6 +111,7 @@ globalThis.FullVisionDoor = {
   addTag,
   canUndo,
   clearScore,
+  countToGrade,
   dataVersion,
   findCopies,
   forgetClasses,
@@ -116,7 +120,9 @@ globalThis.FullVisionDoor = {
   hasScore,
   isDemo,
   isLocked,
+  isOffline,
   isTakingBack,
+  isTooOld,
   keepReturned,
   lastChange,
   lookForQuizzes,
@@ -166,6 +172,7 @@ globalThis.FullVisionDoor = {
   readRosterBadges,
   readRosterOpen,
   readRosterOrder,
+  readRosterRows,
   readRosterShow,
   readRosterShows,
   readRowAverage,

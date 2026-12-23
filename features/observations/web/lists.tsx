@@ -100,7 +100,7 @@ export function TagList({ writing, at, onClose }: Props) {
   }));
   return (
     <PickList
-      label="Tags"
+      label={LABELS.tags}
       at={at}
       width={280}
       search="Search tags…"
@@ -242,7 +242,7 @@ export function ContextList({ writing, at, onClose }: Props) {
   const none = { id: null, seek: LABELS.none, look: LABELS.none, isChosen: note.context === null, isAside: true };
   return (
     <PickList
-      label="Context"
+      label={LABELS.context}
       at={at}
       width={160}
       isMenu

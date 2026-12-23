@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { headingAfter } from '../model/moves.ts';
 
 /** A row of buttons that is one Tab stop: the arrows go on along it. Each button has its place in `data-<name>`. */
-export function useStop(name: 'title' | 'average', count: number) {
+export function useStop(name: 'title' | 'average' | 'column', count: number) {
   const row = useRef<HTMLDivElement>(null);
   const isMoving = useRef(false);
   const [at, setAt] = useState(0);

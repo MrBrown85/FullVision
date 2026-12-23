@@ -3,7 +3,6 @@ import TeacherKit
 
 /// The Filter button beside the search box, and the panel it opens over the grid.
 struct FilterButton: View {
-  @Environment(Desk.self) private var desk
   /// The search box to its left with the button, from the button's own corner. The panel hangs from their middle: from the
   /// button's, it would run past the right edge of a narrow window.
   private static let box = CGRect(x: -208, y: 0, width: 228, height: 20)
@@ -14,7 +13,7 @@ struct FilterButton: View {
 
   var body: some View {
     Button {
-      Task { lists = await model.filterLists(desk) }
+      Task { lists = await model.filterLists() }
     } label: {
       Image(systemName: "line.3.horizontal.decrease.circle" + (model.hasFilters ? ".fill" : ""))
         .foregroundStyle(model.hasFilters ? Look.active : Look.text2)
@@ -25,8 +24,8 @@ struct FilterButton: View {
     .help(Rules.GradebookLabels.filter)
     .accessibilityLabel(Rules.GradebookLabels.filter)
     .popover(item: $lists, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) { now in
-      FilterPanel(lists: now, model: model).task(id: desk.version) {
-        if let new = await model.filterLists(desk), lists != nil { lists = new }
+      FilterPanel(lists: now, model: model).task(id: model.desk.version) {
+        if let new = await model.filterLists(), lists != nil { lists = new }
       }
     }
   }

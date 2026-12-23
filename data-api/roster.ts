@@ -64,6 +64,16 @@ export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): r
   return badges;
 });
 
+/** A student in the list, with what shows beside their name. */
+export interface RosterRow {
+  readonly student: Student;
+  readonly badges: readonly RosterBadge[];
+}
+
+/** The whole list in one read, for the Mac, where every read crosses into the engine and back. */
+export const readRosterRows = (classId: ClassId): readonly RosterRow[] =>
+  readRoster(classId).map(student => ({ student, badges: readRosterBadges(classId, student.id) }));
+
 export const readRosterOpen = (): boolean => getViewPref('gb-sidebar-vis') !== 'false';
 
 export const setRosterOpen = (open: boolean): void => saveViewPref('gb-sidebar-vis', open);

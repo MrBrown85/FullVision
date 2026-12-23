@@ -82,7 +82,7 @@ struct GradebookEntryProofTests {
     let (points, levels) = (try page.column("sci8q12"), try page.column("sci8-quiz-growth-explain"))
     for typo in [["9", "-"], ["-"], ["."], ["1", "e"]] {
       try await page.click(0, points)
-      page.model.choose(.edit, at: place(0, points), page.desk)
+      page.model.choose(.edit, at: place(0, points))
       try await page.settle()
       for key in typo { try await page.press(key) }
       #expect(page.grid.field?.text.stringValue == typo.joined())
@@ -92,14 +92,14 @@ struct GradebookEntryProofTests {
     let was = try await page.saved(0, levels)
     for typo in ["5", "0", "."] {
       try await page.click(0, levels)
-      page.model.choose(.edit, at: place(0, levels), page.desk)
+      page.model.choose(.edit, at: place(0, levels))
       try await page.settle()
       try await page.press(typo, "Enter", "Escape")
       #expect(try await page.saved(0, levels) == was)
     }
     for column in [points, levels] {
       try await page.click(0, column)
-      page.model.choose(.edit, at: place(0, column), page.desk)
+      page.model.choose(.edit, at: place(0, column))
       try await page.settle()
       try await page.press("Backspace", "Enter", "Escape")
       #expect(page.mark(0, column).shown.kind == .none)
@@ -116,7 +116,7 @@ struct GradebookEntryProofTests {
     func type(_ typed: String) async throws -> String? {
       try await page.click(0, column)
       page.model.said = nil
-      page.model.choose(.edit, at: place(0, column), page.desk)
+      page.model.choose(.edit, at: place(0, column))
       try await page.settle()
       for key in typed { try await page.press(String(key)) }
       try await page.press("Enter")
@@ -174,7 +174,7 @@ struct GradebookEntryProofTests {
     try await page.settle()
     let points = try page.column("sci8q12")
     try await page.click(0, points)
-    page.model.choose(.edit, at: place(0, points), page.desk)
+    page.model.choose(.edit, at: place(0, points))
     try await page.settle()
     #expect(page.model.box == nil && page.model.said?.words.hasPrefix("Marked Missing.") == true)
     // Marked while the box was open: the box does not save.

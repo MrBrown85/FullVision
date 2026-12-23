@@ -5,6 +5,7 @@ import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/
 import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { LABELS } from '../ui/labels.ts';
 import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
 import { PAGES, todayAt } from './pages.ts';
@@ -68,7 +69,7 @@ function Offline() {
   const isOff = useDoor(isOffline);
   return (
     <p role="status" className={css['offline']} data-shown={isOff}>
-      {isOff && 'Offline. Changes will be saved when you reconnect.'}
+      {isOff && LABELS.offline}
     </p>
   );
 }

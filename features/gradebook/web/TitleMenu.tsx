@@ -1,7 +1,7 @@
 import { PointMenu } from '../../../ui/PointMenu.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
-import type { ViewProps } from './ScoresGrid.tsx';
+import type { ViewProps } from './Grid.tsx';
 import type { useTitleMenu } from './useTitleMenu.ts';
 
 const ICONS = {

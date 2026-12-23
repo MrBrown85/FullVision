@@ -40,16 +40,7 @@ enum Ink {
     return made
   }
 
-  /// A level's own colour, 1 to 4. No level is the quiet grey of a dash.
-  static func level(_ level: Double) -> NSColor {
-    switch level {
-    case 1: colour(Look.mark1)
-    case 2: colour(Look.mark2)
-    case 3: colour(Look.mark3)
-    case 4: colour(Look.mark4)
-    default: colour(Look.text3)
-    }
-  }
+  static func level(_ level: Double) -> NSColor { colour(Look.mark(level)) }
 
   /// The wash behind a level in Scores. Nil for no level.
   static func tint(_ level: Double) -> NSColor? {
@@ -63,15 +54,7 @@ enum Ink {
   }
 
   /// A draft's words in Competencies, where its tile has no fill to read against.
-  static func draftWords(_ level: Double) -> NSColor {
-    switch level {
-    case 1: colour(Look.score1Text)  // --mark-1-words
-    case 2: colour(Look.mark2Words)
-    case 3: colour(Look.mark3Words)
-    case 4: colour(Look.mark4Words)
-    default: colour(Look.text3)
-    }
-  }
+  static func draftWords(_ level: Double) -> NSColor { colour(Look.markWords(level)) }
 
   /// A colour the door gives, as the web writes one: an assessment's, a category's, a competency's. Nil for none.
   static func given(_ css: String) -> NSColor? {

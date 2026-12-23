@@ -1,0 +1,33 @@
+import SwiftUI
+import TeacherKit
+
+/// What was just done, with a button that takes it back. It goes by itself after ten seconds (ui/UndoMessage.tsx).
+struct UndoMessage: View {
+  let words: String
+  /// Nil when there is nothing to take back: a list was copied, or a file is being made.
+  let undo: (() -> Void)?
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Text(words)
+      if let undo {
+        Button(Shared.undo, action: undo)
+          .buttonStyle(.plain)
+          .font(.system(size: Look.textBase, weight: .semibold))
+          .padding(.horizontal, 12)
+          .padding(.vertical, 4)
+          .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.onFill.opacity(0.3)) }
+          .contentShape(.rect)
+      }
+    }
+    .font(.system(size: Look.textMd))
+    .foregroundStyle(Look.onFill)
+    .padding(.horizontal, 20)
+    .padding(.vertical, 10)
+    .background(Look.message, in: .rect(cornerRadius: Look.radius))
+    .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
+    .padding(.bottom, 24)
+    .transition(.offset(y: 12).combined(with: .opacity))
+    .accessibilityElement(children: .contain)
+  }
+}

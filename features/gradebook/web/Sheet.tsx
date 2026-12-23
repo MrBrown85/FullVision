@@ -6,7 +6,6 @@ import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
 import { kindsWaiting } from '../model/waiting.ts';
-import { AverageCell } from './AverageCell.tsx';
 import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
 import type { CellProps, Results } from './gridContext.ts';
@@ -158,13 +157,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
           );
         })}
       </GridContext>
-      <AverageRow
-        {...drawn}
-        Average={AverageCell}
-        row={students.length}
-        top={head + students.length * row}
-        results={props.results}
-      />
+      <AverageRow {...drawn} row={students.length} top={head + students.length * row} results={props.results} />
       {tip && <CellTip tip={tip} box={props.box} names={names} head={head} row={row} columns={props.columns} />}
     </div>
   );

@@ -23,7 +23,7 @@ struct GradebookFilterProofTests {
   }
 
   private func lists(_ page: GradebookWindow) async throws -> Rules.FilterLists {
-    try #require(await GradebookModel().filterLists(page.desk))
+    try #require(await GradebookModel(page.desk).filterLists())
   }
 
   // B6: Filter opens over the grid, with a list for each thing the class has, and each narrows the columns.

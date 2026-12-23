@@ -263,9 +263,9 @@ struct OneClassChanged {
     let mac = try OneMac()
     one.serve(mac)
     let desk = try await mac.signedIn()
-    let model = GradebookModel()
+    let model = GradebookModel(desk)
     model.room = 1200
-    await model.read(desk)
+    await model.read()
     return (desk, model)
   }
 

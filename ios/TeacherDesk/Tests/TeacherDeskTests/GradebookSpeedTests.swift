@@ -58,7 +58,7 @@ struct GradebookSpeedTests {
         return work.scoring == .levels && !work.onRubric
       })
     func level(_ row: Int) -> Int { Int(grid.shown.sheet.rows[row].marks[column].shown.level) }
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
     var times: [Duration] = []
     for row in 0..<Self.tries {
       let mark = level(row) == 3 ? 2 : 3
@@ -92,7 +92,7 @@ struct GradebookSpeedTests {
 
   /// The page put in the window, once its grid is drawn.
   private func gradebook(_ desk: Desk) async throws -> GridScroll {
-    let page = NSHostingView(rootView: GradebookPage().environment(desk))
+    let page = NSHostingView(rootView: GradebookPage(desk: desk).environment(desk))
     window.contentView = page
     window.orderBack(nil)
     try await soon { firstGrid(in: page) != nil }
