@@ -1,0 +1,122 @@
+.card {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* A fixed width, so the names line up. */
+.type {
+  composes: type from './StarterLook.module.css';
+  width: 74px;
+  height: 22px;
+}
+
+.main {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  line-height: 22px;
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.others {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.time {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.words {
+  max-width: 68ch;
+  margin-top: 2px;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.words[data-covered] {
+  color: var(--text-3);
+}
+
+.show {
+  margin-left: var(--space-2);
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.show:hover {
+  text-decoration: underline;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.private,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.private {
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xl);
+  background: var(--overlay-hover);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.context {
+  color: var(--text-3);
+}
+
+.work {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--link);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quoted {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}

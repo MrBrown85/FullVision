@@ -1,0 +1,258 @@
+// The rebuilt Observations page (features/observations/), what it lists and adding to it. Each test names the lines of
+// docs/plans/observations-bulletins-parity.md it holds. The box itself is new-add-observation.spec.js.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
+import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
+
+const cards = page => page.getByRole('article');
+const card = (page, words) => cards(page).filter({ hasText: words });
+const button = (within, name) => within.getByRole('button', { name, exact: true });
+const box = page => page.getByRole('dialog', { name: 'Add Observation' });
+const note = page => box(page).getByRole('textbox', { name: 'Observation note' });
+const days = page => page.getByRole('heading', { level: 2 });
+const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+
+async function openBox(page) {
+  await button(page, '+ Add Observation').click();
+  await expect(note(page)).toBeFocused();
+}
+
+test.describe('in Demo Mode', () => {
+  test.beforeEach(async ({ page }) => {
+    await openDemo(page);
+    await tab(page, 'Observations').click();
+    await expect(cards(page).first()).toBeVisible();
+  });
+
+  /** The class's notes, in place of its own. Each is about the first student unless it says who. */
+  async function openWith(page, notes) {
+    await page.evaluate(all => {
+      const { id } = JSON.parse(localStorage.getItem('gb-students-sci8'))[0];
+      const made = all.map((each, i) => ({ id: `made${i}`, dims: [], sentiment: null, context: null, ...each }));
+      localStorage.setItem('gb-quick-obs-sci8', JSON.stringify({ [id]: made }));
+    }, notes);
+    await page.reload();
+  }
+
+  test('opens at the top, under its own tab, with the class list beside it (A1 A2 A3 A8 E4 E8 F1)', async ({
+    page,
+  }) => {
+    await expect(page).toHaveTitle('FullVision — Observations');
+    await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
+    const names = await page.getByRole('navigation').getByRole('link').allTextContents();
+    expect(names.indexOf('Observations')).toBe(names.indexOf('Bulletins') + 1);
+    expect(names.indexOf('Gradebook')).toBe(names.indexOf('Observations') + 1);
+
+    const boxes = await cards(page).evaluateAll(all =>
+      all.map(each => [each.getBoundingClientRect(), each.querySelector('h3').getBoundingClientRect().left]),
+    );
+    expect(Math.max(...boxes.map(([{ width }]) => width))).toBeLessThanOrEqual(860);
+    expect(new Set(boxes.map(([, left]) => left)).size).toBe(1);
+    const add = await button(page, '+ Add Observation').boundingBox();
+    expect(add.x).toBe(boxes[0][0].x);
+    const apart = await page
+      .locator('section:has(article + article)')
+      .first()
+      .locator('article')
+      .evaluateAll(([one, two]) => two.getBoundingClientRect().top - one.getBoundingClientRect().bottom);
+    expect(apart).toBe(12);
+
+    await cards(page).last().scrollIntoViewIfNeeded();
+    await tab(page, 'Gradebook').click();
+    await expect(page.getByRole('grid')).toBeVisible();
+    await tab(page, 'Observations').click();
+    await expect(button(page, '+ Add Observation')).toBeInViewport();
+    await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
+  });
+
+  test('keeps private words off the page until Show, on that one note, until the page is left (F5 F6)', async ({
+    page,
+  }) => {
+    const created = '2026-10-16T19:00:00.000Z';
+    await openWith(page, [
+      { text: 'Secret concern', sentiment: 'concern', created },
+      { text: 'Secret note', sentiment: 'note', created },
+      { text: 'Secret reflection', sentiment: 'strength', context: 'reflection', created },
+      { text: 'Open to all', sentiment: 'strength', created },
+    ]);
+    await expect(cards(page)).toHaveCount(4);
+    await expect(card(page, 'Open to all')).not.toContainText('Private');
+    expect(await page.content()).not.toContain('Secret');
+    await expect(card(page, 'From a reflection. Not used in reports.')).toHaveCount(1);
+
+    const concern = cards(page).filter({ has: page.locator('[data-type="concern"]') });
+    await expect(concern.getByTitle('Private: never printed or sent home')).toHaveText('Private');
+    await concern.getByRole('button', { name: /^Show/ }).click();
+    await expect(concern).toContainText('Secret concern');
+    await expect(page.getByText(/^Secret/)).toHaveCount(1);
+    await expect(concern.getByRole('button', { name: /^Hide/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(/^Secret/)).toHaveCount(0);
+
+    await page.keyboard.press('Enter');
+    await expect(concern).toContainText('Secret concern');
+    await tab(page, 'Bulletins').click();
+    await tab(page, 'Observations').click();
+    await expect(cards(page)).toHaveCount(4);
+    await expect(page.getByText(/^Secret/)).toHaveCount(0);
+  });
+
+  test('one note for two students, from + Add Observation, is here at once (C2 C3 C4 C5 C6 C8 C14 F3)', async ({
+    page,
+  }) => {
+    await openBox(page);
+    const add = button(box(page), 'Add observation');
+    await expect(add).toBeDisabled();
+    await page.keyboard.type('Shared the last kit');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('with the next table');
+    await expect(add).toBeDisabled();
+    await page.keyboard.press('Enter');
+    const list = box(page).getByRole('listbox', { name: 'Students' });
+    await expect(list.getByRole('option')).toHaveCount(27);
+    await list.getByRole('option', { name: 'Mateo Cruz' }).click({ modifiers: ['Shift'] });
+    await list.getByRole('option', { name: 'Hannah Berg' }).click();
+    await button(box(page), '+ Add Tag')
+      .or(button(box(page), 'Add Tag'))
+      .first()
+      .click();
+    for (const name of ['Learning dispositions', 'Relational and identity', 'Core competencies'])
+      await expect(box(page).getByText(name, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await note(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(box(page)).toBeHidden();
+    await expect(button(page, '+ Add Observation')).toBeFocused();
+
+    await expect(days(page).first()).toHaveText('Today');
+    const made = card(page, 'Shared the last kit');
+    await expect(made).toHaveCount(2);
+    await expect(made.filter({ hasText: 'with Hannah Berg' })).toHaveAttribute('aria-label', 'Mateo Cruz');
+    await expect(made.filter({ hasText: 'with Mateo Cruz' })).toHaveAttribute('aria-label', 'Hannah Berg');
+
+    await openBox(page);
+    await expect(note(page)).toHaveValue('');
+    await expect(box(page).getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+    await page.keyboard.type('@Mateo !concern Left without a word');
+    await page.keyboard.press('Enter');
+    await button(box(page), 'Not Now').click();
+    await page.keyboard.press('Escape');
+    await expect(cards(page).first()).toContainText('Hidden on screen.');
+    await expect(page.getByText('Left without a word')).toHaveCount(0);
+  });
+
+  test('marks a blank note wrong, and keeps words not yet added through another page (C3 C10)', async ({ page }) => {
+    await openBox(page);
+    await page.keyboard.type('@Mateo ');
+    await page.keyboard.press('Enter');
+    await expect(note(page)).toHaveAttribute('aria-invalid', 'true');
+    await page.keyboard.type('Half a thought');
+    await page.keyboard.press('Escape');
+    await expect(box(page)).toBeHidden();
+    await tab(page, 'Bulletins').click();
+    await tab(page, 'Observations').click();
+    await openBox(page);
+    await expect(note(page)).toHaveValue('Half a thought');
+  });
+
+  test('shows the newest 50, and 50 more with the keyboard on the first of them (E1 E2 E5)', async ({ page }) => {
+    const at = i => new Date(Date.UTC(2026, 9, 16, 19) - i * 60_000).toISOString();
+    await openWith(
+      page,
+      Array.from({ length: 120 }, (_, i) => ({ text: `Note ${i + 1}.`, created: at(i) })),
+    );
+    await expect(page.getByText('120 observations')).toBeVisible();
+    await expect(cards(page)).toHaveCount(50);
+    await expect(page.getByText('Showing the newest 50 of 120.')).toBeVisible();
+    await button(page, 'Show More').click();
+    await expect(cards(page)).toHaveCount(100);
+    await expect(card(page, 'Note 51.')).toBeFocused();
+    await button(page, 'Show More').click();
+    await expect(cards(page)).toHaveCount(120);
+    await expect(button(page, 'Show More')).toHaveCount(0);
+  });
+
+  test('says so when there are none (E6)', async ({ page }) => {
+    await openWith(page, []);
+    await expect(page.getByText('No observations yet')).toBeVisible();
+    await expect(page.getByText('Select a student and capture what you notice')).toBeVisible();
+  });
+
+  test('See All in Class Results opens it (A7)', async ({ page }) => {
+    await page.setViewportSize({ width: 3600, height: 900 }); // every column drawn
+    await tab(page, 'Gradebook').click();
+    await page.getByRole('button', { name: /^Class Results for Cell Structure Quiz/ }).click();
+    await page.getByRole('link', { name: 'See All' }).click();
+    await expect(page).toHaveURL(NEW_APP + '/observations');
+    await expect(cards(page).first()).toBeVisible();
+  });
+
+  test('passes the accessibility check, but for the colours that wait on the owner', async ({ page }) => {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .disableRules('color-contrast')
+      .analyze();
+    expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+  });
+});
+
+test.describe('signed in', () => {
+  // Server ids: only those are sent.
+  const [CID, SID] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  const ALICE = { ...TEST_STUDENTS[0], id: SID };
+  const LATE = [{ id: 'one', text: 'From the server', created: '2026-10-17T04:00:00.000Z' }];
+
+  /** The page of a teacher whose class has these notes at the server, and none on this device. */
+  async function openSignedIn(page, notes, failing = false) {
+    await mockAuth(page);
+    await page.addInitScript(
+      ([cid, course, student, all, isFailing]) => {
+        window.__e2eFailReads = isFailing;
+        localStorage.setItem('gb-courses', JSON.stringify({ [cid]: { ...course, id: cid } }));
+        localStorage.setItem('gb-config', JSON.stringify({ activeCourse: cid }));
+        localStorage.setItem('gb-students-' + cid, JSON.stringify([student]));
+        localStorage.setItem('gb-observations-' + cid, JSON.stringify({ [student.id]: all }));
+      },
+      [CID, TEST_COURSE, ALICE, notes, failing],
+    );
+    await page.goto(NEW_APP + '/observations');
+  }
+
+  test('has the class’s own day for a note, whatever the device’s (E4 F2)', async ({ browser }) => {
+    const context = await browser.newContext({ timezoneId: 'Asia/Tokyo' });
+    const page = await context.newPage();
+    await openSignedIn(page, LATE);
+    await expect(days(page)).toHaveText('Friday, Oct 16');
+    await expect(cards(page)).toContainText('9:00 p.m.');
+    await context.close();
+  });
+
+  test('never calls notes that did not load none, and Try Again brings them (E6)', async ({ page }) => {
+    await openSignedIn(page, LATE, true);
+    await expect(page.getByRole('alert')).toContainText('Didn’t Load');
+    await expect(page.getByText('No observations yet')).toHaveCount(0);
+    await page.evaluate(() => (window.__e2eFailReads = false));
+    await button(page, 'Try Again').click();
+    await expect(cards(page)).toContainText('From the server');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('adds a note with no internet, and keeps its time once it is sent (C8)', async ({ page, context }) => {
+    await openSignedIn(page, []);
+    await expect(page.getByText('No observations yet')).toBeVisible();
+    await context.setOffline(true);
+    await openBox(page);
+    await page.keyboard.type(`@${ALICE.firstName} Written on the bus`);
+    await page.keyboard.press('Enter');
+    await expect(days(page)).toHaveText('Today');
+    const made = card(page, 'Written on the bus');
+    const time = await made.locator('time').textContent();
+    await expect(page.getByRole('button', { name: 'Offline — changes are saved on this device' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await context.setOffline(false);
+    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible({ timeout: 15_000 });
+    await expect(made.locator('time')).toHaveText(time);
+  });
+});
