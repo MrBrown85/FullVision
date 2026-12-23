@@ -14,6 +14,7 @@ import { hasScore } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
 import { boxDone, keyPressed } from '../features/gradebook/model/act.ts';
 import { cellChose, cellMenuAt, titleChose, titleMenuAt } from '../features/gradebook/model/menuActs.ts';
+import { boxStart } from '../features/gradebook/model/typing.ts';
 import { nameChose, nameMenuAt } from '../features/gradebook/model/nameActs.ts';
 
 const RUNS = Number(process.env.FC_RUNS) || 300;
@@ -91,6 +92,8 @@ const step = fc.oneof(
   fc.record({ does: fc.constant('cell'), ...at, line: fc.constantFrom('clear', 'missing', 'excused', 'late') }),
   fc.record({ does: fc.constant('column'), ...at, line: fc.constantFrom('missing', 'excused', 'undoBlanks') }),
   fc.record({ does: fc.constant('row'), ...at, line: fc.nat(8) }),
+  // One competency's level, given in the grader or on another device.
+  fc.record({ does: fc.constant('elsewhere'), ...at, row: fc.nat(1), level: fc.integer({ min: 1, max: 4 }) }),
 );
 const madeUp = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
@@ -209,6 +212,9 @@ const nameLines = () => [
   ...document.querySelectorAll('.gb-ctx-sub .gb-ctx-item:not(.is-disabled), .gb-ctx-item[data-ctx="undoLast"]'),
 ];
 
+const giveElsewhere = (cid, { sid, aid, row, level }) =>
+  Grader.setLevel(cid, sid, aid, columnOf(cid, aid, row).rowId, level, 0);
+
 function columnOf(classId, aid, row) {
   const [columns] = readColumns(classId, [aid], 'criteria', []);
   return columns[row % columns.length];
@@ -225,7 +231,7 @@ function byNewRules(does, { sid, aid, row, digit, text, key: pressed, line }, cl
         : keyPressed('competencies', cell, columnOf(classId, aid, row).rowId, pressed);
     // As web/ScoreBox.tsx saves: a typo is not a blank box.
     const { value, badInput } = text === null ? { value: box?.text } : inNumberBox(text);
-    if (box && !badInput) boxDone(cell, value, box.start, box.scoring);
+    if (box && !badInput) boxDone(cell, value, !box.selects || text !== null, box.scoring);
   }
   const has = groups => groups.flat().some(each => each.id === line && !each.off);
   if (does === 'cell' && has(cellMenuAt(cell))) cellChose(cell, line);
@@ -248,15 +254,21 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, be
       // ⌘Z after Undo Marking Blank Cells: today's page spends it on the marks already gone.
       before.some(({ line }) => line === 'undoBlanks')
     );
+  if (does === 'elsewhere') return pieceOf(classId, aid).scoreMode !== 'proficiency';
   // Edit Score, or a key, on Missing or Excused work: today's page clears its score, and counts a step to undo even when
   // nothing is saved. The new rules say to take the status off.
   if (isScoreLocked(classId, sid, aid) && (does === 'key' || digit === null)) return true;
+  if (does === 'type') {
+    // The score the box opened on, typed again: it is saved now (Colin, Dec 22), and today's page takes it as unchanged.
+    const start = boxStart(readCellShown(classId, sid, aid));
+    return (digit !== null || text !== null) && inNumberBox(text ?? digit).value === start;
+  }
   if (does !== 'key') return false;
-  // An empty cell cleared, or points typed as they were: today's page counts a step to undo.
+  // An empty cell cleared: today's page counts a step to undo.
   const { rowId, takes } = columnOf(classId, aid, row);
   const { value, badInput } = inNumberBox(text ?? pressed);
   const points = formatPoints(getPointsScore(classId, sid, aid) ?? NaN);
-  if (pieceOf(classId, aid).scoreMode === 'points' && !badInput && value === points) return true;
+  if (pieceOf(classId, aid).scoreMode === 'points' && !badInput && !value && !points) return true;
   const cell = { classId, studentId: sid, assessmentId: aid, rowId: takes === 'piece' ? null : rowId };
   return ['0', 'Backspace', 'Delete'].includes(pressed) && !hasScore(cell);
 }
@@ -299,6 +311,10 @@ const same = fc.property(madeUp, made =>
     for (const [i, { does, student, ...more }] of steps.entries()) {
       const where = { sid: STUDENTS[student], row: 0, ...more };
       if (leftOut(does, where, rebuilt, steps.slice(0, i))) continue;
+      if (does === 'elsewhere') {
+        [old, rebuilt].forEach(cid => giveElsewhere(cid, where));
+        show('detailed'); // today's page draws it on the way back to Scores
+      }
       onOldPage(does, where);
       byNewRules(does, where, rebuilt);
       expect(saved(rebuilt), does).toEqual(saved(old));
@@ -349,6 +365,25 @@ const levels = cid => getScores(cid).s0.map(({ tagId, score }) => [tagId, score]
 it('⌘Z on one competency leaves the other one’s level when the work is Missing by then', () => {
   const steps = [{ does: 'key', key: '3' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
   expect(afterBoth([work()], steps, levels)).toEqual([[['T2', 2]], [['T2', 2]]]);
+});
+
+it('⌘Z takes back one competency’s level though another on the work has changed since (J3)', () => {
+  inBoth({ gradingSystem: 'proficiency', pieces: [work()] }, (old, rebuilt) => {
+    const step = (does, more) => {
+      onOldPage(does, { ...FIRST, ...more });
+      byNewRules(does, { ...FIRST, ...more }, rebuilt);
+    };
+    const both = () => [old, rebuilt].map(cid => Object.fromEntries(levels(cid)));
+    step('key', { key: '3' });
+    [old, rebuilt].forEach(cid => giveElsewhere(cid, { ...FIRST, row: 1, level: 4 }));
+    step('undo');
+    expect(both()).toEqual(Array(2).fill({ T1: 2, T2: 4 }));
+    // Its own level changed since: the newer one stays.
+    step('key', { key: '3' });
+    [old, rebuilt].forEach(cid => giveElsewhere(cid, { ...FIRST, row: 0, level: 1 }));
+    step('undo');
+    expect(both()).toEqual(Array(2).fill({ T1: 1, T2: 4 }));
+  });
 });
 
 it('a level typed in Competencies on work with no date keeps the day the score had', () => {

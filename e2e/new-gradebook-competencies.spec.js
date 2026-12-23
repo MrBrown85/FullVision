@@ -154,20 +154,114 @@ test('C and X mark work Complete and Incomplete (H12)', async ({ page }) => {
   await expect(cell).toHaveText('✓');
 });
 
-test('a rubric’s competency is not typed on, and Tab goes on to the next row (C2 H14)', async ({ page }) => {
+test('a rubric’s competency is not typed on, and → goes on to the next row (C2 H14)', async ({ page }) => {
   await page.getByLabel('Rubric columns').selectOption('Rubrics by Competency');
   const cell = await choose(page, 0, 0);
   const shown = await cell.innerText();
   await page.keyboard.press('1');
-  await expect(page.getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
+  await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
   await expect(cell).toHaveText(shown);
-  await page.keyboard.press('Shift+Tab');
-  await expect(chosen(page)).toHaveAttribute('data-row', '0');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Shift+Tab');
-  const last = (await codes(page).count()) - 1;
-  await expect(chosen(page)).toHaveAttribute('data-column', String(last));
-  await page.keyboard.press('Tab');
+  await choose(page, 0, (await codes(page).count()) - 1);
+  await page.keyboard.press('ArrowRight');
   await expect(chosen(page)).toHaveAttribute('data-row', '1');
   await expect(chosen(page)).toHaveAttribute('data-column', '0');
+});
+
+for (const view of ['Scores', 'Competencies'])
+  test(`Tab at either end of a row leaves the grid in ${view} (K9)`, async ({ page }) => {
+    await page.getByRole('tab', { name: view }).click();
+    const box = page.getByRole('grid');
+    const last = Number(await box.getAttribute('aria-colcount')) - 2;
+    for (const [key, column] of [
+      ['Tab', last],
+      ['Shift+Tab', 0],
+    ]) {
+      await box.focus();
+      await page.keyboard.press('ArrowDown');
+      for (let i = 0; i < last; i++) await page.keyboard.press(key === 'Tab' ? 'ArrowRight' : 'ArrowLeft');
+      await expect(chosen(page)).toHaveAttribute('data-column', String(column));
+      const row = await chosen(page).getAttribute('data-row');
+      await page.keyboard.press(key);
+      await expect(box).not.toBeFocused();
+      await expect(chosen(page)).toHaveAttribute('data-row', row);
+      await expect(chosen(page)).toHaveAttribute('data-column', String(column));
+    }
+  });
+
+test('a score has the menu it has in Scores (H16)', async ({ page }) => {
+  const menu = page.getByRole('menu', { name: /^Score for / });
+  const pick = async (cell, line) => {
+    await cell.click({ button: 'right' });
+    await menu.getByRole('menuitem', { name: line }).click();
+    await expect(menu).toHaveCount(0);
+  };
+  const at = await columnOf(page, 'Explaining Plant Growth');
+  const cell = await choose(page, 2, at);
+  await page.keyboard.press('3');
+  await cell.click({ button: 'right' });
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Edit Score',
+    'Clear Score',
+    'Mark Missing',
+    'Excuse',
+    'Mark Late',
+    'Add Observation',
+  ]);
+  await expect(cell).toHaveAttribute('aria-selected', 'true');
+  await expect(cell).toHaveAttribute('data-lit', 'true');
+  await page.keyboard.press('Escape');
+  await expect(grid(page)).toBeFocused();
+  await page.keyboard.press('Shift+F10');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  await pick(cell, 'Mark Missing');
+  await expect(cell).toHaveText('M');
+  await pick(cell, 'Undo Missing');
+  await expect(cell).toHaveText('3');
+  await pick(cell, 'Edit Score');
+  await expect(page.getByText('Type a level from 1 to 4.')).toBeVisible();
+  await expect(grid(page)).toBeFocused();
+  await page.keyboard.press('2');
+  await expect(cell).toHaveText('2');
+  await pick(cell, 'Clear Score');
+  await expect(cell).toHaveText('—');
+  await page.getByRole('alert').getByRole('button', { name: 'Undo' }).click();
+  await expect(cell).toHaveText('2');
+
+  const points = await choose(page, 1, await columnOf(page, '/ 12'));
+  await page.keyboard.press('9');
+  await page.keyboard.press('Enter');
+  await pick(points, 'Edit Score');
+  await expect(points.getByRole('spinbutton')).toHaveValue('9');
+});
+
+test('a heading has the menu a title has in Scores (H17)', async ({ page }) => {
+  const at = await columnOf(page, 'Explaining Plant Growth');
+  await codes(page).nth(at).focus();
+  const menu = page.getByRole('menu', { name: 'Explaining Plant Growth' });
+  const link = page.getByRole('link', { name: 'Explaining Plant Growth' });
+  await link.click({ button: 'right' });
+  await expect(menu.getByRole('menuitem', { name: 'View Class Results' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Edit Assessment Details' })).toHaveAttribute(
+    'href',
+    /\/assignments\?.*edit=/,
+  );
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  await codes(page).nth(at).focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(menu).toBeVisible();
+  await expect(cellAt(page, 0, at)).toHaveAttribute('data-lit', 'true');
+  await menu.getByRole('menuitem', { name: 'Mark Blank Cells Missing' }).click();
+  await expect(page.getByRole('alert')).toContainText(/blank cells? marked Missing/);
+  await expect(cellAt(page, 2, at)).toHaveText('M');
+  await page.getByRole('alert').getByRole('button', { name: 'Undo' }).click();
+  await expect(cellAt(page, 2, at)).toHaveText('—');
+
+  await codes(page).nth(at).click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: 'View Class Results' }).click();
+  await expect(page.getByRole('complementary').filter({ hasText: 'Explaining Plant Growth' })).toBeVisible();
 });

@@ -157,7 +157,7 @@ struct GradebookFrameProofTests {
     model.choose(Rules.Place(row: 1, column: Double(column)))
     model.type("1", desk)
     try await until { model.box != nil }
-    model.endBox("1", key: "", shift: false, desk)
+    model.endBox("1", isTyped: true, key: "", shift: false, desk)
     try await until {
       await model.read(desk)
       return model.sheet?.rows[1].marks[column].shown.level == 1

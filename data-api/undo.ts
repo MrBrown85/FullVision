@@ -1,4 +1,5 @@
-// Taking back what was just done to a class's scores, newest first: a score typed or cleared, or blank cells marked.
+// Taking back what was just done to a class's scores, newest first, and doing it again: a score typed or cleared, or
+// blank cells marked.
 import { kept } from './changes.ts';
 import type { ChangeId, ClassId } from './ids.ts';
 import { toChangeId } from './ids.ts';
@@ -14,16 +15,20 @@ interface Change extends Undone {
   readonly classId: ClassId;
   /** False once something else has changed the same cells: the newer work stays. */
   readonly stands: () => boolean;
-  readonly takeBack: () => void;
+  /** Answers with the way to do it again, which says whether it did. */
+  readonly takeBack: () => () => boolean;
   /** Names what a menu can also take back by itself (forget). */
   readonly key?: string;
 }
 
 const KEPT = 50;
 const done: { readonly id: ChangeId; readonly change: Change }[] = [];
+let undone: { readonly change: Change; readonly again: () => boolean }[] = [];
 let count = 0;
 
+/** Keeps a change to take back. Nothing taken back before it can be done again. */
 export function remember(change: Change): void {
+  undone = undone.filter(each => each.change.classId !== change.classId);
   count += 1;
   done.push({ id: toChangeId(`change-${count}`), change });
   if (done.length > KEPT) done.shift();
@@ -31,13 +36,14 @@ export function remember(change: Change): void {
 
 /** Drops the changes with this key: the menu that made them has just taken them back. */
 export function forget(key: string): void {
+  undone = undone.filter(({ change }) => change.key !== key);
   done.splice(0, done.length, ...done.filter(({ change }) => change.key !== key));
 }
 
 function undoAt(at: number): Undone | null {
   const [last] = at < 0 ? [] : done.splice(at, 1);
   if (!last?.change.stands()) return null;
-  last.change.takeBack();
+  undone.push({ change: last.change, again: last.change.takeBack() });
   return { cell: last.change.cell };
 }
 
@@ -54,3 +60,13 @@ export const undoLast = (classId: ClassId): Undone | null =>
 
 /** Takes back one change. */
 export const undoChange = (id: ChangeId): Undone | null => undoAt(done.findIndex(each => each.id === id));
+
+/** Does again what the last undo in this class took back. Null when there is none, or when the cells have changed since. */
+export function redoLast(classId: ClassId): Undone | null {
+  const last = undone.filter(({ change }) => change.classId === classId).at(-1);
+  if (!last) return null;
+  const others = undone.filter(each => each !== last);
+  const isDone = last.again();
+  undone = others; // doing it again is remembered, which is no new change
+  return isDone ? { cell: last.change.cell } : null;
+}

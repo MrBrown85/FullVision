@@ -810,6 +810,7 @@ extension Door {
   public func readToReturn(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> ToReturn? { try await ask("readToReturn", classId, assessmentId, studentIds) }
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
+  public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }

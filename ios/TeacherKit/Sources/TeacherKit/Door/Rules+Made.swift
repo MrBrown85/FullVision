@@ -30,7 +30,6 @@ extension Rules {
 extension Rules {
   public struct Box: Decodable, Hashable, Sendable {
     public let text: String
-    public let start: String
     public let scoring: BoxScoring
     public let selects: Bool
     public let hasPercent: Bool
@@ -456,7 +455,7 @@ extension Rules {
 
 /// Every rule a screen asks for, by its own name. What each does is said there.
 extension Rules {
-  public func boxDone(_ cell: Cell, text: String, start: String, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, start, scoring) }
+  public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }

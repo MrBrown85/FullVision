@@ -5,7 +5,7 @@ import type { CellShown } from '../../../data-api/grades.ts';
 import type { LevelNumber } from '../../../data-api/marks.ts';
 import { benchmarkWords, rubricWords } from './grader.ts';
 import type { Typed } from './typing.ts';
-import { statusWords } from './typing.ts';
+import { boxStart, LEVEL_WORDS, statusWords } from './typing.ts';
 
 export type RowTyped =
   | Typed
@@ -43,4 +43,12 @@ export function rowTyped(key: string, { scoring }: Assessment, { takes }: Column
   if (typed && cell.kind === 'status')
     return { tip: `${statusWords(cell)}. Take it off in Scores, in the cell menu, to score this work.` };
   return typed;
+}
+
+/** Edit Score, from the cell's menu: points open their box on the score, and other work says what to press. */
+export function rowEdited(assessment: Assessment, column: Column, cell: CellShown): Typed {
+  const typed = rowTyped('1', assessment, column, cell); // a key all work is scored with
+  if (typed && 'tip' in typed) return typed;
+  if (assessment.scoring === 'points') return { opensWith: boxStart(cell) };
+  return { tip: assessment.scoring === 'complete' ? 'Type C for Complete or I for Incomplete.' : LEVEL_WORDS };
 }

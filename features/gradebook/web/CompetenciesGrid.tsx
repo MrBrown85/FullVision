@@ -11,13 +11,14 @@ import { LABELS } from '../model/labels.ts';
 import { Corner } from './Corner.tsx';
 import { GridFrame } from './GridFrame.tsx';
 import { Headings } from './Headings.tsx';
+import { Menus } from './Menus.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
 import { RowScoreCell } from './RowScoreCell.tsx';
 import type { ViewProps } from './ScoresGrid.tsx';
 import { Sheet } from './Sheet.tsx';
 import { useGridKeys } from './useGridKeys.ts';
 import { useNamesEdge, useRowHeight } from './useGridSizes.ts';
-import { useNameMenu } from './useNameMenu.ts';
+import { useMenus } from './useMenus.ts';
 
 const RUBRICS: readonly { readonly id: RubricColumns; readonly name: string }[] = [
   { id: 'competencies', name: LABELS.rubricsByCompetency },
@@ -50,7 +51,7 @@ function useGroups({ classId, students, assessments, competencies }: Props) {
   return { ...made, shown };
 }
 
-/** The sheet's sizes and columns, its keys, and the menu on its names. */
+/** The sheet's sizes and columns, its keys, and its menus. */
 function useCompetencies(props: Props) {
   const { classId, students, offer } = props;
   const frame = useRef<HTMLDivElement>(null);
@@ -61,14 +62,13 @@ function useCompetencies(props: Props) {
   const { groups, columns, shown } = useGroups(props);
   const sheet = { classId, students, columns, names: names.size, titles: height, row, isTall: true };
   const keys = useGridKeys(box, sheet, { view: 'competencies', step: stepInCompetencies, offer });
-  const nameMenu = useNameMenu(sheet, keys, offer, props.only, props.onObserve);
-  return { frame, box, names, setHeight, groups, shown, sheet, keys, nameMenu };
+  return { frame, box, names, setHeight, groups, shown, sheet, keys, menus: useMenus(sheet, keys, props) };
 }
 
 /** Every student down the side, and under each assessment a column for every competency, or criterion, it is marked on. */
 export function CompetenciesGrid(props: Props) {
   const { classId } = props;
-  const { frame, box, names, setHeight, groups, shown, sheet, keys, nameMenu } = useCompetencies(props);
+  const { frame, box, names, setHeight, groups, shown, sheet, keys, menus } = useCompetencies(props);
   return (
     <GridFrame
       frame={frame}
@@ -89,7 +89,7 @@ export function CompetenciesGrid(props: Props) {
         box={box}
         keys={keys}
         Cell={RowScoreCell}
-        nameMenu={nameMenu}
+        menus={menus}
         results={props.results}
         head={(_, lit) => (
           <Headings
@@ -101,9 +101,11 @@ export function CompetenciesGrid(props: Props) {
             hasPicker={props.hasRubrics}
             assessmentPage={props.assessmentPage}
             onHeight={setHeight}
+            onMenu={menus.title.open}
           />
         )}
       />
+      <Menus menus={menus} editPage={props.editPage} />
       <OfferMessage offer={props.offer} onBack={keys.show} />
     </GridFrame>
   );

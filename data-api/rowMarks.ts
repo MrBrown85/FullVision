@@ -48,7 +48,11 @@ export function markRowCells(
     cell: null,
     key: keyOf(classId, studentId),
     stands: () => may(classId, 'edit') && rowStands(classId, studentId, changes),
-    takeBack: () => unmarkRow(classId, studentId, changes),
+    takeBack: () => {
+      unmarkRow(classId, studentId, changes);
+      const back = changes.map(change => ({ ...change, now: change.was }));
+      return () => rowStands(classId, studentId, back) && markRowCells(classId, studentId, cells, kinds, status) > 0;
+    },
   });
   return changes.length;
 }
