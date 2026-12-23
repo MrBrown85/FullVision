@@ -17,8 +17,8 @@ struct GraderTests {
     let grader = try await page.open(0, "sci8a3")
     let row = try #require(grader.shown.cards.first).rowId
     #expect(grader.focus == .card(row))
-    try page.press("2", "ArrowRight", "4")
-    try await until { try await page.saved(1, "sci8a3").levels[row]?.level == 4 }
+    try page.press("2", "ArrowRight", "3")
+    try await until { try await page.saved(1, "sci8a3").levels[row]?.level == 3 }
     #expect(try await page.saved(0, "sci8a3").levels[row]?.level == 2)
     #expect(grader.shown.cell == (try page.at(1, "sci8a3")).cell && grader.focus == .card(row))
     try page.press("Escape")

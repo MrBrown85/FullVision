@@ -48,7 +48,13 @@ final class GraderInWindow {
     let place = try #require(grid.shown.place(of: .score(at(row, work))))
     grid.reveal(place)
     let box = grid.cells.box(Int(place.row), Int(place.column))
-    try page.click(grid.cells.convert(NSPoint(x: box.midX, y: box.midY), to: nil))
+    // To the grid itself: one sent through a window off the screen scrolls the sheet back to its start first.
+    grid.mouseDown(
+      with: try #require(
+        NSEvent.mouseEvent(
+          with: .leftMouseDown, location: grid.cells.convert(NSPoint(x: box.midX, y: box.midY), to: nil),
+          modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+          clickCount: 1, pressure: 1)))
     try await until { sheet?.isVisible == true && grader != nil }
     try await settle()
     return try #require(grader)

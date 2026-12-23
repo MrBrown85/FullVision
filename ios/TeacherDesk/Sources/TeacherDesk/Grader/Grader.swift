@@ -59,7 +59,7 @@ final class Grader: Identifiable {
     _ place: Rules.GraderPlace, _ shown: Rules.GraderShown, changeBefore: Door.ChangeId?, _ desk: Desk
   ) {
     (self.place, self.shown, self.changeBefore, self.desk) = (place, shown, changeBefore, desk)
-    focus = shown.score != nil ? .box(.score) : shown.cards.first.map { .card($0.rowId) } ?? .page
+    focus = shown.startsOnScore ? .box(.score) : shown.cards.first.map { .card($0.rowId) } ?? .page
   }
 
   // MARK: Reading
@@ -192,6 +192,7 @@ final class Grader: Identifiable {
       var next = place
       next.studentId = student
       await load(next)
+      if shown.startsOnScore { focus = .box(.score) }
     }
   }
 
@@ -208,6 +209,31 @@ final class Grader: Identifiable {
   }
 
   // MARK: Telling and undo
+
+  /// Takes back the last change made here, and shows whose it was. A box being typed in has its own Undo.
+  func undo() {
+    guard hasUndo else { return }
+    inTurn { [self] in await show(try? await desk.door.undoLast(place.classId)) }
+  }
+
+  /// Does again what the last Undo took back.
+  func redo() {
+    inTurn { [self] in await show(try? await desk.door.redoLast(place.classId)) }
+  }
+
+  /// Undo on what is said.
+  func takeBack(_ change: Door.ChangeId) {
+    told = nil
+    inTurn { [self] in await show(try? await desk.door.undoChange(change)) }
+  }
+
+  private func show(_ undone: Door.Undone??) async {
+    var next = place
+    if let cell = undone??.cell, cell.assessmentId == place.assessmentId, cell.studentId != shown.cell.studentId {
+      next.studentId = cell.studentId
+    }
+    await load(next)
+  }
 
   private func tell(_ said: Rules.GraderTold?) {
     guard let said else { return }

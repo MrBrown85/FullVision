@@ -4,10 +4,10 @@ import TeacherKit
 
 extension Grader {
   /// Does what a key does here (model/keys.ts). False when it does nothing: it goes on to where the keyboard is.
-  func press(_ key: GridKey) async -> Bool {
+  func press(_ key: GridKey, isHeld: Bool = false) async -> Bool {
     let isTyped = typed.map { $0.text != saved(in: $0.box) } ?? false
     let does = try? await desk.door.rules.graderKeyDoes(
-      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: false)
+      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: isHeld)
     guard let does, does.does != .nothing else { return false }
     let card = shown.cards.first { focus == .card($0.rowId) }
     switch does.does {
@@ -21,6 +21,8 @@ extension Grader {
     case .putBack: putBack()
     case .leave: went(to: .page)
     case .close: close()
+    case .undo: undo()
+    case .redo: redo()
     }
     return true
   }
@@ -101,8 +103,11 @@ struct GraderKeys: NSViewRepresentable {
     }
 
     private func takes(_ event: NSEvent) -> Bool {
-      // A key held with ⌘ is the menu bar's, and one that is part of a letter being composed is the keyboard's.
-      guard event.window === window, !event.modifierFlags.contains(.command) else { return false }
+      // A key held with ⌘ is the menu bar's, all but Return, and one that is part of a letter being composed is the
+      // keyboard's.
+      guard event.window === window, !event.modifierFlags.contains(.command) || Self.isReturn(event) else {
+        return false
+      }
       let editor = window?.firstResponder as? NSTextView
       if editor?.hasMarkedText() == true { return false }
       // Letters go straight into the box they are typed in.
@@ -113,14 +118,17 @@ struct GraderKeys: NSViewRepresentable {
     }
 
     private static let escape: UInt16 = 53
+    private static func isReturn(_ event: NSEvent) -> Bool { event.keyCode == 36 || event.keyCode == 76 }
 
     private func next() {
       guard isReady, !waiting.isEmpty else { return }
       let event = waiting.removeFirst()
       isAsking = true
       Task {
-        // One held with ⌃ or ⌥ is no key of the page's.
-        let isTaken = if let key = GridKey(event) { await grader.press(key) } else { false }
+        // Of those held with ⌘, ⌃ or ⌥, the page has a use for Return alone.
+        let key = GridKey(event) ?? (Self.isReturn(event) ? GridKey(name: "Enter") : nil)
+        let isHeld = !event.modifierFlags.isDisjoint(with: [.command, .control, .option])
+        let isTaken = if let key { await grader.press(key, isHeld: isHeld) } else { false }
         isAsking = false
         if !isTaken { window?.sendEvent(event) }
         next()
