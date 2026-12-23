@@ -10,8 +10,16 @@ import { goOut } from './goOut.ts';
 import { noteMade } from './justMade.ts';
 import { Opening } from './Opening.tsx';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
+import type { NotOpen } from './useClassFor.ts';
 import { useClassFor } from './useClassFor.ts';
 import { useTitle } from './useTitle.ts';
+
+const WHY: Readonly<Record<NotOpen, string>> = {
+  'not read': 'Your classes couldn’t be read. Check your internet connection, then try again.',
+  'not theirs': 'It was deleted, or it isn’t one of your classes.',
+  'another opened': 'Another class was opened while this one was on its way.',
+  failed: 'Something went wrong. Nothing you saved is lost.',
+};
 
 /** A new assessment for the class the address names, or the open one. It stays that class's while it is filled in. */
 export function NewAssessmentPage() {
@@ -19,16 +27,10 @@ export function NewAssessmentPage() {
   const answer = useClassFor(course);
   useTitle('FullVision — New Assessment');
   if (answer === 'opening') return <Opening />;
-  if (answer === 'failed')
+  if (typeof answer === 'string')
     return (
-      <Failed title="This Class Didn’t Open">
-        Check your internet connection, then try again. Nothing you saved is lost.
-      </Failed>
-    );
-  if (answer === 'not theirs')
-    return (
-      <Failed title="This Class Can’t Be Opened" isLasting>
-        It was deleted, or it isn’t one of your classes.
+      <Failed title="This Class Didn’t Open" isLasting={answer === 'not theirs'}>
+        {WHY[answer]}
       </Failed>
     );
   const linked = (competencies ?? '').split(',').filter(Boolean).map(toCompetencyId);

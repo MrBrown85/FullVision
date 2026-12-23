@@ -352,6 +352,7 @@ test('when that list can’t be read it says so, and opens the class once it is'
   await openMadeElsewhere(page);
   await page.evaluate(() => window.__list('fail'));
   await expect(page.getByRole('heading', { name: 'This Class Didn’t Open' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Your classes couldn’t be read/)).toBeVisible();
   await page.evaluate(() => {
     window.__list('all');
     return window.retrySupabaseRecovery();
@@ -359,10 +360,23 @@ test('when that list can’t be read it says so, and opens the class once it is'
   await expect(title(page)).toBeVisible();
 });
 
+test('a class that fails on its way is not said to be deleted, nor the internet to be out', async ({ page }) => {
+  await openMadeElsewhere(page);
+  await page.evaluate(() => {
+    window.v2.saveTeacherPreferences = () => {
+      throw new Error('broken');
+    };
+    window.__list('all');
+  });
+  await expect(page.getByText('Something went wrong. Nothing you saved is lost.')).toBeVisible();
+  await expect(button(page, 'Try Again')).toBeVisible();
+});
+
 test('a link to a class that can’t be opened says so', async ({ page }) => {
   await openDemo(page);
   await page.goto(NEW_APP + '/assignments/new?course=nobodys');
-  await expect(page.getByRole('heading', { name: 'This Class Can’t Be Opened' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This Class Didn’t Open' })).toBeVisible();
+  await expect(page.getByText('It was deleted, or it isn’t one of your classes.')).toBeVisible();
   await expect(title(page)).toHaveCount(0);
   await page.getByRole('link', { name: 'Open the Gradebook' }).click();
   await expect(plus(page)).toBeVisible();

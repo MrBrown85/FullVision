@@ -21,6 +21,7 @@ import {
   U,
 } from './helpers/pin-save-paths.js';
 import { readGrade } from '../data-api/grades.ts';
+import { createAssessment } from '../data-api/newAssessment.ts';
 import { draftCreated, withAssigned } from '../features/new-assessment/model/draft.ts';
 import { openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
@@ -346,6 +347,23 @@ it.each([
     isAsLast: !!field('af-score-last'),
   });
 });
+
+it.each(['categoryId', 'moduleId', 'rubricId', 'competencyIds'])(
+  'makes nothing from a form that names something gone (%s)',
+  async what => {
+    openToday('both');
+    await settle();
+    session.since();
+    const { draft } = openForm(CID, []);
+    const work = { ...draft, title: 'Quiz', categoryId: TASKS, scoring: 'rubric', outOf: null };
+    const before = getAssessments(CID).length;
+    expect(createAssessment(CID, { ...work, [what]: what === 'competencyIds' ? [U(99)] : U(99) })).toBe('not found');
+    await settle();
+    expect(getAssessments(CID)).toHaveLength(before);
+    expect(session.since().filter(([name]) => name === 'create_assessment')).toEqual([]);
+    expect(createAssessment(CID, work)).toBe('created');
+  },
+);
 
 it('makes one, however often it is asked with the same form', async () => {
   openToday('both');
