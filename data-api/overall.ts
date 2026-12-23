@@ -1,7 +1,7 @@
 // The Gradebook's Overall column and its Class Average row. shared/calc.ts works out every figure, over the whole class and
 // in its grading style; a search or a filter on the page never changes them.
 import { readAssessment } from './assessments.ts';
-import { kept } from './changes.ts';
+import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
@@ -36,7 +36,7 @@ function gradeOf(badge: unknown): readonly Shown[] {
   return badge ? [{ text: textOf(text), level: numberOf(level) ?? 0 }] : [];
 }
 
-export const readOverall = kept((classId: ClassId, studentId: StudentId): Overall => {
+export const readOverall = keptForStudent((classId: ClassId, studentId: StudentId): Overall => {
   const { prof, letter } = fieldsOf(studentGradeBadges(classId, studentId, viewedReportTerm(classId)));
   return {
     grades: [...gradeOf(prof), ...gradeOf(letter)],

@@ -32,7 +32,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   var canUndo: () -> Bool = { false }
   /// Goes up with every move of the pointer, so an answer about where it was is dropped.
   var moves = 0
-  /// A title's menu is open: its column stays lit, wherever the pointer goes.
+  /// A menu is open: what it is on stays lit, wherever the pointer goes.
   var isMenuOpen = false
   let cards = NameCards()
   var field: ScoreField?
@@ -143,7 +143,10 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cells.setNeedsDisplay(cells.box(Int(at.row), Int(at.column)))
     }
     let rows = Set([old.hoverRow, new.hoverRow, old.place.map { Int($0.row) }, new.place.map { Int($0.row) }])
-    for case let row? in rows where old.hoverRow != new.hoverRow || old.place != new.place {
+    let isSame =
+      old.hoverRow == new.hoverRow && old.onName == new.onName && old.place == new.place
+      && old.hasKeyboard == new.hasKeyboard
+    for case let row? in rows where !isSame {
       let top = CGFloat(row) * layout.row
       people.setNeedsDisplay(NSRect(x: 0, y: top, width: layout.names, height: layout.row))
       cells.setNeedsDisplay(
@@ -257,7 +260,19 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
 
   override func becomeFirstResponder() -> Bool {
     needsDisplay = true
+    hasKeyboard(true)
     return true
+  }
+
+  override func resignFirstResponder() -> Bool {
+    hasKeyboard(false)
+    return super.resignFirstResponder()
+  }
+
+  private func hasKeyboard(_ has: Bool) {
+    var marked = marks
+    marked.hasKeyboard = has
+    mark(marked)
   }
 
   /// The grid has the keyboard when its page opens, as a table does on the Mac.

@@ -65,10 +65,10 @@ enum Ink {
   /// A draft's words in Competencies, where its tile has no fill to read against.
   static func draftWords(_ level: Double) -> NSColor {
     switch level {
-    case 1: colour(Look.score1Text)
-    case 2: colour(Look.score2Text)
-    case 3: colour(Look.score3Text)
-    case 4: colour(Look.score4Text)
+    case 1: colour(Look.score1Text)  // --mark-1-words
+    case 2: colour(Look.mark2Words)
+    case 3: colour(Look.mark3Words)
+    case 4: colour(Look.mark4Words)
     default: colour(Look.text3)
     }
   }

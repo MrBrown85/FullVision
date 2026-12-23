@@ -15,7 +15,7 @@ import {
   takeBackIds,
   takeBackReturn,
 } from './layer.ts';
-import { holdsGrades } from './waiting.ts';
+import { draftsAmong, holdsGrades } from './waiting.ts';
 
 /** The grades a Return gives. */
 export interface ToReturn {
@@ -30,13 +30,19 @@ export interface ToReturn {
  * Null when there is nothing to return. */
 export const readToReturn = kept(
   (classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): ToReturn | null => {
-    if (!holdsGrades(classId)) return null;
+    if (!draftsAmong(classId, assessmentId, studentIds).length) return null;
     const students = listOf(GraderWork.draftsReturned(classId, assessmentId, [...studentIds])).map(toStudentId);
-    if (!students.length) return null;
+    const unassessed = QuizPiece.assessing(classId, assessmentId);
     return {
       students,
       who: textOf(GradeState.draftsSentence(classId, students)),
-      leftOut: textOf(QuizPiece.leftOut(classId, assessmentId, [...studentIds])).trim(),
+      leftOut: textOf(
+        QuizPiece.leftOut(
+          classId,
+          assessmentId,
+          studentIds.filter(id => unassessed[id]),
+        ),
+      ).trim(),
     };
   },
 );

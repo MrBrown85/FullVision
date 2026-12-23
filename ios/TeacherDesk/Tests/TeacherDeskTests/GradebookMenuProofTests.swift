@@ -146,6 +146,13 @@ struct GradebookMenuProofTests {
     let points = try piece("sci8q12").columns
     #expect(points.count == 1 && points[0].row?.takes == .piece && points[0].row?.name != "No Competency")
     #expect(try piece("sci8a13").columns[0].row?.name == "No Competency")
+    // The line between two assessments lies across the edge, and pointing at a code lights nothing.
+    let start = try #require(page.page.shown.layout.columns.firstIndex { $0.startsGroup })
+    let edge = page.grid.cells.box(1, start)
+    #expect(
+      try Drawn(page.grid.cells, NSRect(x: edge.minX - 1, y: edge.minY, width: 1, height: 9)).count(Look.border2) > 0)
+    page.grid.hover(page.grid.heads.convert(NSPoint(x: 20, y: page.page.shown.layout.head - 12), to: nil))
+    #expect(page.grid.marks == GridMarks(hasKeyboard: true))
     // By criterion at first, and by competency once chosen, for this class.
     #expect(page.sheet.hasRubrics && page.sheet.rubrics == .criteria)
     let byCriterion = try piece("sci8a1").columns

@@ -58,10 +58,12 @@ extension GridScroll {
     onChoose(Rules.Place(row: Double(row), column: Double(GridLayout.name)))
     Task { [weak self] in
       guard let self else { return }
-      let asked = await menus.name(student)
-      // A menu puts the card away.
-      cards.close()
-      popUp(asked, at: inWindow ?? under) { [weak self] id in self?.menus.nameChose(id, student) }
+      await hold(row: row, onName: .menu) {
+        let asked = await menus.name(student)
+        // A menu puts the card away.
+        cards.close()
+        popUp(asked, at: inWindow ?? under) { [weak self] id in self?.menus.nameChose(id, student) }
+      }
     }
   }
 }

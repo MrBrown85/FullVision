@@ -15,8 +15,15 @@ struct GridMarks: Equatable {
   var hoverColumn: Int?
   /// The cell whose box is open. It shows the box in place of its score.
   var typing: Rules.Place?
+  /// What `hoverRow` is lit from, when that is the student's name and not a score.
+  var onName: OnName?
   /// The assessment whose Return button the pointer is on.
   var onReturn: Int?
+  /// The grid has the keyboard.
+  var hasKeyboard = false
+
+  /// The pointer is in the name's cell or on its words, or the name's menu is open.
+  enum OnName { case cell, words, menu }
 }
 
 /// What lies over the sheet: the chosen cell, the box a score is typed in, and what is said beside a cell.
@@ -52,10 +59,13 @@ struct GridLayout: Equatable {
   let columns: [Column]
   /// The students. The Class Average is one more row under them.
   let rows: Int
+  /// The window is short, and so are the rows.
+  let isShort: Bool
 
   @MainActor
-  init(_ sheet: Rules.Sheet, _ view: Rules.View, _ sizes: Rules.Sizes, hasPicker: Bool) {
+  init(_ sheet: Rules.Sheet, _ view: Rules.View, _ sizes: Rules.Sizes, hasPicker: Bool, isShort: Bool) {
     self.view = view
+    self.isShort = isShort
     names = sizes.names
     row = sizes.row
     titleRoom = sizes.titleRoom
@@ -124,7 +134,7 @@ enum GridMeasure {
   /// A tag's sides, and the gap before it.
   static let tagRoom: CGFloat = 8 + 4
   /// Round a name: its row's sides, the gap before the grade, and the line beside the names.
-  private static let roundName: CGFloat = 12 + 14 + 8 + 2
+  private static let roundName: CGFloat = 12 + 12 + 8 + 2
 
   static func grade(isTall: Bool) -> Ink.Pen { Ink.Pen(size: isTall ? 13 : 12, weight: .bold) }
 

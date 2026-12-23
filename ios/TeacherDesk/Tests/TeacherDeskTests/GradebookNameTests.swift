@@ -121,9 +121,11 @@ struct GradebookNameTests {
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     var asked: [Door.StudentId] = []
     var chosen: [Rules.Place] = []
+    var held: GridMarks?
     // No lines, so nothing pops up to wait on.
     grid.menus.name = { student in
       asked.append(student)
+      held = grid.marks
       return MenuAsked()
     }
     grid.onChoose = { chosen.append($0) }
@@ -135,6 +137,7 @@ struct GradebookNameTests {
     #expect(grid.hit(onName(1)) == .name(row: 1, isOnName: true))
     #expect(grid.askMenu(at: onName(1)))
     try await until { asked == [students[1]] }
+    #expect(held?.hoverRow == 1 && held?.onName == .menu)
     #expect(chosen == [Rules.Place(row: 1, column: Double(GridLayout.name))])
     // A click on the name itself opens the menu; with ⌘ held it opens the student's page.
     var opened: [Door.StudentId] = []

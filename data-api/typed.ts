@@ -3,12 +3,14 @@ import { readAssessment } from './assessments.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { RowId } from './ids.ts';
 import {
+  _saveScoresOnce,
   cellEntries,
   clearCell,
   courseToday,
   getPointsScore,
   getRubricCheckIds,
   Grader,
+  isLinkedGroupMember,
   isScoreEntered,
   normalizeScoreMod,
   pointsPossibleFor,
@@ -77,10 +79,12 @@ function giveLevel(cell: Cell, rows: readonly string[], level: LevelNumber | nul
 
 /** One level, given to every competency of the work. Null clears them. */
 export function typeLevel(cell: Cell, level: LevelNumber | null): Saved {
-  const { classId, assessmentId } = cell;
+  const { classId, studentId, assessmentId } = cell;
   const why = readAssessment(classId, assessmentId)?.onRubric ? 'wrong kind of mark' : null;
   const rows = listOf(scoreTagIds(pieceOf(classId, assessmentId) ?? {}, classId)).map(textOf);
-  const write = () => giveLevel(cell, rows, level, courseToday(classId));
+  const give = () => giveLevel(cell, rows, level, courseToday(classId));
+  // A group's mark is copied to its members after each row, from the scores as saved: they are saved each time.
+  const write = isLinkedGroupMember(classId, assessmentId, studentId) ? give : () => _saveScoresOnce(classId, give);
   return undoably(cell, () => save(cell, refusal(cell, 'levels') ?? why, write));
 }
 

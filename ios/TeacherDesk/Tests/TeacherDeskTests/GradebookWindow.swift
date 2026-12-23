@@ -17,11 +17,11 @@ final class GradebookWindow {
   /// The window whose search box a test types in.
   private static var typedIn: NSWindow?
 
-  init(_ desk: Desk, width: CGFloat = 1440) async throws {
+  init(_ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
     window = NSWindow(
-      contentRect: NSRect(x: -9000, y: 0, width: width, height: 800), styleMask: .borderless, backing: .buffered,
+      contentRect: NSRect(x: -9000, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
     let host = NSHostingView(

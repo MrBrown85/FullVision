@@ -69,8 +69,9 @@ function declared(path) {
       const value = init?.type === 'TSAsExpression' ? init.expression : init;
       if (value?.type === 'ArrayExpression') found.lists.set(id.name, value.elements);
       if (value?.type === 'ObjectExpression') found.words.set(id.name, value.properties);
-      // `kept(read)` is the read.
-      const made = value?.type === 'CallExpression' && value.callee.name === 'kept' ? value.arguments[0] : value;
+      // `kept(read)` is the read, and so is `keptForStudent(read)`.
+      const isKept = value?.type === 'CallExpression' && ['kept', 'keptForStudent'].includes(value.callee.name);
+      const made = isKept ? value.arguments[0] : value;
       if (made?.type === 'ArrowFunctionExpression') found.functions.set(id.name, made);
     }
   }

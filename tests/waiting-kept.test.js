@@ -47,7 +47,6 @@ it('reads again when work is handed in, graded and returned', async () => {
   expect(before.cell).toEqual([false, false, undefined]);
 
   await markStudentWorkOnPaper(cid, piece.id, [student]);
-  _invalidateAndRerender(); // as work that comes in from the server says so
   expect(read()).toEqual({ ...before, toGrade: before.toGrade + 1, cell: [true, false, 'paper'] });
 
   setLevel({ classId: cid, studentId: student, assessmentId: piece.id }, piece.rows[0].id, { level: 3, plusMinus: 0 });

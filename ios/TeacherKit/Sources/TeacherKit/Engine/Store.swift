@@ -12,6 +12,7 @@ public final class Store: @unchecked Sendable {
   var loose: [String: File] = [:]
   private var values: [String: String] = [:]
   private var order: [String] = []
+  private var listeners: [@Sendable (String?) -> Void] = []
   let lock = NSLock()
 
   /// The store at `url`, made the first time. Nil if the file can't be opened. A damaged file keeps nothing written to
@@ -60,6 +61,12 @@ public final class Store: @unchecked Sendable {
 
   deinit { sqlite3_close(db) }
 
+  /// `listener` hears of every change to what is kept, whoever made it: the key, or nil when everything is gone.
+  func onChange(_ listener: @escaping @Sendable (String?) -> Void) { lock.withLock { listeners.append(listener) } }
+
+  /// Called inside the lock, so a listener only passes it on.
+  private func tell(_ key: String?) { listeners.forEach { $0(key) } }
+
   func get(_ key: String) -> String? { lock.withLock { values[key] } }
 
   /// False, and nothing changed, when the disk is full: the data layer hears of it as a web page does of full storage.
@@ -68,6 +75,7 @@ public final class Store: @unchecked Sendable {
     lock.withLock {
       guard write(key, value) & 0xff != SQLITE_FULL else { return false }
       if values.updateValue(value, forKey: key) == nil { order.append(key) }
+      tell(key)
       return true
     }
   }
@@ -82,6 +90,7 @@ public final class Store: @unchecked Sendable {
       guard values.removeValue(forKey: key) != nil else { return }
       order.removeAll { $0 == key }
       run("DELETE FROM kept WHERE key = ?", key)
+      tell(key)
     }
   }
 
@@ -97,6 +106,7 @@ public final class Store: @unchecked Sendable {
       order = []
       exec("DELETE FROM kept")
       for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
+      tell(nil)
     }
   }
 
