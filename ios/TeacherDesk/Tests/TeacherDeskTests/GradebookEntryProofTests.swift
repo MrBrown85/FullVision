@@ -47,7 +47,7 @@ struct GradebookEntryProofTests {
     #expect(page.model.box == nil && page.model.place == place(4, column))
   }
 
-  // E14: one level goes to every competency of the work, and the box left as it was writes nothing.
+  // E14: one level goes to every competency of the work, even the one its box held. A box nobody typed in writes nothing.
   @Test func aLevelGoesToEveryCompetency() async throws {
     let page = try await GridInWindow(mac)
     let column = try page.column("sci8-quiz-growth-explain")
@@ -63,10 +63,17 @@ struct GradebookEntryProofTests {
     // Now the box is on the next student, whose levels differ. Return leaves them as they are.
     let change = try await page.desk.door.lastChange(page.page.classId)
     #expect(page.model.box?.place == place(1, column))
+    let held = try #require(page.model.box?.box.text)
     try await page.press("Enter")
     #expect(page.model.place == place(2, column))
     #expect(try await page.saved(1, column) == next)
     #expect(try await page.desk.door.lastChange(page.page.classId) == change)
+    // The level it held, typed over it, goes to all of them.
+    try await page.press("Escape")
+    try await page.click(1, column)
+    try await page.press(held, "Enter")
+    let typed = try await page.saved(1, column)
+    #expect(rows.allSatisfy { typed.levels[$0].map { "\($0.level) \($0.plusMinus)" } == "\(held) 0" })
   }
 
   // I1: a typo leaves the score, and only an empty box clears it.
