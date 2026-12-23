@@ -1,4 +1,5 @@
 .bar {
+  container-type: inline-size;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -98,4 +99,19 @@
 
 .pick[aria-disabled='true'] {
   cursor: default;
+}
+
+/* The narrowest: DEV and its − and + fit side by side. */
+@container (max-width: 400px) {
+  .pick {
+    font-size: var(--text-sm);
+  }
+
+  .signs {
+    padding-right: 1px;
+  }
+
+  .sign {
+    width: 20px;
+  }
 }

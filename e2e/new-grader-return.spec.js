@@ -31,7 +31,7 @@ const show = page => grader(page).getByRole('button', { name: /^Show:/ });
 const question = page => page.getByRole('alertdialog');
 const answer = (page, name) => question(page).getByRole('button', { name, exact: true }).click();
 const rowButton = (page, row) => card(page, row).getByRole('button', { name: `Comment on ${row}` });
-const rowBox = (page, row, called = 'Comment') => card(page, row).getByRole('textbox', { name: `${called} on ${row}` });
+const rowBox = (page, row, called = 'Comment on') => card(page, row).getByRole('textbox', { name: `${called} ${row}` });
 
 /** One of the lines behind the foot's ▾. */
 async function fromMenu(page, name) {
@@ -104,6 +104,29 @@ test('a double click returns the grade on the page, not the next student’s too
   await returnNext(page).dblclick();
   await expect(nameShown(page)).toHaveText(SAM);
   await expect(foot(page)).toContainText('Saved. Not returned yet.');
+});
+
+test('a double click in the foot’s menu leaves the Grader open, on a large screen too', async ({ page }) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await draft(page);
+  for (const [opens, line] of [
+    ['Return', 'Return'],
+    [/^Returned [A-Z]/, 'Take Back'],
+  ]) {
+    await foot(page).getByRole('button', { name: opens, exact: true }).click();
+    const item = page.getByRole('menuitem', { name: line, exact: true });
+    const [menu, all] = await Promise.all([item.boundingBox(), grader(page).boundingBox()]);
+    expect(menu.y + menu.height).toBeLessThan(all.y + all.height);
+    await item.dblclick();
+    await expect(item).toHaveCount(0);
+    await expect(nameShown(page)).toHaveText(HANNAH);
+  }
+  // A second press beside the Grader counts for nothing either.
+  await page.mouse.move(10, 700);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(nameShown(page)).toHaveText(HANNAH);
 });
 
 test('Show counts who waits, keeps ‹ and › to them, and goes back to All when they run out (C1 C5 C6)', async ({
@@ -200,7 +223,56 @@ test('a group’s Take Back asks first, naming them (Q12 Q23)', async ({ page })
   await expect(foot(page)).toContainText('Saved. Not returned yet.');
 });
 
-test('a row’s comment saves when left and stays when its level is undone (N1 N2 N3 N4 N7)', async ({ page }) => {
+test('Show and the ▾ go round by keyboard, and give it back, to the ▾ in their place after a return (T11)', async ({
+  page,
+}) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await draft(page);
+  const more = foot(page).getByRole('button', { name: 'Return', exact: true });
+  for (const [opens, role] of [
+    [show(page), 'menuitemradio'],
+    [more, 'menuitem'],
+  ]) {
+    await opens.press('Enter');
+    const all = page.getByRole('menu').locator(`[role^=menuitem]:not([aria-disabled=true])`);
+    await expect(page.getByRole('menu').getByRole(role).first()).toBeVisible();
+    await page.keyboard.press('End');
+    await expect(all.last()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(all.first()).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(all.last()).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(all.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(opens).toBeFocused();
+  }
+  await more.press('Enter');
+  await page.keyboard.press('Enter');
+  const returned = foot(page).getByRole('button', { name: /^Returned [A-Z]/ });
+  await expect(returned).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Take Back' }).press('Enter');
+  // No ▾ while it can still be undone: the words have the keyboard, and Tab goes on from there.
+  await expect(foot(page).getByRole('status').filter({ hasText: 'Returned' })).toBeFocused();
+});
+
+test('a line written to one student alone is under their name, to read (N6 in part)', async ({ page }) => {
+  await openGradebook(page, () => {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    const { id } = read('gb-students-sci8').find(each => each.firstName === 'Hannah');
+    const work = read('gb-assessments-sci8').find(each => each.title === 'Circuit Design Challenge');
+    const scores = read('gb-scores-sci8');
+    for (const each of scores[id]) if (each.assessmentId === work.id) each.critOwn = 'You led this.';
+    localStorage.setItem('gb-scores-sci8', JSON.stringify(scores));
+  });
+  await openGrader(page, HANNAH, RUBRIC);
+  await expect(card(page, FIRST)).toContainText('Hannah Only: You led this.');
+  await step(page, 'Next').click();
+  await expect(card(page, FIRST)).not.toContainText('Only:');
+});
+
+test('a row’s comment saves when left and stays when its level is undone (L7 N1 N2 N3 N4 N7)', async ({ page }) => {
   await openGrader(page, HANNAH, RUBRIC);
   const before = (await saved(page, HANNAH, RUBRIC)).scores;
   await rowButton(page, FIRST).click();
@@ -235,13 +307,13 @@ test('a row’s comment saves when left and stays when its level is undone (N1 N
 test('a single-point row has Work On and Went Beyond, and Missing takes neither (L18 N5)', async ({ page }) => {
   await openGrader(page, HANNAH, SINGLE_POINT);
   const row = 'Results & Discussion';
-  await rowBox(page, row, 'Work On').fill('Say why');
-  await rowBox(page, row, 'Went Beyond').fill('A second trial');
+  await rowBox(page, row, 'Work On:').fill('Say why');
+  await rowBox(page, row, 'Went Beyond:').fill('A second trial');
   await step(page, 'Next').click();
-  await expect(rowBox(page, row, 'Work On')).not.toHaveValue('Say why');
+  await expect(rowBox(page, row, 'Work On:')).not.toHaveValue('Say why');
   await step(page, 'Previous').click();
-  await expect(rowBox(page, row, 'Work On')).toHaveValue('Say why');
-  await expect(rowBox(page, row, 'Went Beyond')).toHaveValue('A second trial');
+  await expect(rowBox(page, row, 'Work On:')).toHaveValue('Say why');
+  await expect(rowBox(page, row, 'Went Beyond:')).toHaveValue('A second trial');
   await status(page, 'Missing').click();
-  await expect(rowBox(page, row, 'Work On')).toBeDisabled();
+  await expect(rowBox(page, row, 'Work On:')).toBeDisabled();
 });

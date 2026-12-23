@@ -107,8 +107,8 @@ it('has a Comment behind a button on a rubric, and boxes always there on the res
   expect(on('singlePoint')).toMatchObject({
     isCommentClosed: false,
     comments: [
-      { which: 'comment', label: 'Work On', text: 'Add dates.' },
-      { which: 'wentBeyond', label: 'Went Beyond', text: 'Two sources.' },
+      { which: 'comment', label: 'Work On', spoken: 'Work On: Ideas', text: 'Add dates.' },
+      { which: 'wentBeyond', label: 'Went Beyond', spoken: 'Went Beyond: Ideas', text: 'Two sources.' },
     ],
     ownLine: null,
   });

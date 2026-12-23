@@ -10,7 +10,7 @@ import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { useGrader } from './useGrader.ts';
 import { useKeys } from './useKeys.ts';
-import { useOpeningPress } from './useOpeningPress.ts';
+import { useSecondPress } from './useSecondPress.ts';
 import { useWidth } from './useSize.ts';
 import { Work } from './Work.tsx';
 
@@ -40,7 +40,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const width = useWidth(work);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
-  useOpeningPress();
+  useSecondPress();
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);

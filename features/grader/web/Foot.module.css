@@ -58,6 +58,11 @@
   line-height: 18px;
 }
 
+/* Words, not a button: they only hold the keyboard's place (Foot.tsx). */
+.stands:focus {
+  outline: none;
+}
+
 /* The Gradebook's dashed line, for a grade not returned. */
 .mark {
   padding: 1px var(--space-2);

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { commentLeft } from '../model/act.ts';
@@ -60,12 +60,18 @@ interface ReturningProps {
 function Returning({ returning, onReturn }: ReturningProps) {
   const { mark, words, stillSees, button, menu } = returning;
   const actions = menu.map(({ action, label }) => ({ name: label, onChoose: () => onReturn(action) }));
+  const stands = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // What was pressed is gone once it is done. The keyboard goes to the ▾ in its place, or to the words.
+    if (document.activeElement !== document.body) return;
+    (stands.current?.querySelector('button') ?? stands.current)?.focus();
+  }, [button?.action, menu.length]);
   return (
     <>
-      <div role="status" className={css['stands']}>
+      <div ref={stands} role="status" tabIndex={-1} className={css['stands']}>
         {mark && <span className={css['mark']}>{mark}</span>}
         {actions.length && !button ? (
-          <ActionMenu label={words} actions={actions}>
+          <ActionMenu label={words} actions={actions} opensUp>
             {words}
             <Icon name="chevron" />
           </ActionMenu>
@@ -89,7 +95,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
             {button.label}
           </button>
           {actions.length > 0 && (
-            <ActionMenu label={LABELS.returnOne} actions={actions} isJoined>
+            <ActionMenu label={LABELS.returnOne} actions={actions} isJoined opensUp>
               <Icon name="chevron" />
             </ActionMenu>
           )}

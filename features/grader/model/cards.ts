@@ -125,14 +125,21 @@ function checklistOf(name: string, levels: readonly CardLevel[]): CardChecklist 
 function commentsOf(row: MarkingRow, marking: Marking, marked: Marked): readonly CardComment[] {
   if (!marking.takesComments) return [];
   const { comment, wentBeyond } = marked.comments[row.id] ?? { comment: '', wentBeyond: '' };
-  const box = (which: RowComment, label: string, text: string, placeholder = '') => {
-    const called = label === LABELS.commentOptional ? LABELS.comment : label;
-    return { which, label, spoken: `${called} on ${row.name}`, placeholder, text };
-  };
+  const box = (which: RowComment, label: string, spoken: string, text: string, placeholder = '') => ({
+    which,
+    label,
+    spoken,
+    text,
+    placeholder,
+  });
+  const spoken = `Comment on ${row.name}`;
   if (marking.kind === 'singlePoint')
-    return [box('comment', LABELS.workOn, comment), box('wentBeyond', LABELS.wentBeyond, wentBeyond)];
-  if (marking.kind === 'competencies') return [box('comment', LABELS.commentOptional, comment)];
-  return [box('comment', LABELS.comment, comment, `Add a comment on ${row.name}`)];
+    return [
+      box('comment', LABELS.workOn, `${LABELS.workOn}: ${row.name}`, comment),
+      box('wentBeyond', LABELS.wentBeyond, `${LABELS.wentBeyond}: ${row.name}`, wentBeyond),
+    ];
+  if (marking.kind === 'competencies') return [box('comment', LABELS.commentOptional, spoken, comment)];
+  return [box('comment', LABELS.comment, spoken, comment, `Add a comment on ${row.name}`)];
 }
 
 /** `firstName`: whose mark is on the page. */
