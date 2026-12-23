@@ -114,6 +114,9 @@ for (const colorScheme of ['light', 'dark'])
     await expect(box(page)).toContainText('Reports are sent from a signed-in account.');
     await expect(button(page, 'Send')).toHaveCount(0);
     await typed(page).fill('Something broke.');
+    // axe doesn't read what is typed.
+    const colour = part => part.evaluate(each => getComputedStyle(each).color);
+    expect(await colour(typed(page))).toBe(await colour(box(page).getByRole('heading')));
     await button(page, 'Copy Text').click();
     await expect(button(page, 'Copied')).toBeVisible();
     expect(await page.evaluate(() => window.__copied)).toMatch(/^Something broke\.\n\nPage: Dashboard · FullVision /);
