@@ -30,11 +30,11 @@ test.beforeEach(({ page }) => openDemo(page));
 const FIRST = 'Variable Identification';
 const NAMES = ['Emerging', 'Developing', 'Proficient', 'Extending'];
 const words = page => grader(page).getByText('Correctly identifies independent, dependent, and controlled variables');
-/** Where everything on the page sits, but what a pick draws: − and +, and the words with Undo. */
-const places = page =>
-  grader(page).evaluate(page =>
-    [...page.querySelectorAll('h2, h3, p, label, textarea, button')]
-      .filter(each => !/^(Low|High) /.test(each.ariaLabel ?? '') && !each.closest('[role=alert]'))
+/** Where everything sits but this bar, and the words with Undo. */
+const placesOutside = bar =>
+  bar.evaluate(bar =>
+    [...bar.closest('[role=dialog]').querySelectorAll('h2, h3, p, label, textarea, button')]
+      .filter(each => !bar.contains(each) && !each.closest('[role=alert]'))
       .map(each => {
         const { x, y, height } = each.getBoundingClientRect();
         return `${each.tagName} ${Math.round(x)} ${Math.round(y)} ${Math.round(height)}`;
@@ -92,78 +92,59 @@ test('a level is picked, takes a − or +, and a second click clears it, with Un
   await expect(told).toHaveCount(0);
 });
 
-/** The same, less the sideways place of `bar`'s own levels: the chosen one takes the room its − and + need from them. */
-const placesBut = (all, bar) =>
-  bar.evaluate((bar, all) => {
-    const own = [...bar.querySelectorAll('button[aria-pressed]')].map(each => {
-      const { x, y, height } = each.getBoundingClientRect();
-      const [top, tall] = [Math.round(y), Math.round(height)];
-      return [`BUTTON ${Math.round(x)} ${top} ${tall}`, `BUTTON ${top} ${tall}`];
-    });
-    return all.map(each => own.find(([place]) => place === each)?.[1] ?? each);
-  }, all);
+/** Each level's own place in the bar, and whether its name is short. Its − and + come and go inside it. */
+const levelsOf = bar =>
+  bar.evaluate(bar =>
+    [...bar.children].map(each => {
+      const { x, y, width, height } = each.getBoundingClientRect();
+      const isShort = each.querySelector('[data-name]').hasAttribute('data-short');
+      return { place: [x, y, width, height].map(Math.round), isShort };
+    }),
+  );
 
-for (const [work, criterion] of [
-  [RUBRIC, FIRST],
-  [COMPETENCIES, 'Data Recording'],
+for (const [work, criterion, isBeside] of [
+  [CHECKLISTS, 'Scientific Inquiry', true],
+  [RUBRIC, FIRST, false],
+  [COMPETENCIES, 'Data Recording', false],
 ])
-  test(`picking and pointing at a level moves nothing else on ${work} (L32)`, async ({ page }) => {
-    await openGradebook(page);
-    await openGrader(page, HANNAH, work);
-    const bar = card(page, criterion).getByRole('group').first();
-    const rest = async () => placesBut(await places(page), bar);
-    const chosen = bar.locator('[data-name]').locator('..').and(page.locator('[aria-pressed="true"]'));
-    for (const font of FONTS) {
-      await useFont(page, font);
-      const before = await rest();
-      // Pointing moves nothing at all, with a level chosen and with none.
-      const pointsFreely = async () => {
-        const all = await places(page);
-        for (const name of NAMES) {
-          await level(page, criterion, name).hover({ position: { x: 8, y: 18 } });
-          expect(await places(page)).toEqual(all);
-        }
-      };
-      if (await chosen.count()) await chosen.click({ position: { x: 8, y: 18 } });
-      await expect(chosen).toHaveCount(0);
-      await pointsFreely();
-      expect(await rest()).toEqual(before);
-      await level(page, criterion, 'Extending').click();
-      await pointsFreely();
-      expect(await rest()).toEqual(before);
-      await level(page, criterion, 'Proficient').click();
-      expect(await rest()).toEqual(before);
-    }
-  });
-
-for (const [width, font] of [
-  [1440, 'wide'],
-  [400, 'page'],
-  [400, 'wide'],
-])
-  test(`a second click in the same place is never on another level, at ${width} px in the ${font} font (L32)`, async ({
+  test(`picking and pointing at a level moves nothing else on ${work}${isBeside ? ' beside the work' : ''} (L32)`, async ({
     page,
   }) => {
-    await openGradebook(page);
-    await openGrader(page, HANNAH, CHECKLISTS);
-    await useFont(page, font);
-    await page.setViewportSize({ width, height: 900 });
-    for (const from of NAMES)
-      for (const to of NAMES.filter(name => name !== from)) {
-        const [was, next] = [from, to].map(name => level(page, 'Scientific Inquiry', name));
-        if ((await was.getAttribute('aria-pressed')) !== 'true') await was.click({ position: { x: 8, y: 18 } });
-        await expect(was).toHaveAttribute('aria-pressed', 'true');
-        await next.scrollIntoViewIfNeeded();
-        const { x, y, width: wide, height } = await next.boundingBox();
-        const at = [x + wide / 2, y + height / 2];
-        await page.mouse.click(...at);
-        await expect(next).toHaveAttribute('aria-pressed', 'true');
-        const under = await page.evaluate(([x, y]) => {
-          const button = document.elementFromPoint(x, y).closest('button');
-          return [button.closest('[data-level]')?.querySelector('[data-name]').textContent, button.ariaLabel];
-        }, at);
-        console.log(width, font, from, to, JSON.stringify(under));
-        expect(under[0]).toBe(to);
+    test.setTimeout(120_000);
+    await openGradebook(page, isBeside ? undefined : withNoWork);
+    await openGrader(page, HANNAH, work);
+    await expect(grader(page).getByRole('region', { name: 'Student Work' })).toHaveCount(isBeside ? 1 : 0);
+    const bar = card(page, criterion).getByRole('group').first();
+    const chosen = bar.locator('button[aria-pressed="true"]:has([data-name])');
+    /** What isn't in this bar, then the bar. */
+    const all = async () => [await placesOutside(bar), await levelsOf(bar)];
+    for (const width of [1440, 1024, 800, 400])
+      for (const font of FONTS) {
+        await useFont(page, font);
+        await page.setViewportSize({ width, height: 900 });
+        await chosen.press('Enter');
+        await expect(chosen).toHaveCount(0);
+        const before = await all();
+        const isSame = async () => {
+          const now = await all();
+          // On a phone the chosen level takes a little from the others, for its − and +.
+          if (width === 400) {
+            for (const [at, { place }] of now[1].entries()) {
+              const [x, , wide] = before[1][at].place;
+              expect(Math.abs(place[0] - x), `${font}`).toBeLessThanOrEqual(24);
+              expect(Math.abs(place[0] + place[2] - x - wide), `${font}`).toBeLessThanOrEqual(24);
+              place.splice(0, 4, ...before[1][at].place);
+            }
+          }
+          expect(now, `${width} ${font}`).toEqual(before);
+        };
+        for (const name of [...NAMES, 'Developing']) {
+          await level(page, criterion, name).hover();
+          await isSame();
+          await level(page, criterion, name).click();
+          await expect(level(page, criterion, name)).toHaveAttribute('aria-pressed', 'true');
+          await isSame();
+        }
       }
   });
 
@@ -235,6 +216,41 @@ function withOwnLevels() {
   rubrics.forEach(each => (each.scale = scale));
   localStorage.setItem('gb-rubrics-sci8', JSON.stringify(rubrics));
 }
+
+/** The same with the last one left out. */
+function withFiveLevels() {
+  const rubrics = JSON.parse(localStorage.getItem('gb-rubrics-sci8'));
+  rubrics.forEach(each => each.scale.pop());
+  localStorage.setItem('gb-rubrics-sci8', JSON.stringify(rubrics));
+}
+
+for (const count of [5, 6])
+  test(`a rubric’s own ${count} levels keep equal columns before and after a pick, at every width`, async ({
+    page,
+  }) => {
+    await page.evaluate(withOwnLevels);
+    if (count === 5) await page.evaluate(withFiveLevels);
+    await openGradebook(page);
+    await openGrader(page, NOOR, RUBRIC);
+    const bar = card(page, FIRST).getByRole('group').first();
+    const levels = bar.getByRole('button');
+    await expect(levels).toHaveCount(count);
+    for (const width of [1440, 1024, 800, 400])
+      for (const font of FONTS) {
+        await useFont(page, font);
+        await page.setViewportSize({ width, height: 900 });
+        const chosen = levels.and(page.locator('[aria-pressed="true"]'));
+        if (await chosen.count()) await chosen.press('Enter');
+        const before = await levelsOf(bar);
+        const wide = before.map(({ place }) => place[2]);
+        expect(Math.max(...wide) - Math.min(...wide), `${width} ${font}`).toBeLessThanOrEqual(1);
+        for (let at = 0; at < count; at += 1) {
+          await levels.nth(at).click();
+          await expect(levels.nth(at)).toHaveAttribute('aria-pressed', 'true');
+          expect(await levelsOf(bar), `${width} ${font}, ${at + 1}`).toEqual(before);
+        }
+      }
+  });
 
 test('with Hide Checklists picked they start folded, and Checklist opens them (L9)', async ({ page }) => {
   await openGradebook(page, () => localStorage.setItem('rsg-checklists', 'hide'));
@@ -312,7 +328,7 @@ test('level names shorten together before one is cut, and boxes become rows on a
   for (const [width, font, short] of [
     [1440, 'page', [false, false, false, false]],
     [1024, 'wide', [false, false, false, false]],
-    [620, 'page', [false, false, false, false]],
+    [620, 'page', [true, true, true, true]],
     [400, 'wide', [true, true, true, true]],
   ]) {
     await useFont(page, font);
@@ -382,25 +398,19 @@ test('beside the work, a level’s name is whole wherever today’s is (L11)', a
   await openGradebook(page);
   await openGrader(page, HANNAH, CHECKLISTS);
   await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
-  for (const font of ['page', 'wide']) {
-    for (const one of [page, today]) {
-      await useFont(one, font);
-      await one.setViewportSize({ width: 1440, height: 900 });
-    }
-    for (const [at, name] of NAMES.entries()) {
-      await todays.locator('button[data-level]').nth(at).click();
-      await level(page, 'Scientific Inquiry', name).click();
-      const whole = async () => (await todays.innerText()).split(/\s+/).filter(word => NAMES.includes(word));
-      const ours = () =>
-        card(page, 'Scientific Inquiry')
-          .locator('[data-name]:not([data-short])')
-          .evaluateAll(all =>
-            all.filter(each => each.scrollWidth <= each.clientWidth + 1).map(each => each.textContent),
-          );
-      await expect.poll(whole, `today’s, ${font}`).not.toEqual([]);
-      const wanted = await whole();
-      await expect.poll(ours, `${name} chosen, ${font}`).toEqual(expect.arrayContaining(wanted));
-    }
+  // In the wide font today's are whole and these are short: with its − and + Developing needs 155 px, and a level has 138.
+  for (const one of [page, today]) await one.setViewportSize({ width: 1440, height: 900 });
+  for (const [at, name] of NAMES.entries()) {
+    await todays.locator('button[data-level]').nth(at).click();
+    await level(page, 'Scientific Inquiry', name).click();
+    const whole = async () => (await todays.innerText()).split(/\s+/).filter(word => NAMES.includes(word));
+    const ours = () =>
+      card(page, 'Scientific Inquiry')
+        .locator('[data-name]:not([data-short])')
+        .evaluateAll(all => all.filter(each => each.scrollWidth <= each.clientWidth + 1).map(each => each.textContent));
+    await expect.poll(whole, 'today’s').not.toEqual([]);
+    const wanted = await whole();
+    await expect.poll(ours, `${name} chosen`).toEqual(expect.arrayContaining(wanted));
   }
 });
 

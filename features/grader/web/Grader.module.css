@@ -36,6 +36,8 @@
 }
 
 .page {
+  --side: var(--space-4);
+
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -48,7 +50,7 @@
 .work {
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--space-4);
+  padding: var(--space-4) var(--side);
   overflow-y: auto;
 }
 
@@ -64,8 +66,10 @@
   flex-direction: column;
 }
 
-/* The work keeps 540px until the window is too narrow for both. */
+/* The work keeps 540px until the window is too narrow for both. The rest gives its edges to the level names. */
 .card[data-with-work] .grading {
+  --side: var(--space-3);
+
   flex: none;
   width: min(clamp(560px, 42vw, 760px), 100% - 540px);
   border-left: 1px solid var(--divider-strong);
@@ -78,6 +82,8 @@
   }
 
   .card[data-with-work] .grading {
+    --side: var(--space-4);
+
     flex: none;
     height: 55%;
     width: auto;

@@ -36,6 +36,7 @@ function Levels({ grading, shown, card }: CardProps) {
   const { tell } = grading;
   return (
     <LevelPick
+      studentId={shown.cell.studentId}
       card={card}
       isLocked={shown.isLocked}
       onPick={key => tell(levelPicked(shown.cell, card.rowId, key))}

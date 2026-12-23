@@ -9,14 +9,12 @@
   position: relative;
   display: flex;
   flex: 1 1 0;
+  align-items: center;
   min-width: 0;
   border-radius: var(--radius-sm);
 }
 
-/* It has its − and + too, and takes the room they need from the others. */
 .level[data-level] {
-  min-width: max-content;
-  max-width: 60%;
   background: var(--level);
   box-shadow: var(--shadow-sm);
   color: var(--on-mark);
@@ -42,8 +40,11 @@
   overflow: hidden;
 }
 
+/* All as wide as the widest, so a level chosen takes the same room as the last one did, and its edges stay round the press. */
 .name[data-short] {
+  min-width: 35px;
   font-size: 0;
+  text-align: center;
 }
 
 .name[data-short]::after {
@@ -55,14 +56,34 @@
   background: var(--overlay-hover);
 }
 
+/* On a phone even a short name with its − and + needs more than its quarter. */
+.level[data-level]:has(> .signs):has([data-short]) {
+  min-width: max-content;
+}
+
 .signs {
   display: flex;
   flex: none;
   align-items: center;
-  padding-right: 2px;
+  padding-right: 1px;
+}
+
+/* Beside a short name, one at each side: a second press in the same place is on the name again. */
+.level:has([data-short]) > .signs {
+  display: contents;
+}
+
+.level:has([data-short]) .sign:first-child {
+  order: -1;
+  margin-left: 1px;
+}
+
+.level:has([data-short]) .sign:last-child {
+  margin-right: 1px;
 }
 
 .sign {
+  flex: none;
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -90,6 +111,10 @@
 /* With them beside it, its name needs no edge on that side. */
 .pick:not(:last-child) {
   padding-right: 0;
+}
+
+.pick:not(:last-child):has([data-short]) {
+  padding-left: 0;
 }
 
 .level :focus-visible {
