@@ -17,8 +17,6 @@ for _ in $(seq 30); do
   echo "Waiting for the $NAME simulator"
   sleep 10
 done
-# The simulator takes minutes to start on a CI Mac: start it now, while the first app builds.
-xcrun simctl boot "$NAME" >/dev/null 2>&1 &
 # -skipPackagePluginValidation: the contract's Swift is made by Apple's generator, a build plugin Xcode asks about once.
 if [ "$APP" != teachers ]; then
   xcodebuild test -project StudentApp.xcodeproj -scheme StudentApp -destination "platform=iOS Simulator,name=$NAME" \
