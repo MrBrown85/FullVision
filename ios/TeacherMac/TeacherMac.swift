@@ -9,6 +9,7 @@ struct TeacherMac: App {
   @State private var desk: Desk
 
   init() {
+    DeskReports.start()
     Self.leaveToTheOneOpen()
     // One that can't be opened, as on a full disk, still lets the teacher work, until the app is closed.
     let store = Store(url: Store.url) ?? Store(url: .temporaryDirectory.appending(path: "store.sqlite"))!
