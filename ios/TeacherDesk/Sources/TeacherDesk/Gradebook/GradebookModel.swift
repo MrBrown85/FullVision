@@ -164,6 +164,21 @@ final class GradebookModel {
     }
   }
 
+  /// Saves the score still in its box, and waits for everything asked, with the keys that are waiting on it.
+  func finish() async {
+    await turnsTaken()
+    leaveBox()
+    await turnsTaken()
+  }
+
+  private func turnsTaken() async {
+    var last: Task<Void, Never>?
+    repeat {
+      last = pressing
+      await last?.value
+    } while last != pressing
+  }
+
   /// The column whose slanted title is at a point (model/gridSize.ts, `titleAt`).
   func title(at x: Double, up: Double, _ desk: Desk) async -> Int? {
     guard let shown else { return nil }

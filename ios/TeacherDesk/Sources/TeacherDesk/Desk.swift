@@ -31,6 +31,8 @@ public final class Desk {
   var leaving: Leaving?
   /// Changes are on their way out before signing out, and the page takes no more.
   var isLeaving = false
+  /// Saves the score still in its box, and waits for all that was asked before. The Gradebook's to say how.
+  @ObservationIgnored var finish: @MainActor () async -> Void = {}
   /// The day the account just signed in to will be deleted: Restore or Continue Deletion has to be answered.
   var restoring: String?
   /// The sign-in screen: what is typed, and what it says.
@@ -160,6 +162,7 @@ public final class Desk {
   func empty() {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isLocked, isAskingReset, leaving, restoring) = (false, false, nil, nil)
+    finish = {}
   }
 
   /// The data layer hears that the teacher has a new token, and sends what waited for one.

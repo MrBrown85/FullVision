@@ -37,6 +37,7 @@ struct GridBox: NSViewRepresentable {
     grid.onEscape = { model.results.close() }
     model.results.giveBack = { [weak grid] in grid?.window?.makeFirstResponder(grid?.opener) }
     model.leaveBox = { [weak grid] in grid?.field?.leave() }
+    desk.finish = { await model.finish() }
     grid.canUndo = { model.hasUndo }
     grid.onHeadingKey = { [weak grid] key in model.inTurn { await grid?.goAlong(key, desk.door.rules) } }
     for handle in grid.edges {
