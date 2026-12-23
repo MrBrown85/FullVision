@@ -9,9 +9,10 @@ extension GradebookPictures {
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesAssignments(_ look: NSAppearance.Name) async throws {
     for width in [1440, DeskWindow.narrowest] {
-      let page = try await AssignmentsInWindow.demo(try OneMac(), look: look, width: width)
+      let desk = try await PageInWindow.demoDesk(try OneMac())
+      let page = PageInWindow(desk, at: .page(.assignments), look: look, size: NSSize(width: width, height: 900))
       defer { page.close() }
-      let folders = try await page.rules().folders.filter { $0.isOpen && !$0.cards.isEmpty }
+      let folders = try await page.workList().folders.filter { $0.isOpen && !$0.cards.isEmpty }
       try #require(folders.count > 1)
       try await page.shows(folders[1].cards[0].title)
       try await page.fold(folders[1].name, open: false)

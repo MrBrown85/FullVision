@@ -15,9 +15,9 @@ struct AssignmentsTests {
   init() throws { mac = try OneMac() }
 
   @Test func thePageSaysWhatTheRulesGive() async throws {
-    let page = try await AssignmentsInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let list = try await page.rules()
+    let list = try await page.workList()
     try await page.shows(try #require(list.folders.last).name)
     #expect(list.folders.count > 1 && list.folders.contains { !$0.cards.isEmpty })
     let said = page.spoken.words
@@ -38,10 +38,10 @@ struct AssignmentsTests {
   }
 
   @Test func aCardOpensOnItsWordsAndItsOwnLink() async throws {
-    let page = try await AssignmentsInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let cards = try await page.rules().folders.filter(\.isOpen).flatMap(\.cards)
-    let open = try await page.rules(open: cards.map(\.id)).folders.flatMap(\.cards)
+    let cards = try await page.workList().folders.filter(\.isOpen).flatMap(\.cards)
+    let open = try await page.workList(open: cards.map(\.id)).folders.flatMap(\.cards)
     let card = try #require(open.first { !$0.isDraft && !$0.body.isEmpty })
     try await page.shows(card.title)
     let tall = try #require(page.spoken.places[card.title]?.height)
@@ -57,9 +57,9 @@ struct AssignmentsTests {
   }
 
   @Test func aClosedFolderIsStillClosedOnTheWayBack() async throws {
-    let page = try await AssignmentsInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let folder = try #require(try await page.rules().folders.first { $0.isOpen && !$0.cards.isEmpty })
+    let folder = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty })
     let card = folder.cards[0]
     try await page.shows(card.title)
     try await page.fold(card.title, open: true)
@@ -76,9 +76,9 @@ struct AssignmentsTests {
 
   // Closed on another computer, it stays open here until its card is closed.
   @Test func anOpenCardKeepsItsFolderOpen() async throws {
-    let page = try await AssignmentsInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let folder = try #require(try await page.rules().folders.first { $0.isOpen && $0.cards.count > 1 })
+    let folder = try #require(try await page.workList().folders.first { $0.isOpen && $0.cards.count > 1 })
     let card = folder.cards[0]
     try await page.shows(card.title)
     try await page.fold(card.title, open: true)
@@ -91,9 +91,9 @@ struct AssignmentsTests {
   }
 
   @Test func twoQuickPressesBothCount() async throws {
-    let page = try await AssignmentsInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let folder = try #require(try await page.rules().folders.first { $0.isOpen && $0.cards.count > 1 })
+    let folder = try #require(try await page.workList().folders.first { $0.isOpen && $0.cards.count > 1 })
     try await page.shows(folder.cards[1].title)
     let model = AssignmentsModel(page.desk, try #require(page.desk.classId))
     await model.read()
@@ -108,9 +108,9 @@ struct AssignmentsTests {
   }
 
   @Test func theKeyboardGoesDownTheHeadingsAndOpensThem() async throws {
-    let page = try await AssignmentsInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let folder = try #require(try await page.rules().folders.first)
+    let folder = try #require(try await page.workList().folders.first)
     try #require(folder.isOpen && !folder.cards.isEmpty)
     try await page.shows(folder.cards[0].title)
     try await until { page.spoken.hasKeyboard.contains(folder.name) }
@@ -130,14 +130,14 @@ struct AssignmentsTests {
   @Test func aClassThatDidNotLoadCanBeTriedAgainAndOneWithNoneSaysSo() async throws {
     try serve([])
     mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
-    let page = AssignmentsInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn(), at: .page(.assignments))
     defer { page.close() }
     try await page.shows("Assignments Didn’t Load")
     #expect(!page.has("No Assessments Yet"))
     mac.server.allow("get_class_bundle")
     try page.spoken.press(Shared.tryAgain)
     try await page.shows("No Assessments Yet")
-    let list = try await page.rules()
+    let list = try await page.workList()
     #expect(page.has(try #require(list.empty).hint) && !page.spoken.canPress(Shared.tryAgain))
     #expect(page.spoken.canPress("+ \(Labels.newQuiz)") == list.mayMakeQuiz)
     try page.spoken.press("+ \(Labels.newAssessment)")
@@ -184,10 +184,10 @@ struct AssignmentsTests {
   }
 
   private func signedIn(_ titles: [String], students: Int? = nil, hasOther: Bool = false) async throws
-    -> AssignmentsInWindow
+    -> PageInWindow
   {
     try serve(titles, students: students, hasOther: hasOther)
-    return AssignmentsInWindow(try await mac.signedIn())
+    return PageInWindow(try await mac.signedIn(), at: .page(.assignments))
   }
 
   /// The stand-in server's class with this work in no module, each piece scored for every student.
@@ -208,5 +208,20 @@ struct AssignmentsTests {
       titles.indices.map { [student, $0, 3, NSNull(), ""] as [Any] }
     }
     one.serve(mac, others: hasOther ? [one.another(2, "Another Class")] : [])
+  }
+}
+
+/// What the tests of Assignments ask of its window.
+extension PageInWindow {
+  /// What the rules say of the open class's work now, with these cards open.
+  func workList(open: [Door.AssessmentId] = []) async throws -> Rules.WorkList {
+    try await desk.door.rules.readWorkList(
+      try #require(desk.classId), asked: Rules.WorkAsked(open: open, isUngroupedShown: false))
+  }
+
+  /// Presses a folder's or a card's heading, and waits for it to be open or closed.
+  func fold(_ name: String, open: Bool) async throws {
+    try spoken.press(name)
+    try await until { spoken.isOpen(name) == open }
   }
 }
