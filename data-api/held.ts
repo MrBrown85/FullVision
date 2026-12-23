@@ -1,7 +1,7 @@
 // All that one save can change, copied before it so that its undo can put it back: a student's marks on one piece, and
 // with a group every member's, since a group's save is copied to them all.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import { timesGiven } from './given.ts';
+import { givenNow } from './given.ts';
 import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
 import {
@@ -119,7 +119,7 @@ export function holdNow(cell: Cell, students = gradedWith(cell)) {
   // With the group's grade set aside, one who isn't Missing or Excused has none, or their own.
   const isSetAside = students.some(id => id in fieldsOf(aside));
   const copies = isSetAside ? [] : shares.filter(id => isCopyOf(cell, id));
-  const given = members.map(member => timesGiven(member.cell));
+  const given = members.map(member => givenNow(member.cell));
   return { students, members, aside, shares, copies, parts: all, given };
 }
 export type Held = ReturnType<typeof holdNow>;
@@ -229,11 +229,12 @@ function stillShared(cell: Cell, left: Held, changed: readonly string[]): readon
   return changed.filter(part => part !== SPLIT && !gone.some(theirs => part.startsWith(theirs)));
 }
 
-/** Whether what a save changed is still as `left`, and has not been returned since. */
+/** Whether what a save changed is still as `left`, and no one it reached has been given another grade since. */
 export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolean {
   const now = holdNow(cell, left.students);
   const since = changedIn(left, now);
-  return isSame(left.given, now.given) && !stillShared(cell, left, changed).some(part => since.includes(part));
+  const isGiven = now.given.some((grade, at) => grade !== null && !isSame(grade, left.given[at]));
+  return !isGiven && !stillShared(cell, left, changed).some(part => since.includes(part));
 }
 
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for

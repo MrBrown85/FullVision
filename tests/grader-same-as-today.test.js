@@ -1100,6 +1100,83 @@ describe('Return and Take Back', () => {
     expect([door.undoChange(change), score()]).toEqual([null, 3]);
   });
 
+  it('ends an Undo of what was returned on another device, and no other (Q13)', async () => {
+    const { ctx, cid, door, rules, row, place, level } = await openLab();
+    const elsewhere = aid => ctx.Grader.returnGrades(cid, aid, ['st1']);
+    const one = door.lastChange(cid); // on st2
+    rules.levelPicked(place('st1'), row, 2);
+    const change = door.lastChange(cid);
+    elsewhere('r-lab');
+    expect([door.canUndo(change), door.canUndo(one)]).toEqual([false, true]);
+    expect([door.undoChange(change), level('st1')]).toEqual([null, 2]);
+
+    // Put back to the grade they have, so no draft; then given another comment, there.
+    rules.levelPicked(place('st1'), row, 4);
+    rules.levelPicked(place('st1'), row, 2);
+    const back = door.lastChange(cid);
+    ctx.Grader.setOverallComment(cid, 'st1', 'r-lab', 'Add dates.');
+    expect(door.canUndo(back)).toBe(true);
+    elsewhere('r-lab');
+    expect([door.undoChange(back), level('st1')]).toEqual([null, 2]);
+
+    // A partner's grade, given there, is the pair's.
+    rules.levelPicked(place('st2', 'r-team'), row, 3);
+    const team = door.lastChange(cid);
+    elsewhere('r-team');
+    expect(door.canUndo(team)).toBe(false);
+  });
+
+  it('keeps an Undo made after a Return, once the server’s own row for the Return is in (Q13)', async () => {
+    const { ctx, cid, door, rules, row, place, level } = await openLab();
+    rules.returnChose(place('st1'), 'return');
+    rules.levelPicked(place('st1'), row, 2);
+    const rows = plain(ctx.getGradeReturns(cid));
+    rows['r-lab'].st1.returned_at = '2027-01-01T00:00:00.000Z';
+    rows['r-lab'].st1.returned_copy.quiz = { marks: {} }; // as the server sends a quiz's
+    ctx._loadGradeReturns(cid, rows);
+    door.undoLast(cid);
+    expect(level('st1')).toBe(3);
+  });
+
+  it('keeps an Undo over a grade taken back since (Q13)', async () => {
+    const { cid, door, rules, row, place } = await openLab();
+    rules.returnChose(place('st1'), 'return');
+    rules.levelPicked(place('st1'), row, 2);
+    door.takeBackGrades(cid, 'r-lab', ['st1']);
+    expect(door.canUndo(door.lastChange(cid))).toBe(true);
+  });
+
+  it('returns a grade to the partner too when one of the pair is asked about, as today’s does (Q12)', async () => {
+    const { ctx, cid, door, rules, row, place } = await openLab(0);
+    rules.levelPicked(place('st1', 'r-team'), row, 3);
+    expect(ctx.GradeState.returnTogether(cid, 'r-team', ['st1'])).toEqual(['st1', 'st2']);
+    expect(door.returnGrades(cid, 'r-team', ['st1'])).toBe(true);
+    expect(ctx.GradeState.draftsIn(cid, 'r-team', PAIR)).toEqual([]);
+    expect(door.readReturned(cid, 'r-team', PAIR).students).toEqual(['st1', 'st2']);
+  });
+
+  it('does nothing for Return where no draft waits: one on its way back stays on its way (Q1, Q22)', async () => {
+    const { door, rules, place, foot } = await openLab();
+    rules.returnChose(place('st1'), 'return');
+    const { change } = rules.returnChose(place('st1'), 'takeBack').told;
+    rules.returnChose(place('st1'), 'return');
+    expect(door.canUndo(change)).toBe(true);
+    door.undoChange(change);
+    expect(foot('st1').words).toMatch(/^Returned [A-Z]/);
+  });
+
+  it('takes the grade back when the tab closes inside the six seconds (Q22)', async () => {
+    const { ctx, cid, rules, place } = await openLab();
+    rules.returnChose(place('st1'), 'return');
+    rules.returnChose(place('st1'), 'takeBack');
+    const taken = () => Boolean(ctx.getGradeReturn(cid, 'st1', 'r-lab').taken_back_at);
+    expect(taken()).toBe(false);
+    let atClose; // what the data layer's own last save finds
+    ctx.window.addEventListener('pagehide', () => (atClose = taken()));
+    ctx.window.dispatchEvent({ type: 'pagehide' });
+    expect(atClose).toBe(true);
+  });
+
   it('keeps a comment begun before a Return apart from what is added after it (Q13)', async () => {
     const { cid, door, rules, row, place, foot } = await openLab();
     const onRow = () => rules.readGrader(place('st1')).cards[0].comments[0].text;

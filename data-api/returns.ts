@@ -4,7 +4,6 @@ import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { readAssessment } from './assessments.ts';
-import { noteGiven } from './given.ts';
 import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
@@ -111,10 +110,9 @@ export const returnWords = (count: number) => ({
   question: textOf(GradeState.returnQuestion(count)), // "Return 3 Grades Now?"
 });
 
-/** One on its way back goes back first, and what was changed before can't be undone after. */
+/** One on its way back goes back first. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
   takeBackNow();
-  noteGiven({ classId, assessmentId }, students);
   Grader.returnGrades(classId, assessmentId, [...students]);
 }
 
