@@ -80,6 +80,11 @@
   composes: hint from '../../../ui/Labelled.module.css';
 }
 
+/* Nothing to say takes no room. */
+.chosen:has(+ p:empty) {
+  margin-bottom: calc(-1 * var(--space-4));
+}
+
 .row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
