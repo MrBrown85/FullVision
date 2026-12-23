@@ -102,7 +102,8 @@ export function useGridSizes(
   const names = useNamesEdge(grid, classId, students, false);
   const longestTitle = useMemo(() => {
     const lines = assessments.flatMap(piece => [
-      textWidth(piece.title, 600, 12),
+      // With the arrow after it, which would otherwise take its last letters' room.
+      textWidth(`${piece.title} ▾`, 600, 12),
       textWidth(titleLine(piece) + (piece.needsCategory ? ` · ${NEEDS_CATEGORY}` : ''), 400, 12),
     ]);
     return areFontsIn || lines.length ? Math.max(0, ...lines) : 0;
