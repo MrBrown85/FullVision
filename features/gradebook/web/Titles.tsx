@@ -40,6 +40,7 @@ export const Titles = memo(function Titles(props: {
       style={{ height: props.height }}
       data-titles
       onClick={onMenu}
+      onDoubleClick={onMenu}
       onContextMenu={onMenu}
       onKeyDown={event => (isMenuKey(event) ? onMenu(event) : onArrow(event))}
     >

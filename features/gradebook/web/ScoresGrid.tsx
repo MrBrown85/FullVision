@@ -63,7 +63,7 @@ function useScores({ classId, students, assessments, only, onObserve, offer, res
   const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
   const { box: question, ask } = useQuestion();
   const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
-  const titleMenu = useTitleMenu(sheet, offer, ask, results);
+  const titleMenu = useTitleMenu(sheet, offer, ask, results, keys.typeDown);
   const nameMenu = useNameMenu(sheet, keys, offer, only, onObserve);
   return { frame, box, names, titles, sheet, keys, question, cellMenu, titleMenu, nameMenu };
 }

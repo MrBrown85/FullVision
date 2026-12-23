@@ -6,7 +6,11 @@ export const leaveOutGrader = (): void => {
   hasGrader = false;
 };
 
-const either = (words: string, without: string) => (): string => (hasGrader ? words : without);
+/** `opens` is whether the words may send the teacher to the grader: false for Return's own, where there is none to open. */
+const either =
+  (words: string, without: string) =>
+  (opens = hasGrader): string =>
+    opens ? words : without;
 
 /** The last words of a cell's tip. */
 export const opensWords = either('Click to open in the grader.', '');

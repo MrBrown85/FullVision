@@ -3,9 +3,8 @@ import { useState } from 'react';
 import type { Pressed } from '../model/act.ts';
 import { boxNext, keyPressed, opensNext } from '../model/act.ts';
 import type { View } from '../model/gridColumns.ts';
-import type { Place, Step } from '../model/moves.ts';
-import { firstPlace, moved, NAME } from '../model/moves.ts';
-import { NO_GRADER } from '../model/typing.ts';
+import type { Place, Step, Way } from '../model/moves.ts';
+import { firstPlace, moved } from '../model/moves.ts';
 import type { GridActions, Typing } from './gridContext.ts';
 import type { GridSheet } from './useChosen.ts';
 import { useChosen } from './useChosen.ts';
@@ -19,11 +18,11 @@ interface ViewKeys {
   readonly offer: ReturnType<typeof useOffer>;
 }
 
-/** The chosen cell, what is being typed in it, and what is said beside it. The grid is one Tab stop: the box itself
-    keeps the keyboard, and names the chosen cell to a screen reader. */
-export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: ViewKeys) {
+/** The chosen cell, what is being typed in it, and what is said beside it. */
+function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: ViewKeys) {
   const [typing, setTyping] = useState<Typing | null>(null);
-  const { place, tip, say, choose, refocus, show, letGo } = useChosen(box, sheet);
+  const chosen = useChosen(box, sheet);
+  const { say, choose, refocus } = chosen;
 
   const pressedAt = (at: Place, key: string | null): Pressed | null => {
     const [student, column] = [sheet.students[at.row], sheet.columns[at.column]];
@@ -41,25 +40,60 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
     if (pressed.told) view.offer.give(pressed.told);
     return true;
   };
+  /** Goes on to a cell, and in Scores opens its box. False where it takes no typed score. */
+  const goTo = (at: Place): boolean => {
+    choose(at);
+    const hasBox = opensNext(view.view) && Boolean(pressedAt(at, null)?.box);
+    if (hasBox) setTyping({ digit: null });
+    else refocus();
+    return hasBox;
+  };
+  return { ...chosen, typing, type, goTo, stopTyping: () => setTyping(null) };
+}
+
+/** What the keys do on the grid. It is one Tab stop: the box itself keeps the keyboard, and names the chosen cell to a
+    screen reader. */
+export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: ViewKeys) {
+  const { place, typing, tip, say, refocus, show, type, goTo, stopTyping, ...chosen } = useTyping(box, sheet, view);
+  /** A column is being typed from its title: every way on from a score is down, past the ones that take none. */
+  const [isDown, setDown] = useState(false);
+  const after = (at: Place, way: Way) => boxNext(at, way, sheet.students.length, sheet.columns.length);
+  const goDown = (at: Place) => {
+    // No box: Missing, Excused, or work the grader marks. It says so, and Return goes on.
+    if (!goTo(at)) type(at, 'Enter');
+  };
+  const typeDown = (column: number) => {
+    setDown(true);
+    goDown({ row: 0, column });
+  };
   const endTyping: GridActions['endTyping'] = went => {
-    setTyping(null);
-    if (!place || !went) return;
-    const next = went === 'stay' ? null : boxNext(place, went, sheet.students.length, sheet.columns.length);
-    if (next) {
-      choose(next);
-      if (opensNext(view.view) && pressedAt(next, null)?.box) return setTyping({ digit: null });
-    }
-    refocus();
+    stopTyping();
+    const next = place && went && went !== 'stay' ? after(place, isDown ? 'down' : went) : null;
+    if (!next) {
+      setDown(false);
+      if (went) refocus();
+    } else if (isDown) goDown(next);
+    else goTo(next);
   };
   const refuse = (words: string) => place && say({ words, place, isRefusal: true });
   const open = (at: Place) => {
+    const next = isDown ? after(at, 'down') : null;
+    if (next) goDown(next);
     // On a name, Return opens its menu (useNameMenu.ts).
-    if (at.column !== NAME) say({ words: NO_GRADER, place: at, isRefusal: false });
+    else type(at, 'Enter');
+  };
+  const choose = (at: Place) => {
+    setDown(false);
+    chosen.choose(at);
+  };
+  const letGo = () => {
+    setDown(false);
+    chosen.letGo();
   };
   useUndo(sheet.classId, show);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) =>
     pressed(event, place, sheet, { step: view.step, choose, type, letGo, open });
-  return { place, typing, tip, choose, refocus, type, show, actions: { endTyping, refuse }, onKeyDown };
+  return { place, typing, tip, choose, refocus, type, typeDown, show, actions: { endTyping, refuse }, onKeyDown };
 }
 
 interface Presses {

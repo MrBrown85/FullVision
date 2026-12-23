@@ -466,6 +466,56 @@ test('Return, Tab, Shift+Tab and a click away save, and Escape does not (E13)', 
     await expect(await cell(page, WHO[row], POINTS)).toHaveText(score);
 });
 
+test('a double-click on a title types down its column, past Missing, to the last student (E15)', async ({ page }) => {
+  const chosen = page.getByRole('gridcell', { selected: true });
+  const onRow = row => expect(chosen).toHaveAttribute('data-row', String(row));
+  const scoreOf = async who => (await savedScores(page, who, POINTS))[0];
+  const typeDown = async work => {
+    const { x, y, height } = await title(page, work).boundingBox();
+    await page.mouse.dblclick(x + 12, y + height - 12);
+  };
+  await pick(page, await cell(page, NOOR, POINTS), 'Mark Missing');
+  await typeDown(POINTS);
+  await onRow(0);
+  await expect(box(page)).toHaveValue('8');
+  await page.keyboard.type('5');
+  await page.keyboard.press('Enter');
+  // A number typed for a Missing student is refused there, never given to the next one.
+  await onRow(1);
+  const missing = page.getByText('Marked Missing. Take it off in the cell menu to score this work.');
+  await expect(missing).toBeVisible();
+  await page.keyboard.type('6');
+  await expect(box(page)).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await onRow(2);
+  await expect(box(page)).toHaveValue('8');
+  await page.keyboard.type('6');
+  await page.keyboard.press('Tab');
+  await onRow(3);
+  await expect(box(page)).toHaveValue('7');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect.poll(async () => [await scoreOf(CECE), await scoreOf('Hannah Berg')]).toEqual([5, 6]);
+
+  // Escape ends it: Tab goes across again.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('2');
+  await page.keyboard.press('Tab');
+  await onRow(3);
+  await page.keyboard.press('Escape');
+
+  await typeDown(POINTS);
+  for (let row = 0; row < 27; row++) {
+    await onRow(row);
+    await page.keyboard.press('Enter');
+  }
+  await onRow(26);
+  await expect(box(page)).toHaveCount(0);
+
+  await typeDown('Light Refraction Lab');
+  await onRow(0);
+  await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
+});
+
 test('a typed level goes to every competency, and an unchanged one writes nothing (E14)', async ({ page }) => {
   const WORK = 'Immune System Quick Check';
   await withSaved(page, () => {

@@ -36,9 +36,15 @@ function typedOn(key: string, scoring: Assessment['scoring']): RowTyped | null {
 const isScoring = (key: string): boolean => /^[0-9]$/.test(key) || key in SIGNS || isClear(key);
 
 /** Null for a key that does nothing here. */
-export function rowTyped(key: string, { scoring }: Assessment, { takes }: Column, cell: CellShown): RowTyped | null {
-  if (takes === 'nothing') return isScoring(key) ? { tip: rubricWords() } : null;
-  if (scoring === 'dibels') return isScoring(key) ? { tip: benchmarkWords() } : null;
+export function rowTyped(
+  key: string,
+  { scoring }: Assessment,
+  { takes }: Column,
+  cell: CellShown,
+  opensGrader?: boolean,
+): RowTyped | null {
+  if (takes === 'nothing') return isScoring(key) ? { tip: rubricWords(opensGrader) } : null;
+  if (scoring === 'dibels') return isScoring(key) ? { tip: benchmarkWords(opensGrader) } : null;
   const typed = typedOn(key, scoring);
   if (typed && cell.kind === 'status')
     return { tip: `${statusWords(cell)}. Take it off in Scores, in the cell menu, to score this work.` };

@@ -9,11 +9,16 @@ export type Typed = { readonly opensWith: string } | { readonly tip: string };
 
 export const statusWords = ({ text }: CellShown): string => (text === 'M' ? 'Marked Missing' : 'Excused');
 
-export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cell: CellShown): Typed {
+export function digitTyped(
+  digit: string,
+  { scoring, onRubric }: Assessment,
+  cell: CellShown,
+  opensGrader?: boolean,
+): Typed {
   if (cell.kind === 'status') return { tip: `${statusWords(cell)}. Take it off in the cell menu to score this work.` };
-  if (scoring === 'complete') return { tip: completeWords() };
-  if (scoring === 'dibels') return { tip: benchmarkWords() };
-  if (onRubric) return { tip: rubricWords() };
+  if (scoring === 'complete') return { tip: completeWords(opensGrader) };
+  if (scoring === 'dibels') return { tip: benchmarkWords(opensGrader) };
+  if (onRubric) return { tip: rubricWords(opensGrader) };
   if (scoring === 'points' || /[1-4]/.test(digit)) return { opensWith: digit };
   return { tip: 'Type a level from 1 to 4.' };
 }
@@ -53,7 +58,7 @@ export function refusedWords(answer: Saved): string {
   return 'Not saved.';
 }
 
-/** Return's words on a score until the grader is built here. */
+/** Return's words, until the grader is built here, on a score that can be typed. */
 export const NO_GRADER =
   'The grader isn’t in the new FullVision yet. Type a score here, or grade in today’s FullVision.';
 
