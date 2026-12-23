@@ -85,7 +85,7 @@ export async function openStudentPage(browser, baseURL, card, first) {
   await page.getByRole('button', { name: 'Open' }).click();
   await expect(page.getByRole('heading', { name: `Is this you, ${first}?` })).toBeVisible();
   await page.getByLabel('Password').fill(card.password);
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
   return { page, context, errors };
 }
@@ -108,15 +108,15 @@ export async function openTab(page, tab) {
 }
 
 /**
- * Check and Hand In with one photo, from the piece's card (`button` is Hand In My Work or Hand In My Revision),
+ * Check and Hand In with one photo, from the piece's card (`button` is Hand In Work or Hand In Revision),
  * through to Handed In and back to Assignments.
  */
-export async function handInPhoto(page, title, button = 'Hand In My Work') {
+export async function handInPhoto(page, title, button = 'Hand In Work') {
   const card = await pieceCard(page, title);
   await card.getByRole('button', { name: button }).click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await page.getByRole('button', { name: 'Hand In', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   await page.getByRole('button', { name: /^Back to/ }).click();
 }
