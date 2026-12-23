@@ -2,11 +2,9 @@ import { expect, it } from 'vitest';
 import type { ClassFigures } from '../../../data-api/figures.ts';
 import { toClassId } from '../../../data-api/ids.ts';
 import { exportFile } from '../model/exportFile.ts';
-import { madeAssessment, madeStudent } from './made.ts';
+import { madeAssessment } from './made.ts';
 
 const CLASS = toClassId('c1');
-const xu = madeStudent('s1', { name: 'Kit Xu', firstName: 'Cy', lastName: 'Xu' });
-const zed = madeStudent('s2', { firstName: 'Ann', lastName: 'Zed' });
 const lab = madeAssessment('lab', { title: 'Lab', assigned: '2026-10-01' });
 const quiz = madeAssessment('quiz', { title: 'The "Big" Quiz', assigned: '2026-10-05' });
 const work = [
@@ -20,8 +18,9 @@ const figures: ClassFigures = {
   showsLetter: true,
   folders: ['Inquiry'],
   competencies: ['Planning'],
-  students: {
-    [xu.id]: {
+  students: [
+    {
+      name: 'Cy Xu',
       folders: ['75%'],
       competencies: ['70%'],
       overall: 'B 78%',
@@ -29,7 +28,8 @@ const figures: ClassFigures = {
       letter: 'B (78%)',
       scores: { [lab.id]: '3.0', [quiz.id]: '8' },
     },
-    [zed.id]: {
+    {
+      name: 'Ann Zed',
       folders: [''],
       competencies: [''],
       overall: '',
@@ -37,11 +37,10 @@ const figures: ClassFigures = {
       letter: '',
       scores: { [lab.id]: 'NS' },
     },
-  },
+  ],
   averages: { [lab.id]: '3.0', [quiz.id]: '8' },
 };
 const door = (more: Partial<ClassFigures> = {}) => ({
-  readStudents: () => [xu, zed],
   readAssessments: () => work,
   readFigures: () => ({ ...figures, ...more }),
 });

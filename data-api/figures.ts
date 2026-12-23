@@ -1,11 +1,11 @@
 // A class's grades as its spreadsheet takes them (the Gradebook's Export): figures, where the page has marks and colours.
 // Every one is shared/calc.ts's, and says what today's file says.
+import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { readCompetencies } from './competencies.ts';
 import { readGrade } from './grades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId } from './ids.ts';
 import {
   assessmentCellValue,
   classColumnAverage,
@@ -16,7 +16,6 @@ import {
   formatLevel,
   formatLevelAs,
   formatPoints,
-  getAssignedAssessments,
   getCourseLetterData,
   getGroupProficiency,
   getOverallProficiency,
@@ -29,12 +28,14 @@ import {
   wholePercent,
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
-import { everyone } from './students.ts';
+import { everyone, readStudents } from './students.ts';
 
 type ByAssessment = Readonly<Record<AssessmentId, string>>;
 
 /** One student's figures, '' for each they don't have. */
 interface StudentFigures {
+  /** On the school's list, not the one they go by. */
+  readonly name: string;
   /** In the order of the class's folders. */
   readonly folders: readonly string[];
   /** In the order of the class's competencies. */
@@ -54,7 +55,8 @@ export interface ClassFigures {
   readonly folders: readonly string[];
   /** In the learning map's order. */
   readonly competencies: readonly string[];
-  readonly students: Readonly<Record<StudentId, StudentFigures>>;
+  /** By last name. */
+  readonly students: readonly StudentFigures[];
   readonly averages: ByAssessment;
 }
 
@@ -103,10 +105,10 @@ function finalOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, '
 export const readFigures = kept((classId: ClassId): ClassFigures => {
   const { folders } = readCompetencies(classId);
   const competencies = listOf(getSections(classId)).map(fieldsOf);
-  const pieces = listOf(getAssignedAssessments(classId)).map(row => toAssessmentId(fieldsOf(row)['id']));
   const byPiece = (figure: (id: AssessmentId) => string): ByAssessment =>
-    Object.fromEntries(pieces.map(id => [id, figure(id)]));
-  const figuresOf = (id: StudentId): StudentFigures => ({
+    Object.fromEntries(readAssessments(classId).map(({ id }) => [id, figure(id)]));
+  const students = readStudents(classId, 'lastName').map(({ id, firstName, lastName }) => ({
+    name: `${firstName} ${lastName}`.trim(),
     folders: folders.map(folder => formatLevel(classId, getGroupProficiency(classId, id, folder.id), '')),
     competencies: competencies.map(row =>
       formatLevel(classId, getSectionProficiency(classId, id, textOf(row['id'])), ''),
@@ -114,13 +116,13 @@ export const readFigures = kept((classId: ClassId): ClassFigures => {
     overall: readGrade(classId, id).text,
     ...finalOf(classId, id),
     scores: byPiece(piece => scoreOf(classId, id, piece)),
-  });
+  }));
   return {
     className: textOf(fieldsOf(fieldsOf(COURSES)[classId])['name']),
     showsLetter: courseGradeMode(classId) !== 'proficiency',
     folders: folders.map(({ name }) => name),
     competencies: competencies.map(row => textOf(row['shortName']) || textOf(row['name'])),
-    students: Object.fromEntries(everyone(classId).map(({ id }) => [id, figuresOf(id)])),
+    students,
     averages: byPiece(piece => averageOf(classId, piece)),
   };
 });

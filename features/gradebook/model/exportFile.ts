@@ -2,11 +2,10 @@
 import { readAssessments } from '../../../data-api/assessments.ts';
 import { readFigures } from '../../../data-api/figures.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { readStudents } from '../../../data-api/students.ts';
 
-const DOOR = { readStudents, readAssessments, readFigures };
+const DOOR = { readAssessments, readFigures };
 
-export interface ExportFile {
+interface ExportFile {
   readonly name: string;
   readonly text: string;
 }
@@ -26,22 +25,15 @@ export function exportFile(classId: ClassId, door: typeof DOOR = DOOR): ExportFi
     'Final %',
     ...(showsLetter ? ['Grade'] : []),
   ];
-  const rows = door.readStudents(classId, 'lastName').flatMap(({ id, firstName, lastName }) => {
-    const figures = students[id];
-    if (!figures) return [];
-    return [
-      [
-        // The name on the school's list, not the one they go by.
-        `${firstName} ${lastName}`.trim(),
-        ...figures.folders,
-        ...figures.competencies,
-        figures.overall,
-        figures.finalPercent,
-        ...(showsLetter ? [figures.letter] : []),
-        ...work.map(piece => figures.scores[piece.id] ?? ''),
-      ],
-    ];
-  });
+  const rows = students.map(student => [
+    student.name,
+    ...student.folders,
+    ...student.competencies,
+    student.overall,
+    student.finalPercent,
+    ...(showsLetter ? [student.letter] : []),
+    ...work.map(({ id }) => student.scores[id] ?? ''),
+  ]);
   const head = [...grades, ...work.map(({ title, assigned }) => `${title} (${assigned})`)];
   const foot = ['Class Average', ...grades.slice(1).map(() => ''), ...work.map(({ id }) => averages[id] ?? '')];
   return { name: `${className}_scores.csv`, text: [head, ...rows, foot].map(lineOf).join('\n') };
