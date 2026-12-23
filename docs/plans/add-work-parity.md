@@ -118,7 +118,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | F14 | A waiting file can be dragged onto a student, or taken off with ×                                                         | `u/add-work-tray`                                                                      |     |     |
 | F15 | A waiting file doesn't stop Add Work for the others, and is still here after                                              | `u/add-work-tray`                                                                      |     |     |
 | F16 | A file for a student with no room for it waits, saying "A piece of work can have 30 pages at most."                       | `u/add-work-tray`                                                                      |     |     |
-| F17 | Empty, it says "Files that don't match a student wait here." or, in Grid, "Nothing is waiting."                           | None found                                                                             |     |     |
+| F17 | Empty, it says "Files that don't match a student wait here." or, after some were placed, "Nothing is waiting."            | None found                                                                             |     |     |
 | F18 | "File names are read on this computer to find each student. Only the pages upload, made smaller; the names are not kept." | `u/add-work-tray`                                                                      |     |     |
 
 ## Matching by a File's Name
@@ -477,6 +477,11 @@ The rebuild does the right thing instead. None is fixed here. The file is in `te
 | 19  | More pages than fit are refused with no word of how many would                                                                                                                                                                          | `add-work-class.ts` 725                                                               | Sure                                    |
 | 20  | Back is read out as "Back to Assignments" when it goes to the Work Wall or the Dashboard                                                                                                                                                | `add-work-class.ts` 205                                                               | Sure                                    |
 | 21  | Tab can leave the page, and Split the Scan, for what is hidden behind. Only the full-size page holds it                                                                                                                                 | `add-work-class.ts` 203, `add-work-split.ts` 328; compare `add-work-page-view.ts` 107 | Likely: nothing in either file holds it |
+
+- Fault 1: Replace Them waits for internet and asks once more.
+- Fault 2: a late refusal turns the row from Added to Not Added, and the files are kept until the server answers. After the teacher has left the page, they stay on that computer: the sync dot shows a problem, and the row says so the next time Add Work opens for that assessment there (the owner, Dec 23).
+- D2: photos for a student marked as handed in on paper wait for internet too (the owner, Dec 23).
+- The words for a refused save, Replace Photos and a name that could be a date are approved (the owner, Dec 23). Any change needs his yes again.
 
 Files dropped on one of the Inbox's own controls being lost is a Dashboard fault, in `dashboard-parity.md`.
 
