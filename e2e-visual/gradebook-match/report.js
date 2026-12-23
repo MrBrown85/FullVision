@@ -6,7 +6,7 @@ export function report(left, { approved, unseen, found }) {
   const lines = [
     '# The Rebuilt Gradebook Beside Today’s',
     '',
-    `${left.length} differences. ${approved} more are approved. ${unseen} more are only in how a part is built: its picture is the same.`,
+    `${left.length} differences. ${approved.length} more are approved, below. ${unseen} more are only in how a part is built: its picture is the same.`,
     '',
     '| View | State | Differences | Not there at rest | Pixels that differ, most in one window |',
     '| --- | --- | --- | --- | --- |',
@@ -22,6 +22,10 @@ export function report(left, { approved, unseen, found }) {
     lines.push('', `## ${part}`, '');
     for (const [how, same] of mostFirst(Map.groupBy(all, change)))
       lines.push(`- ${how} (${same.length}×; ${same[0].view}, ${same[0].state}, ${same[0].window})`);
+  }
+  for (const [kind, all] of Map.groupBy(approved, one => one.kind)) {
+    lines.push('', `## Approved: ${kind}`, '');
+    for (const [why, same] of mostFirst(Map.groupBy(all, one => one.why))) lines.push(`- ${why} (${same.length}×)`);
   }
   return [...lines, '', '## Measured', '', found.sort().join(', '), ''].join('\n');
 }

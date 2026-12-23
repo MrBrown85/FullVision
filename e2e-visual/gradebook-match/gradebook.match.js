@@ -183,8 +183,15 @@ async function look(both, view, state, file) {
   return { found, differences, unseen };
 }
 
-const isApproved = difference =>
-  APPROVED.some(({ why, ...held }) => why && Object.entries(held).every(([key, value]) => difference[key] === value));
+/** A held word ending in * holds every word that starts so; `atMost` holds a count up to it. */
+const holds = (difference, [key, value]) =>
+  key === 'atMost'
+    ? difference.new <= value
+    : String(value).endsWith('*')
+      ? String(difference[key]).startsWith(value.slice(0, -1))
+      : difference[key] === value;
+const approval = difference =>
+  APPROVED.find(({ kind, why, ...held }) => kind && why && Object.entries(held).every(one => holds(difference, one)));
 
 test('the rebuilt Gradebook looks as today’s does', async ({ browser }) => {
   fs.mkdirSync(DIR, { recursive: true });
@@ -204,11 +211,9 @@ test('the rebuilt Gradebook looks as today’s does', async ({ browser }) => {
       }
     await Promise.all(both.map(({ page }) => page.context().close()));
   }
-  const left = all.filter(one => !isApproved(one));
-  fs.writeFileSync(
-    path.join(DIR, 'report.md'),
-    report(left, { approved: all.length - left.length, unseen, found: [...found] }),
-  );
+  const left = all.filter(one => !approval(one));
+  const approved = all.flatMap(one => approval(one) ?? []);
+  fs.writeFileSync(path.join(DIR, 'report.md'), report(left, { approved, unseen, found: [...found] }));
   expect(left.length, `differences nobody approved: ${DIR}/report.md`).toBe(0);
 });
 
