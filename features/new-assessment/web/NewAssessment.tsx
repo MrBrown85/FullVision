@@ -97,7 +97,8 @@ function Foot(props: {
         <button
           type="button"
           className={button['main']}
-          // A double click is one press: it must not go past what the first click stopped to say.
+          // A double click is one press: it must not go past what the first click stopped to say, or leave that field.
+          onMouseDown={event => event.detail > 1 && event.preventDefault()}
           onClick={event => event.detail < 2 && props.onCreate()}
         >
           {LABELS.create}
