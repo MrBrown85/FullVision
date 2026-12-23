@@ -61,7 +61,8 @@ function NewVersion() {
   );
 }
 
-/** Where the saves are. A click tries again when there is a problem, or goes to sign in when that is the problem. Nothing else ever says a save failed. */
+/** Where the saves are. A click tries again when there is a problem, or goes to sign in when that is the
+    problem. Nothing else ever says a save failed. */
 function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
   const { state, words } = useDoor(readSaving);
   return (

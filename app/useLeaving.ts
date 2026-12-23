@@ -12,8 +12,9 @@ const goToSignIn = async () => {
   return null;
 };
 
-/** Signing out, signing in again, leaving Demo Mode and resetting it. Each asks before anything is lost; `box` is the question. The page
-    takes no typing (`setIsLeaving`) until a leave has an answer, nor while the browser goes. */
+/** Signing out, signing in again, leaving Demo Mode and resetting it. Each asks before anything is lost;
+    `box` is the question. The page takes no typing (`setIsLeaving`) until a leave has an answer, nor while the browser
+    goes. */
 export function useLeaving(setIsLeaving: (isLeaving: boolean) => void): {
   readonly box: ReactNode;
   readonly signOut: () => void;
