@@ -19,8 +19,8 @@ enum GridHeadings {
   private static let sides: CGFloat = Look.space2
   private static let pillHeight: CGFloat = 19
   private static let badgeHeight: CGFloat = 17
-  /// The row of codes: their words, the room round them and the line of their colour under them.
-  static let codes: CGFloat = 4 + 15 + 4 + 2
+  /// The row of codes: the line over them, their words, the room round them and the line of their colour under them.
+  static let codes: CGFloat = 1 + 4 + 15 + 4 + 2
   /// The corner beside them holds Newest First over the two sorts, and one more line with the choice of rubric columns.
   private static let least: (plain: CGFloat, picker: CGFloat) = (98, 138)
   private static let wide: CGFloat = 0.04
@@ -107,7 +107,7 @@ enum GridHeadings {
   /// The height of an assessment's own part, over its codes.
   private static func top(_ piece: Rules.SheetPiece) -> CGFloat {
     let button = piece.returns.isEmpty ? 0 : returnSize.gap + returnSize.height
-    return wordsEnd(piece) + button + Look.space1 + 1
+    return wordsEnd(piece) + button + Look.space1
   }
 
   /// Where Return 3 Graded is, from the top left of its assessment's heading. It reaches 4 px into the heading's
@@ -149,7 +149,6 @@ enum GridHeadings {
   private static func drawTop(_ piece: Rules.SheetPiece, in box: NSRect) {
     let border = Ink.colour(Look.border)
     Ink.fill(NSRect(x: box.maxX - 1, y: box.minY, width: 1, height: box.height), border)
-    Ink.fill(NSRect(x: box.minX, y: box.maxY - 1, width: box.width, height: 1), border)
     let count = lines(piece)
     let words = NSRect(
       x: box.minX + sides, y: box.minY + Look.space2, width: box.width - sides * 2,
@@ -184,7 +183,7 @@ enum GridHeadings {
     let box = NSRect(x: at.x, y: at.y, width: detail.width, height: detail.height)
     switch detail.kind {
     case .needs:
-      filled(detail, box, fill: Ink.colour(Look.score2Bg), words: Ink.colour(Look.score2Text), radius: Look.radius)
+      filled(detail, box, fill: Ink.colour(Look.score2Bg), words: Ink.colour(Look.mark2Words), radius: Look.radius)
     case .category(let look):
       let fill = Ink.given(look.fill) ?? Ink.colour(Look.surface2)
       filled(detail, box, fill: fill, words: Ink.given(look.words) ?? Ink.colour(Look.text), radius: Look.radius)
@@ -208,13 +207,14 @@ enum GridHeadings {
   private static func drawCode(_ row: Door.Column, in box: NSRect, isLit: Bool) {
     let colour = Ink.given(row.colour) ?? Ink.colour(Look.text2)
     Ink.fill(box, Ink.colour(isLit ? Look.activeLight : Look.surface))
+    Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), Ink.colour(Look.border))
     Ink.fill(NSRect(x: box.maxX - 0.5, y: box.minY, width: 0.5, height: box.height), Ink.colour(Look.dividerSubtle))
     Ink.fill(NSRect(x: box.minX, y: box.maxY - 2, width: box.width, height: 2), colour)
     // A code is set in capitals, spaced out; a name, or a long code, as it is written.
     let isSpread = row.isCode && row.name.count <= 5
     let text = row.isCode ? row.name.uppercased() : row.name
     let words = Ink.words(text, code, colour, spread: isSpread ? wide : 0)
-    let room = box.insetBy(dx: 2, dy: 0).offsetBy(dx: 0, dy: -1)
+    let room = NSRect(x: box.minX + 2, y: box.minY + 1, width: box.width - 4, height: box.height - 3)
     if words.size().width <= room.width { Ink.centre(words, in: room) } else { Ink.lead(words, in: room) }
   }
 }

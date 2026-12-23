@@ -101,7 +101,7 @@ struct GradebookScoresProofTests {
     func titles() throws -> Drawn { try Drawn(page.grid.heads, page.grid.heads.bounds) }
     #expect(try line("sci8q12").contains(/^Dec \d+ · Out of 10$/))
     #expect(try line("sci8a21").contains(/^Dec \d+ · Pair$/) && line("sci8a23").hasSuffix(" · Group"))
-    #expect(try titles().count(Look.score2Text) == 0)
+    #expect(try titles().count(Look.mark2Words) == 0)
     let layout = page.page.shown.layout
     #expect(layout.isScores && layout.lean == layout.head)
     try await page.run(
@@ -109,7 +109,7 @@ struct GradebookScoresProofTests {
     let piece = page.sheet.pieces[try page.column("sci8a21")]
     #expect(piece.needs == "Needs a Category")
     #expect(GridMeasure.secondLine(piece).hasSuffix(" · Pair · Needs a Category"))
-    #expect(try titles().count(Look.score2Text) > 0)
+    #expect(try titles().count(Look.mark2Words) > 0)
   }
 
   // E2 E3: every cell is calc.ts's own words, in each grading style; both grades are stacked.
