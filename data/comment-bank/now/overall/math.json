@@ -1,0 +1,223 @@
+{
+  "group": "Overall",
+  "subjects": ["math"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n640",
+          "text": "{His} strongest skill is showing each step of a solution so someone else can follow it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "communicating" }
+        },
+        {
+          "id": "n641",
+          "text": "When {he} [solves|solve] a problem, every step is on the page for a reader to follow.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n642",
+          "text": "{His} highest marks are for solutions that show each step in order.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "communicating" }
+        },
+        {
+          "id": "n643",
+          "text": "The skill marked highest so far is connecting a math idea to a real situation.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "connecting" }
+        },
+        {
+          "id": "n644",
+          "text": "When a math idea is taught in class, {he} can link it to a situation outside class.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n645",
+          "text": "The marks are highest where {he} [links|link] math ideas to real situations.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "connecting" }
+        },
+        {
+          "id": "n646",
+          "text": "Of {his} skills, the strongest is explaining why a method works, not just its steps.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "reasoning" }
+        },
+        {
+          "id": "n647",
+          "text": "When {he} [uses|use] a method, {he} can say why it works.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "reasoning" }
+        },
+        {
+          "id": "n648",
+          "text": "{His} highest marks are for explaining the reason a method works.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "reasoning" }
+        },
+        {
+          "id": "n649",
+          "text": "The skill {he} [has|have] shown most is choosing a strategy for a new problem and checking it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "solving" }
+        },
+        {
+          "id": "n650",
+          "text": "Faced with a new problem, {he} can choose a strategy and check the answer.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "solving" }
+        },
+        {
+          "id": "n651",
+          "text": "The highest marks so far are for new problems solved with a chosen strategy and a checked answer.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "solving" }
+        }
+      ]
+    },
+    "strengths-more": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n730",
+          "text": "Before {he} [solves|solve] a problem, {he} [estimates|estimate] the answer and [uses|use] it to check the result.",
+          "when": { "topSkill": "estimating" }
+        },
+        {
+          "id": "n731",
+          "text": "Before calculating, {he} [estimates|estimate] and then [checks|check] each result against the estimate.",
+          "when": { "topSkill": "estimating" }
+        },
+        {
+          "id": "n732",
+          "text": "An estimate first, then a check of the result against it, is how {he} [approaches|approach] a problem.",
+          "when": { "topSkill": "estimating" }
+        },
+        {
+          "id": "n733",
+          "text": "{He} can find the rule behind a pattern and use it to predict the next case.",
+          "when": { "topSkill": "patterns" }
+        },
+        {
+          "id": "n734",
+          "text": "Given a pattern, {he} [finds|find] its rule and [predicts|predict] what comes next.",
+          "when": { "topSkill": "patterns" }
+        },
+        {
+          "id": "n735",
+          "text": "The rule behind a sequence is one {he} can state and use to predict the next case.",
+          "when": { "topSkill": "patterns" }
+        },
+        {
+          "id": "n736",
+          "text": "{He} can show a set of numbers in a graph or table and say what the shape means.",
+          "when": { "topSkill": "graphs" }
+        },
+        {
+          "id": "n737",
+          "text": "When {he} [draws|draw] a graph or table, {he} [explains|explain] what its shape shows.",
+          "when": { "topSkill": "graphs" }
+        },
+        {
+          "id": "n738",
+          "text": "Graphs and tables are a strength: {he} [reads|read] the shape and [says|say] what it means.",
+          "when": { "topSkill": "graphs" }
+        },
+        {
+          "id": "n739",
+          "text": "{He} can write each line of math with the symbols, signs and units it needs.",
+          "when": { "topSkill": "notation" }
+        },
+        {
+          "id": "n740",
+          "text": "Each line of {his} math carries the symbols, signs and units it needs.",
+          "when": { "topSkill": "notation" }
+        },
+        {
+          "id": "n741",
+          "text": "When {he} [writes|write] a solution, every line has its symbols, signs and units in order.",
+          "when": { "topSkill": "notation" }
+        },
+        {
+          "id": "n742",
+          "text": "{He} can change a word problem into an equation and explain what the answer means.",
+          "when": { "topSkill": "wordProblems" }
+        },
+        {
+          "id": "n743",
+          "text": "From a word problem, {he} [writes|write] an equation and then [says|say] what the answer means.",
+          "when": { "topSkill": "wordProblems" }
+        },
+        {
+          "id": "n744",
+          "text": "Word problems are a strength: {he} [builds|build] the equation and [explains|explain] what the answer means.",
+          "when": { "topSkill": "wordProblems" }
+        },
+        {
+          "id": "n745",
+          "text": "{He} can follow each step of a procedure in order and check the arithmetic.",
+          "when": { "topSkill": "procedures" }
+        },
+        {
+          "id": "n746",
+          "text": "When {he} [follows|follow] a procedure, each step is in order and the arithmetic is checked.",
+          "when": { "topSkill": "procedures" }
+        },
+        {
+          "id": "n747",
+          "text": "Step by step, {his} procedures are complete, in order and checked for arithmetic.",
+          "when": { "topSkill": "procedures" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n918",
+          "text": "{He} can show each step of a solution so someone else can follow it.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n919",
+          "text": "{His} solutions show every step, so another person could follow them.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n920",
+          "text": "{He} can connect a math idea to a real situation.",
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n921",
+          "text": "Math ideas from class are linked to real situations in {his} work.",
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n922",
+          "text": "{He} can explain why a method works, not just the steps.",
+          "when": { "topSkill": "reasoning" }
+        },
+        {
+          "id": "n923",
+          "text": "Why a method works, and not just its steps, is something {he} can explain.",
+          "when": { "topSkill": "reasoning" }
+        },
+        {
+          "id": "n924",
+          "text": "{He} can choose a strategy for a new problem and check the answer.",
+          "when": { "topSkill": "solving" }
+        },
+        {
+          "id": "n925",
+          "text": "For a new problem, {he} [chooses|choose] a strategy and [checks|check] the answer.",
+          "when": { "topSkill": "solving" }
+        }
+      ]
+    }
+  }
+}

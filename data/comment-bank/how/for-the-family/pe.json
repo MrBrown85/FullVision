@@ -1,0 +1,266 @@
+{
+  "group": "For the Family",
+  "subjects": ["pe"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f13", "text": "At home, you can ask {him} which activity {he} [enjoys|enjoy] most and why." },
+        { "id": "f14", "text": "At home, you can ask {him} what activity the family could try together." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f59", "text": "You can ask {him} what activity the class did this week and how it went." },
+        {
+          "id": "f60",
+          "text": "If {he} [mentions|mention] a game from class, ask what the rules are and how it is won."
+        },
+        { "id": "f61", "text": "Ask {him} to teach you one movement or skill from class." },
+        {
+          "id": "f62",
+          "text": "When {he} [talks|talk] about {course}, ask what helps {him} feel ready for an activity."
+        },
+        { "id": "f63", "text": "It helps to ask {him} what makes a good teammate and how {he} [tries|try] to be one." },
+        { "id": "f64", "text": "Ask {him} which activity {he} would like the class to do more of and why." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f222",
+          "text": "At home, you can ask {him} to show you one skill from class and name each part of it.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "f223",
+          "text": "If {he} [mentions|mention] a game from class, ask which skill it uses most.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "f224",
+          "text": "Ask {him} what one change would improve a throw, kick or jump.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "f225",
+          "text": "When {he} [plays|play] anything active, you can ask which skill from class {he} used.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "f226",
+          "text": "One thing to try: ask {him} to explain one skill from class, one step at a time.",
+          "when": { "nextSkill": "movement" }
+        },
+        {
+          "id": "f227",
+          "text": "At home, you can ask {him} what fitness goal would be worth setting and how to track it.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "f228",
+          "text": "If {he} [mentions|mention] a hard workout, ask what the class did and what it was for.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "f229",
+          "text": "Ask {him} which part of fitness {he} would like to improve and what counts as progress.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "f230",
+          "text": "When {he} [talks|talk] about an activity, you can ask how {he} [knows|know] {he} [is|are] improving.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "f231",
+          "text": "You could invite {him} to explain what progress toward a fitness goal looks like for {him}.",
+          "when": { "nextSkill": "fitness" }
+        },
+        {
+          "id": "f232",
+          "text": "At home, you can ask {him} how the class stays safe in an activity and why each rule exists.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "f233",
+          "text": "If {he} [describes|describe] a game, ask what could go wrong and how players prevent it.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "f234",
+          "text": "Ask {him} what {he} [checks|check] before an activity begins.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "f235",
+          "text": "If {he} [plans|plan] an activity, you can ask {him} what keeps it safe.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "f236",
+          "text": "One thing to try: ask {him} to explain the safety rules of a game to someone new to it.",
+          "when": { "nextSkill": "safety" }
+        },
+        {
+          "id": "f237",
+          "text": "At home, you can ask {him} what one choice helps {his} body or mind and how {he} [knows|know].",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "f238",
+          "text": "It helps to ask what the class has said about staying well and what {he} [thinks|think] of it.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "f239",
+          "text": "Ask {him} what helps {him} feel calm and ready for a day.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "f240",
+          "text": "When an ad makes a fitness claim, you can ask {him} what the class learned about it.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "f241",
+          "text": "You could invite {him} to name one small choice this week that helped {him} feel well.",
+          "when": { "nextSkill": "wellbeing" }
+        },
+        {
+          "id": "f242",
+          "text": "At home, you can ask {him} how a teammate who made a mistake could be encouraged.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "f243",
+          "text": "If {he} [describes|describe] a team game, ask how everyone was included.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "f244",
+          "text": "Ask {him} what a good teammate does when the team is losing.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "f245",
+          "text": "When {he} [describes|describe] a game, you can ask what a leader on the team did well.",
+          "when": { "nextSkill": "leading" }
+        },
+        {
+          "id": "f246",
+          "text": "It helps to ask {him} what {he} [says|say] to a teammate after a mistake.",
+          "when": { "nextSkill": "leading" }
+        }
+      ]
+    },
+    "outdoor": {
+      "every": { "when": { "nextSkill": "outdoor" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f392", "text": "At home, you can ask {him} what the class packs for a day outdoors." },
+        { "id": "f393", "text": "Ask {him} to plan a short walk for you both, with the route and what to bring." },
+        { "id": "f394", "text": "If the weather changes, ask {him} what the class would do on a trip that day." },
+        { "id": "f395", "text": "You could invite {him} to show you how to read a map or a trail sign." },
+        { "id": "f396", "text": "One thing to try: ask {him} what the class does with its garbage on a trip." }
+      ]
+    },
+    "strategy": {
+      "every": { "when": { "nextSkill": "strategy" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f397",
+          "text": "At home, you can ask {him} what the plan was in a game this week and whether it worked."
+        },
+        {
+          "id": "f398",
+          "text": "Ask {him} to explain the rules of one game from class as if you had never played it."
+        },
+        { "id": "f399", "text": "If {he} [watches|watch] a game, ask why one player moved to that spot." },
+        { "id": "f400", "text": "You could invite {him} to draw where each player stands in one game and why." },
+        { "id": "f401", "text": "One thing to try: ask {him} what {he} [does|do] when the other team has the ball." }
+      ]
+    },
+    "nutrition": {
+      "every": { "when": { "nextSkill": "nutrition" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f402", "text": "At home, you can ask {him} what the class said a meal before a game could include." },
+        { "id": "f403", "text": "Ask {him} to read a food label with you and say what one line on it means." },
+        { "id": "f404", "text": "If {he} [helps|help] with a meal, ask what each part of it does for the body." },
+        { "id": "f405", "text": "You could invite {him} to plan one meal using what the class covered about food." },
+        { "id": "f406", "text": "One thing to try: ask {him} how much water the class said an active day needs." }
+      ]
+    },
+    "relationships": {
+      "every": { "when": { "nextSkill": "relationships" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f407", "text": "At home, you can ask {him} what the class said makes a friendship healthy." },
+        { "id": "f408", "text": "Ask {him} who {he} would talk to at school if a friend needed help." },
+        {
+          "id": "f409",
+          "text": "If {he} [mentions|mention] a disagreement, ask what a fair way to settle it would be."
+        },
+        { "id": "f410", "text": "You could invite {him} to name the adults at school who could help with a problem." },
+        {
+          "id": "f411",
+          "text": "One thing to try: ask {him} how a message online can be read differently from how it was meant."
+        }
+      ]
+    },
+    "substances": {
+      "every": { "when": { "nextSkill": "substances" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f412", "text": "At home, you can ask {him} what the class covered about substances this term." },
+        {
+          "id": "f413",
+          "text": "Ask {him} what {he} would say if a friend offered {him} something {he} did not want."
+        },
+        {
+          "id": "f414",
+          "text": "If an ad for alcohol or vaping appears, ask {him} what it is trying to sell besides the product."
+        },
+        { "id": "f415", "text": "You could invite {him} to tell you where help with substance use is available." },
+        {
+          "id": "f416",
+          "text": "One thing to try: ask {him} why the class says a choice about substances is easier to make in advance."
+        }
+      ]
+    },
+    "pacing": {
+      "every": { "when": { "nextSkill": "pacing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f417",
+          "text": "At home, you can ask {him} what pace means and how {he} [knows|know] when it is right."
+        },
+        { "id": "f418", "text": "Ask {him} how the class checks breathing or heart rate during a run." },
+        {
+          "id": "f419",
+          "text": "If {he} [walks|walk] or [runs|run] with you, ask {him} to set a pace you could both hold."
+        },
+        {
+          "id": "f420",
+          "text": "You could invite {him} to time a walk around the block twice and compare the two times."
+        },
+        { "id": "f421", "text": "One thing to try: ask {him} what happens in a race to someone who starts too fast." }
+      ]
+    },
+    "stress": {
+      "every": { "when": { "nextSkill": "stress" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f422", "text": "At home, you can ask {him} what the class suggested for staying calm before a test." },
+        { "id": "f423", "text": "Ask {him} to show you a breathing routine from class." },
+        {
+          "id": "f424",
+          "text": "If a big week is coming, ask {him} what the class said about planning sleep and breaks."
+        },
+        { "id": "f425", "text": "You could invite {him} to name one thing that helps {him} relax after school." },
+        {
+          "id": "f426",
+          "text": "One thing to try: ask {him} what the class said about who to tell when a worry grows."
+        }
+      ]
+    }
+  }
+}

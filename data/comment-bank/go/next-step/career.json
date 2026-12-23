@@ -1,0 +1,201 @@
+{
+  "group": "Next Step",
+  "subjects": ["career"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng81", "text": "A next step is to connect what {he} [learns|learn] in class to a goal of {his} own." },
+        {
+          "id": "ng82",
+          "text": "A next step for {him} is to connect one personal strength to a goal for after high school."
+        }
+      ]
+    },
+    "habit": {
+      "sentences": [
+        {
+          "id": "g224",
+          "text": "Reflecting in more depth on what {he} [learns|learn] is the next step for {him}.",
+          "when": { "feedback": 2 },
+          "claims": ["habits"],
+          "advises": true,
+          "src": "new"
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g458",
+          "text": "Next, {he} can name personal strengths and connect them to a goal.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "g459",
+          "text": "The next step for {him} is to explain how one strength fits a chosen goal.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "g460",
+          "text": "Describing one personal strength and where it could lead is {his} next step.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "g461",
+          "text": "{His} next step is to link one interest to a possible path after school.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "g462",
+          "text": "Next, {he} can reflect on a work or volunteer experience and what it taught.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g463",
+          "text": "The next step for {him} is to describe one experience outside class and what was learned from it.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g464",
+          "text": "Writing what an experience taught, as well as what happened, is what {he} can practise next.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g465",
+          "text": "{His} next step is to name the skill one experience outside class helped build.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g466",
+          "text": "Next, {he} can research one career path and what it requires.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "g467",
+          "text": "The next step for {him} is to find the training a chosen career needs.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "g468",
+          "text": "Comparing two careers by what each one requires is {his} next step.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "g469",
+          "text": "{His} next step is to describe a typical day in one career of interest.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "g470",
+          "text": "Next, {he} can set a goal for after school and the steps toward it.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g471",
+          "text": "The next step for {him} is to write a goal and the first three steps toward it.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g472",
+          "text": "Breaking a goal into steps with dates is what {he} can practise next.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g473",
+          "text": "{His} next step is to name one goal and what is needed to reach it.",
+          "when": { "nextSkill": "planning" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"] },
+      "sentences": [
+        {
+          "id": "scg36",
+          "text": "Making the career plan more focused, with the steps toward it, is {his} next step.",
+          "when": { "nextSkill": "planning" },
+          "src": "GHS 744"
+        },
+        {
+          "id": "scg37",
+          "text": "Weighing more than one career path before choosing a plan is {his} next step.",
+          "when": { "nextSkill": "exploring" },
+          "src": "GHS 743"
+        }
+      ]
+    },
+    "influences": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "influences" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g498", "text": "Next, {he} can name the people and messages that shaped a recent decision." },
+        {
+          "id": "g499",
+          "text": "The next step for {him} is to tell which influences on a decision are worth keeping."
+        },
+        { "id": "g500", "text": "Explaining how an ad or a post is built to change a choice is {his} next step." },
+        {
+          "id": "g501",
+          "text": "{His} next step is to weigh advice from others against personal goals before deciding."
+        }
+      ]
+    },
+    "interview": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "interview" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g502", "text": "Next, {he} can list three experiences and the skill each one shows an employer." },
+        {
+          "id": "g503",
+          "text": "The next step for {him} is to answer an interview question with one example from experience."
+        },
+        {
+          "id": "g504",
+          "text": "Matching each line of a résumé to something the job posting requires is {his} next step."
+        },
+        { "id": "g505", "text": "{His} next step is to describe past experience in the words a job posting uses." }
+      ]
+    },
+    "budgeting": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "budgeting" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g506",
+          "text": "Next, {he} can sort a month of spending into needs and wants before setting a budget."
+        },
+        { "id": "g507", "text": "The next step for {him} is to track where money goes for a week and total it." },
+        {
+          "id": "g508",
+          "text": "Showing what a monthly budget leaves after rent, food and transport is {his} next step."
+        },
+        { "id": "g509", "text": "{His} next step is to compare two ways of paying and the full cost of each." }
+      ]
+    },
+    "postSecondary": {
+      "every": {
+        "needs": ["nextSkill"],
+        "when": { "nextSkill": "postSecondary" },
+        "claims": ["nextStep"],
+        "src": "new"
+      },
+      "sentences": [
+        {
+          "id": "g510",
+          "text": "Next, {he} can list the entry requirements for one program and the courses that meet them."
+        },
+        {
+          "id": "g511",
+          "text": "The next step for {him} is to compare two paths after graduation by cost and length."
+        },
+        {
+          "id": "g512",
+          "text": "Writing the steps from this year to the first day of a chosen program is {his} next step."
+        },
+        {
+          "id": "g513",
+          "text": "{His} next step is to find the application date for one option and the steps before it."
+        }
+      ]
+    }
+  }
+}
