@@ -179,6 +179,7 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
           mod: isLevel ? normalizeScoreMod(score, mod) : 0,
           date: date || day,
           note: k ? '' : note,
+          type: scoreTypeFor(work[i]), // as every score the app saves or loads has
         }));
       }),
     ]),
@@ -646,6 +647,19 @@ it('⌘Z after a Redo that only splits the partner off leaves the mark before it
       expect([getScores(rebuilt).s3[0].score, pieceOf(rebuilt, 'a0').gradedSeparately]).toEqual([4, ['s1']]);
     },
   );
+});
+
+it('⌘Z of a cleared group score gives a member who was scored alone the same row as today’s', () => {
+  const alone = work({
+    tagIds: [],
+    together: 3,
+    isOwn: true,
+    marks: [TWO, ...Array(3).fill({ ...TWO, score: null })],
+  });
+  const steps = [{ does: 'elsewhere', sid: 's1', level: 2 }, { does: 'key', key: '0' }, { does: 'undo' }];
+  const [then, now] = afterBoth([alone], steps, cid => saved(cid).scores);
+  expect(now).toEqual(then);
+  expect(now.map(rows => rows.length)).toEqual([1, 1, 1, 0]);
 });
 
 it('⌘Z puts back the day of a comment’s row, though its score was cleared before', () => {
