@@ -53,6 +53,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
           <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
         </div>
         <Foot grading={grading} shown={shown} />
+        {grading.question}
       </Dialog>
     </Modal>
   );

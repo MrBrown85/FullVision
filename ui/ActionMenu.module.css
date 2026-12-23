@@ -26,6 +26,21 @@
   flex: none;
 }
 
+.joined {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: var(--control-h);
+  margin-left: 1px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.joined:hover {
+  background: var(--btn-hover-blue);
+}
+
 .menu {
   min-width: 120px;
   padding: var(--space-1);

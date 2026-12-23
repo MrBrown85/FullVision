@@ -1,8 +1,11 @@
 import { useId } from 'react';
+import { ActionMenu } from '../../../ui/ActionMenu.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import { commentLeft } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import { Figures } from './Benchmark.tsx';
+import { CommentBox } from './CommentBox.tsx';
 import css from './Foot.module.css';
 import type { Grading } from './useGrader.ts';
 
@@ -11,20 +14,23 @@ interface Props {
   readonly shown: GraderShown;
 }
 
-/** The Overall Comment and the grade so far, always in view. */
+/** The Overall Comment, the grade so far and its Return, always in view. */
 export function Foot(props: Props) {
-  const { cell, grade, benchmark } = props.shown;
+  const { cell, grade, returning, benchmark } = props.shown;
   return (
     <footer className={css['foot']}>
       <Comment key={cell.studentId} {...props} />
-      {grade && (
-        <p className={css['grade']}>
-          {LABELS.grade}
-          <span role="status" data-tone={grade.tone} data-level={grade.level}>
-            {grade.words}
-          </span>
-        </p>
-      )}
+      <div className={css['row']}>
+        {grade && (
+          <p className={css['grade']}>
+            {LABELS.grade}
+            <span role="status" data-tone={grade.tone} data-level={grade.level}>
+              {grade.words}
+            </span>
+          </p>
+        )}
+        {returning && <Returning returning={returning} onReturn={props.grading.onReturn} />}
+      </div>
       {benchmark && <Figures figures={benchmark.foot} />}
     </footer>
   );
@@ -40,16 +46,54 @@ function Comment({ grading, shown }: Props) {
       <label htmlFor={id} className={css['label']}>
         {LABELS.overallComment}
       </label>
-      <div className={css['grows']} data-text={box.value}>
-        <textarea
-          {...box}
-          id={id}
-          rows={1}
-          className={css['comment']}
-          data-keys="comment"
-          placeholder={comment.placeholder}
-        />
-      </div>
+      <CommentBox id={id} box={box} placeholder={comment.placeholder} />
     </div>
+  );
+}
+
+interface ReturningProps {
+  readonly returning: NonNullable<GraderShown['returning']>;
+  readonly onReturn: Grading['onReturn'];
+}
+
+/** Where the grade stands with the student, and Return or Take Back. */
+function Returning({ returning, onReturn }: ReturningProps) {
+  const { mark, words, stillSees, button, menu } = returning;
+  const actions = menu.map(({ action, label }) => ({ name: label, onChoose: () => onReturn(action) }));
+  return (
+    <>
+      <div role="status" className={css['stands']}>
+        {mark && <span className={css['mark']}>{mark}</span>}
+        {actions.length && !button ? (
+          <ActionMenu label={words} actions={actions}>
+            {words}
+            <Icon name="chevron" />
+          </ActionMenu>
+        ) : (
+          words
+        )}
+        {stillSees && <p>{stillSees}</p>}
+      </div>
+      {button && (
+        // Another button when it does something else: a press begun on one never lands on the other.
+        <div key={button.action} className={css['return']}>
+          <button
+            type="button"
+            className={css['main']}
+            data-joined={actions.length > 0 || undefined}
+            title={button.tip}
+            disabled={button.isOff}
+            onClick={() => onReturn(button.action)}
+          >
+            {button.label}
+          </button>
+          {actions.length > 0 && (
+            <ActionMenu label={LABELS.returnOne} actions={actions} isJoined>
+              <Icon name="chevron" />
+            </ActionMenu>
+          )}
+        </div>
+      )}
+    </>
   );
 }

@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import type { StudentId } from '../../../data-api/ids.ts';
 import { Icon } from '../../../ui/Icon.tsx';
-import { boxTicked, levelPicked, plusMinusPicked } from '../model/act.ts';
+import { boxTicked, levelPicked, plusMinusPicked, rowCommentLeft } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Cards.module.css';
+import { CommentBox } from './CommentBox.tsx';
 import { LevelPick } from './LevelPick.tsx';
 import { useShortNames } from './useSize.ts';
 import type { WorkProps } from './Work.tsx';
@@ -44,26 +47,49 @@ function Levels({ grading, shown, card }: CardProps) {
   );
 }
 
+const Toggle = (props: ComponentProps<'button'>) => <button type="button" className={css['toggle']} {...props} />;
+
+/** A criterion's comment, open for this student only, with the cursor after its words. */
+function useCommenting(studentId: StudentId) {
+  const [openFor, setOpenFor] = useState<StudentId | null>(null);
+  const isCommenting = openFor === studentId;
+  const commentBox = useRef<HTMLDivElement>(null);
+  const toggleComment = () => {
+    flushSync(() => setOpenFor(isCommenting ? null : studentId));
+    const box = commentBox.current?.querySelector('textarea');
+    box?.focus();
+    box?.setSelectionRange(box.value.length, box.value.length);
+  };
+  return { isCommenting, toggleComment, commentBox };
+}
+
 /** A rubric's criterion: its levels, and what the rubric says at each or the boxes to tick for it. */
 function Criterion(props: CardProps) {
   const { shown, card, hasWords } = props;
   const [isOpen, setOpen] = useState(shown.checklistsOpen);
   const { checklist } = card;
+  const [comment] = card.comments;
+  const { isCommenting, toggleComment, commentBox } = useCommenting(shown.cell.studentId);
   return (
     <Card name={card.name} look="card">
       <div className={css['top']}>
         <h3 className={css['name']}>{card.name}</h3>
         {checklist && (
-          <button
-            type="button"
-            className={css['checklist']}
-            aria-label={checklist.spoken}
-            aria-expanded={isOpen}
-            onClick={() => setOpen(!isOpen)}
-          >
+          <Toggle aria-label={checklist.spoken} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
             <Icon name="check" />
             {checklist.text}
-          </button>
+          </Toggle>
+        )}
+        {comment && (
+          <Toggle
+            aria-label={comment.spoken}
+            aria-expanded={isCommenting}
+            data-marked={Boolean(comment.text) || undefined}
+            disabled={shown.isLocked}
+            onClick={toggleComment}
+          >
+            {comment.label}
+          </Toggle>
         )}
       </div>
       <Levels {...props} />
@@ -77,7 +103,51 @@ function Criterion(props: CardProps) {
         </div>
       )}
       {checklist && isOpen && <Checks {...props} />}
+      <Comments {...props} ref={commentBox} isClosed={!isCommenting} onOpen={toggleComment} />
     </Card>
+  );
+}
+
+interface CommentsProps extends CardProps {
+  readonly ref?: Ref<HTMLDivElement>;
+  /** The words alone, to read. A press opens their box. */
+  readonly isClosed?: boolean;
+  readonly onOpen?: () => void;
+}
+
+/** The comments on a row, and a line for one student of the group. */
+function Comments({ grading, shown, card, ref, isClosed, onOpen }: CommentsProps) {
+  const { rowId, comments, isCommentClosed, ownLine } = card;
+  const boxes = isClosed ? [] : comments;
+  const said = isClosed && comments[0]?.text;
+  return (
+    <div ref={ref} className={css['comments']}>
+      {said && (
+        <button type="button" className={css['said']} disabled={shown.isLocked} onClick={onOpen}>
+          {said}
+        </button>
+      )}
+      {boxes.map(({ which, label, spoken, placeholder, text }) => {
+        const save = grading.saveTo((cell, typed) => rowCommentLeft(cell, rowId, which, typed));
+        return (
+          // Afresh for each student: a box's own Undo must not bring back what was typed for the last one.
+          <label key={shown.cell.studentId + which} className={css['comment']}>
+            {!isCommentClosed && label}
+            <CommentBox
+              box={grading.typed.boxOf(`${rowId} ${which}`, text, save)}
+              aria-label={spoken}
+              placeholder={placeholder}
+              disabled={shown.isLocked}
+            />
+          </label>
+        );
+      })}
+      {ownLine && (
+        <p className={css['own']}>
+          <b>{ownLine.label}</b> {ownLine.text}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -130,6 +200,7 @@ function Competency(props: CardProps) {
       </div>
       <div className={css['pick']}>
         <Levels {...props} />
+        <Comments {...props} />
       </div>
     </Card>
   );
