@@ -24,8 +24,8 @@ import {
 import { readStudents } from './students.ts';
 
 /** Concerns and notes are private: they never print or go home. */
-const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
-const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
+export const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
+export const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
 export type ObservationType = (typeof TYPES)[number];
 export type ObservationContext = (typeof CONTEXTS)[number];
 
@@ -60,7 +60,7 @@ export interface MapSection {
   readonly lines: readonly MapLine[];
 }
 
-const toTag = (key: string): Tag => ({
+export const toTag = (key: string): Tag => ({
   id: toTagId(key),
   name: textOf(fieldsOf(resolveTag(key))['label']),
   colour: textOf(cssColor(obsTagColor(key))),

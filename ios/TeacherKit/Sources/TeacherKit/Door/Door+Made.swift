@@ -194,6 +194,22 @@ extension Door {
     }
   }
 
+  public struct ClassObservation: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ObservationId
+    public let studentId: StudentId
+    public let text: String
+    public let type: ObservationType?
+    public let isFromReflection: Bool
+    public let context: ObservationContext?
+    public let tags: [Tag]
+    public let work: String?
+    public let mapLineId: RowId?
+    public let written: String
+    public let day: String
+    public let time: String
+    public let quotedIn: [Double]?
+  }
+
   public struct Column: Decodable, Hashable, Sendable {
     public enum Takes: String, Codable, CaseIterable, Sendable {
       case piece
@@ -421,6 +437,12 @@ extension Door {
       self.context = context
       self.tagIds = tagIds
     }
+  }
+
+  public enum NotesState: String, Codable, CaseIterable, Sendable {
+    case here
+    case coming
+    case failed
   }
 
   public struct Observation: Decodable, Hashable, Sendable, Identifiable {
@@ -873,6 +895,7 @@ extension Door {
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
   public func readClassFigure(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ClassFigure { try await ask("readClassFigure", classId, assessmentId) }
+  public func readClassObservations(_ classId: ClassId) async throws -> [ClassObservation] { try await ask("readClassObservations", classId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
   public func readColumns(_ classId: ClassId, assessmentIds: [AssessmentId], rubrics: RubricColumns, only: [CompetencyId]) async throws -> [[Column]] { try await ask("readColumns", classId, assessmentIds, rubrics, only) }
   public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }
@@ -889,6 +912,7 @@ extension Door {
   public func readNamesWidth() async throws -> Double? { try await ask("readNamesWidth") }
   public func readNewestFirst() async throws -> Bool { try await ask("readNewestFirst") }
   public func readObservationsOn(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Observation] { try await ask("readObservationsOn", classId, assessmentId) }
+  public func readObservationsState(_ classId: ClassId) async throws -> NotesState { try await ask("readObservationsState", classId) }
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
@@ -918,6 +942,7 @@ extension Door {
   public func readTerms(_ classId: ClassId) async throws -> [Term] { try await ask("readTerms", classId) }
   public func readTitlesHeight() async throws -> Double? { try await ask("readTitlesHeight") }
   public func readToReturn(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> ToReturn? { try await ask("readToReturn", classId, assessmentId, studentIds) }
+  public func readToday(_ classId: ClassId) async throws -> String { try await ask("readToday", classId) }
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }

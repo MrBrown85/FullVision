@@ -31,6 +31,7 @@ import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readClassObservations, readObservationsState, readToday } from '../../data-api/classObservations.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -147,6 +148,7 @@ globalThis.FullVisionDoor = {
   readClass,
   readClassAverage,
   readClassFigure,
+  readClassObservations,
   readClassOverall,
   readColumns,
   readCompetencies,
@@ -163,6 +165,7 @@ globalThis.FullVisionDoor = {
   readNamesWidth,
   readNewestFirst,
   readObservationsOn,
+  readObservationsState,
   readOverall,
   readPicker,
   readPointsShown,
@@ -191,6 +194,7 @@ globalThis.FullVisionDoor = {
   readTerms,
   readTermShown,
   readTitlesHeight,
+  readToday,
   readToReturn,
   readTrend,
   readWaiting,

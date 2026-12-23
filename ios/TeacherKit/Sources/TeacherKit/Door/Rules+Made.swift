@@ -1101,6 +1101,15 @@ extension Rules {
     public static let flag = "Flag"
     public static let notNow = "Not Now"
     public static let close = "Close"
+    public static let observations = "Observations"
+    public static let searchAndEdit = "Search and Edit in Today’s FullVision"
+    public static let hidden = "Hidden on screen."
+    public static let show = "Show"
+    public static let hide = "Hide"
+    public static let linkedCompetency = "Linked competency"
+    public static let privateTip = "Private: never printed or sent home"
+    public static let showMore = "Show More"
+    public static let tryAgain = "Try Again"
   }
 
   public enum ReportLabels {

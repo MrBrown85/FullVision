@@ -1,0 +1,62 @@
+/**
+ * What the door says of a class's notes (data-api/classObservations.ts), from the rows the data layer keeps: the class's
+ * own days, which notes came from a reflection, and that notes which never loaded are not called none.
+ */
+import './setup.js';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { isPrivate, readClassObservations, readObservationsState, readToday } from '../data-api/classObservations.ts';
+import { addObservation } from '../data-api/observations.ts';
+
+const cid = 'noticed';
+const late = { id: 'late', text: 'Stayed to help', dims: ['respect'], created: '2026-10-17T04:00:00.000Z' }; // 9 pm on the 16th in BC
+const only = (row, more) => {
+  saveQuickObs(cid, { ana: [{ ...late, ...row }] });
+  saveTermRatings(cid, more ?? {});
+  return readClassObservations(cid)[0];
+};
+
+beforeEach(() => {
+  COURSES[cid] = { id: cid, name: 'Noticed', timezone: 'America/Vancouver' };
+  saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz' }]);
+});
+afterEach(() => {
+  delete _loadError[cid];
+  delete COURSES[cid];
+});
+
+it('puts a note of 9 pm under that day, by the class’s clock and not UTC or the device’s (E4 F2)', () => {
+  expect(only()).toMatchObject({ day: '2026-10-16', time: '9:00 p.m.' });
+  COURSES[cid].timezone = 'America/St_Johns';
+  expect(only()).toMatchObject({ day: '2026-10-17', time: '1:30 a.m.' });
+});
+
+it('dates a new note today, at the time it is written (C8)', () => {
+  saveQuickObs(cid, {});
+  const plain = { type: null, context: null, tagIds: [], assessmentId: null, mapLineId: null, starterId: null };
+  const before = Date.now();
+  expect(addObservation(cid, { ...plain, studentId: 'ana', text: 'New' })).toBe('added');
+  const [note] = readClassObservations(cid);
+  expect(note.day).toBe(readToday(cid));
+  expect(Date.parse(note.written)).toBeGreaterThanOrEqual(before);
+});
+
+it('keeps a note from a reflection private, whatever type it is given (F6)', () => {
+  for (const sentiment of ['strength', 'growth', 'concern', 'note', null]) {
+    const note = only({ sentiment, context: 'reflection' });
+    expect(note).toMatchObject({ isFromReflection: true, context: null, type: sentiment });
+    expect(isPrivate(note)).toBe(true);
+  }
+  expect(isPrivate(only({ sentiment: 'strength', context: 'discussion' }))).toBe(false);
+});
+
+it('knows the reports that quote it, for that student (F8)', () => {
+  const quoting = { 'term-2': { mentionObs: ['late'] }, 'term-1': { mentionObs: ['late'] } };
+  expect(only({}, { ana: quoting }).quotedIn).toEqual([1, 2]);
+  expect(only({}, { ben: quoting }).quotedIn).toBeNull();
+});
+
+it('says a class whose load failed has not loaded (E6)', () => {
+  expect(readObservationsState(cid)).toBe('here');
+  _loadError[cid] = { at: 0, message: 'offline' };
+  expect(readObservationsState(cid)).toBe('failed');
+});

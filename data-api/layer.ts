@@ -212,6 +212,9 @@ export {
   rubricCriterionColumns,
   scoreLevelText,
 } from '../shared/constants.ts';
+export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
+export { courseLoadFailed } from '../shared/data-class-loading.ts';
+export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';

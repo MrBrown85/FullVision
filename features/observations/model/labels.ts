@@ -1,4 +1,4 @@
-// Add Observation's fixed words. The web and the Mac app both take them from here (Rules+Made.swift, `ObservationsLabels`).
+// The Observations page's fixed words, and Add Observation's. The web and the Mac app both take them from here (Rules+Made.swift, `ObservationsLabels`).
 export const LABELS = {
   addObservation: 'Add Observation',
   add: 'Add',
@@ -26,4 +26,13 @@ export const LABELS = {
   flag: 'Flag',
   notNow: 'Not Now',
   close: 'Close',
+  observations: 'Observations',
+  searchAndEdit: 'Search and Edit in Today’s FullVision',
+  hidden: 'Hidden on screen.',
+  show: 'Show',
+  hide: 'Hide',
+  linkedCompetency: 'Linked competency',
+  privateTip: 'Private: never printed or sent home',
+  showMore: 'Show More',
+  tryAgain: 'Try Again',
 } as const;
