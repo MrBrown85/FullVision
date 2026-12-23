@@ -8,6 +8,14 @@
 .grader-work-sheet.is-writing .grader-work-page {
   position: static;
 }
+/* Whose writing it is, where a group sent two or more. */
+.grader-writing-by {
+  margin: 0;
+  padding: var(--space-3) max(24px, 8%) 0;
+  color: #6e6e73;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
 .grader-work-writing {
   /* A margin a share of the sheet's width, as a page's is; the words keep their reading size (W6). */
   padding: max(24px, 7%) max(24px, 8%) max(24px, 5%);
