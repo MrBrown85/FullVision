@@ -70,11 +70,11 @@
 }
 
 .button {
-  composes: outline from '../../../ui/Button.module.css';
+  composes: tinted from '../../../ui/Button.module.css';
 }
 
 .more {
-  composes: button;
+  composes: outline from '../../../ui/Button.module.css';
   padding: 0 var(--space-2);
 }
 

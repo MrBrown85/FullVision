@@ -23,7 +23,7 @@
 }
 
 .new {
-  composes: outline from '../../../ui/Button.module.css';
+  composes: tinted from '../../../ui/Button.module.css';
 }
 
 .lists {
