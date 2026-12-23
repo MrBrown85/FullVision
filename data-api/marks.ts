@@ -8,7 +8,6 @@ import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import {
-  getAssignedAssessments,
   getAssignmentStatus,
   getCompletionMark,
   getPointsScore,
@@ -20,6 +19,7 @@ import {
   pointsPossibleFor,
   refusedPointsText,
 } from './layer.ts';
+import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 
 /** Which mark: whose, on what. */
@@ -112,16 +112,15 @@ export function save(cell: Cell, why: Refusal | null, write: () => unknown): Sav
 /** From Emerging to Extending, with +, − or neither. Swift's values are checked here too. */
 const isLevel = ({ level, plusMinus }: Level): boolean => LEVELS.includes(level) && [-1, 0, 1].includes(plusMinus);
 
-/** 0 or more, and no more than extra credit allows on this student's total: the score boxes' own rule. */
-function isScore({ classId, studentId, assessmentId }: Cell, points: number): boolean {
-  if (!Number.isFinite(points)) return false;
-  const piece = listOf(getAssignedAssessments(classId))
-    .map(fieldsOf)
-    .find(a => a['id'] === assessmentId);
-  const total = numberOf(pointsPossibleFor(classId, studentId, piece ?? {})) ?? 0;
-  const already = numberOf(getPointsScore(classId, studentId, assessmentId));
-  return refusedPointsText(points, total, already, '') === '';
+/** Why these points can't be saved, in words for the teacher. '' when they can: 0 or more, and no more than extra credit
+    allows on this student's total. */
+export function pointsProblem(cell: Cell, points: number): string {
+  const { classId, studentId, assessmentId } = cell;
+  const total = numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) ?? 0;
+  return refusedPointsText(points, total, numberOf(getPointsScore(classId, studentId, assessmentId)), '');
 }
+
+const isScore = (cell: Cell, points: number): boolean => Number.isFinite(points) && !pointsProblem(cell, points);
 
 /** A level on one competency or rubric row. Null clears it. */
 export function setLevel(cell: Cell, rowId: RowId, level: Level | null): Saved {

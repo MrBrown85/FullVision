@@ -15,6 +15,8 @@ interface Change extends Undone {
   readonly classId: ClassId;
   /** False once something else has changed the same cells: the newer work stays. */
   readonly stands: () => boolean;
+  /** True while its cell is Missing or Excused, which takes no score: it waits its turn, and so do those before it. */
+  readonly isHeld?: () => boolean;
   /** Answers with the way to do it again, which says whether it did. */
   readonly takeBack: () => () => boolean;
   /** Names what a menu can also take back by itself (forget). */
@@ -41,8 +43,10 @@ export function forget(key: string): void {
 }
 
 function undoAt(at: number): Undone | null {
-  const [last] = at < 0 ? [] : done.splice(at, 1);
-  if (!last?.change.stands()) return null;
+  const last = done[at];
+  if (!last || last.change.isHeld?.()) return null;
+  done.splice(at, 1);
+  if (!last.change.stands()) return null;
   undone.push({ change: last.change, again: last.change.takeBack() });
   return { cell: last.change.cell };
 }
@@ -52,7 +56,9 @@ export const lastChange = (classId: ClassId): ChangeId | null =>
   done.filter(({ change }) => change.classId === classId).at(-1)?.id ?? null;
 
 /** Whether a change can still be taken back. */
-export const canUndo = kept((id: ChangeId): boolean => done.some(each => each.id === id && each.change.stands()));
+export const canUndo = kept((id: ChangeId): boolean =>
+  done.some(each => each.id === id && !each.change.isHeld?.() && each.change.stands()),
+);
 
 /** Takes back the last change in this class. Null when there is none, or when the cells have changed since. */
 export const undoLast = (classId: ClassId): Undone | null =>
@@ -64,7 +70,7 @@ export const undoChange = (id: ChangeId): Undone | null => undoAt(done.findIndex
 /** Does again what the last undo in this class took back. Null when there is none, or when the cells have changed since. */
 export function redoLast(classId: ClassId): Undone | null {
   const last = undone.filter(({ change }) => change.classId === classId).at(-1);
-  if (!last) return null;
+  if (!last || last.change.isHeld?.()) return null;
   const others = undone.filter(each => each !== last);
   const isDone = last.again();
   undone = others; // doing it again is remembered, which is no new change

@@ -101,7 +101,7 @@ it('opens the box with the % for points in Competencies, and says why a refused 
   expect(keyPressed('competencies', on(quiz), row, '5', door()).box).toMatchObject({ text: '5', hasPercent: true });
   const locked = door({ typeRowLevel: () => ({ saved: false, why: 'locked' }) });
   expect(keyPressed('competencies', on(lab), row, '2', locked)).toMatchObject({
-    words: 'Not saved. Take off Missing or Excused to score this work.',
+    words: 'Not saved. Take off Missing or Excused to change this score.',
     isRefusal: true,
     goesDown: false,
   });

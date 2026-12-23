@@ -90,6 +90,8 @@ export function ScoreBox(props: Props) {
     } else if (event.key === 'Escape') {
       isDone.current = true;
       grid.endTyping('stay');
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault(); // or the browser changes the score by one
     }
   };
   const input = (

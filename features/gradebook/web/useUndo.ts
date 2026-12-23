@@ -11,12 +11,14 @@ function asked({ metaKey, ctrlKey, shiftKey, altKey, key }: KeyboardEvent): type
   return letter === 'y' && !metaKey && !shiftKey ? redoLast : null;
 }
 
-/** Undo and Redo for this class's scores, by their keys. In a text box they are the box's own. */
+/** Undo and Redo for this class's scores, by their keys. In a text box they are the box's own, and
+    with a dialog open there is no seeing what they would change. */
 export function useUndo(classId: ClassId, onUndone: (undone: Undone) => void): void {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const act = asked(event);
-    const isInText = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]');
-    if (!act || isInText) return;
+    const isElsewhere =
+      event.target instanceof Element && event.target.closest('input, textarea, [contenteditable], [role="dialog"]');
+    if (!act || isElsewhere) return;
     event.preventDefault();
     const undone = act(classId);
     if (undone) onUndone(undone);

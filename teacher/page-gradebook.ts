@@ -2619,11 +2619,15 @@ export const PageGradebook = (function () {
 
   /* The edit Cmd+Z undoes: the newest one made in the class on screen.
      Null when there is none, or when the cell has changed since; the newer
-     work stays and that edit can no longer be undone. */
+     work stays and that edit can no longer be undone. Null too while its
+     cell is Missing or Excused, which takes no score: undoing it there lost
+     the new score and the old. The edit waits until the status is off. */
   function _takeUndo() {
     for (var i = _undoStack.length - 1; i >= 0; i--) {
       if (_undoStack[i].cid !== state.activeCourse) continue;
-      var undo = _undoStack.splice(i, 1)[0];
+      var undo = _undoStack[i];
+      if (!undo.deleted && !undo.statuses && isScoreLocked(undo.cid, undo.sid, undo.aid)) return null;
+      _undoStack.splice(i, 1);
       if (undo.deleted) return RecentlyDeleted.canUndo(undo.cid, undo.aid) ? undo : null;
       if (undo.statuses) return _bulkStatusStillSet(undo) ? undo : null;
       return _undoCellState(undo.cid, undo.sid, undo.aid, undo.tagIds) === undo.after ? undo : null;
@@ -2641,16 +2645,9 @@ export const PageGradebook = (function () {
     var scores = getScores(undo.cid) as Record<string, FvScoreEntry[]>;
     if (!scores[undo.sid]) scores[undo.sid] = [];
     var beforeScores = structuredClone(scores);
-    // Missing or Excused work takes no score (isScoreLocked): an undo
-    // puts back no level or points under the status.
-    var undoAssess = getAssessments(undo.cid).find(function (a: FvAssessment) {
-      return a.id === undo.aid;
-    });
-    var undoLocked = isScoreLocked(undo.cid, undo.sid, undo.aid);
     // Restore previous entries (full objects)
     (undo.tagIds || []).forEach(function (tid: string, i) {
       var prevEntry = undo.prevEntries[i];
-      if (prevEntry && undoLocked && isScoreEntered(undoAssess, prevEntry)) prevEntry = null;
       // Remove current entry for this tag
       var idx = scores[undo.sid].findIndex(function (e) {
         return e.assessmentId === undo.aid && e.tagId === tid;
@@ -2671,7 +2668,7 @@ export const PageGradebook = (function () {
      holds what the edit left. Null when it is gone or the cell has changed. */
   function _takeUndoEntry(undo: GradebookScoreUndo) {
     var i = _undoStack.indexOf(undo);
-    if (i < 0) return null;
+    if (i < 0 || isScoreLocked(undo.cid, undo.sid, undo.aid)) return null;
     _undoStack.splice(i, 1);
     return _undoCellState(undo.cid, undo.sid, undo.aid, undo.tagIds) === undo.after ? undo : null;
   }
