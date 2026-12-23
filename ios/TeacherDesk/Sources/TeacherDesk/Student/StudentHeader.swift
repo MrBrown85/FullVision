@@ -24,8 +24,7 @@ struct StudentHeader: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Look.space5)
     .padding(.vertical, 14)
-    .background(Look.surface, in: .rect(cornerRadius: Look.radius))
-    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
+    .modifier(Paper())
   }
 
   private var person: some View {
