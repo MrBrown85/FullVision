@@ -45,7 +45,9 @@ test.beforeEach(async ({ page }) => {
   await expect(grid(page)).toBeVisible();
 });
 
-test('from a score, Return adds a note about that student and work (F4)', async ({ page }) => {
+test('from a score, Return adds a note about that student and work (F4, Observations Bulletins C3)', async ({
+  page,
+}) => {
   await fromScore(page, WHO, WORK);
   await expect(dialog(page)).toContainText(`${WHO} · ${WORK}`);
   await expect(dialog(page).getByText(`Assessment: ${WORK}`)).toBeVisible();

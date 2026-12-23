@@ -87,7 +87,7 @@ afterEach(() => {
 });
 
 describe('the workbook', () => {
-  it('starts with Contents and Summary, then one gradebook sheet per class, and leaves empty sheets out', () => {
+  it('starts with Contents and Summary, then one gradebook sheet per class, and leaves empty sheets out (Settings E2 E3 E6)', () => {
     seed({ assessments: [level('Quiz')], scores: { s1: [entry('Quiz', 3)] } });
     const sheets = rows();
     expect(sheets.map(s => s.name)).toEqual(['Contents', 'Summary', 'Science 9']);
@@ -107,7 +107,7 @@ describe('the workbook', () => {
 });
 
 describe('the file', () => {
-  it('is named with the day it is where the class is, not the day in London', async () => {
+  it('is named with the day it is where the class is, not the day in London (Settings E10)', async () => {
     seed();
     const ExcelJS = createRequire(import.meta.url)('../vendor/exceljs.min.js');
     const said = [];
@@ -152,7 +152,7 @@ describe('an archived class', () => {
     return rows({ cids: ExportAll.classIds().filter(id => id === OLD || id === CID) });
   }
 
-  it('is in the file after the others, marked Archived wherever it is named', () => {
+  it('is in the file after the others, marked Archived wherever it is named (Settings E2 E9)', () => {
     const sheets = both('Science 7');
     expect(sheets.map(s => s.name)).toEqual(['Contents', 'Summary', 'Science 9', 'Science 7 (Archived)']);
     expect(sheets[0].lines.at(-1)).toEqual([
@@ -177,7 +177,7 @@ describe('an archived class', () => {
 });
 
 describe('Summary', () => {
-  it('names students as the app does, with the course grade as shown and the Missing and Late counts', () => {
+  it('names students as the app does, with the course grade as shown and the Missing and Late counts (Settings E2)', () => {
     const quiz = level('Quiz');
     const lab = level('Lab', { date: '2026-10-20' });
     seed({
@@ -195,7 +195,7 @@ describe('Summary', () => {
     expect(s.rows[2].slice(3)).toEqual([0, 0, '']);
   });
 
-  it('lists withdrawn students, marked', () => {
+  it('lists withdrawn students, marked (Settings E2)', () => {
     seed({
       withdrawn: [{ student: { id: 'w1', firstName: 'Wen', lastName: 'Lee' }, withdrawnAt: '2026-10-01' }],
     });
@@ -214,7 +214,7 @@ describe('a class gradebook sheet', () => {
   const test = points('Test', 20);
   const hw = complete('Homework');
 
-  it('puts dates, categories and titles over the grid, oldest work first, and a Class Average under it', () => {
+  it('puts dates, categories and titles over the grid, oldest work first, and a Class Average under it (Settings E3)', () => {
     seed({
       assessments: [quiz, test, hw],
       categories: [{ id: 'cat1', name: 'Quizzes' }],
@@ -233,7 +233,7 @@ describe('a class gradebook sheet', () => {
     );
   });
 
-  it('reads each cell as the Scores view shows it, coloured by its level', () => {
+  it('reads each cell as the Scores view shows it, coloured by its level (Settings E3)', () => {
     seed({
       assessments: [quiz, test, hw],
       scores: {
@@ -568,7 +568,7 @@ describe('photos of student work (S8-F2)', () => {
     }
   }
 
-  it('says on Contents that photos are not in the file, for a class with its student page and Send Work on', () => {
+  it('says on Contents that photos are not in the file, for a class with its student page and Send Work on (Settings E8)', () => {
     seed({ config: { student_page_enabled: true } });
     withSendWork(true, () => expect(sheet(rows(), 'Contents').notes).toContain(NOTE));
   });
@@ -581,7 +581,7 @@ describe('photos of student work (S8-F2)', () => {
     withSendWork(false, () => expect(sheet(rows(), 'Contents').notes).not.toContain(NOTE));
   });
 
-  it('puts nothing of the work sent in the file: no page, no note, no file name', () => {
+  it('puts nothing of the work sent in the file: no page, no note, no file name (Settings E8)', () => {
     const wasDemo = window.isDemoMode;
     window.isDemoMode = () => true;
     try {
@@ -614,7 +614,7 @@ describe('photos of student work (S8-F2)', () => {
 });
 
 describe('Handouts and Links', () => {
-  it('names each kind, a handout file by its kind, name and size (Handout files, 2026111706)', () => {
+  it('names each kind, a handout file by its kind, name and size (Handout files, 2026111706; Settings E5)', () => {
     seed({ assessments: [level('Lesson')] });
     const was = globalThis.getAssessmentResources;
     globalThis.getAssessmentResources = () => [
@@ -667,7 +667,7 @@ describe('Bulletins (B1g)', () => {
     for (const k of Object.keys(real)) globalThis[k] = real[k];
   });
 
-  it('one row per bulletin posted, oldest first: posted, kind, words, link, files, pinned, Seen by N of M', () => {
+  it('one row per bulletin posted, oldest first: posted, kind, words, link, files, pinned, Seen by N of M (Settings E5)', () => {
     seed({ assessments: [level('Lab')] });
     stand([
       B('b2', {
@@ -710,7 +710,7 @@ describe('Bulletins (B1g)', () => {
     expect(sheet(rows(), 'Bulletins Seen')).toBeUndefined();
   });
 
-  it('one row per student who saw it or reacted, in class-list order, with the reaction as the student pressed it', () => {
+  it('one row per student who saw it or reacted, in class-list order, with the reaction as the student pressed it (Settings E5)', () => {
     seed({ assessments: [level('Lab')] });
     stand([B('b1', { seen: 2 })]);
     const who = {
@@ -804,7 +804,7 @@ describe('Quizzes (Q6)', () => {
     globalThis.quizzesOffered = real;
   });
 
-  it('lists each question with its right answer, and each answer sent with what was confirmed', () => {
+  it('lists each question with its right answer, and each answer sent with what was confirmed (Settings E5)', () => {
     seed({ assessments: [level('Lab')] });
     globalThis.quizzesOffered = () => true;
     const out = rows({ quizzes: (cid, aid) => (aid === 'Lab' ? { quiz: reply, tries } : null) });

@@ -107,7 +107,7 @@ it('has a row for each student, in order, with a mark on each piece and what eac
   expect(empty).toBeNull();
 });
 
-it('has a column for each thing the work is marked on in Competencies', () => {
+it('has a column for each thing the work is marked on in Competencies (H5)', () => {
   const { pieces, rows } = readSheet(CLASS, { ...SCORES, view: 'competencies' }, door());
   expect(pieces.map(({ columns }) => columns.map(({ row }) => row?.name))).toEqual([['No Competency'], ['T1', 'T2']]);
   expect(pieces.map(({ badges }) => badges)).toEqual([['/ 10'], []]);

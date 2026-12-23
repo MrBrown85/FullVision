@@ -216,7 +216,7 @@ const spills = parts =>
     }),
   );
 
-test('a Scores column is as wide as its title, whatever its marks and grading style (C12)', async ({ page }) => {
+test('a Scores column is as wide as its title, whatever its marks and grading style (C12 E9)', async ({ page }) => {
   await page.setViewportSize({ width: 3200, height: 1500 });
   // The longest a points cell gets, and late.
   const at = (await titles(page).allInnerTexts()).findIndex(words => /Out of 80/.test(words));

@@ -10,27 +10,27 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 
 | #   | What it does                                                                                         | Today's proof          | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- |
-| A1  | Pointing at a Class Average, or choosing it with a key, shows its card at once                       | `e/class-results`      | ✓   | ✓   |
-| A2  | The average in its level's colour, with its word in a Proficiency class, and "N of M scored"         | `u/class-results-calc` | ✓   | ✓   |
+| A1  | Pointing at a Class Average, or choosing it with a key, shows its card at once                       | `e/class-results`      |     |     |
+| A2  | The average in its level's colour, with its word in a Proficiency class, and "N of M scored"         | `u/class-results-calc` |     |     |
 | A3  | The level bar with a count for each level; median and range, or median, lowest and highest on points | `u/class-results-calc` | ✓   | ✓   |
 | A4  | Complete/Incomplete: how many are Complete, Incomplete and Unmarked                                  | None found             | ✓   | ✓   |
-| A5  | How many are Missing, Excused and Late, each only if there are any                                   | `u/class-results-calc` | ✓   | ✓   |
+| A5  | How many are Missing, Excused and Late, each only if there are any                                   | `u/class-results-calc` |     |     |
 | A6  | None on a reading benchmark, or on the column whose results are open                                 | `u/class-results-calc` | ✓   | ✓   |
-| A7  | Over the cell, or under it where there is no room, always inside the window; Escape puts it away     | None found             | ✓   | ✓   |
+| A7  | Over the cell, or under it where there is no room, always inside the window; Escape puts it away     | None found             |     | ✓   |
 
 ## Opening and Closing
 
 | #   | What it does                                                                                            | Today's proof                          | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
-| B1  | A click, Return or Space on a Class Average opens it; the same again closes it                          | `e/class-results`                      | ✓   | ✓   |
-| B2  | View Class Results in the title's menu opens it, with the column's average beside the line              | `e/class-results`                      | ✓   | ✓   |
-| B3  | It opens beside the page and the page narrows; at 1,100 px or less it opens over the page               | None found                             | ✓   | ✓   |
-| B4  | It slides in and out, or fades under Reduce Motion                                                      | None found                             | ✓   | ✓   |
-| B5  | Its title takes the focus. × or Escape closes it and gives the focus back to what opened it             | `e/class-results`                      | ✓   | ✓   |
-| B6  | Escape closes an open menu or dialog first, and does nothing while the teacher is elsewhere on the page | `e/class-results`                      | ✓   | ✓   |
-| B7  | The column whose results are open is marked                                                             | `u/class-results-refresh-when-changed` | ✓   | ✓   |
-| B8  | A score or a mark changes it at once, and it keeps its scroll, its focus and what is picked             | `u/class-results-refresh-when-changed` | ✓   | ✓   |
-| B9  | Another class closes it. So does its assessment going away                                              | None found                             | ✓   | ✓   |
+| B1  | A click, Return or Space on a Class Average opens it; the same again closes it                          | `e/class-results`                      | ✓   |     |
+| B2  | View Class Results in the title's menu opens it, with the column's average beside the line              | `e/class-results`                      | ✓   |     |
+| B3  | It opens beside the page and the page narrows; at 1,100 px or less it opens over the page               | None found                             | ✓   |     |
+| B4  | It slides in and out, or fades under Reduce Motion                                                      | None found                             |     |     |
+| B5  | Its title takes the focus. × or Escape closes it and gives the focus back to what opened it             | `e/class-results`                      | ✓   |     |
+| B6  | Escape closes an open menu or dialog first, and does nothing while the teacher is elsewhere on the page | `e/class-results`                      |     |     |
+| B7  | The column whose results are open is marked                                                             | `u/class-results-refresh-when-changed` |     | ✓   |
+| B8  | A score or a mark changes it at once, and it keeps its scroll, its focus and what is picked             | `u/class-results-refresh-when-changed` |     |     |
+| B9  | Another class closes it. So does its assessment going away                                              | None found                             |     | ✓   |
 | B10 | Help and Class Results share the side: one at a time                                                    | `e/class-results`                      | ✓   | n/a |
 | B11 | It is left out of print                                                                                 | None found                             | ✓   | n/a |
 | B12 | The Assignments page opens it from a card                                                               | `e/class-results`                      |     |     |
@@ -41,51 +41,51 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --- | --- |
 | C1  | The title, then its category, total, share of the course grade and due date, each only if it has one      | `e/class-results`, `u/class-results-calc`      | ✓   | ✓   |
 | C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     |     |     |
-| C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   | ✓   |
-| C4  | Levels: Class Average, Median, Range and Scored, then the level bar and counts                            | `u/class-average-percents`                     | ✓   | ✓   |
-| C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` | ✓   | ✓   |
-| C6  | Complete/Incomplete: a ring of the five kinds round the average, and a count for each                     | `e/class-results`                              | ✓   | ✓   |
-| C7  | Missing, Excused and Late counts, each only if there are any                                              | `u/class-results-calc`                         | ✓   | ✓   |
-| C8  | Other Classes: the same work's average in each class it was copied to; a class's name opens its Gradebook | None found                                     | ✓   | ✓   |
-| C9  | Earlier in the category: up to three averages before this one, on a line                                  | `u/class-results-calc`                         | ✓   | ✓   |
-| C10 | Colour means a level and nothing else. No group of students is compared with the class                    | None found                                     |     | ✓   |
+| C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   |     |
+| C4  | Levels: Class Average, Median, Range and Scored, then the level bar and counts                            | `u/class-average-percents`                     |     |     |
+| C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` |     |     |
+| C6  | Complete/Incomplete: a ring of the five kinds round the average, and a count for each                     | `e/class-results`                              |     |     |
+| C7  | Missing, Excused and Late counts, each only if there are any                                              | `u/class-results-calc`                         |     |     |
+| C8  | Other Classes: the same work's average in each class it was copied to; a class's name opens its Gradebook | None found                                     |     | ✓   |
+| C9  | Earlier in the category: up to three averages before this one, on a line                                  | `u/class-results-calc`                         |     |     |
+| C10 | Colour means a level and nothing else. No group of students is compared with the class                    | None found                                     |     |     |
 
 ## Results by Rubric or Competency
 
 | #   | What it does                                                                             | Today's proof          | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------- | ---------------------- | --- | --- |
 | D1  | A row for each criterion or competency: how many got each level, and the average         | `u/class-results-calc` | ✓   | ✓   |
-| D2  | by Rubric or by Competency where the work has both; the choice holds while it stays open | `e/class-results`      | ✓   | ✓   |
-| D3  | A count lists its students; the same again, or Clear, brings Below Proficient back       | `e/class-results`      | ✓   | ✓   |
+| D2  | by Rubric or by Competency where the work has both; the choice holds while it stays open | `e/class-results`      | ✓   |     |
+| D3  | A count lists its students; the same again, or Clear, brings Below Proficient back       | `e/class-results`      | ✓   |     |
 
 ## Score Spread, on Points
 
 | #   | What it does                                                                                              | Today's proof          | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- |
-| E1  | as Bars: a tenth of the total to each, stacked by level, with the median marked; a bar lists its students | `e/class-results`      | ✓   | ✓   |
-| E2  | as a Donut: each level's count, share and points; a level lists its students                              | `e/class-results`      | ✓   | ✓   |
-| E3  | as Dots: a dot for each student, which opens their page                                                   | None found             | ✓   | ✓   |
+| E1  | as Bars: a tenth of the total to each, stacked by level, with the median marked; a bar lists its students | `e/class-results`      | ✓   |     |
+| E2  | as a Donut: each level's count, share and points; a level lists its students                              | `e/class-results`      | ✓   |     |
+| E3  | as Dots: a dot for each student, which opens their page                                                   | None found             | ✓   |     |
 | E4  | It runs the way the class orders its levels                                                               | `u/class-results-calc` | ✓   | ✓   |
 
 ## The Lists
 
 | #   | What it does                                                                                          | Today's proof                      | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------- | --- | --- |
-| F1  | Below Proficient, weakest first, with each score and level: six, then Show All                        | `e/class-results`                  | ✓   | ✓   |
-| F2  | A name opens the student's page, with designations beside it as tags                                  | None found                         | ✓   | ✓   |
+| F1  | Below Proficient, weakest first, with each score and level: six, then Show All                        | `e/class-results`                  | ✓   |     |
+| F2  | A name opens the student's page, with designations beside it as tags                                  | None found                         |     |     |
 | F3  | Record an Observation for These N: one note, added to each of them, with the work filled in           | None found                         | ✓   | ✓   |
 | F4  | Missing                                                                                               | None found                         | ✓   | ✓   |
 | F5  | Feedback Written: how many scored students have a comment, and Show the N Without Comments            | `u/class-results-calc`             | ✓   | ✓   |
-| F6  | Observations about the work: the newest three, and See All                                            | `u/class-results-calc`             | ✓   | ✓   |
+| F6  | Observations about the work: the newest three, and See All                                            | `u/class-results-calc`             | ✓   |     |
 | F7  | Complete/Incomplete: Incomplete, Unmarked, Missing or Excused, and Complete with Show Names           | `e/class-results`                  | ✓   | ✓   |
-| F8  | Mark Missing or Mark Excused on every unmarked student, with Undo; a cell with anything in it is left | `u/pin-class-results-mark-missing` | ✓   | ✓   |
+| F8  | Mark Missing or Mark Excused on every unmarked student, with Undo; a cell with anything in it is left | `u/pin-class-results-mark-missing` |     |     |
 
 ## Reading Benchmarks
 
 | #   | What it does                                                                                         | Today's proof          | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- |
-| G1  | The latest window's median words, median accuracy if errors were entered, tested, and reading levels | `u/class-results-calc` | ✓   | ✓   |
-| G2  | By Window: each window's levels; one lists its students with their words                             | None found             | ✓   | ✓   |
+| G1  | The latest window's median words, median accuracy if errors were entered, tested, and reading levels | `u/class-results-calc` |     |     |
+| G2  | By Window: each window's levels; one lists its students with their words                             | None found             | ✓   |     |
 | G3  | How many Moved Up, stayed the Same and Moved Down since the window before                            | `u/class-results-calc` | ✓   | ✓   |
 | G4  | Lists: Intensive, fewest words first, and Moved Down                                                 | None found             | ✓   | ✓   |
 

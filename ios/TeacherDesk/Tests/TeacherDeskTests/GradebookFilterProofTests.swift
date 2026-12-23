@@ -55,6 +55,7 @@ struct GradebookFilterProofTests {
     }
   }
 
+  // B6: a list with nothing in it for this class is left out.
   @Test(arguments: [(true, true, [1, 4]), (false, true, [4]), (true, false, [1]), (false, false, [])])
   func leavesOutAListTheClassHasNothingFor(_ hasCategory: Bool, _ hasMap: Bool, _ lists: [Int]) async throws {
     var one = try OneClassChanged()

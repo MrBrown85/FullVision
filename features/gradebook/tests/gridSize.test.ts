@@ -21,7 +21,7 @@ it('fits the names from 200 px to 320 or a third of the grid, and drags them fro
   expect([100, 260.4, 900].map(namesWithin)).toEqual([140, 260, 480]);
 });
 
-it('fits the titles from 100 px to 170, or 120 in a short window, and drags them from 80 to 400', () => {
+it('fits the titles from 100 px to 170, or 120 in a short window, and drags them from 80 to 400 (C10)', () => {
   expect([20, 150, 400].map(longest => fittedTitles(longest, false))).toEqual([100, 141, 170]);
   expect(fittedTitles(400, true)).toBe(120);
   expect([10, 200, 900].map(titlesWithin)).toEqual([80, 200, 400]);

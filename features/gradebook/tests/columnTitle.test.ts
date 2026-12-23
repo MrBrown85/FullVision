@@ -14,7 +14,7 @@ it('has the day, the total and pair or group, each only when there is one', () =
   expect(line({ assignedShort: 'Oct 10', scoring: 'complete', outOf: 1 })).toBe('Oct 10');
 });
 
-it('badges what the work is out of and how many times it counts', () => {
+it('badges what the work is out of and how many times it counts (H1)', () => {
   const badges = (more: Parameters<typeof madeAssessment>[1]) => headingBadges(madeAssessment('Lab', more));
   expect(badges({})).toEqual([]);
   expect(badges({ scoring: 'points', outOf: 45 })).toEqual(['/ 45']);

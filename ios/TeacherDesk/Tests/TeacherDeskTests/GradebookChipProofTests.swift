@@ -47,6 +47,7 @@ struct GradebookChipProofTests {
     #expect(model.chips.isEmpty)
   }
 
+  // B11: pressed as a teacher would, a chip goes and its columns come back.
   @Test func pressingAChipBringsItsColumnsBack() async throws {
     let page = try await demo()
     defer { page.close() }

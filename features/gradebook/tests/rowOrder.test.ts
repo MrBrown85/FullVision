@@ -33,7 +33,7 @@ it('leaves the list it was given as it was', () => {
   expect(CLASS[0]?.name).toBe('Zoe Adams');
 });
 
-it('turns through the four name orders, and back to the first from Overall', () => {
+it('turns through the four name orders, and back to the first from Overall (C4)', () => {
   const turned: RowOrder[] = [FIRST_ORDER];
   for (let i = 0; i < 4; i += 1) turned.push(nextNameOrder(turned.at(-1) ?? FIRST_ORDER));
   expect(turned).toEqual(['lastUp', 'lastDown', 'firstUp', 'firstDown', 'lastUp']);
@@ -45,7 +45,7 @@ it('turns through the four name orders, and back to the first from Overall', () 
   ]);
 });
 
-it('says the order it is in and what a click does', () => {
+it('says the order it is in and what a click does (C4)', () => {
   expect(studentButton('firstDown')).toEqual({
     order: 'First Name Z–A',
     tip: 'Sorted by First Name Z–A. Click for Last Name A–Z.',

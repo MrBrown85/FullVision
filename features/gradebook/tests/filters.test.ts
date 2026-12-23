@@ -46,7 +46,7 @@ const folder = {
 };
 const COMPETENCIES: ClassCompetencies = { folders: [folder], loose: [{ id: speaking, name: 'Speaking' }] };
 
-it('finds a student by shown name, first name, last name or number, whatever the case', () => {
+it('finds a student by shown name, first name, last name or number, whatever the case (B3)', () => {
   for (const search of ['teddy', 'THEO', ' okaf ', '0234', 'teddy ok']) expect(found(search), search).toEqual(['s1']);
   expect(found('')).toEqual(['s1', 's2']);
   expect(found('nobody')).toEqual([]);

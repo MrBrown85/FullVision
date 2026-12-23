@@ -74,7 +74,7 @@ test('sorts by name and Overall, and turns the order of the work (C3 C4 C5)', as
   await expect(page.getByRole('columnheader').first()).not.toHaveText(newest);
 });
 
-test('typing saves and moves on, and a slip is not saved (C15 E12 E13 E14 I2 I3)', async ({ page }) => {
+test('typing saves and moves on, and a slip is not saved (A11 C15 E12 E13 E14 I2 I3)', async ({ page }) => {
   const level = await column(page, 'level');
   await cellAt(page, 2, level).click();
   const shown = await cellAt(page, 2, level).innerText();

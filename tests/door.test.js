@@ -115,7 +115,7 @@ describe('a signed-in teacher', () => {
     expect(door.setLevel(cell, row, level).saved).toBe(true);
   });
 
-  it('refuses a score that cannot be one, as the score boxes do', async () => {
+  it('refuses a score that cannot be one, as the score boxes do (I3)', async () => {
     const demo = (await run({ host: fakeHost() })).FullVisionDoor;
     const demoClass = await demo.openDemo();
     const piece = demo.readAssessments(demoClass).find(a => a.scoring === 'points');
@@ -608,7 +608,7 @@ describe('typing in the Gradebook', () => {
     expect(door.typeRowLevel(cell, 'no-such-row', 3)).toMatchObject({ saved: false });
   });
 
-  it('marks only the blank cells it was asked about, and takes off only the ones that have not changed', () => {
+  it('marks only the blank cells it was asked about, and takes off only the ones that have not changed (G9)', () => {
     const { assessmentId } = on(a => a.scoring === 'points');
     const cell = studentId => ({ classId, studentId, assessmentId });
     const status = studentId => door.readMark(cell(studentId)).status;
@@ -645,7 +645,7 @@ describe('typing in the Gradebook', () => {
     expect(door.markBlankCells(classId, assessmentId, [scored], 'missing')).toBe(0);
   });
 
-  it('marks a student’s row by what its cells hold, and puts each cell back as it was', () => {
+  it('marks a student’s row by what its cells hold, and puts each cell back as it was (D14)', () => {
     const [studentId] = door.readStudents(classId, 'lastName').map(({ id }) => id);
     const work = door.readAssessments(classId).filter(({ scoring }) => scoring === 'points');
     const [blank, missing, late, scored, unasked] = work.map(({ id }) => id);

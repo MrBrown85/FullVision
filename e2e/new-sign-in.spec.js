@@ -188,7 +188,7 @@ test('asks about an account set to be deleted, and says when one will not open',
   await expect(page.getByRole('alert')).toContainText("couldn't open your account");
 });
 
-test('Demo Mode from the sign-in page, and out of it to make an account', async ({ page }) => {
+test('Demo Mode from the sign-in page, and out of it to make an account (H5)', async ({ page }) => {
   await page.goto(SIGN_IN);
   await button(page, 'Try Demo Mode').click();
   await expect(roster(page)).toHaveCount(27);
@@ -281,7 +281,7 @@ test('never says No Classes when the classes could not be read', async ({ browse
   await page.close();
 });
 
-test('a slow start does not wipe an answer, and Forgot password? sends one email a press', async ({ page }) => {
+test('a slow start does not wipe an answer, and Forgot password? sends one email a press (C13)', async ({ page }) => {
   await page.addInitScript(() => {
     const { auth } = window._supabase;
     const read = auth.getSession.bind(auth);

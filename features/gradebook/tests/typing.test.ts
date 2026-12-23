@@ -2,13 +2,13 @@ import { expect, it } from 'vitest';
 import { boxStart, digitTyped, refusedWords, scoreTyped } from '../model/typing.ts';
 import { madeAssessment, madeShown } from './made.ts';
 
-it('opens on 1 to 4 for a level and on any digit for points', () => {
+it('opens on 1 to 4 for a level and on any digit for points (E12)', () => {
   expect(digitTyped('3', madeAssessment('a'), madeShown())).toEqual({ opensWith: '3' });
   expect(digitTyped('7', madeAssessment('a'), madeShown())).toEqual({ tip: 'Type a level from 1 to 4.' });
   expect(digitTyped('0', madeAssessment('a', { scoring: 'points' }), madeShown())).toEqual({ opensWith: '0' });
 });
 
-it('says what to do where a digit is not a score', () => {
+it('says what to do where a digit is not a score (E12)', () => {
   const tip = (more: Parameters<typeof madeAssessment>[1], shown = madeShown()) =>
     digitTyped('3', madeAssessment('a', more), shown);
   expect(tip({ scoring: 'complete' })).toHaveProperty('tip', 'Mark this Complete or Incomplete in Competencies.');

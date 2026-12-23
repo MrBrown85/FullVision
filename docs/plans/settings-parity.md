@@ -39,13 +39,13 @@ What a teacher can reach today that is about their account or all of FullVision,
 | --- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | --- | --- | -------------------------------- |
 | C1  | Sign In with an email and a password; a wrong one says so                                              | `e/regression-smoke` (the sign-in only) | ✓   | ✓   | `login` `handleSignIn`           |
 | C2  | Someone already signed in goes straight to their classes                                               | None found                              | ✓   | ✓   | `login` (on opening)             |
-| C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   | ✓   | `login` `handleGoogle`           |
+| C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   |     | `login` `handleGoogle`           |
 | C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  | ✓   | ✓   | `sign-in` `ensureDisplayName`    |
 | C5  | A cancelled Google sign-in says it didn't finish                                                       | `e/google-sign-in`                      | ✓   | ✓   | `login` `confirmLinkFailed`      |
 | C6  | Sign Up asks for Display Name, Email, and a password of at least 6 characters, twice                   | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
 | C7  | Two passwords that differ are refused                                                                  | None found                              | ✓   | ✓   | `login` `handleSignUp`           |
 | C8  | An email that already has an account goes to Sign In and says so                                       | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
-| C9  | Check Your Inbox follows, with Resend Email (once a minute), Use a Different Email and Back to Sign In | `e/signup-confirmation`                 | ✓   | ✓   | `sign-in` `startCheckInbox`      |
+| C9  | Check Your Inbox follows, with Resend Email (once a minute), Use a Different Email and Back to Sign In | `e/signup-confirmation`                 | ✓   |     | `sign-in` `startCheckInbox`      |
 | C10 | The link in the email opens FullVision signed in                                                       | `e/signup-confirmation`                 | ✓   | n/a | `login` `isConfirmLink`          |
 | C11 | A used or expired link says so                                                                         | `e/signup-confirmation`                 | ✓   | n/a | `login` `confirmLinkFailed`      |
 | C12 | Signing in before confirming the email goes to Check Your Inbox                                        | None found                              | ✓   | ✓   | `login` `handleSignIn`           |
@@ -58,15 +58,15 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 | #   | What it does                                                                                                                      | Today's proof          | Web | Mac | Where                                |
 | --- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- | ------------------------------------ |
-| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     | ✓   | ✓   | `ui` `renderDock`, `privacy.html`    |
+| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     |     |     | `ui` `renderDock`, `privacy.html`    |
 | D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
 
 Today's app can't change a name, an email or a password for someone who is signed in. The rebuilt app's Settings page does (`docs/decisions/2026-12-22-settings-and-the-account.md`), and is held to these:
 
 | #   | What it does                                                                                                                                                                            | Today's proof | Web | Mac | Where               |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --- | --- | ------------------- |
-| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   | ✓   | `features/settings` |
-| D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   | ✓   | `features/settings` |
+| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   |     | `features/settings` |
+| D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   |     | `features/settings` |
 | D5  | A changed email needs the current password, and waits for the link sent to the new address                                                                                              | New           | ✓   | ✓   | `features/settings` |
 | D6  | When the server asks both addresses, the first link opened says to open the other                                                                                                       | New           | ✓   | n/a | `app/sign-in`       |
 | D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one                                                                                    | New           | ✓   | ✓   | `features/settings` |
@@ -83,7 +83,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 | E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
 | E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
 | E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
-| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        | ✓   | ✓   | `export` `rows`        |
+| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        |     | ✓   | `export` `rows`        |
 | E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               | ✓   | ✓   | `export` `PHOTOS_NOTE` |
 | E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               | ✓   | ✓   | `export` `classIds`    |
 | E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) | ✓   | ✓   | `export` `status`      |
@@ -92,7 +92,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                                    | Today's proof                  | Web | Mac | Where                                      |
 | --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------ | --- | --- | ------------------------------------------ |
-| F1  | Opens from the account menu, the Help panel and the help site                                                   | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`, `_reportFromUrl` |
+| F1  | Opens from the account menu, the Help panel and the help site                                                   | `e/report-problem`             |     |     | `ui` `openReportProblem`, `_reportFromUrl` |
 | F2  | One box, Describe the Problem, with "Do not include student names."                                             | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
 | F3  | Shows what goes with it: the page, the FullVision version and the browser, never student data                   | `e/report-problem`, `u/report` | ✓   | ✓   | `ui` `_reportAttachedText`                 |
 | F4  | Send waits for some words, then says the report has been sent                                                   | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
@@ -109,8 +109,8 @@ Today's app can't change a name, an email or a password for someone who is signe
 | G3  | Search Help looks in titles and summaries, and says when nothing matches                               | `e/help-panel`                         | ✓   | n/a | `ui` `_helpHomeHTML`                     |
 | G4  | An article opens in the panel, with Back and Open in Help Site, and stays open from page to page       | `e/help-panel`                         | ✓   | n/a | `ui` `_helpRenderArticle`                |
 | G5  | A video opens large over the page                                                                      | `e/help-panel`                         | ✓   | n/a | `teacher/help-video.ts`                  |
-| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         | ✓   | n/a | `ui` `_helpBoxHTML`                      |
-| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` | ✓   | n/a | `ui` `openKeyboardShortcuts`             |
+| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         |     | n/a | `ui` `_helpBoxHTML`                      |
+| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` |     | n/a | `ui` `openKeyboardShortcuts`             |
 | G8  | The panel is still open after a reload; × and Escape close it                                          | `e/help-panel`                         | ✓   | n/a | `ui` `setHelpOpen`                       |
 | G9  | When the articles can't be loaded, it says so                                                          | `e/help-panel`                         | ✓   | n/a | `ui` `_helpRenderBody`                   |
 | G10 | One article, Where Your Data Lives, says where data is kept and links to the Privacy Policy            | `u/help-labels` (its button names)     | ✓   | n/a | `help/articles/where-your-data-lives.md` |
@@ -121,8 +121,8 @@ Today's app can't change a name, an email or a password for someone who is signe
 | --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- | --------------------------------------------- |
 | H1  | Try Demo Mode on the sign-in page opens the sample Science 8 class                                            | `e/pin-gradebook-sort-filter`          | ✓   | ✓   | `login` `enterDemoMode`                       |
 | H2  | If that would erase classes on this device, it asks first                                                     | None found                             | ✓   | n/a | `sign-in` `startDemoMode`                     |
-| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back | `e/cm-first-run`, `u/cm`               | ✓   | ✓   | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
-| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it                  | `e/demo-mode-pill`                     | ✓   | ✓   | `ui` `demoPillHTML`                           |
+| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back | `e/cm-first-run`, `u/cm`               | ✓   |     | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
+| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it                  | `e/demo-mode-pill`                     |     | ✓   | `ui` `demoPillHTML`                           |
 | H5  | It offers Create an Account and Sign In, which leave Demo Mode and remove its data                            | `e/demo-mode-pill`                     | ✓   | ✓   | `shared/data-demo.ts` `leaveDemoMode`         |
 | H6  | Leaving with changes not yet saved asks first                                                                 | `e/demo-mode-pill`                     | ✓   | ✓   | `ui` `leaveDemoMode`                          |
 | H7  | Reset Demo Data, there and in the account menu, asks first                                                    | `e/demo-mode-pill`, `u/demo-mode-pill` | ✓   | ✓   | `ui` `resetDemoData`                          |
@@ -134,21 +134,21 @@ Today's app can't change a name, an email or a password for someone who is signe
 | #   | What it does                                                                                             | Today's proof                       | Web | Mac | Where                |
 | --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- | --- | --- | -------------------- |
 | I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `row`        |
-| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `toGrade`    |
+| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `toGrade`    |
 | I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `flipped`    |
 | I4  | It is kept on this device, and the number can change while FullVision is closed                          | `e/app-icon-count` (the signing up) | ✓   |     | `badge` `connect`    |
-| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `signingOut` |
+| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   |     | ✓   | `badge` `signingOut` |
 
 ## The Whole App
 
 | #   | What it does                                                                                                                   | Today's proof                 | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
-| J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  | ✓   | ✓   | `shared/tokens.css`              |
+| J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  |     |     | `shared/tokens.css`              |
 | J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   | ✓   | `shared/data-config-settings.ts` |
 | J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     | n/a | `shared/device.js`               |
-| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   | ✓   | `ui` `refreshSyncStatusUI`       |
+| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   |     | `ui` `refreshSyncStatusUI`       |
 | J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   | ✓   | `shared/app-old.ts`              |
-| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      | ✓   | ✓   | `ui` `queueSessionExpiredRetry`  |
+| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      |     |     | `ui` `queueSessionExpiredRetry`  |
 
 ## The Phone, Where It Differs
 

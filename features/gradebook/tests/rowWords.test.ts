@@ -15,7 +15,7 @@ const say = (cell: RowScore, column = madeColumn('QP1')) =>
   rowSpoken(madeStudent('Mateo Cruz'), madeAssessment('Lab'), column, cell);
 const three = { ...NONE, text: '3+', level: 3, word: 'Proficient +' };
 
-it('reads out the student, the work, the competency, the score and its marks', () => {
+it('reads out the student, the work, the competency, the score and its marks (K8)', () => {
   expect(say(made())).toBe('Mateo Cruz, Lab, QP1: No score');
   const late = madeShown({ kind: 'level', late: true });
   expect(say(made({ level: three, piece: late, isDraft: true }))).toBe(

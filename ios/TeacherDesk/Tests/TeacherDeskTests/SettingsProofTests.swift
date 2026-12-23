@@ -141,7 +141,7 @@ struct SettingsProofTests {
     #expect(again.teacherName == "Ms. Chen")
   }
 
-  // D5: a changed email needs the current password and waits for its link, over a restart too. The one they have now
+  // D5 D8: a changed email needs the current password and waits for its link, over a restart too. The one they have now
   // still signs them in. Once the link is opened, in a browser, Settings finds the new one as it comes to the front.
   @Test func aChangedEmailWaitsForItsLink() async throws {
     let desk = try await mac.signedIn()

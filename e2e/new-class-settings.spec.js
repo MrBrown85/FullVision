@@ -104,7 +104,7 @@ test('opens on the open class and Details, and the address keeps the class and t
   await expect(page).toHaveTitle('FullVision — Dashboard');
 });
 
-test('old links to sentence starters and New Class go to today’s pages (A4)', async ({ page }) => {
+test('old links to sentence starters and New Class go to today’s pages (A1 A4)', async ({ page }) => {
   await page.route('https://fullvision.ca/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await signIn(page);
   await page.goto(`${NEW_APP}/dashboard?manage=starters`);

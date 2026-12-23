@@ -173,7 +173,7 @@ describe.each([
 ])('a %s class %o', (style, config) => {
   const cid = 'r-' + style + (config.levelOrder || '');
 
-  it('says the same of every piece of work', () => {
+  it('says the same of every piece of work (F1 F5)', () => {
     open(cid, style, { config });
     const who = names(cid);
     const called = ids => ids.map(id => who.get(id));
@@ -247,7 +247,7 @@ describe.each([
     expect(readResultRows(cid, 'first', 'competency')).toHaveLength(1);
   });
 
-  it.each(['ten', 'long'])('spreads the scores the same way: %s', aid => {
+  it.each(['ten', 'long'])('spreads the scores the same way: %s (E1 E4)', aid => {
     open(cid, style, { config });
     const who = names(cid);
     show(cid, aid);

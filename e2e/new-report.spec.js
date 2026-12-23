@@ -25,7 +25,7 @@ async function signedInAt(page, path) {
   await page.goto(NEW_APP + path);
 }
 
-test('says what goes with a report, waits for words, and sends that and no more (F1 F2 F3 F4)', async ({ page }) => {
+test('says what goes with a report, waits for words, and sends that and no more (F1 F2 F3 F4 F7)', async ({ page }) => {
   await signedInAt(page, '/gradebook');
   await openFromMenu(page);
   await expect(typed(page)).toHaveAccessibleDescription('Do not include student names.');

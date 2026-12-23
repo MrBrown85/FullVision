@@ -8,7 +8,7 @@ const QUIET: CellWaiting = { draft: false, toGrade: false, revising: false, aske
 const spoken = (shown: Partial<CellShown>, waiting: Partial<CellWaiting> = {}, outOf: number | null = null) =>
   cellSpoken(madeStudent('Teddy'), madeAssessment('Lab', { outOf }), madeShown(shown), { ...QUIET, ...waiting });
 
-it('reads out each kind of score', () => {
+it('reads out each kind of score (K8)', () => {
   expect(spoken({})).toBe('Teddy, Lab: no score');
   expect(spoken({ kind: 'level', text: '3.5', word: 'Proficient', late: true })).toBe(
     'Teddy, Lab: 3.5, Proficient, Late',
@@ -25,7 +25,7 @@ it('reads out each kind of score', () => {
 
 const PHOTOS = { how: 'student', day: 'Oct 30', photos: 2, what: '2 photos' } as const;
 
-it('reads out what is waiting after it', () => {
+it('reads out what is waiting after it (K8)', () => {
   const all = { draft: true, toGrade: true, revising: true, asked: 'Nov 4', cameIn: PHOTOS };
   expect(spoken({}, all)).toBe(
     'Teddy, Lab: no score, Draft, not returned yet, sent, not graded, has photos, returned for revision, question waiting',

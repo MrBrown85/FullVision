@@ -81,7 +81,7 @@ struct DeskTests {
     #expect(desk.phase == .failed)
   }
 
-  /// A page hidden behind the toolbar's » is a page a teacher can't find.
+  /// A page hidden behind the toolbar's » is a page a teacher can't find. H4: only Demo Mode has its button.
   @Test(arguments: [DeskWindow.narrowest, PageSwitcher.room - 1, PageSwitcher.room], [true, false])
   func everyToolbarItemFits(_ width: CGFloat, isDemo: Bool) async throws {
     let desk: Desk
