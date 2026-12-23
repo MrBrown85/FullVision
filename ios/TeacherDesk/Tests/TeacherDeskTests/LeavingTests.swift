@@ -66,6 +66,27 @@ struct LeavingTests {
     #expect(page.desk.phase == .open)
   }
 
+  // B7: a grade on its way back, which could still be kept, is taken back as the teacher signs out.
+  @Test func signingOutTakesTheGradeBackFirst() async throws {
+    var one = try OneClassChanged()
+    one.course.merge(["student_page_enabled": true, "return_grades": "on_return"]) { $1 }
+    one.serve(mac)
+    let desk = try await mac.signedIn()
+    let (door, classId) = (desk.door, try #require(desk.classId))
+    let student = try #require(try await door.readStudents(classId, order: .lastName).first).id
+    let piece = try #require(try await door.readAssessments(classId).first)
+    let cell = Door.Cell(classId: classId, studentId: student, assessmentId: piece.id)
+    let row = try #require(piece.rows.first).id
+    #expect(try await door.setLevel(cell, rowId: row, level: Door.Level(level: 2, plusMinus: 1)).saved)
+    #expect(try await door.returnGrades(classId, assessmentId: piece.id, studentIds: [student]))
+    try await door.takeBackSoon(classId, assessmentId: piece.id, studentId: student)
+    #expect(mac.server.count("take_back_return") == 0)
+    await desk.leave()
+    try await until { mac.server.count("logout") == 1 }
+    let names = mac.server.requests.map(\.name)
+    #expect(names.firstIndex(of: "take_back_return") ?? .max < names.firstIndex(of: "logout") ?? 0)
+  }
+
   @Test func aSessionTheServerEndedKeepsTheScoreStillInItsBox() async throws {
     let (page, cell) = try await typing()
     defer { page.close() }

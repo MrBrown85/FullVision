@@ -143,13 +143,40 @@ private struct PageShown: View {
         }
       }
     } else {
-      ContentUnavailableView {
-        Text("No Classes Yet")
-      } description: {
-        Text("Make your first class in today’s FullVision, then open this app again.")
-      } actions: {
-        Link("Open Today’s FullVision", destination: Today.at("/dashboard"))
+      NoClasses()
+    }
+  }
+}
+
+/// Every page, for a teacher with no classes.
+private struct NoClasses: View {
+  @Environment(Desk.self) private var desk
+  @State private var isAskingDemo = false
+
+  var body: some View {
+    ContentUnavailableView {
+      Text("No Classes Yet")
+    } description: {
+      Text("Make your first class in today’s FullVision, then open this app again.")
+    } actions: {
+      Link("Open Today’s FullVision", destination: Today.at("/dashboard"))
+      Button("Open Demo Mode…") { isAskingDemo = true }
+    }
+    .alert("Open Demo Mode", isPresented: $isAskingDemo) {
+      Button("Open Demo Mode") {
+        Task {
+          await desk.leave()
+          // Not while signing out still has something to ask.
+          await desk.startDemo()
+        }
       }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(
+        """
+        Demo Mode opens a sample Science 8 class and signs you out on this Mac. Classes saved to your account are not \
+        changed. To return to your account, choose Sign Out in the account menu, then sign in.
+        """)
     }
   }
 }

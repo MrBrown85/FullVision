@@ -16,7 +16,7 @@ struct ReportProofTests {
 
   /// Opens it from the account menu.
   private func open(_ page: SpokenWindow) async throws -> NSTextView {
-    try await page.menu().choose("Report a Problem…")
+    try await page.accountMenu().choose("Report a Problem…")
     var box: NSTextView?
     try await until {
       box = page.window.attachedSheet?.contentView?.all(NSTextView.self).first
@@ -44,16 +44,17 @@ struct ReportProofTests {
     desk.place = .page(.observations)
     let page = SpokenWindow(DeskWindow(desk: desk))
     defer { page.close() }
-    var search: NSTextField?
-    try await until {
-      search = page.window.contentView?.all(NSTextField.self).first { $0.isEditable }
-      return search != nil
-    }
-    page.window.makeFirstResponder(search)
+    // Not a text field: every window shares one text editor, and another test's window can take it.
+    let held = Holder()
+    page.window.contentView?.addSubview(held)
+    #expect(page.window.makeFirstResponder(held))
     let box = try await open(page)
     let system = Rules.Attached(about: desk.place).browser
     try await until { page.words.contains("Page: Observations · FullVision · \(system)") }
     #expect(Set([Labels.title, Labels.describe, Labels.noNames]).isSubset(of: page.words))
+    // Another page's keys work over the sheet, and it says which page it is about.
+    desk.place = .page(.reporting)
+    try await until { page.words.contains("Page: Reporting · FullVision · \(system)") }
     write(" \n", in: box)
     try await Task.sleep(for: .milliseconds(300))
     #expect(!page.canPress(Labels.send))
@@ -61,9 +62,9 @@ struct ReportProofTests {
     try await until { page.canPress(Labels.send) }
     try page.key("\r", 36, .command)
     try await until { page.words.contains("The report has been sent.") }
-    #expect(sent == [["p_page": "Observations", "p_message": "Print is blank.", "p_browser": system]])
+    #expect(sent == [["p_page": "Reporting", "p_message": "Print is blank.", "p_browser": system]])
     try page.key("\r", 36)
-    try await until { page.window.attachedSheet == nil && search?.currentEditor() != nil }
+    try await until { page.window.attachedSheet == nil && page.window.firstResponder === held }
     #expect(!desk.isReporting)
   }
 
@@ -123,4 +124,9 @@ struct ReportProofTests {
     #expect(attached.page == "Student" && attached.version == "1.2 (34)")
     #expect(attached.browser.wholeMatch(of: /macOS \d+\.\d+/) != nil)
   }
+}
+
+/// Something in the window that can hold the keyboard.
+private final class Holder: NSView {
+  override var acceptsFirstResponder: Bool { true }
 }

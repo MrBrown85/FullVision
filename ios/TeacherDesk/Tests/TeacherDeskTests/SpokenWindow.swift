@@ -52,12 +52,11 @@ final class SpokenWindow {
     if held.isEmpty { front.sendEvent(event) } else { _ = front.performKeyEquivalent(with: event) }
   }
 
-  /// The account menu, at the end of the toolbar, or Demo Mode's, at its start. SwiftUI writes the lines as it opens.
-  func menu(atEnd: Bool = true) async throws -> NSMenu {
+  /// The account menu, at the end of the toolbar. SwiftUI writes its lines as it opens.
+  func accountMenu() async throws -> NSMenu {
     var button: NSPopUpButton?
     try await until {
-      let items = window.toolbar?.items ?? []
-      button = (atEnd ? items.last : items.first)?.view?.all(NSPopUpButton.self).first
+      button = window.toolbar?.items.last?.view?.all(NSPopUpButton.self).first
       return button != nil
     }
     let menu = try #require(button?.menu)

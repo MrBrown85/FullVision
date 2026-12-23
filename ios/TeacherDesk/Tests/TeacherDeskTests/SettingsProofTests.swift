@@ -6,8 +6,8 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The account menu and Settings on the Mac: lines A1 to A3, D3 to D5, D7 and D8 of docs/plans/settings-parity.md, against
-/// the stand-in server.
+/// The account menu, Settings and Demo Mode's menu on the Mac: lines A1 to A3, D1, D3 to D5, D7, D8, H4, H6, H7 and J1 of
+/// docs/plans/settings-parity.md, against the stand-in server.
 @MainActor
 struct SettingsProofTests {
   private let mac: OneMac
@@ -21,6 +21,7 @@ struct SettingsProofTests {
 
   // A1 A3: the account menu is headed by the teacher's name, over what it holds, in the web's order.
   // A2: with no name, by the part of the email before the @.
+  // D1: there is no Delete Account. Settings says to write to Colin.
   // D3: Settings is in it. Demo Mode's has Reset Demo Data as well.
   @Test func theAccountMenuIsHeadedByTheTeachersName() async throws {
     let desk = try await mac.signedIn()
@@ -35,13 +36,85 @@ struct SettingsProofTests {
     await demo.open()
     await demo.startDemo()
     #expect(try await lines(demo) == ["Demo Mode"] + all.dropLast() + ["Reset Demo Data…", "Sign Out"])
+
+    let settings = SpokenWindow(DeskSettings(desk: desk))
+    defer { settings.close() }
+    try await until { settings.words.contains { $0.hasPrefix("To delete your account, write to colin.brown04@") } }
+    #expect(!settings.words.contains { $0.contains("Delete Account") })
+  }
+
+  /// Demo Mode's window, and the lines of its Demo Mode button's menu by themselves: a test can't open that one.
+  private func demo(_ desk: Desk) async throws -> (page: SpokenWindow, choices: SpokenWindow) {
+    await desk.open()
+    await desk.startDemo()
+    let page = SpokenWindow(DeskWindow(desk: desk))
+    let choices = SpokenWindow(VStack { DemoChoices() }.environment(desk))
+    try await until { page.words.contains("Demo Mode") && choices.canPress("Create an Account") }
+    return (page, choices)
+  }
+
+  // H4: the Demo Mode button says nothing is saved to an account. (That only Demo Mode has it: everyToolbarItemFits.)
+  // H7: Reset Demo Data asks first, from there and from the account menu.
+  @Test func demoModeSaysSoAndAsksBeforeItResets() async throws {
+    let desk = try mac.desk()
+    let (page, choices) = try await demo(desk)
+    defer { [page, choices].forEach { $0.close() } }
+    #expect(choices.words.contains("A sample Science 8 class. Nothing is saved to an account."))
+    desk.place = .page(.reporting)
+    try choices.press("Reset Demo Data…")
+    try await until { page.words.contains { $0.contains("This cannot be undone.") } }
+    try page.press("Cancel")
+    try await until { page.window.attachedSheet == nil }
+    #expect(desk.place == .page(.reporting))
+    try await page.accountMenu().choose("Reset Demo Data…")
+    try await until { page.canPress("Reset") }
+    #expect(desk.place == .page(.reporting))
+    try page.press("Reset")
+    // It is done, and starts again at the Dashboard. What it brings back is DeskTests' to say.
+    try await until { desk.place == .page(.dashboard) }
+  }
+
+  // H6: leaving Demo Mode with changes that were never sent asks first. (Its own never wait: the data layer is told so.)
+  @Test func leavingDemoModeAsksOverWhatWasNotSent() async throws {
+    let desk = try mac.desk()
+    let (page, choices) = try await demo(desk)
+    defer { [page, choices].forEach { $0.close() } }
+    _ = try await desk.door.engine.call(
+      "void (leave => (window.signOut = async asks => (asks.force ? leave(asks) : { unsent: 2 })))(window.signOut)")
+    for answer in ["Cancel", "Leave Demo Mode"] {
+      #expect(desk.phase == .open)
+      try choices.press("Sign In")
+      try await until { page.words.contains { $0.hasPrefix("2 changes have not reached the server.") } }
+      try page.press(answer)
+      try await until { page.window.attachedSheet == nil }
+    }
+    try await until { desk.phase == .signIn && !desk.isDemo }
+  }
+
+  // J1: the app's own colours follow the Mac's light or dark, and change with it.
+  @Test func lightOrDarkIsTheMacs() async throws {
+    let desk = try await mac.signedIn()
+    desk.isReporting = true
+    let page = SpokenWindow(DeskWindow(desk: desk))
+    defer { page.close() }
+    var box: NSTextView?
+    try await until {
+      box = page.window.attachedSheet?.contentView?.all(NSTextView.self).first
+      return box != nil
+    }
+    let (view, text) = (try #require(page.front.contentView), try #require(box))
+    let middle = text.convert(NSRect(x: 200, y: 60, width: 10, height: 10), to: view)
+    for look in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
+      page.window.appearance = NSAppearance(named: look)
+      try await until { try Drawn(view, middle).count(Look.surface) > 50 }
+    }
   }
 
   /// The lines of the account menu.
   private func lines(_ desk: Desk) async throws -> [String] {
     let page = SpokenWindow(DeskWindow(desk: desk))
     defer { page.close() }
-    return try await page.menu().lines
+    return try await page.accountMenu().lines
   }
 
   // D3: in Demo Mode there is no account to change.
