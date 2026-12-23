@@ -223,7 +223,7 @@ export var Router = (function () {
       });
     _pageLoads[path] = load;
     function settle() {
-      hints.forEach(link => link.remove());
+      hints.forEach(link => link.parentNode?.removeChild(link));
       _pageLoads[path] = null;
     }
     load.then(settle, settle);
