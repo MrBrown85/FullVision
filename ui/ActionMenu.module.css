@@ -1,9 +1,9 @@
 .button {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   max-width: 180px;
-  padding: var(--space-1) 10px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -40,7 +40,7 @@
 }
 
 .action {
-  padding: 7px var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: 6px;
   outline: none;
   font-size: var(--text-sm);

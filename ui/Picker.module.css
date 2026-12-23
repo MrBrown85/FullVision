@@ -1,7 +1,7 @@
 .picker {
   width: 100%;
   height: var(--control-h);
-  padding: 6px 30px 6px 10px;
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface) var(--select-chevron) no-repeat right 10px center;

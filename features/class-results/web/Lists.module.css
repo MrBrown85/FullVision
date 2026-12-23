@@ -5,7 +5,7 @@
 .level {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   width: 92px;
   color: var(--text-2);
   font-size: var(--text-xs);
@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
+  gap: var(--space-3);
   font-size: var(--text-sm);
   line-height: 1.4;
 }

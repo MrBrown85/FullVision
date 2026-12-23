@@ -40,7 +40,7 @@
   display: inline-flex;
   align-items: center;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--overlay-hover);
   font-weight: 600;

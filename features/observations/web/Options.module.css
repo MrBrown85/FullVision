@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px var(--space-3);
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   cursor: pointer;
 }
@@ -49,7 +49,7 @@
 }
 
 .menu .line {
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: 5px;
   font-size: var(--text-base);
   line-height: normal;

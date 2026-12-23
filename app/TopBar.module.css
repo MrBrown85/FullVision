@@ -30,7 +30,7 @@
 }
 
 .version {
-  margin-left: 10px;
+  margin-left: var(--space-3);
   color: var(--text-2);
   font-size: var(--text-sm);
   white-space: nowrap;
@@ -52,7 +52,7 @@
 }
 
 .tab {
-  padding: 5px 14px;
+  padding: var(--space-1) var(--space-4);
   border-radius: 6px;
   color: var(--text-2);
   font-size: var(--text-base);
@@ -83,7 +83,7 @@
 
 .syncButton {
   display: block;
-  padding: 6px;
+  padding: var(--space-2);
 }
 
 .syncButton:disabled {
@@ -118,9 +118,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -135,7 +135,7 @@
 }
 
 .account {
-  margin-left: 10px;
+  margin-left: var(--space-3);
 }
 
 .accountName {
@@ -148,7 +148,7 @@
   bottom: 24px;
   left: 50%;
   z-index: var(--z-popover);
-  padding: 10px var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border-radius: var(--radius);
   background: var(--message);
   box-shadow: var(--shadow-lg);

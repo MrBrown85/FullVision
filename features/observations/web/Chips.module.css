@@ -2,7 +2,7 @@
 .picked {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   max-width: 100%;
   min-height: 26px;
   border: 1px solid var(--border);
@@ -13,7 +13,7 @@
 }
 
 .add {
-  padding: 3px 9px;
+  padding: 3px var(--space-2);
   border: 1px dashed var(--border-2);
   color: var(--link);
 }
@@ -23,7 +23,7 @@
 }
 
 .add[data-chosen] {
-  gap: 6px;
+  gap: var(--space-2);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -41,11 +41,11 @@
 }
 
 .picked {
-  padding: 0 2px 0 9px;
+  padding: 0 2px 0 var(--space-2);
 }
 
 .picked[data-kind='student'] {
-  gap: 6px;
+  gap: var(--space-2);
   padding-left: var(--space-1);
   background: var(--surface);
 }

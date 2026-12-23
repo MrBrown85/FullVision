@@ -1,7 +1,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--space-1);
 }
 
 .label {
@@ -12,7 +12,7 @@
 
 .input {
   composes: edge from './TextBox.module.css';
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   border-radius: 10px;
   font-size: var(--text-md);
   line-height: normal;

@@ -46,14 +46,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
-  padding: 6px 0 0 144px;
+  padding: var(--space-2) 0 0 144px;
   font-size: var(--text-sm);
 }
 
 .moves > span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .moves b {
@@ -69,7 +69,7 @@
 .move {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
 }
