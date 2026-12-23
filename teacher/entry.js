@@ -541,6 +541,7 @@ import './take-back-ui.ts';
 import './assign-returns.ts';
 import './assign-grader-work.ts';
 import './assign-revisions.ts';
+import './assign-print-link.ts';
 import './page-assignments.ts';
 import './card-menu.ts';
 import './assign-competency-picker.ts';

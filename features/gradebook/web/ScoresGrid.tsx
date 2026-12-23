@@ -39,7 +39,8 @@ export interface ViewProps {
   readonly onObserve: OnObserve;
   readonly offer: ReturnType<typeof useOffer>;
   readonly results: Results;
-  readonly editPage: (assessmentId: AssessmentId) => string;
+  /** Today's Assignments, open on the work's form or its print box. */
+  readonly workPage: (assessmentId: AssessmentId, opens: 'edit' | 'print') => string;
 }
 
 /** The sheet's sizes and columns, its keys, and the menus on its scores and titles. */
@@ -104,7 +105,7 @@ export function ScoresGrid(props: ViewProps) {
         menus={menus}
         results={props.results}
       />
-      <Menus menus={menus} editPage={props.editPage} />
+      <Menus menus={menus} workPage={props.workPage} />
       <OfferMessage offer={props.offer} onBack={keys.show} />
       <TitlesEdge titles={titles} from={names.size} />
     </GridFrame>

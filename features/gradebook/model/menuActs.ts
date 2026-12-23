@@ -16,7 +16,7 @@ import { nameOf, toldOf } from './act.ts';
 import type { CellAction } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
 import type { TitleAction } from './titleMenu.ts';
-import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
+import { blanksWords, printName, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
 import { clearedWords, refusedWords } from './typing.ts';
 
 const DOOR = {
@@ -115,23 +115,25 @@ export interface TitleMenu {
 export function titleLines(work: Work, door: MenuActs = DOOR) {
   const { classId, assessmentId, shown } = work;
   const waiting = door.readToReturn(classId, assessmentId, shown);
+  const scoring = door.readAssessment(classId, assessmentId)?.scoring ?? 'dibels';
   const about = {
     toReturn: waiting?.students.length ?? 0,
     returned: door.readReturned(classId, assessmentId, shown).students.length,
     hasMarkedBlanks: door.hasMarkedBlanks(classId, assessmentId),
+    prints: printName(scoring),
   };
-  const isDibels = door.readAssessment(classId, assessmentId)?.scoring === 'dibels';
   return {
     groups: titleMenu(about),
-    average: isDibels ? '' : door.readClassFigure(classId, assessmentId).text,
+    average: scoring === 'dibels' ? '' : door.readClassFigure(classId, assessmentId).text,
     note: waiting?.who ?? '',
   };
 }
 
-/** The same, as it crosses to the Mac. */
+/** The same, as it crosses to the Mac, which does not print from here yet. */
 export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
   const menu = titleLines(work, door);
-  return { ...menu, groups: menu.groups.map(group => group.map(line => ({ ...line, off: '' }))) };
+  const lines = menu.groups.map(group => group.filter(({ id }) => id !== 'print'));
+  return { ...menu, groups: lines.map(group => group.map(line => ({ ...line, off: '' }))) };
 }
 
 /** What a screen asks before it goes on. */

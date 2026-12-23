@@ -105,7 +105,7 @@ export function CompetenciesGrid(props: Props) {
           />
         )}
       />
-      <Menus menus={menus} editPage={props.editPage} />
+      <Menus menus={menus} workPage={props.workPage} />
       <OfferMessage offer={props.offer} onBack={keys.show} />
     </GridFrame>
   );

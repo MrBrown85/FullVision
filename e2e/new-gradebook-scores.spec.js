@@ -287,6 +287,29 @@ test('a benchmark’s column is as wide as today’s, whichever levels are in it
   expect(mine).toEqual({ ...today, Intensive: wide, Strategic: wide });
 });
 
+test.describe('with the page’s own fonts late', () => {
+  // The kept copy would answer for the fonts before they could be held back.
+  test.use({ serviceWorkers: 'block' });
+  test('the columns and names are as wide as with them on time (E5, C6)', async ({ page }) => {
+    const widths = async () => [
+      await drawnWidth(await column(page, 'Reading Check')),
+      await page.getByRole('separator', { name: 'Names Column Width' }).getAttribute('aria-valuenow'),
+    ];
+    await withReadings(page, [30]);
+    await widths();
+    await page.evaluate(() => document.fonts.ready);
+    const onTime = await widths();
+    let arrive;
+    const late = new Promise(resolve => (arrive = resolve));
+    await page.route(/\.woff2/, route => late.then(() => route.continue()));
+    // WebKit's page has not loaded until its fonts have.
+    await page.reload({ waitUntil: 'commit' });
+    await widths();
+    arrive();
+    await expect.poll(widths).toEqual(onTime);
+  });
+});
+
 test('a benchmark’s column is only wide while a student with a long level is shown (E5)', async ({ page }) => {
   await withReadings(page, [30, 200]);
   const cells = await column(page, 'Reading Check');

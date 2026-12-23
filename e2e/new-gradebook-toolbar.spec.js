@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { addressOf } from './new-gradebook-today.js';
 import { FONTS, useFont } from './wide-font.js';
 import { appBooted } from './app-booted.js';
 
@@ -359,15 +360,7 @@ test('⋯ holds Print Grades and Export, which saves the whole class whatever is
 });
 
 test('+ New Assessment opens today’s assessment form on this class (B17)', async ({ page, baseURL, browserName }) => {
-  const follow = async () => {
-    const asked = page.waitForRequest(/fullvision\.ca/);
-    await page.route('https://fullvision.ca/**', route => route.fulfill({ body: '' }));
-    await newAssessment(page).click();
-    return (await asked).url();
-  };
-  // Never pressed in WebKit: on a Mac with FullVision added to the Dock, the link opens that app, on the live site.
-  const address = browserName === 'webkit' ? await newAssessment(page).getAttribute('href') : await follow();
-  const { pathname, search: asks } = new URL(address);
+  const { pathname, search: asks } = await addressOf(newAssessment(page), browserName);
   // The same address in this build of today's app.
   await page.goto(baseURL + '/login.html?demo=1');
   await page.waitForURL(/\/dashboard/);
