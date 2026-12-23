@@ -10,7 +10,6 @@ import {
   assessmentNeedsCategory,
   categoryTintByIndex,
   CORE_COMPETENCIES,
-  formatDate,
   formatFactor,
   formatPoints,
   formatShortDate,
@@ -27,6 +26,7 @@ import {
   NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
   pieceTotal,
+  saveDashboardPrefs,
   tintText,
 } from './layer.ts';
 import { everyone } from './students.ts';
@@ -70,9 +70,8 @@ export interface Assignment {
   readonly moduleId: ModuleId | null;
   /** The day it was assigned, as YYYY-MM-DD. '' when not set. */
   readonly assigned: string;
-  /** "Oct 10, 2026". '' when not set. */
-  readonly assignedLong: string;
-  readonly dueLong: string;
+  /** The day it is due, the same way. */
+  readonly due: string;
   /** Null when the class has categories and this needs one. */
   readonly category: CategoryPill | null;
   readonly scoring: Scoring;
@@ -130,8 +129,7 @@ function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], 
     isDraft: Boolean(piece['isDraft']),
     moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
     assigned: textOf(piece['dateAssigned'] || piece['date']).slice(0, 10),
-    assignedLong: formatDate(textOf(piece['dateAssigned'] || piece['date'])),
-    dueLong: formatDate(textOf(piece['dueDate'])),
+    due: textOf(piece['dueDate']).slice(0, 10),
     category: categoryOf(classId, piece),
     scoring: scoringOf(piece),
     points: formatPoints(pieceTotal(piece) || 100),
@@ -164,6 +162,14 @@ export const readAssignments = kept((classId: ClassId): readonly Assignment[] =>
 export const readClosedModules = kept((classId: ClassId): readonly string[] =>
   listOf(fieldsOf(fieldsOf(getDashboardPrefs())['closedModules'])[classId]).map(textOf),
 );
+
+/** Keeps a folder closed, or lets it open again, with the teacher's settings. Today's page keeps the same list. */
+export function keepFolderClosed(classId: ClassId, key: string, isClosed: boolean): void {
+  const others = readClosedModules(classId).filter(each => each !== key);
+  const all = fieldsOf(fieldsOf(getDashboardPrefs())['closedModules']);
+  const closedModules = { ...all, [classId]: isClosed ? [...others, key] : others };
+  saveDashboardPrefs({ closedModules }, { closedModules: { [classId]: true } });
+}
 
 /** Whether the class's students have their page, so work dated ahead is not yet seen. */
 export const readStudentsHavePage = (classId: ClassId): boolean => Boolean(getReturnSettings(classId).student_page);

@@ -8,7 +8,8 @@
  *   D7, D8    scoring and Factor: assign-form-tips.ts _cardScoringBadges; the rubric's chip: assign-dibels.ts
  *   D9        Core Competencies, and Pair or Group: assign-dibels.ts renderAssessCard
  *   D11, D12  Draft, and Students See It: assign-draft.ts chipHtml
- *   D13       the dates: assign-dibels.ts renderAssessCard (formatDate, so with the year)
+ *   D13       the dates: assign-dibels.ts renderAssessCard writes the year on each (formatDate). The new page leaves
+ *             it off in this school year, as the card's own Students See It chip does (formatShortDate): `shortDates`
  *   D14, D16  missing: assign-dibels.ts _cardCounts; to grade: assign-show.ts toGradeChipHtml; to return and returned:
  *             assign-returns.ts _returnChipsHtml
  *   D23, D24  an open card's description, and an open Draft: assign-dibels.ts _cardBodyHtml; assign-draft.ts bodyHtml
@@ -17,7 +18,12 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { readAssignments, readClosedModules, readStudentsHavePage } from '../data-api/classAssignments.ts';
+import {
+  keepFolderClosed,
+  readAssignments,
+  readClosedModules,
+  readStudentsHavePage,
+} from '../data-api/classAssignments.ts';
 import { readToday } from '../data-api/classObservations.ts';
 import { readClassState } from '../data-api/classes.ts';
 import { readModules } from '../data-api/competencies.ts';
@@ -179,6 +185,14 @@ function todayChip(el) {
   return [name, el.getAttribute('data-chip-tip-name') ?? name, tip, ...colours];
 }
 
+/** Today's "Oct 10, 2026 → Sep 15, 2027" as the new page writes the same days: "Oct 10 → Sep 15, 2027". */
+function shortDates(long) {
+  const two = n => String(n).padStart(2, '0');
+  const dayOf = at => at.getFullYear() + '-' + two(at.getMonth() + 1) + '-' + two(at.getDate());
+  const days = long ? long.split(' → ').map(each => dayOf(new Date(each))) : [];
+  return days.map(day => formatShortDate(day, courseToday(CID))).join(' → ');
+}
+
 function todayCard(card) {
   // A hidden span keeps the place of a quiz's own line, which this list leaves to today's page.
   const marks = Array.from(card.querySelector('.assess-meta').children).filter(el => !el.hasAttribute('hidden'));
@@ -193,7 +207,7 @@ function todayCard(card) {
     isDraft: card.classList.contains('is-draft'),
     isOpen: card.classList.contains('open'),
     chips: marks.slice(0, date).map(todayChip),
-    dates: text(marks[date]),
+    dates: shortDates(text(marks[date])),
     counts: counts.map(el => [text(el), el.getAttribute('title') ?? '']),
     body: body ? body.textContent : '',
   };
@@ -229,12 +243,12 @@ const newCard = card => ({
 });
 
 /** The same page through the door and the new page's rules. */
-function rebuilt(asked = NOTHING_ASKED, closed = readClosedModules(CID)) {
+function rebuilt(asked = NOTHING_ASKED) {
   const listed = {
     state: readClassState(CID),
     assignments: readAssignments(CID),
     modules: readModules(CID),
-    closed,
+    closed: readClosedModules(CID),
     today: readToday(CID),
     studentsHavePage: readStudentsHavePage(CID),
   };
@@ -244,7 +258,8 @@ function rebuilt(asked = NOTHING_ASKED, closed = readClosedModules(CID)) {
     asked,
     shown: {
       empty: list.empty ? [list.empty.title.toLowerCase(), list.empty.hint] : ['', ''],
-      folders: list.folders.map(folder => ({ ...folder, cards: folder.cards.map(newCard) })),
+      // An empty module's sentence is the new page's own: today's is about dragging (the last test).
+      folders: list.folders.map(({ hint: _, ...folder }) => ({ ...folder, cards: folder.cards.map(newCard) })),
       loose: list.loose.map(newCard),
     },
   };
@@ -263,6 +278,7 @@ beforeEach(() => {
   wasDemo = window.isDemoMode;
   window.isDemoMode = () => true;
   localStorage.clear();
+  saveDashboardPrefs({ closedModules: {} });
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-10-16T19:00:00Z')); // noon on Oct 16 in BC
 });
@@ -290,7 +306,9 @@ it('lists a full class as today’s page does: order, folders, chips, dates and 
   expect(said).toEqual(expect.arrayContaining(['Students See It Nov 20', 'Students See It Sep 8, 2027']));
   expect(said).toEqual(expect.arrayContaining(['2 missing', '1 missing', '3 to grade', '2 to grade', '2 to return']));
   expect(said).toEqual(expect.arrayContaining(['1 to return', '1 returned']));
-  expect(everyCard(old).map(({ dates }) => dates)).toContain('Oct 10, 2026 → Oct 17, 2026');
+  const dates = everyCard(rebuilt().shown).map(({ dates }) => dates);
+  expect(dates).toEqual(expect.arrayContaining(['Oct 10 → Oct 17', 'Oct 10', 'Sep 8, 2027 → Sep 15, 2027', 'Nov 20']));
+  expect(document.querySelector('#ac-' + WORK.LAB + ' .assess-date').textContent).toBe('Oct 10, 2026 → Oct 17, 2026');
   expect(old.folders.map(({ name, count }) => name + ': ' + count)).toEqual([
     'Unit 1: 4 Assignments',
     'Unit 2: 1 Assignment',
@@ -373,28 +391,38 @@ it('opens each card on the same words as today’s page: its description, or wha
   expect(everyCard(old).every(({ isOpen }) => isOpen)).toBe(true);
 });
 
-it('keeps the folders the teacher left closed, and opens and closes one on a press as today’s page does (F9)', () => {
+it('keeps the folders the teacher left closed, and a press saves and shows what today’s page does (F9)', () => {
   openAssignments(() => seedFull({ prefs: { [CID]: [UNIT2, '__none__'] } }), CID);
   expect(rebuilt().shown).toEqual(todayShown());
   expect(today().folders.map(({ isOpen }) => isOpen)).toEqual([true, false, true, false]);
+  const kept = () => [...readClosedModules(CID)].sort();
 
-  // Unit 1 closes with a card open in it, and that card closes too. Then Unit 2 opens.
+  // Unit 1 closes with a card open in it, and that card closes too. Then Unit 2 opens, and Ungrouped closes.
   click(header(WORK.LAB));
   click(header(WORK.QUIZ));
   let now = rebuilt(pressCard(pressCard(NOTHING_ASKED, WORK.LAB), WORK.QUIZ));
   expect(now.shown).toEqual(todayShown());
   for (const [at, unit] of [UNIT1, UNIT2, '__none__'].entries()) {
-    const before = readClosedModules(CID);
+    // The new page's press first: what it keeps, and what it then shows.
+    const before = getDashboardPrefs().closedModules;
+    const folder = now.list.folders.find(({ key }) => key === unit);
+    keepFolderClosed(CID, unit, folder.isOpen);
+    now = rebuilt(pressFolder(now.asked, folder));
+    const keptByNew = kept();
+    // Put back as it was, today's page takes the same press.
+    saveDashboardPrefs({ closedModules: before });
     click(document.querySelector('.mod-folder[data-module-id="' + unit + '"] .mod-folder-header'));
     window.PageAssignments.render();
-    now = rebuilt(
-      pressFolder(
-        now.asked,
-        now.list.folders.find(({ key }) => key === unit),
-      ),
-      before,
-    );
+    expect(keptByNew).toEqual(kept());
     expect(now.shown).toEqual(todayShown());
+    // Ungrouped was kept closed and showed open only for its open card: the press closes it, and it stays kept.
+    expect(kept()).toEqual(
+      [
+        [UNIT1, UNIT2, '__none__'],
+        [UNIT1, '__none__'],
+        [UNIT1, '__none__'],
+      ][at].sort(),
+    );
     expect(today().folders.map(({ isOpen }) => isOpen)).toEqual(
       [
         [false, false, true, true],
@@ -403,7 +431,6 @@ it('keeps the folders the teacher left closed, and opens and closes one on a pre
       ][at],
     );
   }
-  expect(everyCard(today()).filter(({ isOpen }) => isOpen)).toEqual([]);
 });
 
 it('shows a closed folder open while a card in it is open, as today’s page does (F10)', () => {
@@ -426,8 +453,13 @@ it('says so above the modules of a class that has modules and no work (D26, F1, 
   const old = todayShown();
   expect(rebuilt().shown).toEqual(old);
   expect(old.empty[0]).toBe('no assessments yet');
-  expect(old.folders.map(({ name, count }) => [name, count])).toEqual([
-    ['Unit 1', '0 Assignments'],
-    ['Ungrouped Assignments', '0 Assignments'],
+  expect(old.folders.map(({ name, count, isOpen }) => [name, count, isOpen])).toEqual([
+    ['Unit 1', '0 Assignments', true],
+    ['Ungrouped Assignments', '0 Assignments', false],
   ]);
+  // Where today's page asks for a drop, which this page can't take, it says the module has none.
+  expect(text(document.querySelector('.mod-folder.open .mod-folder-empty'))).toBe(
+    'Drop assignments here or create a new one',
+  );
+  expect(rebuilt().list.folders.map(({ hint }) => hint)).toEqual(['No assignments in this module yet.', '']);
 });

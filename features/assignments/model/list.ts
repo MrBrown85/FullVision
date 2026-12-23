@@ -19,14 +19,12 @@ export interface Listed {
   readonly studentsHavePage: boolean;
 }
 
-/** What the teacher has opened and closed on this visit. */
+/** The cards the teacher has opened on this visit. */
 export interface Asked {
   readonly open: ReadonlySet<AssessmentId>;
-  /** The folders pressed, by key: whether each was left closed. */
-  readonly folders: ReadonlyMap<string, boolean>;
 }
 
-export const NOTHING_ASKED: Asked = { open: new Set(), folders: new Map() };
+export const NOTHING_ASKED: Asked = { open: new Set() };
 
 /** Something a card says of its work in a word or two, with what that means for a tip. */
 export interface Chip {
@@ -58,7 +56,7 @@ export interface Card {
   readonly isDraft: boolean;
   readonly isOpen: boolean;
   readonly chips: readonly Chip[];
-  /** "Oct 10, 2026 → Oct 17, 2026": assigned, then due. */
+  /** "Oct 10 → Oct 17": assigned, then due, with the year in another school year. */
   readonly dates: string;
   readonly counts: readonly Chip[];
   /** What an open card says: its description, or what a Draft is. */
@@ -77,6 +75,8 @@ export interface Folder {
   readonly count: string;
   readonly isOpen: boolean;
   readonly cards: readonly Card[];
+  /** What an open module with no work says. '' otherwise. */
+  readonly hint: string;
 }
 
 interface Empty {
@@ -182,16 +182,18 @@ function toCard(work: Assignment, listed: Listed, asked: Asked): Card {
     isDraft: work.isDraft,
     isOpen,
     chips: chipsOf(work, listed),
-    dates: [work.assignedLong, work.dueLong].filter(Boolean).join(' → '),
+    dates: [work.assigned, work.due]
+      .filter(Boolean)
+      .map(day => shortDay(day, listed.today))
+      .join(' → '),
     counts: countsOf(work),
     body: isOpen ? bodyOf(work, listed.today) : '',
   };
 }
 
 /** A folder shows itself open while a card in it is open. Empty Ungrouped is only a heading. */
-function toFolder(key: string, name: string, colour: string, cards: readonly Card[], listed: Listed, asked: Asked) {
-  const isClosed = asked.folders.get(key) ?? listed.closed.includes(key);
-  const isOpenAsLeft = !isClosed && (key !== UNGROUPED || cards.length > 0);
+function toFolder(key: string, name: string, colour: string, cards: readonly Card[], closed: readonly string[]) {
+  const isOpenAsLeft = !closed.includes(key) && (key !== UNGROUPED || cards.length > 0);
   return {
     key,
     name,
@@ -199,6 +201,7 @@ function toFolder(key: string, name: string, colour: string, cards: readonly Car
     count: plural(cards.length, 'Assignment', 'Assignments'),
     isOpen: isOpenAsLeft || cards.some(card => card.isOpen),
     cards,
+    hint: key === UNGROUPED || cards.length ? '' : LABELS.emptyModule,
   };
 }
 
@@ -215,8 +218,8 @@ export function listOf(listed: Listed, asked: Asked): List {
   return {
     empty,
     folders: [
-      ...modules.map(({ id, name, colour }) => toFolder(id, name, colour, inFolder(id), listed, asked)),
-      toFolder(UNGROUPED, LABELS.ungrouped, '', inFolder(UNGROUPED), listed, asked),
+      ...modules.map(({ id, name, colour }) => toFolder(id, name, colour, inFolder(id), listed.closed)),
+      toFolder(UNGROUPED, LABELS.ungrouped, '', inFolder(UNGROUPED), listed.closed),
     ],
     loose: [],
   };
@@ -226,12 +229,13 @@ export function listOf(listed: Listed, asked: Asked): List {
 export function pressCard(asked: Asked, id: AssessmentId): Asked {
   const open = new Set(asked.open);
   if (!open.delete(id)) open.add(id);
-  return { ...asked, open };
+  return { open };
 }
 
-/** A folder's header pressed: one showing open closes, and the cards open in it close too, so none holds it open. */
-export function pressFolder(asked: Asked, { key, isOpen, cards }: Folder): Asked {
+/** A folder's header pressed: one showing open is kept closed (`keepFolderClosed`), and the cards open in it close too,
+    so none holds it open. One showing closed is let open. */
+export function pressFolder(asked: Asked, { isOpen, cards }: Folder): Asked {
   const open = new Set(asked.open);
   if (isOpen) for (const { id } of cards) open.delete(id);
-  return { open, folders: new Map(asked.folders).set(key, isOpen) };
+  return { open };
 }

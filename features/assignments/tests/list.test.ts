@@ -111,9 +111,11 @@ it('says when students will see assigned work dated ahead, only while they have 
   expect(namesOf(madeWork('Fair', { assigned: '2026-11-20', isDraft: true })).at(-1)).toBe('Draft');
 });
 
-it('reads its dates as assigned, then due, and only the first with no due date (D13)', () => {
-  expect(cardOf(madeWork('Essay', { dueLong: 'Oct 17, 2026' })).dates).toBe('Oct 10, 2026 → Oct 17, 2026');
-  expect(cardOf(madeWork('Essay')).dates).toBe('Oct 10, 2026');
+it('reads its dates as assigned, then due, only the first with no due date, with the year in another school year (D13)', () => {
+  expect(cardOf(madeWork('Essay', { due: '2026-10-17' })).dates).toBe('Oct 10 → Oct 17');
+  expect(cardOf(madeWork('Essay')).dates).toBe('Oct 10');
+  expect(cardOf(madeWork('Essay', { due: '2027-09-15' })).dates).toBe('Oct 10 → Sep 15, 2027');
+  expect(cardOf(madeWork('Plan', { assigned: '' })).dates).toBe('');
 });
 
 it('counts what is missing, to grade, to return and returned, each only when there is some (D14)', () => {
@@ -183,16 +185,24 @@ it('opens with the folders the teacher left closed still closed (F9)', () => {
   expect(folders.map(({ isOpen }) => isOpen)).toEqual([false, true, false]);
 });
 
-it('closes a folder on a press, and the cards open in it, and opens it on the next (F9)', () => {
+it('closes the cards open in a folder that a press closes, and none in one it opens (F9)', () => {
   const asked = opened('Essay', 'Quiz');
   const [first] = foldersOf({}, asked);
   if (!first) throw new Error('No folder was made.');
-  const closed = pressFolder(asked, first);
-  expect([...closed.open]).toEqual(['Quiz']);
-  const [now] = foldersOf({}, closed);
+  expect(first).toMatchObject({ isOpen: true });
+  const after = pressFolder(asked, first);
+  expect([...after.open]).toEqual(['Quiz']);
+  // Kept closed, it shows closed, and a press on it then closes no card anywhere.
+  const [now] = foldersOf({ closed: [unit1.id] }, after);
   expect(now).toMatchObject({ isOpen: false });
   if (!now) throw new Error('No folder was made.');
-  expect(foldersOf({}, pressFolder(closed, now))[0]).toMatchObject({ isOpen: true });
+  expect([...pressFolder(after, now).open]).toEqual(['Quiz']);
+});
+
+it('says an open module with no work has none yet, and nothing under Ungrouped Assignments (F1, F8)', () => {
+  expect(foldersOf().map(({ hint }) => hint)).toEqual(['', 'No assignments in this module yet.', '']);
+  const [, ungrouped] = listOf(listed([inUnit1('Essay')], { modules: [unit1] }), NOTHING_ASKED).folders;
+  expect(ungrouped).toMatchObject({ hint: '' });
 });
 
 it('shows a closed folder open while a card in it is open, and a press then closes it (F10)', () => {

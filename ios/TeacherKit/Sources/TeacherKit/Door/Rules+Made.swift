@@ -987,6 +987,7 @@ extension Rules {
     public static let newAssessment = "New Assessment in Today’s FullVision"
     public static let openInTodays = "Open in Today’s FullVision"
     public static let ungrouped = "Ungrouped Assignments"
+    public static let emptyModule = "No assignments in this module yet."
     public static let draft = "Draft"
     public static let draftTip = "Only you see it until you assign it"
     public static let draftBody = "Students can’t see this yet, and it isn’t in the gradebook."

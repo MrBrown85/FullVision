@@ -52,7 +52,7 @@ export function Assignments(props: {
 /** A module's work under its name, tinted its colour, which the styles take as the folder's own text colour. Work in no
     module is under a plain heading. */
 function FolderOf(props: { readonly folder: Folder; readonly onPress: () => void; readonly children: ReactNode }) {
-  const { key, name, colour, count, isOpen, cards } = props.folder;
+  const { key, name, colour, count, isOpen, cards, hint } = props.folder;
   const look = key === UNGROUPED ? (cards.length ? 'plain' : 'none') : 'tinted';
   return (
     <section className={css['folder']} data-look={look} style={{ color: colour || undefined }}>
@@ -64,6 +64,7 @@ function FolderOf(props: { readonly folder: Folder; readonly onPress: () => void
         </button>
       </h2>
       {isOpen && cards.length > 0 && <div className={css['cards']}>{props.children}</div>}
+      {isOpen && hint && <p className={css['hint']}>{hint}</p>}
     </section>
   );
 }

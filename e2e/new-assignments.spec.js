@@ -14,6 +14,8 @@ const folder = (page, name) => page.locator('section').filter({ has: page.getByR
 const folderButton = (page, name) => page.getByRole('heading', { level: 2 }).getByRole('button', { name });
 const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 const classes = page => page.getByLabel('Select course');
+/** A day as a card writes it: "Oct 10", with the year in another school year. Demo Mode's days follow today's. */
+const DAY = '[A-Z][a-z]{2} \\d{1,2}(, \\d{4})?';
 
 test.describe('in Demo Mode', () => {
   test.beforeEach(async ({ page }) => {
@@ -34,11 +36,11 @@ test.describe('in Demo Mode', () => {
 
     const quiz = card(page, 'Cell Structure Quiz');
     await expect(quiz.getByRole('heading', { level: 3 })).toHaveText('Cell Structure Quiz');
-    await expect(quiz).toContainText('Quizzes & Checks10 PointsCRTJun 29, 20261 missing25 returned');
+    await expect(quiz).toContainText(new RegExp(`Quizzes & Checks10 PointsCRT${DAY}1 missing25 returned`));
     await expect(quiz.getByTitle('Scored in points.')).toHaveText('10 Points');
     await expect(quiz.getByTitle('1 student labelled Missing')).toHaveText('1 missing');
     await expect(card(page, 'Light Refraction Lab')).toContainText(
-      'PairDec 17, 2026 → Dec 19, 20264 to grade2 to return',
+      new RegExp(`Pair${DAY} → ${DAY}4 to grade2 to return`),
     );
     await expect(card(page, 'Light Refraction Lab').getByTitle('The rubric used to grade this work.')).toBeVisible();
 
@@ -67,7 +69,7 @@ test.describe('in Demo Mode', () => {
     await expect(draft.getByRole('link', { name: 'Open in Today’s FullVision' })).toBeVisible();
   });
 
-  test('closes and opens a folder, closing the cards in it, and starts over on the next visit (F9 F10)', async ({
+  test('closes and opens a folder, closing the cards in it, and keeps it closed on the next visit (F9 F10)', async ({
     page,
   }) => {
     const name = 'Cells & Body Systems';
@@ -76,14 +78,37 @@ test.describe('in Demo Mode', () => {
     await expect(folderButton(page, name)).toHaveAttribute('aria-expanded', 'false');
     await expect(folder(page, name).getByRole('article')).toHaveCount(0);
     await expect(folder(page, 'Chemistry & Matter').getByRole('article')).toHaveCount(8);
+
+    await tab(page, 'Gradebook').click();
+    await tab(page, 'Assignments').click();
+    await expect(folderButton(page, name)).toHaveAttribute('aria-expanded', 'false');
+    await page.reload();
+    await expect(folderButton(page, name)).toHaveAttribute('aria-expanded', 'false');
+    await expect(folder(page, 'Chemistry & Matter').getByRole('article')).toHaveCount(8);
+
     await folderButton(page, name).press('Enter');
     await expect(folder(page, name).getByRole('article')).toHaveCount(7);
     await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'false');
-
+    // A card opened starts closed again on the next visit.
     await opener(page, 'Cell Structure Quiz').click();
     await tab(page, 'Gradebook').click();
     await tab(page, 'Assignments').click();
     await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('says a module with no work has none yet (F1)', async ({ page }) => {
+    await page.evaluate(() => {
+      const modules = JSON.parse(localStorage.getItem('gb-modules-sci8'));
+      localStorage.setItem(
+        'gb-modules-sci8',
+        JSON.stringify([...modules, { ...modules[0], id: 'none', name: 'Space' }]),
+      );
+    });
+    await page.reload();
+    await expect(folder(page, 'Space')).toContainText('0 Assignments');
+    await expect(folder(page, 'Space')).toContainText('No assignments in this module yet.');
+    await folderButton(page, 'Space').click();
+    await expect(folder(page, 'Space')).not.toContainText('No assignments in this module yet.');
   });
 
   test('passes the accessibility check, and the page’s own colours have contrast enough', async ({ page }) => {
@@ -99,7 +124,9 @@ test.describe('in Demo Mode', () => {
   });
 });
 
-const work = (id, title, more) => ({ id, title, date: '2026-10-10', type: 'summative', tagIds: [], ...more });
+const two = n => String(n).padStart(2, '0');
+const dayOf = at => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+const work = (id, title, more) => ({ id, title, date: '2020-03-05', type: 'summative', tagIds: [], ...more });
 
 /** Demo Mode with these classes in place of its own, the first one open on Assignments. */
 async function openWith(page, made) {
@@ -117,9 +144,17 @@ async function openWith(page, made) {
   await expect(classes(page)).toBeVisible();
 }
 
-test('a class’s page never shows another class’s work, and a class with none says so (D26)', async ({ page }) => {
+test('a class’s page never shows another class’s work, and a class with none says so (D13 D26)', async ({ page }) => {
+  const now = new Date();
   await openWith(page, [
-    { id: 'first', name: 'First Class', assessments: [work('a1', 'Tide Pools'), work('a2', 'Rock Cycle')] },
+    {
+      id: 'first',
+      name: 'First Class',
+      assessments: [
+        work('a1', 'Tide Pools', { date: dayOf(now) }),
+        work('a2', 'Rock Cycle', { dueDate: '2020-03-09' }),
+      ],
+    },
     {
       id: 'second',
       name: 'Second Class',
@@ -129,6 +164,10 @@ test('a class’s page never shows another class’s work, and a class with none
   ]);
   // A class with no modules has no folders: its cards are headings of the page itself.
   await expect(cards(page).getByRole('heading', { level: 2 })).toHaveText(['Tide Pools', 'Rock Cycle']);
+  // Today's work has no year; work of another school year has.
+  const short = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(now);
+  await expect(card(page, 'Tide Pools')).toContainText(new RegExp(`Competencies${short}$`));
+  await expect(card(page, 'Rock Cycle')).toContainText('Mar 5, 2020 → Mar 9, 2020');
   await opener(page, 'Tide Pools').click();
 
   await classes(page).selectOption('Second Class');
@@ -148,19 +187,44 @@ test('a class’s page never shows another class’s work, and a class with none
   await expect(opener(page, 'Tide Pools')).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('never calls work that did not load none, and Try Again finds out (D26)', async ({ page }) => {
-  const CID = 'e2e00000-0000-4000-8000-000000000001';
+const CID = 'e2e00000-0000-4000-8000-000000000001';
+
+/** A signed-in teacher's class, as this device kept it. */
+async function openSignedIn(page, parts, failing = false) {
   await mockAuth(page);
   await page.addInitScript(
-    ([cid, course, student]) => {
-      window.__e2eFailReads = true;
+    ([cid, course, student, kept, isFailing]) => {
+      window.__e2eFailReads = isFailing;
       localStorage.setItem('gb-courses', JSON.stringify({ [cid]: { ...course, id: cid } }));
       localStorage.setItem('gb-config', JSON.stringify({ activeCourse: cid }));
       localStorage.setItem('gb-students-' + cid, JSON.stringify([student]));
+      for (const [part, value] of Object.entries(kept))
+        localStorage.setItem(`gb-${part}-${cid}`, JSON.stringify(value));
     },
-    [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: 'e2e00000-0000-4000-8000-000000000002' }],
+    [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: 'e2e00000-0000-4000-8000-000000000002' }, parts, failing],
   );
   await page.goto(NEW_APP + '/assignments');
+}
+
+test('a folder closed is saved with the teacher’s settings, for every device (F9)', async ({ page }) => {
+  const UNIT = 'e2e00000-0000-4000-8000-000000000003';
+  await openSignedIn(page, {
+    modules: [{ id: UNIT, name: 'Unit 1', color: '#6366f1' }],
+    assessments: [work('e2e00000-0000-4000-8000-000000000004', 'Tide Pools', { moduleId: UNIT })],
+  });
+  await expect(folder(page, 'Unit 1').getByRole('article')).toHaveCount(1);
+  await folderButton(page, 'Unit 1').click();
+  await expect(folder(page, 'Unit 1').getByRole('article')).toHaveCount(0);
+  const sent = () =>
+    page.evaluate(() =>
+      window.__e2eRpcLog.filter(({ name }) => name === 'patch_teacher_preferences').map(c => c.params),
+    );
+  await expect.poll(async () => JSON.stringify(await sent())).toContain(`"closedModules":{"${CID}":["${UNIT}"]}`);
+  await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
+});
+
+test('never calls work that did not load none, and Try Again finds out (D26)', async ({ page }) => {
+  await openSignedIn(page, {}, true);
   await expect(page.getByRole('alert')).toContainText('Assignments Didn’t Load');
   await expect(page.getByText('No Assessments Yet')).toHaveCount(0);
   await page.evaluate(() => (window.__e2eFailReads = false));

@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { readAssignments, readClosedModules, readStudentsHavePage } from '../../../data-api/classAssignments.ts';
+import {
+  keepFolderClosed,
+  readAssignments,
+  readClosedModules,
+  readStudentsHavePage,
+} from '../../../data-api/classAssignments.ts';
 import { readClassState } from '../../../data-api/classes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import { readModules } from '../../../data-api/competencies.ts';
@@ -8,7 +13,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Folder } from '../model/list.ts';
 import { listOf, NOTHING_ASKED, pressCard, pressFolder } from '../model/list.ts';
 
-/** The class's list, and what the teacher opened and closed on this visit. Both start over when the page is left. */
+/** The class's list. The cards opened start closed again when the page is left; a folder closed stays closed. */
 export function useList(classId: ClassId) {
   const state = useDoor(() => readClassState(classId));
   const assignments = useDoor(() => readAssignments(classId));
@@ -24,6 +29,9 @@ export function useList(classId: ClassId) {
   return {
     list,
     onCard: (id: AssessmentId) => setAsked(was => pressCard(was, id)),
-    onFolder: (folder: Folder) => setAsked(was => pressFolder(was, folder)),
+    onFolder: (folder: Folder) => {
+      setAsked(was => pressFolder(was, folder));
+      keepFolderClosed(classId, folder.key, folder.isOpen);
+    },
   };
 }
