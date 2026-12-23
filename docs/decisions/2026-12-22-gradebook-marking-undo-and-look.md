@@ -7,9 +7,9 @@ Colin's answers to the questions the catch-up left open, the five in `docs/plans
 1. **Clear Score on work marked Missing or Excused is refused, with a message** to take the status off first. Today's page clears the score underneath and keeps the status.
 2. **⌘Z skips an edit that changed nothing** and undoes the last real change. Today's uses that ⌘Z up.
 3. **⌘Z after Undo Marking Blank Cells goes one step further back.** Today's does nothing.
-4. **Undo looks only at the score that was edited,** as today. Another competency on the same work changing since does not refuse it.
+4. **Undo looks only at the score that was edited,** as today. Another competency on the same work changing since does not refuse it. For an edit of the whole work (Clear Score, or one score given to every competency) this differs from today's page on purpose: today's Undo does nothing once any row of the work has changed. Colin, Dec 23, asked whether Undo should still bring back cleared marks when a criterion that was already blank has since been marked on another device: "Yes, and keep the new mark." When the newer mark is on a row the edit did change, Undo still does nothing.
 5. **A number typed into a Scores box is saved even when the box already held it:** a cell showing 2.7 from 3, 3 and 2, with 3 typed, becomes 3, 3 and 3. Return on a box nobody typed in still saves nothing.
-6. **There is Redo, ⌘⇧Z,** on the web and in the Mac's Edit menu. It changes marks, so Colin sees it working before it merges.
+6. **There is Redo, ⌘⇧Z,** on the web and in the Mac's Edit menu. It changes marks, so Colin sees it working before it merges. As built, for him to check: Redo of Clear Score, or of one score given to every competency, does nothing when a row of that work has a newer mark, tick or comment of its own, even a row that edit had not changed: Clear Score takes a row's comments too, so a newer one would be lost.
 
 ## Keys and Menus
 
