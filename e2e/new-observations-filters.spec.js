@@ -570,7 +570,7 @@ test.describe('many notes', () => {
     created: new Date(NOW - i * 3_600_000).toISOString(),
   }));
 
-  test('shows the newest 50 of those that match, and a new search or filter starts again at 50 (A10 E3)', async ({
+  test('shows the newest 50 of those that match, and a new search or filter starts again at 50 (E1 E3)', async ({
     page,
   }) => {
     await openWith(page, MANY);

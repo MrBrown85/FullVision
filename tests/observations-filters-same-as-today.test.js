@@ -348,7 +348,7 @@ afterEach(() => {
 describe.each(Object.keys(TERMS))('a class with %s', termsName => {
   it.each([11, 23, 37])(
     'shows the notes today’s page shows, in its order, under its days, after 120 random choices from seed %i ' +
-      '(A10 B9 B10 D2 D5 D6 D8 D10 D16 D17 D18 D19 D20 D22 D23 D24 D26 E3 E7)',
+      '(B9 B10 D2 D5 D6 D8 D10 D16 D17 D18 D19 D20 D22 D23 D24 D26 E3 E5 E7)',
     seed => {
       const roll = dice(seed);
       openTodaysPage(TERMS[termsName], madeNotes(roll));
