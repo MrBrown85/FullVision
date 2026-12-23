@@ -302,6 +302,7 @@ export {
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
+export { _resolveKnownId } from '../shared/data-pending-ids.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';
