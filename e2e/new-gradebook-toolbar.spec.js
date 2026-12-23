@@ -324,7 +324,7 @@ test('resting on a Show option dims what it would hide, in Scores only (B15)', a
   await expect(page.getByRole('gridcell').first()).toHaveCSS('opacity', '1');
 });
 
-test('⋯ holds Export, which saves the whole class whatever is searched and filtered (B16 M13 M14)', async ({
+test('⋯ holds Print Grades and Export, which saves the whole class whatever is searched and filtered (B16 M13 M14)', async ({
   page,
 }) => {
   await search(page).fill('cruz');
@@ -333,8 +333,11 @@ test('⋯ holds Export, which saves the whole class whatever is searched and fil
   await boxes(page, 'Category').first().click();
   await page.keyboard.press('Escape');
   await more(page).click();
-  await expect(page.getByRole('menuitem')).toHaveText(['Export']);
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem').click()]);
+  await expect(page.getByRole('menuitem')).toHaveText(['Print Grades', 'Export']);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export' }).click(),
+  ]);
   await expect(more(page)).toBeFocused();
   expect(file.suggestedFilename()).toBe('Science 8_scores.csv');
   const [head, ...rows] = readFileSync(await file.path(), 'utf8')
