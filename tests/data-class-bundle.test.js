@@ -1,5 +1,5 @@
 /**
- * One request per class (docs/class-loading-plan.md, Phase 3).
+ * One request per class.
  *
  * get_class_bundle replaces get_gradebook, get_learning_map, get_observations,
  * the rubric table reads, get_assessment_detail per assessment and

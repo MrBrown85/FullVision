@@ -1,5 +1,5 @@
 /**
- * Keep Pages and .doc, in the page (Colin, Dec 1 2026; docs/plans/word-files-plan.md), behind the build flag keepFile:
+ * Keep Pages and .doc, in the page (Colin, Dec 1 2026; docs/status/word-files.md), behind the build flag keepFile:
  * shared/kept-file.ts (the grader's pane and line for a kept .doc or Pages file) and s/send-kept.ts (the student's
  * card and Hand In Just the File in Demo Mode). The flag gates only what a student is offered: a kept file always
  * shows to its teacher.

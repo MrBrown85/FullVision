@@ -130,7 +130,7 @@ export const _RECOVERY_PROBE_INTERVAL_MS = 30000;
    round-trip were silently dropped. */
 export const _pendingLocalCids = new Set();
 
-/* Local-write tracking (docs/write-path-plan.md, Phase 4).
+/* Local-write tracking (docs/ARCHITECTURE.md, "Other tabs and other devices").
    Every local edit bumps a per-course, per-field counter. A realtime refresh
    waits until the course's writes have landed and the teacher has paused,
    records the counters, and refuses to overwrite any field whose counter

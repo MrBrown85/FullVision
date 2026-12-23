@@ -1,6 +1,6 @@
 /**
  * What is only on this device, counted for Sentry once a day (shared/device-only-count.ts,
- * docs/plans/device-only-to-server-plan.md slice 1). Each count is seeded and read back from the one line a fake
+ * docs/status/device-only-to-server.md). Each count is seeded and read back from the one line a fake
  * Sentry gets; the load-time sends are counted through the real load code; no id, name or value reaches the line,
  * which comes through sentry-init.js's scrubbing whole; Demo Mode, a signed-out page and an offline one send
  * nothing; and the limit is one report a day by this device's clock, in UTC and in another zone.

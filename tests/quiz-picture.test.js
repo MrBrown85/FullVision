@@ -1,6 +1,6 @@
 /**
- * A picture on a quiz question (Quiz Answers Board, Stage 4, slice T6; docs/plans/quiz-board-build-plan.md, "T6
- * Picture storage"; docs/decisions/2026-12-08-quiz-pictures.md; migrations/2026120804_quiz_pictures.sql).
+ * A picture on a quiz question (Quiz Answers Board, Stage 4, slice T6; docs/plans/quizzes-plan.md;
+ * docs/decisions/2026-12-08-quiz-pictures.md; migrations/2026120804_quiz_pictures.sql).
  *
  * - shared/quiz-picture-shrink.ts: 1600 px on the long side, never enlarged; WebP, or a JPEG (its metadata cut)
  *   where the canvas cannot make WebP; the quality steps down to 2 MB; HEIC this browser cannot open, and a file

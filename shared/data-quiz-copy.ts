@@ -1,6 +1,6 @@
 // @ts-check
 /* data-quiz-copy.js — a quiz in a grade's copy (migration 2026120505; G7c of
-   docs/plans/quiz-board-build-plan.md; docs/decisions/2026-12-05-quiz-returned-copy.md).
+   docs/plans/quizzes-plan.md; docs/decisions/2026-12-05-quiz-returned-copy.md).
 
    A grade's copy holds the quiz the student is shown: the confirmed try, its marking and its For the Student notes.
    Where grades wait for Return, a change to any of them waits as a draft, as a score does, and the student is shown

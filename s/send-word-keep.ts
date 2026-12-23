@@ -1,7 +1,7 @@
 import type { StudentPageState } from './student.ts';
 import type { WordOk } from '../shared/word-writing.ts'; // @ts-check
-/* send-word-keep.js — what s/send-word.js keeps for a Word file chosen on Check and Send (docs/plans/
-   word-files-plan.md): its pictures as pages, its writing as the piece's draft, and, once handed in, the Word file
+/* send-word-keep.js — what s/send-word.js keeps for a Word file chosen on Check and Send (docs/status/
+   word-files.md): its pictures as pages, its writing as the piece's draft, and, once handed in, the Word file
    itself for the teacher (Colin, Dec 1 2026). Moved out of send-word.js to keep each file to 400 lines.
 
    pictures(send, list, host)  the file's pictures as pages, while the send has room: { pages, left }

@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-take-back.js — Take Back a returned grade on the phone (docs/plans/take-back-return-plan.md, section 3;
+/* grade-take-back.js — Take Back a returned grade on the phone (docs/decisions/2026-12-16-take-back-a-return.md;
    Colin's answer 6: one student at a time). On a grading card whose student has the piece back, the bar under it
    says "Returned Nov 3" and offers Take Back. A press shows the toast with Undo for six seconds; the grade is taken
    back when it closes without Undo (shared/data-take-back.js). Group cards, a class that does not hold grades, and a

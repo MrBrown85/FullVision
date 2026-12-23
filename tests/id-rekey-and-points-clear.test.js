@@ -166,7 +166,7 @@ describe('cleared points scores', () => {
   });
 
   // Since 2026-10-16 a typed 0 is a score and a cleared cell has no entry
-  // (docs/grading-compliance-plan.md 1.5).
+  // (DECISIONS, "Grade calculation (2026-10-16)").
   it('counts a points score of 0 as a score of 0', () => {
     _cache.scores[CID] = { [ENR_Y]: [{ assessmentId: AID, tagId: TAG1, score: 0, date: '2026-10-13' }] };
     clearProfCache();

@@ -7,7 +7,7 @@ Written Dec 13, 2026. Duet is Anthropic's background assistant, working through 
 1. **A morning brief**, school days before 7:30 am Pacific, from GitHub (`MrBrown85/FullVision`): what merged, whether `main`'s latest CI run is green, how many merges `main` has that `production` does not and when the last release was, open pull requests and any failing, open `live-student-failing` issues, and what waits on Colin.
 2. **Alerts** from Sentry, Netlify, Supabase and GitHub security mail, only when one needs Colin: a failed deploy, usage near a limit, a security notice, a repeating error.
 3. **The decisions list:** every question an agent left for Colin in a pull request, with a link, reminded once and kept until he answers.
-4. **Calendar reminders:** each August, refresh `shared/reporting-term-presets.js`; the backup restore rehearsal (`docs/database-rebuild.md`) until done; weekly, the health page's usage; two weeks before each report-card period, Colin's own checks.
+4. **Calendar reminders:** each August, refresh `shared/reporting-term-presets.ts`; the backup restore rehearsal (`docs/database-rebuild.md`) until done; weekly, the health page's usage; two weeks before each report-card period, Colin's own checks.
 5. **Teacher mail:** sort into bug, request or question and draft a reply; for a bug, draft a GitHub issue for Claude Code. Only mail with no student information.
 6. **Drafts for outside people** that Colin asks for. Colin sends them.
 

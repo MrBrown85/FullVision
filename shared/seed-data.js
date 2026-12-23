@@ -5339,7 +5339,7 @@ export function seedDemoQuizResults() {
 
 /* ── Sample quizzes with overrides (Quiz Answers Board, G2) ────────
    Three answered quizzes in Science 8 that show what the overrides do
-   (docs/plans/quiz-board-build-plan.md, G2; migration 2026120501): one
+   (docs/plans/quizzes-plan.md, G2; migration 2026120501): one
    scored by competencies, one by points (as a Letter class scores a quiz:
    one Score) and one Complete/Incomplete. Each has a question Dropped or
    given Full Points, an accepted answer, an answer that Doesn't Count, a

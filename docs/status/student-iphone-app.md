@@ -17,7 +17,11 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - Answers, quizzes and reflections on feedback sent from the app to the live server. They have gone to `student-submit`'s own code on this Mac.
 - The Live Activities seen on screen: Demo Mode sends at once, so the sending one closes before it can be seen. The Hand In control, Siri and Search on a real iPhone.
 - Background Refresh on a real iPhone: the simulator never wakes an app in the background. Its work is tested.
-- An Apple Developer account, and a run on a real older iPhone.
+- An Apple Developer account (as an organization if possible: a personal one shows Colin's own name as the seller), and a run on a real older iPhone.
+- The district's (SD36) view, before a real student uses it.
+- Some recordings are stored as WebM with Opus sound, which Apple's player reportedly cannot open. Try one on a real iPhone.
+- Apple's push service for notices: `badge-push` sends Web Push only.
+- App Store release: Apple's privacy details and App Review.
 
 **What the web page did that the app did not** (found Dec 19 by `scripts/feature-inventory.mjs`, which lists every server route and every Title Case label the page has and the app lacks, then checked by hand and by a walk of the page in Demo Mode). All built Dec 19 except the last:
 

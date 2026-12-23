@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator, redrawn (docs/plans/quiz-board-build-plan.md, Stage 2,
+/* The Quiz Creator, redrawn (docs/plans/quizzes-plan.md, Stage 2,
    slice C1; board Creator2): the Quiz card's head, its numbered questions,
    one open editor, Add Question, the Undo bar and Preview as a Student.
    Behind the quizCreator2 build switch: with it off, every drawing is

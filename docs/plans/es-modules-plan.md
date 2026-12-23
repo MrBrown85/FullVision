@@ -4,7 +4,7 @@ Stop sharing code through global names and tag order: each file imports what it 
 
 ## Where It Stands
 
-**Slices 0 to 10 are built and released** (released in #2715 and #2743): one queue for every tag, tools that read modules, the converter (`scripts/modules/convert.mjs`), `shared/`, the grade math, the data layer, the phone, the student page, the desktop with on-demand `import()` loaders, and one entry module per page (slice 10: the phone #2721, the student page #2722, the early files #2729, the desktop with the sign-in and health pages #2731). The files are now `.ts` (`docs/plans/ts-rename-plan.md`).
+**Slices 0 to 10 are built and released** (released in #2715 and #2743): one queue for every tag, tools that read modules, the converter (`scripts/modules/convert.mjs`), `shared/`, the grade math, the data layer, the phone, the student page, the desktop with on-demand `import()` loaders, and one entry module per page (slice 10: the phone #2721, the student page #2722, the early files #2729, the desktop with the sign-in and health pages #2731). The files are now `.ts`.
 
 **Slice 11, bridges off, is under way.** The unbridge tool (`scripts/modules/unbridge.mjs`) and every bridge that nothing read are off (#2744, #2782, #2783, released). On Dec 16 `npm run debt` counted 2,874 names a module still puts on `window` and 1,381 `typeof` checks for a name from another file.
 
