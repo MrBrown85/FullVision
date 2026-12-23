@@ -7,10 +7,10 @@ import { Bar } from './Bar.tsx';
 import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
-import { ToldMessage } from './ToldMessage.tsx';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { useGrader } from './useGrader.ts';
 import { useKeys } from './useKeys.ts';
+import { useOpeningPress } from './useOpeningPress.ts';
 import { useWidth } from './useSize.ts';
 import { Work } from './Work.tsx';
 
@@ -40,6 +40,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const width = useWidth(work);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
+  useOpeningPress();
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
@@ -52,7 +53,6 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
           <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
         </div>
         <Foot grading={grading} shown={shown} />
-        <ToldMessage telling={grading.telling} onUndo={grading.undoOne} />
       </Dialog>
     </Modal>
   );

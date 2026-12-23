@@ -388,6 +388,7 @@ extension Rules {
   public struct GraderKey: Decodable, Hashable, Sendable {
     public enum Does: String, Codable, CaseIterable, Sendable {
       case nothing
+      case taken
       case previous
       case next
       case cardAbove
@@ -1419,7 +1420,7 @@ extension Rules {
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
-  public func graderKeyDoes(_ key: String, focus: GraderFocus, isTyped: Bool, hasShift: Bool, hasModifier: Bool) async throws -> GraderKey { try await ask("graderKeyDoes", key, focus, isTyped, hasShift, hasModifier) }
+  public func graderKeyDoes(_ key: String, focus: GraderFocus, isTyped: Bool, hasShift: Bool, hasModifier: Bool, isHeld: Bool) async throws -> GraderKey { try await ask("graderKeyDoes", key, focus, isTyped, hasShift, hasModifier, isHeld) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
