@@ -258,12 +258,25 @@ describe('with the build switch off the dialog is what it was', () => {
     /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
   const MENU_NAME =
     /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
+  // Pin moved on purpose (Dec 23 2026): work with no competency has one comment box, the Overall Comment ("Assignment
+  // feedback", 1, Colin, Nov 1 2026). The box under its level sent nothing. It is put back before comparing.
+  const OVERALL_CARD = /<section class="grdl-card" tabindex="0" data-tag="overall"[\s\S]*?(?=<\/section>)/g;
+  /** @param {string} card */
+  const withNote = card => {
+    const id = 'grdl-note-' + JOURNAL + '-overall';
+    return (
+      card +
+      `<label class="grdt-note-label grdl-note-label" for="${id}">Comment (Optional)</label>` +
+      `<textarea id="${id}" class="grdt-note" rows="1" data-action-blur="graderTagNote" data-tag="overall"></textarea>`
+    );
+  };
   /** @param {Record<string, string>} now */
   const unmoved = now => {
     /** @type {Record<string, string>} */ const out = {};
     Object.keys(now).forEach(
       name =>
         (out[name] = String(now[name])
+          .replace(OVERALL_CARD, withNote)
           .replace(LEVEL_NAME, '<button $1')
           .replace(LEVEL_WRAP, '$1')
           .replace(LEVEL_CODE_ON, '$1"')

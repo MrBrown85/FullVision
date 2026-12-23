@@ -600,8 +600,8 @@ export const AssignDibels = (function () {
   }
   function _levelCardsHtml(cid: string, a: FvAssessment, tagObjs: GraderTagObj[], st: FvStudent): string {
     var order = levelOrderFor(cid);
-    // Feedback per competency lives on tag_score, which rubric work doesn't use.
-    var withNotes = !a.rubricId;
+    // Feedback per competency lives on tag_score: rubric work and work with no competency have none.
+    var withNotes = !a.rubricId && !isUnlinkedTag(tagObjs[0].id);
     return (
       '<div class="grdl-cards">' +
       tagObjs
