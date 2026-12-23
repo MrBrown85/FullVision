@@ -4,7 +4,7 @@ import { Field } from '../../../ui/Field.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { CONTEXTS, TYPES } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
-import { formOf, WORDS } from '../model/myStarters.ts';
+import { formOf } from '../model/myStarters.ts';
 import { toggled } from '../model/note.ts';
 import { Dot } from './Options.tsx';
 import css from './StarterForm.module.css';
@@ -45,7 +45,7 @@ export function StarterForm(props: {
       <Tags groups={props.tagGroups} chosen={typed.tagIds} onChoose={tagIds => change({ tagIds })} />
       <div className={css['answers']}>
         <button type="submit" className={css['save']} disabled={!typed.text.trim()}>
-          {starter ? 'Save' : WORDS.add}
+          {starter ? 'Save' : LABELS.addStarter}
         </button>
         <button type="button" className={css['cancel']} onClick={onCancel}>
           Cancel

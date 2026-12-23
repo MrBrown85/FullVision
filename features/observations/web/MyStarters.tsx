@@ -4,7 +4,7 @@ import type { Starter } from '../../../data-api/observations.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import type { MyStarter } from '../../../data-api/starters.ts';
 import { Nothing } from '../../../ui/Nothing.tsx';
-import { WORDS } from '../model/myStarters.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './MyStarters.module.css';
 import { StarterForm } from './StarterForm.tsx';
 import { StarterPills } from './StarterPills.tsx';
@@ -35,9 +35,11 @@ export function MyStarters({ classId }: { readonly classId: ClassId }) {
   return (
     <div className={css['page']}>
       <div className={css['column']}>
-        <Head onAdd={open === NEW ? null : () => mine.show(NEW)} />
+        <Head onAdd={open === NEW || !mine.canAdd ? null : () => mine.show(NEW)} />
         {open === NEW && formFor(null)}
-        {mine.isLost && <Nothing title={WORDS.notLoaded} hint={WORDS.notLoadedHint} onTryAgain={trySavingAgain} />}
+        {mine.isLost && (
+          <Nothing title={LABELS.startersNotLoaded} hint={LABELS.startersNotLoadedHint} onTryAgain={trySavingAgain} />
+        )}
         {suggested.length > 0 && <ToBeginWith starters={suggested} onAdd={mine.addSuggested} />}
         {starters.length > 0 && (
           <Table>
@@ -48,7 +50,7 @@ export function MyStarters({ classId }: { readonly classId: ClassId }) {
         )}
         {mine.isFull && (
           <p className={css['full']} role="alert">
-            {WORDS.full}
+            {LABELS.deviceFull}
           </p>
         )}
       </div>
@@ -62,12 +64,12 @@ function Head({ onAdd }: { readonly onAdd: (() => void) | null }) {
     <>
       <header className={css['head']}>
         <div>
-          <h1 className={css['title']}>{WORDS.title}</h1>
-          <p className={css['about']}>{WORDS.about}</p>
+          <h1 className={css['title']}>{LABELS.myStarters}</h1>
+          <p className={css['about']}>{LABELS.aboutStarters}</p>
         </div>
         {onAdd && (
           <button id={ADD} type="button" className={css['main']} onClick={onAdd}>
-            {WORDS.add}
+            {LABELS.addStarter}
           </button>
         )}
       </header>
@@ -94,7 +96,7 @@ function Table({ children }: { readonly children: ReactNode }) {
         </div>
         <ul className={css['rows']}>{children}</ul>
       </section>
-      <p className={css['foot']}>{WORDS.order}</p>
+      <p className={css['foot']}>{LABELS.starterOrder}</p>
     </>
   );
 }
@@ -154,7 +156,7 @@ const Words = ({ starter }: { readonly starter: Starter }) => (
 function ToBeginWith({ starters, onAdd }: { readonly starters: readonly Starter[]; readonly onAdd: () => void }) {
   return (
     <section className={css['none']} aria-label="Sentence starters">
-      <p>{WORDS.none}</p>
+      <p>{LABELS.noStarters}</p>
       <ul className={css['rows']}>
         {starters.map(starter => (
           <li key={starter.id}>

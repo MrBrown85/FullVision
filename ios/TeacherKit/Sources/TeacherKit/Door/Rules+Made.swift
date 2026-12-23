@@ -834,6 +834,7 @@ extension Rules {
     public let starters: [MyStarter]
     public let suggested: [Starter]
     public let isLost: Bool
+    public let canAdd: Bool
     public let tagGroups: [TagGroup]
   }
 
@@ -1118,6 +1119,14 @@ extension Rules {
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
     public static let checking = "Checking for updates…"
+    public static let myStarters = "My Sentence Starters"
+    public static let addStarter = "Add Starter"
+    public static let aboutStarters = "Used in all your classes. Type / in any observation box to use one; on the phone, tap a student."
+    public static let starterOrder = "Times Used counts every class. The ↑ ↓ order is how this list is sorted here; the menus sort by use."
+    public static let noStarters = "No sentence starters yet. Here are six to begin with."
+    public static let startersNotLoaded = "Sentence Starters Didn’t Load"
+    public static let startersNotLoadedHint = "Check your internet connection, then try again. Nothing you saved is lost."
+    public static let deviceFull = "Couldn’t save on this device. Its storage is full."
   }
 
   public enum ReportLabels {

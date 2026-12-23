@@ -230,11 +230,12 @@ test.describe('signed in', () => {
     await openSignedIn(page, true);
     await expect(page.getByText('Sentence Starters Didn’t Load')).toBeVisible();
     await expect(page.getByText(/No sentence starters yet/)).toHaveCount(0);
-    await expect(button(page, 'Add These Starters')).toHaveCount(0);
+    for (const name of ['Add These Starters', 'Add Starter']) await expect(button(page, name)).toHaveCount(0);
     await page.evaluate(() => (window.__e2eFailReads = false));
     await button(page, 'Try Again').click();
     await expect(page.getByText('No sentence starters yet. Here are six to begin with.')).toBeVisible();
     await expect(page.getByText('Sentence Starters Didn’t Load')).toHaveCount(0);
+    await expect(button(page, 'Add Starter')).toBeVisible();
   });
 
   test('a new starter keeps its open form, its words and the keyboard when the server names it', async ({ page }) => {

@@ -1,46 +1,41 @@
 // My Sentence Starters: what the page shows and says, on the web and on the Mac.
 import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import { readClassState } from '../../../data-api/classes.ts';
+import { hasSavedCopy, readClassState, readPicker } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { NewStarter, Starter, TagGroup } from '../../../data-api/observations.ts';
 import { readTags } from '../../../data-api/observations.ts';
 import type { MyStarter } from '../../../data-api/starters.ts';
 import { readMyStarters, readSuggestedStarters } from '../../../data-api/starters.ts';
 
-export const WORDS = {
-  title: 'My Sentence Starters',
-  add: 'Add Starter',
-  about: 'Used in all your classes. Type / in any observation box to use one; on the phone, tap a student.',
-  order: 'Times Used counts every class. The ↑ ↓ order is how this list is sorted here; the menus sort by use.',
-  none: 'No sentence starters yet. Here are six to begin with.',
-  notLoaded: 'Sentence Starters Didn’t Load',
-  notLoadedHint: 'Check your internet connection, then try again. Nothing you saved is lost.',
-  full: 'Couldn’t save on this device. Its storage is full.',
-} as const;
-
 export interface StartersPage {
   /** In the teacher's own order. */
   readonly starters: readonly MyStarter[];
   /** Offered to a teacher known to have none. */
   readonly suggested: readonly Starter[];
-  /** The list didn't load, so none showing doesn't mean there are none. */
+  /** The list didn't load, and this device has no copy: what shows, if anything, is not all of it. */
   readonly isLost: boolean;
+  /** Whether a new one can be added. It is numbered from the list, so without the list it would land in the wrong place. */
+  readonly canAdd: boolean;
   /** What one can be tagged with: no class's own tags, because it is used in every class. */
   readonly tagGroups: readonly TagGroup[];
 }
 
 const KNOWN: readonly ClassState[] = ['here', 'offline'];
 
-/** The list comes from the server with any class, so the open one says whether it has come. */
+/** The list comes from the server with any class, so the open one says whether it has come, and any saved one has it. */
 export const readStartersPage = kept((classId: ClassId): StartersPage => {
   const starters = readMyStarters();
   const state = readClassState(classId);
   const isNone = !starters.length;
+  const isKnown = KNOWN.includes(state);
+  const hasCopy = readPicker(classId).some(({ id }) => hasSavedCopy(id));
+  const isLost = state === 'failed' && (isNone || !hasCopy);
   return {
     starters,
-    suggested: isNone && KNOWN.includes(state) ? readSuggestedStarters() : [],
-    isLost: isNone && state === 'failed',
+    suggested: isNone && isKnown ? readSuggestedStarters() : [],
+    isLost,
+    canAdd: isKnown || (!isNone && !isLost && state !== 'coming'),
     tagGroups: readTags(classId).filter(({ tags }) => !tags.some(({ id }) => id.startsWith('tag:'))),
   };
 });

@@ -1003,6 +1003,67 @@ describe('observations and flags', () => {
     expect(made()).toBe(undefined);
   });
 
+  /** The class again, on a server that keeps the starters: in their order, then by when they were made, as the live one. */
+  async function openKept() {
+    const rows = STARTERS.map((row, at) => ({ ...row, display_order: at, at }));
+    const inOrder = () => [...rows].sort((a, b) => a.display_order - b.display_order || a.at - b.at);
+    const server = serverWith(syntheticClass());
+    const kept = { host: server, isDown: false, bodies: () => inOrder().map(({ body }) => body) };
+    Object.assign(server.answers, {
+      get_class_bundle: () => ({ ...syntheticClass(), observation_templates: inOrder() }),
+      upsert_observation_template: ({ p_id, p_body, p_display_order }) => {
+        const id = p_id ?? `f1000000-0000-4000-8000-00000000000${rows.length + 1}`;
+        const row = rows.find(each => each.id === id) ?? { id, use_count: 0, at: rows.length };
+        if (!rows.includes(row)) rows.push(row);
+        Object.assign(row, { body: p_body, display_order: p_display_order });
+        return id;
+      },
+    });
+    const { request } = server;
+    server.request = (json, done, file) => {
+      if (!kept.isDown || !/get_class_bundle$/.test(JSON.parse(json).path)) return request(json, done, file);
+      return setTimeout(() => done(500, '{"message":"down"}'), 0);
+    };
+    return kept;
+  }
+  const NEW = { text: 'Kept trying', type: null, context: null, tagIds: [] };
+
+  it('keeps a starter added while the list is lost, sends it once, and replaces none of the server’s', async () => {
+    const server = await openKept();
+    server.isDown = true;
+    const ctx = await run({ host: server.host });
+    const page = async () => plain(await ctx.FullVisionRules.readStartersPage(classId));
+    await ctx.FullVisionDoor.openFullVision();
+    await settle(50);
+    expect(await page()).toMatchObject({ starters: [], isLost: true, canAdd: false });
+    // Save as Starter in an observation box can still add one. The page goes on saying that the list is lost.
+    expect(ctx.FullVisionDoor.addStarter(NEW)).toEqual(expect.any(String));
+    await until(() => server.bodies().length === 3);
+    expect(await page()).toMatchObject({ starters: [{ text: NEW.text }], isLost: true, canAdd: false });
+
+    server.isDown = false;
+    ctx.FullVisionDoor.trySavingAgain();
+    await until(() => plain(ctx.FullVisionRules.readStartersPage(classId)).starters.length === 3);
+    expect(await page()).toMatchObject({ isLost: false, canAdd: true });
+    const saves = server.host.requests.filter(({ path }) => /_observation_template$/.test(path));
+    expect(saves.map(({ body }) => [body.p_id, body.p_body])).toEqual([[null, NEW.text]]);
+    // A known fault of today's data layer: it lands second, not last. The two others keep their order.
+    expect(server.bodies()).toEqual(['Asked for help', NEW.text, 'Helped a classmate']);
+  });
+
+  it('puts a new starter last when a later check of the list fails', async () => {
+    const server = await openKept();
+    const ctx = await run({ host: server.host });
+    await ctx.FullVisionDoor.openFullVision();
+    server.isDown = true;
+    ctx.FullVisionDoor.trySavingAgain();
+    await settle(100);
+    expect(plain(ctx.FullVisionRules.readStartersPage(classId))).toMatchObject({ isLost: false, canAdd: true });
+    ctx.FullVisionDoor.addStarter(NEW);
+    await until(() => server.bodies().length === 3);
+    expect(server.bodies()).toEqual(['Asked for help', 'Helped a classmate', NEW.text]);
+  });
+
   it('flags a student and takes the flag off, and sends only a change', async () => {
     const patches = () => sent('update_enrollment').map(b => [b.p_id, b.p_patch]);
     door.setFlagged(classId, studentId, false);

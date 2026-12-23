@@ -32,4 +32,12 @@ export const LABELS = {
   privateTip: 'Private: never printed or sent home',
   showMore: 'Show More',
   checking: 'Checking for updates…',
+  myStarters: 'My Sentence Starters',
+  addStarter: 'Add Starter',
+  aboutStarters: 'Used in all your classes. Type / in any observation box to use one; on the phone, tap a student.',
+  starterOrder: 'Times Used counts every class. The ↑ ↓ order is how this list is sorted here; the menus sort by use.',
+  noStarters: 'No sentence starters yet. Here are six to begin with.',
+  startersNotLoaded: 'Sentence Starters Didn’t Load',
+  startersNotLoadedHint: 'Check your internet connection, then try again. Nothing you saved is lost.',
+  deviceFull: 'Couldn’t save on this device. Its storage is full.',
 } as const;

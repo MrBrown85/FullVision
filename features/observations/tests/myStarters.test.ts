@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { noteChoice } from '../../../data-api/changes.ts';
 import { toClassId, toTagId } from '../../../data-api/ids.ts';
-import { _classUnavailable, _pageLocks, addCustomTag, COURSES, initData } from '../../../data-api/layer.ts';
+import {
+  _classUnavailable,
+  _pageLocks,
+  addCustomTag,
+  ClassCopies,
+  COURSES,
+  initData,
+} from '../../../data-api/layer.ts';
 import { addStarter } from '../../../data-api/observations.ts';
 import { readMyStarters, removeStarter } from '../../../data-api/starters.ts';
 import { deleteWords, formOf, readStartersPage } from '../model/myStarters.ts';
@@ -21,7 +28,7 @@ afterEach(() => {
 });
 
 it('offers the six only to a teacher known to have none (K12)', () => {
-  expect(readStartersPage(classId)).toMatchObject({ starters: [], isLost: false });
+  expect(readStartersPage(classId)).toMatchObject({ starters: [], isLost: false, canAdd: true });
   expect(readStartersPage(classId).suggested).toHaveLength(6);
   addStarter(kind);
   expect(readStartersPage(classId).suggested).toEqual([]);
@@ -30,13 +37,22 @@ it('offers the six only to a teacher known to have none (K12)', () => {
 it('never calls a list none before it has come, nor when it did not load', () => {
   _pageLocks['checking'] = 1;
   noteChoice();
-  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: false });
+  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: false, canAdd: false });
   _pageLocks['checking'] = 0;
   _classUnavailable[classId] = 'failed';
   noteChoice();
-  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: true });
-  addStarter(kind); // what is on this device shows all the same
-  expect(readStartersPage(classId)).toMatchObject({ starters: [{ text: kind.text }], isLost: false });
+  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: true, canAdd: false });
+  addStarter(kind); // what is on this device shows all the same, and is not the whole list
+  expect(readStartersPage(classId)).toMatchObject({ starters: [{ text: kind.text }], isLost: true, canAdd: false });
+});
+
+it('goes by the copy on this device when the class didn’t load', () => {
+  addStarter(kind);
+  ClassCopies.set('students', classId, '[]');
+  _classUnavailable[classId] = 'failed';
+  noteChoice();
+  expect(readStartersPage(classId)).toMatchObject({ starters: [{ text: kind.text }], isLost: false, canAdd: true });
+  ClassCopies.remove('students', classId);
 });
 
 it('leaves a class’s own tags out of the form (K5)', () => {
