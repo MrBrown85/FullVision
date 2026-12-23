@@ -35,8 +35,9 @@ extension Desk {
 
   private func goIn(_ door: Door) async {
     if case .signedIn(let session) = account.state {
-      if session.userID != lastTeacher { place = .page(.dashboard) }
+      if session.userID != lastTeacher { (place, reportTyped) = (.page(.dashboard), "") }
       lastTeacher = session.userID
+      isReporting = !reportTyped.isEmpty
     }
     account.keep()
     phase = .opening
@@ -63,7 +64,7 @@ extension Desk {
   func startDemo() async {
     guard phase == .signIn, account.state == .signedOut else { return }
     account.startDemo()
-    place = .page(.dashboard)
+    (place, reportTyped) = (.page(.dashboard), "")
     phase = .opening
     await open()
   }
@@ -116,7 +117,7 @@ extension Desk {
   }
 
   /// The server has ended the session. The classes kept on this Mac go; changes not sent yet stay for when this teacher
-  /// signs in again, and so does the page they were on.
+  /// signs in again, and so do the page they were on and a report they were writing.
   private func end() async {
     await finish()
     guard case .signedIn(let session) = account.state, account.hasEnded else { return }

@@ -1113,6 +1113,8 @@ extension Rules {
     public static let excusedMark = "EXC"
     public static let lateMark = "L"
     public static let separateMark = "S"
+    public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let updated = "FullVision Was Updated"
   }
 }
 

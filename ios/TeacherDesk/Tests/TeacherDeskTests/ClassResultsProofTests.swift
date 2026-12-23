@@ -164,6 +164,26 @@ struct ClassResultsProofTests {
     try await until { grid.frame.width == whole }
   }
 
+  // With no lit screen a slide never gets past its start, so there this one passes only if there is no slide.
+  @Test("B4: under Reduce Motion it does not slide: the page is narrow at once, and what it says is there")
+  func opensWithoutSliding() async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    desk.place = .page(.gradebook)
+    let page = SpokenWindow(DeskWindow(desk: desk).environment(\._accessibilityReduceMotion, true))
+    defer { page.close() }
+    let grid = { page.window.contentView?.all(GridScroll.self).first }
+    try await until { grid()?.shown.sheet.rows.count == 27 }
+    let whole = try #require(grid()).frame.width
+    for _ in 1...2 {
+      try #require(grid()).pressAverage(3)
+      try await until { grid().map { $0.frame.width <= whole - 380 } == true && page.canPress("Close Class Results") }
+      try #require(grid()).pressAverage(3)
+      try await until { grid()?.frame.width == whole }
+    }
+  }
+
   @Test("C1 C3 C4 C5 C6 C7 C9: the top says what the work is and how it went")
   func saysHowItWent() async throws {
     let page = try await GridInWindow(OneMac())

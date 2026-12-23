@@ -22,6 +22,7 @@ public struct DeskWindow: View {
     }
     .frame(minWidth: Self.narrowest, minHeight: 600)
     .modifier(AccountQuestions())
+    .modifier(IconRefused())
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -102,7 +103,12 @@ struct Frame: View {
     }
     .toolbar(removing: .title)
     .overlay(alignment: .bottom) { MakingLine() }
-    .sheet(isPresented: Bindable(desk).isReporting) { ReportSheet() }
+    .overlay(alignment: .bottomTrailing) { UpdatedCard() }
+    .sheet(isPresented: Bindable(desk).isReporting) {
+      if desk.phase == .open { desk.reportTyped = "" }  // Closed by the teacher, not by the session ending.
+    } content: {
+      ReportSheet()
+    }
     .onGeometryChange(for: Bool.self) {
       $0.size.width < PageSwitcher.room
     } action: {
@@ -162,6 +168,7 @@ private struct NoClasses: View {
       Link("Open Today’s FullVision", destination: Today.at("/dashboard"))
       Button("Open Demo Mode…") { isAskingDemo = true }
     }
+    .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
     .alert("Open Demo Mode", isPresented: $isAskingDemo) {
       Button("Open Demo Mode") {
         Task {

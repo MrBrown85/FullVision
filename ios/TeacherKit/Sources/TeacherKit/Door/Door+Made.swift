@@ -832,6 +832,7 @@ extension Door {
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
+  public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
@@ -839,7 +840,9 @@ extension Door {
   public func hasScore(_ cell: RowCell) async throws -> Bool { try await ask("hasScore", cell) }
   public func isDemo() async throws -> Bool { try await ask("isDemo") }
   public func isLocked() async throws -> Bool { try await ask("isLocked") }
+  public func isOffline() async throws -> Bool { try await ask("isOffline") }
   public func isTakingBack(_ classId: ClassId, assessmentId: AssessmentId, studentId: StudentId) async throws -> Bool { try await ask("isTakingBack", classId, assessmentId, studentId) }
+  public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }

@@ -6,6 +6,7 @@ import TeacherKit
 struct GradebookPage: View {
   @Environment(Desk.self) private var desk
   @Environment(\.savePanel) private var savePanel
+  @Environment(\.accessibilityReduceMotion) private var isStill
   @State private var model = GradebookModel()
   @FocusState private var isSearching: Bool
 
@@ -13,6 +14,7 @@ struct GradebookPage: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      OfflineLine()
       bar
       if let empty = model.empty {
         EmptyGradebook(empty: empty, model: model)
@@ -71,8 +73,11 @@ struct GradebookPage: View {
       } observe: {
         model.observeListed($0, desk)
       }
+      .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
       .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
+    // SwiftUI slides it even under Reduce Motion.
+    .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }
 
@@ -172,6 +177,21 @@ struct GradebookPage: View {
     } action: {
       model.room = $0
     }
+  }
+}
+
+/// Under Reduce Motion, what opens fades in where it is.
+private struct FadesIn: ViewModifier {
+  let isOpen: Bool
+  let isStill: Bool
+  @State private var isIn = false
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(isIn || !isStill ? 1 : 0)
+      .onChange(of: isOpen, initial: true) {
+        withAnimation(.easeOut(duration: Look.durationNormal)) { isIn = isOpen }
+      }
   }
 }
 
