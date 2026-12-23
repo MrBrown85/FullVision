@@ -188,6 +188,7 @@ test('a teacher who can only view the class changes nothing', async ({ page }) =
 test('the two names stay put as it scrolls sideways, with a note and a faded edge while there is more (D1, D2)', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page);
   const note = bar(page).getByText('Scroll sideways for more columns.');
   const table = page.locator('[class*="_table_"]');
@@ -211,7 +212,7 @@ test('the two names stay put as it scrolls sideways, with a note and a faded edg
   await expect(table).not.toHaveAttribute('data-more');
   await expect.poll(fade).toBe('0');
   await expect(note).toBeVisible();
-  await page.setViewportSize({ width: 2000, height: 900 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await expect(note).toBeHidden();
   await expect(table).not.toHaveAttribute('data-more');
 });

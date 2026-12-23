@@ -1,8 +1,10 @@
+/* Its date and tick boxes are dark in dark mode too. */
 .table {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--surface);
+  color-scheme: light dark;
   box-shadow: var(--shadow-sm);
 }
 

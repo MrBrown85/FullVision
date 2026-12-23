@@ -17,8 +17,8 @@
   max-width: 900px;
 }
 
-/* The Students table takes all the room there is. */
-.class > [data-wide] {
+/* The Students table takes all the room there is, and the buttons above keep to its edge. */
+.class:has(> [data-wide]) > * {
   max-width: none;
 }
 

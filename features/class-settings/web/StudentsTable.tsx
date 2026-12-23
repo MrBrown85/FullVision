@@ -11,14 +11,14 @@ import { DesignationChips } from './DesignationChips.tsx';
 import css from './StudentsTable.module.css';
 import { useSavedOnLeaving } from './useSavedOnLeaving.ts';
 
-const WIDTHS = { lastName: 150, firstName: 140, preferred: 110, pronouns: 110, number: 120, born: 140 };
+const WIDTHS = { lastName: 150, firstName: 140, preferred: 110, pronouns: 110, number: 120, born: 125 };
 const COLUMNS: readonly Column<StudentSort>[] = [
   ...studentBoxes().map(({ id, head }) => ({
     head,
     width: WIDTHS[id],
     ...((id === 'lastName' || id === 'firstName') && { sorts: id }),
   })),
-  { head: 'Designations', width: 240 },
+  { head: 'Designations', width: 220 },
   { head: 'ELL', width: 48 },
 ];
 const PRONOUN_LIST = 'class-settings-pronouns';
