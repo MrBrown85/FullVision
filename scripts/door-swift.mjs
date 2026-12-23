@@ -29,7 +29,13 @@ const pagesOwn = list =>
 const ENGINE_ONLY = new Set(['onChange', 'dataVersion']);
 const PLAIN = { TSStringKeyword: 'String', TSNumberKeyword: 'Double', TSBooleanKeyword: 'Bool' };
 
-const parse = (path, lang) => parseAst(readFileSync(resolve(ROOT, path), 'utf8'), { lang }).body;
+/** Every file the Swift is made from, a file of types alone too, which no pack holds. */
+const from = new Set();
+const read = path => {
+  from.add(path);
+  return readFileSync(resolve(ROOT, path), 'utf8');
+};
+const parse = (path, lang) => parseAst(read(path), { lang }).body;
 const capital = word => word[0].toUpperCase() + word.slice(1);
 /** 'not a possible mark' as a Swift name. */
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
@@ -303,7 +309,7 @@ export class Swift {
   calls(files) {
     const paths = new Map();
     for (const file of files)
-      for (const { name, path } of given(readFileSync(resolve(ROOT, file), 'utf8'), file)) {
+      for (const { name, path } of given(read(file), file)) {
         const had = paths.get(name) ?? path;
         if (had !== path)
           this.stop(`${name} is in ${had} and in ${path}: the Mac calls it by name, so give one another`);
@@ -355,7 +361,7 @@ function stored(fields, isMade, word = isMade ? 'var' : 'let') {
   return [...values, `    public init(${takes}) {`, ...fields.map(f => `      self.${f.name} = ${f.name}`), '    }'];
 }
 
-/** Both files, each whole. The door is read first, so a type a rule borrows from it is written there. */
+/** Both files, each whole, and what they are made from. The door is read first, so a type a rule borrows from it is written there. */
 export function madeSwift() {
   const swift = new Swift();
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
@@ -396,7 +402,7 @@ export function madeSwift() {
     '}',
     '',
   ];
-  return { door: door.join('\n'), rules: rules.join('\n') };
+  return { door: door.join('\n'), rules: rules.join('\n'), from: [...from] };
 }
 
 /** Writes both. One that says the same is left alone, so Xcode doesn't build it again. */

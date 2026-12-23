@@ -7,6 +7,7 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router';
+import { AddWorkPage } from './AddWorkPage.tsx';
 import { AssignmentsPage } from './AssignmentsPage.tsx';
 import { BulletinsPage } from './BulletinsPage.tsx';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
@@ -17,6 +18,7 @@ import { GradebookPage } from './GradebookPage.tsx';
 import { NewAssessmentPage } from './NewAssessmentPage.tsx';
 import { ObservationsPage } from './ObservationsPage.tsx';
 import {
+  ADD_WORK_PAGE,
   CLASS_SETTINGS_PAGE,
   NEW_ASSESSMENT_PAGE,
   QUIZZES_PAGE,
@@ -50,6 +52,7 @@ const classSettings = createRoute({
   component: ClassSettingsPage,
 });
 const quizzes = createRoute({ getParentRoute: () => root, path: QUIZZES_PAGE, component: QuizzesPage });
+const addWork = createRoute({ getParentRoute: () => root, path: ADD_WORK_PAGE, component: AddWorkPage });
 
 /** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go to what isn't built here yet. */
 function followManage({ search }: { readonly search: Readonly<Record<string, unknown>> }): void {
@@ -104,7 +107,7 @@ const newAssessment = createRoute({
 const framed = [dashboard, assignments, bulletins, observations, gradebook, student, reports, newAssessment];
 
 export const router = createRouter({
-  routeTree: root.addChildren([signIn, settings, classSettings, quizzes, home, frame.addChildren(framed)]),
+  routeTree: root.addChildren([signIn, settings, classSettings, quizzes, addWork, home, frame.addChildren(framed)]),
   // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
   // passed on here to be reported (shared/sentry-init.js).
   defaultErrorComponent: () => (

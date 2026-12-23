@@ -1,20 +1,21 @@
 // The door (data-api/) and the data layer behind it, packed into one file for the Mac and iPad app, whose engine is not a
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
-//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR,
-//                                                  and the Swift that asks it (door-swift.mjs)
+//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pack } from './build-teacher-pack.mjs';
-import { writeMadeSwift } from './door-swift.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
+const SUPABASE = 'vendor/supabase.min.js';
+const PAGE_STYLES = 'app/base.css';
+const BANK = 'curriculum_by_course.json';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
- * gives it, the sample class, then the door and the page rules. */
+ * gives it, the sample class, then the door and the page rules. `sources` is every file the app's copy is made from. */
 export async function packDoorForMac() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -27,7 +28,11 @@ export async function packDoorForMac() {
     'shared/seed-data.js',
   ]);
   // A classic script, which sets the global `supabase` as it does on the page.
-  return { ...packed, text: readFileSync(resolve(ROOT, 'vendor/supabase.min.js'), 'utf8') + '\n' + packed.text };
+  return {
+    ...packed,
+    text: readFileSync(resolve(ROOT, SUPABASE), 'utf8') + '\n' + packed.text,
+    sources: [...packed.sources, SUPABASE, PAGE_STYLES, BANK],
+  };
 }
 
 /** The page Print Grades' sheets are put on (features/grades-print/web/printBox.ts), with the web's own styles inside it.
@@ -38,7 +43,7 @@ const printPage = css => `<!doctype html>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
   <title>Print Grades</title>
   <style>
-${readFileSync(resolve(ROOT, 'app/base.css'), 'utf8')}
+${readFileSync(resolve(ROOT, PAGE_STYLES), 'utf8')}
 ${css}
 @media screen {
   :root { overflow: hidden; }
@@ -60,14 +65,12 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // The browser has the rest.
   process.stdout.write((await pack([DOOR])).text);
 } else {
-  // What the app calls this pack by, made from the same lists.
-  writeMadeSwift();
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
   const { text, css } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
-  copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
+  copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   console.log(`wrote ${dir}/door-pack.js, ${Math.round(text.length / 1024)} KB`);
 }

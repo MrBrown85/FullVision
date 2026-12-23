@@ -26,6 +26,9 @@ export const NEW_ASSESSMENT_PAGE = '/assignments/new';
 /** One quiz's answers: `?course=<id>&open=<the assessment>`, and `student` and `question` to start at. */
 export const QUIZZES_PAGE = '/quizzes';
 
+/** Reached from an assessment: `?class=<id>&assessment=<id>`. */
+export const ADD_WORK_PAGE = '/add-work';
+
 /** The pages that are not tabs. */
 export const OTHER_PAGES = [
   { path: SETTINGS_PAGE, name: 'Settings' },
@@ -33,6 +36,7 @@ export const OTHER_PAGES = [
   { path: STUDENT_PAGE, name: 'Student' },
   { path: NEW_ASSESSMENT_PAGE, name: 'New Assessment' },
   { path: QUIZZES_PAGE, name: 'Quizzes' },
+  { path: ADD_WORK_PAGE, name: 'Add Work' },
 ] as const;
 
 /** The pages with the top bar and no student list. The Gradebook has every student's name in its own first column, and
