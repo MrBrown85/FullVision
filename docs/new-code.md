@@ -31,6 +31,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
 - **Tests.** Every file in `model/` has one. No test reads source as text.
+- **Ticks.** In a page's list (`docs/plans/*-parity.md`), a line ticked under Web is named in the title of a web test, `(A14, B2-B4)`, and one ticked under Mac in a Swift test's `@Test("A14: …")` or the comment right above it. Only a test that runs and checks something counts: not one that is skipped, commented out, expected to fail or empty. The list's "Its tests" line says which tests are its own; in another page's test, write `Gradebook G5`. `docs/plans/ticks-owed.json` holds the ticks still without one, and may only shrink.
 - **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.
 - **Switching a rule off** is for one line, with a reason: `// oxlint-disable-next-line rule-name -- why`.
