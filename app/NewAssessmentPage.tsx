@@ -16,8 +16,9 @@ import { useClassFor } from './useClassFor.ts';
 import { useTitle } from './useTitle.ts';
 
 const NOT_LOADED = 'This Class Didn’t Load';
+const CHECK = 'Check your internet connection, then try again. Nothing you saved is lost.';
 const WHY: Readonly<Record<NotOpen, string>> = {
-  'not read': 'Your classes couldn’t be read. Check your internet connection, then try again.',
+  'not read': CHECK,
   'not theirs': 'It was deleted, or it isn’t one of your classes.',
   archived: 'This class is archived. Archived classes aren’t in the new FullVision yet.',
   'another opened': 'Another class was opened while this one was on its way.',
@@ -33,7 +34,7 @@ export function NewAssessmentPage() {
   if (typeof answer === 'string')
     return (
       <Failed
-        title={answer === 'not read' || answer === 'failed' ? NOT_LOADED : 'This Class Didn’t Open'}
+        title={answer === 'not read' || answer === 'failed' ? NOT_LOADED : 'This Class Can’t Be Opened'}
         isLasting={answer === 'not theirs' || answer === 'archived'}
       >
         {WHY[answer]}
@@ -75,12 +76,7 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
         {LABELS.notAllowed}
       </Failed>
     );
-  if (form.readiness === 'failed')
-    return (
-      <Failed title={NOT_LOADED}>
-        {readClassProblem(classId) || 'Check your internet connection. Nothing you saved is lost.'}
-      </Failed>
-    );
+  if (form.readiness === 'failed') return <Failed title={NOT_LOADED}>{readClassProblem(classId) || CHECK}</Failed>;
   return (
     <NewAssessment
       form={form}

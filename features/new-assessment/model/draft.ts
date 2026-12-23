@@ -116,7 +116,7 @@ export function stopOf(classId: ClassId, draft: AssessmentDraft): Stop | null {
   if (draft.scoring === 'points' && pointsFrom(draft.points) === null)
     return { at: 'points', words: 'Max Points is a number above 0, up to 9,999.' };
   if (draft.scoring === 'competencies' && !draft.competencyIds.length)
-    return { at: 'competencies', words: 'Choose at least one competency. Each one is what students are scored on.' };
+    return { at: 'competencies', words: 'Choose at least one competency to score.' };
   if (readinessOf(classId) !== 'ready') return { at: 'form', words: LABELS.notWhole };
   return null;
 }

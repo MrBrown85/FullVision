@@ -15,7 +15,6 @@ const SENTENCES = new Set([
   'asLast',
   'noRubrics',
   'lastUsed',
-  'eachCompetency',
   'startsAgain',
   'notWhole',
   'notAllowed',

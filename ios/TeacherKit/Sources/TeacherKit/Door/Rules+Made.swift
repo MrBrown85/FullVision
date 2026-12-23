@@ -1212,7 +1212,6 @@ extension Rules {
     public static let useAgain = "Use It Again"
     public static let maxPoints = "Max Points"
     public static let commonPoints = "Common Maximums"
-    public static let eachCompetency = "Each competency you choose is scored Emerging to Extending, with + and −."
     public static let notFound = "Something chosen here is no longer in this class. Choose again."
     public static let notWhole = "This class didn’t load, so nothing can be added to it yet. Check your internet connection, then try again."
     public static let notAllowed = "You can’t add assessments to this class."

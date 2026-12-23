@@ -33,7 +33,6 @@ export function Scoring({ form }: { readonly form: Form }) {
       {draft.isAsLast && <p className={css['hint']}>{LABELS.asLast}</p>}
       {draft.scoring === 'rubric' && <RubricChoice form={form} />}
       {draft.scoring === 'points' && <Points form={form} />}
-      {draft.scoring === 'competencies' && <p className={css['hint']}>{LABELS.eachCompetency}</p>}
     </Card>
   );
 }

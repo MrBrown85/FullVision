@@ -34,7 +34,6 @@ export const LABELS = {
   useAgain: 'Use It Again',
   maxPoints: 'Max Points',
   commonPoints: 'Common Maximums',
-  eachCompetency: 'Each competency you choose is scored Emerging to Extending, with + and −.',
   notFound: 'Something chosen here is no longer in this class. Choose again.',
   notWhole:
     'This class didn’t load, so nothing can be added to it yet. Check your internet connection, then try again.',

@@ -83,7 +83,7 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K23)',
   await part(page, 'Max Points').fill('0');
   await stop(/^Max Points is a number above 0/, part(page, 'Max Points'));
   await scoring(page, 'Competencies').click();
-  await stop(/^Choose at least one competency/, button(page, '+ Choose Competencies'));
+  await stop('Choose at least one competency to score.', button(page, '+ Choose Competencies'));
   await page.emulateMedia({ colorScheme: 'dark' });
   // Colours half changed would be read as they are.
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map(each => each.finished)));
@@ -292,7 +292,7 @@ test('stays on Competencies when the last of them leaves the class, and Create s
   await expect(page.getByText(/^No longer in this class, so taken off here: QP1 /)).toBeVisible();
   await expect(scoring(page, 'Competencies')).toHaveAttribute('aria-pressed', 'true');
   await create(page).click();
-  await expect(page.getByText(/^Choose at least one competency/)).toBeVisible();
+  await expect(page.getByText('Choose at least one competency to score.')).toBeVisible();
   await expect(button(page, '+ Choose Competencies')).toBeFocused();
 });
 
@@ -389,7 +389,9 @@ test('when that list can’t be read it says so, and opens the class once it is'
   await openMadeElsewhere(page);
   await page.evaluate(() => window.__list('fail'));
   await expect(page.getByRole('heading', { name: 'This Class Didn’t Load' })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/^Your classes couldn’t be read/)).toBeVisible();
+  await expect(
+    page.getByText('Check your internet connection, then try again. Nothing you saved is lost.'),
+  ).toBeVisible();
   await page.evaluate(() => {
     window.__list('all');
     return window.retrySupabaseRecovery();
@@ -447,7 +449,7 @@ test('says another class was opened, when one is while this one is on its way', 
 test('a link to a class that can’t be opened says so', async ({ page }) => {
   await openDemo(page);
   await page.goto(NEW_APP + '/assignments/new?course=nobodys');
-  await expect(page.getByRole('heading', { name: 'This Class Didn’t Open' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This Class Can’t Be Opened' })).toBeVisible();
   await expect(page.getByText('It was deleted, or it isn’t one of your classes.')).toBeVisible();
   await expect(title(page)).toHaveCount(0);
   await page.evaluate(() =>
