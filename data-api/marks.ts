@@ -56,6 +56,10 @@ export type Saved = { readonly saved: true } | { readonly saved: false; readonly
 
 const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
 const STATUSES = ['missing', 'excused', 'late'] as const;
+
+export const statusFrom = (code: unknown): Status | null =>
+  STATUSES.find(status => STATUS_CODES[status] === code) ?? null;
+
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 
 function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
@@ -84,7 +88,7 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
     levels: levelsOf({ classId, studentId, assessmentId }),
     points: scoring === 'points' ? numberOf(getPointsScore(classId, studentId, assessmentId)) : null,
     complete: complete === null ? null : complete === 'complete',
-    status: STATUSES.find(status => STATUS_CODES[status] === code) ?? null,
+    status: statusFrom(code),
     locked: isScoreLocked(classId, studentId, assessmentId),
     comment: getScoreComment(classId, studentId, assessmentId),
   };

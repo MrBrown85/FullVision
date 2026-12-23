@@ -1,8 +1,7 @@
 /**
  * The rebuild's read of a quiz (data-api/quizzes.ts) against today's card (teacher/quiz-card-grade.ts), student by
  * student: every total, score, level, points figure, mark, answer and right answer must be what today's card draws, on
- * Demo Mode's sample quizzes and on quizzes fast-check makes up. Then loading one: a failure says so, an earlier quiz's
- * answers never pass for this one's, and nothing is written. FC_RUNS sets how many are made up.
+ * Demo Mode's sample quizzes and on quizzes fast-check makes up. FC_RUNS sets how many are made up.
  */
 import { runInThisContext } from 'node:vm';
 import './setup.js';
@@ -11,14 +10,13 @@ import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appScript } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
-import { clearClass, seedClass, serverSaysStudentPageOn, settle, signIn, U } from './helpers/pin-save-paths.js';
-import { noteChoice, onChange } from '../data-api/changes.ts';
-import { loadQuizAnswers, readQuiz } from '../data-api/quizzes.ts';
+import { clearClass, seedClass, settle, U } from './helpers/pin-save-paths.js';
+import { noteChoice } from '../data-api/changes.ts';
+import { readQuiz } from '../data-api/quizzes.ts';
 
 const RUNS = Number(process.env.FC_RUNS) || 300;
 const page = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
 const real = { document: globalThis.document, isDemoMode: window.isDemoMode, CSS: globalThis.CSS };
-let session;
 
 beforeEach(() => {
   globalThis.document = page;
@@ -29,12 +27,9 @@ beforeEach(() => {
   vi.setSystemTime(new Date(FROZEN_AT));
 });
 afterEach(() => {
-  session?.signOut();
-  session = undefined;
   vi.useRealTimers();
   Object.assign(globalThis, { document: real.document, CSS: real.CSS });
   window.isDemoMode = real.isDemoMode;
-  serverSaysStudentPageOn(CID, false);
   clearClass(CID);
   localStorage.clear();
 });
@@ -106,7 +101,7 @@ function drawn(cid, aid, sid) {
 
 /* ── The same words, from the door ────────────────────────────── */
 
-const STATUS = { NS: 'Missing', EXC: 'Excused' };
+const STATUS = { missing: 'Missing', excused: 'Excused' };
 const MARKS = {
   right: 'Right',
   partly: 'Partly Right',
@@ -172,7 +167,7 @@ function doorSays(quiz, s) {
   return {
     name: s.name,
     figure: isFigure ? s.total || 'To Assess' : listFigure(s),
-    total: s.tries.length && s.status !== 'EXC' && scoring !== 'complete' ? total || '' : '',
+    total: s.tries.length && s.status !== 'excused' && scoring !== 'complete' ? total || '' : '',
     tries: s.tries.length > 1 ? `${counts === 'best' ? 'Best' : 'Latest'} of ${s.tries.length} Tries` : '',
     levels: isOpen ? s.levels.map(level) : [],
     score:
@@ -220,7 +215,7 @@ function studentHeld(m, s) {
   const held = s.heldPoints?.value ?? null;
   return {
     id: s.sid,
-    status: s.status,
+    status: { NS: 'missing', EXC: 'excused', LATE: 'late' }[s.status] ?? null,
     isSetAside: s.status === 'NS' || s.status === 'EXC',
     isReopened: row.reopened,
     isAnswering: row.in_progress,
@@ -520,45 +515,53 @@ function sentBy({ tries, isReopened, isAnswering }, i, questions, made) {
 }
 
 it('quizzes made up of every kind of question, with tries, drops, overrides and saved grades, read the same', async () => {
-  const seen = {};
-  const count = (what, is) => (seen[what] = (seen[what] ?? 0) + Number(Boolean(is)));
   await fc.assert(
     fc.property(madeUp, made => {
       seed(made);
-      const quiz = sameAsToday(CID, QUIZ);
-      for (const s of quiz.students) {
-        count('best waits', s.tries.length > 1 && !s.countedTry);
-        count('a middle try counts', s.countedTry && s.countedTry < s.tries.length);
-        const grades = [...s.levels, s.score, s.complete].filter(Boolean);
-        count(
-          'saved',
-          grades.some(({ saved }) => saved !== null),
-        );
-        count('saved while an answer waits', s.state === 'waiting' && grades.some(({ saved }) => saved !== null));
-        count(
-          'suggested',
-          s.levels.some(({ saved, suggested }) => suggested && !saved),
-        );
-        count(
-          'too few',
-          s.levels.some(({ state }) => state === 'tooFew'),
-        );
-        count('nothing counts', s.state === 'nothingCounts');
-        count('writes later', s.writesLater);
-        for (const { fix } of s.tries.flatMap(t => t.answers)) if (fix) count(`fix ${fix.result}`, true);
-        for (const result of new Set(s.tries.flatMap(t => t.answers).map(a => a.mark.result))) count(result, true);
-        count(
-          'full points',
-          s.tries.some(t => t.answers.some(a => a.mark.isFullPoints)),
-        );
-      }
+      sameAsToday(CID, QUIZ);
     }),
     { numRuns: RUNS },
   );
-  const often = Object.fromEntries(Object.entries(seen).map(([what, n]) => [what, n > 5]));
-  expect(Object.values(often).every(Boolean), JSON.stringify(seen)).toBe(true);
-  expect(Object.keys(often)).toHaveLength(18);
 }, 60000);
+
+// Always the same three hundred, so it says what madeUp can make and never fails by chance.
+it('what is made up has each case that matters, more than a few times', async () => {
+  const seen = {};
+  const count = (what, is) => (seen[what] = (seen[what] ?? 0) + Number(Boolean(is)));
+  for (const made of await fc.sample(madeUp, { numRuns: 300, seed: 1 })) {
+    seed(made);
+    noteChoice();
+    const quiz = readQuiz(CID, QUIZ);
+    for (const s of quiz.students) {
+      count('best waits', s.tries.length > 1 && !s.countedTry);
+      count('a middle try counts', s.countedTry && s.countedTry < s.tries.length);
+      const grades = [...s.levels, s.score, s.complete].filter(Boolean);
+      count(
+        'saved',
+        grades.some(({ saved }) => saved !== null),
+      );
+      count('saved while an answer waits', s.state === 'waiting' && grades.some(({ saved }) => saved !== null));
+      count(
+        'suggested',
+        s.levels.some(({ saved, suggested }) => suggested && !saved),
+      );
+      count(
+        'too few',
+        s.levels.some(({ state }) => state === 'tooFew'),
+      );
+      count('nothing counts', s.state === 'nothingCounts');
+      count('writes later', s.writesLater);
+      for (const { fix } of s.tries.flatMap(t => t.answers)) if (fix) count(`fix ${fix.result}`, true);
+      for (const result of new Set(s.tries.flatMap(t => t.answers).map(a => a.mark.result))) count(result, true);
+      count(
+        'full points',
+        s.tries.some(t => t.answers.some(a => a.mark.isFullPoints)),
+      );
+    }
+  }
+  expect(Object.entries(seen).filter(([, times]) => times < 6)).toEqual([]);
+  expect(Object.keys(seen)).toHaveLength(18);
+});
 
 /* The card draws one try. The Results Screen's By Student has a button for each, so the others are read against it. */
 async function eachTryOnTheResultsScreen(sid) {
@@ -605,8 +608,6 @@ const tryWords =
   };
 
 it('each of several tries, and what is saved while one waits, reads as on today’s Results Screen', async () => {
-  let tries = 0;
-  let savedAndWaiting = 0;
   await fc.assert(
     fc.asyncProperty(madeUp, async made => {
       seed(made);
@@ -620,138 +621,13 @@ it('each of several tries, and what is saved while one waits, reads as on today�
         const score = s.score?.saved ? [s.score.saved.score] : [];
         if (quiz.scoring !== 'complete')
           expect([...levels, ...score]).toEqual(savedOnTheResultsScreen(s.id, quiz.scoring === 'points'));
-        if (s.state === 'waiting') savedAndWaiting += levels.length + score.length;
       }
       for (const s of quiz.students.filter(each => each.tries.length > 1)) {
         const today = await eachTryOnTheResultsScreen(s.id);
         expect(s.tries.map(tryWords(worth))).toEqual(today);
-        tries += s.tries.length;
       }
       QuizResults.close(true);
     }),
     { numRuns: Math.ceil(RUNS / 5) },
   );
-  expect(tries).toBeGreaterThan(50);
-  expect(savedAndWaiting).toBeGreaterThan(5);
 }, 60000);
-
-/* ── Loading ──────────────────────────────────────────────────── */
-
-describe('loading a quiz’s answers, signed in', () => {
-  const OTHER = U(3);
-  const DRAFT = U(4);
-  const NONE = U(5);
-  const NOT_FOUND = { data: null, error: { code: 'P0002', message: 'not found' } };
-  const OFFLINE = { data: null, error: { code: '504', message: 'offline' } };
-  const asked = [];
-  /* What the server says of each quiz: a reply, or a promise of one. */
-  let quizzes;
-  let tries;
-
-  const quizOf = prompt => ({
-    data: {
-      quiz: { ...QuizData.defaults(), updated_at: '2026-11-01T18:00:00Z' },
-      questions: [{ id: U(61), position: 1, kind: 'text', prompt, points: 2, tag_id: T1, key: { answer: null } }],
-      archived: [],
-    },
-    error: null,
-  });
-  const triesOf = answer => ({
-    data: {
-      students: [
-        {
-          enrollment_id: SIDS[0],
-          sent: 1,
-          tries: [
-            { attempt_id: U(71), try: 1, sent_at: '2026-11-02T18:00:00Z', answers: [{ question_id: U(61), answer }] },
-          ],
-        },
-      ],
-    },
-    error: null,
-  });
-  const saidIn = aid => readQuiz(CID, aid)?.students[0].tries[0].answers.map(a => `${a.prompt}: ${a.said}`)[0] ?? null;
-
-  beforeEach(() => {
-    window.isDemoMode = () => false;
-    session = signIn();
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-    const piece = (id, more) => ({ id, title: id, tagIds: [T1], date: '2026-11-01', isDraft: false, ...more });
-    seedClass(CID, {
-      students: [{ id: SIDS[0], firstName: 'Ava', lastName: 'Lee' }],
-      learningMaps: { subjects: [], sections: [{ id: U(51), name: 'G', tags: [{ id: T1, label: 'Ask', text: '' }] }] },
-      assessments: [piece(QUIZ), piece(OTHER), piece(DRAFT, { isDraft: true }), piece(NONE)],
-      courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
-    });
-    serverSaysStudentPageOn(CID, true);
-    [_quizProbe, _quizHeld, _qtHeld] = [{}, {}, {}];
-    quizzes = {
-      [QUIZ]: quizOf('First'),
-      [OTHER]: quizOf('Second'),
-      [NONE]: { data: { quiz: null, questions: [] }, error: null },
-    };
-    tries = { [QUIZ]: triesOf('one'), [OTHER]: triesOf('two') };
-    session.fake.on('list_quiz', p => quizzes[p.p_assessment_id] ?? NOT_FOUND);
-    session.fake.on('list_quiz_tries', p => tries[p.p_assessment_id] ?? NOT_FOUND);
-    session.fake.on('list_quiz_written', () => ({ data: {}, error: null }));
-    noteChoice();
-  });
-
-  it('has nothing until they come, tells the screen once they have, and writes nothing', async () => {
-    expect(readQuiz(CID, QUIZ)).toBeNull();
-    const news = [];
-    const stop = onChange(({ data }) => news.push(data));
-    // All but the note that this device has nothing older to send of who confirmed (quiz-written, today's own).
-    const kept = () => Object.entries(localStorage._store).filter(([key]) => !key.startsWith('fv-sent-up:'));
-    const before = kept();
-    await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('here');
-    await settle();
-    stop();
-    expect(news).toContain(true);
-    expect(saidIn(QUIZ)).toBe('First: one');
-    expect(new Set(session.sent().map(([name]) => name))).toEqual(
-      new Set(['list_quiz', 'list_quiz_tries', 'list_quiz_written']),
-    );
-    expect(kept()).toEqual(before);
-    expect(getScores(CID)).toEqual({});
-  });
-
-  it('says why there is nothing: a draft, no quiz, another class’s', async () => {
-    // This device has the draft's quiz, from writing it.
-    _quizHeld[DRAFT] = quizOf('Draft').data;
-    _qtHeld[DRAFT] = { students: [] };
-    await expect(loadQuizAnswers(CID, DRAFT)).resolves.toBe('draft');
-    await expect(loadQuizAnswers(CID, U(99))).resolves.toBe('gone');
-    expect(session.sent()).toEqual([]);
-    await expect(loadQuizAnswers(CID, NONE)).resolves.toBe('none');
-    for (const aid of [DRAFT, U(99), NONE]) expect(readQuiz(CID, aid)).toBeNull();
-  });
-
-  it('says so when the quiz or its answers can’t be read, and keeps what was read before', async () => {
-    quizzes[QUIZ] = OFFLINE;
-    await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('failed');
-    quizzes[QUIZ] = quizOf('First');
-    tries[QUIZ] = OFFLINE;
-    await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('failed');
-    expect(readQuiz(CID, QUIZ)).toBeNull();
-    tries[QUIZ] = triesOf('one');
-    await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('here');
-    tries[QUIZ] = OFFLINE;
-    await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('failed');
-    expect(saidIn(QUIZ)).toBe('First: one');
-  });
-
-  it('answers that come late are their own quiz’s, never the one asked for since, nor another class’s', async () => {
-    let arrive;
-    tries[QUIZ] = new Promise(resolve => (arrive = resolve));
-    const first = loadQuizAnswers(CID, QUIZ);
-    await settle();
-    await expect(loadQuizAnswers(CID, OTHER)).resolves.toBe('here');
-    expect([saidIn(QUIZ), saidIn(OTHER)]).toEqual([null, 'Second: two']);
-    arrive(triesOf('one'));
-    await expect(first).resolves.toBe('here');
-    expect([saidIn(QUIZ), saidIn(OTHER)]).toEqual(['First: one', 'Second: two']);
-    expect(readQuiz(U(9), QUIZ)).toBeNull();
-    await expect(loadQuizAnswers(U(9), QUIZ)).resolves.toBe('gone');
-  });
-});

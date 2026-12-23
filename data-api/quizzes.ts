@@ -1,15 +1,15 @@
 // A quiz's answers as its card reads them: each student's tries, how each answer is marked, and the levels or score they
-// suggest beside what is saved. Everything is shared/quiz-model.ts's and calc.ts's. Nothing here saves.
-import { kept, noteChoice } from './changes.ts';
+// suggest beside what is saved. Everything is shared/quiz-model.ts's and calc.ts's. quizLoads.ts brings them.
+//
+// Nothing here saves. Whoever adds a save: shared/ gives a mark on an answer without a word to anyone, so call
+// `noteChoice` (changes.ts) after each, or `readQuiz` goes on saying what it said.
+import { kept } from './changes.ts';
+import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, CompetencyId, QuestionId, StudentId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
 import {
-  getAssessments,
   isCompletionScored,
-  loadQuiz,
-  loadQuizTries,
-  probeQuizzes,
   quizCompetencyEvidence,
   quizLaterDay,
   quizLaterOn,
@@ -18,6 +18,8 @@ import {
   scoreLevelText,
   studentPointsReading,
 } from './layer.ts';
+import type { Status } from './marks.ts';
+import { statusFrom } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import type { QuizAnswer } from './quizMarks.ts';
 import { answersOf, outOf, questionsOf } from './quizMarks.ts';
@@ -60,7 +62,7 @@ export interface QuizStudent {
   readonly id: StudentId;
   /** "Teddy Okafor". */
   readonly name: string;
-  readonly status: 'NS' | 'EXC' | 'LATE' | null;
+  readonly status: Status | null;
   /** Missing or Excused. Their answers and grade are here and are not to be shown: only the status is. */
   readonly isSetAside: boolean;
   /** "Writes Dec 9", for one given a later day to write it. */
@@ -102,8 +104,6 @@ export interface Quiz {
   /** In the class's own order. */
   readonly students: readonly QuizStudent[];
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 function evidenceOf(cell: Fields): string {
   const { points, levels } = fieldsOf(quizCompetencyEvidence(cell));
@@ -188,7 +188,7 @@ function studentOf(classId: ClassId, model: Fields, scoring: Quiz['scoring'], st
   return {
     id: toStudentId(sid),
     name: textOf(name),
-    status: oneOf(status, ['NS', 'EXC', 'LATE']),
+    status: statusFrom(status),
     writesLater: day && quizLaterWord(classId, day),
     isSetAside,
     isReopened: reopened === true,
@@ -218,20 +218,3 @@ export const readQuiz = kept((classId: ClassId, assessmentId: AssessmentId): Qui
     students: listOf(model['students']).map(student => studentOf(classId, model, scoring, fieldsOf(student))),
   };
 });
-
-/** here: `readQuiz` has them. draft: not assigned yet. none: it has no quiz. gone: no such assessment in this class.
-    failed: they could not be read. */
-export type QuizAnswersCame = 'here' | 'draft' | 'none' | 'gone' | 'failed';
-
-/** Asks for a quiz's answers afresh. The class has to be open. */
-export async function loadQuizAnswers(classId: ClassId, assessmentId: AssessmentId): Promise<QuizAnswersCame> {
-  if (!pieceOf(classId, assessmentId))
-    return listOf(getAssessments(classId)).some(each => fieldsOf(each)['id'] === assessmentId) ? 'draft' : 'gone';
-  await probeQuizzes(classId);
-  const found: unknown = await loadQuiz(classId, assessmentId);
-  if (!found) return 'failed';
-  if (!fieldsOf(found)['quiz']) return 'none';
-  if (!(await loadQuizTries(classId, assessmentId))) return 'failed';
-  noteChoice(); // the data layer doesn't say that they came
-  return 'here';
-}

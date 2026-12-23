@@ -1,5 +1,6 @@
 // What the Competencies view shows in a cell: a level on one row of the work, or the score on the whole of it.
 import { kept } from './changes.ts';
+import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import {
@@ -28,8 +29,6 @@ export interface RowShown {
   /** Scored by the whole rubric, whose criteria come to this percent. '' for any other row. */
   readonly wholePercent: string;
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 /** "85.9%", or "86%" with no digits. The shared formatter ends extra credit with its "bonus" tag, which a screen draws
     itself. */

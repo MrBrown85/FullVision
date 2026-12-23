@@ -1,6 +1,6 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
 // The rules are shared/grader.ts's (GraderWork), so every screen counts the same.
-import { kept, keptForStudent, noteChoice } from './changes.ts';
+import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
@@ -20,6 +20,7 @@ import {
 } from './layer.ts';
 import { readAssessments } from './assessments.ts';
 import { pieceOf } from './piece.ts';
+import { loadEveryQuiz } from './quizLoads.ts';
 import { everyone } from './students.ts';
 
 /** One kind of waiting, over the students and assessments asked about. */
@@ -238,4 +239,5 @@ export const readCellWaiting = kept(
 
 /** Asks the server for quiz answers to grade, which don't come with the class, and counts them as they arrive. For a page
  * that shows the counts, as it opens. It may be asked often: each quiz is read at most every two minutes. */
-export const lookForQuizzes = (classId: ClassId): void => GraderQuiz.load(classId, noteChoice);
+export const lookForQuizzes = (classId: ClassId): void =>
+  void loadEveryQuiz(classId).catch((error: unknown) => console.warn('quizzes to grade not read:', error));

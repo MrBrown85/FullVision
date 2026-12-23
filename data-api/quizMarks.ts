@@ -1,5 +1,6 @@
 // A student's answers on a quiz, each with how it is marked. The marks are calc.ts's. The words for an answer are the
 // ones today's card says (teacher/quiz-results.ts, answerText and rightText).
+import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { QuestionId } from './ids.ts';
 import { toQuestionId } from './ids.ts';
@@ -53,8 +54,6 @@ interface AnswerMark {
   /** Everyone was given this question's points. Never on an answer that doesn't count. */
   readonly isFullPoints: boolean;
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 /** "3 / 4", and "0 / 0" for a question worth nothing. */
 export const outOf = (earned: unknown, possible: unknown): string =>
