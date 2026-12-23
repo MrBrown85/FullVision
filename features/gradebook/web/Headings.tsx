@@ -12,8 +12,8 @@ import { headingAfter } from '../model/moves.ts';
 import type { About } from './HeadingTip.tsx';
 import { HeadingTip } from './HeadingTip.tsx';
 import css from './Headings.module.css';
+import { isMenuKey } from './menuPoint.ts';
 import { ReturnButton } from './ReturnButton.tsx';
-import { isMenuKey } from './Titles.tsx';
 
 /** Shows what a heading stands for in full, under it. Null puts it away. */
 type OnAbout = (on: HTMLElement | null, about?: About) => void;

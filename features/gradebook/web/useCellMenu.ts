@@ -8,6 +8,7 @@ import type { CellAction } from '../model/cellMenu.ts';
 import { cellChose, cellMenuAt } from '../model/menuActs.ts';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
+import { isMenuKey, pointOf, under } from './menuPoint.ts';
 import { cellId } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
@@ -31,26 +32,16 @@ function openedAt({ classId, students, columns }: GridSheet, place: Place, at: P
   return { at, place, cell, student, assessment: column.assessment, lines: cellMenuAt(cell) };
 }
 
-/** Under the middle of the chosen cell, for a menu opened from the keyboard. */
-function under(place: Place | null): Asked | null {
-  const cell = place && document.getElementById(cellId(place.row, place.column))?.getBoundingClientRect();
-  return cell ? { place, at: { x: cell.left + cell.width / 2, y: cell.bottom } } : null;
-}
-
-/** Where a menu is asked for: a right-click on a score, or, on the grid itself, Shift+F10 or the Menu key. */
-interface Asked {
-  readonly place: Place;
-  readonly at: Point;
-}
-
-function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, chosen: Place | null): Asked | null {
+/** The score a menu is asked for on: a right-click on it, or, on the grid itself, Shift+F10 or the Menu key. */
+function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, chosen: Place | null) {
   const isOnGrid = event.target === event.currentTarget;
-  if ('key' in event) return isOnGrid && event.shiftKey && event.key === 'F10' ? under(chosen) : null;
-  if (isOnGrid) return under(chosen);
+  if ('key' in event && !(isOnGrid && isMenuKey(event))) return null;
+  if (isOnGrid)
+    return chosen && { place: chosen, at: under(document.getElementById(cellId(chosen.row, chosen.column))) };
   const score = event.target instanceof Element && event.target.closest<HTMLElement>('[role="gridcell"]');
   if (!score) return null;
   const place = { row: Number(score.dataset['row']), column: Number(score.dataset['column']) };
-  return { place, at: { x: event.clientX, y: event.clientY } };
+  return { place, at: pointOf(event) ?? under(score) };
 }
 
 /** The menu on a score. Its lines, and what each does, are the page rules' (model/menuActs.ts). */
