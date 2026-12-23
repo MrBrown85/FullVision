@@ -368,6 +368,60 @@ test('a count lists its students, and the view stays as it was left (D1 D2 D3)',
   await expect(button(page, 'Results by Competency')).toBeVisible();
 });
 
+/** Each choice of how to see the results: the work it is on, its menu as it opens, the line picked, and the menu then. */
+const LOOKS = [
+  [LEVELS, 'Results by Rubric', 'by Competency', 'Results by Competency'],
+  [POINTS, 'Score Spread as Bars', 'Donut', 'Score Spread as a Donut'],
+  [POINTS, 'Score Spread as Bars', 'Dots', 'Score Spread as Dots'],
+];
+const goTo = (page, name) =>
+  page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name, exact: true }).click();
+/** What starts them fresh. */
+const AWAY = {
+  'another assessment’s results': page => open(page, DONE),
+  'another class': async page => {
+    const classes = page.getByLabel('Select course');
+    await classes.selectOption('sci8b');
+    await expect(average(page, LEVELS)).toBeVisible();
+    await classes.selectOption('sci8');
+  },
+  'leaving the Gradebook': async page => {
+    await goTo(page, 'Observations');
+    await expect(page.getByRole('grid')).toHaveCount(0);
+    await goTo(page, 'Gradebook');
+  },
+  'a reload': page => page.reload(),
+};
+
+test('how the results are seen stays when they are closed and opened again (D2)', async ({ page }) => {
+  for (const [work, first, line, then] of LOOKS) {
+    await open(page, DONE);
+    await open(page, work);
+    await button(page, first).click();
+    await menuLine(page, line).click();
+    await expect(button(page, then)).toBeVisible();
+    await button(page, 'Close Class Results').click();
+    await expect(panel(page)).toHaveCount(0);
+    await open(page, work);
+    await expect(button(page, then)).toBeVisible();
+  }
+});
+
+for (const [name, goAway] of Object.entries(AWAY))
+  test(`how the results are seen starts fresh after ${name} (D2)`, async ({ page }) => {
+    await withMore(page);
+    for (const [work, first, line, then] of LOOKS) {
+      await open(page, work);
+      await button(page, first).click();
+      await menuLine(page, line).click();
+      await expect(button(page, then)).toBeVisible();
+      await goAway(page);
+      await open(page, work);
+      await expect(button(page, first)).toBeVisible();
+      await button(page, 'Close Class Results').click();
+    }
+  });
+
 test('Score Spread as Bars, a Donut or Dots (E1 E2 E3)', async ({ page }) => {
   await open(page, POINTS);
   await expect(panel(page)).toContainText('Median 8');
