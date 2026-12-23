@@ -2,7 +2,7 @@
   position: relative;
   flex: 1000 1 160px;
   min-width: 160px;
-  max-width: 260px;
+  max-width: var(--search-width, 260px);
   height: var(--control-h);
 }
 

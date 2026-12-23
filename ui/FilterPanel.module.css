@@ -1,0 +1,164 @@
+.panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.lists {
+  display: flex;
+  overflow-x: auto;
+}
+
+.list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  max-width: 360px;
+  padding: var(--space-2);
+}
+
+.list + .list {
+  border-left: 1px solid var(--divider-medium);
+}
+
+.heading {
+  padding: 6px 10px 2px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: var(--room, 374px);
+  overflow-y: auto;
+}
+
+.box {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  font-size: var(--text-base);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.box[data-inside] {
+  padding-left: 36px;
+}
+
+.box:hover,
+.box[aria-checked='true'] {
+  background: var(--active-light);
+}
+
+.box:focus-visible,
+.clear:focus-visible {
+  outline-offset: -2px;
+}
+
+.tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--text-2);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.box:not([aria-checked='false']) .tick {
+  border-color: var(--active);
+  background: var(--active);
+}
+
+.box[aria-checked='true'] .tick::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--on-fill);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.box[role='radio'] .tick {
+  border-radius: 50%;
+}
+
+.box[role='radio'][aria-checked='true'] .tick::after {
+  width: 6px;
+  height: 6px;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--on-fill);
+  transform: none;
+}
+
+.box[aria-checked='mixed'] .tick::after {
+  content: '';
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--on-fill);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2);
+  border-top: 1px solid var(--divider-medium);
+}
+
+.clear {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.clear:hover:enabled {
+  background: var(--active-light);
+}
+
+.clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
