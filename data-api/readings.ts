@@ -102,13 +102,14 @@ export const readReadings = kept((classId: ClassId, studentId: StudentId, assess
   };
 });
 
-/** Saves one number in a window. Its decimals go, and anything that isn't a number from 0 up clears it. */
+/** Saves one number in a window, unless it is as it was. Its decimals go, and anything that isn't a number from 0 up
+    clears it. */
 export function typeReading(cell: Cell, window: WindowKey, field: ReadingField, text: string): Saved {
   const { classId, studentId, assessmentId } = cell;
-  const write = (): unknown => {
-    const now = fieldsOf(getDibelsScore(classId, studentId, assessmentId, window));
-    return Grader.setDibels(classId, studentId, assessmentId, window, { ...now, [field]: text.trim() });
-  };
+  const saved = () => fieldsOf(getDibelsScore(classId, studentId, assessmentId, window));
+  if (text.trim() === textOf(saved()[field])) return { saved: true };
+  const write = (): unknown =>
+    Grader.setDibels(classId, studentId, assessmentId, window, { ...saved(), [field]: text.trim() });
   return undoably(cell, () => save(cell, refusal(cell, 'dibels'), write));
 }
 

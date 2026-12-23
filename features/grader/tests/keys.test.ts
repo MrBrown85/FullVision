@@ -20,6 +20,20 @@ it('changes student on ← and →, but not while typing, in a checklist or unde
 it('saves and goes on with Return in the Score box, and nowhere else (T3)', () => {
   expect(does('Enter', 'score', true)).toBe('saveNext');
   expect(does('Enter', 'comment', true)).toBe('nothing');
+  expect(graderKeyDoes('Enter', 'score', true, false, true).does).toBe('saveNext');
+});
+
+it('undoes on ⌘Z and does again on ⇧⌘Z, but leaves both to a box being typed in (U3)', () => {
+  const undoes = (focus: GraderFocus, isTyped: boolean, hasShift = false) =>
+    graderKeyDoes(hasShift ? 'Z' : 'z', focus, isTyped, hasShift, true).does;
+  for (const focus of ['page', 'card', 'check', 'score', 'number'] as const) {
+    expect(undoes(focus, false)).toBe('undo');
+    expect(undoes(focus, false, true)).toBe('redo');
+  }
+  for (const focus of ['score', 'number', 'comment'] as const) expect(undoes(focus, true)).toBe('nothing');
+  expect(undoes('comment', false)).toBe('nothing');
+  expect(undoes('question', false)).toBe('nothing');
+  expect(does('z', 'card')).toBe('nothing');
 });
 
 it('puts the saved score back on Escape, then closes, and keeps a comment’s words (T4, T9, T10)', () => {

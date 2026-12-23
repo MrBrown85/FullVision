@@ -84,8 +84,13 @@ it('shows a single-point rubric’s standard, and a competency’s code and word
   });
 });
 
-it('has words to show under the levels on a Standard rubric alone (L33)', () => {
+it('names the level alone when one of a single-point rubric is pointed at (L8)', () => {
+  expect(cardOn(madeMarking({ kind: 'singlePoint' })).levels[2]?.tip).toBe('Proficient');
+});
+
+it('has words to show under the levels on a Standard rubric alone, and none on levels of its own (L33)', () => {
   expect(hasLevelWords(madeMarking())).toBe(true);
+  expect(hasLevelWords({ ...madeMarking(), hasOwnLevels: true })).toBe(false);
   expect(hasLevelWords(madeMarking({ kind: 'advanced' }))).toBe(false);
   expect(hasLevelWords(madeMarking({ rows: [] }))).toBe(false);
 });

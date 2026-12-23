@@ -77,7 +77,7 @@ function levelOn(at: MarkingLevel, row: MarkingRow, marking: Marking, chosen: bo
     number: marking.hasOwnLevels ? String(at.key) : '',
     level: at.level,
     isChosen: chosen,
-    tip: words ? `${name}: ${words}` : name,
+    tip: words && marking.kind !== 'singlePoint' ? `${name}: ${words}` : name,
     spoken: name + SIGN_WORDS[sign],
     words,
     checks: (own?.checks ?? []).map(check => ({ ...check, isTicked: marked.ticked.includes(check.id) })),
@@ -120,6 +120,6 @@ function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked): 
 export const cardsOf = (marking: Marking, mark: Mark, marked: Marked): readonly GraderCard[] =>
   marking.rows.map(row => cardOf(row, marking, mark, marked));
 
-/** Only a Standard rubric's words show under its levels: an Advanced one has boxes there. */
-export const hasLevelWords = ({ kind, rows }: Marking): boolean =>
-  kind === 'standard' && rows.some(({ levels }) => levels.some(({ words }) => words));
+/** Only a Standard rubric on the four levels shows its words under them: an Advanced one has boxes there. */
+export const hasLevelWords = ({ kind, hasOwnLevels, rows }: Marking): boolean =>
+  kind === 'standard' && !hasOwnLevels && rows.some(({ levels }) => levels.some(({ words }) => words));
