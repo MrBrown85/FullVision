@@ -199,13 +199,26 @@ export function united(file, mains, mine, old) {
   return BY_NAME.includes(file) ? inOrder(file, text) : text;
 }
 
+/** Main as the branch last met it. One that took in another branch met it at two places: those are put together first, as
+    git's own merge does. */
+function metAt(split) {
+  return git(['merge-base', '--all', 'HEAD', split])
+    .split('\n')
+    .reduce((one, two) => {
+      const { stdout } = spawnSync('git', ['merge-tree', '--write-tree', '--no-messages', one, two], {
+        encoding: 'utf8',
+      });
+      return git(['commit-tree', stdout.split('\n')[0], '-p', one, '-p', two, '-m', 'Where the branch met main']);
+    });
+}
+
 async function main() {
   if (git(['status', '--porcelain', '--untracked-files=no'])) throw new Error('Commit your work first.');
   const split = git(['log', '--first-parent', '--diff-filter=A', '--format=%H', process.env.SPLIT_ON ?? 'origin/main', '--', 'scripts/new-code/move-lists.mjs']).split('\n').at(-1); // prettier-ignore
   if (!split) throw new Error('The split is not on main yet.');
   if (spawnSync('git', ['merge-base', '--is-ancestor', split, 'HEAD']).status === 0)
     return console.log('Moved already.');
-  const before = git(['merge-base', 'HEAD', split]);
+  const before = metAt(split);
   const [base, ours] = [await rewritten(before, before), await rewritten('HEAD', before)];
   const merged = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', `--merge-base=${base}`, ours, split], { encoding: 'utf8' }); // prettier-ignore
   const [tree, ...conflicts] = merged.stdout.trim().split('\n');
