@@ -14,8 +14,9 @@ export function TopBar(props: {
   /** Null on a page without the student list. */
   readonly isListOpen: boolean | null;
   readonly onToggleList: () => void;
+  readonly onLeaving: (isLeaving: boolean) => void;
 }) {
-  const leaving = useLeaving();
+  const leaving = useLeaving(props.onLeaving);
   return (
     <nav className={css['bar']} aria-label="Main navigation">
       {props.isListOpen !== null && (

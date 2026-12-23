@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from '@tanstack/react-router';
+import { useState } from 'react';
 import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
@@ -11,13 +12,14 @@ import { useRosterPanel } from './useRosterPanel.ts';
 export function Frame() {
   const classId = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
+  const [isLeaving, setIsLeaving] = useState(false);
   const list = useRosterPanel();
   // The Gradebook has every student's name in its own first column, and wants the room.
   const hasList = useLocation({ select: ({ pathname }) => pathname !== '/gradebook' });
   return (
     <>
-      <TopBar onToggleList={list.toggle} isListOpen={hasList ? list.isOpen : null} />
-      <div className={css['body']}>
+      <TopBar onToggleList={list.toggle} isListOpen={hasList ? list.isOpen : null} onLeaving={setIsLeaving} />
+      <div className={css['body']} inert={isLeaving}>
         {classId && hasList && (
           <div className={css['list']} data-open={list.isOpen}>
             <Sidebar classId={classId} />
