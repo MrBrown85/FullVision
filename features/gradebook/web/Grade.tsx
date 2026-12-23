@@ -19,12 +19,12 @@ export function Grade(props: {
   return (
     <span className={css['grade']} data-large={isLarge}>
       {grades.map(({ text, level }) => (
-        <span key={text} data-level={level}>
+        <span key={text} data-level={level} title={text}>
           {text}
         </span>
       ))}
       {word && (
-        <span className={css['word']} data-level={grades[0]?.level}>
+        <span className={css['word']} data-level={grades[0]?.level} title={word}>
           {word}
         </span>
       )}

@@ -43,3 +43,20 @@ it('says why a score was not saved, and leaves a full device to the sync dot', (
   expect(refusedWords({ saved: false, why: 'locked' })).toMatch(/Missing or Excused/);
   expect(refusedWords({ saved: false, why: 'not found' })).toBe('Not saved.');
 });
+
+it('opens no box on Missing or Excused work, however it is scored (I4)', () => {
+  for (const text of ['M', 'EXC'])
+    for (const scoring of ['levels', 'points', 'complete', 'dibels'] as const)
+      expect(digitTyped('3', madeAssessment('a', { scoring }), madeShown({ kind: 'status', text }))).toHaveProperty(
+        'tip',
+        expect.stringMatching(/^(Marked Missing|Excused)\. Take it off/),
+      );
+});
+
+it('reads a typo as nothing to save, never as a blank box (I1)', () => {
+  for (const typo of ['8..5', '7-', '1e', 'eight']) {
+    expect(scoreTyped(typo, '7', 'points'), typo).toBeNull();
+    expect(scoreTyped(typo, '3', 'levels'), typo).toBeNull();
+  }
+  for (const level of ['0', '5', '-1']) expect(scoreTyped(level, '3', 'levels'), level).toBeNull();
+});
