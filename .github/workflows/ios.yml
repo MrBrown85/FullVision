@@ -13,7 +13,7 @@
 # runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
 # so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
 # external contributors" stays on while MAC_RUNNER is self-hosted.
-# The Mac has three runners, so the jobs run side by side, and each names a simulator of its own in FV_SIMULATOR
+# The Mac has five runners, so the jobs run side by side, and each names a simulator of its own in FV_SIMULATOR
 # (its .env file): two jobs cannot share one.
 # A pull request from a fork runs on GitHub's Macs whatever the variable says; the setting is what stops a fork that
 # rewrites this file.
