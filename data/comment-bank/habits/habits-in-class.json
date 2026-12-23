@@ -1,0 +1,30 @@
+{
+  "group": "Habits in Class",
+  "note": "What the student does, in the words of each habit's hint, for a family that never sees the six ratings. Never a habit's label, \"six\", \"all\", a verdict or a rating word. Each slot is a list the engine keeps short: {habitsStrong} at Consistently, {habitsUsually} at Usually, {habitsSteady} at Usually beside a habit that would help, {habitsSomeDays} at Sometimes.",
+  "sets": {
+    "first": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        { "id": "hf01", "text": "{He} {habitsStrong}.", "needs": ["habitsStrong"] },
+        { "id": "hf02", "text": "{He} always {habitsStrong}.", "needs": ["habitsStrong"] },
+        { "id": "hf04", "text": "Daily, {he} {habitsStrong}.", "needs": ["habitsStrong"], "generate": false },
+        { "id": "hf14", "text": "Each day, {he} {habitsStrong}.", "needs": ["habitsStrong"], "generate": false },
+        { "id": "hf15", "text": "{He} regularly {habitsStrong}.", "needs": ["habitsStrong"] },
+        { "id": "hf16", "text": "{He} reliably {habitsStrong}.", "needs": ["habitsStrong"], "generate": false },
+        { "id": "hf05", "text": "{He} usually {habitsUsually}.", "needs": ["habitsUsually"] },
+        { "id": "hf06", "text": "Most days, {he} {habitsUsually}.", "needs": ["habitsUsually"] },
+        { "id": "hf07", "text": "{He} {habitsUsually} most days.", "needs": ["habitsUsually", "habitsUsuallyShort"] },
+        { "id": "hf17", "text": "{He} often {habitsUsually}.", "needs": ["habitsUsually"] },
+        { "id": "hf08", "text": "{He} {habitsSteady}.", "needs": ["habitsSteady"] },
+        { "id": "hf09", "text": "{He} usually {habitsSteady}.", "needs": ["habitsSteady"] },
+        { "id": "hf10", "text": "Generally, {he} {habitsSteady}.", "needs": ["habitsSteady"] },
+        { "id": "hf18", "text": "{He} often {habitsSteady}.", "needs": ["habitsSteady"] },
+        { "id": "hf19", "text": "Most days, {he} {habitsSteady}.", "needs": ["habitsSteady"] },
+        { "id": "hf11", "text": "Some days {he} {habitsSomeDays}.", "needs": ["habitsSomeDays"] },
+        { "id": "hf12", "text": "On some days, {he} {habitsSomeDays}.", "needs": ["habitsSomeDays"] },
+        { "id": "hf13", "text": "{He} {habitsSomeDays} on some days.", "needs": ["habitsSomeDays"] },
+        { "id": "hf20", "text": "At times, {he} {habitsSomeDays}.", "needs": ["habitsSomeDays"] }
+      ]
+    }
+  }
+}
