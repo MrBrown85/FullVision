@@ -186,6 +186,9 @@ test('a level chosen while it plays marks that moment, and its chip jumps back',
   await expect.poll(async () => (await comments(page)).some(c => String(c.id).startsWith('mk-'))).toBe(true);
   const mark = (await comments(page)).find(c => String(c.id).startsWith('mk-'));
   expect(mark.at).toBeGreaterThanOrEqual(11000);
+  // Words typed into it are all kept.
+  await dialog.locator('[data-gra-text="' + mark.id + '"]').pressSequentially('Good sources.');
+  await expect.poll(async () => (await comments(page)).find(c => c.at === mark.at).text).toBe('Good sources.');
   await dialog.locator('[data-gra="play"]').click();
   await dialog.locator('.gra-part').nth(0).click();
   await card.locator('.gra-moment').click();

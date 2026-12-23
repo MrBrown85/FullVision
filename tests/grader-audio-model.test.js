@@ -75,6 +75,18 @@ describe('the moment a level click marks', () => {
     expect(M.isMark(list[0])).toBe(false);
     expect(list[0].text).toBe('Clear voice here');
   });
+  it('keeps every letter typed into a mark, and keeps the words when the level is clicked again', () => {
+    let list = M.mark([], 'k1', 3000);
+    for (const text of ['C', 'Cl', 'Clear']) list = M.edit(list, 'mk-k1', { text });
+    expect(list.map(c => c.text)).toEqual(['Clear']);
+    list = M.mark(list, 'k1', 9000);
+    expect(list.map(c => [c.at, c.text])).toEqual([
+      [3000, 'Clear'],
+      [9000, ''],
+    ]);
+    expect(M.momentFor(list, 'k1')).toBe(9000);
+    expect(new Set(list.map(c => c.id)).size).toBe(2);
+  });
 });
 
 describe('the part strip', () => {
