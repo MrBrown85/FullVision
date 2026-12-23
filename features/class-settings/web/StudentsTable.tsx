@@ -5,6 +5,7 @@ import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-a
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { StudentBox } from '../model/students.ts';
 import { says, studentBoxes } from '../model/students.ts';
 import { DesignationChips } from './DesignationChips.tsx';
@@ -18,13 +19,12 @@ const COLUMNS: readonly Column<StudentSort>[] = [
     width: WIDTHS[id],
     ...((id === 'lastName' || id === 'firstName') && { sorts: id }),
   })),
-  { head: 'Designations', width: 220 },
-  { head: 'ELL', width: 48 },
+  { head: LABELS.designations, width: 220 },
+  { head: LABELS.ell, width: 48 },
 ];
 const PRONOUN_LIST = 'class-settings-pronouns';
 /** How long a refused box keeps its red edge, in milliseconds. */
 const REFUSED_FOR = 1600;
-const NOT_SAVED = 'The change was not saved. Try again.';
 
 interface Props {
   readonly classId: ClassId;
@@ -73,7 +73,7 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
       <span className={css['tick']}>
         <input
           type="checkbox"
-          aria-label={says('English language learner', row)}
+          aria-label={says(LABELS.englishLearner, row)}
           checked={row.ell}
           onChange={event => give('ELL', event.target.checked)}
           onKeyDown={event => {
@@ -85,7 +85,7 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
       </span>
       {isUnsaved && (
         <p role="alert" className={css['unsaved']}>
-          {NOT_SAVED}
+          {LABELS.notSaved}
         </p>
       )}
     </WideRow>
@@ -103,7 +103,7 @@ function Box(props: {
   const [isRefused, setIsRefused] = useState(false);
   const save = (typed: string) => {
     const why = props.save(typed);
-    if (why !== 'blank first name') return why ? NOT_SAVED : undefined;
+    if (why !== 'blank first name') return why ? LABELS.notSaved : undefined;
     setIsRefused(true);
     setTimeout(() => setIsRefused(false), REFUSED_FOR);
     return undefined;

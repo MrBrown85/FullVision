@@ -1,7 +1,7 @@
 // The Students tab's words and rules: its boxes, who the table shows and where, and the note beside the search.
 import type { ClassState } from '../../../data-api/classes.ts';
 import type { StudentDetail, StudentRow } from '../../../data-api/classStudents.ts';
-import { NOT_READ } from './words.ts';
+import { LABELS } from './labels.ts';
 
 /** `says` is what a screen reader hears before the student's name. */
 export interface StudentBox {
@@ -60,7 +60,10 @@ export function studentTable(
   // Only a class that has loaded is said to have none.
   const isEmpty = !students.length && (state === 'here' || state === 'offline');
   const [designated, ell] = [students.filter(row => row.designations.length), students.filter(row => row.ell)];
-  const counts = [designated.length && `${designated.length} with designations`, ell.length && `${ell.length} ELL`];
+  const counts = [
+    designated.length && `${designated.length} with designations`,
+    ell.length && `${ell.length} ${LABELS.ell}`,
+  ];
   return {
     rows: now.shown.flatMap(key => students.find(row => row.key === key) ?? []),
     places: now,
@@ -72,8 +75,8 @@ export function studentTable(
 
 function whyNone(isEmpty: boolean, students: number, find: string, state: ClassState): string {
   if (students) return `No students match “${find.trim()}”.`;
-  if (isEmpty) return 'No students in this class yet.';
-  return state === 'failed' ? NOT_READ.failed : 'Loading this class…';
+  if (isEmpty) return LABELS.noStudents;
+  return state === 'failed' ? LABELS.failed : LABELS.loading;
 }
 
 const keyOf = (row: StudentRow): string => row.key;

@@ -5,6 +5,7 @@ import { readStudentRows } from '../../../data-api/classStudents.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { useSideways } from '../../../ui/WideTable.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { Places } from '../model/students.ts';
 import { studentTable } from '../model/students.ts';
 import { AddButtons, AddStudents } from './AddStudents.tsx';
@@ -31,14 +32,14 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
       <div className={css['bar']}>
         <div className={css['search']}>
           <SearchBox
-            label="Find a Student"
-            placeholder="Find a Student"
-            clearLabel="Clear Search"
+            label={LABELS.findStudent}
+            placeholder={LABELS.findStudent}
+            clearLabel={LABELS.clearSearch}
             text={looking.find}
             onType={find => look({ find })}
           />
         </div>
-        {sideways.more.any && <span className={css['note']}>Scroll sideways for more columns.</span>}
+        {sideways.more.any && <span className={css['note']}>{LABELS.scrollSideways}</span>}
         {table.note && <span className={css['note']}>{table.note}</span>}
         {canChange && <AddButtons today={today} />}
       </div>

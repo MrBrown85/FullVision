@@ -9,9 +9,10 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { TabId } from '../model/tabs.ts';
 import { TABS, tabOf } from '../model/tabs.ts';
-import { classHeader, NOT_READ } from '../model/words.ts';
+import { classHeader } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
@@ -51,20 +52,15 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
           </div>
           {of.archived ? (
             <a className={css['button']} href={todayAt('/gradebook', { course: of.id })}>
-              Open Gradebook
+              {LABELS.openGradebook}
             </a>
           ) : (
             <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
-              Open Gradebook
+              {LABELS.openGradebook}
             </button>
           )}
           {/* TEMPORARY until 2027-06-30: Class Actions' own menu takes the link's place. */}
-          <a
-            className={css['more']}
-            href={today}
-            aria-label="Class Actions"
-            title="Class Actions, in Today’s FullVision"
-          >
+          <a className={css['more']} href={today} aria-label={LABELS.classActions} title={LABELS.classActionsTip}>
             <Icon name="more" />
           </a>
         </header>
@@ -83,7 +79,7 @@ function Line({ of }: { readonly of: ClassDetails }) {
   return (
     <p className={css['line']}>
       {classHeader(of, assessments, competencies)}
-      {of.archived && <span className={css['archived']}>Archived</span>}
+      {of.archived && <span className={css['archived']}>{LABELS.archived}</span>}
     </p>
   );
 }
@@ -98,19 +94,19 @@ function NotRead({ of }: { readonly of: ClassDetails }) {
   if (!of.problem)
     return (
       <p role="status" className={css['line']}>
-        Loading this class…
+        {LABELS.loading}
       </p>
     );
   return (
     <div role="alert" className={css['problem']}>
-      <p>{NOT_READ[of.problem]}</p>
+      <p>{LABELS[of.problem]}</p>
       <button
         type="button"
         className={css['button']}
         aria-disabled={isTrying}
         onClick={() => void readAgain().catch(reportError)}
       >
-        {isTrying ? 'Trying Again…' : 'Try Again'}
+        {isTrying ? LABELS.tryingAgain : LABELS.tryAgain}
       </button>
     </div>
   );
@@ -120,7 +116,7 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
   const Built = BUILT[tab];
   return (
     <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))} data-wide={tab === 'students' || undefined}>
-      <TabList className={css['tabs'] ?? ''} aria-label="Class Settings">
+      <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>
         {TABS.map(({ id, name }) => (
           <Tab key={id} id={id} className={css['tab'] ?? ''}>
             {name}
@@ -132,9 +128,9 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
           <Built {...given} />
         ) : (
           <Card title={TABS.find(({ id }) => id === tab)?.name ?? ''}>
-            <p>This tab isn’t in the new FullVision yet.</p>
+            <p>{LABELS.notBuilt}</p>
             <a className={css['link']} href={given.today}>
-              Open It in Today’s FullVision
+              {LABELS.openInToday}
             </a>
           </Card>
         )}

@@ -1,7 +1,9 @@
 // The block choices on Details: none, a school's lettered blocks, or a label typed beside them.
+import { LABELS } from './labels.ts';
+
 const CHOICES = ['', 'A', 'B', 'C', 'D', 'E', 'X'];
 
-export const BLOCKS = CHOICES.map(id => ({ id, name: id || 'None' }));
+export const BLOCKS = CHOICES.map(id => ({ id, name: id || LABELS.none }));
 /** The most a typed block keeps. */
 export const LONGEST_BLOCK = 24;
 

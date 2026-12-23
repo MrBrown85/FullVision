@@ -1,4 +1,5 @@
 import { Card } from '../../../ui/Card.tsx';
+import { LABELS } from '../model/labels.ts';
 import css from './AddStudents.module.css';
 
 /** The two ways to add students. TEMPORARY until 2027-06-30: they open today's page (`today`), until Import Roster's
@@ -6,18 +7,18 @@ import css from './AddStudents.module.css';
 export const AddButtons = ({ today }: { readonly today: string }) => (
   <div className={css['buttons']}>
     <a className={css['import']} href={today}>
-      Import Roster
+      {LABELS.importRoster}
     </a>
     <a className={css['add']} href={today}>
-      Add Student
+      {LABELS.addStudent}
     </a>
   </div>
 );
 
 /** A class with no students yet. */
 export const AddStudents = ({ today }: { readonly today: string }) => (
-  <Card title="Add Your Students">
-    <p>A class list from MyEducation BC goes in as it is, and so does any spreadsheet saved as CSV.</p>
+  <Card title={LABELS.addYourStudents}>
+    <p>{LABELS.aboutLists}</p>
     <AddButtons today={today} />
     <a
       className={css['link']}
@@ -25,7 +26,7 @@ export const AddStudents = ({ today }: { readonly today: string }) => (
       target="_blank"
       rel="noopener"
     >
-      Get a Class List From MyEducation BC
+      {LABELS.getList}
     </a>
   </Card>
 );
