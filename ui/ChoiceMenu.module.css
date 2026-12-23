@@ -26,6 +26,11 @@
   background: var(--overlay-hover);
 }
 
+/* The words shorten; an icon keeps its size. */
+.button svg {
+  flex: none;
+}
+
 .menu {
   min-width: 140px;
   padding: 4px;
