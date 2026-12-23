@@ -1175,41 +1175,4 @@ Lines AB are checked in every slice.
 
 ## Questions for Colin
 
-1. **Should a copy bring the handouts and links?** Today a duplicate, or a copy to another class, arrives with no handouts and no links, and nothing says so. Students in the second block open the assignment and the reading isn't there. The decision on handouts left this open. Student Work starts at No on a copy, which is decided.
-   - a) Yes, both, on every kind of copy. _Recommended: you copy an assignment to give the same thing to another class._
-   - b) Ask each time.
-   - c) No, but say on the copy that they were left behind.
-2. **How should cards, modules and group members move without a mouse?** On an iPad or from the keyboard you can't put a card in a module, change the order, or place a student in a group. Only Bulk Edit has a way to reorder.
-   - a) Drag with a finger, and also Move Up, Move Down and Move To… in the ⋯ menu. _Recommended: it works everywhere, and for someone who can't drag._
-   - b) Drag with a finger only.
-3. **What should leaving a student out of an assessment do?** Today Choose Students only keeps them out of pairs and groups. They still see the work and still have a row, and Set Unmarked to Missing gives them a 0.
-   - a) They don't see it, have no row, and can't be marked Missing. With nobody chosen, Save stops and says "Choose at least one student." _Recommended: it is what the form already says._
-   - b) They still see it, but have no row and no mark.
-   - c) Leave it as it is, and take the promise off the form.
-4. **In Bulk Edit, should a change reach ticked rows you can't see?** Tick ten, filter to one module, and Set Category still changes all ten, though perhaps three are on the screen. It can move grades on work you didn't see.
-   - a) Change them all, and say so on the bar and in the question: "10 Selected, 7 not shown". _Recommended: it matches Add From Another Class._
-   - b) Change only the rows shown.
-5. **Should every change that moves grades ask first?** Factor, Category and Date Assigned ask, and have Undo. Changing Max Points or the competencies of scored work doesn't, nor does carrying a change to another class's copy.
-   - a) Yes, all of them, the other class's grades too, with Undo. _Recommended: the same promise everywhere._
-   - b) Only in the class on the screen.
-   - c) Keep it to the three that ask now.
-
-6. **A change that moves past grades.** The editor warns only when a scored criterion's top level is worth more or less. Double a criterion's Weight, or change what Developing is worth, and every past assessment on that rubric gets a new grade with no word. What should it do?
-   - **a.** Show the note for any change that moves past grades, and say how many students' grades change. _Recommended: it's the same rule you chose for the top level, made whole._
-   - **b.** Ask before saving, as removing a criterion does.
-   - **c.** Leave it at the top level only.
-7. **Changing the levels of a scored rubric.** On a six-point or other own-level rubric, you can add or remove a level, or change what it counts as, after students are scored. Their old scores keep what they counted for and show under the nearest level, so two students who both earned a "4" can differ. Add a level below Emerging and everyone marked Emerging shows under the new one. What should happen?
-   - **a.** Allow it, but ask first with the number of students, and offer a copy for new work. _Recommended: nothing is locked, as you decided, and nobody is surprised._
-   - **b.** Allow it and move the old scores to the new meaning, which changes their grades.
-   - **c.** Allow it with no word, as now.
-8. **No School across your classes.** A No School day is marked in one class at a time. A Pro-D day means opening each class and marking it again, and any class you forget keeps its due dates on a day nobody is there. What should it do?
-   - **a.** After marking one, offer the same day for your other classes, each with how many due dates would move. _Recommended._
-   - **b.** One class at a time, as now.
-9. **A bar's menu on an iPad.** Duplicate, Module, 1 Week Later, Hide From Calendar and Delete… open only with a right-click. How should a finger reach them?
-   - **a.** A ⋯ button beside Open when a bar is selected. _Recommended: it can be seen, and it helps with a mouse too._
-   - **b.** Press and hold the bar, which must then not start a drag.
-10. **Deleting a rubric.** It takes every score given with it, in every assessment, and there is no Undo. A deleted assessment waits 30 days in Recently Deleted; a rubric doesn't. The question names the assessments and how many students are scored. Is that enough?
-
-- **a.** Put it in Recently Deleted for 30 days with its scores. _Recommended: it's the same promise you made for assessments, and a slip at the end of term can be put back._
-- **b.** Add Undo for a few seconds only.
-- **c.** The question alone, as now.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Assignments, Rubrics and the Calendar".

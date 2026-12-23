@@ -562,10 +562,4 @@ L is checked with slices 1 to 5, and X with 6 to 8.
 
 ## Questions for Colin
 
-1. **Cancel in the bulletin box.** You have typed half a bulletin and press Cancel. What you typed is gone, with no warning. What should happen?
-   - **a.** Cancel asks first, only when there is something to lose. _Recommended: nothing typed is ever lost by one press._
-   - **b.** Cancel empties the box at once, with Undo.
-   - **c.** It throws it away, as now.
-2. **One note for several students.** You write "Worked well as a team" for four students, and each gets a copy. Fix a spelling mistake in one and the other three keep it. Delete one and three stay. What should Save and Delete do?
-   - **a.** Ask: this student, or all four. _Recommended: you decide each time, and nothing changes behind your back._
-   - **b.** Change only the one you opened, as now.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Observations and Bulletins".

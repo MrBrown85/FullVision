@@ -520,23 +520,4 @@ The frame comes first because the rest sits in it. After that, smallest first, b
 
 ## Questions for Colin
 
-1. **The coloured ticks on Competencies.** Set to the term, the number beside a competency counts this term's assessments, but the ticks show each student's grade for the whole year so far. A competency assessed once this term can show a full row of ticks earned last term. What should the ticks show?
-   - **a.** The year so far, as now, with a few words on the tile that say so. _Recommended: every other grade is the year so far._
-   - **b.** This term's work only.
-2. **Missing and Late.** The card says "5", but a click opens the whole Gradebook and you look for the five. What should it open?
-   - **a.** The Gradebook with only the students and assessments that are Missing or Late. _Recommended._
-   - **b.** The whole Gradebook, as now.
-   - **c.** A list on the Dashboard: who, and which assessment.
-3. **Questions from students.** A class with an Inbox shows only its own questions. A class without one shows questions from all your classes that aren't archived. Which should every class do?
-   - **a.** Show all your classes' questions, this class's first, the others with the class's name. _Recommended: no student waits unseen._
-   - **b.** Show this class's questions only.
-4. **A file dropped on Roll Call.** Roll Call may be showing the Light Lab, but a dropped scan goes to your newest assessment, or with nothing to grade to the next one due. Where should it go?
-   - **a.** To the assessment you are looking at. _Recommended._
-   - **b.** To the newest one, as now.
-   - **c.** Ask each time.
-5. **Adding work while some is waiting.** The Inbox's Add Work button shows only in To Grade, and only when there is nothing to grade, return or answer and no group is asking. The rest of the time you can only drag files onto it, which is hard on an iPad, or add one student's scan from their Not In name. Should the button always be there?
-   - **a.** Yes, beside Start Grading. _Recommended._
-   - **b.** No, keep the Inbox for grading and add work from Assignments.
-6. **Whose tick is it?** On Competencies each tick is one student, but nothing on screen says who. A click lists everyone at that level, not whose tick it was. What should pointing at a tick do?
-   - **a.** Show the student's name and level. _Recommended._
-   - **b.** Nothing, as now, so no name shows by accident when the class can see your screen.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "The Dashboard".

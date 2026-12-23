@@ -574,22 +574,4 @@ The frame comes first because the rest sits in it. After that, what a teacher as
 
 ## Questions for Colin
 
-1. **Private words at your desk.** On Observations, a Concern or a Note hides its words until you press Show. Under a competency, the same note shows its words openly, and so does the student's Private Note on the Learner Profile. The phone keeps that Private Note behind a tap. A student beside you could read them. What should the new page do?
-   - **a.** Hide them everywhere until you press Show. _Recommended: one rule, the phone's too, and no surprise with a student beside you._
-   - **b.** Hide them under a competency, and leave the Private Note open.
-   - **c.** As now.
-2. **Clear Override.** One press takes away the level you set and the reason you wrote, with no question. The grade changes at once, and the reason can't be brought back. What should happen?
-   - **a.** Clear it at once, with Undo. _Recommended: the same as removing a goal._
-   - **b.** Ask first.
-3. **Changing a student's own self-assessment.** When you press Edit on what a student answered, your version takes its place for that term. If the student answers again later, you don't see it until you press Clear. What should show?
-   - **a.** Both: the student's answer, and yours beside it. _Recommended: these are meant to be the student's words._
-   - **b.** Whichever is newer.
-   - **c.** Yours, as now.
-4. **"Next to Work On".** The Overview shows this to the student, over the competencies with the lowest levels, and the Competencies tab uses the same words. The words were never settled. Which should it say?
-   - **a.** Next to Work On. _Recommended: plain, and it says what to do._
-   - **b.** Focus On Next.
-   - **c.** Still Growing.
-5. **The date on a level you set by hand.** A report uses that level only from its date on. Today, fixing a typo in the reason moves the date to today. Term 1's report, opened again, then goes back to the calculated level. What date should it keep?
-   - **a.** The first date, until you change the level itself. _Recommended: a typo can't change a finished report._
-   - **b.** Today, every time, as now.
-   - **c.** A date you can see and change in the panel.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "The Student's Page".
