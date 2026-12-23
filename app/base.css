@@ -85,3 +85,17 @@ a {
   --level-soft: var(--mark-4-soft);
   --level-words: var(--mark-4-words);
 }
+
+/* High Contrast takes away the fill that shows what is chosen, so a line under its words does. The keyboard's is round it. */
+@media (forced-colors: active) {
+  [role='tab'][aria-selected='true'],
+  [aria-current]:not([aria-current='false']) {
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 4px;
+  }
+
+  /* A see-through edge would be drawn, on every tab. */
+  :root [role='tab'] {
+    border-color: Canvas;
+  }
+}

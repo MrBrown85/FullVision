@@ -1,0 +1,57 @@
+// The rebuilt app with Windows' High Contrast on, which takes away every fill and shadow: what is chosen, and what is a
+// button or a card, still shows. In Demo Mode.
+import { expect, test } from '@playwright/test';
+import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
+
+const styleOf = (part, name) => part.evaluate((element, asked) => getComputedStyle(element)[asked], name);
+const lineOf = part => styleOf(part, 'textDecorationLine');
+
+/** Only the chosen one of these has a line under it, and none has an edge of its own. */
+async function onlyChosen(parts, chosen) {
+  await expect(parts.first()).toBeVisible();
+  for (const part of await parts.all())
+    expect(await lineOf(part), await part.innerText()).toBe((await part.innerText()) === chosen ? 'underline' : 'none');
+}
+
+test.describe('with forced colours', () => {
+  test.beforeEach(({ page }) => page.emulateMedia({ forcedColors: 'active' }));
+
+  test('the chosen tab has a line, in the top bar, on a switch, in Class Settings and at sign-in', async ({ page }) => {
+    await page.goto(NEW_APP + '/login.html');
+    await onlyChosen(page.getByRole('tab'), 'Sign In');
+    await openDemo(page);
+    await page.goto(NEW_APP + '/gradebook');
+    await onlyChosen(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link'), 'Gradebook');
+    await onlyChosen(page.getByRole('tab'), 'Scores');
+    await page.goto(NEW_APP + '/class-settings');
+    await page.getByRole('tab').nth(1).click();
+    await onlyChosen(page.getByRole('tab'), await page.getByRole('tab').nth(1).innerText());
+    const canvas = await styleOf(page.locator('body'), 'backgroundColor');
+    expect(await styleOf(page.getByRole('tab').first(), 'borderBottomColor')).toBe(canvas);
+  });
+
+  test('a main button and a card have an edge', async ({ page }) => {
+    await openDemo(page);
+    await page.goto(NEW_APP + '/gradebook');
+    const button = page.getByText('New Assessment');
+    await expect(button).toBeVisible();
+    expect(await styleOf(button, 'borderTopWidth')).toBe('1px');
+    await page.goto(NEW_APP + '/observations');
+    const card = page.locator('main').getByRole('article').first();
+    await expect(card).toBeVisible();
+    expect(await styleOf(card, 'borderTopWidth')).toBe('1px');
+  });
+});
+
+test('with none forced, there is no line and no edge', async ({ page }) => {
+  await openDemo(page);
+  await page.goto(NEW_APP + '/gradebook');
+  await onlyChosen(page.getByRole('tab'), null);
+  expect(await styleOf(page.getByText('New Assessment'), 'borderTopWidth')).toBe('0px');
+  await page.goto(NEW_APP + '/observations');
+  const card = page.locator('main').getByRole('article').first();
+  await expect(card).toBeVisible();
+  expect(await styleOf(card, 'borderTopWidth')).toBe('0px');
+  expect(await styleOf(card, 'boxShadow')).not.toBe('none');
+});
