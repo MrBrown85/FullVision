@@ -64,7 +64,10 @@ struct ObservationsSeen: View {
             .accessibilityLabel(one.type)
           VStack(alignment: .leading, spacing: 1) {
             StudentName(student: one.student).fontWeight(.semibold)
-            Text(one.text).fixedSize(horizontal: false, vertical: true)
+            // A private note's words wait for Show, which this list has yet to get.
+            Text(one.isCovered ? Rules.SharedLabels.hidden : one.text)
+              .foregroundStyle(one.isCovered ? Look.text2 : Look.text)
+              .fixedSize(horizontal: false, vertical: true)
           }
         }
         .font(.system(size: Look.textSm))

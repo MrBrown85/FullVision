@@ -444,6 +444,8 @@ extension Rules {
   public struct ObservationSeen: Decodable, Hashable, Sendable, Identifiable {
     public let id: String
     public let student: Student
+    public let isPrivate: Bool
+    public let isCovered: Bool
     public let text: String
     public let mark: String
     public let type: String
@@ -1102,6 +1104,12 @@ extension Rules {
     public static let flag = "Flag"
     public static let notNow = "Not Now"
     public static let close = "Close"
+    public static let observations = "Observations"
+    public static let searchAndEdit = "Search and Edit in Today’s FullVision"
+    public static let linkedCompetency = "Linked competency"
+    public static let privateTip = "Private: never printed or sent home"
+    public static let showMore = "Show More"
+    public static let tryAgain = "Try Again"
   }
 
   public enum ReportLabels {
@@ -1126,6 +1134,9 @@ extension Rules {
     public static let excusedMark = "EXC"
     public static let lateMark = "L"
     public static let separateMark = "S"
+    public static let hidden = "Hidden on screen."
+    public static let show = "Show"
+    public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
     public static let updated = "FullVision Was Updated"
   }

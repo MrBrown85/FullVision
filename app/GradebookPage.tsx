@@ -33,7 +33,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       studentPage: id => todayAt('/student', { id, course: classId }),
       editPage: edit => todayAt('/assignments', { course: classId, edit }),
       printPage: print => todayAt('/assignments', { course: classId, print }),
-      observationsPage: todayAt('/observations', { course: classId }),
+      observationsPage: '/observations',
     },
     observe: (students, assessment, opener) =>
       observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
