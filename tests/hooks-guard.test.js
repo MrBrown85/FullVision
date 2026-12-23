@@ -224,7 +224,8 @@ describe('the git hooks', () => {
   });
 });
 
-describe('the hooks that make the door’s Swift', () => {
+// macOS checks a script the first time it runs, and these run new ones. On a very busy Mac one took 35 s.
+describe('the hooks that make the door’s Swift', { timeout: 120_000 }, () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-swift-'));
   afterAll(() => fs.rmSync(home, { recursive: true, force: true }));
   const repo = path.join(home, 'repo');
