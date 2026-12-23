@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { readTeacherName } from '../data-api/account.ts';
 import { downloadAllMyData } from '../data-api/allMyData.ts';
+import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/iconCount.ts';
 import { isDemo } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { Action } from '../ui/ActionMenu.tsx';
@@ -21,11 +22,19 @@ export function AccountMenu(props: { readonly onSignOut: () => void; readonly on
   const report = useReport();
   const hasHelp = useMedia('(max-width: 600px)');
   const reset: Action = { name: 'Reset Demo Data', isDanger: true, onChoose: props.onResetDemo };
+  const isCounting = useDoor(readIconCount);
+  const iconCount: Action = {
+    name: 'App Icon Count',
+    isOn: isCounting === true,
+    note: useDoor(readIconCountLimit),
+    onChoose: () => void turnIconCount(!isCounting).catch(reportError),
+  };
   const actions: readonly Action[] = [
     { name: 'Settings', onChoose: () => void navigate({ to: SETTINGS_PAGE }).catch(reportError) },
     ...(hasHelp ? [{ name: 'Help', onChoose: () => show('') }] : []),
     { name: 'Report a Problem', onChoose: report.open },
     { name: 'Download All My Data', onChoose: () => void downloadAllMyData(setWorking).catch(reportError) },
+    ...(isCounting === null ? [] : [iconCount]),
     ...(isDemo() ? [reset] : []),
     { name: 'Sign Out', isDanger: true, onChoose: props.onSignOut },
   ];

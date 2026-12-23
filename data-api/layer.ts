@@ -245,6 +245,8 @@ export {
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 export { drawCardWith, pressLater, pressReload } from '../shared/app-old.ts';
+export { AppBadge } from '../shared/app-badge.ts';
+export { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
@@ -280,7 +282,7 @@ export {
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
-export { initData, loadClass } from '../shared/data-class-loading.ts';
+export { initData, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';

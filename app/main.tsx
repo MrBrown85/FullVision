@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './base.css';
 import { openSignedIn } from '../data-api/account.ts';
+import { countEveryClass } from '../data-api/iconCount.ts';
 import { startDemo } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { Opening } from './Opening.tsx';
@@ -27,6 +28,7 @@ async function start(): Promise<void> {
     await openSignedIn();
   }
   show(<RouterProvider router={router} />);
+  await countEveryClass();
 }
 
 // Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying
