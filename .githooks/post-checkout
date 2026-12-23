@@ -1,0 +1,4 @@
+#!/bin/sh
+# git's third word is 1 for a branch or commit checked out, 0 for a file.
+[ "$3" = 1 ] && exec .githooks/post-merge
+exit 0

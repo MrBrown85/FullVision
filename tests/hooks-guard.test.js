@@ -208,6 +208,20 @@ describe('the git hooks', () => {
     git('restore', '--staged', '--worktree', file);
   });
 
+  it('make the door’s Swift again after a branch is checked out or merged, not a file', () => {
+    const times = () => fs.readFileSync(path.join(repo, 'made.txt'), 'utf8').length;
+    write('package.json', '{ "scripts": { "prepare": "node scripts/door-swift.mjs" } }');
+    write('scripts/door-swift.mjs', "import fs from 'node:fs'; fs.appendFileSync('made.txt', 'x');");
+    git('switch', '-qc', 'other');
+    expect(times()).toBe(1);
+    git('checkout', '--', TESTS[1]);
+    expect(times()).toBe(1);
+    git('commit', '-qm', 'more', '--allow-empty');
+    git('switch', '-q', '-');
+    git('merge', '-q', '--no-ff', '-m', 'merge', 'other');
+    expect(times()).toBe(3);
+  });
+
   it('let it through with the reason', () => {
     git('rm', '-q', TESTS[0]);
     expect(commit('Redraw\n\nTests removed: covered by x/tests').status).toBe(0);

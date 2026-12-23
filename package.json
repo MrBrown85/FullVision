@@ -7,7 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks || true; node scripts/door-swift.mjs || true",
+    "prepare": "git config core.hooksPath .githooks || true; node scripts/door-swift.mjs || echo 'The Swift for the Mac and iPhone teacher apps was NOT made. To build them, fix what is above and run: node scripts/door-swift.mjs'",
     "build": "bash scripts/build.sh",
     "build:e2e": "bash scripts/build-e2e.sh",
     "build:vite": "bash scripts/build-vite.sh",

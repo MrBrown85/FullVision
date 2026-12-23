@@ -93,6 +93,10 @@ Specs run against `dist/`, the Vite build Netlify publishes.
 - A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
 - A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
 
+### The door's Swift
+
+It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-mac.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
+
 ### The student page
 
 GitHub runs it in WebKit on main after each merge; a red run there is fixed next. Run WebKit by hand only to debug, or before a pull request that changes how the student page is laid out or loads: `FV_WEBKIT=1 npx playwright test --project=webkit-student <spec>`.
@@ -158,7 +162,7 @@ They and `e2e-real` share one live test account (`e2e-real/README.md`), so one r
 
 `scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, and refuses to skip or turn off the git hooks or to force-push to `main` or `production`.
 
-`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
+`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `post-checkout` and `post-merge` make the door's Swift again. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
 
 `scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one. Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in any worktree. Fix its errors before moving on.
 

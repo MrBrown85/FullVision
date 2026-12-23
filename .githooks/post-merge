@@ -1,0 +1,5 @@
+#!/bin/sh
+# After a merge or a pull, and a branch or commit checked out (post-checkout): the door's Swift, which is not in git, is
+# made again, so no build uses an older commit's (docs/testing.md, "Hooks"). A worktree with no node_modules yet is left.
+[ -d node_modules ] && [ -f scripts/door-swift.mjs ] && npm run -s prepare
+exit 0
