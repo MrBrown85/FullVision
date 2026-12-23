@@ -2,6 +2,7 @@
 // of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 const grid = page => page.getByRole('grid');
 const name = (page, who) => page.getByRole('rowheader').getByRole('link', { name: who });
@@ -13,7 +14,7 @@ const message = page => page.getByRole('alert');
 test.beforeEach(async ({ page }) => {
   // Wide enough to draw every column.
   await page.setViewportSize({ width: 3200, height: 900 });
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
 });
@@ -65,8 +66,10 @@ test('marks the blank cells on screen Missing, and takes them back three ways (D
   await expect(item(page, 'Undo Last Marking')).toBeHidden();
 });
 
-test('excuses, clears and copies missing work, in either view (D8 D10 D11)', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: NEW_APP });
+test('excuses, clears and copies missing work, in either view (D8 D10 D11)', async ({ page, context, browserName }) => {
+  // Each browser knows its own permissions; Firefox has none for the clipboard.
+  const allowed = { chromium: ['clipboard-read', 'clipboard-write'], webkit: ['clipboard-read'], firefox: [] };
+  await context.grantPermissions(allowed[browserName], { origin: NEW_APP });
   const who = 'Ethan Dubois';
   await name(page, who).click();
   await item(page, /^Copy Missing Work List/).click();

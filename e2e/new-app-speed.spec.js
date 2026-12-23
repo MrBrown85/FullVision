@@ -1,7 +1,9 @@
 // The rebuild's speed bar (Mac-Build-Plan.md): 1 s to open a page and 0.1 s a click, held on the Gradebook. The times
-// are read in the page, the middle of 10 tries, on Demo Mode's own class: 27 students, about 50 assessments.
+// are read in the page, the middle of 10 tries, on the plan's class of 30 students and 60 assessments: Demo Mode's own,
+// filled up with copies of its first students and assessments, marks and all.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 // A kept copy would answer for the server on every try after the first.
 test.use({ serviceWorkers: 'block' });
@@ -13,7 +15,34 @@ const middle = times => {
   return (sorted[TRIES / 2 - 1] + sorted[TRIES / 2]) / 2;
 };
 
-test.beforeEach(({ page }) => page.goto(NEW_APP + '/login.html?demo=1'));
+test.beforeEach(async ({ page }) => {
+  await openDemo(page);
+  await page.evaluate(() => {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    const copy = each => ({ ...each, id: each.id + '-copy' });
+    const students = read('gb-students-sci8');
+    const work = read('gb-assessments-sci8');
+    const marks = read('gb-scores-sci8');
+    // One is a draft, which the Gradebook leaves out.
+    const moreWork = work.slice(0, 61 - work.length);
+    const copied = new Set(moreWork.map(({ id }) => id));
+    for (const [id, own] of Object.entries(marks)) {
+      const more = own.filter(({ assessmentId }) => copied.has(assessmentId));
+      marks[id] = [...own, ...more.map(mark => ({ ...copy(mark), assessmentId: mark.assessmentId + '-copy' }))];
+    }
+    const moreStudents = students.slice(0, 30 - students.length);
+    for (const { id } of moreStudents)
+      marks[id + '-copy'] = marks[id].map(mark => ({ ...mark, id: mark.id + '-' + id }));
+    write('gb-students-sci8', [...students, ...moreStudents.map(copy)]);
+    write('gb-assessments-sci8', [...work, ...moreWork.map(copy)]);
+    write('gb-scores-sci8', marks);
+  });
+  await page.goto(NEW_APP + '/gradebook');
+  // The two rows of titles and the column of names are counted too.
+  await expect(grid(page)).toHaveAttribute('aria-rowcount', '32');
+  await expect(grid(page)).toHaveAttribute('aria-colcount', '61');
+});
 
 test('the Gradebook opens in under 1 s', async ({ page }) => {
   // performance.now() counts from the start of this page's navigation. The second frame is after the grid is painted.
@@ -35,8 +64,6 @@ test('the Gradebook opens in under 1 s', async ({ page }) => {
 });
 
 test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
-  await page.goto(NEW_APP + '/gradebook');
-  await expect(grid(page)).toBeVisible();
   const column = await grid(page)
     .getByRole('columnheader')
     .evaluateAll(titles => titles.findIndex(title => /Quick Check/.test(title.innerText)));

@@ -1,7 +1,7 @@
 // The new web app opens with no internet, and never keeps an old release once a new one is out (app/worker.ts,
 // app/keepCopy.ts).
 import { expect, test } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeSecondRelease, newAppServer } from './new-app-server.mjs';
@@ -174,10 +174,12 @@ test('two tabs: the one in view is not reloaded under the teacher', async ({ pag
 
 test('a release that arrives broken is not kept', async ({ page }) => {
   await opened(page);
-  // Its own file answers with something else, as a sign-in or a quota page would.
-  await page
-    .context()
-    .route(/\/assets\/two-index-.*\.js$/, route => route.fulfill({ contentType: 'text/javascript', body: 'broken' }));
+  // Its own file answers with something else, as a sign-in or a quota page would. Broken on the server: WebKit's service
+  // worker asks past page.route.
+  const name = readdirSync(join(second, 'assets')).find(each => /^two-index-.*\.js$/.test(each));
+  const file = join(second, 'assets', name);
+  const whole = readFileSync(file);
+  writeFileSync(file, 'broken');
   server.release = 2;
   await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
   await page.waitForTimeout(1500);
@@ -185,4 +187,5 @@ test('a release that arrives broken is not kept', async ({ page }) => {
   await page.goto(server.site + '/dashboard');
   await expect(roster(page)).toHaveCount(27);
   expect(await isNew(page)).toBe(false);
+  writeFileSync(file, whole);
 });

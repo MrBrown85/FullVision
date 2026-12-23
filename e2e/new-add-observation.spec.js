@@ -2,6 +2,7 @@
 // student's name, in Demo Mode. Each test names the line of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 const WHO = 'Mateo Cruz';
 const WORK = 'Growth Journal Check-In';
@@ -39,7 +40,7 @@ const saved = (page, text) =>
 test.beforeEach(async ({ page }) => {
   // Wide enough to draw every column.
   await page.setViewportSize({ width: 3200, height: 900 });
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
 });

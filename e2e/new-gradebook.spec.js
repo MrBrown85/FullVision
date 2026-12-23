@@ -2,6 +2,7 @@
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const chosen = page => page.getByRole('gridcell', { selected: true });
@@ -20,7 +21,7 @@ const column = (page, kind) =>
 const cellAt = (page, row, at) => page.locator(`[data-row="${row}"][data-column="${at}"]`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
 });
@@ -38,7 +39,8 @@ test('opens on Scores with everyone, and finds students and work (A1 A9 B3 B4 B6
   const filter = page.getByRole('button', { name: 'Filter', exact: true });
   await filter.click();
   const boxes = page.getByRole('checkbox');
-  await boxes.first().click();
+  // By the keyboard: Safari gives a box no focus from a click.
+  await boxes.first().press('Space');
   await expect(boxes.first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(boxes.nth(1)).toBeFocused();
