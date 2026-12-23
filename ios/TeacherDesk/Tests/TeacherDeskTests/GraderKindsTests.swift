@@ -181,18 +181,19 @@ extension GraderTests {
     let column = try #require(page.grid.shown.place(of: .score(page.at(0, Self.points)))).column
     model.pressAverage(Int(column))
     try await until { model.results.openOn == work && page.spoken.canPress(Rules.ClassResultsLabels.grade) }
-    let (was, opening) = (model.results.shown?.spread?.median.words, model.results.opening)
+    let (was, opening) = (try #require(model.results.shown?.spread).bars.map(\.words), model.results.opening)
     try page.spoken.press(Rules.ClassResultsLabels.grade)
     try await until { page.grader?.focus == .box(.score) }
     try await page.settle()
     #expect(page.grader?.shown.cell.studentId == rows[0])
-    for _ in 0..<15 { try page.press("1", "Enter") }
-    try await until { page.grader?.shown.cell.studentId == rows[15] }
+    try page.press("1", "Enter", "1", "Enter")
+    try await until { page.grader?.shown.cell.studentId == rows[2] }
     try page.press("Escape")
     try await page.isClosed()
     await model.finish()
     #expect(model.results.openOn == work && model.results.opening == opening && model.chosen == nil)
-    #expect(was == "Median 8" && model.results.shown?.spread?.median.words == "Median 1")
+    let now = try #require(model.results.shown?.spread).bars.map(\.words)
+    #expect(!was.contains("2 students scored 1") && now.contains("2 students scored 1"), "\(was) \(now)")
   }
 
   static let benchmark = """
