@@ -1,5 +1,5 @@
-// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, features/ and ui/ only; the
-// app in teacher/, teacher-mobile/, s/ and shared/ keeps its own checks.
+// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, features/ and ui/, and the
+// ticks in docs/plans/; the app in teacher/, teacher-mobile/, s/ and shared/ keeps its own checks.
 //
 //   node scripts/new-code/check.mjs          everything, as a pull request runs it
 //   node scripts/new-code/check.mjs --fast   all but unused code, as an edit and a commit run it
@@ -9,7 +9,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { copyProblems } from './copies.mjs';
 import { structureProblems } from './structure.mjs';
+import { owedWords, tickProblems } from './ticks.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '../..');
 export const DIRS = ['app', 'data-api', 'features', 'ui'];
@@ -61,7 +63,11 @@ export async function checkNewCode({ root: folder = REPO, fast = false } = {}) {
   if (!files.length) return [];
   const dirs = DIRS.filter(d => files.some(f => f.startsWith(d + '/')));
   const has = re => files.some(f => re.test(f));
-  const jobs = { Files: async () => structureProblems(root, files).join('\n') };
+  const jobs = {
+    Files: async () => structureProblems(root, files).join('\n'),
+    Ticks: async () => tickProblems(root).join('\n'),
+    Copies: async () => copyProblems(root, files).join('\n'),
+  };
   if (has(/\.tsx?$/)) {
     jobs.Types = () => types(root, 'tsconfig.new-code.json');
     jobs.Lint = () =>
@@ -96,6 +102,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   for (const r of bad) console.error(`\n${r.name}\n${r.problems}`);
   if (bad.length) console.error('\nThe rules, and how to fix each: docs/new-code.md');
   else
-    console.log(results.length ? `New code: ${results.map(r => r.name).join(', ')}. All clean.` : 'No new code yet.');
+    console.log(
+      results.length
+        ? `New code: ${results.map(r => r.name).join(', ')}. All clean. ${owedWords(REPO)}`
+        : 'No new code yet.',
+    );
   process.exit(bad.length ? 1 : 0);
 }

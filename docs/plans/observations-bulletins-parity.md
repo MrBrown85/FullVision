@@ -4,6 +4,8 @@ The list the rebuilt Observations and Bulletins pages are held to (`docs/decisio
 
 **A change to today's Observations or Bulletins adds or edits its line here in the same pull request.**
 
+**Its tests:** `e2e/new-observations.spec.js`, `features/observations/tests/*.ts`.
+
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. The proofs were read, not run. **(review)** marks a line that decides a grade, what a student sees, or what is deleted.
 
 Add Observation, the box for one note, is already built in both new apps. `gradebook-parity.md` D7 and F4 and `class-results-parity.md` F3 hold where it opens from there. This list has only what the page adds to it (section C). The Dashboard's Bulletins card is `dashboard-parity.md` U, V and W. Observations written by the grader are `grader-parity.md` N32.
