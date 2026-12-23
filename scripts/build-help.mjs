@@ -254,11 +254,11 @@ export function readArticle(file) {
    as in aria-keyshortcuts). An article with `generated: keyboard-shortcuts`
    starts with it, followed by its own Markdown. */
 
-export function readShortcuts(file = join(ROOT, 'shared', 'constants.js')) {
-  if (!existsSync(file)) return null;
+export function readShortcuts(file = join(ROOT, 'shared', 'constants.ts')) {
   const m = readFileSync(file, 'utf-8').match(/const KEYBOARD_SHORTCUTS = (\[[\s\S]*?\]);/);
-  if (!m) return null;
-  return new Function('return ' + m[1])();
+  const list = m ? new Function('return ' + m[1])() : [];
+  if (!list.length) throw new Error(`${file}: no KEYBOARD_SHORTCUTS to list`);
+  return list;
 }
 
 function keyName(keys) {
@@ -288,9 +288,7 @@ export function readArticles(dir = ARTICLES) {
     .filter(f => f.endsWith('.md'))
     .map(f => readArticle(join(dir, f)))
     .map(a =>
-      a.generated === 'keyboard-shortcuts' && shortcuts && shortcuts.length
-        ? { ...a, body: shortcutsMarkdown(shortcuts) + '\n\n' + a.body }
-        : a,
+      a.generated === 'keyboard-shortcuts' ? { ...a, body: shortcutsMarkdown(shortcuts) + '\n\n' + a.body } : a,
     );
   list.sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section) || a.order - b.order);
   const slugs = new Set(list.map(a => a.slug));

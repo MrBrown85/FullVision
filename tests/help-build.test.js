@@ -4,7 +4,7 @@
  * help/<slug>.html and a fragment at help/fragments/<slug>.html.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
@@ -120,11 +120,19 @@ describe('help site build', () => {
 });
 
 describe('Keyboard Shortcuts', () => {
-  it('lists every shortcut the app declares, once shared/constants.ts has them', () => {
-    const list = readShortcuts();
+  it('lists every shortcut the app declares', () => {
     const page = readFileSync(join(out, 'fragments', 'keyboard-shortcuts.html'), 'utf-8');
-    if (!list) return; // the list arrives with the in-app shortcut sheet
-    for (const s of list) expect(page, s.action).toContain(s.action);
+    expect(page).toContain('<li>Show Keyboard Shortcuts: ?</li>');
+    for (const s of readShortcuts()) expect(page, s.action).toContain(s.action);
+  });
+
+  it('stops the build when the list is missing or empty', () => {
+    expect(() => readShortcuts(join(out, 'moved.ts'))).toThrow(/ENOENT/);
+    const file = join(out, 'constants.ts');
+    for (const text of ['export const OTHER = [];', 'export const KEYBOARD_SHORTCUTS = [];']) {
+      writeFileSync(file, text);
+      expect(() => readShortcuts(file)).toThrow(/no KEYBOARD_SHORTCUTS/);
+    }
   });
 
   it('writes Ctrl for Control, ⌘ only when there is no Ctrl form, and Esc', () => {
