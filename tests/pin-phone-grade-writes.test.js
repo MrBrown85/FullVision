@@ -1281,7 +1281,7 @@ describe('pin: the phone Grade tab’s writes', () => {
       expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 0, 0)]));
     });
 
-    it('a level cleared, then Missing: Undo puts no level back under Missing', () => {
+    it('a level cleared, then Missing: Undo writes nothing until Missing is off', () => {
       open(ESSAY, { scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 3)] } });
       tap(level(AVA, QUESTION, 3));
       tap(pill(AVA, 'NS'));
@@ -1291,22 +1291,20 @@ describe('pin: the phone Grade tab’s writes', () => {
       writers.since();
       undo();
 
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      // The 3 stays off. The cleared entry goes; the other 0 stays.
-      expect(levels(CID, AVA)).toEqual({ [PLAN]: 0 });
+      expect(writers.since()).toEqual([]);
+      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 0, [PLAN]: 0 });
       expect(statusOf(AVA, ESSAY)).toBe('NS');
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 0, 0)]));
+      expect(session.since()).toEqual([]);
     });
 
-    it('a level refused on Missing work is on the list all the same: Undo saves the list and sends nothing', () => {
+    it('a level refused on Missing work: Undo writes and sends nothing', () => {
       open(ESSAY, { statuses: { [BEN + ':' + ESSAY]: 'NS' } });
       tap(level(BEN, QUESTION, 3));
       session.since();
       writers.since();
       undo();
 
-      expect(writers.since()).toEqual(UNDO_CALLS);
+      expect(writers.since()).toEqual([]);
       expect(entries(CID, BEN)).toEqual([]);
       expect(session.since()).toEqual([]);
     });
