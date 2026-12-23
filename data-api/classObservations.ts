@@ -1,10 +1,12 @@
 // Everything noticed in a class, for the page that lists it. Adding to it is in observations.ts.
-import { kept } from './changes.ts';
+import { readAssessment } from './assessments.ts';
+import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
-import { toObservationId, toRowId, toStudentId } from './ids.ts';
+import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
 import {
   _classStateText,
+  _olderObservationsLoading,
   courseLoadFailed,
   COURSES,
   courseToday,
@@ -46,11 +48,29 @@ export const isPrivate = ({ type, isFromReflection }: Pick<ClassObservation, 'ty
   isPrivateObservation({ sentiment: type, context: isFromReflection ? REFLECTION_OBS_CONTEXT : null });
 
 /** One student's copy of a note. A note for several has one id. */
-export const noteKey = (note: { readonly id: ObservationId; readonly studentId: StudentId }): string =>
+const noteKey = (note: { readonly id: ObservationId; readonly studentId: StudentId }): string =>
   `${note.studentId}|${note.id}`;
 
+/** What a screen may be given of a note: no words while a private one waits for Show, so no screen can say them.
+ * `uncovered`: the ones showing, by key. */
+export function coverOf(
+  note: Pick<ClassObservation, 'id' | 'studentId' | 'text' | 'type' | 'isFromReflection'>,
+  uncovered: ReadonlySet<string>,
+) {
+  const key = noteKey(note);
+  const isCovered = isPrivate(note) && !uncovered.has(key);
+  return { key, isCovered, text: isCovered ? '' : note.text };
+}
+
 function clockOf(classId: ClassId) {
-  const timeZone = textOf(fieldsOf(fieldsOf(COURSES)[classId])['timezone']) || 'America/Vancouver';
+  try {
+    return clockIn(textOf(fieldsOf(fieldsOf(COURSES)[classId])['timezone']) || 'America/Vancouver');
+  } catch {
+    return clockIn('UTC'); // a zone this browser doesn't know: today is UTC's then too (courseDayOf)
+  }
+}
+
+function clockIn(timeZone: string) {
   return {
     day: new Intl.DateTimeFormat('sv-SE', { timeZone }), // which writes a day as 2026-10-16
     time: new Intl.DateTimeFormat('en-CA', { timeZone, hour: 'numeric', minute: '2-digit' }),
@@ -74,15 +94,33 @@ function quotesIn(classId: ClassId): ReadonlyMap<string, readonly number[]> {
   return quotes;
 }
 
+/** When it was written. One with no time takes the day it was given, at noon, and shows no time. Null with neither. */
+function whenOf(note: ReturnType<typeof fieldsOf>, clock: ReturnType<typeof clockIn>) {
+  const written = textOf(note['created']);
+  const at = new Date(written);
+  if (!Number.isNaN(at.getTime())) return { written, day: clock.day.format(at), time: clock.time.format(at) };
+  const day = textOf(note['date']);
+  const noon = `${day}T12:00:00.000Z`;
+  return Number.isNaN(Date.parse(noon)) ? null : { written: noon, day, time: '' };
+}
+
+/** The title saved with the note, or else the work's own. */
+function workOf(classId: ClassId, about: unknown): string | null {
+  if (!about) return null;
+  const { assessmentTitle, assessmentId } = fieldsOf(about);
+  if (assessmentTitle || !assessmentId) return textOf(assessmentTitle);
+  return readAssessment(classId, toAssessmentId(assessmentId))?.title ?? '';
+}
+
 /** The newest first. */
 export const readClassObservations = kept((classId: ClassId): readonly ClassObservation[] => {
   const clock = clockOf(classId);
   const quotes = quotesIn(classId);
-  return listOf(getAllQuickObs(classId)).map(row => {
+  const notes = listOf(getAllQuickObs(classId)).flatMap((row): ClassObservation | readonly ClassObservation[] => {
     const note = fieldsOf(row);
-    const { id, studentId, competencyId, assignmentContext } = note;
-    const written = textOf(note['created']);
-    const at = new Date(written);
+    const { id, studentId, competencyId } = note;
+    const when = whenOf(note, clock);
+    if (!when) return [];
     return {
       id: toObservationId(id),
       studentId: toStudentId(studentId),
@@ -91,15 +129,29 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
       isFromReflection: isReflectionObservation({ context: textOf(note['context']) }),
       context: oneOf(note['context'], CONTEXTS),
       tags: listOf(note['dims']).map(textOf).filter(Boolean).map(toTag),
-      work: assignmentContext ? textOf(fieldsOf(assignmentContext)['assessmentTitle']) : null,
+      work: workOf(classId, note['assignmentContext']),
       mapLineId: competencyId ? toRowId(competencyId) : null,
-      written,
-      day: clock.day.format(at),
-      time: clock.time.format(at),
+      ...when,
       quotedIn: quotes.get(`${textOf(studentId)}|${textOf(id)}`) ?? null,
     };
   });
+  return notes.sort((a, b) => Number(a.written < b.written) - Number(a.written > b.written));
 });
+
+/** What a class opens with, the newest. The rest follow. */
+const FIRST_LOAD = 500;
+const awaited = new WeakSet<Promise<void>>();
+
+/** Whether there may be older ones than these: they are on their way, or there are just as many as a class opens with,
+ * as when the rest never came (nothing records that). */
+export function readMayHaveOlder(classId: ClassId): boolean {
+  const coming = _olderObservationsLoading[classId];
+  if (coming && !awaited.has(coming)) {
+    awaited.add(coming);
+    coming.then(noteChoice, noteChoice); // nothing else says when they are in
+  }
+  return !!coming || new Set(readClassObservations(classId).map(({ id }) => id)).size === FIRST_LOAD;
+}
 
 /** Today, where the class is: "2026-10-16". */
 export const readToday = (classId: ClassId): string => courseToday(classId);

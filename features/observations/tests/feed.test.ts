@@ -29,6 +29,7 @@ const note = (more: Partial<ClassObservation> = {}): ClassObservation => ({
 });
 const noticed = (notes: readonly ClassObservation[], more: Partial<Noticed> = {}): Noticed => ({
   state: 'here',
+  mayHaveOlder: false,
   notes,
   students: [ana, ben],
   terms: [],
@@ -86,9 +87,10 @@ describe('the days (E1 E4 E5 E9)', () => {
   });
 
   it('claims no total once there may be older ones it was not given', () => {
-    const many = (length: number) => Array.from({ length }, () => note());
-    expect(feed(many(499)).more).toBe('Showing the newest 50 of 499.');
-    expect(feed(many(500)).more).toBe('Showing the newest 50 of at least 500.');
+    const of = (mayHaveOlder: boolean) =>
+      feedOf(noticed([note(), note()], { mayHaveOlder }), { limit: 1, uncovered: new Set() }).more;
+    expect(of(false)).toBe('Showing the newest 1 of 2.');
+    expect(of(true)).toBe('Showing the newest 1 of at least 2.');
   });
 
   it('names a day, over the end of a month and of a year', () => {

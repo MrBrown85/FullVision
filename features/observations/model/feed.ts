@@ -1,6 +1,6 @@
 // The page of everything noticed in a class: its newest notes by day, and what each card may say.
 import type { ClassObservation, NotesState } from '../../../data-api/classObservations.ts';
-import { isPrivate, noteKey } from '../../../data-api/classObservations.ts';
+import { coverOf, isPrivate } from '../../../data-api/classObservations.ts';
 import type { Term } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
@@ -10,12 +10,11 @@ import { contextName } from './kinds.ts';
 /** How many show at first, and how many more each time. */
 export const STEP = 50;
 
-/** The older notes come after this many, and nothing says when they could not be fetched. So the total is a least. */
-const FIRST_LOAD = 500;
-
 /** The class as it is now. */
 export interface Noticed {
   readonly state: NotesState;
+  /** `readMayHaveOlder` */
+  readonly mayHaveOlder: boolean;
   /** The newest first. */
   readonly notes: readonly ClassObservation[];
   readonly students: readonly Student[];
@@ -116,6 +115,7 @@ function privacyOf(note: ClassObservation): Card['privacy'] {
   return isPrivate(note) ? 'Private' : '';
 }
 
+/** `Map.groupBy`, which the lint can't read yet: its typed rules go by tsconfig.json (es2023). */
 function groupedBy<T>(all: readonly T[], keyOf: (each: T) => string): ReadonlyMap<string, readonly T[]> {
   const groups = new Map<string, T[]>();
   for (const each of all) {
@@ -136,19 +136,15 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Aske
   const together = groupedBy(notes, writingOf);
   return (note: ClassObservation): Card => {
     const { studentId, time, type, context, work, mapLineId, tags, quotedIn } = note;
-    const key = noteKey(note);
     const others = new Set(together.get(writingOf(note))?.map(each => each.studentId));
     others.delete(studentId);
-    const isCovered = isPrivate(note) && !uncovered.has(key);
     return {
-      key,
       name: names.get(studentId) ?? '',
       others: othersWords([...others].map(each => names.get(each) ?? '')),
       time,
       type,
       privacy: privacyOf(note),
-      isCovered,
-      text: isCovered ? '' : note.text,
+      ...coverOf(note, uncovered),
       context: context ? contextName(context) : '',
       work: work === '' ? 'Assessment' : (work ?? ''),
       competency: mapLineId ? (lines.get(mapLineId) ?? 'Competency') : '',
@@ -158,8 +154,8 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Aske
   };
 }
 
-function moreWords(shown: number, all: number, mayBeMore: boolean): string {
-  return all > shown ? `Showing the newest ${shown} of ${mayBeMore ? 'at least ' : ''}${all}.` : '';
+function moreWords(shown: number, all: number, mayHaveOlder: boolean): string {
+  return all > shown ? `Showing the newest ${shown} of ${mayHaveOlder ? 'at least ' : ''}${all}.` : '';
 }
 
 export function feedOf(noticed: Noticed, asked: Asked): Feed {
@@ -179,7 +175,7 @@ export function feedOf(noticed: Noticed, asked: Asked): Feed {
         cards: some.map(toCard),
       };
     }),
-    more: moreWords(asked.limit, notes.length, noticed.notes.length >= FIRST_LOAD),
+    more: moreWords(asked.limit, notes.length, noticed.mayHaveOlder),
     empty: notes.length ? null : EMPTY[noticed.state],
   };
 }

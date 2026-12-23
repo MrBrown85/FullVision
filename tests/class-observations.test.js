@@ -4,7 +4,14 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { isPrivate, readClassObservations, readObservationsState, readToday } from '../data-api/classObservations.ts';
+import {
+  isPrivate,
+  readClassObservations,
+  readMayHaveOlder,
+  readObservationsState,
+  readToday,
+} from '../data-api/classObservations.ts';
+import { onChange } from '../data-api/changes.ts';
 import { followed } from '../data-api/useUncovered.ts';
 import { addObservation, readObservationsOn } from '../data-api/observations.ts';
 
@@ -66,6 +73,47 @@ it('knows the reports that quote it, for that student (F8)', () => {
   const quoting = { 'term-2': { mentionObs: ['late'] }, 'term-1': { mentionObs: ['late'] } };
   expect(only({}, { ana: quoting }).quotedIn).toEqual([1, 2]);
   expect(only({}, { ben: quoting }).quotedIn).toBeNull();
+});
+
+it('places a note with no time by its own day, and leaves out one with neither, not the page', () => {
+  const [undated, lost] = [
+    { ...late, id: 'undated', created: undefined, date: '2026-10-18' },
+    { id: 'lost', text: '?' },
+  ];
+  saveQuickObs(cid, { ana: [late, lost, undated] });
+  expect(readClassObservations(cid).map(({ id, day, time }) => [id, day, time])).toEqual([
+    ['undated', '2026-10-18', ''],
+    ['late', '2026-10-16', '9:00 p.m.'],
+  ]);
+});
+
+it('reads a class whose time zone means nothing, by the day today is then too', () => {
+  COURSES[cid].timezone = 'Nowhere/Land';
+  expect(only()).toMatchObject({ day: '2026-10-17' });
+  expect(readToday(cid)).toBe(new Date().toISOString().slice(0, 10));
+});
+
+it('names the work it is about when no title was saved with it (F7)', () => {
+  saveAssessments(cid, [{ id: 'lab', title: 'Light Lab', tagIds: [] }]);
+  const about = assessmentTitle => only({ assignmentContext: { assessmentId: 'lab', assessmentTitle } }).work;
+  expect([about(''), about('Old Name'), only({}).work]).toEqual(['Light Lab', 'Old Name', null]);
+});
+
+it('knows when older ones may be missing, and hears when they are in (E1)', async () => {
+  const save = count => saveQuickObs(cid, { ana: Array.from({ length: count }, (_, i) => ({ ...late, id: `n${i}` })) });
+  save(500);
+  expect(readMayHaveOlder(cid)).toBe(true);
+  let arrive;
+  _olderObservationsLoading[cid] = new Promise(resolve => (arrive = resolve)).then(() => {
+    delete _olderObservationsLoading[cid];
+  });
+  save(700);
+  expect(readMayHaveOlder(cid)).toBe(true);
+  await Promise.resolve(); // that change is told
+  const heard = new Promise(resolve => onChange(resolve));
+  arrive();
+  await heard;
+  expect(readMayHaveOlder(cid)).toBe(false);
 });
 
 it('says a class whose load failed has not loaded (E6)', () => {

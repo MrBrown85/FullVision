@@ -239,6 +239,7 @@ export {
 export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
+  _olderObservationsLoading,
   addObservationTemplate,
   addQuickOb,
   getAllQuickObs,

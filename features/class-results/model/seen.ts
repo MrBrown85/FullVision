@@ -1,5 +1,5 @@
 // Observations about the work.
-import { isPrivate, noteKey } from '../../../data-api/classObservations.ts';
+import { coverOf, isPrivate } from '../../../data-api/classObservations.ts';
 import type { Observation } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Named } from './lists.ts';
@@ -15,7 +15,7 @@ const TYPES = {
 const NEWEST = 3;
 
 interface ObservationSeen {
-  /** `noteKey` */
+  /** `coverOf`'s key */
   readonly id: string;
   readonly student: Student;
   readonly isPrivate: boolean;
@@ -40,11 +40,10 @@ export function seen(
 ): Seen | null {
   const some = all.flatMap(note => {
     const { type } = note;
-    const [id, student, hides] = [noteKey(note), named.get(note.studentId), isPrivate(note)];
-    const isCovered = hides && !uncovered.has(id);
-    const text = isCovered ? '' : note.text;
+    const student = named.get(note.studentId);
+    const { key, ...words } = coverOf(note, uncovered);
     const { mark, name } = TYPES[type ?? 'note'];
-    return student ? [{ id, student, isPrivate: hides, isCovered, text, mark, type: name }] : [];
+    return student ? [{ id: key, student, isPrivate: isPrivate(note), ...words, mark, type: name }] : [];
   });
   return some.length ? { count: some.length, newest: some.slice(0, NEWEST) } : null;
 }

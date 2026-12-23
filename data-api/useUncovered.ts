@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { News } from './changes.ts';
 import { onChange } from './changes.ts';
 
-/** The same notes (`noteKey`), once the server has named some. */
+/** The same notes (`coverOf`'s keys), once the server has named some. */
 export function followed(keys: ReadonlySet<string>, moved: News['moved']): ReadonlySet<string> {
   const names = new Map(moved.map(({ from, to }) => [from, to]));
   const isMoved = [...keys].some(key => key.split('|').some(id => names.has(id)));

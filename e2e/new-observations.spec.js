@@ -102,6 +102,9 @@ test.describe('in Demo Mode', () => {
   test('one note for two students, from + Add Observation, is here at once (C2 C3 C4 C5 C6 C8 C14 F3)', async ({
     page,
   }) => {
+    // One of the class's own tags.
+    await page.evaluate(() => localStorage.setItem('gb-custom-tags-sci8', JSON.stringify(['Lab Helper'])));
+    await page.reload();
     await openBox(page);
     const add = button(box(page), 'Add observation');
     await expect(add).toBeDisabled();
@@ -118,7 +121,7 @@ test.describe('in Demo Mode', () => {
       .or(button(box(page), 'Add Tag'))
       .first()
       .click();
-    for (const name of ['Learning dispositions', 'Relational and identity', 'Core competencies'])
+    for (const name of ['Learning dispositions', 'Relational and identity', 'Core competencies', 'Lab Helper'])
       await expect(box(page).getByText(name, { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await note(page).focus();
@@ -129,6 +132,7 @@ test.describe('in Demo Mode', () => {
     await expect(days(page).first()).toHaveText('Today');
     const made = card(page, 'Shared the last kit');
     await expect(made).toHaveCount(2);
+    await expect(made.first().getByText(/kit\nwith the/)).toBeVisible(); // the new line
     await expect(made.filter({ hasText: 'with Hannah Berg' })).toHaveAttribute('aria-label', 'Mateo Cruz');
     await expect(made.filter({ hasText: 'with Mateo Cruz' })).toHaveAttribute('aria-label', 'Hannah Berg');
 
@@ -174,19 +178,45 @@ test.describe('in Demo Mode', () => {
     await expect(button(page, 'Show More')).toHaveCount(0);
   });
 
+  test('draws what goes with a note, and the reports that quote it (F7 F8)', async ({ page }) => {
+    const competency = await page.evaluate(() => {
+      const { id } = JSON.parse(localStorage.getItem('gb-students-sci8'))[0];
+      const ratings = JSON.parse(localStorage.getItem('gb-term-ratings-sci8')) ?? {};
+      ratings[id] = { ...ratings[id], 'term-1': { ...ratings[id]?.['term-1'], mentionObs: ['made0'] } };
+      localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(ratings));
+      const line = getSections('sci8')[0].tags[0];
+      return { id: line.id, name: line.label };
+    });
+    const created = '2026-10-16T19:00:00.000Z';
+    const about = { context: 'small-group', dims: ['respect'], competencyId: competency.id };
+    await openWith(page, [
+      { text: 'With it all', created, ...about, assignmentContext: { assessmentId: 'sci8q1', assessmentTitle: '' } },
+      { text: 'Bare', created },
+    ]);
+    const full = card(page, 'With it all');
+    for (const words of ['Small group', 'Cell Structure Quiz', competency.name, 'Respect', 'Quoted in Report 1'])
+      await expect(full.getByText(words, { exact: true })).toBeVisible();
+    await expect(card(page, 'Bare')).not.toContainText(/Quoted|Small group|Respect/);
+  });
+
   test('says so when there are none (E6)', async ({ page }) => {
     await openWith(page, []);
     await expect(page.getByText('No Observations Yet')).toBeVisible();
     await expect(page.getByText('Select a student and capture what you notice.')).toBeVisible();
   });
 
-  test('See All in Class Results opens it (A7)', async ({ page }) => {
+  test('See All in Class Results opens it, and a half-written note is still there (A7 C10)', async ({ page }) => {
+    await openBox(page);
+    await page.keyboard.type('Half a thought');
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 3600, height: 900 }); // every column drawn
     await tab(page, 'Gradebook').click();
     await page.getByRole('button', { name: /^Class Results for Cell Structure Quiz/ }).click();
     await page.getByRole('link', { name: 'See All' }).click();
     await expect(page).toHaveURL(NEW_APP + '/observations');
     await expect(cards(page).first()).toBeVisible();
+    await openBox(page);
+    await expect(note(page)).toHaveValue('Half a thought');
   });
 
   test('Class Results keeps private words off the page until Show too (F5 F6)', async ({ page }) => {
