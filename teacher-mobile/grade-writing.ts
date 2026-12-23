@@ -25,9 +25,12 @@ export const MGradeWriting = (function () {
   }
 
   /**
-   * The writing's place on a card, before the photos; '' with no writing.
+   * The writing's place on a card, before the photos, one for each member who sent some; '' with no writing.
    **/
-  function html(cid: string, sub: Parameters<typeof WritingWork.has>[0]) {
+  function html(cid: string, sub: PhoneWorkAnswer | null | undefined) {
+    return ((sub && sub.parts) || [sub]).map(s => oneHtml(cid, s)).join('');
+  }
+  function oneHtml(cid: string, sub: FvWorkSubmission | null | undefined) {
     if (window.MKeptFile && MKeptFile.has(sub)) return MKeptFile.html(cid, sub); // a kept .doc or Pages file
     if (!on() || !window.WritingWork || !WritingWork.has(sub)) return '';
     return (
@@ -101,11 +104,11 @@ export const MGradeWriting = (function () {
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  /** A card's writing drawn again, after its comments changed.*/
+  /** A writing drawn again, after its comments changed, on every card that shows it (a group's is on each member's).*/
   function redraw(box: HTMLElement) {
-    if (!box || !box.isConnected) return;
-    box.removeAttribute('data-drawn');
-    fill(box);
+    document.querySelectorAll<HTMLElement>('.m-wr[data-drawn]').forEach(function (b) {
+      if (b.dataset.sid === box.dataset.sid && b.dataset.aid === box.dataset.aid) fill(b);
+    });
   }
 
   return { html: html, fillAll: fillAll, redraw: redraw };

@@ -62,8 +62,8 @@ export const MGradePhotos = (function () {
   /* The work shown for `sid` on `aid`, as the desktop grader shows it
      (S12-F2): on a One per Group piece the group's, whoever sent it, as one
      submission-like answer { group: true, id, sender, sent_by, sent_at,
-     created_at, on_paper, note, files } with every page of the group's work
-     (getGroupWorkFiles); otherwise the student's own submission, or null. */
+     created_at, on_paper, note, files, parts } with every page of the group's
+     work (getGroupWorkFiles) and each member's own send (parts); otherwise the student's own submission, or null. */
   function work(cid: string, sid: string, aid: string): PhoneWorkAnswer | null {
     var own = submission(cid, sid, aid);
     var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
@@ -89,11 +89,10 @@ export const MGradePhotos = (function () {
       sent_by: first.sent_by,
       sent_at: first.sent_at,
       created_at: first.created_at,
-      on_paper: subs.every(function (x) {
-        return x.on_paper;
-      }),
+      on_paper: subs.every(x => x.on_paper),
       note: noted ? noted.note : null,
       files: getGroupWorkFiles(cid, sid, aid),
+      parts: subs,
     };
   }
 
