@@ -5398,7 +5398,7 @@ body.qn-roster #gb-sidebar .student-row-note {
   font-size: 7pt;
 }
 
-/* ── The Sentences card: one box per part (term-questionnaire-redesign-plan,
+/* ── The Sentences card: one box per part (write-comments-plan,
    slice 1). The rows keep their classes; each part's rows sit in a white box
    under a head line (a tile, the part's name, the evidence at the right).
    The left label column is gone; a row's label stays in the markup for

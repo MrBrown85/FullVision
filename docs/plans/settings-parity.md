@@ -59,7 +59,17 @@ What a teacher can reach today that is about their account or all of FullVision,
 | D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     |     |     | `ui` `renderDock`, `privacy.html`    |
 | D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
 
-Nothing in today's app changes a display name, an email or a password for someone who is signed in. A name is set at Sign Up; a password changes only through Forgot password?. The menu doesn't show the email.
+Today's app can't change a name, an email or a password for someone who is signed in. The rebuilt app's Settings page does (`docs/decisions/2026-12-22-settings-and-the-account.md`), and is held to these:
+
+| #   | What it does                                                                                                                                                                            | Today's proof | Web | Mac | Where               |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --- | --- | ------------------- |
+| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   |     | `features/settings` |
+| D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   |     | `features/settings` |
+| D5  | A changed email needs the current password, and waits for the link sent to the new address                                                                                              | New           | ✓   |     | `features/settings` |
+| D6  | When the server asks both addresses, the first link opened says to open the other                                                                                                       | New           | ✓   |     | `app/sign-in`       |
+| D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one                                                                                    | New           | ✓   |     | `features/settings` |
+| D8  | What was wrong is said at its own field, which takes the cursor                                                                                                                         | New           | ✓   |     | `ui/Field`          |
+| D9  | **Before the new app opens to teachers:** a changed name reaches the student page, and the old email is free for another account. `bootstrap_teacher` keeps the first ones it was given | New           |     |     | the database        |
 
 ## Download All My Data
 
@@ -177,6 +187,7 @@ Only these are ticked above. `w/` is the web's `e2e/new-sign-in.spec.js`, and `m
 | C12      |                                                                               | `m/anAddressNotConfirmedGoesToCheckYourInbox`                      |
 | C13      |                                                                               | `m/forgotPasswordNeedsTheAddressFirst`                             |
 | C15, D2  | `w/` asks about an account set to be deleted, and says when one will not open | `m/anAccountThatCannotBeOpened…`, `m/anAccountSetToBeDeletedAsks…` |
+| D3 to D8 | `e2e/new-settings.spec.js`                                                    |                                                                    |
 | H1       | `w/` Demo Mode from the sign-in page, and out of it to make an account        | `m/demoModeIsKeptApartAndGoesWhenLeft`                             |
 | H5       |                                                                               | the same test                                                      |
 | H7       | `e/frame` moves between pages, and Reset Demo Data puts the class back        |                                                                    |

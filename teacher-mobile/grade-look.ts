@@ -4,7 +4,7 @@
    sheet, a status's chip and its Undo, the return held seven seconds for
    Undo, All Caught Up, and the
    comment a teacher last wrote on a criterion waiting as a suggestion
-   (docs/plans/phone-look-plan.md).
+   (docs/status/phone-new-look.md).
 
    tab-grade.js draws the screen and asks this file for those pieces as it
    does; the taps on them are heard here. */

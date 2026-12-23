@@ -1,5 +1,5 @@
 // scripts/types/to-ts.mjs: renames the app's files from .js to .ts and moves their JSDoc types into TypeScript
-// (docs/plans/ts-rename-plan.md, step 1). Re-runnable on a clean checkout:
+// Re-runnable on a clean checkout:
 //
 //   node scripts/types/to-ts.mjs            convert, then report the type errors left and run the proof
 //

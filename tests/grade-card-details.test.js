@@ -1,6 +1,6 @@
 /**
  * What is behind a criterion's name on the phone grader's card
- * (docs/plans/phone-look-plan.md): a Standard rubric's level words behind the
+ * (docs/status/phone-new-look.md): a Standard rubric's level words behind the
  * chevron, the comment last written on the criterion waiting as a
  * suggestion under an empty box, and a BC six-point guide kept as one track.
  */

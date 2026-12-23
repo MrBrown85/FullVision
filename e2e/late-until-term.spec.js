@@ -83,7 +83,7 @@ async function setDue(page, due) {
 
 const short = (page, iso) => page.evaluate(d => formatShortDate(d), iso);
 
-/* Until End of Term is set from Bulk Edit and the calendar, never from the form (docs/plans/student-work-card-plan.md):
+/* Until End of Term is set from Bulk Edit and the calendar, never from the form (docs/status/student-work-card.md):
    the form's late row is No / Yes with an Assignment Close Date. A piece set to it shows Yes and its term's last day. */
 async function setTerm(page, aid) {
   await page.evaluate(id => {

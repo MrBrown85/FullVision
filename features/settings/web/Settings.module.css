@@ -1,0 +1,78 @@
+.settings {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-10);
+}
+
+.settings a {
+  color: var(--link);
+  font-weight: 500;
+}
+
+.title {
+  outline: none;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.card strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.problem,
+.news,
+.waiting {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+
+.problem {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+
+.news {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+
+.waiting {
+  background: var(--bg);
+}
+
+/* Takes no room, but stays for a screen reader to hear it fill: one that was hidden can go unheard. */
+.problem:empty,
+.news:empty {
+  margin-top: calc(-1 * var(--space-3));
+  padding: 0;
+}
+
+.button {
+  align-self: start;
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.quiet {
+  align-self: start;
+  composes: outline from '../../../ui/Button.module.css';
+}

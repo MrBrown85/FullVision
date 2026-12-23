@@ -43,7 +43,7 @@ Each page runs, in order:
 3. `initData(activeCourseId)`, then `loadSeedIfNeeded()` and `migrateAllStudents()`.
 4. Draws the first route.
 
-Until the sign-in check passes the page is locked, nothing is sent and no server answer is shown ([`class-loading-plan.md`](class-loading-plan.md)).
+Until the sign-in check passes the page is locked, nothing is sent and no server answer is shown.
 
 ### Page modules
 
@@ -262,7 +262,7 @@ The UI reads and writes the device first; the server is the source of truth.
 
 ### Writes
 
-Every write takes the same path ([`write-path-plan.md`](write-path-plan.md)):
+Every write takes the same path:
 
 1. **The device first.** A save changes the cache and the saved copy, so the screen never waits.
 2. **Only what changed.** A whole-list save (`saveScores`, `saveAssessments`, …) compares with the server-state baseline (`_SERVER_STATE_FIELDS`) and sends one call per changed record. Before the class has loaded there is no baseline, and it compares with the tab's own copy (`_keptText`) or the saved copy. A one-cell writer sends its cell and advances that cell's baseline (`_rememberScoreCell`).
@@ -309,7 +309,7 @@ Behind `course.student_page_enabled` (off until a teacher turns it on in Class S
 
 - **Another device.** The open class subscribes to its `course_sync_cursor` row (Supabase Realtime). When the version moves and it is not this page's own change (`_isOwnChangeEcho`), the class is read again. A refresh waits until the outbox is empty and the class has been quiet for two seconds (`_REFRESH_QUIET_MS`), and never runs offline.
 - **Another tab.** Tabs share the saved copy and the outbox. A save posts on the BroadcastChannel `td-data-sync`, and so do re-keys. Each tab keeps its own text of the marks (`_keptText`), so a save in one tab does not clear marks made in another.
-- **The open gap.** A tab that is behind still saves other whole lists from its old copy over the saved copy ([`plans/stale-tab-plan.md`](plans/stale-tab-plan.md)).
+- **The open gap.** A tab that is behind still saves other whole lists from its old copy over the saved copy ([`plans/two-tabs-design.md`](plans/two-tabs-design.md)).
 
 ### Grading model
 

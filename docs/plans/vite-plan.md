@@ -1,6 +1,6 @@
 # Build the Site With Vite: Plan
 
-The decision is `docs/decisions/2026-12-11-vite.md`. Every slice is built: #2736, #2741, #2742, #2740, the switch #2747 (released in #2755 on Dec 16 2026), and slice 6, which removed the old build on Dec 18 2026, five days before its planned date, on Colin's word. What is left is under "Still Open". The full plan and the record of each slice are in git history.
+The decision is `docs/decisions/2026-12-11-vite.md`. Every slice is built, and the switch is released (#2755, Dec 16 2026). Slice 6, which removed the old build (#2820, Dec 18 2026), is not released yet: the first release with it stops carrying the old source files, so undoing a release goes back only to another Vite release. What is left is under "Still Open". The full plan and the record of each slice are in git history.
 
 ## How the Build Works
 

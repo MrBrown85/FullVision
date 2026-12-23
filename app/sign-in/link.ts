@@ -7,10 +7,13 @@ export const LINK: { readonly kind: SignInLink | null; readonly hasFailed: boole
   const asks = new URLSearchParams(location.search);
   const sent = new URLSearchParams(location.hash.slice(1));
   const has = (name: string) => asks.has(name) || sent.has(name);
-  return { kind: kindOf(asks, sent.get('type')), hasFailed: has('error') || has('error_code') };
+  return { kind: kindOf(asks, sent), hasFailed: has('error') || has('error_code') };
 })();
 
-function kindOf(asks: URLSearchParams, type: string | null): SignInLink | null {
+function kindOf(asks: URLSearchParams, sent: URLSearchParams): SignInLink | null {
+  // The first of the two links that change an email: the server sends words back, not a sign-in.
+  if (sent.has('message')) return 'half';
+  const type = sent.get('type');
   if (asks.get('reset') === '1' || type === 'recovery') return 'reset';
   if (asks.get('signin') === 'google') return 'google';
   return asks.get('confirmed') === '1' || type === 'signup' ? 'confirm' : null;

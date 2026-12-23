@@ -2,7 +2,7 @@
 /* report-qn-voice-observations.js — the Term Questionnaire's Observations
    card, the student's Voice card, and the class's report parts. Moved from
    teacher/report-questionnaire.js on 2026-11-13 (move only; the split plan
-   is docs/plans/questionnaire-file-map.md). It keeps no state of its own and
+   is docs/status/type-check-the-rest.md). It keeps no state of its own and
    reads no marks. It needs one thing from the main file, the comment box,
    which main hands over through configure. */
 import { esc } from '../shared/html.ts';

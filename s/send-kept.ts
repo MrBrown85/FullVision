@@ -1,7 +1,7 @@
 // @ts-check
 /* send-kept.js — Send Just the File, on the card for a Pages file or an older Word file (.doc) (the board's
    artboard 65; Colin, Dec 1 2026: "Pages and .doc files are kept for you as downloads too, so a student can Send
-   Just the File; you can't comment on those in FullVision"; docs/plans/word-files-plan.md). Behind the build flag
+   Just the File; you can't comment on those in FullVision"; docs/status/word-files.md). Behind the build flag
    keepFile: with it off, card() answers null and the card is as it was.
 
    - card(send, reason): the card's words and its second button for a Pages or .doc file: "Your teacher gets this

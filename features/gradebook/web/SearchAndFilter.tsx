@@ -41,8 +41,8 @@ export function SearchAndFilter(props: {
           ref={button}
           type="button"
           className={css['filter']}
-          title="Filter"
-          aria-label="Filter"
+          title={LABELS.filter}
+          aria-label={LABELS.filter}
           aria-expanded={isOpen}
           data-on={hasFilters || undefined}
           onClick={() => setIsOpen(!isOpen)}

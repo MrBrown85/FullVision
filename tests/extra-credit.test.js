@@ -1,5 +1,5 @@
 /**
- * Extra credit (docs/grading-compliance-plan.md D4). Points work can be
+ * Extra credit (DECISIONS, "Grade calculation (2026-10-16)", D4). Points work can be
  * scored above its maximum, up to twice it, as Schoology allows; the course
  * % can then pass 100. The input marks a score above the maximum "bonus".
  * Complete/Incomplete work stays 0 or 1.

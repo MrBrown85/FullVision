@@ -1,5 +1,5 @@
 /**
- * The Quiz Creator, redrawn (docs/plans/quiz-board-build-plan.md, Stage 2,
+ * The Quiz Creator, redrawn (docs/plans/quizzes-plan.md, Stage 2,
  * slice C1; board Creator2), behind the quizCreator2 build switch.
  *
  * The Quiz card's tests (tests/quiz-builder.test.js) ported to the new

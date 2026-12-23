@@ -1,4 +1,5 @@
 // Who is signed in, and signing out.
+import { noteChoice } from './changes.ts';
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import {
@@ -14,7 +15,14 @@ import {
 import { openFullVision } from './open.ts';
 import { takeBackNow } from './returns.ts';
 
-let name: string | null = null;
+interface Account {
+  readonly name: string;
+  readonly email: string;
+  /** The email asked for, until its link is opened. '' when none waits. */
+  readonly newEmail: string;
+}
+
+let account: Account | null = null;
 
 /** Opens FullVision for whoever is signed in. Nobody is: the browser goes to the sign-in page, and this never answers.
     The classes saved on this device open while the server checks the session, and nothing is sent until it has. Throws when the server
@@ -23,22 +31,42 @@ export async function openSignedIn(): Promise<ClassId | null> {
   const opened = await openFullVision(session.check());
   // Not the same as having no classes, so it must not look like it.
   if (!opened && isSupabaseDegraded()) throw new Error('The class list could not be read, and none is saved here.');
-  name = await nameOfTeacher();
+  account = await savedAccount();
   return opened;
 }
 
-async function nameOfTeacher(): Promise<string | null> {
+async function savedAccount(): Promise<Account | null> {
   try {
-    const user = (await session.client()?.auth.getSession())?.data.session?.user;
-    if (!user) return null;
-    return textOf(fieldsOf(user.user_metadata)['display_name']) || (user.email ?? '').split('@')[0] || 'User';
+    return accountOf((await session.client()?.auth.getSession())?.data.session?.user);
   } catch {
-    return 'User';
+    return { name: 'User', email: '', newEmail: '' };
   }
 }
 
+function accountOf(user: unknown): Account | null {
+  // Demo Mode can open over a sign-in this device still holds.
+  if (!user || inDemoMode()) return null;
+  const fields = fieldsOf(user);
+  const email = textOf(fields['email']);
+  return {
+    name: textOf(fieldsOf(fields['user_metadata'])['display_name']) || email.split('@')[0] || 'User',
+    email,
+    // A new password cancels the link and leaves the address behind, without the day it was sent.
+    newEmail: fields['email_change_sent_at'] ? textOf(fields['new_email']) : '',
+  };
+}
+
+/** Takes the server's latest word on who is signed in. */
+export function keepAccount(user: unknown): void {
+  account = accountOf(user);
+  noteChoice();
+}
+
+/** Who is signed in. Null in Demo Mode. */
+export const readAccount = (): Account | null => account;
+
 /** The teacher's name. Null in Demo Mode. */
-export const readTeacherName = (): string | null => name;
+export const readTeacherName = (): string | null => account?.name ?? null;
 
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {

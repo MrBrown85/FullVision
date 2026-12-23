@@ -24,3 +24,13 @@
 .input::placeholder {
   color: var(--text-3);
 }
+
+.input[aria-invalid='true'] {
+  border-color: var(--score-1-text);
+}
+
+.problem {
+  color: var(--score-1-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}

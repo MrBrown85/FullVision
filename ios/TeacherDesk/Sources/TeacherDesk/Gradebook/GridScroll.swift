@@ -86,7 +86,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cards.changed(name(in:))
     }
     var marked = marks
-    (marked.place, marked.typing) = (over.place, over.box?.place)
+    (marked.place, marked.typing, marked.preview) = (over.place, over.box?.place, over.preview)
     mark(marked)
     lay(over)
   }
@@ -140,6 +140,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     guard new != old else { return }
     marks = new
     for part in [cells, people, heads] as [GridPart] { part.marks = new }
+    if old.preview != new.preview { (cells.needsDisplay, people.needsDisplay) = (true, true) }
     let layout = shown.layout
     for case let at? in [old.typing, new.typing] where old.typing != new.typing {
       cells.setNeedsDisplay(cells.box(Int(at.row), Int(at.column)))

@@ -1,6 +1,6 @@
 /**
  * Demo Mode's sample quizzes with overrides (shared/seed-data.js,
- * seedDemoQuizOverrides; G2 of docs/plans/quiz-board-build-plan.md): made
+ * seedDemoQuizOverrides; G2 of docs/plans/quizzes-plan.md): made
  * only with the quizCard build switch on, three answered quizzes in Science 8
  * (scored by competencies, by points, and Complete/Incomplete), each showing
  * the overrides; their suggestions as calc.js works them out; and before
