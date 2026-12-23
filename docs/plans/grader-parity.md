@@ -1,6 +1,6 @@
 # The Grader, Everything It Does
 
-The list the rebuilt Grader is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22 and 23. Nothing is built from it until Colin has answered the questions at the end.
+The list the rebuilt Grader is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22 and 23. Colin answered its questions on 2026-12-23 (`docs/decisions/2026-12-23-how-the-new-grader-works.md`), called decision 1 to 7 here.
 
 Every line, and the facts in the questions, had a second reading against the code on 2026-12-23.
 
@@ -84,7 +84,7 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 | C12 | Stepping never copies a score to the next student or empties theirs. _Needs Colin's review_                                                                                                                                     | `e/gr-step-right-student`, `u/gr-box-student`                        |     |     |
 | C13 | The next student opens at the top of the rubric, and fades in over 0.15 s                                                                                                                                                       | `e/gr-step-scroll` (not the fade)                                    |     |     |
 | C14 | The same criterion's card, or the points box with its score selected, has the keyboard for the next student                                                                                                                     | `e/gr-points-keys`, `e/gr-step-scroll`                               |     |     |
-| C15 | From Assignments, group work steps by group, each followed by its members graded separately, then students in no group                                                                                                          | `e/group-grader`, `u/gr-queue` (by group only)                       |     |     |
+| C15 | From Assignments, students step in the order the page shows them (decision 7), group work by group, each followed by its members graded separately, then students in no group                                                   | `e/group-grader`, `u/gr-queue` (by group only)                       |     |     |
 | C16 | From the Gradebook, the Inbox or the Work Wall, group work keeps to the students given, in their order                                                                                                                          | `e/group-grader`                                                     |     |     |
 | C17 | From the Inbox, the last student's › reads "Next: Lab Report →" and opens that piece in the same window                                                                                                                         | `u/gr-queue`, `e/gr-queue`                                           |     |     |
 | C18 | ‹ on its first student goes back to the piece before, on that one's last student                                                                                                                                                | `u/gr-queue`, `e/gr-queue`                                           |     |     |
@@ -407,7 +407,7 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 
 ### The Comment Bank
 
-**The Grader has no Comment Bank today,** though the bank's own file calls it "the Comment Bank in the grader". It is in the Assignments page's class list, under a criterion's comment and the Overall Comment, and listed here so the rebuild can't lose it (question 1). The Grader has the bank in one place: From the Bank, on a comment pinned to writing.
+**The Grader has no Comment Bank today,** though the bank's own file calls it "the Comment Bank in the grader". It is in the Assignments page's class list, under a criterion's comment and the Overall Comment, and listed here so the rebuild can't lose it (decision 1). The Grader has the bank in one place: From the Bank, on a comment pinned to writing.
 
 | #   | What it does                                                                                                                                                       | Today's proof                                                                                  | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --- | --- |
@@ -572,7 +572,7 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 
 | #   | What it does                                                                                                                                                                    | Today's proof                                                              | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --- | --- |
-| S1  | From the Gradebook, the report questionnaire or Answer in the Grader it opens the plain Grader: levels or points, status, comment and Return, with no answers (question 2)      | None found                                                                 |     |     |
+| S1  | From the Gradebook, the report questionnaire or Answer in the Grader it opens the plain Grader: levels or points, status, comment and Return, with no answers (decision 2)      | None found                                                                 |     |     |
 | S2  | From the Inbox and Assignments a quiz opens its own card, never the Grader. The Inbox's run passes over it, and when only quizzes wait Start Grading opens the first one's card | `e/dashboard-inbox-quiz`, `u/quiz-to-grade` (not Start Grading)            |     |     |
 | S3  | A grade given in the Grader is the teacher's own: Confirm leaves it alone. _Needs Colin's review_                                                                               | `u/quiz-confirm`                                                           |     |     |
 | S4  | The student still counts in To Grade until every short answer is assessed and Confirm is pressed, whatever grade they were given                                                | `u/quiz-to-grade` (the count, not from the Grader)                         |     |     |
@@ -594,7 +594,7 @@ A recording's keys and Mark Up's M are with their parts, above.
 | T7  | ↓ and ↑ go to the next and previous criterion and bring it into view                                                                                                                                                                                                                                                                    | `e/gr-step-scroll`                                                                 |     |     |
 | T8  | On rows graded for each student, ↓ ↑ go through every row and every member's line. A level key goes to the member whose line has the keyboard; on the row's card, to the member whose pages show. On a group's row it goes to the group, never to a member apart there, and with everyone apart it does nothing. _Needs Colin's review_ | `e/gr-group-rows` (not the row's card)                                             |     |     |
 | T9  | Escape closes the innermost thing first: a menu, a note, Mark Up's tools, then the Grader. With Set Dee To's menu open it closes the Grader                                                                                                                                                                                             | `u/markup-desktop`, `e/markup`, `e/gr-group-rows` (a row's menu; not Set Dee To's) |     |     |
-| T10 | Escape in a comment box does nothing                                                                                                                                                                                                                                                                                                    | None found                                                                         |     |     |
+| T10 | Escape in a comment box keeps the words and leaves the box; a second one closes the Grader (decision 6). Today it does nothing                                                                                                                                                                                                          | None found                                                                         |     |     |
 | T11 | In Show, ⋯, the zoom and Return's ▾, ↑ ↓ go round, Home End jump, and Escape closes and gives the keyboard back. A row's menu does the same without Home and End. A member's ⋯ and Change One Student only close on Escape                                                                                                              | `e/gr-divider` (↓), `e/gr-group-rows` (a row's menu, Escape)                       |     |     |
 | T12 | On a tool bar Home and End go to its ends; ← and → still change student                                                                                                                                                                                                                                                                 | `u/markup-desktop` (the arrows)                                                    |     |     |
 | T13 | With the rubric's handle focused, ← → change the width by 16 px, and Return or Space swaps large and small                                                                                                                                                                                                                              | `e/gr-divider` (not Space)                                                         |     |     |
@@ -621,7 +621,7 @@ A recording's keys and Mark Up's M are with their parts, above.
 | U2  | Printed Oct 30 shows by the name, and turns to Changed Since Printed when a level, tick, comment or status changes; not for points, Complete/Incomplete or a group. In a class that holds grades, a changed grade turns it only once returned | `u/rubric` (not in the Grader, nor once returned) |     |     |
 | U3  | Clearing a level shows "Score cleared" with Undo for 5 seconds, or ⌘Z; it puts back the level and its + or −. _Needs Colin's review_                                                                                                          | `u/pin-grader-dialog-writes` (not ⌘Z)             |     |     |
 | U4  | It leaves the score alone if it has changed again since. _Needs Colin's review_                                                                                                                                                               | `u/fill-undo-cells` (the same Undo, after a fill) |     |     |
-| U5  | Nothing else on the rubric has an Undo: a level changed, points, Complete, a status, a tick or a comment (question 3)                                                                                                                         | None found                                        |     |     |
+| U5  | Undo and Redo work for everything on the rubric: a level changed, points, Complete, a status, a tick, a comment (decision 3). Today nothing else has one                                                                                      | None found                                        |     |     |
 | U6  | Changes from other devices wait while a box is typed in or the mouse is down, so no word and no click is lost                                                                                                                                 | `e/click-after-typing` (the click)                |     |     |
 | U7  | A save that fails shows only on the sync dot                                                                                                                                                                                                  | None found                                        |     |     |
 
@@ -764,7 +764,7 @@ The window with no work beside it: every kind of grading, statuses, the Overall 
 
 ### 2. Comment and Return
 
-- **Lines:** B22, C1 to C10 without To Grade and Not In, N1 to N7, N26 to N38, Q1 to Q28, U1 and U2. N13 to N25 if question 1 is yes.
+- **Lines:** B22, C1 to C10 without To Grade and Not In, N1 to N7, N26 to N38, Q1 to Q28, U1 and U2. N13 to N25.
 - **On the door already:** return, take back, what was returned, and who waits.
 - **Missing from the door:** a criterion's comment, Went Beyond, a competency's comment, the Note for the Report, the reflection and its answer, the Comment Bank, and when a rubric was printed.
 - **Leans on:** 12 `data-returned-read`, 17 `data-pending-ids`, 20 `data-created`, 14 `data-other-tabs`. `rubric-comments.ts` is not loaded by the door yet.
@@ -794,35 +794,4 @@ The window with no work beside it: every kind of grading, statuses, the Overall 
 - **Missing from the door:** a recording's parts and their addresses, comments at a moment, and the transcript. The door doesn't load the player or `transcribe.ts` yet.
 - **Leans on:** 13 `data-sync-status`, 17 `data-pending-ids`, 22 `data-server-calls`.
 
-**Quizzes (S1 to S6)** wait for the Quizzes page and question 2. Until then a quiz opens as any other piece, as today.
-
-## Questions for Colin
-
-1. **Should the Grader have the Comment Bank?** Today your saved comments, Same As and Last Time are only on the Assignments page. In the Grader you type every comment on a criterion from nothing.
-   - a) Yes, all three, under each comment box. **Recommended:** it is where the comments get written.
-   - b) Only the saved comments.
-   - c) No, leave it on Assignments.
-2. **When you click a quiz score in the Gradebook, what should open?** Today you get a plain Grader with no answers in it. From the Inbox you get the quiz's own card, with the answers and Confirm.
-   - a) The quiz's card, as from the Inbox. **Recommended.**
-   - b) The plain Grader, with a button to the answers.
-   - c) As today.
-3. **Should Undo work for everything in the Grader?** Today a cleared level can be undone, and little else. A deleted comment is gone, and so is a member's own grade after Back to Group Grade.
-   - a) Yes, ⌘Z and Redo, as in the new Gradebook. **Recommended.**
-   - b) Only for things that delete: comments, scores and Back to Group Grade.
-   - c) As today.
-4. **Return 12 Graded quietly leaves out a student whose quiz still has an answer to grade.** Return on that one student gives the grade anyway. Which is right?
-   - a) Leave them out, and say who and why. On one student, ask first. **Recommended.**
-   - b) Hold the grade in both places until every answer is graded.
-   - c) Return it in both places.
-5. **There are two Take Backs.** Taking back one student's grade gives you 6 seconds to undo, and a group's asks first. Taking back a Return for Revision happens at once. Should they match?
-   - a) Yes, 6 seconds to undo on both. **Recommended.**
-   - b) Ask first on the revision.
-   - c) As today.
-6. **What should Escape do in a comment box?** Today it does nothing, though it cancels in the Score box.
-   - a) Keep the words and leave the box; a second Escape closes the Grader. **Recommended:** no typing is lost.
-   - b) Put back the comment as it was.
-   - c) Nothing, as today.
-7. **What order should ‹ and › follow?** From the Gradebook it is the order on your screen. From Assignments it is always last name.
-   - a) The order of the page you came from, everywhere. **Recommended.**
-   - b) Last name, everywhere.
-   - c) As today.
+**Quizzes (S1 to S6)** wait for the Quizzes page (decision 2). Until then a quiz opens as any other piece, as today.
