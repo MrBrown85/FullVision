@@ -180,6 +180,7 @@ it('knows what is in for a signed-in class only once the server has said', () =>
   window.isDemoMode = () => false;
   _useSupabase = true;
   globalThis.getSupabase = () => ({});
+  delete _workRead[MINE.class]; // making the demo work counted as reading it
   try {
     expect(readWorkInState(MINE.class)).toBe('coming');
     _workRead[MINE.class] = { running: Promise.resolve() };
