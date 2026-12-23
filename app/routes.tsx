@@ -1,10 +1,11 @@
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
-import { DashboardPage } from './DashboardPage.tsx';
 import type { ReactNode } from 'react';
+import { DashboardPage } from './DashboardPage.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
+import { ObservationsPage } from './ObservationsPage.tsx';
 import { PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
@@ -35,9 +36,10 @@ const home = createRoute({
 
 const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
 
-const BUILT: Partial<Record<(typeof PAGES)[number]['path'], () => ReactNode>> = {
+const BUILT: Readonly<Record<string, () => ReactNode>> = {
   '/dashboard': DashboardPage,
   '/gradebook': GradebookPage,
+  '/observations': ObservationsPage,
 };
 
 const pages = PAGES.map(({ path, name }) =>

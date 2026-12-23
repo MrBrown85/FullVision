@@ -28,7 +28,7 @@ const waysFrom = (classId: ClassId): Ways => ({
   studentPage: id => todayAt('/student', { id, course: classId }),
   editPage: edit => todayAt('/assignments', { course: classId, edit }),
   printPage: print => todayAt('/assignments', { course: classId, print }),
-  observationsPage: todayAt('/observations', { course: classId }),
+  observationsPage: '/observations',
 });
 
 /** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
