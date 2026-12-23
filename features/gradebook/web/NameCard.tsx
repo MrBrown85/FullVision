@@ -1,10 +1,10 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import type { CategoryGrade, StudentCard } from '../../../data-api/card.ts';
 import { readStudentCard } from '../../../data-api/card.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import type { Place } from '../../../ui/HoverCard.tsx';
+import { HoverCard } from '../../../ui/HoverCard.tsx';
 import { NAME } from '../model/moves.ts';
 import { CARD_WORDS, categoryWords, gainWords, gradeWords, LINE, linePlaces, moreWords } from '../model/nameCard.ts';
 import css from './NameCard.module.css';
@@ -13,13 +13,12 @@ import { cellId } from './StudentRow.tsx';
 const [GAP, EDGE] = [4, 8];
 
 /** Under the name, or over it where there is no room below, and always inside the window. */
-function placeAt(card: HTMLElement, name: DOMRect): void {
+const place: Place = (name, card) => {
   const lowest = window.innerHeight - EDGE - card.offsetHeight;
   const under = name.bottom + GAP;
   const over = Math.max(EDGE, name.top - GAP - card.offsetHeight);
-  card.style.left = `${name.left + EDGE}px`;
-  card.style.top = `${under <= lowest ? under : Math.min(over, lowest)}px`;
-}
+  return { left: name.left + EDGE, top: under <= lowest ? under : Math.min(over, lowest) };
+};
 
 interface Props {
   readonly classId: ClassId;
@@ -31,20 +30,9 @@ interface Props {
 /** The card on a student's name: their grade and how it has moved, their categories, and their missing work. */
 export function NameCard({ classId, student, row, onGone }: Props) {
   const said = useDoor(() => readStudentCard(classId, student.id));
-  const card = useRef<HTMLDivElement>(null);
-  const gone = useEffectEvent(onGone);
-  useLayoutEffect(() => {
-    const name = document.getElementById(cellId(row, NAME));
-    if (card.current && name) placeAt(card.current, name.getBoundingClientRect());
-  }, [row, said]);
-  useEffect(() => {
-    // Escape puts it away wherever the keyboard is.
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && gone();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-  return createPortal(
-    <div ref={card} role="tooltip" className={css['card']}>
+  const name = () => document.getElementById(cellId(row, NAME));
+  return (
+    <HoverCard look="card" className={css['card']} on={name} place={place} onGone={onGone}>
       <strong className={css['name']}>{student.name}</strong>
       <div className={css['top']} data-level={said.grade.level}>
         <div>
@@ -55,8 +43,7 @@ export function NameCard({ classId, student, row, onGone }: Props) {
       </div>
       {said.categories.length > 0 && <Categories categories={said.categories} />}
       {said.missing.length > 0 && <MissingWork {...said} />}
-    </div>,
-    document.body,
+    </HoverCard>
   );
 }
 
