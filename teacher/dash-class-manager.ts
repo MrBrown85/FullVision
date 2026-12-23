@@ -23,7 +23,6 @@ import { CmWithdrawn } from './cm-withdrawn.ts';
 import { CmWizard } from './cm-wizard.ts';
 import { closeColorPop } from './ui.ts';
 import { loadCurriculumIndex } from '../shared/data-curriculum-index.ts';
-import { _isOffline } from '../shared/data-draft-returned.ts';
 
 export interface CmState {
   _listeners: Array<{ type: string; handler: (e: Event) => void; options?: boolean | AddEventListenerOptions }>;
@@ -898,11 +897,12 @@ export const DashClassManager = (function () {
           }
         }
       }
-      // create_course failed, or it can't be answered yet (offline, local-only):
-      // bail rather than blocking the wizard for the full timeout. createCourse
+      // Nothing in flight and no canonical id in sight: either create_course
+      // failed or we're offline / local-only, where the rekey never happens.
+      // Bail rather than blocking the wizard for the full timeout — createCourse
       // clears the pending marker only after the rekey, so a successful create
       // is always caught by the lookup above first.
-      if (!hasPendingLocalCid(localId) || _isOffline()) return null;
+      if (typeof hasPendingLocalCid === 'function' && !hasPendingLocalCid(localId)) return null;
       await new Promise(function (r) {
         setTimeout(r, 75);
       });
@@ -929,9 +929,7 @@ export const DashClassManager = (function () {
   state.cwStep2Grading = '';
   state.cwStep2Calc = '';
   state.cwStep2Decay = '65';
-  ROSTER_IMPORT_FIELDS.forEach(function (f: string[]) {
-    (_CM_FIELD_LABEL as Record<string, string>)[f[0]] = f[1];
-  });
+  ROSTER_IMPORT_FIELDS.forEach((f: string[]) => ((_CM_FIELD_LABEL as Record<string, string>)[f[0]] = f[1]));
 
   /* ── CM Actions ─────────────────────────────────────────── */
   function cmSelectClass(cid: string) {
@@ -954,6 +952,7 @@ export const DashClassManager = (function () {
   }
 
   function cmStartCreate() {
+    if (CmClassActions.needsConnection()) return renderClassManager();
     state.cmMode = 'create';
     state.cmSelectedCourse = null;
     state.cwStep = 1;

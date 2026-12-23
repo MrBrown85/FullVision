@@ -638,66 +638,20 @@ describe('write-path audit: data layer', () => {
     expect(fake.count('create_student_and_enroll', p => p.p_course_id === NEW_CID)).toBe(1);
   });
 
-  // Opened offline, then made and changed there: it goes by the way a score typed then goes, the paused outbox.
-  describe('a class made after opening offline', () => {
-    const SERVER = { id: NEW_CID, name: 'Science 8 B', grading_system: 'letter' };
-    const reconnect = async rows => {
-      setOnline(true);
-      _exitDegradedMode({ teacher: { id: 't' }, courseRows: rows });
-      const listed = Object.values(COURSES).map(c => c.name);
-      await window.v2Queue.flush();
-      await settle();
-      return listed;
-    };
-    const makeOffline = async () => {
-      fake.on('create_course', () => ({ data: NEW_CID, error: null }));
-      setOnline(false);
-      _enterDegradedMode(new Error('offline'));
-      const { id } = createCourse({ name: 'Science 8' });
-      saveStudents(id, [{ id: 'sLOCALADA', firstName: 'Ada', lastName: 'L', designations: [], sortName: 'L Ada' }]);
-      updateCourse(id, { name: 'Science 8 B', gradingSystem: 'letter' });
-      await settle();
-      expect(fake.calls).toEqual([]);
-      return id;
-    };
-    const changes = () =>
-      Object.assign({}, ...fake.committed.filter(c => c.name === 'update_course').map(c => c.params.p_patch));
-
-    it('stays in the list and reaches the server, with its student and its changes', async () => {
-      await makeOffline();
-      expect(await reconnect([])).toEqual(['Science 8 B']);
-      expect(fake.count('create_course')).toBe(1);
-      expect(changes()).toEqual({ name: 'Science 8 B', grading_system: 'letter' });
-      expect(fake.count('create_student_and_enroll', p => p.p_course_id === NEW_CID)).toBe(1);
-      expect(COURSES[NEW_CID]).toMatchObject({ name: 'Science 8 B', gradingSystem: 'letter' });
-      expect(Object.keys(COURSES)).toEqual([NEW_CID]);
-    });
-
-    it('does so when the app was closed before the connection came back', async () => {
-      await makeOffline();
-      reloadPage();
-      COURSES = JSON.parse(localStorage.getItem('gb-courses'));
-      _cache.courses = COURSES;
-      expect(await reconnect([])).toEqual(['Science 8 B']);
-      expect(changes()).toEqual({ name: 'Science 8 B', grading_system: 'letter' });
-      expect(getStudents(NEW_CID)).toHaveLength(1);
-    });
-
-    it('is not made at all when it was deleted before then', async () => {
-      await deleteCourseData(await makeOffline());
-      expect(await reconnect([])).toEqual([]);
-      expect(fake.count('create_course')).toBe(0);
-    });
-
-    it('a class the server has keeps the change made to it, and sends it', async () => {
-      await makeOffline();
-      await reconnect([]);
-      _enterDegradedMode(new Error('offline'));
-      setOnline(false);
-      updateCourse(NEW_CID, { name: 'Block C' });
-      expect(await reconnect([SERVER])).toEqual(['Block C']);
-      expect(changes().name).toBe('Block C');
-    });
+  // It goes by the way a score typed then goes: the paused outbox.
+  it('a class changed after opening offline keeps the change, and sends it', async () => {
+    COURSES = _cache.courses = { [CID]: { id: CID, name: 'Science 8', gradingSystem: 'letter' } };
+    setOnline(false);
+    _enterDegradedMode(new Error('offline'));
+    updateCourse(CID, { name: 'Block C' });
+    setOnline(true);
+    _exitDegradedMode({ teacher: { id: 't' }, courseRows: [{ id: CID, name: 'Science 8', grading_system: 'letter' }] });
+    expect(COURSES[CID].name).toBe('Block C');
+    await window.v2Queue.flush();
+    await settle();
+    expect(fake.committed.filter(c => c.name === 'update_course').map(c => c.params.p_patch)).toEqual([
+      { name: 'Block C' },
+    ]);
   });
 
   // The flat learning map gives a new standard's section and tag the same

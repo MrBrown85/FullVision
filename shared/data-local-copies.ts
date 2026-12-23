@@ -312,10 +312,6 @@ export function _canonicalCoursesToBlob(
       curriculumTags: Array.isArray(r.curriculum_tags) ? r.curriculum_tags.slice() : mine.slice(),
     };
   });
-  // A class made here that waits to be sent is not in the server's list yet: it stays.
-  Object.keys(prev || {}).forEach(function (cid) {
-    if (_pendingCreateFor('course', cid)) out[cid] = prev![cid];
-  });
   return out;
 }
 

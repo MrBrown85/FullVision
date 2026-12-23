@@ -34,7 +34,7 @@ export function createCourse(data: B20CourseInput) {
   _saveCopy('courses', null, JSON.stringify(COURSES));
   saveLearningMap(localId, { subjects: [], sections: [], _customized: true, _version: 1 });
 
-  if (_writesEnabled()) {
+  if (_useSupabase) {
     const sb = getSupabase();
     if (sb) {
       // v2 create_course(p_name, p_grade_level, p_description, p_color,
@@ -49,7 +49,7 @@ export function createCourse(data: B20CourseInput) {
       // create that lands after a reload still re-keys and replays
       // (_onCourseCreated, driven from the outbox's success event).
       _pendingLocalCids.add(localId);
-      var rec = _registerPendingCreate(localId, 'course', localId, 'create_course', { row: { ...course } });
+      var rec = _registerPendingCreate(localId, 'course', localId, 'create_course', { row: course });
       var createPromise = _writeRpc(
         'create_course',
         {
@@ -206,12 +206,13 @@ export function _clearCourseLocalState(id: string) {
 export async function deleteCourseData(id: string) {
   // Soft-delete in Supabase before clearing local state so a failed delete
   // never leaves the class hidden locally while still visible remotely.
-  if (_useSupabase && _isUuid(id) && getSupabase()) {
-    const res = await _writeRpc('delete_course', { p_course_id: id });
-    if (res.error) throw res.error;
+  if (_useSupabase && _isUuid(id)) {
+    const sb = getSupabase();
+    if (sb) {
+      const res = await _writeRpc('delete_course', { p_course_id: id });
+      if (res.error) throw res.error;
+    }
   }
-  const waiting = _pendingCreateFor('course', id); // not sent yet: it is not made at all
-  if (waiting) _outbox()?.remove(waiting.entryId);
 
   _clearCourseLocalState(id);
 }
