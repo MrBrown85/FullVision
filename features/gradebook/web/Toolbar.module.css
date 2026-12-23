@@ -59,29 +59,6 @@
 }
 
 .new {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  height: var(--control-h);
+  composes: main from '../../../ui/Button.module.css';
   margin-left: auto;
-  padding: 0 var(--space-3);
-  border-radius: 8px;
-  background: var(--active-fill);
-  color: var(--on-fill);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  transition:
-    filter var(--duration-micro) var(--ease-out),
-    transform var(--duration-micro) var(--ease-out);
-}
-
-.new:hover {
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--active) 25%, transparent);
-  filter: brightness(0.92);
-}
-
-.new:active {
-  transform: scale(0.97);
 }
