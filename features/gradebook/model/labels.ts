@@ -13,6 +13,8 @@ export const LABELS = {
   removeFilter: 'Remove Filter',
   show: 'Show',
   newAssessment: '+ New Assessment',
+  more: 'More',
+  export: 'Export',
   newestFirst: 'Newest First',
   newestFirstTip: 'Put the latest assessments on the left',
   student: 'Student',

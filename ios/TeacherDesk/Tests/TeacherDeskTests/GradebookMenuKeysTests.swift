@@ -9,6 +9,7 @@ import Testing
 /// The keys of the menus on a score and a name, in one of Apple's menus that is really open (docs/plans/gradebook-parity.md,
 /// K5 to K7). Only with `FV_MENUS` set, and in a run of its own: once a menu has been open, the next event to reach the app
 /// stops the loop the tests run in, and a run cut short like that looks passed.
+/// `FV_MENUS=1 swift test --package-path ios/TeacherDesk --scratch-path ios/build/TeacherDesk --filter GradebookMenuKeysTests`
 @MainActor
 struct GradebookMenuKeysTests {
   // The arrows, Home and End move, Return picks, → and ← open and close a list, Escape or a click closes the menu and does

@@ -98,6 +98,11 @@ extension Rules {
     public let wayOut: WayOut?
   }
 
+  public struct ExportFile: Decodable, Hashable, Sendable {
+    public let name: String
+    public let text: String
+  }
+
   public struct FilterLists: Codable, Hashable, Sendable {
     public let categories: [Category]
     public let modules: [Module]
@@ -451,6 +456,8 @@ extension Rules {
     public static let removeFilter = "Remove Filter"
     public static let show = "Show"
     public static let newAssessment = "+ New Assessment"
+    public static let more = "More"
+    public static let export = "Export"
     public static let newestFirst = "Newest First"
     public static let newestFirstTip = "Put the latest assessments on the left"
     public static let student = "Student"
@@ -486,6 +493,7 @@ extension Rules {
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
+  public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }

@@ -165,6 +165,16 @@ extension GradebookModel {
     return (try? await desk.door.pointsTyped(cell, text: text)).flatMap { $0 }
   }
 
+  /// Export: the whole class as a spreadsheet, whatever is filtered (model/exportFile.ts), with the score still being
+  /// typed. The page goes on while the panel is open.
+  func export(_ desk: Desk, in panel: SavePanel) {
+    leaveBox()
+    inTurn { [self] in
+      guard let classId = desk.classId, let file = try? await desk.door.rules.exportFile(classId) else { return }
+      Task { await panel.save(file.name, file.text) }
+    }
+  }
+
   // MARK: Undo
 
   /// Shows what was done, with its Undo, for ten seconds (ui/UndoMessage.tsx).
