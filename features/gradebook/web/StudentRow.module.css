@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: space-between;
   height: 100%;
-  padding: 0 14px 0 12px;
+  padding: 0 var(--space-3);
   border-bottom: 0.5px solid var(--divider-subtle);
   transition: opacity 150ms ease;
 }
@@ -27,7 +27,9 @@
   background: var(--overlay-hover);
 }
 
-.row:is(:hover, [data-held]) > .name,
+/* A name lights with its scores, but not under its own pointer. */
+.row:hover > .name:not(:hover),
+.row[data-held] > .name,
 .row:is(:hover, [data-held]) > [role='gridcell'] {
   background: var(--active-light);
 }
@@ -37,17 +39,23 @@
   outline-offset: -2px;
 }
 
+/* While its menu is open, the name's words show whose it is. */
+.row[data-held] > .name[data-chosen] {
+  outline: none;
+}
+
+/* A name keeps its room, and the grade beside it shortens. */
 .link {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
   overflow: hidden;
   font-size: var(--text-base);
   font-weight: 500;
-  line-height: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.link:hover {
+.link:hover,
+.row[data-held] > .name[data-chosen] > .link {
   color: var(--link);
 }

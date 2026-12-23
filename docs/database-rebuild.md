@@ -88,6 +88,9 @@ Its speed is this Mac's, not Supabase's.
 2. **Keeps 10, 40, then 100 teachers busy at once,** each going straight on to the next thing: one opening of a class to
    every 20 marks (`scripts/local-db/load/`).
 
+Each night `.github/workflows/load-nightly.yml` runs it on a GitHub runner with 100 teachers, and fails if a middle time
+is over its limit (about ten times the ones below).
+
 Dec 22 2026, 1,000 teachers and 7.9 million marks, on an M5 Pro Mac. Nothing failed.
 
 | At once | Open a class: middle | Slowest 1 in 20 | Save a mark: middle | Slowest 1 in 20 | Marks a second |

@@ -1,6 +1,6 @@
 {
   "teacher/comment-bank.ts": ["_inTerm", "_inYtd", "compsOfBare", "factsBare", "markedCountsBare"],
-  "teacher/export-all.ts": ["criterionLevelText", "rowsBare"],
+  "shared/all-my-data.ts": ["criterionLevelText", "rowsBare"],
   "teacher/grade-report.ts": ["_entries", "_levelRow", "_termHtmlBare", "categorySummaryBare", "rowsBare"],
   "teacher/grades-print.ts": ["buildModelBare", "cellTextBare", "columnAverageTextBare"],
   "teacher/page-reports.ts": ["_draftsInPrintBare"],

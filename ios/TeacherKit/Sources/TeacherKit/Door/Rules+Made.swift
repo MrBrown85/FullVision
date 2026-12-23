@@ -118,6 +118,7 @@ extension Rules {
       case draft
       case toGrade
       case photos
+      case revising
       case asked
     }
     public let mark: Mark
@@ -440,6 +441,16 @@ extension Rules {
     public static let clearFilters = "Clear Filters"
     public static let showAllStudents = "Show All Students"
     public static let key = "Key"
+    public static let bonusUnit = "bonus"
+  }
+
+  public enum SharedLabels {
+    public static let undo = "Undo"
+    public static let cancel = "Cancel"
+    public static let missingMark = "M"
+    public static let excusedMark = "EXC"
+    public static let lateMark = "L"
+    public static let separateMark = "S"
   }
 }
 
@@ -460,7 +471,7 @@ extension Rules {
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
-  public func titleAt(_ x: Double, up: Double, columns: Double) async throws -> Double? { try await ask("titleAt", x, up, columns) }
+  public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }
   public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }

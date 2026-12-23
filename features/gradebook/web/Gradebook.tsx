@@ -38,7 +38,7 @@ export function Gradebook(props: {
     students: page.students,
     assessments: page.assessments,
     waiting: page.waiting,
-    preview,
+    preview: view === 'scores' ? preview : 'all',
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
@@ -64,7 +64,7 @@ export function Gradebook(props: {
               assessmentPage={id => todayAt('/assignments', { course: classId, open: id })}
             />
           )}
-          <Key assessments={page.everything} waiting={page.waiting} />
+          <Key classId={classId} assessments={page.everything} waiting={page.waiting} />
         </>
       )}
     </div>

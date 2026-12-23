@@ -179,6 +179,50 @@ const noSourceText = {
   }),
 };
 
+const BOX = "Use Box from ui/, or useQuestion for a yes or no, not a dialog of the page's own.";
+const MENU = "Use ActionMenu, ChoiceMenu or PointMenu from ui/, not a menu of the page's own.";
+const PICKER = "Use Picker from ui/, not a list box of the page's own.";
+const FIELD = "Use Field from ui/, not a text box of the page's own.";
+const SEARCH = "Use SearchBox from ui/, not a search box of the page's own.";
+/* What a page may not draw itself, by its tag, its role, its input type, and its name in React Aria. */
+const OWN_TAG = new Map([
+  ['dialog', BOX],
+  ['menu', MENU],
+  ['select', PICKER],
+]);
+const OWN_ROLE = /^(?:(alertdialog|dialog)|menu(?:item(?:radio|checkbox)?)?)$/;
+const OWN_INPUT = new Map([
+  ['email', FIELD],
+  ['password', FIELD],
+  ['search', SEARCH],
+]);
+const OWN_ARIA = new Map([
+  ['Menu', MENU],
+  ['MenuItem', MENU],
+  ['MenuTrigger', MENU],
+  ['SubmenuTrigger', MENU],
+  ['Select', PICKER],
+]);
+
+const ownParts = {
+  create(context) {
+    if (!/^(app|features)$/.test(placeOf(context.filename, rootOf(context)).top)) return {};
+    const say = (node, message) => message && context.report({ node, message });
+    return {
+      JSXOpeningElement: n => say(n, OWN_TAG.get(n.name.name)),
+      JSXAttribute(n) {
+        const value = n.value && (n.value.expression || n.value).value;
+        const role = n.name.name === 'role' && OWN_ROLE.exec(value);
+        if (role) say(n, role[1] ? BOX : MENU);
+        if (n.name.name === 'type' && n.parent.name.name === 'input') say(n, OWN_INPUT.get(value));
+      },
+      ImportSpecifier(n) {
+        if (n.parent.source.value === 'react-aria-components') say(n, OWN_ARIA.get(n.imported.name));
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'house' },
   rules: {
@@ -189,5 +233,6 @@ export default {
     'token-colours': tokenColours,
     'shared-format': sharedFormat,
     'no-source-text': noSourceText,
+    'own-parts': ownParts,
   },
 };

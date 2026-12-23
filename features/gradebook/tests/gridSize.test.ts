@@ -30,11 +30,13 @@ it('fits the titles from 100 px to 170, or 120 in a short window, and drags them
 });
 
 it('finds a slanted title along its slant, not in the box above its column', () => {
-  expect(titleAt(10, 0, 3)).toBe(0);
-  expect(titleAt(110, 100, 3)).toBe(0);
-  expect(titleAt(150, 100, 3)).toBe(1);
-  expect(titleAt(50, 100, 3)).toBeNull();
-  expect(titleAt(144, 0, 3)).toBeNull();
+  const ends = [48, 112, 160];
+  expect(titleAt(10, 0, ends)).toBe(0);
+  expect(titleAt(110, 100, ends)).toBe(0);
+  expect(titleAt(150, 100, ends)).toBe(1);
+  expect(titleAt(205, 100, ends)).toBe(1);
+  expect(titleAt(50, 100, ends)).toBeNull();
+  expect(titleAt(160, 0, ends)).toBeNull();
 });
 
 it('draws what is in view and four more each side, and never past the ends', () => {

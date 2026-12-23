@@ -3,7 +3,7 @@
   align-items: center;
   gap: 5px;
   max-width: 180px;
-  padding: 4px 10px;
+  padding: var(--space-1) 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -21,9 +21,14 @@
   color: var(--text);
 }
 
+/* The words shorten; an icon keeps its size. */
+.button svg {
+  flex: none;
+}
+
 .menu {
   min-width: 120px;
-  padding: 4px;
+  padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -35,7 +40,7 @@
 }
 
 .action {
-  padding: 7px 12px;
+  padding: 7px var(--space-3);
   border-radius: 6px;
   outline: none;
   font-size: var(--text-sm);

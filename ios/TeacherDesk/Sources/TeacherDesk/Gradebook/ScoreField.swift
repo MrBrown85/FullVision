@@ -117,7 +117,9 @@ final class ScoreField: NSView, NSTextFieldDelegate {
       guard asked == asks else { return }
       let words = NSMutableAttributedString(
         attributedString: Ink.words(shown?.percent ?? "", Self.small, Ink.colour(Look.link)))
-      if shown?.bonus == true { words.append(Ink.words(" bonus", Self.small, Ink.colour(Look.text2))) }
+      if shown?.bonus == true {
+        words.append(Ink.words(" " + Rules.GradebookLabels.bonusUnit, Self.small, Ink.colour(Look.text2)))
+      }
       percent = words
       needsDisplay = true
     }
@@ -129,6 +131,9 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     text.isEditable = false
     onEnd(text.stringValue, key)
   }
+
+  /// Something else on the page was used, which on the Mac does not take the keyboard from the box.
+  func leave() { end(GridKey(name: "")) }
 
   // MARK: The field's own keys
 

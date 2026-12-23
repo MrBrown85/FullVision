@@ -1,5 +1,5 @@
-// What a key and the score box do to a score: the rule and the save together, in one answer. For a screen in another
-// engine, which can only ask: the Mac's. The web's own grid does the same from its hooks (web/useGridKeys.ts).
+// What a key and the score box do to a score: the rule and the save together, in one answer. The web's grid
+// (web/useGridKeys.ts) and the Mac both ask here.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
@@ -24,11 +24,11 @@ import {
 import type { Undone } from '../../../data-api/undo.ts';
 import { canUndo, lastChange, undoChange } from '../../../data-api/undo.ts';
 import type { View } from './gridColumns.ts';
-import type { Place } from './moves.ts';
+import type { Place, Way } from './moves.ts';
 import { moved, NAME, wayOf } from './moves.ts';
 import type { RowTyped } from './rowTyping.ts';
 import { rowTyped } from './rowTyping.ts';
-import { boxStart, clearedWords, digitTyped, NO_GRADER, refusedWords, scoreTyped } from './typing.ts';
+import { boxStart, clearedWords, digitTyped, NO_GRADER, numberTyped, refusedWords, scoreTyped } from './typing.ts';
 
 const DOOR = {
   readAssessment,
@@ -100,8 +100,11 @@ export function toldOf(cell: Pick<Cell, 'classId'>, words: string, door: Pick<Ac
   return change && { words, change, takingBack: null };
 }
 
-const nameOf = ({ classId, studentId }: Cell, door: Acts): string =>
-  door.readStudents(classId, 'lastName').find(({ id }) => id === studentId)?.name ?? '';
+/** A student's name, for what is said of their row or their score. */
+export const nameOf = (
+  { classId, studentId }: Pick<Cell, 'classId' | 'studentId'>,
+  door: Pick<Acts, 'readStudents'>,
+): string => door.readStudents(classId, 'lastName').find(({ id }) => id === studentId)?.name ?? '';
 
 function boxOf(assessment: Assessment, shown: CellShown, key: string | null, hasPercent: boolean): Box {
   const start = boxStart(shown);
@@ -189,9 +192,19 @@ export function boxDone(cell: Cell, text: string, start: string, scoring: BoxSco
   const words =
     score.scoring === 'levels'
       ? refusedWords(door.typeLevel(cell, score.level))
-      : (score.points !== null && door.pointsProblem(cell, score.points)) ||
+      : (score.points !== null && door.pointsProblem(cell, numberTyped(text))) ||
         refusedWords(door.typePoints(cell, score.points));
   return words && `${nameOf(cell, door)}: ${words}`;
+}
+
+/** Which way a key goes on from the box: Return down, and Tab across. */
+export const boxWay = (key: string, hasShift: boolean): Way | null =>
+  key === 'Enter' ? 'down' : key === 'Tab' ? wayOf(key, hasShift) : null;
+
+/** The next score that way. Null for none: a name takes no score, and the last row or column has none after it. */
+export function boxNext(at: Place, way: Way, rows: number, columns: number): Place | null {
+  const next = moved(at, way, rows, columns);
+  return next.column !== NAME && (next.row !== at.row || next.column !== at.column) ? next : null;
 }
 
 /** Where the keyboard goes once the box is done with. */
@@ -204,13 +217,14 @@ export interface BoxLeft {
   readonly opensNext: boolean;
 }
 
+/** Going on from a box opens the next one in Scores alone. */
+export const opensNext = (view: View): boolean => view === 'scores';
+
 /** Return saves and goes down, Tab goes across, Escape leaves the score, and '' is a click somewhere else, which saves. */
 export function boxLeft(view: View, at: Place, key: string, hasShift: boolean, rows: number, columns: number): BoxLeft {
-  const way = key === 'Enter' ? 'down' : key === 'Tab' ? wayOf(key, hasShift) : null;
-  const next = way && moved(at, way, rows, columns);
-  // A name takes no score, and the last row or column has none after it.
-  const hasMoved = next !== null && next.column !== NAME && (next.row !== at.row || next.column !== at.column);
-  return { saves: key !== 'Escape', place: hasMoved ? next : null, opensNext: hasMoved && view === 'scores' };
+  const way = boxWay(key, hasShift);
+  const place = way && boxNext(at, way, rows, columns);
+  return { saves: key !== 'Escape', place, opensNext: place !== null && opensNext(view) };
 }
 
 /** Whether what was told can still be taken back. */

@@ -53,7 +53,7 @@ enum Marks {
 
   /// M or EXC, with its middle at the middle of `box`.
   static func status(_ text: String, in box: NSRect) {
-    let fill = Ink.colour(text == "M" ? Look.score1Dark : Look.accentPurple)
+    let fill = Ink.colour(text == Shared.missingMark ? Look.score1Dark : Look.accentPurple)
     let wide = Ink.pillWidth(text, pen: pen, sides: Look.space1, spread: 0.02)
     let look = Ink.Pill(
       pen: pen, fill: fill, words: Ink.colour(Look.onMark), sides: Look.space1, height: 16, spread: 0.02)
@@ -63,7 +63,7 @@ enum Marks {
   /// L and S, side by side, ending at `right`. `side` is how tall and at least how wide each is.
   static func after(late: Bool, separate: Bool, topRight: NSPoint, side: CGFloat, sides: CGFloat) {
     var x = topRight.x
-    let all = [(late, "L", Look.markLate), (separate, "S", Look.markSeparate)]
+    let all = [(late, Shared.lateMark, Look.markLate), (separate, Shared.separateMark, Look.markSeparate)]
     for (isOn, letter, fill) in all where isOn {
       let wide = Ink.pillWidth(letter, pen: pen, sides: sides, least: side)
       x -= wide
@@ -121,7 +121,7 @@ enum ScoreCell {
     if waiting.toGrade { return Marks.toGrade(in: box) }
     switch shown.kind {
     case .status:
-      return Marks.status(shown.text == "M" ? "M" : "EXC", in: box)
+      return Marks.status(shown.text == Shared.missingMark ? Shared.missingMark : Shared.excusedMark, in: box)
     case .none:
       return Ink.centre(Ink.words("—", text, colour), in: box)
     default:

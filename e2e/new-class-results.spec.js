@@ -2,6 +2,7 @@
 // test names the lines of docs/plans/class-results-parity.md it holds; "Gradebook" lines are in gradebook-parity.md.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 const LEVELS = 'KMT & States of Matter Lab';
 const POINTS = 'Cell Structure Quiz';
@@ -25,7 +26,7 @@ async function resize(page, width) {
 test.beforeEach(async ({ page }) => {
   // Wide enough to draw every column.
   await resize(page, 3600);
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(page.getByRole('grid', { name: 'Scores' })).toBeVisible();
 });

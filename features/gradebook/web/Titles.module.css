@@ -13,7 +13,6 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 48px;
 }
 
 /* Everything on a title leans with it, from its foot. */
@@ -61,7 +60,7 @@
   cursor: pointer;
   position: absolute;
   bottom: 4px;
-  left: 43px;
+  left: calc(50% + 19px);
   display: flex;
   flex-direction: column;
   font-size: 12px;
@@ -86,7 +85,7 @@
 .nameRow {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .name {
@@ -97,6 +96,7 @@
 .mark {
   flex: none;
   color: var(--text-3);
+  font-size: var(--text-md);
   line-height: 1;
   transform: rotate(45deg);
 }
@@ -111,7 +111,7 @@
 }
 
 .needs {
-  color: var(--score-2-text);
+  color: var(--mark-2-words);
   font-weight: 600;
 }
 

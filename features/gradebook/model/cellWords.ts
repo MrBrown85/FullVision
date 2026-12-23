@@ -3,8 +3,7 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { CameIn, CellWaiting } from '../../../data-api/waiting.ts';
-
-const OPENS = 'Click to open in the grader.';
+import { opensWords } from './grader.ts';
 
 function cameInWords({ how, day, what }: CameIn): string {
   if (how === 'paper') return 'Handed in on paper.';
@@ -18,14 +17,14 @@ export function cellTip({ asked, cameIn }: CellWaiting): string {
     ...(asked === null ? [] : [asked ? `Asked you a question ${asked}.` : 'Asked you a question.']),
     ...(cameIn ? [cameInWords(cameIn)] : []),
   ];
-  return parts.length ? [...parts, OPENS].join(' ') : '';
+  return parts.length ? [...parts, opensWords()].join(' ').trim() : '';
 }
 
 function scoreWords(cell: CellShown, assessment: Assessment): string {
   if (cell.kind === 'status') return cell.text === 'M' ? 'Missing' : 'Excused';
   if (cell.kind === 'complete') return cell.text === '✓' ? 'Complete' : 'Incomplete';
   if (cell.kind === 'points') return `${cell.text} out of ${cell.outOf ?? assessment.outOf ?? 100}`;
-  if (cell.kind === 'none') return 'no score';
+  if (cell.kind === 'none' || cell.text === '—') return 'no score';
   return cell.word ? `${cell.text}, ${cell.word}` : cell.text;
 }
 

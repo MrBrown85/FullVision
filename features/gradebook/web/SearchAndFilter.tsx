@@ -7,10 +7,14 @@ import { LABELS } from '../model/labels.ts';
 import type { useGradebook } from './useGradebook.ts';
 
 /** Search, with the Filter button at its right end and the panel it opens under it. */
-export function SearchAndFilter({ page }: { readonly page: ReturnType<typeof useGradebook> }) {
+export function SearchAndFilter(props: {
+  readonly page: ReturnType<typeof useGradebook>;
+  /** The Filter button, for the toolbar to give the keyboard to. */
+  readonly button: RefObject<HTMLButtonElement | null>;
+}) {
+  const { page, button } = props;
   const [isOpen, setIsOpen] = useState(false);
   const whole = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
   usePressOutside(whole, isOpen, () => setIsOpen(false));
   const { filters } = page;
   const hasFilters = filters.categories.length + filters.competencies.length + filters.modules.length > 0;

@@ -4,7 +4,8 @@ import TeacherKit
 /// The slanted titles over Scores: each leans at 45° over the columns to its right, on a stripe of its own colour.
 @MainActor
 enum GridTitles {
-  private static let column: CGFloat = 48
+  /// The widest a column is: a reading benchmark's (model/gridSize.ts).
+  private static let widest: CGFloat = 58
   private static let stripe: CGFloat = 4
   /// A line of a title: 12 px set solid.
   private static let line: CGFloat = 13.8
@@ -13,15 +14,18 @@ enum GridTitles {
     Ink.fill(dirty, Ink.colour(Look.bg))
     let high = bounds.height - 2
     // A title leans right by its height, so one to the left of what is asked for can cross it.
-    let from = dirty.minX - high - column
+    let from = dirty.minX - high - widest
     for (at, piece) in shown.sheet.pieces.enumerated() {
-      guard let left = piece.columns.first?.left, left > from, left < dirty.maxX else { continue }
-      draw(piece, left: left, high: high, room: shown.layout.titleRoom, isLit: lit == at)
+      guard let first = piece.columns.first, first.left > from, first.left < dirty.maxX else { continue }
+      draw(piece, first, high: high, room: shown.layout.titleRoom, isLit: lit == at)
     }
     Ink.fill(NSRect(x: dirty.minX, y: high, width: dirty.width, height: 2), Ink.colour(Look.border))
   }
 
-  private static func draw(_ piece: Rules.SheetPiece, left: CGFloat, high: CGFloat, room: CGFloat, isLit: Bool) {
+  private static func draw(
+    _ piece: Rules.SheetPiece, _ first: Rules.SheetColumn, high: CGFloat, room: CGFloat, isLit: Bool
+  ) {
+    let (left, column) = (CGFloat(first.left), CGFloat(first.width))
     let scoring = piece.assessment.scoring
     let isPoints = scoring == .points || scoring == .complete
     let colour = Ink.given(piece.assessment.colour) ?? Ink.colour(Look.border)
@@ -45,17 +49,17 @@ enum GridTitles {
     edge.stroke()
     Ink.fill(
       NSRect(x: left, y: foot, width: column, height: stripe), isPoints ? Ink.colour(Look.border) : colour)
-    words(piece, left: left, foot: foot, room: room, isLit: isLit)
+    words(piece, from: left + column / 2 + 19, foot: foot, room: room, isLit: isLit)
   }
 
   /// Its title over its day and total, turned to run up the slant from the column's foot.
   private static func words(
-    _ piece: Rules.SheetPiece, left: CGFloat, foot: CGFloat, room: CGFloat, isLit: Bool
+    _ piece: Rules.SheetPiece, from: CGFloat, foot: CGFloat, room: CGFloat, isLit: Bool
   ) {
     guard let context = NSGraphicsContext.current?.cgContext else { return }
     context.saveGState()
     defer { context.restoreGState() }
-    context.translateBy(x: left + 43, y: foot)
+    context.translateBy(x: from, y: foot)
     context.rotate(by: -.pi / 4)
     let name = Ink.words(piece.assessment.title, GridMeasure.title, Ink.colour(Look.text))
     let arrow = Ink.words("▾", GridMeasure.title, Ink.colour(isLit ? Look.active : Look.text3))

@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   height: var(--bar-h);
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--divider-subtle);
   background: var(--surface);
 }
@@ -78,7 +78,7 @@
 }
 
 .sync {
-  margin: 0 8px 0 auto;
+  margin: 0 var(--space-2) 0 auto;
 }
 
 .syncButton {
@@ -143,9 +143,23 @@
   text-overflow: ellipsis;
 }
 
+.working {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: var(--z-popover);
+  padding: 10px var(--space-5);
+  border-radius: var(--radius);
+  background: var(--message);
+  box-shadow: var(--shadow-lg);
+  color: var(--on-fill);
+  font-size: var(--text-md);
+  transform: translateX(-50%);
+}
+
 @media (max-width: 1099px) {
   .tab {
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
     font-size: var(--text-sm);
   }
 }

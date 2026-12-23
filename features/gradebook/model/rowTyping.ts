@@ -3,6 +3,7 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { LevelNumber } from '../../../data-api/marks.ts';
+import { benchmarkWords, rubricWords } from './grader.ts';
 import type { Typed } from './typing.ts';
 import { statusWords } from './typing.ts';
 
@@ -36,8 +37,8 @@ const isScoring = (key: string): boolean => /^[0-9]$/.test(key) || key in SIGNS 
 
 /** Null for a key that does nothing here. */
 export function rowTyped(key: string, { scoring }: Assessment, { takes }: Column, cell: CellShown): RowTyped | null {
-  if (takes === 'nothing') return isScoring(key) ? { tip: 'Scored on the rubric. Press Return to open it.' } : null;
-  if (scoring === 'dibels') return isScoring(key) ? { tip: 'Press Return to enter the scores.' } : null;
+  if (takes === 'nothing') return isScoring(key) ? { tip: rubricWords() } : null;
+  if (scoring === 'dibels') return isScoring(key) ? { tip: benchmarkWords() } : null;
   const typed = typedOn(key, scoring);
   if (typed && cell.kind === 'status')
     return { tip: `${statusWords(cell)}. Take it off in Scores, in the cell menu, to score this work.` };

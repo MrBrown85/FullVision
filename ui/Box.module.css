@@ -11,7 +11,7 @@
 .box {
   width: 90%;
   max-width: 380px;
-  padding: 24px 28px;
+  padding: var(--space-6) 28px;
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
@@ -22,7 +22,7 @@
 }
 
 .title {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   font-size: var(--text-lg);
   font-weight: 600;
 }
@@ -30,13 +30,13 @@
 .answers {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .no,
 .yes,
 .danger {
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
   font-weight: 600;

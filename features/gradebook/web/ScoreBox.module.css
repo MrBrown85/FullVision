@@ -3,7 +3,7 @@
 .box {
   width: 100%;
   height: 24px;
-  margin: 0 4px;
+  margin: 0 var(--space-1);
   border: 0;
   background: none;
   color: var(--text);
@@ -50,7 +50,7 @@
 }
 
 .bonus {
-  margin-left: 4px;
+  margin-left: var(--space-1);
   color: var(--text-2);
 }
 

@@ -16,13 +16,10 @@ const frame = page => page.getByRole('navigation', { name: 'Main navigation' });
 
 /** The trial's own settings, and what the server says to its question: 'yes', 'no' or 'down'. */
 async function onTrial(page, answer) {
-  await page.route('**/env.js*', route =>
-    route.fulfill({
-      contentType: 'text/javascript',
-      body: 'window.__ENV = { SUPABASE_URL: "https://e2e-test.supabase.co", SUPABASE_KEY: "k", TRIAL: true };',
-    }),
-  );
   await page.addInitScript(said => {
+    // Held against the page's own env.js, which WebKit takes from memory past page.route.
+    const settings = { SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'k', TRIAL: true };
+    Object.defineProperty(window, '__ENV', { value: settings, writable: false });
     const client = window._supabase;
     const ask = client.rpc.bind(client);
     window.__asked = [];

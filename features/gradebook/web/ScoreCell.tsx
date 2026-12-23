@@ -6,6 +6,7 @@ import type { CellWaiting } from '../../../data-api/waiting.ts';
 import { readCellWaiting } from '../../../data-api/waiting.ts';
 import { cellSpoken, cellTip } from '../model/cellWords.ts';
 import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
+import { cellBox } from './cellBox.ts';
 import type { CellProps } from './gridContext.ts';
 import { Asked, Photos, Revising, Separate, ToGrade } from './marks.tsx';
 import { ScoreBox } from './ScoreBox.tsx';
@@ -17,26 +18,16 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
   const { assessment } = props.column;
   const cell = useDoor(() => readCellShown(classId, student.id, assessment.id));
   const waiting = useDoor(() => readCellWaiting(classId, student.id, assessment.id));
+  const mark = cell.kind === 'complete' ? cell.text : undefined;
   return (
     <div
-      role="gridcell"
-      id={props.id}
-      className={css['cell']}
-      style={{ left: props.left }}
+      {...cellBox(props, waiting, css['cell'])}
+      style={{ left: props.left, width: props.column.width }}
       title={cellTip(waiting) || undefined}
       aria-label={cellSpoken(student, assessment, cell, waiting)}
-      aria-colindex={props.at + 2}
-      aria-selected={props.isChosen}
-      data-row={props.row}
-      data-column={props.at}
-      data-level={waiting.toGrade || cell.kind === 'status' ? 0 : cell.level}
-      data-chosen={props.isChosen || undefined}
-      data-lit={props.isLit || undefined}
-      data-draft={waiting.draft || undefined}
-      data-to-grade={waiting.toGrade || undefined}
-      data-asked={waiting.asked === null ? undefined : true}
+      data-level={waiting.toGrade || cell.kind === 'status' || mark ? 0 : cell.level}
       data-warning={cell.outOfRange || undefined}
-      data-mark={cell.kind === 'complete' ? cell.text : undefined}
+      data-mark={mark}
     >
       {props.typing ? (
         <ScoreBox
@@ -47,7 +38,9 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
         />
       ) : (
         <>
-          <Score cell={cell} waiting={waiting} />
+          <div>
+            <Score cell={cell} waiting={waiting} />
+          </div>
           <Corners waiting={waiting} />
         </>
       )}
@@ -58,7 +51,7 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
 function Score({ cell, waiting }: { readonly cell: CellShown; readonly waiting: CellWaiting }) {
   if (waiting.toGrade) return <ToGrade />;
   if (cell.kind === 'status') return cell.text === 'M' ? <Missing /> : <Excused />;
-  if (cell.kind === 'none') return <span className={css['none']}>—</span>;
+  if (cell.kind === 'none') return '—';
   const [first, second] = cell.lines;
   return (
     <>

@@ -26,7 +26,7 @@ export function FilterPanel(props: Props) {
       <div className={css['lists']}>
         <Choices
           name="Category"
-          choices={categories}
+          choices={categories.map(({ id, name, pill }) => ({ id, name, colour: pill.words }))}
           ticked={filters.categories}
           onTicked={ticked => onFilters({ ...filters, categories: ticked })}
         />
@@ -149,7 +149,7 @@ function Competencies({ competencies, filters, onFilters }: Props) {
         };
         return (
           // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- → and ←, from the boxes inside it
-          <div key={folder.id} className={css['folder']} onKeyDown={onKeyDown}>
+          <div key={folder.id} onKeyDown={onKeyDown}>
             <div className={css['head']}>
               <Box
                 name={folder.name}

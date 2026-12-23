@@ -377,7 +377,7 @@ it("gives the Mac the Gradebook's page rules, on the same class the door reads",
     place: { row: 1, column: 0 },
     leaves: false,
   });
-  expect(rules.titleAt(48 * 2 + 30, 20, 5)).toBe(2);
+  expect(rules.titleAt(48 * 2 + 30, 20, [48, 96, 144, 192, 240])).toBe(2);
 });
 
 describe('typing in the Gradebook', () => {

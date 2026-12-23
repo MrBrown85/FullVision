@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { toCategoryId, toClassId } from '../../../data-api/ids.ts';
 import { NO_FILTERS } from '../model/filters.ts';
 import type { Reads } from '../model/sheet.ts';
@@ -31,6 +31,8 @@ const OVERALL = { [zed.id]: 2.1, [young.id]: 3.6, [xu.id]: 3.0 };
 /** A class of three, with a lab marked on two competencies and a quiz on points. */
 function door(more: Partial<Reads> = {}): Reads {
   return {
+    readTermShown: () => null,
+    showTerm: () => undefined,
     readStudents: () => [zed, young, xu],
     readAssessments: () => [lab, quiz],
     readCategories: () => [labs],
@@ -43,6 +45,7 @@ function door(more: Partial<Reads> = {}): Reads {
           : [madeColumn('whole', { takes: 'piece', name: 'No Competency', isCode: false })],
       ),
     readWaiting: () => NOTHING_WAITS,
+    takesRevisions: () => false,
     readOverall: (_, id) => {
       const level = OVERALL[id] ?? 0;
       return { grades: [{ text: String(level), level: Math.round(level) }], word: '', sortsBy: level };
@@ -63,6 +66,14 @@ function door(more: Partial<Reads> = {}): Reads {
 }
 
 const SCORES = firstChoices();
+
+it('is always the year so far: a term chosen in Reports does not carry over (A3)', () => {
+  const showTerm = vi.fn<Reads['showTerm']>();
+  readSheet(CLASS, SCORES, door({ showTerm }));
+  expect(showTerm).not.toHaveBeenCalled();
+  readSheet(CLASS, SCORES, door({ showTerm, readTermShown: () => 2 }));
+  expect(showTerm).toHaveBeenCalledExactlyOnceWith(CLASS, null);
+});
 
 it('opens on Scores, with everyone, by last name', () => {
   expect(SCORES).toEqual({ view: 'scores', order: 'lastUp', search: '', filters: NO_FILTERS, show: 'all' });

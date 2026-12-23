@@ -12,11 +12,10 @@
   align-items: center;
   justify-content: space-between;
   height: 100%;
-  padding: 0 14px 0 12px;
+  padding: 0 var(--space-3);
   border-top: 1px solid var(--border);
   border-bottom: 0.5px solid var(--divider-subtle);
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: 700;
-  line-height: normal;
 }

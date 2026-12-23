@@ -1,48 +1,19 @@
 .cell {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  border-bottom: 0.5px solid var(--divider-medium);
-  line-height: normal;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    opacity 150ms ease;
-}
-
-/* Where one assessment's columns end and the next one's begin. */
-.cell[data-starts] {
-  border-left: 3px solid var(--border-2);
-}
-
-.cell[data-lit] {
-  background: var(--active-light);
-  transition: none;
-}
-
-.cell[data-chosen] {
-  z-index: 1;
-  outline: 2px solid var(--active);
-  outline-offset: -1px;
+  border-block: 0.5px solid transparent;
+  border-top-color: var(--divider-medium);
 }
 
 /* Points and Complete have no tile to outline, so the cell is. */
-.cell[data-draft]:not(:has(.level))::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1.5px dashed var(--text-3);
-  border-radius: 6px;
-  pointer-events: none;
+.cell[data-draft]::before {
+  inset: 2.5px 6.5px;
+  border-color: var(--text-3);
+}
+
+.cell:has(.level)::before {
+  content: none;
 }
 
 .level {
-  --level: transparent;
-
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -50,31 +21,14 @@
   width: 34px;
   height: 28px;
   border-radius: var(--radius-xs);
-  background-color: var(--level);
   color: var(--on-mark);
   font-family: var(--font-mono);
   font-size: var(--text-base);
   font-weight: 700;
 }
 
-.level[data-badge='1'] {
-  --level: var(--mark-1);
-  --words: var(--score-1-text);
-}
-
-.level[data-badge='2'] {
-  --level: var(--mark-2);
-  --words: var(--score-2-text);
-}
-
-.level[data-badge='3'] {
-  --level: var(--mark-3);
-  --words: var(--score-3-text);
-}
-
-.level[data-badge='4'] {
-  --level: var(--mark-4);
-  --words: var(--score-4-text);
+.level[data-level] {
+  background-color: var(--level);
 }
 
 /* The criteria behind it disagree, and this is the lowest. */
@@ -97,26 +51,36 @@
 }
 
 /* Its own colour, where there is a level. */
-.cell[data-draft] .level[data-badge] {
+.cell[data-draft] .level[data-level] {
   border-color: var(--level);
-  color: var(--words);
+  color: var(--level-words);
 }
 
-/* Late sits on the tile's corner. */
+/* Late follows a score, or sits on a tile's corner. */
+.late {
+  display: inline-flex;
+  margin-left: 2px;
+  vertical-align: 2px;
+}
+
 .level > .late {
   position: absolute;
   top: -5px;
   right: -6px;
-  line-height: 0;
+  border-radius: 4px;
   box-shadow: 0 0 0 1.5px var(--surface);
 }
 
 .none {
   color: var(--text-3);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 700;
   opacity: 0.5;
+}
+
+.empty {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
 }
 
 .points {
@@ -148,11 +112,12 @@
   line-height: 1;
 }
 
-.whole[data-mark] {
+.mark {
   color: var(--mark-1);
   font-size: var(--text-lg);
+  font-weight: 700;
 }
 
-.whole[data-mark='✓'] {
+.mark[data-mark='✓'] {
   color: var(--mark-3);
 }

@@ -1,0 +1,12 @@
+/* The edge of a box to type in, and its ring while it is typed in. A page's own rule takes it with `composes`, and
+   adds the size. The ring is in :where so a page's own edge, as for a mistake, wins over it. */
+.edge {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.edge:where(:focus) {
+  border-color: var(--active);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--active) 15%, transparent);
+}

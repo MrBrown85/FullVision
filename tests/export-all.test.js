@@ -8,16 +8,17 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
+import { createRequire } from 'module';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { dataFiles } from './helpers/data-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = appSource(resolve(root, 'teacher/export-all.ts'));
-runInThisContext(SOURCE, { filename: 'export-all.js' });
+const SOURCE = appSource(resolve(root, 'shared/all-my-data.ts'));
+runInThisContext(appSource(resolve(root, 'teacher/export-all.ts')), { filename: 'export-all.js' });
 
 const CID = 'course-xa';
 const TAG = 'T1';
@@ -105,6 +106,70 @@ describe('the workbook', () => {
   });
 });
 
+describe('the file', () => {
+  it('is named with the day it is where the class is, not the day in London', async () => {
+    seed();
+    const ExcelJS = createRequire(import.meta.url)('../vendor/exceljs.min.js');
+    const said = [];
+    const saved = [];
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T21:00:00-08:00') });
+    try {
+      await AllMyData.run({
+        teacher: async () => 'Colin Brown',
+        library: async () => ExcelJS,
+        say: words => said.push(words),
+        save: (file, name) => saved.push(name),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(saved).toEqual(['FullVision – Colin Brown – 2026-12-22.xlsx']);
+    // What shows meanwhile, and nothing once it is saved.
+    const each = ExportAll.classIds().map((_, i, all) => `Loading class ${i + 1} of ${all.length}…`);
+    expect(said).toEqual(['Loading classes…', ...each, 'Building the file…', '']);
+  });
+});
+
+describe('an archived class', () => {
+  const OLD = 'course-old';
+  afterEach(() => delete COURSES[OLD]);
+
+  /* The archived class first in the list, with the same students and marks as the other. */
+  function both(name) {
+    seed({ assessments: [level('Quiz')], scores: { s1: [entry('Quiz', 3)] } });
+    for (const kind of Object.values(_cache)) if (kind && kind[CID] !== undefined) kind[OLD] = kind[CID];
+    const active = COURSES[CID];
+    delete COURSES[CID];
+    COURSES[OLD] = { ...active, id: OLD, name, archived: true };
+    COURSES[CID] = active;
+    clearProfCache();
+    return rows({ cids: ExportAll.classIds().filter(id => id === OLD || id === CID) });
+  }
+
+  it('is in the file after the others, marked Archived wherever it is named', () => {
+    const sheets = both('Science 7');
+    expect(sheets.map(s => s.name)).toEqual(['Contents', 'Summary', 'Science 9', 'Science 7 (Archived)']);
+    expect(sheets[0].lines.at(-1)).toEqual([
+      'Science 7 (Archived)',
+      'Science 7 (Archived): the gradebook, one row per student and one column per assessment, oldest first.',
+    ]);
+    const classes = sheets[1].rows.map(r => r[0]);
+    expect(classes).toEqual([...Array(3).fill('Science 9'), ...Array(3).fill('Science 7 (Archived)')]);
+    const [active, old] = [sheets[2].grid, sheets[3].grid];
+    expect(active.dates.slice(0, 2)).toEqual(['Date', '']);
+    expect(old.dates.slice(0, 2)).toEqual(['Date', 'Archived']);
+    expect(old.rows).toEqual(active.rows);
+  });
+
+  it('keeps its whole name on the sheet’s tab when there is no room for the word', () => {
+    const name = 'Science and Technology 7 Block';
+    const sheets = both(name);
+    expect(sheets.at(-1).name).toBe(name);
+    expect(sheets.at(-1).grid.dates[1]).toBe('Archived');
+    expect(sheets[0].lines.at(-1)[1]).toContain(name + ' (Archived): ');
+  });
+});
+
 describe('Summary', () => {
   it('names students as the app does, with the course grade as shown and the Missing and Late counts', () => {
     const quiz = level('Quiz');
@@ -124,14 +189,12 @@ describe('Summary', () => {
     expect(s.rows[2].slice(3)).toEqual([0, 0, '']);
   });
 
-  it('lists withdrawn students, marked, and leaves deleted classes out', () => {
+  it('lists withdrawn students, marked', () => {
     seed({
       withdrawn: [{ student: { id: 'w1', firstName: 'Wen', lastName: 'Lee' }, withdrawnAt: '2026-10-01' }],
     });
     const s = sheet(rows(), 'Summary');
     expect(s.rows.map(r => [r[1], r[5]])).toContainEqual(['Wen Lee', 'Yes']);
-    COURSES[CID].archived = true;
-    expect(ExportAll.classIds()).not.toContain(CID);
   });
 
   it('uses the block in the class name', () => {

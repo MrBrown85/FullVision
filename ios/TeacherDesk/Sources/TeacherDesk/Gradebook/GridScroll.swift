@@ -32,6 +32,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   var canUndo: () -> Bool = { false }
   /// Goes up with every move of the pointer, so an answer about where it was is dropped.
   var moves = 0
+  /// A title's menu is open: its column stays lit, wherever the pointer goes.
+  var isMenuOpen = false
   let cards = NameCards()
   var field: ScoreField?
   var bubble: TipBubble?
@@ -78,6 +80,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
         for part in [cells, people, heads] as [GridPart] { part.needsDisplay = true }
       }
       cells.refreshTips()
+      people.refreshTips()
       cards.changed(name(in:))
     }
     var marked = marks
@@ -100,6 +103,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     let layout = shown.layout
     corner.frame = NSRect(
       x: 0, y: isFlipped ? 0 : bounds.height - layout.head, width: layout.names, height: layout.head)
+    cells.refreshTips()
+    people.refreshTips()
   }
 
   /// Marks what differs between two sheets laid out alike. False when they differ in more than their cells.
@@ -236,10 +241,13 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   }
 
   /// ⌘Z takes back the last change to this class's scores. In the box it is the box's own undo.
-  @objc func undo(_ sender: Any?) { onUndo() }
+  @objc func undo(_ sender: Any?) {
+    if let field { field.text.currentEditor()?.undoManager?.undo() } else { onUndo() }
+  }
 
   func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
-    item.action == #selector(undo(_:)) ? canUndo() : true
+    guard item.action == #selector(undo(_:)) else { return true }
+    return field.map { $0.text.currentEditor()?.undoManager?.canUndo == true } ?? canUndo()
   }
 
   /// Tab has gone past the end of a row: the keyboard goes on to what is after the grid, or before it.

@@ -46,7 +46,7 @@
 
 .picked[data-kind='student'] {
   gap: 6px;
-  padding-left: 4px;
+  padding-left: var(--space-1);
   background: var(--surface);
 }
 
@@ -92,7 +92,7 @@
 .parting {
   width: 1px;
   height: 18px;
-  margin: 0 4px;
+  margin: 0 var(--space-1);
   background: var(--border);
 }
 

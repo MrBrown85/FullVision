@@ -31,10 +31,10 @@ struct GradebookKey: View {
     case .level2: swatch(Look.mark2)
     case .level3: swatch(Look.mark3)
     case .level4: swatch(Look.mark4)
-    case .missing: pill("M", Look.score1Dark)
-    case .excused: pill("EXC", Look.accentPurple)
-    case .late: pill("L", Look.markLate)
-    case .separate: pill("S", Look.markSeparate)
+    case .missing: pill(Shared.missingMark, Look.score1Dark)
+    case .excused: pill(Shared.excusedMark, Look.accentPurple)
+    case .late: pill(Shared.lateMark, Look.markLate)
+    case .separate: pill(Shared.separateMark, Look.markSeparate)
     case .none: Text("—").fontWeight(.bold).foregroundStyle(Look.text3)
     case .draft:
       RoundedRectangle(cornerRadius: 4)
@@ -48,6 +48,8 @@ struct GradebookKey: View {
         .background(Look.activeFill, in: .rect(cornerRadius: 4))
     case .photos:
       Image(systemName: "camera").font(.system(size: 9, weight: .bold)).foregroundStyle(Look.active)
+    case .revising:
+      Image(systemName: "arrow.counterclockwise").font(.system(size: 9, weight: .bold)).foregroundStyle(Look.text2)
     case .asked:
       Circle().fill(Look.markQuestion).frame(width: 7, height: 7)
     }
@@ -64,33 +66,5 @@ struct GradebookKey: View {
       .padding(.horizontal, Look.space1)
       .frame(minWidth: 16, minHeight: 16)
       .background(fill, in: .rect(cornerRadius: 4))
-  }
-}
-
-/// Lays its parts side by side, and starts a new line when the next won't fit.
-private struct Wrapping: Layout {
-  let across: CGFloat
-  let down: CGFloat
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let lines = placed(subviews, in: proposal.width ?? .infinity)
-    return CGSize(width: lines.map(\.maxX).max() ?? 0, height: lines.map(\.maxY).max() ?? 0)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (part, box) in zip(subviews, placed(subviews, in: bounds.width)) {
-      part.place(at: CGPoint(x: bounds.minX + box.minX, y: bounds.minY + box.minY), proposal: .unspecified)
-    }
-  }
-
-  private func placed(_ parts: Subviews, in width: CGFloat) -> [CGRect] {
-    var at = CGPoint.zero
-    var tall: CGFloat = 0
-    return parts.map { part in
-      let size = part.sizeThatFits(.unspecified)
-      if at.x > 0, at.x + size.width > width { (at, tall) = (CGPoint(x: 0, y: at.y + tall + down), 0) }
-      defer { (at.x, tall) = (at.x + size.width + across, max(tall, size.height)) }
-      return CGRect(origin: at, size: size)
-    }
   }
 }

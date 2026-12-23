@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
+import { LABELS } from './labels.ts';
 import css from './UndoMessage.module.css';
 
 const SHOWN = 10_000;
@@ -19,7 +20,7 @@ export function UndoMessage(props: {
       <span>{props.words}</span>
       {props.onUndo && (
         <button type="button" className={css['undo']} onClick={props.onUndo}>
-          Undo
+          {LABELS.undo}
         </button>
       )}
     </div>

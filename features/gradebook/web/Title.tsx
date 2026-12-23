@@ -6,6 +6,7 @@ interface Props {
   readonly assessment: Assessment;
   readonly column: number;
   readonly left: number;
+  readonly width: number;
   readonly room: number;
   readonly isLit: boolean;
   readonly isOpen: boolean;
@@ -23,7 +24,7 @@ export function Title(props: Props) {
       role="columnheader"
       aria-colindex={column + 2}
       className={css['title']}
-      style={{ left: props.left }}
+      style={{ left: props.left, width: props.width }}
       data-points={isPoints || undefined}
       data-lit={props.isLit || undefined}
     >

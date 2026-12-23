@@ -6,6 +6,7 @@ import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Designations } from '../../../ui/Designations.tsx';
 import type { GridColumn } from '../model/gridColumns.ts';
+import { EDGE } from '../model/gridSize.ts';
 import { NAME } from '../model/moves.ts';
 import { Grade } from './Grade.tsx';
 import type { CellProps, Typing } from './gridContext.ts';
@@ -32,7 +33,7 @@ interface Props {
   readonly typing: Typing | null;
   /** The kinds of work this student has waiting. */
   readonly waits: string;
-  /** The menu on the name is open: the row stays lit. */
+  /** The menu on the name, or on one of its scores, is open: the row stays lit. */
   readonly isHeld: boolean;
 }
 
@@ -82,7 +83,7 @@ function Name(props: Pick<Props, 'classId' | 'student' | 'row' | 'names' | 'chos
       aria-colindex={1}
       aria-selected={props.chosen === NAME}
       className={css['name']}
-      style={{ width: props.names }}
+      style={{ width: props.names - EDGE }}
       data-chosen={props.chosen === NAME || undefined}
       data-waits={props.waits}
     >

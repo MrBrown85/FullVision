@@ -1,13 +1,14 @@
 import type { RefObject } from 'react';
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
+import { LONG_READINGS } from '../../../data-api/benchmark.ts';
 import { readNamesWidth, readTitlesHeight, setNamesWidth, setTitlesHeight } from '../../../data-api/gradebook.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readOverall } from '../../../data-api/overall.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { NEEDS_CATEGORY, titleLine } from '../model/columnTitle.ts';
-import { fittedNames, fittedTitles, namesWithin, rowHeight, titlesWithin } from '../model/gridSize.ts';
+import { fittedNames, fittedTitles, namesWithin, readingWidth, rowHeight, titlesWithin } from '../model/gridSize.ts';
 import { textWidth, useFontsReady } from './textWidth.ts';
 
 const short = matchMedia('(max-height: 700px)');
@@ -102,11 +103,14 @@ export function useGridSizes(
   const names = useNamesEdge(grid, classId, students, false);
   const longestTitle = useMemo(() => {
     const lines = assessments.flatMap(piece => [
-      textWidth(piece.title, 600, 12),
+      // With the arrow after it, which would otherwise take its last letters' room.
+      textWidth(`${piece.title} ▾`, 600, 12),
       textWidth(titleLine(piece) + (piece.needsCategory ? ` · ${NEEDS_CATEGORY}` : ''), 400, 12),
     ]);
     return areFontsIn || lines.length ? Math.max(0, ...lines) : 0;
   }, [assessments, areFontsIn]);
   const titles = useEdge(useDoor(readTitlesHeight), fittedTitles(longestTitle, isShort), titlesWithin, setTitlesHeight);
-  return { names, titles };
+  // A reading benchmark's long words, as its cells draw them.
+  const reading = readingWidth(Math.max(...LONG_READINGS.map(word => textWidth(word, 600, 13))));
+  return { names, titles, reading };
 }

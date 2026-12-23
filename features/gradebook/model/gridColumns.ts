@@ -1,7 +1,10 @@
 // The grid's columns, left to right, and where each one is.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
-import { COLUMN } from './gridSize.ts';
+import type { CellShown } from '../../../data-api/grades.ts';
+import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
+import type { Student } from '../../../data-api/students.ts';
+import { COLUMN, READING } from './gridSize.ts';
 
 /** The page's two views. */
 export type View = 'scores' | 'competencies';
@@ -27,17 +30,32 @@ export interface Group {
   readonly width: number;
 }
 
-/** Scores: one column each. */
-export const scoreColumns = (assessments: readonly Assessment[]): readonly GridColumn[] =>
-  assessments.map((assessment, i) => ({
-    key: assessment.id,
-    assessment,
-    row: null,
-    left: i * COLUMN,
-    width: COLUMN,
-    startsGroup: false,
-    isAlt: false,
-  }));
+/** The reading benchmarks that say "Intensive" or "Strategic" of a student on the page: too long for a score's column. */
+export const longReadings = (
+  assessments: readonly Assessment[],
+  students: readonly Student[],
+  shown: (studentId: StudentId, assessmentId: AssessmentId) => CellShown,
+): readonly AssessmentId[] => {
+  const isLong = ({ kind, level }: CellShown) => kind === 'dibels' && (level === 1 || level === 2);
+  return assessments
+    .filter(({ id, scoring }) => scoring === 'dibels' && students.some(student => isLong(shown(student.id, id))))
+    .map(({ id }) => id);
+};
+
+/** Scores: one column each, `wide` for the reading benchmarks in `long`. */
+export function scoreColumns(
+  assessments: readonly Assessment[],
+  long: readonly string[],
+  wide = READING,
+): readonly GridColumn[] {
+  let end = 0;
+  return assessments.map(assessment => {
+    const isWide = assessment.scoring === 'dibels' && long.includes(assessment.id);
+    const [left, width] = [end, isWide ? wide : COLUMN];
+    end += width;
+    return { key: assessment.id, assessment, row: null, left, width, startsGroup: false, isAlt: false };
+  });
+}
 
 /** A code's width, and a criterion's, whose name is longer. */
 const CODE = 54;

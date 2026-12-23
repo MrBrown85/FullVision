@@ -16,6 +16,7 @@ import {
   WritingWork,
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
+import { everyone } from './students.ts';
 
 /** One kind of waiting, over the students and assessments asked about. */
 export interface Count {
@@ -63,7 +64,8 @@ export const holdsGrades = kept((classId: ClassId): boolean => {
 const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
   Boolean(GraderWork.workOn(classId, pieceOf(classId, assessmentId))),
 );
-const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
+/** Whether work can be sent back for another try. */
+export const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
 
 interface Question {
   readonly studentId: StudentId;
@@ -103,6 +105,12 @@ function countOf(
 
 const idsOf = (list: unknown): readonly StudentId[] => listOf(list).map(toStudentId);
 
+/** Everyone in the class with a draft on the work: the count and each cell read it here, so it is worked out once. */
+const readDrafts = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] => {
+  const students = everyone(classId).map(({ id }) => id);
+  return holdsGrades(classId) ? idsOf(GraderWork.draftsIn(classId, assessmentId, students)) : [];
+});
+
 /** Counted over these students and assessments alone: the ones a page is showing. */
 export const readWaiting = kept(
   (classId: ClassId, studentIds: readonly StudentId[], assessmentIds: readonly AssessmentId[]): Waiting => {
@@ -115,7 +123,10 @@ export const readWaiting = kept(
           })
         : null,
       toReturn: holdsGrades(classId)
-        ? countOf(assessmentIds, id => ({ students: idsOf(GraderWork.draftsIn(classId, id, [...studentIds])) }))
+        ? countOf(assessmentIds, id => {
+            const drafts = readDrafts(classId, id);
+            return { students: studentIds.filter(sid => drafts.includes(sid)) };
+          })
         : null,
       questions:
         questions &&
@@ -147,7 +158,7 @@ export const readCellWaiting = kept(
       each => each.studentId === studentId && each.assessmentId === assessmentId,
     );
     return {
-      draft: holdsGrades(classId) && Boolean(GraderWork.draftsIn(classId, assessmentId, [studentId]).length),
+      draft: readDrafts(classId, assessmentId).includes(studentId),
       toGrade: sent !== null && GraderWork.workStateOf(classId, assessmentId, studentId) === 'tograde',
       revising: takesRevisions(classId) && GraderWork.revisionStateOf(classId, studentId, assessmentId) === 'revising',
       asked: question ? question.asked : null,

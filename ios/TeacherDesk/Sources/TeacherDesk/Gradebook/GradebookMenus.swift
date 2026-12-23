@@ -60,3 +60,12 @@ extension GradebookModel {
     return chose.opens == .edit
   }
 }
+
+extension Rules.Work {
+  /// Its Edit Assessment Details, in today's FullVision.
+  var details: URL {
+    Today.at(
+      "/assignments",
+      [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "edit", value: assessmentId.rawValue)])
+  }
+}

@@ -1,11 +1,12 @@
 import type { KeyboardEvent, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { pointsTyped } from '../../../data-api/rowGrades.ts';
+import { LABELS } from '../model/labels.ts';
 import type { Way } from '../model/moves.ts';
-import { boxDone } from '../model/act.ts';
+import { boxDone, boxWay } from '../model/act.ts';
 import { boxStart } from '../model/typing.ts';
 import { useGrid } from './gridContext.ts';
 import css from './ScoreBox.module.css';
@@ -25,12 +26,6 @@ function save(cell: Cell, box: HTMLInputElement, start: string, scoring: 'points
   return box.validity.badInput ? '' : boxDone(cell, box.value, start, scoring);
 }
 
-/** Where a key that saves goes on to. */
-function wayOn({ key, shiftKey }: KeyboardEvent): Way | null {
-  if (key === 'Tab') return shiftKey ? 'left' : 'right';
-  return key === 'Enter' ? 'down' : null;
-}
-
 /** Takes the keyboard as it opens, with the score selected when it opened on one. */
 function useKeyboard(box: RefObject<HTMLInputElement | null>, selects: boolean): void {
   useEffect(() => {
@@ -39,8 +34,25 @@ function useKeyboard(box: RefObject<HTMLInputElement | null>, selects: boolean):
   }, [box, selects]);
 }
 
+/** Tells of the box going with no blur, which is what Back and a closed window give. */
+function useGone(box: RefObject<HTMLInputElement | null>, onGone: (input: HTMLInputElement) => void): void {
+  const gone = useEffectEvent(onGone);
+  useEffect(() => {
+    const input = box.current;
+    if (!input) return undefined;
+    const leave = () => gone(input);
+    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
+    window.addEventListener('pagehide', leave, { capture: true });
+    return () => {
+      window.removeEventListener('pagehide', leave, { capture: true });
+      // StrictMode ends every effect once as the box opens, with the box still on the page.
+      if (!input.isConnected) leave();
+    };
+  }, [box]);
+}
+
 /** The box a score is typed in, over the cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
-    was, and clicking away saves. */
+    was, and leaving any other way saves. */
 export function ScoreBox(props: Props) {
   const grid = useGrid();
   const box = useRef<HTMLInputElement>(null);
@@ -51,18 +63,19 @@ export function ScoreBox(props: Props) {
   const [text, setText] = useState(props.digit ?? start);
 
   useKeyboard(box, props.digit === null);
-  const end = (way: Way | null) => {
-    if (isDone.current || !box.current) return;
+  const end = (input: HTMLInputElement, way: Way | null) => {
+    if (isDone.current) return;
     isDone.current = true;
-    const words = save(props.cell, box.current, start, scoring);
+    const words = save(props.cell, input, start, scoring);
     grid.endTyping(way);
     if (words) grid.refuse(words);
   };
-  const onKeyDown = (event: KeyboardEvent) => {
-    const way = wayOn(event);
+  useGone(box, input => end(input, null));
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const way = boxWay(event.key, event.shiftKey);
     if (way) {
       event.preventDefault();
-      end(way);
+      end(event.currentTarget, way);
     } else if (event.key === 'Escape') {
       isDone.current = true;
       grid.endTyping('stay');
@@ -79,7 +92,7 @@ export function ScoreBox(props: Props) {
       defaultValue={props.digit ?? start}
       onChange={event => setText(event.target.value)}
       onKeyDown={onKeyDown}
-      onBlur={() => end(null)}
+      onBlur={event => end(event.currentTarget, null)}
     />
   );
   if (!props.hasPercent) return input;
@@ -96,7 +109,7 @@ function Percent({ cell, text }: { readonly cell: Cell; readonly text: string })
   return (
     <span className={css['percent']}>
       {typed?.percent}
-      {typed?.bonus && <span className={css['bonus']}>bonus</span>}
+      {typed?.bonus && <span className={css['bonus']}>{LABELS.bonusUnit}</span>}
     </span>
   );
 }

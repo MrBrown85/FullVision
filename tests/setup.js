@@ -280,6 +280,8 @@ Object.assign(globalThis, await loadModule('shared/blank-cells.ts'));
 Object.assign(globalThis, await loadModule('shared/row-marks.ts'));
 // The same for shared/student-card.ts (what the card on a student's name says), which student-outlook.ts imports.
 Object.assign(globalThis, await loadModule('shared/student-card.ts'));
+// The same for shared/work-habits.ts (the six habits' names) and shared/all-my-data.ts (Download All My Data's file).
+Object.assign(globalThis, await loadModule('shared/work-habits.ts'), await loadModule('shared/all-my-data.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

@@ -39,7 +39,7 @@ enum RowCell {
   ) -> Bool {
     let piece = mark.shown
     if piece.kind == .status {
-      Marks.status(piece.text == "M" ? "M" : "EXC", in: box)
+      Marks.status(piece.text == Shared.missingMark ? Shared.missingMark : Shared.excusedMark, in: box)
     } else if let points = score.points {
       draw(points, isLate: piece.late, in: box)
     } else if row.takes == .piece, piece.kind != .none {
@@ -58,7 +58,7 @@ enum RowCell {
 
   /// Words side by side on the cell's middle line, with L after them when the work was late.
   private static func line(_ words: [NSAttributedString], isLate: Bool, in box: NSRect) {
-    let late: CGFloat = isLate ? 2 + Ink.pillWidth("L", pen: Marks.pen, sides: Look.space1, least: 16) : 0
+    let late: CGFloat = isLate ? 2 + Ink.pillWidth(Shared.lateMark, pen: Marks.pen, sides: Look.space1, least: 16) : 0
     let wide = words.reduce(0) { $0 + $1.size().width } + late
     var x = box.midX - wide / 2
     for word in words {
@@ -107,7 +107,7 @@ enum RowCell {
     Ink.centre(Ink.words(level.text, score, words), in: at)
     guard isLate else { return }
     // Late sits on the tile's corner.
-    let wide = Ink.pillWidth("L", pen: Marks.pen, sides: Look.space1, least: 16)
+    let wide = Ink.pillWidth(Shared.lateMark, pen: Marks.pen, sides: Look.space1, least: 16)
     let late = NSRect(x: at.maxX + 6 - wide, y: at.minY - 5, width: wide, height: 16)
     Ink.colour(Look.surface).setFill()
     NSBezierPath(roundedRect: late.insetBy(dx: -1.5, dy: -1.5), xRadius: 5, yRadius: 5).fill()

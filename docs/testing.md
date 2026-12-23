@@ -149,13 +149,15 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 `live-site.yml` checks fullvision.ca after each push to `production`; `live-student.yml` runs main's code against the live database nightly at 10:00 UTC (`docs/status/live-checks.md`). Neither gates. Read a red `live-site` run before anything else after a release.
 
+`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
+
 They and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
 
 ## Hooks
 
 `scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, refuses `--no-verify` and a force-push to `main` or `production`, and needs a `Tests removed:` line in a commit that deletes a test file.
 
-`scripts/hooks/typecheck.mjs` type-checks after each edit to a checked file and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Fix its errors before moving on.
+`scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in the checkout. Fix its errors before moving on.
 
 Both let the call through if the script itself fails. Change each with its test.
 

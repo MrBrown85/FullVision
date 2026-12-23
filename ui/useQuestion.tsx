@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Answers, Box } from './Box.tsx';
 import css from './useQuestion.module.css';
+import { LABELS } from './labels.ts';
 
 interface Question {
   readonly title: string;
@@ -28,7 +29,7 @@ export function useQuestion(): { readonly box: ReactNode; readonly ask: Ask } {
 }
 
 function ConfirmBox(props: { readonly question: Question; readonly onAnswer: (isYes: boolean) => void }) {
-  const { title, message, yes, no = 'Cancel', isDanger = false, mustAnswer = false } = props.question;
+  const { title, message, yes, no = LABELS.cancel, isDanger = false, mustAnswer = false } = props.question;
   return (
     <Box title={title} role="alertdialog" mustAnswer={mustAnswer} onClose={() => props.onAnswer(false)}>
       <p className={css['message']}>{message}</p>
