@@ -284,6 +284,7 @@ export { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/ro
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export {
   _isUuid,
+  _localDayOf,
   cssColor,
   displayName,
   displayNameFirst,

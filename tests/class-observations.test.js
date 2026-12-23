@@ -38,6 +38,20 @@ it('puts a note of 9 pm under that day, by the class’s clock and not UTC or th
   expect(only()).toMatchObject({ day: '2026-10-17', time: '1:30 a.m.' });
 });
 
+it('files a note written up later under the day it was observed, newest day first (D17 D19 E4)', () => {
+  // Written on Friday the 16th about Tuesday the 13th; another written on Thursday.
+  const about = { ...late, id: 'about-tuesday', created: '2026-10-16T19:00:00.000Z', date: '2026-10-13' };
+  const thursday = { ...late, id: 'thursday', created: '2026-10-15T19:00:00.000Z', date: '2026-10-15' };
+  saveQuickObs(cid, { ana: [about, thursday] });
+  expect(readClassObservations(cid).map(({ id, day, time }) => [id, day, time])).toEqual([
+    ['thursday', '2026-10-15', '12:00 p.m.'],
+    ['about-tuesday', '2026-10-13', '12:00 p.m.'],
+  ]);
+  // One dated by this device's day alone is not "given another day": the class's clock still says which day.
+  COURSES[cid].timezone = 'Asia/Tokyo';
+  expect(only({ created: '2026-10-16T19:00:00.000Z', date: '2026-10-16' }).day).toBe('2026-10-17');
+});
+
 it('dates a new note today, at the time it is written (C8)', () => {
   saveQuickObs(cid, {});
   const plain = { type: null, context: null, tagIds: [], assessmentId: null, mapLineId: null, starterId: null };
