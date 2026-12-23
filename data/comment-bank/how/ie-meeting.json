@@ -1,0 +1,24 @@
+{
+  "group": "IE Meeting",
+  "sets": {
+    "approved": {
+      "sentences": [
+        {
+          "id": "ie08",
+          "text": "Please contact me so we can talk about this plan together.",
+          "when": { "path": "ie" },
+          "claims": ["ie"],
+          "src": "new"
+        }
+      ]
+    },
+    "more": {
+      "every": { "when": { "path": "ie" }, "claims": ["ie"], "src": "new" },
+      "sentences": [
+        { "id": "ie33", "text": "I would like to meet with you to talk about this plan; please contact me." },
+        { "id": "ie34", "text": "To talk about this plan together, please contact me to set a time." },
+        { "id": "ie35", "text": "A short meeting would help us agree on this plan; please contact me." }
+      ]
+    }
+  }
+}
