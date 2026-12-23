@@ -174,10 +174,11 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
   );
 }
 
-/** Slanted titles lean past the last column by their height, and the sheet scrolls that much further to show them. */
+/** Slanted titles lean past the last column, and the line that ends it, by their height: the sheet scrolls that much
+    further to show them. */
 function sheetWidth({ names, columns, titles, headingAt }: Props): number {
   const last = columns.at(-1);
-  return names + (last ? last.left + last.width : 0) + (headingAt ? titles : 0);
+  return names + (last ? last.left + last.width : 0) + (headingAt ? titles + 1 : 0);
 }
 
 /** The ones in view, and the chosen one wherever it is: it keeps the keyboard, and what is typed in it. */
