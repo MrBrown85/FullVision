@@ -325,18 +325,31 @@ describe('Points and Proficiency as one scale on the Grading tab', () => {
     expect(CmPtsEdit.draft(CID)).toBeNull();
   });
 
-  it('leaving the Grading tab, or the class, drops the draft', () => {
+  it('leaving the Grading tab, the class or Class Settings with changes asks first; Discard drops them', () => {
+    const leaving = [
+      ['cmSetTab', { tab: 'details' }],
+      ['cmSelectClass', { cid: 'another' }],
+      ['cmStartCreate'],
+      ['closeClassManager'],
+    ];
     edit();
     pick('step', '3');
     type('80');
-    DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'details' } });
-    DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
+    leaving.forEach(([name, data]) => act(name, data));
+    key({ dataset: { tab: 'grading' }, classList: { contains: c => c === 'cm-tab' } }, 'ArrowRight');
+    expect(confirms.map(c => c.title)).toEqual(Array(5).fill('Discard Your Changes?'));
+    // Not answered: still here, and still held. The tab already open is not a way out.
+    act('cmSetTab', { tab: 'grading' });
+    expect(confirms).toHaveLength(5);
+    expect(markerLeft('3')).toBe(80);
+    confirms[0].run();
+    expect(CmPtsEdit.draft(CID)).toBeNull();
+    act('cmSetTab', { tab: 'grading' });
     expect(markerLeft('3')).toBe(75);
-    expect(main.innerHTML).toContain('cm-pts-scroll is-rest');
+    // Nothing changed: nothing to ask.
     edit();
-    pick('step', '3');
-    type('80');
-    DashClassManager.resetState();
+    act('cmSetTab', { tab: 'details' });
+    expect(confirms).toHaveLength(5);
     expect(CmPtsEdit.draft(CID)).toBeNull();
   });
 

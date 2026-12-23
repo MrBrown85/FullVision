@@ -240,11 +240,14 @@ export const CmPctEdit = (function () {
   }
 
   /* ── Leaving with changes ────────────────────────────────── */
-  /* Another tab, another class, New Class or closing Class Settings, with
+  /* Another tab, class or page, New Class or closing Class Settings, with
      either card changed: asked first. Discard drops the edit (as Cancel). */
-  function leave(go: () => unknown, stays: boolean) {
-    var cid = CmPtsEdit.selected();
-    if (stays || !editing(cid) || !(CmPtsEdit.dirty(cid as string) || changed(cid as string))) return go();
+  function unsaved() {
+    const cid = CmPtsEdit.selected();
+    return !!cid && CmPtsEdit.changed(cid);
+  }
+  function leave(go: () => unknown) {
+    if (!unsaved()) return go();
     showConfirm(
       'Discard Your Changes?',
       'Your changes to Points and Proficiency and Course Percentage are not saved. Discard them and leave?',
@@ -256,6 +259,17 @@ export const CmPctEdit = (function () {
       },
       'Keep Editing',
     );
+  }
+
+  /* A press in Class Settings. The tab or class already open leaves nothing. */
+  const LEAVES =
+    /^(closeClassManager|cmStartCreate|cmSelectClass|cmSetTab|cmOpenGradebook|cmDuplicateCourse|cmRestoreBackup)$/;
+  function press(action: string, el: HTMLElement, go: () => unknown) {
+    const stays =
+      action === 'cmSetTab'
+        ? el.dataset.tab === 'grading'
+        : action === 'cmSelectClass' && el.dataset.cid === CmPtsEdit.selected();
+    return LEAVES.test(action) && !stays ? leave(go) : go();
   }
 
   // Which card the button was on, for where the focus goes after it.
@@ -281,7 +295,9 @@ export const CmPctEdit = (function () {
     ask: ask,
     commit: commit,
     saveCategoryList: saveCategoryList,
+    unsaved: unsaved,
     leave: leave,
+    press: press,
     from: from,
     focusSel: focusSel,
     busy: function () {

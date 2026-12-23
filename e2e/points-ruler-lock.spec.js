@@ -300,10 +300,25 @@ test.describe('editing', () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test('leaving the Grading tab drops the draft', async ({ page }) => {
+  test('leaving the Grading tab, or the page, with changes asks first; Discard drops the draft', async ({ page }) => {
+    await page.evaluate(() => {
+      Router.navigate('/gradebook');
+      Router.navigate('/dashboard?manage=grading&class=sci8');
+    });
     await clickAction(page, 'cmPtsEdit');
     await page.locator('[data-action="cmPointsScaleBc"]').click();
+    const ask = page.locator('#confirm-title');
+    const keep = () => page.locator('#confirm-cancel-btn').click();
+    await page.goBack();
+    await expect(ask).toHaveText('Discard Your Changes?');
+    await keep();
+    await page.evaluate(() => Router.navigate('/gradebook'));
+    await expect(ask).toHaveText('Discard Your Changes?');
+    await keep();
+    await expect(page).toHaveURL(/manage=grading/);
+    await expect(page.locator('#cm-pts-save')).toBeEnabled();
     await page.getByRole('tab', { name: /^Details/ }).click();
+    await page.locator('#confirm-ok-btn').click();
     await page.getByRole('tab', { name: /^Grading/ }).click();
     await expect(page.locator('.cm-pts-scroll')).toHaveClass(/is-rest/);
     expect(await left(page, '3')).toBe('75%');
