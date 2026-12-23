@@ -9,7 +9,8 @@
      theirs until changed or cleared), with any Went Beyond or line of their own under it;
    - a group's row drawn for another member than the lead (the lead is apart on it): the group's comment, or Work On
      and Went Beyond, written for a member with the group on it, so the copy carries it to the group.
-   Every write goes through Grader. */
+   Work with no competency (one Overall row) has none of these: the server keeps no comment there but the Overall
+   Comment. Every write goes through Grader. */
 import { esc } from '../shared/html.ts';
 
 export const GraderRowNotes = (function () {
@@ -97,6 +98,7 @@ export const GraderRowNotes = (function () {
     kind: string,
     others: string[],
   ) {
+    if (isUnlinkedTag(rowId)) return '';
     var crit = _rubricCriterionById(cid, a, rowId);
     return (
       '<div class="gf-notes">' +
@@ -198,6 +200,7 @@ export const GraderRowNotes = (function () {
      a Single-Point rubric's Work On and Went Beyond, named for the group (`label`) and copied to it. */
   // html-safe: the label through esc; boxes built by _box
   function groupHtml(cid: string, a: FvAssessment, rowId: string, sid: string, label: string) {
+    if (isUnlinkedTag(rowId)) return '';
     if (W.GraderRowKinds.single(cid, a) && _rubricCriterionById(cid, a, rowId))
       return _singleHtml(cid, a, rowId, [{ sid: sid, st: null, name: label, hint: 'For all of ' + label }]);
     var kind = _rubricCriterionById(cid, a, rowId) ? 'work' : 'tag';
