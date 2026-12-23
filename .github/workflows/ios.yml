@@ -3,8 +3,16 @@
 # and build-door-pack.mjs), so a change to what goes in a pack runs the Mac app and the teachers' iPhone app too.
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
-# The jobs run side by side, and the teachers' screen tests are in three shares, to finish in under 10 minutes.
-# Five Mac jobs is all GitHub runs at once on a free plan.
+#
+# A pull request gets the quick check: the Mac app's tests, the students' app, and the teachers' app's tests with one
+# screen test (it signs in and opens every tab). The teachers' other screen tests take minutes each in a simulator, so
+# they run after the merge, on main, and every night; a red run there is fixed next, as with the browser tests
+# (Colin, Dec 22 2026: "do both", the short check and his own Mac).
+#
+# Where the Mac jobs run is the repository variable MAC_RUNNER: `self-hosted` is Colin's own Mac, registered as a
+# runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
+# so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
+# external contributors" stays on while MAC_RUNNER is self-hosted.
 name: iPhone app
 
 on:
@@ -30,6 +38,8 @@ on:
         'tests/eval-fixture.js',
         '.github/workflows/ios.yml',
       ]
+  schedule:
+    - cron: '30 10 * * *'
   workflow_dispatch:
 
 permissions:
@@ -75,12 +85,15 @@ jobs:
   mac-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true'
-    runs-on: macos-26
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - &checkout
         name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # On Colin's Mac the last build is still there, and the next one starts from it.
+          clean: false
 
       - &node
         name: Set up Node (the teacher apps pack the web's data layer as they build)
@@ -102,7 +115,7 @@ jobs:
   students-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.students == 'true'
-    runs-on: macos-26
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - *checkout
@@ -131,11 +144,30 @@ jobs:
                 "\(.durationInSeconds // .duration) \(.nodeType) \(.name)"'
           done
 
-  # The first two shares name their screen tests, by how long they take; the last runs all the rest, so a new test is never left out.
   teachers-app:
     needs: ios-changes
-    if: needs.ios-changes.outputs.teacher == 'true'
-    runs-on: macos-26
+    if: needs.ios-changes.outputs.teacher == 'true' && github.event_name == 'pull_request'
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *node
+      - *install
+
+      - name: Build and test in the simulator, with the one screen test
+        run: >-
+          bash ios/test.sh "iPhone 17" teachers
+          -only-testing:TeacherAppTests -only-testing:TeacherAppUITests/FrameUITests
+
+      - *failures
+      - *times
+
+  # After a merge and every night: every screen test. The first two shares name theirs, by how long they take; the last
+  # runs all the rest, so a new test is never left out.
+  teachers-app-all:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.teacher == 'true' && github.event_name != 'pull_request'
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -163,7 +195,7 @@ jobs:
 
   iphone-app:
     runs-on: ubuntu-latest
-    needs: [ios-changes, mac-app, students-app, teachers-app]
+    needs: [ios-changes, mac-app, students-app, teachers-app, teachers-app-all]
     if: always()
     timeout-minutes: 5
     steps:
@@ -177,4 +209,9 @@ jobs:
           ran() { if [ "$1" = true ]; then echo success; else echo skipped; fi; }
           test "${{ needs.students-app.result }}" = "$(ran "$STUDENTS")"
           test "${{ needs.mac-app.result }}" = "$(ran "$TEACHER")"
-          test "${{ needs.teachers-app.result }}" = "$(ran "$TEACHER")"
+          quick=$TEACHER
+          [ "${{ github.event_name }}" = pull_request ] || quick=false
+          all=$TEACHER
+          [ "${{ github.event_name }}" = pull_request ] && all=false
+          test "${{ needs.teachers-app.result }}" = "$(ran "$quick")"
+          test "${{ needs.teachers-app-all.result }}" = "$(ran "$all")"
