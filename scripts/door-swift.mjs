@@ -30,9 +30,9 @@ const ENGINE_ONLY = new Set(['onChange', 'dataVersion']);
 const PLAIN = { TSStringKeyword: 'String', TSNumberKeyword: 'Double', TSBooleanKeyword: 'Bool' };
 
 /** Every file the Swift is made from, a file of types alone too, which no pack holds. */
-const from = new Set();
+const madeFrom = new Set();
 const read = path => {
-  from.add(path);
+  madeFrom.add(path);
   return readFileSync(resolve(ROOT, path), 'utf8');
 };
 const parse = (path, lang) => parseAst(read(path), { lang }).body;
@@ -402,7 +402,7 @@ export function madeSwift() {
     '}',
     '',
   ];
-  return { door: door.join('\n'), rules: rules.join('\n'), from: [...from] };
+  return { door: door.join('\n'), rules: rules.join('\n'), from: [...madeFrom] };
 }
 
 /** Writes both. One that says the same is left alone, so Xcode doesn't build it again. */
