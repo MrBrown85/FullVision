@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { undoKey } from '../../../ui/undoKey.ts';
 import { levelPicked, plusMinusPicked } from '../model/act.ts';
 import type { GraderFocus } from '../model/keys.ts';
 import { graderKeyDoes } from '../model/keys.ts';
@@ -26,10 +27,19 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
   const { shown, typed, tell, goTo, close, undo, redo } = grading;
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event;
+    const asked = undoKey(event);
+    // The page behind answers these too, wherever the keyboard is.
+    if (asked) event.stopPropagation();
     if (!page.current || !shown || !(target instanceof Element)) return;
     const focus = focusOf(target, page.current);
     const hasModifier = event.metaKey || event.ctrlKey || event.altKey;
-    const { does, level, sign } = graderKeyDoes(event.key, focus, typed.isTyped, event.shiftKey, hasModifier);
+    const { does, level, sign } = graderKeyDoes(
+      asked ? 'z' : event.key,
+      focus,
+      typed.isTyped,
+      asked ? asked === 'redo' : event.shiftKey,
+      hasModifier,
+    );
     if (does === 'nothing') return;
     event.preventDefault();
     const cards = [...page.current.querySelectorAll<HTMLElement>('[data-keys="card"]')];

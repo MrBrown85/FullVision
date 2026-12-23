@@ -43,14 +43,20 @@ export async function openGrader(page, who, work) {
   await expect(nameShown(page)).toHaveText(who);
 }
 
-/** What is saved for one student on one piece, not what is drawn. */
+/** What is saved for one student on one piece, not what is drawn: a rubric's scores in its own order. */
 export const saved = (page, who, work) =>
   page.evaluate(
     ([name, title]) => {
       const read = key => JSON.parse(localStorage.getItem(key)) ?? {};
       const { id } = read('gb-students-sci8').find(each => `${each.firstName} ${each.lastName}` === name);
-      const piece = read('gb-assessments-sci8').find(each => each.title === title).id;
-      const marks = (read('gb-scores-sci8')[id] ?? []).filter(each => each.assessmentId === piece);
+      const { id: piece, rubricId } = read('gb-assessments-sci8').find(each => each.title === title);
+      const rows =
+        read('gb-rubrics-sci8')
+          .find(each => each.id === rubricId)
+          ?.criteria.map(each => each.id) ?? [];
+      const marks = (read('gb-scores-sci8')[id] ?? [])
+        .filter(each => each.assessmentId === piece)
+        .sort((a, b) => rows.indexOf(a.tagId) - rows.indexOf(b.tagId));
       const at = `${id}:${piece}`;
       return {
         scores: marks.map(each => each.score),
