@@ -2,7 +2,8 @@ import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
-import type { Day, Feed } from '../model/feed.ts';
+import { DaySection } from '../../../ui/DaySection.tsx';
+import { Nothing } from '../../../ui/Nothing.tsx';
 import { LABELS } from '../model/labels.ts';
 import { ObservationCard } from './ObservationCard.tsx';
 import css from './Observations.module.css';
@@ -34,9 +35,13 @@ export function Observations(props: {
             {LABELS.searchAndEdit}
           </a>
         </div>
-        {feed.empty && <Nothing {...feed.empty} />}
-        {feed.days.map(day => (
-          <DayOf key={day.day} day={day} onToggle={toggle} />
+        {feed.empty && <Nothing {...feed.empty} onTryAgain={feed.empty.canTryAgain ? trySavingAgain : null} />}
+        {feed.days.map(({ day, name, count, cards: some }) => (
+          <DaySection key={day} name={name} count={count}>
+            {some.map(card => (
+              <ObservationCard key={card.key} card={card} onToggle={() => toggle(card.key)} />
+            ))}
+          </DaySection>
         ))}
         {feed.more && (
           <p className={css['more']}>
@@ -47,34 +52,6 @@ export function Observations(props: {
           </p>
         )}
       </div>
-    </div>
-  );
-}
-
-function DayOf({ day, onToggle }: { readonly day: Day; readonly onToggle: (key: string) => void }) {
-  return (
-    <section className={css['day']}>
-      <header className={css['heading']}>
-        <h2 className={css['name']}>{day.name}</h2>
-        <span className={css['count']}>{day.count}</span>
-      </header>
-      {day.cards.map(card => (
-        <ObservationCard key={card.key} card={card} onToggle={() => onToggle(card.key)} />
-      ))}
-    </section>
-  );
-}
-
-function Nothing({ title, hint, canTryAgain }: NonNullable<Feed['empty']>) {
-  return (
-    <div className={css['nothing']} role={canTryAgain ? 'alert' : undefined}>
-      <p className={css['why']}>{title}</p>
-      <p>{hint}</p>
-      {canTryAgain && (
-        <button type="button" className={css['button']} onClick={trySavingAgain}>
-          {LABELS.tryAgain}
-        </button>
-      )}
     </div>
   );
 }

@@ -54,6 +54,51 @@ test('shows a class from its saved copy at once, while the server says nothing (
   // It was there before the wait ended, the page and the list together.
   expect(seen.some(([isWaiting, hasOld, hasNew]) => isWaiting && !hasOld && hasNew)).toBe(true);
   expect(seen.every(([, hasOld, hasNew]) => hasOld !== hasNew)).toBe(true);
+
+  // The same by an address, and from another page. Afresh each time: a second pick waits for the first one's answer.
+  const ways = [
+    () =>
+      page.evaluate(cid => {
+        history.pushState(null, '', `/dashboard?course=${cid}`);
+        dispatchEvent(new PopStateEvent('popstate'));
+      }, other),
+    async () => {
+      await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
+      await chosen(page).selectOption('Art 9');
+      await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click();
+    },
+  ];
+  for (const open of ways) {
+    await chosen(page).selectOption('Science 8');
+    await expect(card(page, 'To Grade')).toContainText('To Grade4');
+    await page.reload();
+    await expect(card(page, 'To Grade')).toContainText('To Grade4');
+    await open();
+    await expect(page.locator('main a[href^="/class-settings"]')).toHaveAttribute(
+      'href',
+      new RegExp(`class=${other}$`),
+    );
+    await expect(roster(page).getByRole('listitem')).toHaveText([/Zane/]);
+    expect(await page.locator('main').evaluate(main => main.inert)).toBe(true);
+  }
+});
+
+test('a class whose load throws says it didn’t load', async ({ page }) => {
+  await server(page, workSeed(2), 0);
+  await page.addInitScript(cid => {
+    const courses = JSON.parse(localStorage.getItem('gb-courses'));
+    localStorage.setItem('gb-courses', JSON.stringify({ ...courses, [cid]: { id: cid, name: 'Art 9' } }));
+    const ask = window._supabase.rpc;
+    window._supabase.rpc = (name, params) => {
+      if (name === 'get_class_bundle' && params.p_course_id === cid) throw new TypeError('Load failed');
+      return ask(name, params);
+    };
+  }, id(2));
+  await page.goto(NEW_APP + '/dashboard');
+  await expect(card(page, 'Missing and Late')).toBeVisible();
+  await chosen(page).selectOption('Art 9');
+  const title = page.locator('main').getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('This Class Didn’t Load');
 });
 
 test('Send Work turned on shows To Grade, never as work that didn’t load (C1 C9)', async ({ page }) => {

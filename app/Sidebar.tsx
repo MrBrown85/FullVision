@@ -41,9 +41,11 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   none: 'None',
 };
 
-/** The class, its students and the grade beside each. */
-export function Sidebar({ classId }: { readonly classId: ClassId }) {
-  const classes = useDoor(() => readPicker(classId));
+/** The class, its students and the grade beside each. While the class just `picked` is on its way the students are still
+    `classId`'s: only the picker, which names the new one, can be used. */
+export function Sidebar({ classId, picked }: { readonly classId: ClassId; readonly picked: ClassId }) {
+  const classes = useDoor(() => readPicker(picked));
+  const isLeft = picked !== classId;
   const students = useDoor(() => readRoster(classId));
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
@@ -55,7 +57,7 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
   return (
     <aside className={css['sidebar']} aria-label="Student roster">
       <div className={css['top']}>
-        <Picker label="Select course" choices={classes} chosen={classId} onChoose={open} />
+        <Picker label="Select course" choices={classes} chosen={picked} onChoose={open} />
         <SearchBox
           label="Search students"
           placeholder="Search…"
@@ -63,12 +65,12 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
           text={typed}
           onType={setTyped}
         />
-        <div className={css['choices']}>
+        <div className={css['choices']} inert={isLeft}>
           <OrderMenu classId={classId} />
           <ShowMenu classId={classId} />
         </div>
       </div>
-      <ul className={css['list']}>
+      <ul className={css['list']} inert={isLeft}>
         {found.map(student => (
           <StudentRow key={student.id} classId={classId} student={student} />
         ))}

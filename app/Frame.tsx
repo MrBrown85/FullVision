@@ -20,9 +20,9 @@ export function Frame() {
   const shownId = useShownClass(page === '/dashboard');
   const beside = hasList && (
     <>
-      {shownId && (
+      {shownId && classId && (
         <div className={css['list']} data-open={list.isOpen}>
-          <Sidebar classId={shownId} />
+          <Sidebar classId={shownId} picked={classId} />
         </div>
       )}
       {list.isOver && <div className={css['behind']} onPointerDown={list.close} />}
