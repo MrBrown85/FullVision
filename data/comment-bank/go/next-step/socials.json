@@ -1,0 +1,203 @@
+{
+  "group": "Next Step",
+  "subjects": ["socials"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng41", "text": "A next step is to support each claim with evidence from a source." },
+        {
+          "id": "ng42",
+          "text": "A next step for {him} is to explain why an event or idea matters, with a reason for each point."
+        }
+      ]
+    },
+    "habit": {
+      "sentences": [
+        {
+          "id": "g220",
+          "text": "Citing the source for each claim is the next step in {his} work.",
+          "when": { "feedback": 2 },
+          "claims": ["habits"],
+          "advises": true,
+          "src": "new"
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g302",
+          "text": "Next, {he} can judge a past event by what people knew at the time.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "g303",
+          "text": "The next step for {him} is to judge a past decision by what people believed then.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "g304",
+          "text": "Judging a past event by the standards of its own time is {his} next step.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "g305",
+          "text": "{His} next step is to explain whether a past choice was fair and why.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "g306",
+          "text": "Next, {he} can explain why an event mattered and who felt its effects.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "g307",
+          "text": "The next step for {him} is to say why one event was important and for whom.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "g308",
+          "text": "Explaining who an event affected, and how much, is what {he} can practise next.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "g309",
+          "text": "{His} next step is to explain what changed because of one event and for whom.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "g310",
+          "text": "Next, {he} can judge a source by who made it and why.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "g311",
+          "text": "The next step for {him} is to ask who created a source and what that person wanted.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "g312",
+          "text": "Asking who made a source, and for what purpose, is {his} next step.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "g313",
+          "text": "{His} next step is to explain how a source’s author shaped what it says.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "g314",
+          "text": "Next, {he} can explain what led to an event and what it caused.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "g315",
+          "text": "The next step for {him} is to link an event to its causes and its results.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "g316",
+          "text": "Tracing an event from its causes to its results is what {he} can practise next.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "g317",
+          "text": "{His} next step is to explain more than one cause of an event.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "g318",
+          "text": "Next, {he} can explain what changed over a period and what stayed the same.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "g319",
+          "text": "The next step for {him} is to compare two times and say what changed.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "g320",
+          "text": "Showing what stayed the same across a period, as well as what changed, is {his} next step.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "g321",
+          "text": "{His} next step is to describe a change over time and how fast it happened.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "g322",
+          "text": "Next, {he} can support each claim with evidence from a source.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "g323",
+          "text": "The next step for {him} is to give a piece of evidence for every claim.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "g324",
+          "text": "Naming the source behind each claim is what {he} can practise next.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "g325",
+          "text": "{His} next step is to quote a source for each point made.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "g326",
+          "text": "Next, {he} can ask a clear question and gather sources that answer it.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "g327",
+          "text": "The next step for {him} is to narrow a topic to one clear research question.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "g328",
+          "text": "Choosing sources that answer the question asked is {his} next step.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "g329",
+          "text": "{His} next step is to plan a research question and the sources to answer it.",
+          "when": { "nextSkill": "inquiry" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "GHS Humanities" },
+      "sentences": [
+        {
+          "id": "scg22",
+          "text": "Explaining what each piece of evidence shows, as well as naming it, is {his} next step.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "scg23",
+          "text": "A fuller explanation of how each piece of evidence supports the claim is {his} next step.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "scg24",
+          "text": "Adding more depth to the written analysis of why an event mattered is {his} next step.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "scg25",
+          "text": "A fuller explanation of why an event was significant, and for whom, is {his} next step.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "scg26",
+          "text": "Explaining how the creator of a source shaped what it says is {his} next step.",
+          "when": { "nextSkill": "perspective" }
+        }
+      ]
+    }
+  }
+}

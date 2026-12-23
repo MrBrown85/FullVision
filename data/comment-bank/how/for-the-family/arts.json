@@ -1,0 +1,257 @@
+{
+  "group": "For the Family",
+  "subjects": ["arts"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f11", "text": "At home, you can ask {him} to show you a piece and explain one choice in it." },
+        { "id": "f12", "text": "At home, you can ask {him} what {he} [is|are] making in class right now." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f53",
+          "text": "You can ask {him} to describe a piece {he} [is|are] making and what {he} [wants|want] it to say."
+        },
+        { "id": "f54", "text": "If {he} [shows|show] you a piece, ask which part took the longest and why." },
+        {
+          "id": "f55",
+          "text": "Ask {him} to tell you about a piece of art, music or theatre {he} [admires|admire] and why."
+        },
+        { "id": "f56", "text": "When {he} [mentions|mention] {course}, ask what {he} tried this week that was new." },
+        { "id": "f57", "text": "It helps to ask {him} to show you one technique from class and how it works." },
+        { "id": "f58", "text": "A short talk about a song, show or picture you both know is one way to help." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f197",
+          "text": "At home, you can ask {him} what ideas {he} tried before choosing the one in {his} piece.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "f198",
+          "text": "If {he} [describes|describe] a piece, ask what else it could have been.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "f199",
+          "text": "Ask {him} to show you two different ways {he} could begin a new piece.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "f200",
+          "text": "When {he} [starts|start] a piece, you can ask what {he} [wants|want] to try that is new.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "f201",
+          "text": "One thing to try: ask {him} what the first idea for a piece was and what replaced it.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "f202",
+          "text": "At home, you can ask {him} why {he} made one choice in a piece and what it adds.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "f203",
+          "text": "If {he} [shows|show] you a piece, ask what {he} would change and what {he} would keep.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "f204",
+          "text": "Ask {him} which part of a piece works best and why.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "f205",
+          "text": "If you both know the same song or picture, you can ask {him} what choices its maker made.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "f206",
+          "text": "It helps to ask {him} what {he} would tell someone who did not understand a piece.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "f207",
+          "text": "At home, you can ask {him} to present a piece to you and explain the idea behind it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f208",
+          "text": "If {he} [has|have] a performance or show, ask what {he} [wants|want] the audience to notice.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f209",
+          "text": "Ask {him} to describe a piece to you as if you could not see or hear it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f210",
+          "text": "When {he} [finishes|finish] a piece, you can ask what title {he} would give it and why.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f211",
+          "text": "You could invite {him} to show a piece to you and say what {he} [hopes|hope] a viewer feels.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f212",
+          "text": "At home, you can ask {him} where a style from class began and who made it first.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f213",
+          "text": "If a song, show or picture is talked about at home, ask what time and place it belongs to.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f214",
+          "text": "Ask {him} how a piece from class connects to something from {his} own life.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f215",
+          "text": "When {he} [mentions|mention] an artist or style, you can ask what was happening when it began.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f216",
+          "text": "It helps to ask {him} what a piece from class has in common with one from home.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f217",
+          "text": "At home, you can ask {him} which technique {he} [is|are] practising and what makes it hard.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "f218",
+          "text": "If {he} [practises|practise] at home, ask what one change would make it steadier.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "f219",
+          "text": "Ask {him} to show you one technique slowly and name each part of it.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "f220",
+          "text": "When {he} [describes|describe] a technique, you can ask how {he} [knows|know] it is done right.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "f221",
+          "text": "One thing to try: ask {him} to show the same technique twice and say which was steadier.",
+          "when": { "nextSkill": "technique" }
+        }
+      ]
+    },
+    "planning": {
+      "every": { "when": { "nextSkill": "planning" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f427",
+          "text": "At home, you can ask {him} what the plan for the current piece is and what comes first."
+        },
+        { "id": "f428", "text": "Ask {him} to show you a sketch or plan and say which part {he} [is|are] on now." },
+        { "id": "f429", "text": "If {he} [talks|talk] about a project, ask what the first step was and why." },
+        { "id": "f430", "text": "You could invite {him} to explain how a plan changes once the work starts." },
+        {
+          "id": "f431",
+          "text": "One thing to try: ask {him} what {he} would do differently at the planning stage next time."
+        }
+      ]
+    },
+    "revising": {
+      "every": { "when": { "nextSkill": "revising" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f432",
+          "text": "At home, you can ask {him} what feedback a piece received and what changed because of it."
+        },
+        { "id": "f433", "text": "Ask {him} to show you two versions of a piece and say what is different." },
+        { "id": "f434", "text": "If {he} [shows|show] you a piece, ask what {he} would change with one more day." },
+        { "id": "f435", "text": "You could invite {him} to tell you about one comment on {his} work that helped." },
+        {
+          "id": "f436",
+          "text": "One thing to try: ask {him} what {he} would say to a friend about a piece the friend made."
+        }
+      ]
+    },
+    "elements": {
+      "every": { "when": { "nextSkill": "elements" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f437",
+          "text": "At home, you can ask {him} to name one element in a picture or song and what it does."
+        },
+        { "id": "f438", "text": "Ask {him} what one element from class, such as line or rhythm, means." },
+        { "id": "f439", "text": "If a song or a picture gets {his} attention, ask which element did it." },
+        { "id": "f440", "text": "You could invite {him} to find the same element in two very different works." },
+        { "id": "f441", "text": "One thing to try: ask {him} how a piece would change if one element were removed." }
+      ]
+    },
+    "performing": {
+      "every": { "when": { "nextSkill": "performing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f442",
+          "text": "At home, you can ask {him} to show you a short part of the piece, played, sung or described."
+        },
+        { "id": "f443", "text": "Ask {him} what the class does in rehearsal when someone makes a mistake." },
+        {
+          "id": "f444",
+          "text": "If {he} [practises|practise] at home, ask which section {he} [is|are] rehearsing and why."
+        },
+        { "id": "f445", "text": "You could invite {him} to tell you what the hardest part of the piece is right now." },
+        {
+          "id": "f446",
+          "text": "One thing to try: ask {him} how {he} [gets|get] ready in the minute before a performance."
+        }
+      ]
+    },
+    "notation": {
+      "every": { "when": { "nextSkill": "notation" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f447", "text": "At home, you can ask {him} to clap a rhythm from class and have you copy it." },
+        { "id": "f448", "text": "Ask {him} what the symbols at the start of a line of music mean." },
+        { "id": "f449", "text": "If {he} [hears|hear] a song, ask whether {he} could write its rhythm." },
+        { "id": "f450", "text": "You could invite {him} to show you how a note on the page is read." },
+        { "id": "f451", "text": "One thing to try: ask {him} to count a bar of music aloud for you." }
+      ]
+    },
+    "camera": {
+      "every": { "when": { "nextSkill": "camera" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f452", "text": "At home, you can ask {him} to explain the choices behind one photo from class." },
+        { "id": "f453", "text": "Ask {him} why two photos of the same thing can look so different." },
+        { "id": "f454", "text": "If {he} [takes|take] a photo of you, ask where {he} [wants|want] the light to be." },
+        {
+          "id": "f455",
+          "text": "You could invite {him} to show you a photo {he} [likes|like] and what {he} did to get it."
+        },
+        { "id": "f456", "text": "One thing to try: ask {him} what changes in a photo when the camera moves closer." }
+      ]
+    },
+    "documenting": {
+      "every": { "when": { "nextSkill": "documenting" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f457", "text": "At home, you can ask {him} to describe one page of {his} journal or sketchbook." },
+        { "id": "f458", "text": "Ask {him} what the first idea for a piece was and how it changed." },
+        { "id": "f459", "text": "If {he} [mentions|mention] a project, ask what {he} wrote about it in {his} notes." },
+        { "id": "f460", "text": "You could invite {him} to read you an artist statement {he} wrote." },
+        { "id": "f461", "text": "One thing to try: ask {him} why artists keep a record of how a piece was made." }
+      ]
+    }
+  }
+}

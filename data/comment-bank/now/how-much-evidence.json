@@ -1,0 +1,26 @@
+{
+  "group": "How Much Evidence",
+  "note": "Says the picture rests on one or two pieces of work for each skill.",
+  "sets": {
+    "thin": {
+      "every": { "claims": ["spread"], "src": "new" },
+      "sentences": [
+        {
+          "id": "sp01",
+          "text": "Most skills have one or two marked pieces so far, so this picture rests on a small amount of work.",
+          "needs": ["spread"]
+        },
+        {
+          "id": "sp02",
+          "text": "With one or two marked pieces behind most skills, this picture rests on a small amount of work.",
+          "needs": ["spread"]
+        },
+        {
+          "id": "sp03",
+          "text": "{His} marks so far are spread across several skills, with one or two pieces behind each.",
+          "needs": ["spread", "spreadAll"]
+        }
+      ]
+    }
+  }
+}
