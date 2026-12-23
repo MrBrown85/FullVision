@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { leaveDemo, signOut } from '../data-api/account.ts';
 import { resetDemo } from '../data-api/open.ts';
+import { hasUnsaved } from '../data-api/saving.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
+
+const TYPED = 'What you typed isn’t saved yet. If you leave now, it will be lost.';
 
 /** Signing out, leaving Demo Mode and resetting it. Each asks before anything is lost; `box` is the question. The page
     takes no typing (`setIsLeaving`) until a leave has an answer, nor while the browser goes. */
@@ -13,12 +16,14 @@ export function useLeaving(setIsLeaving: (isLeaving: boolean) => void): {
 } {
   const { box, ask } = useQuestion();
   const leave = async (title: string, yes: string, go: (force: boolean) => Promise<string | null>) => {
+    const mayLose = (message: string) => ask({ title, message, yes, isDanger: true });
+    if (hasUnsaved() && !(await mayLose(TYPED))) return;
     setIsLeaving(true);
     try {
       const lost = await go(false);
       if (!lost) return;
       setIsLeaving(false);
-      if (!(await ask({ title, message: lost, yes, isDanger: true }))) return;
+      if (!(await mayLose(lost))) return;
       setIsLeaving(true);
       await go(true);
     } catch (error) {

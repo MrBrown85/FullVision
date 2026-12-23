@@ -39,3 +39,28 @@ for (const [name, path] of [
     await page.evaluate(() => window.__answer());
     await expect(page).toHaveURL(SIGN_IN);
   });
+
+test('asks before Sign Out loses an observation left half written', async ({ page }) => {
+  const box = page.getByRole('dialog', { name: 'Add Observation' });
+  const note = box.getByRole('textbox', { name: 'Observation note' });
+  const open = async () => {
+    await page.getByRole('rowheader').getByRole('link').first().click();
+    await page.getByRole('menuitem', { name: 'Add Observation' }).click();
+  };
+  await open();
+  await note.fill('Half a thought');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+
+  await signOut(page);
+  const question = page.getByRole('alertdialog', { name: 'Unsaved Changes' });
+  await expect(question).toContainText('it will be lost');
+  await button(question, 'Cancel').click();
+  await open();
+  await expect(note).toHaveValue('Half a thought');
+  await page.keyboard.press('Escape');
+
+  await signOut(page);
+  await button(question, 'Sign Out Anyway').click();
+  await expect(page).toHaveURL(SIGN_IN);
+});
