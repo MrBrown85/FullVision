@@ -23,7 +23,7 @@ export const blankNote = (assessmentId: AssessmentId | null): Note => ({
   sentence: null,
 });
 
-interface Picks {
+export interface Picks {
   readonly tags: readonly Tag[];
   readonly type: ObservationType | null;
 }

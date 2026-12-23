@@ -77,14 +77,14 @@ function useSuggested(writing: Writing, onEditStarters: () => void) {
 
 /** Where the note is typed, and what its shorthand offers. Return adds the observation; Shift and Return a line. */
 export function NoteBox(props: { readonly writing: Writing; readonly onEditStarters: () => void }) {
-  const { box, words, problem, type, add } = props.writing;
+  const { box, written, problem, type, add } = props.writing;
   const { offers, lit, see, pick, press } = useSuggested(props.writing, props.onEditStarters);
   const id = useId();
   useLayoutEffect(() => {
-    if (words.caret === null) return;
+    if (written.caret === null) return;
     box.current?.focus();
-    box.current?.setSelectionRange(words.caret, words.caret);
-  }, [box, words]);
+    box.current?.setSelectionRange(written.caret, written.caret);
+  }, [box, written]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     const isAdd = event.key === 'Enter' && !event.shiftKey;
@@ -108,7 +108,7 @@ export function NoteBox(props: { readonly writing: Writing; readonly onEditStart
         aria-controls={offers ? id : undefined}
         aria-activedescendant={offers ? optionId(id, lit) : undefined}
         placeholder="What did you notice?"
-        value={words.text}
+        value={written.draft.text}
         onChange={({ target }) => {
           const isDone = type(target.value, target.selectionStart);
           see(isDone ? null : tokenAt(target.value, target.selectionStart));

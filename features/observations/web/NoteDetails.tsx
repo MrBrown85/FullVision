@@ -126,7 +126,7 @@ function LinkChips(
 }
 
 function Buttons({ writing, onSaveStarter }: Props) {
-  const isBlank = !writing.words.text.trim();
+  const isBlank = !writing.written.draft.text.trim();
   return (
     <>
       <span className={css['space']} />

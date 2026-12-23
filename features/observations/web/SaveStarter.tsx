@@ -10,9 +10,9 @@ import type { Writing } from './useNote.ts';
 
 /** Keeps the note as a sentence starter, with its type, context and tags. The note itself waits for Add. */
 export function SaveStarter({ writing, onClose }: { readonly writing: Writing; readonly onClose: () => void }) {
-  const { who, tags, note, words } = writing;
+  const { who, tags, note, written } = writing;
   const [from] = useState(() => {
-    const { text, ...picks } = starterFrom(words.text, who.students, tags, who.named);
+    const { text, ...picks } = starterFrom(written.draft.text, who.students, tags, who.named);
     return { text, ...withPicks(note, picks) };
   });
   const [text, setText] = useState(from.text);
