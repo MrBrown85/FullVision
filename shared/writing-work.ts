@@ -32,7 +32,7 @@ export const WritingWork = (function () {
 
   /** The submissions with writing in what is shown: each member's of a group's work (GraderWorkSub.parts), or the one.*/
   function written(sub: GraderWorkSub | FvWorkSubmission | WorkSub | undefined | null) {
-    var parts: WorkSub[] = (sub && (sub as GraderWorkSub).parts) || (sub ? [sub] : []);
+    const parts: WorkSub[] = (sub && (sub as GraderWorkSub).parts) || (sub ? [sub] : []);
     return parts.filter(s => !!s.writing && s.writing.chars > 0);
   }
 
@@ -48,7 +48,7 @@ export const WritingWork = (function () {
     var parts = [];
     if (has(sub)) parts.push('Writing');
     // A .doc or Pages file handed in as it is (shared/kept-file.js; shown whatever keepFile says): "Pages File".
-    var kept = KeptFile.words(sub);
+    const kept = KeptFile.words(sub);
     if (kept) parts.push(kept);
     if (n || !parts.length) parts.push(photos);
     if (links) parts.push(links + (links === 1 ? ' link' : ' links'));
@@ -172,7 +172,7 @@ export const WritingWork = (function () {
    * The writing drawn into the grader's sheet in `pane`, once it is in.
    **/
   function fill(pane: HTMLElement | null | undefined, cid: string, sub: WorkSub | null) {
-    var boxes = pane ? pane.querySelectorAll<HTMLElement>('.grader-work-writing') : [];
+    const boxes = pane ? pane.querySelectorAll<HTMLElement>('.grader-work-writing') : [];
     written(sub).forEach((s, i) => fillOne(boxes[i], cid, s, i === 0));
   }
   function fillOne(box: HTMLElement | undefined, cid: string, sub: WorkSub, first: boolean) {

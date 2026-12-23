@@ -1051,7 +1051,7 @@ export const { Grader, GraderWork } = (function () {
     var who = p ? p.subj : first;
     var stays = (p ? p.poss : first + '’s') + ' grade and your comments stay.';
     var title = 'Unsubmit ' + first + '’s Work?';
-    var kept = sub && KeptFile.kindOf(sub as GraderWorkSub);
+    const kept = sub && KeptFile.kindOf(sub as GraderWorkSub);
     if (!files.length && !links)
       return {
         title: title,
@@ -1076,9 +1076,9 @@ export const { Grader, GraderWork } = (function () {
           stays,
         danger: true,
       };
-    var theirs = files.filter(f => f.added_by !== 'teacher').length;
+    const theirs = files.filter(f => f.added_by !== 'teacher').length;
     var yours = files.length - theirs;
-    var photos = (n: number) => n + (n === 1 ? ' photo' : ' photos');
+    const photos = (n: number) => n + (n === 1 ? ' photo' : ' photos');
     var what = theirs
       ? first +
         '’s ' +

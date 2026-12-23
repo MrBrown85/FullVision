@@ -54,7 +54,7 @@ export const KeptFile = (function () {
 
   /** The kept files in what is shown: each member's of a group's work (GraderWorkSub.parts), or the one.*/
   function keptIn(sub: GraderWorkSub | PhoneWorkAnswer | null | undefined) {
-    var parts = ((sub && (sub as GraderWorkSub).parts) || [sub]) as GraderWorkSub[];
+    const parts = ((sub && (sub as GraderWorkSub).parts) || [sub]) as GraderWorkSub[];
     return parts.filter(kindOf);
   }
 
@@ -68,12 +68,12 @@ export const KeptFile = (function () {
   /** The grader's work pane: the kept file, or the grader's own box for work handed in on paper.
    */
   function paneOr(cid: string, sub: GraderWorkSub, paper: string) {
-    var kept = keptIn(sub);
+    const kept = keptIn(sub);
     if (!kept.length) return '<div class="grader-work-empty"><p>' + esc(paper) + '</p></div>';
     return kept.map(s => paneOf(cid, s)).join('');
   }
   function paneOf(cid: string, sub: GraderWorkSub) {
-    var k = kindOf(sub) as Kind;
+    const k = kindOf(sub) as Kind;
     var says = KINDS[k];
     return (
       '<section class="grader-work-empty kept-file" aria-label="' +

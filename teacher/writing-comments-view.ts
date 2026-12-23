@@ -124,8 +124,8 @@ export const WritingCommentsView = (function () {
       col.setAttribute('aria-label', 'Comments');
       pages.appendChild(col);
     }
-    var typing = document.activeElement as HTMLTextAreaElement | null;
-    var caret = typing && typing.matches('.wc-field') ? [typing.selectionStart, typing.selectionEnd] : null;
+    const typing = document.activeElement as HTMLTextAreaElement | null;
+    const caret = typing && typing.matches('.wc-field') ? [typing.selectionStart, typing.selectionEnd] : null;
     // html-safe: every comment's words and the bank's go through esc; numbers and ids are ours (esc'd too)
     col.innerHTML = shown
       .map(function (c, i) {
@@ -134,7 +134,7 @@ export const WritingCommentsView = (function () {
           : savedHtml(c, i + 1, c.id === s.lit);
       })
       .join('');
-    var field = caret && col.querySelector<HTMLTextAreaElement>('.wc-field');
+    const field = caret && col.querySelector<HTMLTextAreaElement>('.wc-field');
     if (!field) return;
     field.focus({ preventScroll: true });
     field.setSelectionRange(caret![0], caret![1]);

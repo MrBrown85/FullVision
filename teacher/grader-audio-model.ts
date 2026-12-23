@@ -129,7 +129,7 @@ export const GraderAudioModel = (function () {
    **/
   function mark(list: RecComment[], crit: string, at: number) {
     var id = MARK + crit;
-    var rest = list
+    const rest = list
       .filter(c => c.id !== id || !isMark(c))
       .map(c => (c.id === id ? Object.assign({}, c, { id: newId() }) : c));
     return add(rest, { id: id, at: at, crit: crit, text: '' });

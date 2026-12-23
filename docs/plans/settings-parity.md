@@ -4,7 +4,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 **A change to any of this in today's app adds or edits its line here in the same pull request.**
 
-**Web** and **Mac** take a ✓ when the line works there and a test proves it. n/a: the Mac app has no such thing. Its menus are macOS's own (A4), one copy runs at a time (B6), an email's link opens in the browser (C10, C14), and Demo Mode has a store of its own, so opening it erases nothing (H2). **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
+**Web** and **Mac** take a ✓ when the line works there and a test proves it. n/a: the Mac app has no such thing. Its menus are macOS's own (A4), one copy runs at a time (B6), an email's link opens in the browser (C10, C14), and Demo Mode has a store of its own, so opening it erases nothing (H2). Its Help is the help site, by Colin's answer 5 (G1 to G10), and it is no phone (J3). **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
 
 **Today's desktop app has no Settings page.** It has an account menu, a Help panel and the sign-in page. The page tabs, the student list and the sync dot are the frame's own and are not listed. Archiving, deleting, backing up and restoring a class belong to Class Settings.
 
@@ -102,16 +102,16 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                           | Today's proof                          | Web | Mac | Where                                    |
 | --- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- | ---------------------------------------- |
-| G1  | Help opens a panel beside the page, which narrows; in a small window it opens over the page            | `e/help-panel`                         | ✓   |     | `ui` `_helpSync`                         |
-| G2  | It lists the articles for the page the teacher is on, then Getting Started                             | `e/help-panel`                         | ✓   |     | `ui` `_helpHomeHTML`                     |
-| G3  | Search Help looks in titles and summaries, and says when nothing matches                               | `e/help-panel`                         | ✓   |     | `ui` `_helpHomeHTML`                     |
-| G4  | An article opens in the panel, with Back and Open in Help Site, and stays open from page to page       | `e/help-panel`                         | ✓   |     | `ui` `_helpRenderArticle`                |
-| G5  | A video opens large over the page                                                                      | `e/help-panel`                         | ✓   |     | `teacher/help-video.ts`                  |
-| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         | ✓   |     | `ui` `_helpBoxHTML`                      |
-| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` | ✓   |     | `ui` `openKeyboardShortcuts`             |
-| G8  | The panel is still open after a reload; × and Escape close it                                          | `e/help-panel`                         | ✓   |     | `ui` `setHelpOpen`                       |
-| G9  | When the articles can't be loaded, it says so                                                          | `e/help-panel`                         | ✓   |     | `ui` `_helpRenderBody`                   |
-| G10 | One article, Where Your Data Lives, says where data is kept and links to the Privacy Policy            | `u/help-labels` (its button names)     | ✓   |     | `help/articles/where-your-data-lives.md` |
+| G1  | Help opens a panel beside the page, which narrows; in a small window it opens over the page            | `e/help-panel`                         | ✓   | n/a | `ui` `_helpSync`                         |
+| G2  | It lists the articles for the page the teacher is on, then Getting Started                             | `e/help-panel`                         | ✓   | n/a | `ui` `_helpHomeHTML`                     |
+| G3  | Search Help looks in titles and summaries, and says when nothing matches                               | `e/help-panel`                         | ✓   | n/a | `ui` `_helpHomeHTML`                     |
+| G4  | An article opens in the panel, with Back and Open in Help Site, and stays open from page to page       | `e/help-panel`                         | ✓   | n/a | `ui` `_helpRenderArticle`                |
+| G5  | A video opens large over the page                                                                      | `e/help-panel`                         | ✓   | n/a | `teacher/help-video.ts`                  |
+| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         | ✓   | n/a | `ui` `_helpBoxHTML`                      |
+| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` | ✓   | n/a | `ui` `openKeyboardShortcuts`             |
+| G8  | The panel is still open after a reload; × and Escape close it                                          | `e/help-panel`                         | ✓   | n/a | `ui` `setHelpOpen`                       |
+| G9  | When the articles can't be loaded, it says so                                                          | `e/help-panel`                         | ✓   | n/a | `ui` `_helpRenderBody`                   |
+| G10 | One article, Where Your Data Lives, says where data is kept and links to the Privacy Policy            | `u/help-labels` (its button names)     | ✓   | n/a | `help/articles/where-your-data-lives.md` |
 
 ## Demo Mode
 
@@ -143,7 +143,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
 | J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  | ✓   | ✓   | `shared/tokens.css`              |
 | J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   |     | `shared/data-config-settings.ts` |
-| J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     |     | `shared/device.js`               |
+| J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     | n/a | `shared/device.js`               |
 | J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   |     | `ui` `refreshSyncStatusUI`       |
 | J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   |     | `shared/app-old.ts`              |
 | J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      | ✓   |     | `ui` `queueSessionExpiredRetry`  |
