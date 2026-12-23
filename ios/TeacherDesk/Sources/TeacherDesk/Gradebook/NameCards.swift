@@ -7,7 +7,8 @@ struct NamedRow: Equatable {
   let name: String
 }
 
-struct NameSaid: Equatable {
+/// What the card on a name says, and whose it is.
+struct NameSaid {
   let name: NamedRow
   let card: Rules.NameCardShown
 }

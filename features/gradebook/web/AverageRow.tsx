@@ -1,4 +1,4 @@
-import type { ComponentType, MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { memo } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readClassOverall } from '../../../data-api/overall.ts';
@@ -7,9 +7,10 @@ import type { GridColumn } from '../model/gridColumns.ts';
 import { EDGE } from '../model/gridSize.ts';
 import { LABELS } from '../model/labels.ts';
 import { AverageCard } from './AverageCard.tsx';
+import { AverageCell } from './AverageCell.tsx';
 import css from './AverageRow.module.css';
 import { Grade } from './Grade.tsx';
-import type { AverageProps, Results } from './gridContext.ts';
+import type { Results } from './gridContext.ts';
 import { averageUnder, useAverageCard } from './useAverageCard.ts';
 import { useStop } from './useStop.ts';
 
@@ -54,7 +55,6 @@ function Name(props: { readonly classId: ClassId; readonly width: number; readon
     Class Results. They are one Tab stop, and the arrows go along them. */
 export const AverageRow = memo(function AverageRow(props: {
   readonly classId: ClassId;
-  readonly Average: ComponentType<AverageProps>;
   readonly columns: readonly GridColumn[];
   /** The columns to draw. */
   readonly drawn: readonly number[];
@@ -66,7 +66,7 @@ export const AverageRow = memo(function AverageRow(props: {
   readonly lit: number | null;
   readonly results: Results;
 }) {
-  const { classId, Average, columns, results } = props;
+  const { classId, columns, results } = props;
   const { row, stop, onStop, withStop, card, hands } = useAverages(columns, results);
   return (
     <div
@@ -83,7 +83,7 @@ export const AverageRow = memo(function AverageRow(props: {
         const column = columns[at];
         return (
           column && (
-            <Average
+            <AverageCell
               key={column.key}
               classId={classId}
               column={column}

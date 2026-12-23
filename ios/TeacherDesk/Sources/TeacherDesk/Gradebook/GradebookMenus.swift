@@ -64,7 +64,7 @@ extension GradebookModel {
   func titleMenu(_ work: Rules.Work) async -> MenuAsked {
     guard let menu = try? await desk.door.rules.titleMenuAt(work) else { return MenuAsked() }
     let average = menu.average.isEmpty ? "" : "\(Rules.GradebookLabels.averageShort) \(menu.average)"
-    return MenuAsked(menu.groups, note: menu.note).with(average, beside: Rules.TitleAction.results.rawValue)
+    return MenuAsked(menu).with(average, beside: Rules.TitleAction.results.rawValue)
   }
 
   /// Return 3 Graded, under a title in Competencies. Its words name no one, so it asks first and says who.

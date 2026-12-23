@@ -63,7 +63,7 @@ struct GradebookNameTests {
     model.choose(name: all.id, on: row)
     try await until { model.told != nil }
     #expect(model.told?.words == "\(blanks) blank \(blanks == 1 ? "cell" : "cells") marked Missing for \(name)")
-    #expect(model.told?.hasUndo == true)
+    #expect(model.told?.undoes != nil)
     var after = await model.nameMenu(row)
     #expect(try line(after, "missing", "All Blank Cells").isOff)
     let missing = try #require(after.groups.joined().first { $0.id == "copy" }?.count)
@@ -71,7 +71,7 @@ struct GradebookNameTests {
     // D8: the missing work goes on the clipboard, under who and which class, and the message has no Undo.
     model.choose(name: "copy", on: row)
     try await until { model.told?.words == "Missing work list copied" }
-    #expect(model.told?.hasUndo == false)
+    #expect(model.told != nil && model.told?.undoes == nil)
     let lines = try #require(copied.first).split(separator: "\n")
     #expect(lines.count == missing + 1 && lines[0].hasPrefix("\(name): missing work in "))
     // D14: Undo Last Marking is there after a marking, and puts the blanks back.

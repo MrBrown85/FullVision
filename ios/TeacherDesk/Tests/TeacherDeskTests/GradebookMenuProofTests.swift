@@ -222,7 +222,8 @@ struct GradebookMenuProofTests {
   @Test func completeIsMarkedByLetter() async throws {
     let page = try await GridInWindow(mac, .competencies)
     let column = try page.column("sci8-quiz-journal-check")
-    let rows = page.sheet.rows.indices.filter { page.mark($0, column).shown.kind != .status }.prefix(4)
+    let rows = page.sheet.rows.indices.filter { ![.missing, .excused].contains(page.mark($0, column).shown.kind) }
+      .prefix(4)
     for (row, (key, isComplete)) in zip(rows, [("c", true), ("i", false), ("1", true), ("x", false)]) {
       page.model.choose(place(row, column))
       try await page.press(key)

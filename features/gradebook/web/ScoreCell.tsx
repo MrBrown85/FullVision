@@ -18,24 +18,18 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
   const { assessment } = props.column;
   const cell = useDoor(() => readCellShown(classId, student.id, assessment.id));
   const waiting = useDoor(() => readCellWaiting(classId, student.id, assessment.id));
-  const mark = cell.kind === 'complete' ? cell.text : undefined;
   return (
     <div
       {...cellBox(props, waiting, css['cell'])}
       style={{ left: props.left, width: props.column.width }}
       title={cellTip(waiting) || undefined}
       aria-label={cellSpoken(student, assessment, cell, waiting)}
-      data-level={waiting.toGrade || cell.kind === 'status' || mark ? 0 : cell.level}
+      data-level={waiting.toGrade ? 0 : cell.level}
       data-warning={cell.outOfRange || undefined}
-      data-mark={mark}
+      data-kind={cell.kind}
     >
       {props.typing ? (
-        <ScoreBox
-          cell={{ classId, studentId: student.id, assessmentId: assessment.id }}
-          assessment={assessment}
-          shown={cell}
-          digit={props.typing.digit}
-        />
+        <ScoreBox cell={{ classId, studentId: student.id, assessmentId: assessment.id }} opened={props.typing} />
       ) : (
         <>
           <div>
@@ -50,7 +44,8 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
 
 function Score({ cell, waiting }: { readonly cell: CellShown; readonly waiting: CellWaiting }) {
   if (waiting.toGrade) return <ToGrade />;
-  if (cell.kind === 'status') return cell.text === 'M' ? <Missing /> : <Excused />;
+  if (cell.kind === 'missing') return <Missing />;
+  if (cell.kind === 'excused') return <Excused />;
   if (cell.kind === 'none') return '—';
   const [first, second] = cell.lines;
   return (

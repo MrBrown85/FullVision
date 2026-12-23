@@ -3,9 +3,10 @@ import { useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
-import { takeBackConfirmed, titleChose, titleLines } from '../model/menuActs.ts';
+import { takeBackConfirmed, titleChose, titleMenuAt } from '../model/menuActs.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
 import type { Results } from './gridContext.ts';
+import { pointOf, under } from './menuPoint.ts';
 import { titleUnder } from './Titles.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useOffer } from './useOffer.ts';
@@ -14,14 +15,6 @@ interface Opened {
   readonly at: Point;
   readonly column: number;
   readonly assessment: Assessment;
-}
-
-/** Under a title, for a menu opened from the keyboard, or at the pointer. */
-function pointOf(event: MouseEvent | KeyboardEvent, title: Element | null): Point {
-  const isPointed = 'clientX' in event && (event.clientX !== 0 || event.clientY !== 0);
-  if (isPointed || !title) return 'clientX' in event ? { x: event.clientX, y: event.clientY } : { x: 0, y: 0 };
-  const box = title.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.bottom };
 }
 
 /** Milliseconds a click waits to be a double-click, as today's page does. */
@@ -48,7 +41,7 @@ export function useTitleMenu(
     event.preventDefault();
     clearTimeout(waiting.current);
     if (event.type === 'dblclick') return typeDown(column);
-    const show = () => setOpened({ at: pointOf(event, title), column, assessment });
+    const show = () => setOpened({ at: pointOf(event) ?? under(title), column, assessment });
     // A click from the keyboard counts none.
     if (event.type !== 'click' || event.detail === 0) show();
     else if (event.detail === 1) waiting.current = setTimeout(show, SECOND_CLICK);
@@ -68,5 +61,5 @@ export function useTitleMenu(
       .then(isYes => isYes && takeBackConfirmed(work))
       .catch(reportError);
   };
-  return { opened, menu: work && titleLines(work), open, choose, close: () => setOpened(null) };
+  return { opened, menu: work && titleMenuAt(work), open, choose, close: () => setOpened(null) };
 }

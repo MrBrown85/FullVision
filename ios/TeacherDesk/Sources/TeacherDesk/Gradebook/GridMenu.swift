@@ -26,8 +26,12 @@ struct MenuAsked: Equatable {
     (self.groups, self.note) = (groups, note)
   }
 
-  init(_ groups: [[Rules.MenuLine]], note: String = "") {
-    self.init(groups: groups.map { $0.map { Line(id: $0.id, name: $0.name, off: $0.off) } }, note: note)
+  init(_ groups: [[Rules.CellMenuLine]]) {
+    self.init(groups: groups.map { $0.map { Line(id: $0.id.rawValue, name: $0.name, off: $0.off) } })
+  }
+
+  init(_ menu: Rules.TitleMenu) {
+    self.init(groups: menu.groups.map { $0.map { Line(id: $0.id.rawValue, name: $0.name) } }, note: menu.note)
   }
 
   /// The menu on a name, whose lines count what they act on and open lists.

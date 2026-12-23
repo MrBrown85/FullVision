@@ -2,6 +2,7 @@ import type { KeyboardEvent, RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Icon } from '../../../ui/Icon.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
+import { hasFilters } from '../model/filters.ts';
 import { FilterPanel } from './FilterPanel.tsx';
 import css from './SearchAndFilter.module.css';
 import { LABELS } from '../model/labels.ts';
@@ -18,7 +19,6 @@ export function SearchAndFilter(props: {
   const whole = useRef<HTMLDivElement>(null);
   usePressOutside(whole, isOpen, () => setIsOpen(false));
   const { filters } = page;
-  const hasFilters = filters.categories.length + filters.competencies.length + filters.modules.length > 0;
 
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !isOpen) return;
@@ -45,7 +45,7 @@ export function SearchAndFilter(props: {
           title={LABELS.filter}
           aria-label={LABELS.filter}
           aria-expanded={isOpen}
-          data-on={hasFilters || undefined}
+          data-on={hasFilters(filters) || undefined}
           onClick={() => setIsOpen(!isOpen)}
         >
           <Icon name="filter" />

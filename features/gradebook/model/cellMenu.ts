@@ -4,11 +4,11 @@ import type { Status } from '../../../data-api/marks.ts';
 /** A line of the menu. The last three are a status (data-api/marks.ts), put on or taken off. */
 export type CellAction = 'edit' | 'clear' | 'observe' | 'takeBack' | 'missing' | 'excused' | 'late';
 
-interface Line {
+export interface CellMenuLine {
   readonly id: CellAction;
   readonly name: string;
-  /** Why it can't be chosen. */
-  readonly off?: string;
+  /** Why it can't be chosen. '' when it can. */
+  readonly off: string;
 }
 
 const STATUSES = [
@@ -26,12 +26,13 @@ interface About {
 }
 
 /** Its lines, in the groups a thin line parts. */
-export function cellMenu({ status, hasScore, isReturned }: About): readonly (readonly Line[])[] {
-  const clear: Line = { id: 'clear', name: 'Clear Score', ...(!hasScore && { off: 'There is no score to clear.' }) };
-  const statuses = STATUSES.map(({ id, put, take }): Line => ({ id, name: id === status ? take : put }));
-  const more: Line[] = [{ id: 'observe', name: 'Add Observation' }];
-  if (isReturned) more.push({ id: 'takeBack', name: 'Take Back' });
-  return [[{ id: 'edit', name: 'Edit Score' }, clear], statuses, more];
+export function cellMenu({ status, hasScore, isReturned }: About): readonly (readonly CellMenuLine[])[] {
+  const line = (id: CellAction, name: string, off = ''): CellMenuLine => ({ id, name, off });
+  return [
+    [line('edit', 'Edit Score'), line('clear', 'Clear Score', hasScore ? '' : 'There is no score to clear.')],
+    STATUSES.map(({ id, put, take }) => line(id, id === status ? take : put)),
+    [line('observe', 'Add Observation'), ...(isReturned ? [line('takeBack', 'Take Back')] : [])],
+  ];
 }
 
 /** What is said while a grade can still be kept. */

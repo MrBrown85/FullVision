@@ -28,7 +28,7 @@ extension GradebookModel {
       if let only = chose.only { narrow(to: only) }
       if let copies = chose.copies {
         // Said with no Undo: there is nothing to take back.
-        tell(Rules.Told(words: copy(copies.text) ? copies.done : copies.failed, change: nil, takingBack: nil))
+        tell(Rules.Told(words: copy(copies.text) ? copies.done : copies.failed, undoes: nil))
       }
       if let told = chose.told { tell(told) }
     }
@@ -41,9 +41,4 @@ extension GradebookModel {
     guard let classId = desk.classId else { return nil }
     return try? await desk.door.rules.nameCardAt(classId, studentId: student)
   }
-}
-
-extension Rules.Told {
-  /// There is something for Undo to take back. A list copied has nothing.
-  var hasUndo: Bool { change != nil || takingBack != nil }
 }

@@ -3,7 +3,7 @@ import AppKit
 /// A card about what the pointer rests on, or what a key goes to: one at a time, in a window of its own. What it says and
 /// where it goes are handed in. A menu, Escape, or the pointer leaving puts it away.
 @MainActor
-class HoverCard<On: Equatable, Said: Equatable> {
+class HoverCard<On: Equatable, Said> {
   /// How long the pointer rests on something first, so moving across doesn't flash cards.
   var pause: Duration
   private(set) var shown: Said?

@@ -5,7 +5,7 @@ import type { ClassCompetencies, Module } from '../../../data-api/competencies.t
 import type { FolderId } from '../../../data-api/ids.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Filters } from '../model/filters.ts';
-import { folderTick, NO_FILTERS, toggled, toggleFolder } from '../model/filters.ts';
+import { cleared, folderTick, hasFilters, toggled, toggleFolder } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './FilterPanel.module.css';
 
@@ -21,7 +21,6 @@ interface Props {
 export function FilterPanel(props: Props) {
   const { categories, modules, competencies, filters, onFilters } = props;
   const panel = useInWindow();
-  const isOff = !filters.categories.length && !filters.competencies.length && !filters.modules.length;
   return (
     <div ref={panel} className={css['panel']} role="group" aria-label={LABELS.filter}>
       <div className={css['lists']}>
@@ -47,9 +46,9 @@ export function FilterPanel(props: Props) {
         <button
           type="button"
           className={css['clear']}
-          disabled={isOff}
+          disabled={!hasFilters(filters)}
           onClick={() => {
-            onFilters({ ...NO_FILTERS, students: filters.students });
+            onFilters(cleared(filters));
             panel.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus();
           }}
         >

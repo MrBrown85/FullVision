@@ -1,15 +1,13 @@
 // What the Mac and iPad app gives the data layer beside window.mjs and host.mjs: photos waiting to send are kept by the
-// app (files.mjs), where the web page keeps them in IndexedDB. It has no grader yet, so no cell says it opens one. And a
-// new token can bring a name or email changed elsewhere, which the web looks for only while its Settings page is open.
+// app (files.mjs), where the web page keeps them in IndexedDB. And a new token can bring a name or email changed elsewhere,
+// which the web looks for only while its Settings page is open.
 import { watchAccount } from '../../data-api/accountChanges.ts';
-import { leaveOutGrader } from '../../features/gradebook/model/grader.ts';
 import { AppLevel, FV_APP_LEVEL } from '../../shared/app-level.ts';
 import { tellData } from '../../shared/data-heard.ts';
 import { v2Queue } from '../../shared/offline-queue.ts';
 import { PhotoQueue } from '../../shared/photo-queue.ts';
 
 PhotoQueue.configure({ store: globalThis.FullVisionTeacher.photoStore });
-leaveOutGrader();
 watchAccount();
 // A browser has this. Without it ExcelJS takes the engine's promises for faulty ones and puts its own in their place, which
 // wait on queueMicrotask, which waits on them (window.mjs), for ever.

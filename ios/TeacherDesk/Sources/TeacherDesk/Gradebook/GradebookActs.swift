@@ -189,7 +189,7 @@ extension GradebookModel {
     guard !flagged.isEmpty else { return }
     inTurn { [self] in
       guard let words = try? await desk.door.rules.flaggedWords(flagged) else { return }
-      tell(Rules.Told(words: words, change: nil, takingBack: nil)) { [desk] in
+      tell(Rules.Told(words: words, undoes: nil)) { [desk] in
         for student in flagged { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) }
       }
     }
