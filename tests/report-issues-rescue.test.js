@@ -33,7 +33,7 @@ function makeAccount() {
     if (a.owner[p.p_course_id] !== a.teacher) return fail('P0002');
     if (p.p_students.some(s => !a.students.includes(s.enrollment_id))) return fail('22023');
     const row = {
-      id: '77777777-7777-4777-8777-' + String(a.sent.length + 1).padStart(12, '0'),
+      id: '77777777-7777-4777-8777-' + String(a.rows.length + 1).padStart(12, '0'),
       course_id: p.p_course_id,
       term: p.p_term,
       term_label: p.p_term_label,
@@ -56,7 +56,6 @@ function makeAccount() {
         const rows = a.rows.filter(r => r.course_id === p.p_course_id);
         return { data: rows.sort((x, y) => y.issued_at.localeCompare(x.issued_at)), error: null };
       }
-      if (name === 'delete_report_issue') a.rows = a.rows.filter(r => r.id !== p.p_issue_id);
       if (name !== 'create_report_issue') return { data: null, error: null };
       a.most = Math.max(a.most, ++a.atOnce);
       await wait(40); // long enough for the next one to start, if it did not wait
@@ -64,6 +63,7 @@ function makeAccount() {
       const how = a.next.shift();
       if (how === 'refuse form') return fail('23514');
       if (how === 'too large') return { data: null, error: { message: 'Payload too large' }, status: 413 };
+      if (how === 'over the limit') return fail('54000');
       if (how === 'offline') return offline();
       const answer = create(p);
       return how === 'lose the answer' ? offline() : answer;
@@ -226,10 +226,12 @@ describe('never twice', () => {
     ['another term', { term: 1 }],
     ['another paper', { paper: 'letter' }],
     ['other sheets', { hashes: { [ENR(1)]: 'other', [ENR(2)]: 'other' } }],
+    ['one more student', { student_count: 3 }],
     ['a time days away', { issued_at: PRINTED[2] }],
   ])('a row with %s is another print: this one is still sent', async (_, other) => {
     const id = await print(PRINTED[0]);
-    const row = { term: 2, paper: 'legal', issued_at: PRINTED[0], student_count: 2, hashes: entries()[0].hashes };
+    const { hashes } = entries()[0];
+    const row = { term: 2, paper: 'legal', issued_at: PRINTED[0], student_count: 2, hashes };
     account.rows.push({ id: ENR(9), course_id: CID, ...row, ...other });
     await openReports();
     expect(creates()).toHaveLength(1);
@@ -272,10 +274,13 @@ describe('never forever', () => {
     expect(account.rows).toHaveLength(1);
   });
 
-  it('one too large for the account is tried once, marked with the reason, and stays; the rest still go', async () => {
+  it.each([
+    ['too large', 'the network'],
+    ['over the limit', 'the database'],
+  ])('one too large (%s, says %s) is tried once, marked, and stays; the rest still go', async how => {
     const large = await print(PRINTED[0]);
     await print(PRINTED[1]);
-    account.next.push('too large');
+    account.next.push(how);
     await openReports();
     expect(entries().map(e => [!!e.serverId, e.refused])).toEqual([
       [true, undefined],
@@ -295,6 +300,29 @@ describe('never forever', () => {
     await openReports();
     expect(account.rows).toHaveLength(1);
     expect(entries()[0].serverId).toBe(account.rows[0].id);
+  });
+
+  it('a store that will not open is not pages gone: the copy still counts as waiting, and goes the next time', async () => {
+    await print(PRINTED[0]);
+    COURSES[CID] = { id: CID, name: 'Science 8' };
+    idb.failOpen('UnknownError');
+    await openReports();
+    expect(creates()).toEqual([]);
+    expect(window.getSyncDotState().status).toBe('error');
+    delete COURSES[CID];
+    idb.failOpen(null);
+    await openReports();
+    expect(account.rows).toHaveLength(1);
+  });
+
+  it('a copy printed three minutes ago is sent; one printed a minute ago may be another tab’s, and waits', async () => {
+    await print(PRINTED[0]);
+    vi.setSystemTime(Date.parse(PRINTED[0]) + 60000);
+    await openReports();
+    expect(creates()).toEqual([]);
+    vi.setSystemTime(Date.parse(PRINTED[0]) + 180000);
+    await openReports();
+    expect(account.rows).toHaveLength(1);
   });
 
   it('a copy whose pages are gone from this computer is left alone', async () => {
@@ -382,33 +410,51 @@ describe('the sync dot', () => {
   });
 });
 
-describe('a delete wins over a send', () => {
-  it('deleted while it is on its way: gone from the account too, and never listed again', async () => {
-    const id = await print(PRINTED[0]);
-    await window.ReportIssues.sync(CID);
-    while (!account.atOnce) await wait(1);
-    await window.ReportIssues.remove(CID, id);
-    expect(entries()).toEqual([]);
-    await quiet();
-    expect(account.sent).toHaveLength(1); // it landed
-    expect(account.rows).toEqual([]);
+describe('printed before the account knew the class or a student', () => {
+  const NEW_ID = 's1766000000000abcd'; // a student added a moment ago: this device's own id
+  const students = [ENR(1), NEW_ID].map(sid => ({ sid, name: sid, sheets: 1, html: `<p>${sid}</p>` }));
+  /** The student's save lands: the page learns the account's id, until it reloads. */
+  const lands = () => (_idRekeys[CID] = { [NEW_ID]: ENR(2) });
+  afterEach(() => delete _idRekeys[CID]);
+
+  it('one student of two still new: nothing is sent, the copy stays whole, and goes whole once the student lands', async () => {
+    const made = await window.ReportIssues.issue({ cid: CID, termId: 'term-1', students });
+    vi.setSystemTime(Date.now() + 180000);
     await openReports();
+    expect(creates()).toEqual([]);
+    expect(made.server).toBe(false);
+    expect(entries()[0].serverId).toBeUndefined();
+    lands();
     await openReports();
-    expect(entries()).toEqual([]);
-    expect(creates()).toHaveLength(1);
+    expect(account.sent.map(p => p.p_students.map(s => [s.enrollment_id, s.html]))).toEqual([
+      [
+        [ENR(1), `<p>${ENR(1)}</p>`],
+        [ENR(2), `<p>${NEW_ID}</p>`],
+      ],
+    ]);
+    expect(account.sent[0].p_students[1].hash).toBe(window.ReportIssues.hash(`<p>${NEW_ID}</p>`));
+    expect(entries()[0].serverId).toBeTruthy();
   });
 
-  it('deleted after its answer was lost: found in the list, deleted there, never shown', async () => {
-    const id = await print(PRINTED[0]);
-    account.next.push('lose the answer');
+  it('a class made on this device: its copies follow it to its real id, the dot counts them, and they are sent', async () => {
+    await window.ReportIssues.issue({ cid: 'cabc123', termId: 'term-1', students });
+    const [local] = window.ReportIssues.list('cabc123');
+    vi.setSystemTime(Date.now() + 180000);
+    const later = await print(PRINTED[0]);
+    COURSES[CID] = { id: CID, name: 'Science 8' };
+    _migrateCourseDataLocalToCanonical('cabc123', CID);
+    expect(window.ReportIssues.list('cabc123')).toEqual([]);
+    expect(entries().map(e => [e.id, e.cid])).toEqual([
+      [later, CID],
+      [local.id, CID],
+    ]);
+    expect(window.getSyncDotState().status).toBe('error');
+    lands();
+    vi.setSystemTime(Date.now() + 180000);
     await openReports();
-    await window.ReportIssues.remove(CID, id);
-    expect(account.rows).toHaveLength(1);
-    await openReports();
-    expect(entries()).toEqual([]);
-    expect(account.rows).toEqual([]);
-    await openReports();
-    expect(entries()).toEqual([]);
+    delete COURSES[CID];
+    expect(account.rows).toHaveLength(2);
+    expect(entries().every(e => e.serverId)).toBe(true);
   });
 });
 

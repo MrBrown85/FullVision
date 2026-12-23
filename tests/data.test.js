@@ -4500,7 +4500,7 @@ describe('data-report-forms-v2-dispatch', () => {
     });
 
     describe('issued copies', () => {
-      it('createReportIssue sends the class, term, paper, form and server-id students with a key', async () => {
+      it('createReportIssue sends the class, term, paper, form and students with a key', async () => {
         use({ create_report_issue: { id: TID, issued_at: '2026-10-20T00:00:00Z', student_count: 1 } });
         var res = await window.v2.createReportIssue({
           courseId: CID,
@@ -4508,10 +4508,7 @@ describe('data-report-forms-v2-dispatch', () => {
           termLabel: 'Term 1',
           paper: 'legal',
           form: FORM,
-          students: [
-            { enrollmentId: ENR, sheets: 2, hash: 'h1', html: '<div class="report-sheet">A</div>' },
-            { enrollmentId: 's123local', sheets: 1, hash: 'h2', html: 'pending' },
-          ],
+          students: [{ enrollmentId: ENR, sheets: 2, hash: 'h1', html: '<div class="report-sheet">A</div>' }],
         });
         expect(client.calls).toHaveLength(1);
         expect(client.calls[0].name).toBe('create_report_issue');
@@ -4538,11 +4535,14 @@ describe('data-report-forms-v2-dispatch', () => {
         expect(client.calls[0].payload.p_students[0].sheets).toBe(20);
       });
 
-      it('createReportIssue sends nothing when no student has a server id', async () => {
+      it.each([
+        ['no student has a server id', []],
+        ['one student of two has none yet: never the rest without them', [ENR]],
+      ])('createReportIssue sends nothing when %s', async (_, known) => {
         var res = await window.v2.createReportIssue({
           courseId: CID,
           term: 1,
-          students: [{ enrollmentId: 's123local', sheets: 1, hash: 'h', html: 'x' }],
+          students: [...known, 's123local'].map(id => ({ enrollmentId: id, sheets: 1, hash: 'h', html: 'x' })),
         });
         expect(client.calls).toHaveLength(0);
         expect(res.error.blocked).toBe(true);

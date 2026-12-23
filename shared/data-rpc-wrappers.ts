@@ -502,19 +502,17 @@ window.v2.deleteCommentTemplate = function (id: string) {
    students is [{ enrollmentId, sheets, hash, html }]. The HTML of a whole
    class can run past the outbox's 5 MB cap, so this goes straight to the
    server rather than through the queue; the Issue dialog reports a failure
-   and keeps its own copy. Only students with a server id are sent. A copy
-   sent again brings its own idempotencyKey, so it is kept once, and
+   and keeps its own copy. All of it is sent or none: one student without a
+   server id yet (or none at all) and nothing goes. A copy sent again brings its own idempotencyKey, so it is kept once, and
    madeMsAgo, how long ago it was printed (migration 2026122302). */
 window.v2.createReportIssue = function (params: B20ReportIssueParams) {
   params = params || {};
-  var students = ((params.students || []) as B20ReportIssueStudent[])
-    .filter(s => s && _isUuid(s.enrollmentId))
-    .map(s => ({
-      enrollment_id: s.enrollmentId,
-      sheets: Math.max(1, Math.min(20, Number(s.sheets) || 1)),
-      hash: String(s.hash == null ? '' : s.hash),
-      html: String(s.html == null ? '' : s.html),
-    }));
+  var students = ((params.students || []) as B20ReportIssueStudent[]).map(s => ({
+    enrollment_id: s.enrollmentId,
+    sheets: Math.max(1, Math.min(20, Number(s.sheets) || 1)),
+    hash: String(s.hash == null ? '' : s.hash),
+    html: String(s.html == null ? '' : s.html),
+  }));
   var rpcParams = {
     p_course_id: params.courseId as string,
     p_term: Number(params.term) || 1,
@@ -524,7 +522,7 @@ window.v2.createReportIssue = function (params: B20ReportIssueParams) {
     p_students: students,
     ...(params.idempotencyKey ? { p_idempotency_key: params.idempotencyKey } : {}),
   };
-  if (!_isUuid(params.courseId) || !students.length) {
+  if (!_isUuid(params.courseId) || !students.length || !students.every(s => _isUuid(s.enrollment_id))) {
     return Promise.resolve({ data: null, error: { message: 'nothing to issue', blocked: true } });
   }
   if (!getSupabase() || _isDemoSession()) return Promise.resolve({ data: null, error: null });

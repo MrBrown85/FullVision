@@ -175,7 +175,7 @@ export function _withTimeout(
    the server has not got, with its pages still on this device, or null when none waits. */
 function _printedCopiesDotState() {
   if (_isDemoSession()) return null;
-  const waits = (e: import('../types/strict/L2-23').RiEntry) => !e.serverId && !e.removed && !e.pagesGone;
+  const waits = (e: import('../types/strict/L2-23').RiEntry) => !e.serverId && !e.pagesGone;
   const lists = Object.keys(COURSES).map(cid => ClassCopies.parsed('report-issues', cid, []));
   if (!lists.some(list => Array.isArray(list) && list.some(waits))) return null;
   if (_pendingSyncs > 0) return { status: 'syncing', title: 'Syncing...' };

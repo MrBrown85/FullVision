@@ -21,6 +21,7 @@ import { getConfig } from './data-course-list.ts';
    inserts to the canonical store. */
 export function _migrateCourseDataLocalToCanonical(localId: string, canonicalId: string) {
   if (!localId || !canonicalId || localId === canonicalId) return;
+  _movePrintedCopies(localId, canonicalId);
   // Draft and Returned: the saves replayed below are the class's own data
   // moving, not grading. The rule stands aside; the rows move as they are.
   _movingClass = true;
@@ -29,6 +30,13 @@ export function _migrateCourseDataLocalToCanonical(localId: string, canonicalId:
   } finally {
     _movingClass = false;
   }
+}
+/* The list of printed copies (teacher/report-issues.ts) follows its class, so the dot counts them and they are sent. */
+function _movePrintedCopies(localId: string, canonicalId: string) {
+  const at = (cid: string) => ClassCopies.parsed<import('../types/strict/L2-23').RiEntry[]>('report-issues', cid, []);
+  const moved = at(localId).map(e => ({ ...e, cid: canonicalId }));
+  if (moved.length && _saveCopy('report-issues', canonicalId, JSON.stringify(at(canonicalId).concat(moved))))
+    ClassCopies.remove('report-issues', localId);
 }
 export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: string) {
   // 1. Snapshot the user's edits from LS (preferred) or cache for each field.

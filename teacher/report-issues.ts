@@ -63,10 +63,6 @@ export const ReportIssues = (function () {
   function _isUuid(id: unknown) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ''));
   }
-  function _deleteRow(serverId: string) {
-    const del = _v2('deleteReportIssue');
-    if (del) del(serverId);
-  }
 
   /* Sends one copy to the server and notes the answer in the index: resolves to what it noted, or null. A print takes
      the server's time. A copy sent later says how long ago it was printed, and keeps the printed date it has here. */
@@ -82,7 +78,7 @@ export const ReportIssues = (function () {
       idempotencyKey: _keyOf(rec.id),
       madeMsAgo: print ? null : Date.now() - Date.parse(rec.issuedAt),
       students: rec.students.map(s => ({
-        enrollmentId: s.sid,
+        enrollmentId: _resolveKnownId('student', s.sid), // still this device's own: nothing is sent, and the copy waits
         sheets: s.sheets,
         hash: rec.hashes[s.sid],
         html: s.html,
@@ -95,12 +91,9 @@ export const ReportIssues = (function () {
     // whole copy is refused, and is kept whole here), or a rule of the server's that is wrong and may be put right.
     if (!row && res && res.error && (res.status === 413 || res.error.code === '54000')) noted.refused = 'too large';
     if (!row && !noted.refused) return null;
-    const index = _readIndex(rec.cid);
-    // Deleted here while it was on its way: the delete wins.
-    if (row && index.some(e => e.id === rec.id && e.removed)) _deleteRow(row.id);
     _writeIndex(
       rec.cid,
-      index
+      _readIndex(rec.cid)
         // A list read while the answer was on its way may have added this copy as the server's own line.
         .filter(e => !row || e.id === rec.id || e.serverId !== row.id)
         .map(e => (e.id === rec.id ? Object.assign(e, noted) : e)),
@@ -118,12 +111,12 @@ export const ReportIssues = (function () {
       for (const { id } of _readIndex(cid).reverse()) {
         // Read again each time: another tab may have sent it meanwhile.
         const entry = _readIndex(cid).find(e => e.id === id);
-        if (!entry || entry.serverId || entry.refused || entry.removed) continue;
+        if (!entry || entry.serverId || entry.refused) continue;
         // A print sends its own copy, with its form. One of the last two minutes may be another tab's, still going.
         if (_printing.has(id) || Math.abs(Date.now() - Date.parse(entry.issuedAt)) < 120000) continue;
         const rec = await _tx('readonly', store => store.get(id)).catch(() => null);
         if (rec)
-          await _send(rec as RiRecord).catch(() => null); // one that cannot be read does not hold up the rest
+          await _send({ ...(rec as RiRecord), cid }).catch(() => null); // one that cannot be read does not hold up the rest
         // The store answered and has no pages: nothing to send, so the dot does not wait for it.
         else if (rec === undefined)
           _writeIndex(
@@ -154,10 +147,6 @@ export const ReportIssues = (function () {
           serverIds[row.id] = true;
           const mine = local.find(e => e.serverId === row.id) || local.find(e => !e.serverId && _isRowOf(row, e));
           if (mine) mine.serverId = row.id;
-          if (mine && mine.removed) {
-            _deleteRow(row.id); // deleted here before the server's answer came; kept off the list until it is gone
-            return mine;
-          }
           return mine
             ? Object.assign(_entryFromRow(row), { id: mine.id, issuedAt: mine.issuedAt })
             : _entryFromRow(row);
@@ -191,7 +180,7 @@ export const ReportIssues = (function () {
 
   /** Issues for a class, newest first; for one term when termId is given. */
   function list(cid: string, termId: string) {
-    return _readIndex(cid).filter(e => !e.removed && (!termId || e.termId === termId));
+    return _readIndex(cid).filter(e => !termId || e.termId === termId);
   }
 
   function latest(cid: string, termId: string) {
@@ -324,14 +313,19 @@ export const ReportIssues = (function () {
       });
   }
 
+  // No screen calls this. Whoever adds a delete button must handle a copy still on its way: it would be listed again.
   function remove(cid: string, id: string) {
     var entry = _readIndex(cid).find(function (e) {
       return e.id === id;
     });
-    // One the server may be about to have stays in the index as removed, so it can be deleted there when it lands.
-    const others = _readIndex(cid).filter(e => e.id !== id);
-    _writeIndex(cid, entry && !entry.serverId ? others.concat({ ...entry, removed: true }) : others);
-    if (entry && entry.serverId) _deleteRow(entry.serverId);
+    _writeIndex(
+      cid,
+      _readIndex(cid).filter(function (e) {
+        return e.id !== id;
+      }),
+    );
+    var del = _v2('deleteReportIssue');
+    if (entry && entry.serverId && del) del(entry.serverId);
     return _tx('readwrite', function (store) {
       store.delete(id);
       return true;

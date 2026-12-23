@@ -74,8 +74,6 @@ export interface RiEntry {
   serverId?: string;
   /** Why the server can never take it ('too large'): not sent again. */
   refused?: string;
-  /** Deleted here before the server had it: off the list, and deleted there if it lands. */
-  removed?: boolean;
   /** This device no longer has its pages, so there is nothing to send. */
   pagesGone?: boolean;
   cid: string;
