@@ -26,6 +26,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 - **Structure.** The table above. No two files import each other in a circle. Nothing new on `window`. TypeScript only. No `utils`, `helpers`, `common` or `misc`.
 - **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`. A student's, class's or assessment's id has its own type, not `string`.
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
+- **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
 - **Tests.** Every file in `model/` has one. No test reads source as text.
@@ -39,6 +40,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 - One main thing in a file, named for what it does.
 - Every bug fix starts with a test that fails.
 - A comment says why, not what.
+- A page uses the `ui/` part for a button, a plain text box or a React Aria `Dialog` too, when one fits.
 - Spacing uses the `--space-*` tokens where one fits. Today's screens use sizes between them, and matching those comes first.
 - When a page is built, it gets its accessibility check in the browser and its speed check.
 
