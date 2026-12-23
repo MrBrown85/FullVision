@@ -34,8 +34,8 @@
   z-index: 1;
   width: 100%;
   max-width: 400px;
-  margin: 20px;
-  padding: 40px 36px 36px;
+  margin: var(--space-5);
+  padding: var(--space-10) 36px 36px;
   border: 1px solid var(--auth-card-border);
   border-radius: 20px;
   background: var(--surface);
@@ -50,7 +50,7 @@
 }
 
 .title {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -66,7 +66,7 @@
 .tabs {
   display: flex;
   gap: 2px;
-  margin-bottom: 24px;
+  margin-bottom: var(--space-6);
   padding: 2px;
   border-radius: 8px;
   background: var(--divider-subtle);
@@ -79,7 +79,7 @@
 
 .tab {
   flex: 1;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   border-radius: 6px;
   outline: none;
   color: var(--text-2);
@@ -162,8 +162,8 @@
 .or {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 16px 0;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
   color: var(--text-3);
   font-size: var(--text-sm);
 }
@@ -191,7 +191,7 @@
 
 .submit {
   margin-top: 6px;
-  padding: 12px;
+  padding: var(--space-3);
   border-radius: 10px;
   background: var(--active-fill);
   color: var(--on-fill);
@@ -226,7 +226,7 @@
 }
 
 .demo {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .demo .or {
@@ -274,7 +274,7 @@
 }
 
 .opening {
-  margin: 8px 0;
+  margin: var(--space-2) 0;
   color: var(--text-2);
   text-align: center;
 }
@@ -283,7 +283,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   text-align: center;
 }
 
@@ -314,13 +314,13 @@
 }
 
 .inbox .quiet {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 20px;
+  gap: 6px var(--space-5);
   margin-top: 2px;
 }

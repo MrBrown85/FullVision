@@ -46,7 +46,7 @@
 }
 
 .note {
-  padding: 12px 12px 4px;
+  padding: var(--space-3) var(--space-3) var(--space-1);
   color: var(--text-2);
   font-size: var(--text-sm);
 }

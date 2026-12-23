@@ -22,7 +22,7 @@
 }
 
 .save {
-  padding: 5px 12px;
+  padding: 5px var(--space-3);
   border: 1px solid var(--border);
   background: var(--surface);
   font-weight: 500;
@@ -33,7 +33,7 @@
 }
 
 .send {
-  padding: 5px 16px;
+  padding: 5px var(--space-4);
   background: var(--active-fill);
   color: var(--on-fill);
   font-weight: 600;

@@ -14,7 +14,7 @@
 .text {
   composes: edge from '../../../ui/TextBox.module.css';
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--space-2) 10px;
   border-radius: var(--radius-sm);
   color: inherit;
   font: inherit;
@@ -44,7 +44,7 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
+  padding: 1px var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   color: var(--text-2);
@@ -54,7 +54,7 @@
 }
 
 .tag {
-  gap: 4px;
+  gap: var(--space-1);
   padding-left: 6px;
   border: 0;
   background: var(--overlay-hover);

@@ -1,5 +1,5 @@
 .by {
-  padding: 2px 4px;
+  padding: 2px var(--space-1);
   color: var(--text-2);
   font-weight: 600;
 }
@@ -7,14 +7,14 @@
 .grid {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, 84px) 84px;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .head {
