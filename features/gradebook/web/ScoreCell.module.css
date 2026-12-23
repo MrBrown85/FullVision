@@ -1,5 +1,4 @@
 .cell {
-  width: 48px;
   border-top: 1px solid var(--divider-subtle);
   border-left: 1px solid var(--divider-subtle);
   color: var(--level);

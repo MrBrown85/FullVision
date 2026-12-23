@@ -1,7 +1,8 @@
 // The Gradebook grid's measurements, in pixels.
 
-/** Every score column. Its title leans over the columns to its right. */
+/** A score column. Its title leans over the columns to its right. A reading benchmark's holds a word: "Intensive". */
 export const COLUMN = 48;
+export const READING = 64;
 
 /** The line under the titles, and the one beside the names. */
 export const EDGE = 2;
@@ -71,10 +72,11 @@ export function sizesOf(measured: Measured): Sizes {
   };
 }
 
-/** The column whose slanted title is at a point `x` from the first column's left edge and `up` from the titles' foot. */
-export function titleAt(x: number, up: number, columns: number): number | null {
-  const column = Math.floor((x - up) / COLUMN);
-  return column >= 0 && column < columns ? column : null;
+/** The column whose slanted title is at a point `x` from the first column's left edge and `up` from the titles' foot, given
+    where each column ends. */
+export function titleAt(x: number, up: number, ends: readonly number[]): number | null {
+  const column = ends.findIndex(end => x - up < end);
+  return x < up || column < 0 ? null : column;
 }
 
 /** The first and the one after the last, among rows or among columns. */

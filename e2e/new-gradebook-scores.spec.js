@@ -215,7 +215,7 @@ test('M and EXC replace the score, and L and S follow it (E4)', async ({ page })
   await expect(together).toHaveText('4.0');
 });
 
-test('Complete, Incomplete and a benchmark’s reading level show in the cell', async ({ page }) => {
+test('Complete, Incomplete and a benchmark’s reading level show in the cell (E5)', async ({ page }) => {
   await withSaved(page, () => {
     const read = key => JSON.parse(localStorage.getItem(key));
     const work = read('gb-assessments-sci8');
@@ -232,6 +232,7 @@ test('Complete, Incomplete and a benchmark’s reading level show in the cell', 
     const words = {
       [`${ids[0]}:orf`]: { boy: { orfWrc: 30, orfErrors: 4 } },
       [`${ids[1]}:orf`]: { boy: { orfWrc: 200 } },
+      [`${ids[2]}:orf`]: { boy: { orfWrc: 115 } },
     };
     localStorage.setItem('gb-dibels-sci8', JSON.stringify(words));
   });
@@ -243,7 +244,14 @@ test('Complete, Incomplete and a benchmark’s reading level show in the cell', 
   await expect(complete).toHaveAccessibleName(/: Complete$/);
   await expect(incomplete).toHaveText('✗');
   await expect(incomplete).toHaveAccessibleName(/: Incomplete$/);
-  await expect(await cell(page, CECE, 'Reading Check')).toHaveText('Intensive');
+  const lowest = await cell(page, CECE, 'Reading Check');
+  const next = lowest.locator('xpath=following-sibling::*[@data-row][1]');
+  const strategic = (await column(page, 'Reading Check')).filter({ hasText: 'Strategic' });
+  await expect(lowest).toHaveText('Intensive');
+  for (const word of [lowest, strategic])
+    expect(await word.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  const { x, width } = await lowest.boundingBox();
+  expect((await next.boundingBox()).x).toBeGreaterThanOrEqual(x + width);
   await expect(await cell(page, NOOR, 'Reading Check')).toHaveText('Above');
   await expect(await cell(page, 'Hannah Berg', 'Reading Check')).toHaveAccessibleName(/: no score$/);
 });

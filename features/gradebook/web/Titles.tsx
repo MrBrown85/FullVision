@@ -11,7 +11,8 @@ import { useStop } from './useStop.ts';
 export function titleUnder({ target, clientX, clientY }: PointerEvent | MouseEvent, sheet: GridSheet): number | null {
   const head = target instanceof Element && target.closest('[data-titles]')?.getBoundingClientRect();
   if (!head) return null;
-  return titleAt(clientX - head.left - sheet.names, head.top + sheet.titles - clientY, sheet.columns.length);
+  const ends = sheet.columns.map(({ left, width }) => left + width);
+  return titleAt(clientX - head.left - sheet.names, head.top + sheet.titles - clientY, ends);
 }
 
 const isMenuKey = ({ key, shiftKey }: KeyboardEvent): boolean => shiftKey && key === 'F10';
@@ -51,6 +52,7 @@ export const Titles = memo(function Titles(props: {
               assessment={column.assessment}
               column={index}
               left={props.names + column.left}
+              width={column.width}
               room={titleRoom(props.height)}
               isLit={props.lit === index}
               isOpen={props.open === index}
