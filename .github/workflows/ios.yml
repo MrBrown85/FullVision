@@ -70,7 +70,7 @@ jobs:
   mac-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_APP_RUNNER || vars.MAC_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     # Getting ready, the longest wait for a turn, and the tests: each step's own limit ends one that hangs.
     # The time a job waits for a free runner is not in it.
     timeout-minutes: 80
