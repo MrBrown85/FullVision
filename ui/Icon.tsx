@@ -227,6 +227,17 @@ const DRAWINGS = {
       </>
     ),
   },
+  grade: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <rect x="2" y="2" width="12" height="12" rx="2.5" />
+        <path d="M5 8.2l2 2 4-4.4" />
+      </>
+    ),
+  },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   late: {
     size: 14,

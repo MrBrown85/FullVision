@@ -8,9 +8,9 @@ const names = (about: Partial<Parameters<typeof titleMenu>[0]>) =>
   );
 
 describe('the menu on a title', () => {
-  it('offers Return, Undo and Take Back only when there is something to act on (G3 G5 G9 G10)', () => {
+  it('offers Return, Undo and Take Back only when there is something to act on (G3 G4 G5 G9 G10)', () => {
     const blanks = ['Mark Blank Cells Missing', 'Mark Blank Cells Excused'];
-    const work = ['View Class Results', 'Edit Assessment Details'];
+    const work = ['Grade This Assessment', 'View Class Results', 'Edit Assessment Details'];
     expect(names({})).toEqual([work, blanks]);
     expect(names({ toReturn: 3 })).toEqual([['Return 3 Graded'], work, blanks]);
     expect(names({ hasMarkedBlanks: true, returned: 2 }).at(-1)).toEqual([

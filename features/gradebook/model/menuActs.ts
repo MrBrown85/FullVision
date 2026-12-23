@@ -126,14 +126,14 @@ interface Question {
   readonly isDanger: boolean;
 }
 
-type Opens = 'results' | 'edit' | 'print';
+type Opens = 'grade' | 'results' | 'edit' | 'print';
 
 /** What choosing a line of a title's menu did. */
 export interface TitleChose {
   readonly told: Told | null;
   /** Asked first. Yes is `takeBackConfirmed`. */
   readonly question: Question | null;
-  /** View Class Results, Edit Assessment Details or Print: the screen opens it. */
+  /** View Class Results, Edit Assessment Details, Print, or the Grader on the first student shown: the screen opens it. */
   readonly opens: Opens | null;
 }
 
@@ -146,7 +146,8 @@ function marked({ classId, assessmentId, shown }: Work, status: BlankStatus, doo
 export function titleChose(work: Work, action: TitleAction, door: MenuActs = DOOR): TitleChose {
   const { classId, assessmentId, shown } = work;
   const none: TitleChose = { told: null, question: null, opens: null };
-  if (action === 'results' || action === 'edit' || action === 'print') return { ...none, opens: action };
+  if (action === 'grade' || action === 'results' || action === 'edit' || action === 'print')
+    return { ...none, opens: action };
   if (action === 'missing' || action === 'excused') return { ...none, told: marked(work, action, door) };
   if (action === 'return') door.returnGrades(classId, assessmentId, shown);
   if (action === 'undoBlanks') door.unmarkBlankCells(classId, assessmentId);
