@@ -92,6 +92,37 @@ public final class Account: EngineHost {
     state = .signedOut
   }
 
+  /// Signs in again with the teacher's password: it shows the password is theirs, and the server lets only a recent
+  /// sign-in change some things. Nil once done.
+  public func signInAgain(password: String) async -> Auth.Problem? {
+    guard case .signedIn(let before) = state else { return Auth.noConnection }
+    do throws(Auth.Problem) {
+      let fresh = try await auth.signIn(email: before.email, password: password)
+      if isHere(before.userID) { signedIn(fresh, kept: isKept) }
+      return nil
+    } catch { return error }
+  }
+
+  /// Changes the teacher's name, email or password at the server (`json` as Supabase Auth takes it), and keeps who they
+  /// now are. Nil once done.
+  public func changeAccount(_ json: String) async -> Auth.Problem? {
+    if let session = current.get(), session.isEnding { _ = await refreshed() }
+    guard case .signedIn(let session) = state,
+      let change = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+    else { return Auth.noConnection }
+    do throws(Auth.Problem) {
+      let user = try await auth.change(session, change)
+      // A new token on its way goes in first: it is for the session as it was, and would be thrown away.
+      _ = await refreshing?.work.value
+      guard isHere(session.userID), case .signedIn(var now) = state else { return nil }
+      now.take(user)
+      signedIn(now, kept: isKept)
+      return nil
+    } catch { return error }
+  }
+
+  private func isHere(_ userID: String) -> Bool { current.get()?.userID == userID }
+
   // MARK: - EngineHost
 
   public nonisolated func sessionJSON() -> String? { current.get()?.json }

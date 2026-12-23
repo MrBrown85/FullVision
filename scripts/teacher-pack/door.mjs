@@ -4,6 +4,7 @@ import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
   openSignedIn,
+  readAccount,
   readDeletionDay,
   readTeacherName,
   restoreAccount,
@@ -121,6 +122,7 @@ globalThis.FullVisionDoor = {
   openSignedIn,
   pointsProblem,
   pointsTyped,
+  readAccount,
   readAssessments,
   readBelow,
   readBenchmark,

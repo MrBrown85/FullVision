@@ -12,11 +12,16 @@ public protocol EngineHost: AnyObject, Sendable {
   /// A fresh session, or nil.
   func refresh() async -> String?
   func signOut()
+  /// Changes to the teacher's own account (Account.swift). Nil once done, or why not.
+  func signInAgain(password: String) async -> Auth.Problem?
+  func changeAccount(_ json: String) async -> Auth.Problem?
   /// A line to the server for live changes. Nil when there is none to be had.
   func line(to address: URL) -> (any LiveLine)?
 }
 
 extension EngineHost {
+  public func signInAgain(password: String) async -> Auth.Problem? { Auth.noConnection }
+  public func changeAccount(_ json: String) async -> Auth.Problem? { Auth.noConnection }
   public func line(to address: URL) -> (any LiveLine)? { nil }
 }
 

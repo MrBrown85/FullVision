@@ -26,6 +26,8 @@ extension Engine {
     }
     let changed: @convention(block) (String, String) -> Void = { [changed] in changed($0, $1) }
     let signOut: @convention(block) () -> Void = { [unowned self] in host?.signOut() }
+    let signInAgain = asked { await $0.signInAgain(password: $1) }
+    let changeAccount = asked { await $0.changeAccount($1) }
     let curriculum: @convention(block) () -> Any = { [unowned self] in
       guard let url = resources.url(forResource: "curriculum", withExtension: "json") else { return NSNull() }
       return (try? String(contentsOf: url, encoding: .utf8)) ?? NSNull()
@@ -34,7 +36,7 @@ extension Engine {
     let parts: [(String, Any)] = [
       ("__hostRequest", request), ("__hostSession", session), ("__hostRefresh", refresh),
       ("__hostSignOut", signOut), ("__hostCurriculum", curriculum), ("__hostOrigin", origin),
-      ("__hostChanged", changed),
+      ("__hostChanged", changed), ("__hostSignInAgain", signInAgain), ("__hostChangeAccount", changeAccount),
     ]
     for (name, block) in parts { context.setObject(block, forKeyedSubscript: name as NSString) }
     context.evaluateScript(
@@ -42,8 +44,23 @@ extension Engine {
       globalThis.FullVisionHost = {
         request: __hostRequest, session: __hostSession, refresh: __hostRefresh,
         signOut: __hostSignOut, curriculum: __hostCurriculum, origin: __hostOrigin, changed: __hostChanged,
+        signInAgain: __hostSignInAgain, changeAccount: __hostChangeAccount,
       };
       """)
     installFiles()
+  }
+
+  /// Something the host does to the teacher's account: '' once done, or why not, as supabase-js says it.
+  private func asked(_ ask: @escaping @Sendable (any EngineHost, String) async -> Auth.Problem?)
+    -> @convention(block) (String, JSValue) -> Void
+  {
+    { [unowned self] words, done in
+      let reply = Box(done)
+      Task { [weak self] in
+        guard let host = self?.host else { return }
+        let problem = await ask(host, words)
+        self?.answer(reply, [problem?.json ?? ""])
+      }
+    }
   }
 }

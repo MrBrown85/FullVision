@@ -9,6 +9,12 @@ extension Door {
     case manage
   }
 
+  public struct Account: Decodable, Hashable, Sendable {
+    public let name: String
+    public let email: String
+    public let newEmail: String
+  }
+
   public enum Added: String, Codable, CaseIterable, Sendable {
     case added
     case notAllowed = "not allowed"
@@ -824,6 +830,7 @@ extension Door {
   public func openSignedIn() async throws -> ClassId? { try await ask("openSignedIn") }
   public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }
+  public func readAccount() async throws -> Account? { try await ask("readAccount") }
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readBelow(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Below] { try await ask("readBelow", classId, assessmentId) }
   public func readBenchmark(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Benchmark { try await ask("readBenchmark", classId, assessmentId) }

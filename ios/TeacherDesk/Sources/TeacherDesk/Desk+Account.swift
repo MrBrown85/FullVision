@@ -93,6 +93,12 @@ extension Desk {
     phase = .signIn
   }
 
+  /// While a new email waits for its link, which opens in a browser, a new token says whether it has been opened.
+  func lookForNewEmail() async {
+    guard let waiting = try? await door.readAccount()?.newEmail, !waiting.isEmpty else { return }
+    _ = await account.refresh()
+  }
+
   func heard(_ news: Account.News) async {
     switch news {
     case .refreshed: await tellRefreshed()

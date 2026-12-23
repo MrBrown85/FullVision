@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { AccountRefusal } from '../../../data-api/accountChanges.ts';
-import { changeEmail, changeName, changePassword } from '../model/changes.ts';
+import { changeEmail, changeName, changePassword, changeTyped } from '../model/changes.ts';
 
 const server = vi.hoisted(() => ({ refusal: null as AccountRefusal | null, asked: [] as string[][] }));
 vi.mock('../../../data-api/accountChanges.ts', () => {
@@ -46,4 +46,17 @@ it.each([
   expect(answer.at).toBe(at);
   expect(answer.problem).toBeTruthy();
   expect(answer.news).toBeUndefined();
+});
+
+it('takes what a Mac form has in it, and answers with every part said', async () => {
+  const typed = { name: 'Ms. Chen', email: 'new@school.ca', current: 'secret', next: 'new-one', again: 'new-one' };
+  expect(await changeTyped('name', typed, 'old@school.ca')).toEqual({
+    news: 'Your name is changed.',
+    problem: '',
+    at: null,
+  });
+  await changeTyped('email', typed, 'old@school.ca');
+  await changeTyped('password', typed, 'old@school.ca');
+  expect(server.asked).toEqual([['Ms. Chen'], ['new@school.ca', 'secret'], ['new-one', 'secret']]);
+  expect(await changeTyped('email', typed, 'new@school.ca')).toMatchObject({ news: '', at: 'email' });
 });
