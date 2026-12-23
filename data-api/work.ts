@@ -63,7 +63,9 @@ export async function lookForWork(classId: ClassId): Promise<void> {
   } else {
     loads.set(classId, 'reading');
     noteChoice();
-    loads.set(classId, (await readParts(classId)) ? 'ready' : 'failed');
+    if (await readParts(classId)) loads.set(classId, 'ready');
+    // Not over a later look that has it all.
+    else if (loads.get(classId) === 'reading') loads.set(classId, 'failed');
   }
   noteChoice();
   // Later answers, and a quiz added on another device.

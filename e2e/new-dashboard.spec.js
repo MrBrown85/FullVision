@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth } from './helpers.js';
 import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { grader, nameShown } from './new-grader.js';
+import { comment, grader, nameShown } from './new-grader.js';
 import { WIDE_CSS } from './wide-font.js';
 import { CID, server, workSeed } from './work-stand-in.js';
 
@@ -17,7 +17,15 @@ const names = page => page.getByRole('rowheader').filter({ hasNotText: 'Class Av
 const TODAY = 'https://fullvision.ca';
 
 const pupil = (id, firstName, lastName) => ({ id, firstName, lastName, sortName: `${lastName} ${firstName}` });
-const quiz = (id, title) => ({ id, title, date: '2026-10-11', type: 'summative', scoreMode: 'points', maxPoints: 10 });
+const quiz = (id, title) => ({
+  id,
+  title,
+  date: '2026-10-11',
+  type: 'summative',
+  scoreMode: 'points',
+  maxPoints: 10,
+  categoryId: 'tests',
+});
 const mark = (assessmentId, score) => ({ assessmentId, tagId: assessmentId, score, date: '2026-10-11' });
 const ENGLISH = {
   id: 'eng',
@@ -31,6 +39,7 @@ const ENGLISH = {
       { ...quiz('due', 'Overdue'), dueDate: '2026-10-12' },
     ],
     scores: { ava: [mark('one', 5), mark('two', 10)], ben: [mark('one', 8)] },
+    categories: [{ id: 'tests', name: 'Tests', weight: 100, displayOrder: 0 }],
     statuses: { 'ben:two': 'LATE' },
   },
 };
@@ -51,7 +60,7 @@ async function openWith(page, made, path = '/dashboard') {
   await page.goto(NEW_APP + path);
 }
 
-/** What GraderWork counts, and the oldest work waiting. */
+/** What GraderWork counts, and the newest stack of work waiting: where grading starts. */
 const waiting = page =>
   page.evaluate(() => {
     const { GraderWork: work, GraderQuiz: quizzes } = window;
@@ -60,7 +69,7 @@ const waiting = page =>
     const [first] = pieces
       .filter(({ aid, tograde: n }) => n && !quizzes.work('sci8', aid))
       .map(({ aid }) => ({ aid, at: work.workCounts('sci8', aid, ids).oldest }))
-      .sort((a, b) => (a.at < b.at ? -1 : 1));
+      .sort((a, b) => (a.at > b.at ? -1 : 1));
     return { tograde, title: window.getAssessments('sci8').find(({ id }) => id === first.aid).title };
   });
 
@@ -90,9 +99,11 @@ test('shows the class’s real numbers, each a link, one To Grade everywhere (A1
   );
 });
 
-test('To Grade opens the Grader on the oldest work, and comes back to its card (C10)', async ({ page }) => {
+test('To Grade opens the Grader on the newest stack, and comes back to its card with one less to grade (C10)', async ({
+  page,
+}) => {
   await openDemo(page);
-  const { title } = await waiting(page);
+  const { title, tograde } = await waiting(page);
   const link = card(page, 'To Grade');
   await expect(link).toHaveAttribute('href', `${TODAY}/assignments?course=sci8&show=tograde`);
   await link.focus();
@@ -100,20 +111,41 @@ test('To Grade opens the Grader on the oldest work, and comes back to its card (
   await expect(nameShown(page)).toBeVisible();
   await expect(grader(page)).toContainText(title);
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
+  await comment(page).fill('Seen.');
   await grader(page).getByRole('button', { name: 'Done' }).click();
   await expect(grader(page)).toHaveCount(0);
   await expect(link).toBeFocused();
+  await expect(link).toHaveText(new RegExp(`^To Grade${tograde - 1}\\d`));
 });
 
 test('Missing and Late opens the Gradebook on only what is marked so (C11 C12 C13)', async ({ page }) => {
-  await openWith(page, [ENGLISH]);
-  const link = page.getByRole('link', { name: '1 missing or late: open the Gradebook' });
-  // An empty cell past its due day is not Missing.
+  const { assessments, statuses } = ENGLISH.parts;
+  const draft = {
+    assessments: [...assessments, { ...quiz('draft', 'Draft'), isDraft: true }],
+    statuses: { ...statuses, 'ava:draft': 'NS' },
+  };
+  await openWith(page, [{ ...ENGLISH, parts: { ...ENGLISH.parts, ...draft } }]);
+  const link = page.getByRole('link', { name: '1 missing or late, all late: open the Gradebook' });
+  // An empty cell past its due day is not Missing, and neither is a draft.
   await expect(link).toHaveText('Missing and Late1All Late');
+  const isNarrowed = async () => {
+    await expect(names(page)).toHaveText([/^Ben/]);
+    await expect(page.getByRole('columnheader').filter({ hasText: /Quiz|Overdue/ })).toHaveText(/Quiz Two/);
+  };
   await link.click();
-  await expect(names(page)).toHaveText([/^Ben/]);
-  await expect(page.getByRole('columnheader').filter({ hasText: 'Quiz' })).toHaveCount(1);
-  await expect(page.getByRole('columnheader').filter({ hasText: 'Quiz Two' })).toHaveCount(1);
+  await isNarrowed();
+  await page.goBack();
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Enter');
+  await isNarrowed();
+  // Clear Filters unticks the panel, and leaves what the link asked for.
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  const panel = page.getByRole('group', { name: 'Filter', exact: true });
+  await panel.getByRole('checkbox', { name: 'Tests' }).click();
+  await panel.getByRole('button', { name: 'Clear Filters' }).click();
+  await isNarrowed();
+  await page.reload();
+  await isNarrowed();
   await page.getByRole('button', { name: 'Remove Filter: Showing 1 Assessment' }).click();
   await expect(page.getByRole('columnheader').filter({ hasText: 'Quiz One' })).toHaveCount(1);
   await expect(page).toHaveURL(NEW_APP + '/gradebook');
@@ -137,11 +169,11 @@ test('every figure is the year so far, and changes when a mark does (A6 A14 C2)'
 test('the class menu is there only while the student list is shut, and an archived class gives way (A5 A7 A8)', async ({
   page,
 }) => {
-  await openWith(page, [OLD, ENGLISH, NEW]);
+  await openWith(page, [OLD, { ...ENGLISH, block: 'D' }, NEW, { ...NEW, id: 'first', name: 'Zoology', block: 'A' }]);
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
   await expect(picker(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
-  await expect(picker(page).getByRole('option')).toHaveText(['English 12', 'New Class']);
+  await expect(picker(page).getByRole('option')).toHaveText(['A · Zoology', 'D · English 12', 'New Class']);
   const [menu, settings] = [picker(page), page.getByRole('link', { name: 'Class Settings' })];
   expect((await menu.boundingBox()).y).toBe((await settings.boundingBox()).y);
   // The class that was open stays whole until the other has loaded.
@@ -186,11 +218,35 @@ test('an address opens its class, or its part of today’s Class Settings (A1 A3
   await expect(page).toHaveURL(TODAY + '/observations/starters');
 });
 
-test('a teacher with no classes is told how to make one (A4)', async ({ page }) => {
+test('a page left while its class loads is not pulled back, and says it is loading (A3)', async ({ page }) => {
+  await openWith(page, [ENGLISH, NEW]);
+  await expect(card(page, 'Class Average')).toContainText('B 77.5%');
+  await page.evaluate(() => {
+    window.v2Queue.ready = () => new Promise(done => (window.__arrive = done));
+    history.pushState(null, '', '/dashboard?course=new');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.locator('main')).toHaveText('Opening your gradebook…');
+  await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
+  await expect(page).toHaveURL(NEW_APP + '/reports');
+  await page.evaluate(() => window.__arrive());
+  await expect.poll(() => page.evaluate(() => document.querySelector('main').inert)).toBe(false);
+  expect(await page.evaluate(() => window.getActiveCourse())).toBe('new');
+  await expect(page).toHaveURL(NEW_APP + '/reports');
+});
+
+test('a teacher with no classes can make one, or open Demo Mode (A4)', async ({ page }) => {
   await mockAuth(page);
   await page.goto(NEW_APP + '/dashboard');
   await expect(page.getByRole('heading', { name: 'No Classes Yet' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Today’s FullVision' })).toHaveAttribute(
+    'href',
+    TODAY + '/dashboard',
+  );
   await expect(cards(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open Demo Mode' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Open Demo Mode' }).click();
+  await expect(card(page, 'To Grade')).toBeVisible();
 });
 
 test('signed in: says the work didn’t load, never All Caught Up, and tries again (A11 A12 C9)', async ({
@@ -206,17 +262,27 @@ test('signed in: says the work didn’t load, never All Caught Up, and tries aga
       if (name === 'list_course_feedback')
         return Promise.resolve({ data: { markup: [], reflections: [] }, error: null });
       const isWork = name === 'list_course_submissions_since' && !sessionStorage.getItem('e2e-works');
-      return isWork || !navigator.onLine
-        ? Promise.resolve({ data: null, error: { message: 'Failed to fetch' } })
-        : ask(name, ...rest);
+      if (isWork || !navigator.onLine) return Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
+      const wait = name === 'list_course_submissions_since' && window.__wait;
+      return Promise.resolve(wait).then(() => ask(name, ...rest));
     };
   });
   await page.goto(NEW_APP + '/dashboard');
   await expect(cards(page).getByText('The work didn’t load')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('All Caught Up');
-  await page.evaluate(() => sessionStorage.setItem('e2e-works', '1'));
-  await page.getByRole('button', { name: 'Try Again' }).click();
+  await page.evaluate(() => {
+    sessionStorage.setItem('e2e-works', '1');
+    window.__wait = new Promise(done => (window.__answer = done));
+  });
+  const again = page.getByRole('button', { name: 'Try Again' });
+  await again.focus();
+  await page.keyboard.press('Enter');
+  // It stays under the teacher's finger while it reads, and the card takes its place.
+  await expect(cards(page).getByText('Loading the work…')).toBeVisible();
+  await expect(again).toBeFocused();
+  await page.evaluate(() => window.__answer());
   await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned/);
+  await expect(card(page, 'To Grade')).toBeFocused();
 
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
