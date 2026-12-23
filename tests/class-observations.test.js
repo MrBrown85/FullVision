@@ -112,6 +112,7 @@ it('knows when older ones may be missing, and hears when they are in (E1)', asyn
 });
 
 it('says a class whose load failed has not loaded (E6)', () => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }); // offline, its copy stands
   expect(readClassState(cid)).toBe('here');
   _loadError[cid] = { at: 0, message: 'offline' };
   expect(readClassState(cid)).toBe('failed');

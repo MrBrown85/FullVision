@@ -154,6 +154,42 @@ it('says a check that ended with no answer failed, and Try Again checks again', 
   expect(readClassState(CID)).toBe('here');
 });
 
+it('is checking a copy too old to trust, kept while changes wait to be sent, until they are sent', async () => {
+  vi.spyOn(v2Queue, 'stats').mockReturnValue({ queued: 1, online: true });
+  ClassCopies.set('students', CID, '[]'); // nothing says when it was saved (_savedCopyUsable)
+  await initData(CID);
+  expect(_classFresh[CID]).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(readClassState(CID)).toBe('unchecked');
+  expect(readClassDetails(CID)).toMatchObject({ students: null, problem: null });
+  answer({ data: { not_modified: true }, error: null });
+  setOnline(true); // the outbox is empty
+  await vi.advanceTimersByTimeAsync(250);
+  expect(readClassState(CID)).toBe('here');
+});
+
+it('leaves nothing running or listening for a class nobody reads any more', async () => {
+  await openSaved([]);
+  await vi.advanceTimersByTimeAsync(3100);
+  const timers = vi.getTimerCount();
+  for (let i = 0; i < 5; i += 1) readClassState(CID);
+  expect(vi.getTimerCount()).toBe(timers);
+  await Promise.resolve();
+  const told = [];
+  stop = onChange(({ data }) => data && told.push('data'));
+  answer({ data: { not_modified: true }, error: null });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(told).toHaveLength(1); // the check it had asked about has ended
+  _courseLoadFailed(CID, { message: 'later' });
+  await Promise.resolve();
+  await Promise.resolve();
+  told.length = 0; // and what it last read has gone out of date, once
+  _clearLoadError(CID);
+  for (const listener of whenOnline) listener();
+  await vi.advanceTimersByTimeAsync(600000);
+  expect(told).toEqual([]);
+});
+
 it('hears of the check that being back online starts', async () => {
   setOnline(false);
   await openSaved([]);

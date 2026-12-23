@@ -105,8 +105,12 @@ onChange(({ data }) => {
   noteChoice();
 });
 
-// Being back online starts a check without saying so. Its own listener has run by then, in whatever order they were added.
-window.addEventListener('online', () => setTimeout(noteChoice));
+// Being back online starts a check without saying so. Its own listener has run by then, whichever was added first.
+window.addEventListener('online', () =>
+  setTimeout(() => {
+    if ([...answered.values()].some(was => was !== 'here')) noteChoice();
+  }),
+);
 
 /** Unlike the other reads, it notes who asked and listens to the running check: an answer that nothing changed is told by
  * nothing else, and the page would wait for good. */
