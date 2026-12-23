@@ -30,12 +30,16 @@ final class AssignmentsModel {
   }
 
   func press(_ card: Rules.WorkCard) {
-    inTurn { [self] in asked = try await desk.door.rules.pressCard(asked, id: card.id) }
+    inTurn { [self] in
+      // As it is now: the server may have named it, or the press before closed it.
+      let cards = (shown?.folders.flatMap(\.cards) ?? []) + (shown?.loose ?? [])
+      guard let card = cards.first(where: { $0.key == card.key }) else { return }
+      asked = try await desk.door.rules.pressCard(asked, id: card.id)
+    }
   }
 
   func press(_ folder: Rules.WorkFolder) {
     inTurn { [self] in
-      // As it is now: the press before may have closed it.
       guard let folder = shown?.folders.first(where: { $0.key == folder.key }) else { return }
       asked = try await desk.door.rules.pressFolder(asked, folder: folder)
       try await desk.door.keepFolderClosed(classId, key: folder.key, isClosed: folder.isOpen)

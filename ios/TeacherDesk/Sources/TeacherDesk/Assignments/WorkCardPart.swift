@@ -61,6 +61,12 @@ struct WorkCardPart: View {
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: 560, alignment: .leading)
       }
+      ForEach(card.means, id: \.self) { line in
+        Text(line)
+          .font(.system(size: Look.textSm))
+          .foregroundStyle(Look.text2)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       Link(Rules.AssignmentsLabels.openInTodays, destination: today)
         .font(.system(size: Look.textSm, weight: .medium))
         .foregroundStyle(Look.link)

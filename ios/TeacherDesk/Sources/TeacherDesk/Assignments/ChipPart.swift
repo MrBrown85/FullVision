@@ -46,7 +46,7 @@ struct ChipPart: View {
     .overlay { shape.strokeBorder(own(chip.edge) ?? style.edge, style: style.line) }
     .help(chip.about == chip.name || chip.tip.isEmpty ? chip.tip : "\(chip.about)\n\(chip.tip)")
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(chip.name)  // The rules' own `spoken`, which has the tip too, once a chip comes with it.
+    .accessibilityLabel(chip.spoken)
   }
 
   private func own(_ css: String) -> Color? { Look.given(css).map { Color(nsColor: $0) } }

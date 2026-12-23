@@ -27,7 +27,7 @@ struct AssignmentsTests {
       for card in folder.cards where folder.isOpen {
         #expect(said.contains(card.title) && (card.dates.isEmpty || said.contains(card.dates)))
         for chip in card.chips + card.counts {
-          #expect(said.contains(chip.name), "\(chip.name) of \(card.title)")
+          #expect(said.contains(chip.spoken), "\(chip.spoken) of \(card.title)")
         }
       }
     }
@@ -105,6 +105,24 @@ struct AssignmentsTests {
     model.press(folder)
     model.press(folder)
     try await until { now()?.isOpen == true && now()?.cards.contains(where: \.isOpen) == false }
+  }
+
+  // Made on this Mac a moment ago, it has an id of its own until the server answers.
+  @Test func anOpenCardStaysOpenWhenTheServerNamesItsWork() async throws {
+    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+    defer { page.close() }
+    let card = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty }?.cards[0])
+    try await page.shows(card.title)
+    try await page.fold(card.title, open: true)
+    let (course, named) = (try #require(page.desk.classId).rawValue, "e2e00000-0000-4000-8000-000000000009")
+    _ = try await page.desk.door.engine.call("_rekey('\(course)', 'assessment', '\(card.id.rawValue)', '\(named)')")
+    try await until { try await page.workList().folders.flatMap(\.cards).contains { $0.id.rawValue == named } }
+    try await until {
+      try page.spoken.press(Labels.openInTodays)
+      return page.opened.last?.hasSuffix("open=\(named)") == true
+    }
+    #expect(page.spoken.isOpen(card.title) == true && page.spoken.hasKeyboard.contains(card.title))
+    try await page.fold(card.title, open: false)
   }
 
   @Test func theKeyboardGoesDownTheHeadingsAndOpensThem() async throws {

@@ -34,6 +34,7 @@ struct AssignmentsPage: View {
     }
     .foregroundStyle(Look.text)
     .background(Look.bg)
+    .focusedSceneValue(\.newAssessment, model.shown?.mayMake == true ? model.newAssessment : nil)
     .task(id: model.desk.version) { await model.read() }
     .onChange(of: heads.first) { was, first in if was == nil { at = first } }
   }
@@ -41,36 +42,39 @@ struct AssignmentsPage: View {
   /// Every heading in the order they are down the page.
   private var heads: [String] {
     guard let list = model.shown else { return [] }
-    return list.folders.flatMap { [$0.key] + ($0.isOpen ? $0.cards.map(\.id.rawValue) : []) }
-      + list.loose.map(\.id.rawValue)
+    return list.folders.flatMap { [$0.key] + ($0.isOpen ? $0.cards.map(\.key) : []) }
+      + list.loose.map(\.key)
   }
 
   private func head(_ key: String, _ name: String, _ press: @escaping () -> Void) -> FoldHead {
-    FoldHead(key: key, name: name, heads: heads, at: $at, press: press)
+    FoldHead(key: key, name: name, heads: heads, at: $at) {
+      at = key
+      press()
+    }
   }
 
   @ViewBuilder private func work(_ list: Rules.WorkList) -> some View {
-    if !list.hasNone { newAssessment.frame(maxWidth: .infinity, alignment: .trailing) }
+    if !list.hasNone, list.mayMake { newAssessment.frame(maxWidth: .infinity, alignment: .trailing) }
     if let empty = list.empty {
       NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
     }
     if list.hasNone {
       HStack(spacing: Look.space2) {
         if list.mayMakeQuiz { Link("+ \(Labels.newQuiz)", destination: model.newQuiz).buttonStyle(.bordered) }
-        newAssessment
+        if list.mayMake { newAssessment }
       }
       .padding(.bottom, Look.space8)
     }
     ForEach(list.folders, id: \.key) { folder in
       FolderPart(folder: folder, head: head(folder.key, folder.name) { model.press(folder) }) { card($0, .h3) }
     }
-    ForEach(list.loose) { card($0, .h2) }
+    ForEach(list.loose, id: \.key) { card($0, .h2) }
   }
 
   private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel) -> WorkCardPart {
     WorkCardPart(
       card: card, level: level, today: model.today(open: card),
-      head: head(card.id.rawValue, card.title) { model.press(card) })
+      head: head(card.key, card.title) { model.press(card) })
   }
 
   private var newAssessment: some View {

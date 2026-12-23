@@ -13,7 +13,7 @@ struct FolderPart<Card: View>: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       heading
       if folder.isOpen {
-        ForEach(folder.cards, content: card)
+        ForEach(folder.cards, id: \.key, content: card)
         if !folder.hint.isEmpty {
           Text(folder.hint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
             .padding(.horizontal, Look.space1)
