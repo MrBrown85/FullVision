@@ -279,10 +279,15 @@ function groupsOf(
   return competencyGroups(assessments, rows);
 }
 
+/** The Gradebook is always the year so far: a term chosen in Reports does not carry over. Asked as the page opens on a
+    class (web/useGradebook.ts), and by readSheet for the app that asks for the whole sheet. */
+export function showYear(classId: ClassId, door: Pick<Reads, 'readTermShown' | 'showTerm'> = DOOR): void {
+  if (door.readTermShown(classId) !== null) door.showTerm(classId, null);
+}
+
 /** Everything the Gradebook shows of a class, as the teacher has chosen to look at it. */
 export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR): Sheet {
-  // Always the year so far: a term chosen in Reports does not carry over.
-  if (door.readTermShown(classId) !== null) door.showTerm(classId, null);
+  showYear(classId, door);
   const { order, search, filters } = choices;
   const everyone = door.readStudents(classId, 'lastName');
   const everything = door.readAssessments(classId);

@@ -14,7 +14,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------ | --- | --- |
 | A1  | Opens on Scores every time, even after Competencies was used                                    | `e/gradebook`                        | ✓   | ✓   |
 | A2  | A link can name a class, a set of students and one competency (`course`, `students`, `section`) | `e/gb-toolbar`                       |     |     |
-| A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     |     |
+| A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     | ✓   |
 | A4  | Draft assessments are left out                                                                  | None found                           | ✓   | ✓   |
 | A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   |     |
 | A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           | ✓   | ✓   |
@@ -31,7 +31,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B1  | Class picker, without archived classes, unless the one open is archived                            | `u/picker-courses`                               | ✓   | ✓   |
 | B2  | Scores and Competencies switch; the sort and filters hold across it                                | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
 | B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
-| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   |     |
+| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   | ✓   |
 | B5  | Class Average stays the whole class's during a search                                              | `u/gb-search-class-average`                      | ✓   | ✓   |
 | B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   |     |
 | B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it          | `e/gb-toolbar`                                   | ✓   |     |
@@ -45,7 +45,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   |     |
 | B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   |     |     |
 | B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
-| B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   |     |
+| B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   | ✓   |
 
 ## The Grid
 
