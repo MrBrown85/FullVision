@@ -18,6 +18,9 @@ it('reads out each kind of score', () => {
   expect(spoken({ kind: 'points', text: '8', outOf: 9 }, {}, 10)).toBe('Teddy, Lab: 8 out of 9');
   expect(spoken({ kind: 'complete', text: '✗' })).toBe('Teddy, Lab: Incomplete');
   expect(spoken({ kind: 'status', text: 'M', late: true })).toBe('Teddy, Lab: Missing');
+  expect(spoken({ kind: 'dibels', text: 'Strategic' })).toBe('Teddy, Lab: Strategic');
+  // A benchmark not taken yet draws the same dash as any blank cell.
+  expect(spoken({ kind: 'dibels', text: '—' })).toBe('Teddy, Lab: no score');
 });
 
 const PHOTOS = { how: 'student', day: 'Oct 30', photos: 2, what: '2 photos' } as const;
