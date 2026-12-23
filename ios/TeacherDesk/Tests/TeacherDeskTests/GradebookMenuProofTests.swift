@@ -216,8 +216,8 @@ struct GradebookMenuProofTests {
     }
   }
 
-  // H14: a rubric's competency is not typed on: the cell says to press Return.
-  @Test func aRubricsCompetencySaysToPressReturn() async throws {
+  // H14: a rubric's competency is not typed on: the cell says where to open it. The Mac has no grader.
+  @Test func aRubricsCompetencySaysWhereToOpenIt() async throws {
     let page = try await GridInWindow(mac, .competencies)
     try await page.desk.door.setRubricColumns(page.page.classId, columns: .competencies)
     try await page.settle()
@@ -225,7 +225,7 @@ struct GradebookMenuProofTests {
     let was = try await page.saved(0, column)
     page.model.choose(place(0, column))
     try await page.press("3")
-    #expect(page.model.said?.words == "Scored on the rubric. Press Return to open it.")
+    #expect(page.model.said?.words == "Scored on the rubric. Open it in today’s FullVision.")
     #expect(page.grid.bubble?.said == page.model.said)
     #expect(try await page.saved(0, column) == was)
   }
