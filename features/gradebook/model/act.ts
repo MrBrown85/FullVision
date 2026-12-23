@@ -28,7 +28,7 @@ import type { Place, Way } from './moves.ts';
 import { moved, NAME, wayOf } from './moves.ts';
 import type { RowTyped } from './rowTyping.ts';
 import { rowTyped } from './rowTyping.ts';
-import { boxStart, clearedWords, digitTyped, NO_GRADER, refusedWords, scoreTyped } from './typing.ts';
+import { boxStart, clearedWords, digitTyped, NO_GRADER, numberTyped, refusedWords, scoreTyped } from './typing.ts';
 
 const DOOR = {
   readAssessment,
@@ -192,7 +192,7 @@ export function boxDone(cell: Cell, text: string, start: string, scoring: BoxSco
   const words =
     score.scoring === 'levels'
       ? refusedWords(door.typeLevel(cell, score.level))
-      : (score.points !== null && door.pointsProblem(cell, score.points)) ||
+      : (score.points !== null && door.pointsProblem(cell, numberTyped(text))) ||
         refusedWords(door.typePoints(cell, score.points));
   return words && `${nameOf(cell, door)}: ${words}`;
 }

@@ -43,7 +43,6 @@ const piece = fc.record({
   marks: fc.array(mark, { minLength: 3, maxLength: 3 }),
 });
 
-// To the hundredth: past it, today's page checks the limits before rounding and the new rules after.
 const typed = fc.oneof(
   fc.constantFrom(
     '',
@@ -63,9 +62,11 @@ const typed = fc.oneof(
     '.5',
     '3.125',
     '-1',
+    '-0.001',
+    '20.004',
   ),
   fc.integer({ min: -1, max: 70 }).map(String),
-  fc.double({ min: -1, max: 70, noNaN: true }).map(n => String(Number(n.toFixed(2)))),
+  fc.double({ min: -1, max: 70, noNaN: true }).map(String),
   fc.string({ maxLength: 4 }),
 );
 const at = { student: fc.constantFrom(0, 0, 1, 2), piece: fc.nat(1) };
@@ -358,4 +359,10 @@ it('a level typed in Competencies on work with no date keeps the day the score h
     [1, '2026-10-01', 4],
     [1, '2026-10-01', 4],
   ]);
+});
+
+it.each(['-0.001', '20.004'])('%s typed for work out of 10 is past the limit, however it rounds', text => {
+  const outOf10 = work({ kind: 'points', maxPoints: 10 });
+  const read = cid => getPointsScore(cid, 's0', 'a0');
+  expect(afterBoth([outOf10], [{ does: 'type', digit: '2', text }], read)).toEqual([2, 2]);
 });
