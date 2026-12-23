@@ -1,0 +1,87 @@
+import AppKit
+import Foundation
+import SwiftUI
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+/// The Grader in its sheet over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
+/// the keyboard's do.
+@MainActor
+final class GraderInWindow {
+  let page: GradebookWindow
+  let window: NSWindow
+  /// The grid on screen now: SwiftUI can put another in its place as the window opens.
+  var grid: GridScroll { page.grid! }  // swiftlint:disable:this force_unwrapping
+  var desk: Desk { page.desk }
+  var grader: Grader? { grid.model.grading }
+
+  /// Demo Mode's Gradebook. `setUp` is run in the data layer first, to give the sample class what it lacks.
+  init(_ mac: OneMac, setUp: String = "0") async throws {
+    let desk = try mac.desk()
+    await desk.open()
+    if desk.phase == .signIn { await desk.startDemo() }
+    _ = try await desk.door.engine.call(setUp)
+    page = try await GradebookWindow(desk)
+    let page = page
+    try await until { page.sheet?.rows.isEmpty == false }
+    window = try #require(page.search?.window)
+    try await until { page.grid != nil }
+    window.makeFirstResponder(grid)
+  }
+
+  func close() { page.close() }
+
+  func at(_ row: Int, _ work: String) throws -> ScoreAt {
+    let shown = grid.shown
+    let column = try #require(
+      shown.layout.columns.firstIndex { shown.sheet.pieces[$0.piece].assessment.id.rawValue == work })
+    let place = Rules.Place(row: Double(row), column: Double(column))
+    guard case .score(let at)? = shown.chosen(at: place) else { throw CancellationError() }
+    return at
+  }
+
+  /// Clicks a score, and waits for its Grader to be up with the keyboard in it.
+  @discardableResult
+  func open(_ row: Int, _ work: String) async throws -> Grader {
+    let place = try #require(grid.shown.place(of: .score(at(row, work))))
+    grid.reveal(place)
+    let box = grid.cells.box(Int(place.row), Int(place.column))
+    try page.click(grid.cells.convert(NSPoint(x: box.midX, y: box.midY), to: nil))
+    try await until { sheet?.isVisible == true && grader != nil }
+    try await settle()
+    return try #require(grader)
+  }
+
+  var sheet: NSWindow? { window.attachedSheet }
+
+  /// Waits for all that was asked to be done and on screen.
+  func settle() async throws {
+    try await Task.sleep(for: .milliseconds(120))
+    await grader?.read()
+    try await Task.sleep(for: .milliseconds(60))
+  }
+
+  private static let codes: [String: (String, UInt16)] = [
+    "Enter": ("\r", 36), "Tab": ("\t", 48), "Escape": ("\u{1B}", 53), "Backspace": ("\u{7F}", 51),
+    "ArrowUp": ("\u{F700}", 126), "ArrowDown": ("\u{F701}", 125), "ArrowLeft": ("\u{F702}", 123),
+    "ArrowRight": ("\u{F703}", 124),
+  ]
+
+  /// Presses keys one straight after another, with no wait between, as fast as a teacher ever could.
+  func press(_ keys: String...) throws {
+    for key in keys {
+      let (typed, code) = Self.codes[key] ?? (key, 0)
+      let event = NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: try #require(sheet).windowNumber, context: nil, characters: typed,
+        charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code)
+      NSApplication.shared.sendEvent(try #require(event))
+    }
+  }
+
+  func saved(_ row: Int, _ work: String) async throws -> Door.Mark {
+    try await desk.door.readMark(at(row, work).cell)
+  }
+}

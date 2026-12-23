@@ -57,6 +57,9 @@ struct GradebookPage: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
+    .sheet(item: Bindable(model).grading) { grader in
+      GraderSheet(grader: grader).onDisappear { model.graded(grader) }
+    }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
     .onGeometryChange(for: Bool.self) {

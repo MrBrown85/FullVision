@@ -36,6 +36,8 @@ final class GradebookModel {
   var printing: PrintGradesModel?
   /// Add Observation, while it is open.
   var observing: Observing?
+  /// The Grader, while it is open.
+  var grading: Grader?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.
@@ -176,6 +178,7 @@ final class GradebookModel {
 
   /// Saves the score still in its box, and waits for everything asked, with the keys that are waiting on it.
   func finish() async {
+    await grading?.finish()
     await turnsTaken()
     leaveBox()
     await turnsTaken()
