@@ -10,7 +10,6 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
-import { settle } from './helpers/fake-supabase.js';
 import '../teacher/report-issues.ts';
 
 const CID = '11111111-1111-4111-8111-111111111111';
@@ -18,6 +17,7 @@ const ENR = n => '33333333-3333-4333-8333-00000000000' + n;
 const PRINTED = ['2026-12-01T18:00:00.000Z', '2026-12-05T19:30:00.000Z', '2026-12-09T20:00:00.000Z'];
 const TODAY = '2026-12-23T17:00:00.000Z';
 
+const wait = ms => new Promise(done => setTimeout(done, ms));
 let idb, account, real, tabs;
 
 /** The account. `newArgument` is whether migration 2026122302 is live; `next` answers one create in another way. */
@@ -58,7 +58,7 @@ function makeAccount() {
       }
       if (name !== 'create_report_issue') return { data: null, error: null };
       a.most = Math.max(a.most, ++a.atOnce);
-      await settle(20); // long enough for the next one to start, if it did not wait
+      await wait(40); // long enough for the next one to start, if it did not wait
       a.atOnce--;
       const how = a.next.shift();
       if (how === 'refuse form') return fail('23514');
@@ -72,10 +72,12 @@ function makeAccount() {
 }
 
 const creates = () => account.calls.filter(c => c.name === 'create_report_issue');
+/** Until no send is on its way and none has started since. */
 const quiet = async () => {
-  for (let i = 0; i < 10; i++) {
+  for (let still = 0; still < 4;) {
     await idb.settle();
-    await settle(15);
+    await wait(15);
+    still = account.atOnce ? 0 : still + 1;
   }
 };
 /** Reports opens on the class: its copies are listed. */
