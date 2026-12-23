@@ -92,15 +92,17 @@ function Placed(props: {
         {name}
       </span>
       <span className={css['pages']}>{pages}</span>
-      <ChoiceMenu
-        label={`${LABELS.moveTo} ${name}`}
-        choices={props.students.map(student => ({ id: student.studentId, name: student.name }))}
-        chosen={props.studentId}
-        onChoose={props.onMove}
-        placement="bottom start"
-      >
-        {LABELS.moveTo}
-      </ChoiceMenu>
+      <span className={css['move']}>
+        <ChoiceMenu
+          label={`${LABELS.moveTo} ${name}`}
+          choices={props.students.map(student => ({ id: student.studentId, name: student.name }))}
+          chosen={props.studentId}
+          onChoose={props.onMove}
+          placement="bottom start"
+        >
+          {LABELS.moveTo}
+        </ChoiceMenu>
+      </span>
       <TakeOff name={name} onPress={props.onTakeOff} />
     </div>
   );

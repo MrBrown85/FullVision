@@ -48,6 +48,10 @@
   height: 34px;
 }
 
+.move {
+  flex: none;
+}
+
 .fileName {
   composes: name from './File.module.css';
   min-width: 0;
