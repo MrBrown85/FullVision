@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
-import { NO_FILTERS } from '../model/filters.ts';
-import { leaveOutGrader } from '../model/grader.ts';
+import { cleared } from '../model/filters.ts';
 import type { View } from '../model/gridColumns.ts';
 import { LABELS } from '../model/labels.ts';
 import { FIRST_CHOICES } from '../model/sheet.ts';
@@ -16,9 +15,6 @@ import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
 import { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
-
-// Until the grader is built here: no cell says it opens one.
-leaveOutGrader();
 
 /** An address in today's FullVision, for what isn't built here yet. */
 export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
@@ -99,7 +95,7 @@ function WayOut(props: {
         </a>
       );
     case 'clearFilters':
-      return button(LABELS.clearFilters, () => page.setFilters({ ...NO_FILTERS, students: page.filters.students }));
+      return button(LABELS.clearFilters, () => page.setFilters(cleared(page.filters)));
     case 'clearSearch':
       return button(LABELS.clearSearch, () => page.setSearch(''));
     case 'showAllStudents':

@@ -26,8 +26,8 @@ function scoreWords({ piece, level, points }: RowScore, { takes }: Column): stri
   if (piece.kind === 'status') return piece.text === 'M' ? 'Missing' : 'Excused';
   if (piece.kind === 'complete') return piece.text === '✓' ? 'Complete' : 'Incomplete';
   if (points) return `${points.points} out of ${points.outOf}`;
-  if (takes === 'piece') return piece.kind === 'none' ? 'No score' : piece.text;
-  return level.text ? `${level.text}, ${level.word}` : 'No score';
+  if (takes === 'piece') return piece.kind === 'none' ? '' : piece.text;
+  return level.text ? `${level.text}, ${level.word}` : '';
 }
 
 /** "Mateo Cruz, Density Lab, QAP1: 3+, Proficient +, Late, Draft, not returned yet". */
@@ -35,9 +35,9 @@ export function rowSpoken(student: Student, { title }: Assessment, column: Colum
   const code = column.takes === 'piece' ? '' : `, ${column.name}`;
   const words = scoreWords(cell, column);
   const marks = [
-    cell.piece.late && !['No score', 'Missing', 'Excused'].includes(words) && 'Late',
+    cell.piece.late && cell.piece.kind !== 'status' && words && 'Late',
     cell.isDraft && 'Draft, not returned yet',
     column.takes === 'nothing' && 'scored on the rubric',
   ].filter(Boolean);
-  return [`${student.name}, ${title}${code}: ${words}`, ...marks].join(', ');
+  return [`${student.name}, ${title}${code}: ${words || 'No score'}`, ...marks].join(', ');
 }

@@ -2,11 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { toChangeId, toClassId, toRowId } from '../../../data-api/ids.ts';
 import type { Acts } from '../model/act.ts';
 import { boxDone, boxLeft, keyPressed, toldBack, toldStands } from '../model/act.ts';
-import { leaveOutGrader } from '../model/grader.ts';
 import { madeAssessment, madeColumn, madeShown, madeStudent } from './made.ts';
-
-// As the web, the Mac and the iPad load the rules today.
-leaveOutGrader();
 
 const classId = toClassId('c1');
 const mateo = madeStudent('mateo', { name: 'Mateo Cruz' });
@@ -122,7 +118,7 @@ it('clears a score and offers it back by name, and does nothing to an empty cell
   const acts = door();
   const cleared = keyPressed('competencies', on(lab), row, 'Backspace', acts);
   expect(acts.typeRowLevel).toHaveBeenCalledWith({ ...on(lab), rowId: row }, row, null);
-  expect(cleared.told).toEqual({ words: 'Score cleared for Mateo Cruz', change: 'change-7', takingBack: null });
+  expect(cleared.told).toEqual({ words: 'Score cleared for Mateo Cruz', undoes: { change: 'change-7' } });
   expect(keyPressed('competencies', on(lab), row, '0', door({ hasScore: () => false }))).toMatchObject({
     isTaken: true,
     told: null,
@@ -168,10 +164,10 @@ it('goes down on Return and across on Tab, opening the next box only in Scores (
 
 it('takes back what was told for as long as it still can (J6 F5)', () => {
   const acts = door({ canUndo: () => false });
-  const cleared = { words: '', change: toChangeId('change-7'), takingBack: null };
+  const cleared = { words: '', undoes: { change: toChangeId('change-7') } };
   expect(toldStands(cleared, acts)).toBe(false);
   expect(toldBack(cleared, acts)).toEqual({ cell: { ...on(lab), rowId: null } });
-  const onItsWay = { words: '', change: null, takingBack: on(lab) };
+  const onItsWay = { words: '', undoes: { takingBack: on(lab) } };
   expect(toldStands(onItsWay, acts)).toBe(false);
   expect(toldBack(onItsWay, acts)).toBe(null);
   expect(acts.keepReturned).toHaveBeenCalled();

@@ -1,5 +1,5 @@
 import { useQuestion } from '../../../ui/useQuestion.tsx';
-import type { ViewProps } from './ScoresGrid.tsx';
+import type { ViewProps } from './Grid.tsx';
 import { useCellMenu } from './useCellMenu.ts';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';

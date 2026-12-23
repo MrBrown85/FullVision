@@ -9,7 +9,7 @@ import type { GridColumn } from '../model/gridColumns.ts';
 import { EDGE } from '../model/gridSize.ts';
 import { NAME } from '../model/moves.ts';
 import { Grade } from './Grade.tsx';
-import type { CellProps, Typing } from './gridContext.ts';
+import type { CellProps } from './gridContext.ts';
 import css from './StudentRow.module.css';
 
 export const cellId = (row: number, column: number): string => `score-${row}-${column}`;
@@ -30,7 +30,7 @@ interface Props {
   /** The chosen column on this row, or null. */
   readonly chosen: number | null;
   readonly lit: number | null;
-  readonly typing: Typing | null;
+  readonly typing: CellProps['typing'];
   /** The kinds of work this student has waiting. */
   readonly waits: string;
   /** The menu on the name, or on one of its scores, is open: the row stays lit. */

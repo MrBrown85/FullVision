@@ -11,9 +11,9 @@ it('opens on 1 to 4 for a level and on any digit for points', () => {
 it('says what to do where a digit is not a score', () => {
   const tip = (more: Parameters<typeof madeAssessment>[1], shown = madeShown()) =>
     digitTyped('3', madeAssessment('a', more), shown);
-  expect(tip({ scoring: 'complete' })).toHaveProperty('tip', expect.stringContaining('marked in the grader'));
-  expect(tip({ scoring: 'dibels' })).toHaveProperty('tip', 'Press Return to enter the scores.');
-  expect(tip({ onRubric: true })).toHaveProperty('tip', expect.stringContaining('Scored on the rubric'));
+  expect(tip({ scoring: 'complete' })).toHaveProperty('tip', 'Mark this Complete or Incomplete in Competencies.');
+  expect(tip({ scoring: 'dibels' })).toHaveProperty('tip', 'Enter these scores in today’s FullVision.');
+  expect(tip({ onRubric: true })).toHaveProperty('tip', 'Scored on the rubric. Open it in today’s FullVision.');
   expect(tip({}, madeShown({ kind: 'status', text: 'M' }))).toHaveProperty(
     'tip',
     expect.stringMatching(/^Marked Missing/),

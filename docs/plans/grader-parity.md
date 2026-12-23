@@ -757,7 +757,7 @@ Smallest first. Each slice can be used by itself, and until a slice is in, that 
 The window with no work beside it: every kind of grading, statuses, the Overall Comment, ‹ and ›, and the keys. A group still together is graded as one. A piece with rows graded for each student, or a member apart, waits for slice 5.
 
 - **Lines:** A1 to A4, A9 to A19, B1 to B3, B13, B14, B23, B24, C11 to C16, L1 to L49, M1 to M8, N8 to N12, P1 to P3, T1 to T7, T9 to T11, T16, T17, T19, U3 to U7.
-- **Closes in the Gradebook:** E10, E11, F1, G4 and K2, and Class Results C2. `features/gradebook/model/grader.ts` loses its "in today's FullVision" words.
+- **Closes in the Gradebook:** E10, E11, F1, G4 and K2, and Class Results C2. The words that send a teacher elsewhere (`features/gradebook/model/typing.ts`) go, and a cell's tip ends "Click to open in the grader."
 - **On the door already:** levels, points, Complete/Incomplete, statuses, the Overall Comment, Undo, and a benchmark's numbers to read.
 - **Missing from the door:** the rubric in full (each level's words, checkboxes, its own level names, single-point), a tick, a score on a rubric's own levels, a benchmark's numbers to save, and who is in a group.
 - **Leans on:** 3 `data-lookups`, 5 `data-dibels`, 2 `data-server-baseline`, 8 `data-local-copies`, 13 `data-sync-status`, 21 `data-refused-writes`, 22 `data-server-calls`, and 15 `data-server-changes` so a change from another device waits while a box is typed in.

@@ -27,7 +27,7 @@ struct GradebookPage: View {
     .background(Look.bg)
     .overlay(alignment: .bottom) {
       if let told = model.told {
-        let hasUndo = told.hasUndo || model.undoTold != nil
+        let hasUndo = told.undoes != nil || model.undoTold != nil
         UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack(desk) } : nil).id(told)
       }
     }
