@@ -21,17 +21,21 @@ concurrency:
 
 jobs:
   browsers:
-    runs-on: ubuntu-latest
+    # A Mac draws words as teachers' Macs do: Linux's are a pixel off here and there, which the match would report.
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
           - browser: webkit
+            on: macos-26
             run: npx playwright test --project=webkit-new-app --workers=3
           - browser: firefox
+            on: ubuntu-latest
             run: npx playwright test --project=firefox-new-app --workers=3
           - browser: chromium
+            on: macos-26
             run: npm run match:gradebook
     steps:
       - name: Check out repository
@@ -49,12 +53,15 @@ jobs:
       - name: Cache Playwright's browser
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
           key: playwright-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       # webkit-sweep.yml says why each of these lines is here.
       - name: Install the browser
         run: |
+          if [ "$RUNNER_OS" = macOS ]; then exec npx playwright install ${{ matrix.browser }}; fi
           sudo rm -f /etc/apt/sources.list.d/microsoft*
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           ok=''
