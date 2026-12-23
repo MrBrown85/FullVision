@@ -17,7 +17,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     |     |
 | A4  | Draft assessments are left out                                                                  | None found                           | ✓   | ✓   |
 | A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   |     |
-| A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           |     | ✓   |
+| A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           | ✓   | ✓   |
 | A7  | Filters, search and sort start fresh on each visit                                              | None found                           | ✓   | ✓   |
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  | ✓   | ✓   |
 | A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   |     |

@@ -192,13 +192,15 @@ Only these are ticked above. `w/` is the web's `e2e/new-sign-in.spec.js`, and `m
 
 **One gap to know about:** the decision of 2026-11-06 says "an Excel workbook of every class", but archived classes are left out, and the file mentions only deleted ones.
 
-## Not Decided: Questions for Colin
+## Decided
 
-1. **Archived classes in Download All My Data.** They are left out today, without a word. Suggested: put them in, marked Archived.
-2. **A Settings page, or just the menu?** The build plan says Settings; today's desktop has only the account menu. Suggested: keep the menu, and add a page only if question 3 gives it something to hold.
-3. **Changing a name, an email or a password while signed in.** None can be changed today. Suggested: Display Name and Password, and leave Email out.
-4. **Deleting an account.** Today a teacher writes to Colin. This deletes data, so it needs his review whatever he picks. Suggested: keep it by email.
-5. **The Help panel.** Today it opens beside the page; the rebuilt apps link to the help site. Suggested: the panel on the web, the help site on the Mac.
+Colin answered the five questions on 2026-12-22 (`docs/decisions/2026-12-22-settings-and-the-account.md`):
+
+1. **Archived classes go in Download All My Data, marked Archived.** Line E9 changes with it.
+2. **The rebuilt app gets a Settings page.**
+3. **A signed-in teacher can change their name, email and password** there.
+4. **Deleting an account stays by email to Colin.**
+5. **Help is the panel on the web and the help site on the Mac.**
 
 ## The Size of It
 
