@@ -4,6 +4,7 @@ import { readClass } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { isLocked } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import button from '../../../ui/Button.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { goneWords } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
@@ -93,7 +94,7 @@ function Foot(props: {
           {goneWords(form.gone)}
         </p>
         {problem && (
-          <p role="alert" className={css['problem']}>
+          <p role="alert" className={css['stop']}>
             {problem}
           </p>
         )}
@@ -101,11 +102,11 @@ function Foot(props: {
           {fullForm}
           {fullForm && <span>{LABELS.startsAgain}</span>}
         </p>
-        <button type="button" className={css['cancel']} onClick={props.onLeave}>
-          {SHARED.cancel}
+        <button type="button" className={button['outline']} onClick={props.onLeave}>
+          {onCreate ? SHARED.cancel : SHARED.back}
         </button>
         {onCreate && (
-          <button type="button" className={css['create']} onClick={onCreate}>
+          <button type="button" className={button['main']} onClick={onCreate}>
             {LABELS.create}
           </button>
         )}

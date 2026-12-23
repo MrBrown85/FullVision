@@ -15,6 +15,22 @@
   max-width: 100%;
 }
 
+/* Always whole: the chips give way to it. */
+.hidden {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.hidden button {
+  color: var(--link);
+  font-weight: 600;
+}
+
+.hidden button:hover {
+  text-decoration: underline;
+}
+
 /* The room between Show and + New Assessment, one line high. A chip that doesn't fit goes to a second line, out of
    sight: it is left off whole, never cut mid-word. */
 .chips {

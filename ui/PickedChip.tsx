@@ -14,7 +14,9 @@ export function PickedChip(props: {
   /** Without it, it stays. */
   readonly onRemove?: () => void;
 }) {
-  const { kind, name, picture, onPress, onRemove } = props;
+  const { name, picture, onPress, onRemove } = props;
+  // One that can't be pressed or taken off must not look like a link.
+  const kind = props.kind === 'link' && !onPress && !onRemove ? 'tag' : props.kind;
   return (
     <span className={css['picked']} data-kind={kind}>
       {picture}

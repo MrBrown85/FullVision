@@ -12,6 +12,7 @@ import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
+import type { Back } from './useGradebook.ts';
 import { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
@@ -23,8 +24,7 @@ interface Props {
   readonly todayAt: TodayAt;
   /** The page that makes an assessment. */
   readonly newAssessment: string;
-  /** The choices it was left with, when the teacher is coming back to it, and whether they just made an assessment. */
-  readonly back: { readonly choices: Choices | null; readonly hasNew: boolean };
+  readonly back: Back;
   readonly onChoices: (choices: Choices) => void;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
@@ -37,7 +37,7 @@ interface Props {
 /** The Gradebook, on one class. */
 export function Gradebook(props: Props) {
   const { classId, todayAt } = props;
-  const page = useGradebook(classId, props.back.choices, props.onChoices);
+  const page = useGradebook(classId, props.back, props.onChoices);
   const { view } = page;
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
@@ -46,7 +46,7 @@ export function Gradebook(props: Props) {
     assessments: page.assessments,
     waiting: page.waiting,
     preview: view === 'scores' ? preview : 'all',
-    newest: props.back.hasNew ? (page.everything.at(-1)?.id ?? null) : null,
+    newest: page.newest,
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,

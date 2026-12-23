@@ -4,7 +4,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.find {
+.count + * {
   width: 240px;
 }
 
@@ -82,12 +82,4 @@
   display: block;
   color: var(--text-2);
   font-size: var(--text-sm);
-}
-
-.cancel {
-  composes: outline from '../../../ui/Button.module.css';
-}
-
-.done {
-  composes: main from '../../../ui/Button.module.css';
 }

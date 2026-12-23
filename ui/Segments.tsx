@@ -17,6 +17,8 @@ export function Segments<Id extends string>(props: {
   readonly segments: readonly Segment<Id>[];
   readonly chosen: Id;
   readonly onChoose: (id: Id) => void;
+  /** Shows the choice, and takes no other. */
+  readonly isOff?: boolean;
   /** The one the pointer or the keyboard rests on; null when it leaves. */
   readonly onRest?: (id: Id | null) => void;
 }) {
@@ -30,6 +32,7 @@ export function Segments<Id extends string>(props: {
           <button
             key={id}
             type="button"
+            disabled={props.isOff}
             role={kind === 'tabs' ? 'tab' : undefined}
             aria-selected={kind === 'tabs' ? isOn : undefined}
             aria-pressed={kind === 'toggles' ? isOn : undefined}

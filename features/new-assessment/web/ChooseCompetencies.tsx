@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import { readChoosable } from '../../../data-api/newAssessment.ts';
 import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
+import button from '../../../ui/Button.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import type { ChoosingFolder } from '../model/choosing.ts';
@@ -34,13 +35,21 @@ export function ChooseCompetencies(props: {
       <span role="status" className={css['count']}>
         {chosenWords(chosen.length)}
       </span>
-      <Find text={search} onType={setSearch} onEnter={() => first && toggle({ competencies: [first] })} />
+      <SearchBox
+        label={LABELS.findCompetency}
+        placeholder={LABELS.findExample}
+        clearLabel={LABELS.clearSearch}
+        text={search}
+        onType={setSearch}
+        isFirst
+        onEnter={() => first && toggle({ competencies: [first] })}
+      />
     </>
   );
   return (
     <Box
       wide={720}
-      title={LABELS.chooseTitle}
+      title={LABELS.chooseCompetencies}
       keepsClicks
       mustAnswer={search !== ''} // Escape clears the search first
       head={head}
@@ -52,41 +61,21 @@ export function ChooseCompetencies(props: {
         ))}
         {!folders.length && <p className={css['none']}>{LABELS.noMatch}</p>}
       </div>
-      <Foot>
-        <button type="button" className={css['cancel']} onClick={props.onCancel}>
-          {SHARED.cancel}
-        </button>
-        <button type="button" className={css['done']} onClick={() => props.onDone(chosen)}>
-          {LABELS.done}
-        </button>
-      </Foot>
+      <Buttons onCancel={props.onCancel} onDone={() => props.onDone(chosen)} />
     </Box>
   );
 }
 
-/** The keyboard starts here. Enter ticks the first one found. */
-function Find(props: { readonly text: string; readonly onType: (text: string) => void; readonly onEnter: () => void }) {
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => form.current?.querySelector('input')?.focus(), []);
-  return (
-    <form
-      ref={form}
-      className={css['find']}
-      onSubmit={event => {
-        event.preventDefault();
-        props.onEnter();
-      }}
-    >
-      <SearchBox
-        label={LABELS.findCompetency}
-        placeholder={LABELS.findExample}
-        clearLabel={LABELS.clearSearch}
-        text={props.text}
-        onType={props.onType}
-      />
-    </form>
-  );
-}
+const Buttons = (props: { readonly onCancel: () => void; readonly onDone: () => void }) => (
+  <Foot>
+    <button type="button" className={button['outline']} onClick={props.onCancel}>
+      {SHARED.cancel}
+    </button>
+    <button type="button" className={button['main']} onClick={props.onDone}>
+      {LABELS.done}
+    </button>
+  </Foot>
+);
 
 /** A folder's own tick is for those of it on screen: a search never ticks one it hides. */
 function Folder(props: {

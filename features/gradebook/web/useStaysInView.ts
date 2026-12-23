@@ -30,7 +30,7 @@ export function useStaysInView(box: RefObject<HTMLElement | null>, sheet: GridSh
   }, [box]);
 }
 
-/** An assessment just made is in view as the page opens, wherever the sort puts it, with its title, which leans `lean`
+/** An assessment just made is in view once it has a column, wherever the sort puts it, with its title, which leans `lean`
     past its column. */
 export function useShowsNew(
   box: RefObject<HTMLElement | null>,
@@ -46,9 +46,11 @@ export function useShowsNew(
     const across = scrolledTo({ left, width: width + lean }, element.scrollLeft, element.clientWidth - sheet.names);
     element.scrollTo({ left: across, behavior: 'instant' });
   });
+  const isHere = newest !== null;
   useEffect(() => {
+    if (!isHere) return undefined;
     // The next frame has the sizes as measured.
     const frame = requestAnimationFrame(show);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [isHere]);
 }

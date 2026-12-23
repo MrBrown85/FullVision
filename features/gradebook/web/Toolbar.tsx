@@ -55,6 +55,20 @@ export function Toolbar(props: {
       <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={page.view} onChoose={page.setView} />
       <SearchAndFilter page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
+      {page.isNewHidden && (
+        <p role="status" className={css['hidden']}>
+          {LABELS.newHidden}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              page.showNew();
+              filter.current?.focus();
+            }}
+          >
+            {LABELS.showNew}
+          </button>
+        </p>
+      )}
       <Chips page={page} onGone={() => filter.current?.focus()} />
       <div className={css['more']}>
         <MoreMenu classId={classId} onPrint={() => props.onPrint(page.filtered)} />

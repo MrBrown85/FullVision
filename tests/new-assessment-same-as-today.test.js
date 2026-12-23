@@ -103,6 +103,19 @@ function put(id, value, type) {
   fire(field(id), type);
 }
 
+const PRESS = {
+  rubric(id) {
+    put('af-rubric', id, 'change');
+    // linkedom's :checked reads the attribute, and the page ticks a rubric's competencies by the property.
+    for (const box of document.querySelectorAll('.af-tag-cb')) box.toggleAttribute('checked', !!box.checked);
+  },
+  scoring(way) {
+    click(document.querySelector(`[data-action="setScoreMode"][data-mode="${TODAY_MODE[way] ?? way}"]`));
+  },
+  tick: id => tick(document.querySelector(`.af-tag-cb[value="${TAG_OF[id]}"]`), true),
+  untick: id => tick(document.querySelector(`.af-tag-cb[value="${TAG_OF[id]}"]`), false),
+};
+
 /** Today's form, by what a teacher presses. */
 function byToday(choices) {
   if (choices.title) put('af-title', choices.title, 'input');
@@ -111,28 +124,28 @@ function byToday(choices) {
   if (choices.due !== undefined) put('af-due', choices.due, 'change');
   if (choices.categoryId) put('af-category', choices.categoryId, 'change');
   if (choices.moduleId) put('af-module', choices.moduleId, 'change');
-  for (const id of choices.competencyIds ?? []) tick(document.querySelector(`.af-tag-cb[value="${TAG_OF[id]}"]`), true);
-  if (choices.rubric) {
-    put('af-rubric', choices.rubric, 'change');
-    // linkedom's :checked reads the attribute, and the page ticks a rubric's competencies by the property.
-    for (const box of document.querySelectorAll('.af-tag-cb')) box.toggleAttribute('checked', !!box.checked);
-  }
-  if (choices.scoring) {
-    const mode = TODAY_MODE[choices.scoring] ?? choices.scoring;
-    click(document.querySelector(`[data-action="setScoreMode"][data-mode="${mode}"]`));
-  }
+  for (const id of choices.competencyIds ?? []) PRESS.tick(id);
+  if (choices.rubric) PRESS.rubric(choices.rubric);
+  if (choices.scoring) PRESS.scoring(choices.scoring);
+  for (const [what, value] of choices.steps ?? []) PRESS[what](value);
   if (choices.points) put('af-maxpoints', choices.points, 'input');
   click(document.querySelector('.af-actions .btn-primary[data-action="saveNewAssess"]'));
 }
 
 /** The new form, by the rules its page calls for the same presses. */
-function byNew({ rubric, assigned, ...rest }) {
+function byNew({ rubric, assigned, steps = [], ...rest }) {
   let form = openForm(CID, []);
   const change = changes => (form = withDraft(form, { ...form.draft, ...changes }));
   if (assigned !== undefined) change(withAssigned(form.draft, assigned));
   if (rest.competencyIds) change({ competencyIds: rest.competencyIds });
   if (rubric) change({ scoring: 'rubric', rubricId: rubric });
   change({ ...rest, competencyIds: form.draft.competencyIds });
+  for (const [what, value] of steps) {
+    const others = form.draft.competencyIds.filter(id => id !== value);
+    if (what === 'rubric') change({ rubricId: value || null });
+    else if (what === 'scoring') change({ scoring: value });
+    else change({ competencyIds: what === 'tick' ? [...others, value] : others });
+  }
   return draftCreated(CID, form.draft);
 }
 
@@ -203,6 +216,12 @@ async function outcome(style, last, more, make) {
 const day = '2026-10-05';
 const base = { title: '  Cell Lab  ', categoryId: TASKS };
 const FOLDERS = inFolders([U(56), U(56), null], [{ id: U(56), name: 'Inquiry', sortOrder: 0 }]);
+const CHANGED = [
+  ['scoring', 'competencies'],
+  ['untick', SEC_P],
+  ['untick', SEC_L],
+  ['tick', SEC_Q],
+];
 const CASES = {
   'only a title and a category': [base],
   'a description, a module and its own dates': [
@@ -217,6 +236,17 @@ const CASES = {
   'points, with a decimal': [{ ...base, scoring: 'points', points: '12.5' }],
   'points left at 100': [{ ...base, scoring: 'points', competencyIds: [SEC_P] }],
   'points, with a rubric chosen first': [{ ...base, rubric: SCORED, scoring: 'points' }],
+  'ticks changed after a rubric was chosen, with Rubric looked at again': [
+    {
+      ...base,
+      scoring: 'rubric',
+      rubric: SCORED,
+      steps: [...CHANGED, ['scoring', 'rubric'], ['scoring', 'competencies']],
+    },
+  ],
+  'ticks changed after a rubric was chosen, back on Rubric': [
+    { ...base, scoring: 'rubric', rubric: SCORED, steps: [...CHANGED, ['scoring', 'rubric']] },
+  ],
   'complete or incomplete': [{ ...base, scoring: 'complete', competencyIds: [SEC_Q] }],
   'the scoring of the last work: points': [base, { scoreMode: 'points', maxPoints: 20 }],
   'the scoring of the last work: complete': [base, { scoreMode: 'complete', maxPoints: 1 }],
@@ -246,9 +276,34 @@ describe.each(['proficiency', 'letter', 'both'])('in a %s class', style => {
       expect(today.made).toHaveLength(1);
       expect(today.sent.map(([name]) => name)).toEqual(['create_assessment']);
       expect(now).toEqual(today);
+      if (chosen.rubric === SCORED && !chosen.steps) expect(today.made[0].tagIds).toEqual([P1, L1]);
     },
   );
 });
+
+/** Scoring, rubrics and ticks changed back and forth, only as the forms let a teacher: the same for a seed. */
+function wander(seed) {
+  let at = seed;
+  const pick = list => list[(at = (at * 48271) % 2147483647) % list.length];
+  let [scoring, rubric] = ['rubric', ''];
+  return Array.from({ length: 10 }, () => {
+    const isFixed = scoring === 'rubric' && rubric === SCORED;
+    const what = pick(['scoring', ...(scoring === 'rubric' ? ['rubric'] : []), ...(isFixed ? [] : ['tick', 'untick'])]);
+    if (what === 'scoring') return [what, (scoring = pick(['rubric', 'points', 'complete', 'competencies']))];
+    if (what === 'rubric') return [what, (rubric = pick([SCORED, PLAIN, ''].filter(id => id !== rubric)))];
+    return [what, pick([SEC_Q, SEC_P, SEC_L])];
+  });
+}
+
+it.each(Array.from({ length: 40 }, (_, i) => i + 1))(
+  'ends as today’s form does, however it got there (%i)',
+  async seed => {
+    const choices = { ...base, scoring: 'rubric', steps: wander(seed * 7919) };
+    const today = await outcome('both', undefined, undefined, () => byToday(choices));
+    const now = await outcome('both', undefined, undefined, () => byNew(choices));
+    expect(now, JSON.stringify(choices.steps)).toEqual(today);
+  },
+);
 
 it.each([
   ['nothing yet', { deletedAt: '2026-09-11' }],

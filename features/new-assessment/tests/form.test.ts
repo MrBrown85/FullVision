@@ -83,20 +83,28 @@ beforeEach(() => {
   has({});
 });
 
-it('takes the competencies a rubric scores, and only those, each time it is what scores the work (K37, T19)', () => {
+it('ticks the competencies a rubric scores, and only those, as it is chosen (K37, T19)', () => {
   const ruled = change(change(openForm(CLASS, []), { competencyIds: [plan] }), { rubricId: lab.id });
   expect(ruled.draft.competencyIds).toEqual([ask]);
-  const edited = change(change(ruled, { scoring: 'points' }), { competencyIds: [plan, listen] });
-  expect(edited.draft.competencyIds).toEqual([plan, listen]);
-  expect(change(edited, { scoring: 'rubric' }).draft.competencyIds).toEqual([ask]);
   expect(change(ruled, { rubricId: null }).draft.competencyIds).toEqual([ask]);
-  expect(change(edited, { scoring: 'rubric', rubricId: effort.id }).draft.competencyIds).toEqual([plan, listen]);
+  expect(change(ruled, { rubricId: effort.id }).draft.competencyIds).toEqual([ask]);
 });
 
-it('takes a rubric’s competencies again when it is edited meanwhile (T19)', () => {
+it('keeps the ticks changed after a rubric was chosen, on a return to Rubric and past it (T19)', () => {
   const ruled = change(openForm(CLASS, []), { rubricId: lab.id });
-  has({ rubrics: [{ ...lab, competencyIds: [plan, listen] }] });
-  expect(withNews(ruled, [])).toMatchObject({ draft: { competencyIds: [plan, listen] }, gone: [] });
+  const edited = change(change(ruled, { scoring: 'competencies' }), { competencyIds: [listen] });
+  const back = change(edited, { scoring: 'rubric' });
+  expect(back.draft).toMatchObject({ rubricId: lab.id, competencyIds: [listen] });
+  expect(change(back, { title: 'Lab' }).draft.competencyIds).toEqual([listen]);
+  expect(change(back, { scoring: 'competencies' }).draft.competencyIds).toEqual([listen]);
+});
+
+it('keeps the teacher’s ticks when the rubric is edited elsewhere to score something else', () => {
+  const ticked = change(change(openForm(CLASS, []), { rubricId: effort.id }), { competencyIds: [plan, listen] });
+  has({ rubrics: [lab, { ...effort, competencyIds: [ask] }] });
+  const after = withNews(ticked, []);
+  expect(after).toMatchObject({ draft: { competencyIds: [plan, listen] }, gone: [] });
+  expect(change(after, { title: 'Lab' }).draft.competencyIds).toEqual([plan, listen]);
 });
 
 it('takes off what has left the class, and names each once', () => {
@@ -141,6 +149,12 @@ it('takes the server’s ids, and that alone is nothing to lose', () => {
   expect(moved).toMatchObject({ classId: 'real', gone: [], draft: { rubricId: 'effort2', competencyIds: ['plan2'] } });
   const untyped = withNews(linked, moves);
   expect(isFilledIn(untyped.draft, untyped.first)).toBe(false);
+});
+
+it('keeps a linked competency the server renames before the form is touched (A4)', () => {
+  const opened = openForm(CLASS, [plan]);
+  has({ competencies: ['plan2'] });
+  expect(withNews(opened, [{ from: 'plan', to: 'plan2' }]).draft.competencyIds).toEqual(['plan2']);
 });
 
 it('keeps what is typed when the class itself is gone', () => {

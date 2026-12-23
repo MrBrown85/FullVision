@@ -40,30 +40,30 @@ export function openForm(classId: ClassId, linked: readonly CompetencyId[]): Ass
   return { classId, linked, first, draft: first, offers: offersOf(classId), gone: [] };
 }
 
-/** Without what the class doesn't have. A rubric that scores competencies brings exactly those, as they are now. */
+/** Without what the class doesn't have. */
 function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
   const held = <Id>(rows: readonly { readonly id: Id }[], id: Id | null) =>
     rows.some(row => row.id === id) ? id : null;
-  const rubrics = readRubrics(classId);
   const choosable = readChoosable(classId);
-  const rubricId = held(rubrics, draft.rubricId);
-  const own = draft.scoring === 'rubric' && rubrics.find(({ id }) => id === rubricId)?.competencyIds;
   return {
     ...draft,
     categoryId: held(readCategories(classId), draft.categoryId),
     moduleId: held(readModules(classId), draft.moduleId),
-    rubricId,
-    competencyIds: own || draft.competencyIds.filter(id => held(choosable, id)),
+    rubricId: held(readRubrics(classId), draft.rubricId),
+    competencyIds: draft.competencyIds.filter(id => held(choosable, id)),
     // The form offers Competencies only in a class that has some.
     ...(draft.scoring === 'competencies' && !choosable.length && { scoring: 'rubric', isAsLast: false }),
   };
 }
 
-/** With what the teacher changed. */
-export const withDraft = (form: AssessmentForm, draft: AssessmentDraft): AssessmentForm => ({
-  ...form,
-  draft: onClass(form.classId, draft),
-});
+/** With what the teacher changed. A rubric that scores competencies ticks exactly those as it is chosen, and never again:
+    not on a return to Rubric, and not when it is edited, which would undo the teacher's own ticks. */
+export function withDraft(form: AssessmentForm, changed: AssessmentDraft): AssessmentForm {
+  const draft = onClass(form.classId, changed);
+  const isChosen = draft.rubricId !== form.draft.rubricId;
+  const own = isChosen && readRubrics(form.classId).find(({ id }) => id === draft.rubricId)?.competencyIds;
+  return { ...form, draft: own ? { ...draft, competencyIds: own } : draft };
+}
 
 /** With the server's ids in place of the local ones it has just named. */
 function withMoved(draft: AssessmentDraft, now: (id: string) => string): AssessmentDraft {
@@ -83,7 +83,11 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
   const now = (id: string) => moves.find(({ from }) => from === id)?.to ?? id;
   const classId = toClassId(now(form.classId));
   if (!may(classId, 'view')) return form;
-  if (form.draft === form.first) return openForm(classId, form.linked);
+  if (form.draft === form.first)
+    return openForm(
+      classId,
+      form.linked.map(id => toCompetencyId(now(id))),
+    );
   const draft = withMoved(form.draft, now);
   const offers = offersOf(classId);
   const left = [draft.categoryId, draft.moduleId, draft.rubricId, ...draft.competencyIds].filter(

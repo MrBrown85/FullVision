@@ -2,13 +2,13 @@ import { useId, useRef, useState } from 'react';
 import type { CompetencyId } from '../../../data-api/ids.ts';
 import { readChoosable, readRubrics } from '../../../data-api/newAssessment.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { AddChip } from '../../../ui/AddChip.tsx';
+import { Card } from '../../../ui/Card.tsx';
 import { PickedChip } from '../../../ui/PickedChip.tsx';
 import { countsTowardNone, isFromRubric } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import { ChooseCompetencies } from './ChooseCompetencies.tsx';
-import own from './Competencies.module.css';
 import css from './NewAssessment.module.css';
-import { Note } from './Part.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
 /** The competencies it is linked to. A rubric that scores some decides them. */
@@ -19,35 +19,34 @@ export function Competencies({ form }: { readonly form: Form }) {
   const isFixed = isFromRubric(draft, rubrics);
   const [isChoosing, setIsChoosing] = useState(false);
   const note = useId();
-  const choose = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const isNone = useDoor(() => countsTowardNone(classId, draft));
-  const open = () => {
-    choose.current?.focus(); // Safari's click doesn't, and the window gives the keyboard back to what had it
-    setIsChoosing(true);
-  };
+  const problem = form.problemAt('competencies');
   const remove = (id: CompetencyId) => {
-    change({ competencyIds: draft.competencyIds.filter(chosen => chosen !== id) });
-    choose.current?.focus();
+    change(now => ({ competencyIds: now.competencyIds.filter(chosen => chosen !== id) }));
+    row.current?.querySelector<HTMLElement>(':scope > button')?.focus();
   };
   if (!all.length) return null;
   return (
-    <div className={css['card']} data-part="competencies">
-      <h2 className={css['name']}>{LABELS.competencies}</h2>
-      <div>
-        <div className={own['chosen']}>
-          <Chips form={form} onRemove={isFixed ? null : remove} />
-          {!isFixed && (
-            <button ref={choose} type="button" className={own['choose']} aria-describedby={note} onClick={open}>
-              {LABELS.chooseCompetencies}
-            </button>
-          )}
-        </div>
-        <Note
-          id={note}
-          problem={form.problemAt('competencies')}
-          hint={isFixed ? LABELS.fromRubric : isNone && LABELS.countsTowardNone}
-        />
+    <Card title={LABELS.competencies}>
+      <div ref={row} className={css['chosen']} data-wrong={!!problem || undefined}>
+        <Chips form={form} onRemove={isFixed ? null : remove} />
+        {!isFixed && (
+          <AddChip
+            name={LABELS.chooseCompetencies}
+            opens="dialog"
+            isOpen={isChoosing}
+            aria-describedby={note}
+            onPress={event => {
+              event.currentTarget.focus(); // Safari's click doesn't, and the window gives the keyboard back to what had it
+              setIsChoosing(true);
+            }}
+          />
+        )}
       </div>
+      <p id={note} role="status" className={css[problem ? 'problem' : 'hint']}>
+        {problem ?? (isFixed ? LABELS.fromRubric : isNone && LABELS.countsTowardNone)}
+      </p>
       {isChoosing && (
         <ChooseCompetencies
           classId={classId}
@@ -59,7 +58,7 @@ export function Competencies({ form }: { readonly form: Form }) {
           onCancel={() => setIsChoosing(false)}
         />
       )}
-    </div>
+    </Card>
   );
 }
 

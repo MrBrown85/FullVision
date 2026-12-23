@@ -61,16 +61,16 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K2
   const before = (await works(page)).length;
   const stop = async (words, field) => {
     await create(page).click();
-    await expect(page.getByRole('alert')).toHaveText(words);
+    await expect(page.getByText(words)).toBeVisible();
     await expect(field).toBeFocused();
     await expect(field).toHaveAccessibleDescription(words);
   };
   await stop('Title is required', title(page));
   await page.keyboard.type('L');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('Title is required')).toHaveCount(0);
   await stop(/^This class has categories/, part(page, 'Category'));
   await part(page, 'Category').selectOption('Quizzes & Checks');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText(/^This class has categories/)).toHaveCount(0);
   await scoring(page, 'Points').click();
   await part(page, 'Max Points').fill('0');
   await stop(/^Max Points is a number above 0/, part(page, 'Max Points'));
@@ -283,6 +283,86 @@ test('comes back to the Gradebook as it was, with the new column in view', async
   await button(discard(page), 'Discard').click();
   await page.getByRole('navigation').getByRole('link', { name: 'Gradebook' }).click();
   await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('');
+});
+
+test('says when the filters it comes back to hide the new column, and one press shows it (A7)', async ({ page }) => {
+  await openDemo(page);
+  await page.goto(NEW_APP + '/gradebook');
+  await button(page, 'Filter').click();
+  await page.getByRole('checkbox', { name: 'Labs & Investigations' }).click();
+  await page.keyboard.press('Escape');
+  await plus(page).click();
+  await title(page).fill('Unit Quiz');
+  await part(page, 'Category').selectOption('Quizzes & Checks');
+  await create(page).click();
+  const hidden = page.getByText('New Assessment Hidden by Filters');
+  await expect(hidden).toBeVisible();
+  await expect(column(page, 'Unit Quiz')).toHaveCount(0);
+  await expect(button(page, 'Remove Filter: Labs & Investigations')).toBeVisible();
+  await button(page, 'Show It').click();
+  await expect(column(page, 'Unit Quiz')).toBeInViewport({ ratio: 1 });
+  await expect(hidden).toHaveCount(0);
+  await expect(button(page, 'Filter')).toBeFocused();
+});
+
+/** A reload of a link to a class made on another device: this one's saved list hasn't got it, and the server answers
+    when window.__list is called, with its list or an error. */
+async function openMadeElsewhere(page) {
+  const [mine, theirs] = [1, 9].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  await mockAuth(page);
+  await page.addInitScript(
+    ({ course, made }) => {
+      const link = location.pathname.startsWith('/assignments');
+      if (!link) {
+        localStorage.setItem('gb-courses', JSON.stringify({ [course.id]: course }));
+        localStorage.setItem('gb-config', JSON.stringify({ activeCourse: course.id }));
+        return;
+      }
+      const client = window._supabase;
+      const ask = client.rpc;
+      let answer = null;
+      const waiting = [];
+      const now = name => (answer === 'fail' ? { data: null, error: { message: 'no answer' } } : ask(name).then(add));
+      const add = ({ data }) => ({ data: [...data, { ...data[0], id: made, name: 'Made Elsewhere' }], error: null });
+      client.rpc = (name, params) => {
+        // The class made elsewhere holds what the other one does.
+        if (params?.p_course_id === made && name === 'get_class_bundle')
+          return ask(name, { ...params, p_course_id: course.id }).then(got =>
+            JSON.parse(JSON.stringify(got).replaceAll(course.id, made)),
+          );
+        if (name !== 'list_teacher_courses') return ask(name, params);
+        return answer ? Promise.resolve(now(name)) : new Promise(done => waiting.push(() => done(now(name))));
+      };
+      window.__list = what => {
+        answer = what;
+        waiting.splice(0).forEach(go => go());
+      };
+    },
+    { course: { id: mine, name: 'English 9', gradingSystem: 'proficiency' }, made: theirs },
+  );
+  await page.goto(NEW_APP + '/gradebook');
+  await expect(plus(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('gb-owner'))).toBeTruthy();
+  await page.goto(`${NEW_APP}/assignments/new?course=${theirs}`);
+  await expect(page.getByText('Opening your gradebook…')).toBeVisible();
+}
+
+test('a link to a class made on another device waits for the server’s list', async ({ page }) => {
+  await openMadeElsewhere(page);
+  await page.evaluate(() => window.__list('all'));
+  await expect(page.getByText('Made Elsewhere', { exact: true })).toBeVisible();
+  await expect(title(page)).toBeFocused();
+});
+
+test('when that list can’t be read it says so, and opens the class once it is', async ({ page }) => {
+  await openMadeElsewhere(page);
+  await page.evaluate(() => window.__list('fail'));
+  await expect(page.getByRole('heading', { name: 'This Class Didn’t Open' })).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => {
+    window.__list('all');
+    return window.retrySupabaseRecovery();
+  });
+  await expect(title(page)).toBeVisible();
 });
 
 test('a link to a class that can’t be opened says so', async ({ page }) => {

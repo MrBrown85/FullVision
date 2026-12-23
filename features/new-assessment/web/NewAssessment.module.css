@@ -40,20 +40,44 @@
   font-size: var(--text-base);
 }
 
+/* A Card, for one with more than words in its title, or none. */
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-5);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  composes: card from '../../../ui/Card.module.css';
 }
 
 .name {
-  font-size: var(--text-md);
-  font-weight: 600;
+  composes: title from '../../../ui/Card.module.css';
+}
+
+/* As light as the dates beside them. */
+.card select {
+  font-weight: 400;
+}
+
+/* As tall as the Picker beside it. */
+.day {
+  composes: edge from '../../../ui/TextBox.module.css';
+  height: var(--control-h);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-base);
+  color-scheme: light dark;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.problem {
+  composes: problem from '../../../ui/Labelled.module.css';
+}
+
+.hint {
+  composes: hint from '../../../ui/Labelled.module.css';
 }
 
 .row {
@@ -101,7 +125,7 @@
 }
 
 .gone,
-.problem {
+.stop {
   flex: 1 1 100%;
   font-size: var(--text-sm);
 }
@@ -110,14 +134,6 @@
   margin-bottom: calc(-1 * var(--space-2));
 }
 
-.problem {
-  composes: problem from './Part.module.css';
-}
-
-.cancel {
-  composes: outline from '../../../ui/Button.module.css';
-}
-
-.create {
-  composes: main from '../../../ui/Button.module.css';
+.stop {
+  composes: problem from '../../../ui/Labelled.module.css';
 }

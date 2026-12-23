@@ -98,7 +98,7 @@ export const countsTowardNone = (classId: ClassId, draft: AssessmentDraft): bool
 
 /** What stops Create, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'category' | 'module' | 'points' | 'rubric' | 'competencies' | 'form';
+  readonly at: 'title' | 'category' | 'points' | 'competencies' | 'form';
   readonly words: string;
 }
 
@@ -123,6 +123,5 @@ export function draftCreated(classId: ClassId, draft: AssessmentDraft): Stop | n
   const { points, isAsLast: _isAsLast, followed: _followed, ...work } = draft;
   const answer = createAssessment(classId, { ...work, outOf: pointsFrom(points) });
   if (answer === 'created') return null;
-  if (answer === 'not allowed') return { at: 'form', words: LABELS.notAllowed };
-  return { at: answer, words: 'What was chosen here is no longer in this class. Choose again.' };
+  return { at: 'form', words: answer === 'not found' ? LABELS.notFound : LABELS.notAllowed };
 }

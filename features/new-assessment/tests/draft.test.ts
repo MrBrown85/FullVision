@@ -109,8 +109,8 @@ it('creates it from what was filled in, or says why not', () => {
   const draft = { ...start(), title: 'Lab', categoryId: toCategoryId('tests'), points: '12.5' };
   expect(draftCreated(CLASS, draft)).toBeNull();
   expect(createAssessment).toHaveBeenCalledWith(CLASS, expect.objectContaining({ title: 'Lab', outOf: 12.5 }));
-  vi.mocked(createAssessment).mockReturnValue('module');
-  expect(draftCreated(CLASS, draft)?.at).toBe('module');
+  vi.mocked(createAssessment).mockReturnValue('not found');
+  expect(draftCreated(CLASS, draft)?.words).toMatch(/no longer in this class/);
   vi.mocked(createAssessment).mockReturnValue('not allowed');
   expect(draftCreated(CLASS, draft)?.words).toMatch(/can’t add/);
 });

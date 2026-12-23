@@ -2,13 +2,13 @@ import type { NewScoring } from '../../../data-api/newAssessment.ts';
 import { readChoosable, readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
 import type { RubricId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Field } from '../../../ui/Field.tsx';
+import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
 import { pointsFrom } from '../model/points.ts';
 import css from './NewAssessment.module.css';
-import { Part } from './Part.tsx';
-import part from './Part.module.css';
 import own from './Scoring.module.css';
 import type { Form } from './useNewAssessment.tsx';
 
@@ -35,10 +35,10 @@ export function Scoring({ form }: { readonly form: Form }) {
           onChoose={scoring => change({ scoring, isAsLast: false })}
         />
       </div>
-      {draft.isAsLast && <p className={part['hint']}>{LABELS.asLast}</p>}
+      {draft.isAsLast && <p className={css['hint']}>{LABELS.asLast}</p>}
       {draft.scoring === 'rubric' && <RubricChoice form={form} />}
       {draft.scoring === 'points' && <Points form={form} />}
-      {draft.scoring === 'competencies' && <p className={part['hint']}>{LABELS.eachCompetency}</p>}
+      {draft.scoring === 'competencies' && <p className={css['hint']}>{LABELS.eachCompetency}</p>}
     </div>
   );
 }
@@ -50,7 +50,7 @@ function RubricChoice({ form }: { readonly form: Form }) {
   const last = rubrics.find(({ id }) => id === lastRubricId);
   const choose = (id: RubricId | '') => change({ rubricId: id || null });
   const again = last && !draft.rubricId && (
-    <p className={part['hint']}>
+    <p className={css['hint']}>
       {LABELS.lastUsed} <b>{last.name}</b>{' '}
       <button type="button" className={css['link']} onClick={() => choose(last.id)}>
         {LABELS.useAgain}
@@ -59,12 +59,7 @@ function RubricChoice({ form }: { readonly form: Form }) {
   );
   return (
     <div className={own['settings']}>
-      <Part
-        name={LABELS.rubric}
-        at="rubric"
-        problem={form.problemAt('rubric')}
-        hint={!rubrics.length && LABELS.noRubrics}
-      >
+      <Labelled label={LABELS.rubric} hint={!rubrics.length && LABELS.noRubrics}>
         {said => (
           <Picker<RubricId | ''>
             {...said}
@@ -80,7 +75,7 @@ function RubricChoice({ form }: { readonly form: Form }) {
             onChoose={choose}
           />
         )}
-      </Part>
+      </Labelled>
       {again}
     </div>
   );
@@ -92,18 +87,13 @@ function Points({ form }: { readonly form: Form }) {
   const { points } = form.draft;
   return (
     <div className={own['settings']}>
-      <Part name={LABELS.maxPoints} at="points" problem={form.problemAt('points')}>
-        {said => (
-          <input
-            {...said}
-            className={part['box']}
-            type="text"
-            inputMode="decimal"
-            value={points}
-            onChange={event => form.change({ points: event.target.value })}
-          />
-        )}
-      </Part>
+      <Field
+        label={LABELS.maxPoints}
+        keys="decimal"
+        problem={form.problemAt('points')}
+        text={points}
+        onType={typed => form.change({ points: typed })}
+      />
       <Segments
         label={LABELS.commonPoints}
         kind="toggles"

@@ -15,6 +15,7 @@ extension Rules {
   public typealias ChangeId = Door.ChangeId
   public typealias Choosable = Door.Choosable
   public typealias ClassCompetencies = Door.ClassCompetencies
+  public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
@@ -906,9 +907,7 @@ extension Rules {
     public enum At: String, Codable, CaseIterable, Sendable {
       case title
       case category
-      case module
       case points
-      case rubric
       case competencies
       case form
     }
@@ -1109,6 +1108,8 @@ extension Rules {
     public static let removeFilter = "Remove Filter"
     public static let show = "Show"
     public static let newAssessment = "+ New Assessment"
+    public static let newHidden = "New Assessment Hidden by Filters"
+    public static let showNew = "Show It"
     public static let more = "More"
     public static let export = "Export"
     public static let newestFirst = "Newest First"
@@ -1176,8 +1177,7 @@ extension Rules {
     public static let due = "Due Date (Optional)"
     public static let dueEarly = "The due date is before the date assigned."
     public static let competencies = "Competencies"
-    public static let chooseCompetencies = "+ Choose Competencies"
-    public static let chooseTitle = "Choose Competencies"
+    public static let chooseCompetencies = "Choose Competencies"
     public static let findCompetency = "Find a Competency"
     public static let findExample = "Type a code or words"
     public static let clearSearch = "Clear Search"
@@ -1195,6 +1195,7 @@ extension Rules {
     public static let maxPoints = "Max Points"
     public static let commonPoints = "Common Maximums"
     public static let eachCompetency = "Each competency you choose is scored Emerging to Extending, with + and −."
+    public static let notFound = "Something chosen here is no longer in this class. Choose again."
     public static let notAllowed = "You can’t add assessments to this class."
     public static let moreOptions = "More Options in Today’s FullVision"
     public static let startsAgain = "What you typed here doesn’t go with it."
@@ -1254,6 +1255,7 @@ extension Rules {
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
+    public static let back = "Back"
     public static let remove = "Remove"
     public static let missing = "Missing"
     public static let excused = "Excused"
@@ -1280,6 +1282,9 @@ extension Rules {
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func chosenWords(_ count: Double) async throws -> String { try await ask("chosenWords", count) }
+  public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
+  public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
+  public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
   public func countsTowardNone(_ classId: ClassId, draft: AssessmentDraft) async throws -> Bool { try await ask("countsTowardNone", classId, draft) }
   public func discardMessage(_ draft: AssessmentDraft) async throws -> String { try await ask("discardMessage", draft) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
@@ -1329,7 +1334,7 @@ extension Rules {
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
   public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
   public func withAssigned(_ draft: AssessmentDraft, assigned: String) async throws -> AssessmentDraft { try await ask("withAssigned", draft, assigned) }
-  public func withDraft(_ form: AssessmentForm, draft: AssessmentDraft) async throws -> AssessmentForm { try await ask("withDraft", form, draft) }
+  public func withDraft(_ form: AssessmentForm, changed: AssessmentDraft) async throws -> AssessmentForm { try await ask("withDraft", form, changed) }
   public func withNewTag(_ draft: Draft, name: String) async throws -> Draft { try await ask("withNewTag", draft, name) }
   public func withNews(_ form: AssessmentForm, moves: [Moved]) async throws -> AssessmentForm { try await ask("withNews", form, moves) }
 }

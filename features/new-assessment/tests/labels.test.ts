@@ -17,6 +17,7 @@ const SENTENCES = new Set([
   'eachCompetency',
   'startsAgain',
   'notAllowed',
+  'notFound',
 ]);
 
 it('writes names and buttons in Title Case, and hints as sentences', () => {

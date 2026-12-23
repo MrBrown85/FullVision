@@ -4,12 +4,12 @@ import { readModules } from '../../../data-api/competencies.ts';
 import type { CategoryId, ModuleId } from '../../../data-api/ids.ts';
 import { readFormStart } from '../../../data-api/newAssessment.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Field } from '../../../ui/Field.tsx';
+import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { isDueEarly, seenFrom, withAssigned } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './NewAssessment.module.css';
-import { Part } from './Part.tsx';
-import part from './Part.module.css';
 import type { Form } from './useNewAssessment.tsx';
 
 /** What it is, where it goes and when. */
@@ -19,32 +19,24 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
   const modules = useDoor(() => readModules(classId));
   return (
     <div className={css['card']}>
-      <Part name={LABELS.title} at="title" problem={form.problemAt('title')}>
-        {said => (
-          <input
-            {...said}
-            className={part['box']}
-            type="text"
-            placeholder={LABELS.titleExample}
-            value={draft.title}
-            onChange={event => change({ title: event.target.value })}
-          />
-        )}
-      </Part>
-      <Part name={LABELS.description} hint={studentsSee && LABELS.studentsRead}>
-        {said => (
-          <textarea
-            {...said}
-            className={part['box']}
-            rows={2}
-            value={draft.description}
-            onChange={event => change({ description: event.target.value })}
-          />
-        )}
-      </Part>
+      <Field
+        label={LABELS.title}
+        placeholder={LABELS.titleExample}
+        problem={form.problemAt('title')}
+        text={draft.title}
+        onType={title => change({ title })}
+      />
+      <Field
+        label={LABELS.description}
+        hint={studentsSee && LABELS.studentsRead}
+        lines={2}
+        isOptional
+        text={draft.description}
+        onType={description => change({ description })}
+      />
       <div className={css['row']}>
         <Category form={form} addCategories={addCategories} />
-        <Part name={LABELS.module} at="module" problem={form.problemAt('module')}>
+        <Labelled label={LABELS.module}>
           {said => (
             <Picker<ModuleId | ''>
               {...said}
@@ -54,7 +46,7 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
               onChoose={id => change({ moduleId: id || null })}
             />
           )}
-        </Part>
+        </Labelled>
         <Dates form={form} />
       </div>
     </div>
@@ -66,12 +58,12 @@ function Dates({ form }: { readonly form: Form }) {
   const seen = useDoor(() => seenFrom(classId, draft));
   return (
     <>
-      <Part name={LABELS.assigned} hint={seen}>
-        {said => <DayBox {...said} day={draft.assigned} onPick={day => change(withAssigned(draft, day))} />}
-      </Part>
-      <Part name={LABELS.due} hint={isDueEarly(draft) && LABELS.dueEarly}>
+      <Labelled label={LABELS.assigned} hint={seen}>
+        {said => <DayBox {...said} day={draft.assigned} onPick={day => change(now => withAssigned(now, day))} />}
+      </Labelled>
+      <Labelled label={LABELS.due} hint={<span role="status">{isDueEarly(draft) && LABELS.dueEarly}</span>}>
         {said => <DayBox {...said} day={draft.due} onPick={due => change({ due })} />}
-      </Part>
+      </Labelled>
     </>
   );
 }
@@ -85,7 +77,7 @@ function Category({ form, addCategories }: { readonly form: Form; readonly addCa
     </>
   );
   return (
-    <Part name={LABELS.category} at="category" problem={form.problemAt('category')} hint={!categories.length && add}>
+    <Labelled label={LABELS.category} problem={form.problemAt('category')} hint={!categories.length && add}>
       {said => (
         <Picker<CategoryId | ''>
           {...said}
@@ -95,7 +87,7 @@ function Category({ form, addCategories }: { readonly form: Form; readonly addCa
           onChoose={id => form.change({ categoryId: id || null })}
         />
       )}
-    </Part>
+    </Labelled>
   );
 }
 
@@ -105,7 +97,7 @@ function DayBox(props: { readonly day: string; readonly onPick: (day: string) =>
   return (
     <input
       {...said}
-      className={part['box']}
+      className={css['day']}
       type="date"
       max="9999-12-31"
       value={day}

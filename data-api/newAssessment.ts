@@ -138,17 +138,17 @@ export const readFormStart = kept((classId: ClassId): FormStart => {
   };
 });
 
-/** Anything else is the part of it that has left the class since. */
-export type Created = 'created' | 'not allowed' | 'category' | 'module' | 'rubric' | 'competencies';
+/** 'not found': it names something no longer in the class. A category lost on the way would change what it counts for. */
+export type Created = 'created' | 'not allowed' | 'not found';
 
-/** The first thing it names that is no longer in the class. A category lost on the way would change what it counts for. */
-function whatLeft(classId: ClassId, work: NewAssessment): Created | null {
-  const { categoryId, moduleId, rubricId, competencyIds } = work;
+function hasAll(classId: ClassId, { categoryId, moduleId, scoring, rubricId, competencyIds }: NewAssessment): boolean {
   const has = <Id>(rows: readonly { readonly id: Id }[], id: Id | null) => !id || rows.some(row => row.id === id);
-  if (!has(readCategories(classId), categoryId)) return 'category';
-  if (!has(readModules(classId), moduleId)) return 'module';
-  if (work.scoring === 'rubric' && !has(readRubrics(classId), rubricId)) return 'rubric';
-  return competencyIds.every(id => has(readChoosable(classId), id)) ? null : 'competencies';
+  return (
+    has(readCategories(classId), categoryId) &&
+    has(readModules(classId), moduleId) &&
+    (scoring !== 'rubric' || has(readRubrics(classId), rubricId)) &&
+    competencyIds.every(id => has(readChoosable(classId), id))
+  );
 }
 
 function scoredAs({ scoring, outOf }: NewAssessment) {
@@ -163,8 +163,7 @@ const made = new Set<AssessmentId>();
 export function createAssessment(classId: ClassId, work: NewAssessment): Created {
   if (made.has(work.id)) return 'created';
   if (!may(classId, 'edit')) return 'not allowed';
-  const left = whatLeft(classId, work);
-  if (left) return left;
+  if (!hasAll(classId, work)) return 'not found';
   const { categoryId, moduleId, rubricId, due, scoring } = work;
   const date = work.assigned || readToday(classId);
   const piece = {

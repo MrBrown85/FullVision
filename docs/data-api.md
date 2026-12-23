@@ -6,6 +6,7 @@
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `open.ts`                                                    | Starting, opening a class, Demo Mode                                                                                       |
 | `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
+| `classDetails.ts`                                            | Every class, archived ones too, read without opening it: its details, and saving what is typed there                       |
 | `competencies.ts`, `ticks.ts`                                | The competencies in their folders, and the modules; ticking a folder of them                                               |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
 | `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |

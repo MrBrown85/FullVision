@@ -63,6 +63,10 @@ describe('a signed-in teacher', () => {
     expect(news.at(-1).saving).toBe(true);
   });
 
+  it('opens a class asked for twice at once, for both', async () => {
+    expect(await Promise.all([door.openClass(classId), door.openClass(classId)])).toEqual([true, true]);
+  });
+
   it('keeps a mark with no internet, says so, and sends it once when it is back', async () => {
     host.online = false;
     const { FullVisionTeacher } = await openAgain();

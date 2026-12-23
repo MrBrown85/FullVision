@@ -3,6 +3,7 @@
 export const LABELS = {
   undo: 'Undo',
   cancel: 'Cancel',
+  back: 'Back',
   remove: 'Remove',
   missing: 'Missing',
   excused: 'Excused',

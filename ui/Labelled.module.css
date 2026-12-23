@@ -1,0 +1,32 @@
+.labelled {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.labelled [aria-invalid='true'] {
+  border-color: var(--score-1-text);
+}
+
+.problem {
+  color: var(--score-1-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.hint a {
+  color: var(--link);
+  font-weight: 500;
+}

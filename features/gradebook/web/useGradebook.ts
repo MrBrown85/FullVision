@@ -13,7 +13,7 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
-import { chips, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
+import { chips, cleared, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
 import type { View } from '../model/gridColumns.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
@@ -45,9 +45,24 @@ function useChoices(classId: ClassId, start: Choices | null, onChoices: (choices
   };
 }
 
+/** How the teacher comes back to the page: with the choices it was left with, and whether they just made an assessment. */
+export interface Back {
+  readonly choices: Choices | null;
+  readonly hasNew: boolean;
+}
+
+/** The assessment just made, and whether what the page was left narrowed to hides it. A filter chosen since doesn't
+    count: the teacher sees what it does. */
+function newOne(back: Back, now: Choices, all: readonly Assessment[], shown: readonly Assessment[]) {
+  const id = back.hasNew ? all.at(-1)?.id : undefined;
+  if (!id) return { newest: null, isNewHidden: false };
+  if (shown.some(piece => piece.id === id)) return { newest: id, isNewHidden: false };
+  return { newest: null, isNewHidden: now.filters === back.choices?.filters && now.show === back.choices.show };
+}
+
 /** The rows and columns on screen, and what the toolbar and the empty page say of them. */
-export function useGradebook(classId: ClassId, start: Choices | null, onChoices: (choices: Choices) => void) {
-  const choices = useChoices(classId, start, onChoices);
+export function useGradebook(classId: ClassId, back: Back, onChoices: (choices: Choices) => void) {
+  const choices = useChoices(classId, back.choices, onChoices);
   useEffect(() => showYear(classId), [classId]);
   const { order, search, filters } = choices;
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
@@ -76,6 +91,11 @@ export function useGradebook(classId: ClassId, start: Choices | null, onChoices:
     students,
     assessments: shown.assessments,
     everything,
+    ...newOne(back, choices, everything, shown.assessments),
+    showNew: () => {
+      choices.setFilters(cleared(filters));
+      choices.setShow('all');
+    },
     filtered: filteredWork(columns, everything),
     waiting,
     show,

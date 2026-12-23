@@ -4,18 +4,24 @@ import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
   _pageLocks,
+  _savedClassListFor,
+  COURSES,
   getActiveCourse,
   inDemoMode,
   initAllCourses,
   initData,
+  isSupabaseDegraded,
   loadSeedIfNeeded,
   migrateAllStudents,
   resetDemoData,
   startDemoMode,
   switchActiveCourse,
+  v2Queue,
 } from './layer.ts';
 
 let started = false;
+/** The class list saved on this device, once it has opened ahead of the server's. */
+let savedList: unknown = null;
 
 /** The class last open. Null when the teacher has none. */
 export function openClassId(): ClassId | null {
@@ -27,7 +33,10 @@ export function openClassId(): ClassId | null {
     at once, and nothing is sent until the check passes. */
 export async function openFullVision(signInCheck?: Promise<unknown>): Promise<ClassId | null> {
   started = true;
+  const teacher = signInCheck && !inDemoMode() && v2Queue.savedUser()?.id;
+  const isSaved = Boolean(teacher && _savedClassListFor(teacher));
   await initAllCourses(signInCheck ? { signInCheck } : null);
+  if (isSaved) savedList = COURSES;
   const first = openClassId();
   if (first) await initData(first);
   // The server's list, taken while that class loaded, may no longer hold it.
@@ -38,10 +47,16 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   return openClassId();
 }
 
+/** Whether the class list is the server's. Until it is, a class made on another device may be missing from it. */
+export function readListState(): 'read' | 'on its way' | 'not read' {
+  if (isSupabaseDegraded()) return 'not read';
+  return savedList && savedList === COURSES ? 'on its way' : 'read';
+}
+
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
-    screen. */
+    screen. Asked twice for the same class, both are true. */
 export async function openClass(classId: ClassId): Promise<boolean> {
-  return may(classId, 'view') && (await switchActiveCourse(classId));
+  return may(classId, 'view') && ((await switchActiveCourse(classId)) || openClassId() === classId);
 }
 
 /** Demo Mode. It wipes FullVision's data from this device and makes the sample class, so ask the teacher first. Only in
