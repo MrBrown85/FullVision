@@ -248,6 +248,7 @@ export {
   getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
+  isOpenConcern,
   resolveTag,
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';

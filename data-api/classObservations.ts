@@ -12,6 +12,7 @@ import {
   courseToday,
   getAllQuickObs,
   getTermRatings,
+  isOpenConcern,
   isPrivateObservation,
   isReflectionObservation,
   REFLECTION_OBS_CONTEXT,
@@ -26,6 +27,8 @@ export interface ClassObservation {
   readonly studentId: StudentId;
   readonly text: string;
   readonly type: ObservationType | null;
+  /** A Concern with no Resolved follow-up. */
+  readonly isOpenConcern: boolean;
   /** Saved from what the student wrote in a reflection. It stays between them and the teacher, whatever its type. */
   readonly isFromReflection: boolean;
   readonly context: ObservationContext | null;
@@ -126,6 +129,7 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
       studentId: toStudentId(studentId),
       text: textOf(note['text']),
       type: oneOf(note['sentiment'], TYPES),
+      isOpenConcern: isOpenConcern(note),
       isFromReflection: isReflectionObservation({ context: textOf(note['context']) }),
       context: oneOf(note['context'], CONTEXTS),
       tags: listOf(note['dims']).map(textOf).filter(Boolean).map(toTag),
