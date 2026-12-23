@@ -95,7 +95,9 @@ test('typing saves and moves on, and a slip is not saved (C15 E12 E13 E14 I2 I3)
   await page.keyboard.press('9');
   await page.keyboard.press('9');
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/99 was not saved\. This is out of 10, and extra credit stops at 20\./)).toBeVisible();
+  await expect(
+    page.getByRole('grid').getByText(/99 was not saved\. This is out of 10, and extra credit stops at 20\./),
+  ).toBeVisible();
   await expect(cellAt(page, 5, points)).toContainText('9');
   await expect(cellAt(page, 5, points)).not.toContainText('99');
 });

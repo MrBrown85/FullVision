@@ -536,7 +536,7 @@ test('a double-click on a title types down its column, past Missing, to the last
 
   await typeDown('Light Refraction Lab');
   await onRow(0);
-  await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
+  await expect(page.getByRole('grid').getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
 });
 
 test('a typed level goes to every competency, even the one the box held, and Return alone writes nothing (E14)', async ({

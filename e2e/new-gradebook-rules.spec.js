@@ -214,7 +214,9 @@ test('a student’s own total is used where a question was dropped for them (I5)
   expect(await grade()).not.toBe(usual);
   const cell = await scoreOf(page, who, work);
   await type(page, cell, '101');
-  await expect(page.getByText(/101 was not saved\. This is out of 50, and extra credit stops at 100\./)).toBeVisible();
+  await expect(
+    page.getByRole('grid').getByText(/101 was not saved\. This is out of 50, and extra credit stops at 100\./),
+  ).toBeVisible();
   await expect(cell).toHaveText('40');
   await page.getByRole('tab', { name: 'Competencies' }).click();
   await expect(await competencyScoreOf(page, who, work)).toHaveText('40/5080.0%');
