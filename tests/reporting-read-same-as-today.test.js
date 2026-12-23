@@ -55,9 +55,9 @@ afterAll(() => {
   globalThis.document = old.document;
 });
 
-/** The same numbers every run, so a failure can be run again. */
+/** The same numbers every run, so a failure can be run again. A small seed's first number is always near 0. */
 function chance(seed) {
-  let at = seed;
+  let at = (seed * 48271 ** 2) % 2147483647;
   return () => (at = (at * 48271) % 2147483647) / 2147483647;
 }
 
@@ -73,6 +73,9 @@ const SAID = [
   'Ana works hard. The IE stands until December 10. Keep going.',
   'Hand it in by [date]. Then “rest.” Well done… The IE ends December 1!',
   'The IE stands until [date].',
+  // An emoji typed in is kept. Today's page reads an emoji's code wrongly, and what it shows is what this is held to.
+  'A great term 🎉👩🏽‍🔬. Keep going!',
+  '<p>A great term 🎉 &#128512; &#x1F600; &#8212; caf&#233; &#39;ok&#39;.</p>',
 ];
 /** Passed, still to come, after the school year, no day at all, and none picked. */
 const DEADLINES = ['2026-12-10', '2027-01-15', '2027-08-01', '2026-13-45', null];
@@ -257,6 +260,28 @@ it('opens on the student today’s page was left on, until another is opened her
   expect(readLastStudent(CID)).toBe('left-on');
   keepLastStudent(CID, 'opened-here');
   expect(readLastStudent(CID)).toBe('opened-here');
+});
+
+it('reads an emoji, and an old code for one, as today’s page does', () => {
+  const CID = makeClass(11, 'own');
+  const students = getStudents(CID);
+  const said = [
+    'Great 🎉👩🏽‍🔬',
+    '<p>Great 🎉</p>',
+    '<p>&#8212; caf&#233; &#x2019;</p>',
+    '<p>&#128512;</p>',
+    '<p>&#x1F600;</p>',
+  ];
+  const all = said.map((narrative, i) => [students[i].id, { 'term-1': { narrative } }]);
+  saveTermRatings(CID, Object.fromEntries(all));
+  const read = readComments(CID, 1);
+  PageReports.init({ course: CID, tab: 'questionnaire' });
+  const today = drawToday(CID, 1);
+  PageReports.destroy();
+  const textOf = (list, key) => said.map((_, i) => list.find(each => each[key] === students[i].id).text);
+  expect(textOf(read, 'studentId')).toEqual(textOf(today, 'id'));
+  // The last two are not the emoji: today's page cuts the code short (report-questionnaire.ts, plainComment).
+  expect(textOf(read, 'studentId')).toEqual(['Great 🎉👩🏽‍🔬', 'Great 🎉', '— café ’', '\uF600', '\uF600']);
 });
 
 it('leaves out a draft’s passed deadline, puts in a picked one, and changes no approved comment (N39)', () => {
