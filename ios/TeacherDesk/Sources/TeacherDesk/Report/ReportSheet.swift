@@ -56,7 +56,7 @@ struct ReportSheet: View {
       .accessibilityLabel(Labels.describe)
       .accessibilityHint(Labels.noNames)
       .onAppear { isWriting = true }
-      .task(id: typed) {
+      .task(id: [typed, attached.page]) {
         let asked = typed
         // An answer about what was there before would take back what has been typed since.
         guard let now = try? await desk.door.rules.reportTyped(asked, attached: attached), asked == typed
