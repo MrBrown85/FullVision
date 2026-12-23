@@ -131,7 +131,7 @@ jobs:
                 "\(.durationInSeconds // .duration) \(.nodeType) \(.name)"'
           done
 
-  # The first two shares name their screen tests; the last runs all the rest, so a new test is never left out.
+  # The first two shares name their screen tests, by how long they take; the last runs all the rest, so a new test is never left out.
   teachers-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true'
@@ -142,15 +142,14 @@ jobs:
       matrix:
         include:
           - share: 1
-            tests: >-
-              -only-testing:TeacherAppUITests/GradeUITests -only-testing:TeacherAppUITests/ObserveUITests
+            tests: -only-testing:TeacherAppUITests/ObserveUITests
           - share: 2
             tests: >-
-              -only-testing:TeacherAppUITests/StudentsUITests -only-testing:TeacherAppUITests/BulletinsUITests
+              -only-testing:TeacherAppUITests/GradeUITests -only-testing:TeacherAppUITests/BulletinsUITests
           - share: 3
             tests: >-
-              -skip-testing:TeacherAppUITests/GradeUITests -skip-testing:TeacherAppUITests/ObserveUITests
-              -skip-testing:TeacherAppUITests/StudentsUITests -skip-testing:TeacherAppUITests/BulletinsUITests
+              -skip-testing:TeacherAppUITests/ObserveUITests -skip-testing:TeacherAppUITests/GradeUITests
+              -skip-testing:TeacherAppUITests/BulletinsUITests
     steps:
       - *checkout
       - *node
