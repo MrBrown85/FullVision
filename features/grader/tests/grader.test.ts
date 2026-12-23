@@ -85,11 +85,20 @@ it('has the Score box on points, one of two buttons on Complete, and the windows
 it('shows the level words by room until the teacher picks, and the checklists unless they were hidden (L9, L33, L34)', () => {
   expect(shown()?.levelWords).toBe('whenWide');
   expect(shown({ readLevelWords: () => 'show' })?.levelWords).toBe('always');
-  expect(shown({ readLevelWords: () => 'hide' })?.levelWords).toBe('never');
+  expect(shown({ readLevelWords: () => 'hide' })).toMatchObject({ levelWords: 'never', offersLevelWords: true });
+  expect(shown({ readMarking: () => SIX })).toMatchObject({ levelWords: 'never', offersLevelWords: false });
   expect(shown({ readLevelWords: () => 'show', readMarking: () => ({ ...SIX, kind: 'advanced' }) })?.levelWords).toBe(
     'never',
   );
   expect(shown({ hidesChecklists: () => true })?.checklistsOpen).toBe(false);
+});
+
+it('starts on the Score box, unless it is Missing or there is none (C14)', () => {
+  expect(shown(work({ scoring: 'points' }))?.startsOnScore).toBe(true);
+  expect(shown({ ...work({ scoring: 'points' }), readMark: () => madeMark({ locked: true }) })?.startsOnScore).toBe(
+    false,
+  );
+  expect(shown()?.startsOnScore).toBe(false);
 });
 
 it('takes no marks where rows are graded for each student, and says a quiz’s answers are elsewhere', () => {

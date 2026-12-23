@@ -6,7 +6,8 @@ export type GraderFocus = 'card' | 'score' | 'comment' | 'number' | 'check' | 'q
 
 export interface GraderKey {
   /** saveNext: leave the box, which saves it, then the next student. putBack: the box takes the saved words again, and is
-      left. leave: the box keeps its words, and is left. close: leave the box and close the Grader. */
+      left. leave: the box keeps its words, and is left. close: leave the box and close the Grader. undo, redo: this
+      class's last change (undoLast, redoLast). */
   readonly does:
     | 'nothing'
     | 'previous'
@@ -18,7 +19,9 @@ export interface GraderKey {
     | 'saveNext'
     | 'putBack'
     | 'leave'
-    | 'close';
+    | 'close'
+    | 'undo'
+    | 'redo';
   /** With level: the one to pick (levelPicked). */
   readonly level: number;
   /** With plusMinus: 1 or -1 (plusMinusPicked). */
@@ -43,6 +46,12 @@ function onCard(key: string, hasShift: boolean): GraderKey | null {
   return key === 'ArrowDown' ? doing('cardBelow') : key === 'ArrowUp' ? doing('cardAbove') : null;
 }
 
+/** A box being typed in has its own Undo, and a comment's box always. */
+function onModified(key: string, focus: GraderFocus, isTyped: boolean, hasShift: boolean): GraderKey {
+  if (key.toLowerCase() !== 'z' || isTyped || focus === 'comment') return NOTHING;
+  return doing(hasShift ? 'redo' : 'undo');
+}
+
 /** `isTyped`: the box no longer holds what is saved. `hasModifier`: ⌘, Ctrl or ⌥ is down. */
 export function graderKeyDoes(
   key: string,
@@ -51,9 +60,10 @@ export function graderKeyDoes(
   hasShift: boolean,
   hasModifier: boolean,
 ): GraderKey {
-  if (focus === 'question' || hasModifier) return NOTHING;
-  if (key === 'Escape') return onEscape(focus, isTyped);
+  if (focus === 'question') return NOTHING;
   if (key === 'Enter' && focus === 'score') return doing('saveNext');
+  if (hasModifier) return onModified(key, focus, isTyped, hasShift);
+  if (key === 'Escape') return onEscape(focus, isTyped);
   const onIt = focus === 'card' ? onCard(key, hasShift) : null;
   if (onIt) return onIt;
   const steps = focus === 'card' || focus === 'page' || (focus === 'score' && !isTyped);

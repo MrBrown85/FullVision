@@ -397,6 +397,8 @@ extension Rules {
       case putBack
       case leave
       case close
+      case undo
+      case redo
     }
     public let does: Does
     public let level: Double
@@ -451,8 +453,12 @@ extension Rules {
     public let isLocked: Bool
     public let cards: [GraderCard]
     public let checklistsOpen: Bool
+    public let checklistWidth: Double
     public let levelWords: LevelWords
+    public let levelWordsWidth: Double
+    public let offersLevelWords: Bool
     public let score: GraderScore?
+    public let startsOnScore: Bool
     public let complete: MarkOn?
     public let benchmark: GraderBenchmark?
     public let comment: GraderComment?
@@ -1277,6 +1283,9 @@ extension Rules {
     public static let missing = "Missing"
     public static let excused = "Excused"
     public static let late = "Late"
+    public static let status = "Status"
+    public static let more = "More"
+    public static let grade = "Grade"
     public static let level = "Level"
     public static let score = "Score"
     public static let scoreHint = "Type the points earned. Up to twice the total counts as extra credit."

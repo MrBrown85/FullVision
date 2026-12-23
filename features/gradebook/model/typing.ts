@@ -1,8 +1,9 @@
 // Typing a score straight into a cell of the Scores view.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
-import type { Saved } from '../../../data-api/marks.ts';
 import { hasStatus } from './cellWords.ts';
+
+export { refusedWords } from '../../../data-api/marks.ts';
 
 /** A digit opens the cell's box with it, or the cell says what to do. */
 export type Typed = { readonly opensWith: string } | { readonly tip: string };
@@ -50,14 +51,6 @@ export function scoreTyped(text: string, isTyped: boolean, scoring: 'points' | '
   if (number === null) return { scoring, level: null };
   const level = LEVELS.find(each => each === number);
   return level ? { scoring, level } : null;
-}
-
-/** What to say when a typed score wasn't saved. A device with no room left shows on the sync dot alone. */
-export function refusedWords(answer: Saved): string {
-  if (answer.saved || answer.why === 'no room') return '';
-  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
-  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
-  return 'Not saved.';
 }
 
 /** Return's words on a score until the grader is built here. */

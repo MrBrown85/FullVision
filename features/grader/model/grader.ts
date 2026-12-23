@@ -103,9 +103,17 @@ export interface GraderShown {
   /** For work marked with levels. */
   readonly cards: readonly GraderCard[];
   readonly checklistsOpen: boolean;
-  /** Each level's words under it. whenWide: on a rubric 560 px or wider. */
+  /** On a rubric narrower than this, a checklist's boxes are full-width rows and a level with none is left out. */
+  readonly checklistWidth: number;
+  /** Each level's words under it. whenWide: on a rubric levelWordsWidth or wider. */
   readonly levelWords: 'always' | 'whenWide' | 'never';
+  readonly levelWordsWidth: number;
+  /** Whether ⋯ has Level Words. */
+  readonly offersLevelWords: boolean;
   readonly score: GraderScore | null;
+  /** The Score box takes the keyboard, its score selected, when the Grader opens and after every step. After a step from
+      a card, the card with the same rowId takes it. */
+  readonly startsOnScore: boolean;
   /** On Complete/Incomplete work: which is on. */
   readonly complete: MarkOn | null;
   readonly benchmark: GraderBenchmark | null;
@@ -116,6 +124,7 @@ export interface GraderShown {
 }
 
 const SAVES_AFTER = 800;
+const WIDTHS = { checklistWidth: 640, levelWordsWidth: 560 } as const;
 
 const STATUSES = [
   { status: 'missing', label: LABELS.missing },
@@ -150,7 +159,8 @@ const WORDS_SHOWN = { auto: 'whenWide', show: 'always', hide: 'never' } as const
 
 /** The part that differs from one kind of work to the next. */
 function gradingOf({ classId, studentId, assessmentId }: Cell, piece: Assessment, mark: Mark, door: GraderReads) {
-  const none = { heading: '', cards: [], levelWords: 'never', score: null, complete: null, benchmark: null } as const;
+  const words = { levelWords: 'never', offersLevelWords: false } as const;
+  const none = { heading: '', cards: [], ...words, score: null, complete: null, benchmark: null } as const;
   if (piece.scoring === 'points') {
     const box = door.readScoreBox(classId, studentId, assessmentId);
     return { ...none, kind: 'points', score: { ...box, spoken: `${LABELS.score}, out of ${box.outOf}` } } as const;
@@ -166,12 +176,14 @@ function gradingOf({ classId, studentId, assessmentId }: Cell, piece: Assessment
   }
   const marking = door.readMarking(classId, assessmentId);
   if (!marking) return { ...none, kind: 'competencies' } as const;
+  const offersLevelWords = hasLevelWords(marking);
   return {
     ...none,
     kind: marking.kind,
     heading: marking.kind === 'competencies' ? LABELS.competencies : marking.name || LABELS.rubric,
     cards: cardsOf(marking, mark, door.readMarked(classId, studentId, assessmentId)),
-    levelWords: hasLevelWords(marking) ? WORDS_SHOWN[door.readLevelWords()] : 'never',
+    offersLevelWords,
+    levelWords: offersLevelWords ? WORDS_SHOWN[door.readLevelWords()] : 'never',
   } as const;
 }
 
@@ -195,6 +207,8 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     statuses: statuses.map(each => ({ ...each, isOn: each.status === mark.status })),
     isLocked: mark.locked,
     checklistsOpen: !door.hidesChecklists(),
+    ...WIDTHS,
+    startsOnScore: piece.scoring === 'points' && !mark.locked,
     ...gradingOf(cell, piece, mark, door),
     comment: isBenchmark
       ? null

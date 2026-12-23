@@ -5,7 +5,7 @@ import { readGradeUnits } from '../../../data-api/groups.ts';
 import type { ChangeId, CheckId, RowId } from '../../../data-api/ids.ts';
 import { giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
 import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
-import { readMark } from '../../../data-api/marks.ts';
+import { readMark, refusedWords } from '../../../data-api/marks.ts';
 import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
 import { typeReading } from '../../../data-api/readings.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -45,13 +45,7 @@ const REFUSED_LASTS = 6000;
 
 const told = (words: string): GraderTold | null => (words ? { words, lasts: REFUSED_LASTS, change: null } : null);
 
-/** What to say when nothing was saved. A device with no room left shows on the sync dot alone. */
-function refusedOf(answer: Saved): GraderTold | null {
-  if (answer.saved || answer.why === 'no room') return null;
-  if (answer.why === 'not allowed') return told('Not saved. You can look at this class, but not change it.');
-  if (answer.why === 'locked') return told('Not saved. Take off Missing or Excused to change this score.');
-  return told('Not saved.');
-}
+const refusedOf = (answer: Saved): GraderTold | null => told(refusedWords(answer));
 
 /** Picks a level by its key, or clears it when it is the one chosen. Null too for a key this rubric has no level for. */
 export function levelPicked(cell: Cell, rowId: RowId, key: number, door: GraderActs = DOOR): GraderTold | null {

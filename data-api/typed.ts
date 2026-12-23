@@ -1,7 +1,7 @@
 // A score typed straight into a cell of the Gradebook, or cleared from it, and every save undo.ts can take back.
 import { readAssessment } from './assessments.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { RowId } from './ids.ts';
+import type { ChangeId, RowId } from './ids.ts';
 import {
   _saveScoresOnce,
   cellEntries,
@@ -25,7 +25,7 @@ import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { isSame } from './same.ts';
-import { remember } from './undo.ts';
+import { dropChange, lastChange, remember } from './undo.ts';
 
 /** A cell, and the row of the work it shows where it shows only one: a competency, or a rubric's criterion. */
 export interface RowCell extends Cell {
@@ -108,9 +108,14 @@ function putBack(cell: Cell, rowId: RowId | null, was: Copy, changed: readonly s
 
 /** Saves, and keeps what the cell held so it can be put back while nothing else has changed what was saved: on one row,
     that row alone. A group's save is copied to its members, and so is this. */
-function remembered(cell: Cell, write: () => Saved, rowId: RowId | null, isHeld: () => boolean): Saved {
+function remembered(
+  cell: Cell,
+  write: () => Saved,
+  rowId: RowId | null,
+  isHeld: () => boolean,
+  was = copyOf(cell, rowId),
+): Saved {
   const { classId, studentId, assessmentId } = cell;
-  const was = copyOf(cell, rowId);
   const saved = write();
   if (!saved.saved) return saved;
   const { parts: left } = copyOf(cell, rowId);
@@ -150,8 +155,21 @@ const isNeverHeld = () => false;
 export const typeStatus = (cell: Cell, status: Status | null): Saved =>
   remembered(cell, () => setStatus(cell, status), null, isNeverHeld);
 
-export const typeComment = (cell: Cell, comment: string): Saved =>
-  remembered(cell, () => setComment(cell, comment), null, isNeverHeld);
+/** The comment last saved: what its cell held before it was begun, and as that save left it. */
+let typing: { readonly change: ChangeId; readonly cell: Cell; readonly was: Copy; readonly left: Copy } | null = null;
+
+/** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between. */
+export function typeComment(cell: Cell, comment: string): Saved {
+  const [now, last] = [copyOf(cell, null), lastChange(cell.classId)];
+  const isOn = typing?.change === last && isSame(typing?.cell, cell) && isSame(typing?.left.parts, now.parts);
+  const was = isOn && typing ? typing.was : now;
+  const saved = remembered(cell, () => setComment(cell, comment), null, isNeverHeld, was);
+  if (!saved.saved) return saved;
+  const change = lastChange(cell.classId); // still `last` when the comment is back to what it was
+  if (isOn && last) dropChange(last);
+  typing = change && change !== last ? { change, cell, was, left: copyOf(cell, null) } : null;
+  return saved;
+}
 
 /** Gives a level to some of the work's rows. It is dated the day of the work. On work with no date it is dated `undated`,
     or with '' it keeps the day it had, and a new one is dated today. */

@@ -36,6 +36,11 @@ export function remember(change: Change): void {
   if (done.length > KEPT) done.shift();
 }
 
+/** Drops one change: a newer one takes back both. */
+export function dropChange(id: ChangeId): void {
+  done.splice(0, done.length, ...done.filter(each => each.id !== id));
+}
+
 /** Drops the changes with this key: the menu that made them has just taken them back. */
 export function forget(key: string): void {
   undone = undone.filter(({ change }) => change.key !== key);
