@@ -74,13 +74,13 @@ final class SpokenWindow {
     }
   }
 
-  private func parts(of one: NSObject) -> [NSObject] {
+  func parts(of one: NSObject) -> [NSObject] {
     let inside = Self.asked(one, "accessibilityChildren") as? [NSObject] ?? []
     return [one] + inside.flatMap(parts)
   }
 
   /// SwiftUI's parts answer these, but don't say they are `NSAccessibilityProtocol`.
-  private static func asked(_ part: NSObject, _ what: String) -> Any? {
+  static func asked(_ part: NSObject, _ what: String) -> Any? {
     let what = NSSelectorFromString(what)
     return part.responds(to: what) ? part.perform(what)?.takeUnretainedValue() : nil
   }
