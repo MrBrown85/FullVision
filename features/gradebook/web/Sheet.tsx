@@ -7,15 +7,16 @@ import type {
   ReactNode,
   RefObject,
 } from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
 import { kindsWaiting } from '../model/waiting.ts';
+import { AverageCell } from './AverageCell.tsx';
 import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
-import type { AverageProps, CellProps, Results } from './gridContext.ts';
+import type { CellProps, Results } from './gridContext.ts';
 import { GridContext } from './gridContext.ts';
 import { NameCard } from './NameCard.tsx';
 import { NameMenu } from './NameMenu.tsx';
@@ -33,9 +34,8 @@ interface Props extends GridSheet {
   readonly studentPage: (studentId: StudentId) => string;
   readonly box: RefObject<HTMLDivElement | null>;
   readonly keys: ReturnType<typeof useGridKeys>;
-  /** The view's own score, and its Class Average. */
+  /** The view's own score. */
   readonly Cell: ComponentType<CellProps>;
-  readonly Average: ComponentType<AverageProps>;
   /** The headings, given the columns to draw and the one the pointer is on. */
   readonly head: (columns: readonly number[], lit: number | null) => ReactNode;
   /** The column of a heading the pointer is on, where that isn't the one it is drawn over. */
@@ -53,6 +53,14 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
   const [lit, setLit] = useState<number | null>(null);
   const { place, choose, onKeyDown } = keys;
   const card = useNameCard(students, place);
+  const [isReached, setReached] = useState(false);
+  // Asked once what came with the focus is drawn: an undo chooses its own cell as it brings the keyboard here.
+  const chooseFirst = useEffectEvent(() => {
+    if (!place) choose({ row: 0, column: 0 });
+  });
+  useEffect(() => {
+    if (isReached) chooseFirst();
+  }, [isReached]);
   const openMenu: typeof nameMenu.open = event => {
     card.close();
     onMenu?.(event);
@@ -66,10 +74,12 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
     onKeyUp: card.onKeyUp,
     onContextMenu: openMenu,
     onFocus: event => {
-      const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
-      if (byKeyboard && !place) choose({ row: 0, column: 0 });
+      setReached(event.target === event.currentTarget && event.currentTarget.matches(':focus-visible'));
     },
-    onBlur: card.close,
+    onBlur: () => {
+      setReached(false);
+      card.close();
+    },
     onScroll: card.close,
     onPointerOver: card.onPointerOver,
     onPointerMove: event => setLit(columnUnder(event) ?? headingAt?.(event) ?? null),
@@ -153,7 +163,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
       </GridContext>
       <AverageRow
         {...drawn}
-        Average={props.Average}
+        Average={AverageCell}
         row={students.length}
         top={head + students.length * row}
         results={props.results}
