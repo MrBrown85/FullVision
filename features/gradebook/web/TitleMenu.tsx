@@ -1,4 +1,5 @@
 import { PointMenu } from '../../../ui/PointMenu.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
 import type { ViewProps } from './ScoresGrid.tsx';
 import type { useTitleMenu } from './useTitleMenu.ts';
@@ -12,7 +13,7 @@ const ICONS = {
   excused: 'excused',
   undoBlanks: 'undo',
   takeBack: 'undo',
-} as const satisfies Record<TitleAction | 'print', string>;
+} as const satisfies Record<TitleAction, string>;
 
 /** The menu open on an assessment's title. */
 export function TitleMenu(props: {
@@ -26,7 +27,7 @@ export function TitleMenu(props: {
       ...line,
       icon: ICONS[line.id],
       isStrong: line.id === 'return',
-      hint: line.id === 'results' && menu.average ? `Avg ${menu.average}` : undefined,
+      hint: line.id === 'results' && menu.average ? `${LABELS.averageShort} ${menu.average}` : undefined,
       href: line.id === 'edit' || line.id === 'print' ? props.workPage(opened.assessment.id, line.id) : undefined,
     })),
   );

@@ -5,6 +5,7 @@
 extension Rules {
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
+  public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
   public typealias Cell = Door.Cell
@@ -12,24 +13,64 @@ extension Rules {
   public typealias CellWaiting = Door.CellWaiting
   public typealias ChangeId = Door.ChangeId
   public typealias ClassCompetencies = Door.ClassCompetencies
+  public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias KeptPrinting = Door.KeptPrinting
+  public typealias LevelCount = Door.LevelCount
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
+  public typealias ReadingMove = Door.ReadingMove
+  public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
   public typealias RubricColumns = Door.RubricColumns
+  public typealias ScoresAs = Door.ScoresAs
   public typealias Shown = Door.Shown
+  public typealias SpreadDot = Door.SpreadDot
+  public typealias SpreadMark = Door.SpreadMark
+  public typealias Standing = Door.Standing
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
   public typealias StudentId = Door.StudentId
+  public typealias TrendPoint = Door.TrendPoint
   public typealias Undone = Door.Undone
+  public typealias WorkCopy = Door.WorkCopy
 }
 
 extension Rules {
+  public struct AverageCardShown: Decodable, Hashable, Sendable {
+    public let average: ClassFigure
+    public let scored: String
+    public let levels: [LevelCount]
+    public let figures: [CardFigure]
+    public let standing: Standing
+  }
+
+  public struct BarPart: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let height: Double
+  }
+
+  public struct BarShown: Decodable, Hashable, Sendable {
+    public let key: String
+    public let points: String
+    public let count: Double
+    public let words: String
+    public let stack: [BarPart]
+  }
+
+  public struct Beside: Decodable, Hashable, Sendable {
+    public let status: BlankStatus?
+    public let score: String
+    public let level: Double
+    public let levelName: String
+    public let move: ReadingMove?
+  }
+
   public struct Box: Decodable, Hashable, Sendable {
     public let text: String
     public let scoring: BoxScoring
@@ -49,6 +90,11 @@ extension Rules {
     case levels
   }
 
+  public struct CardFigure: Decodable, Hashable, Sendable {
+    public let name: String
+    public let value: String
+  }
+
   public enum CellAction: String, Codable, CaseIterable, Sendable {
     case edit
     case clear
@@ -66,6 +112,26 @@ extension Rules {
     public let told: Told?
   }
 
+  public struct CellOfRow: Decodable, Hashable, Sendable {
+    public let key: String
+    public let level: Double
+    public let count: Double
+    public let words: String
+    public let strength: Double
+  }
+
+  public enum Chart: String, Codable, CaseIterable, Sendable {
+    case bars
+    case donut
+    case dots
+  }
+
+  public struct ChartChoice: Decodable, Hashable, Sendable, Identifiable {
+    public let id: Chart
+    public let name: String
+    public let shown: String
+  }
+
   public struct Chip: Decodable, Hashable, Sendable {
     public let key: String
     public let text: String
@@ -73,11 +139,11 @@ extension Rules {
   }
 
   public struct Choices: Codable, Hashable, Sendable {
-    public let view: View
-    public let order: RowOrder
-    public let search: String
-    public let filters: Filters
-    public let show: Show
+    public var view: View
+    public var order: RowOrder
+    public var search: String
+    public var filters: Filters
+    public var show: Show
     public init(view: View, order: RowOrder, search: String, filters: Filters, show: Show) {
       self.view = view
       self.order = order
@@ -87,10 +153,39 @@ extension Rules {
     }
   }
 
+  public struct ClassLine: Decodable, Hashable, Sendable {
+    public let classId: ClassId
+    public let name: String
+    public let isThis: Bool
+    public let text: String
+    public let fill: Double
+  }
+
+  public struct CompletionPart: Decodable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case complete
+      case incomplete
+      case unmarked
+      case missing
+      case excused
+    }
+    public let kind: Kind
+    public let name: String
+    public let count: Double
+  }
+
   public struct Copies: Decodable, Hashable, Sendable {
     public let text: String
     public let done: String
     public let failed: String
+  }
+
+  public struct DotShown: Decodable, Hashable, Sendable {
+    public let at: Double
+    public let words: String
+    public let studentId: StudentId
+    public let level: Double
+    public let bottom: Double
   }
 
   public struct EmptyPage: Decodable, Hashable, Sendable {
@@ -103,10 +198,17 @@ extension Rules {
     public let text: String
   }
 
+  public struct Figure: Decodable, Hashable, Sendable {
+    public let name: String
+    public let text: String
+    public let more: String
+    public let level: Double
+  }
+
   public struct FilterLists: Codable, Hashable, Sendable {
-    public let categories: [Category]
-    public let modules: [Module]
-    public let competencies: ClassCompetencies
+    public var categories: [Category]
+    public var modules: [Module]
+    public var competencies: ClassCompetencies
     public init(categories: [Category], modules: [Module], competencies: ClassCompetencies) {
       self.categories = categories
       self.modules = modules
@@ -115,10 +217,10 @@ extension Rules {
   }
 
   public struct Filters: Codable, Hashable, Sendable {
-    public let categories: [CategoryId]
-    public let competencies: [CompetencyId]
-    public let modules: [ModuleId]
-    public let students: [StudentId]
+    public var categories: [CategoryId]
+    public var competencies: [CompetencyId]
+    public var modules: [ModuleId]
+    public var students: [StudentId]
     public init(categories: [CategoryId], competencies: [CompetencyId], modules: [ModuleId], students: [StudentId]) {
       self.categories = categories
       self.competencies = competencies
@@ -165,13 +267,13 @@ extension Rules {
   }
 
   public struct Measured: Codable, Hashable, Sendable {
-    public let longestName: Double
-    public let longestTitle: Double
-    public let gridWidth: Double
-    public let isShort: Bool
-    public let isTall: Bool
-    public let namesKept: Double?
-    public let titlesKept: Double?
+    public var longestName: Double
+    public var longestTitle: Double
+    public var gridWidth: Double
+    public var isShort: Bool
+    public var isTall: Bool
+    public var namesKept: Double?
+    public var titlesKept: Double?
     public init(longestName: Double, longestTitle: Double, gridWidth: Double, isShort: Bool, isTall: Bool, namesKept: Double?, titlesKept: Double?) {
       self.longestName = longestName
       self.longestTitle = longestTitle
@@ -187,6 +289,12 @@ extension Rules {
     public let id: String
     public let name: String
     public let off: String
+  }
+
+  public struct MovesShown: Decodable, Hashable, Sendable {
+    public let up: Double
+    public let same: Double
+    public let down: Double
   }
 
   public enum NameAction: String, Codable, CaseIterable, Sendable {
@@ -231,10 +339,10 @@ extension Rules {
   }
 
   public struct NameRow: Codable, Hashable, Sendable {
-    public let classId: ClassId
-    public let studentId: StudentId
-    public let shown: [AssessmentId]
-    public let only: [StudentId]
+    public var classId: ClassId
+    public var studentId: StudentId
+    public var shown: [AssessmentId]
+    public var only: [StudentId]
     public init(classId: ClassId, studentId: StudentId, shown: [AssessmentId], only: [StudentId]) {
       self.classId = classId
       self.studentId = studentId
@@ -243,14 +351,38 @@ extension Rules {
     }
   }
 
+  public struct NamesFolded: Decodable, Hashable, Sendable {
+    public let title: String
+    public let count: String
+    public let fill: Double?
+    public let show: String
+    public let hide: String
+    public let students: [Student]
+  }
+
+  public struct ObservationSeen: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let student: Student
+    public let text: String
+    public let mark: String
+    public let type: String
+  }
+
   public enum Opens: String, Codable, CaseIterable, Sendable {
     case results
     case edit
+    case print
+  }
+
+  public struct Paper: Decodable, Hashable, Sendable {
+    public let width: Double
+    public let height: Double
+    public let margin: Double
   }
 
   public struct Place: Codable, Hashable, Sendable {
-    public let row: Double
-    public let column: Double
+    public var row: Double
+    public var column: Double
     public init(row: Double, column: Double) {
       self.row = row
       self.column = column
@@ -266,11 +398,175 @@ extension Rules {
     public let told: Told?
   }
 
+  public struct PrintBox: Decodable, Hashable, Sendable {
+    public let className: String
+    public let options: PrintOptions
+    public let takes: PrintTakes
+    public let picks: [PrintPick]
+    public let hasUndated: Bool
+    public let paper: Paper
+    public let pages: [PrintedPage]
+    public let summary: String
+    public let print: String
+    public let fileName: String
+  }
+
+  public struct PrintChoices: Codable, Hashable, Sendable {
+    public enum Paper: String, Codable, CaseIterable, Sendable {
+      case letter
+      case legal
+    }
+    public enum Size: String, Codable, CaseIterable, Sendable {
+      case normal
+      case compact
+    }
+    public enum Students: String, Codable, CaseIterable, Sendable {
+      case both
+      case name
+      case number
+    }
+    public enum SortBy: String, Codable, CaseIterable, Sendable {
+      case last
+      case first
+      case number
+    }
+    public enum Sheet: String, Codable, CaseIterable, Sendable {
+      case grades
+      case blank
+      case attendance
+    }
+    public enum Work: String, Codable, CaseIterable, Sendable {
+      case all
+      case shown
+      case pick
+    }
+    public var paper: Paper
+    public var size: Size
+    public var students: Students
+    public var sortBy: SortBy
+    public var finalGrade: Bool
+    public var average: Bool
+    public var late: Bool
+    public var sheet: Sheet
+    public var term: String
+    public var from: String
+    public var to: String
+    public var undated: Bool
+    public var work: Work
+    public var picked: [AssessmentId]
+    public var scoresAs: ScoresAs
+    public init(paper: Paper, size: Size, students: Students, sortBy: SortBy, finalGrade: Bool, average: Bool, late: Bool, sheet: Sheet, term: String, from: String, to: String, undated: Bool, work: Work, picked: [AssessmentId], scoresAs: ScoresAs) {
+      self.paper = paper
+      self.size = size
+      self.students = students
+      self.sortBy = sortBy
+      self.finalGrade = finalGrade
+      self.average = average
+      self.late = late
+      self.sheet = sheet
+      self.term = term
+      self.from = from
+      self.to = to
+      self.undated = undated
+      self.work = work
+      self.picked = picked
+      self.scoresAs = scoresAs
+    }
+  }
+
+  public struct PrintOption: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+  }
+
+  public struct PrintOptions: Decodable, Hashable, Sendable {
+    public let sheet: [PrintOption]
+    public let term: [PrintOption]
+    public let work: [PrintOption]
+    public let scoresAs: [PrintOption]
+    public let students: [PrintOption]
+    public let sortBy: [PrintOption]
+    public let paper: [PrintOption]
+    public let size: [PrintOption]
+  }
+
+  public struct PrintPick: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let name: String
+    public let day: String
+  }
+
+  public struct PrintTakes: Decodable, Hashable, Sendable {
+    public let work: Bool
+    public let scores: Bool
+    public let finalGrade: Bool
+  }
+
+  public struct PrintedPage: Decodable, Hashable, Sendable {
+    public let at: String
+    public let html: String
+  }
+
   public struct Question: Decodable, Hashable, Sendable {
     public let title: String
     public let message: String
     public let yes: String
     public let isDanger: Bool
+  }
+
+  public struct ReadingPart: Decodable, Hashable, Sendable {
+    public let key: String
+    public let level: Double
+    public let count: Double
+    public let words: String
+  }
+
+  public struct ReadingShown: Decodable, Hashable, Sendable {
+    public let windows: [WindowShown]
+    public let moves: MovesShown?
+  }
+
+  public struct ResultsLook: Codable, Hashable, Sendable {
+    public var by: ResultsBy
+    public var chart: Chart
+    public init(by: ResultsBy, chart: Chart) {
+      self.by = by
+      self.chart = chart
+    }
+  }
+
+  public struct ResultsShown: Decodable, Hashable, Sendable {
+    public let title: String
+    public let about: String
+    public let look: ResultsLook
+    public let picked: String?
+    public let figures: [Figure]
+    public let levels: [LevelCount]
+    public let lead: String
+    public let standing: Standing?
+    public let completion: [CompletionPart]
+    public let completionWords: String
+    public let average: Shown
+    public let others: [ClassLine]
+    public let trend: TrendShown?
+    public let rows: RowsShown?
+    public let spread: SpreadShown?
+    public let reading: ReadingShown?
+    public let lists: [StudentsListed]
+    public let names: NamesFolded?
+    public let seen: Seen?
+  }
+
+  public struct ResultsWay: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ResultsBy
+    public let name: String
+  }
+
+  public struct RowOfCounts: Decodable, Hashable, Sendable, Identifiable {
+    public let id: RowId
+    public let name: String
+    public let cells: [CellOfRow]
+    public let average: Shown
   }
 
   public enum RowOrder: String, Codable, CaseIterable, Sendable {
@@ -280,6 +576,18 @@ extension Rules {
     case firstDown
     case overallLow
     case overallHigh
+  }
+
+  public struct RowsShown: Decodable, Hashable, Sendable {
+    public let name: String
+    public let ways: [ResultsWay]
+    public let levels: [LevelCount]
+    public let rows: [RowOfCounts]
+  }
+
+  public struct Seen: Decodable, Hashable, Sendable {
+    public let count: Double
+    public let newest: [ObservationSeen]
   }
 
   public struct Sheet: Decodable, Hashable, Sendable {
@@ -292,6 +600,7 @@ extension Rules {
     public let show: Show
     public let shows: [SheetShow]
     public let sorts: Sorts
+    public let filtered: [AssessmentId]?
     public let key: [KeyEntry]
     public let empty: EmptyPage?
   }
@@ -370,6 +679,15 @@ extension Rules {
     public let edge: Double
   }
 
+  public struct SliceShown: Decodable, Hashable, Sendable {
+    public let key: String
+    public let level: Double
+    public let name: String
+    public let points: String
+    public let count: Double
+    public let share: String
+  }
+
   public struct SortButton: Decodable, Hashable, Sendable {
     public let order: String
     public let tip: String
@@ -382,15 +700,45 @@ extension Rules {
     public let nextOverall: RowOrder
   }
 
+  public struct SpreadShown: Decodable, Hashable, Sendable {
+    public let name: String
+    public let charts: [ChartChoice]
+    public let median: SpreadMark
+    public let bars: [BarShown]
+    public let slices: [SliceShown]
+    public let total: String
+    public let dots: [DotShown]
+    public let ticks: [SpreadMark]
+  }
+
   public struct Stepped: Decodable, Hashable, Sendable {
     public let place: Place?
     public let leaves: Bool
+  }
+
+  public struct StudentListed: Decodable, Hashable, Sendable {
+    public let status: BlankStatus?
+    public let score: String
+    public let level: Double
+    public let levelName: String
+    public let move: ReadingMove?
+    public let student: Student
+  }
+
+  public struct StudentsListed: Decodable, Hashable, Sendable {
+    public let key: String
+    public let title: String
+    public let students: [StudentListed]
+    public let first: Double
+    public let showAll: String
+    public let hasMarking: Bool
   }
 
   public enum TitleAction: String, Codable, CaseIterable, Sendable {
     case `return`
     case results
     case edit
+    case print
     case missing
     case excused
     case undoBlanks
@@ -410,14 +758,26 @@ extension Rules {
   }
 
   public struct Told: Codable, Hashable, Sendable {
-    public let words: String
-    public let change: ChangeId?
-    public let takingBack: Cell?
+    public var words: String
+    public var change: ChangeId?
+    public var takingBack: Cell?
     public init(words: String, change: ChangeId?, takingBack: Cell?) {
       self.words = words
       self.change = change
       self.takingBack = takingBack
     }
+  }
+
+  public struct TrendPlace: Decodable, Hashable, Sendable {
+    public let x: Double
+    public let y: Double
+  }
+
+  public struct TrendShown: Decodable, Hashable, Sendable {
+    public let label: String
+    public let words: String
+    public let points: [TrendPoint]
+    public let places: [TrendPlace]
   }
 
   public enum View: String, Codable, CaseIterable, Sendable {
@@ -432,15 +792,51 @@ extension Rules {
     case showAllStudents
   }
 
+  public struct WindowShown: Decodable, Hashable, Sendable {
+    public let name: String
+    public let parts: [ReadingPart]
+  }
+
   public struct Work: Codable, Hashable, Sendable {
-    public let classId: ClassId
-    public let assessmentId: AssessmentId
-    public let shown: [StudentId]
+    public var classId: ClassId
+    public var assessmentId: AssessmentId
+    public var shown: [StudentId]
     public init(classId: ClassId, assessmentId: AssessmentId, shown: [StudentId]) {
       self.classId = classId
       self.assessmentId = assessmentId
       self.shown = shown
     }
+  }
+
+  public enum ClassResultsLabels {
+    public static let close = "Close Class Results"
+    public static let edit = "Edit Assessment Details"
+    public static let classAverage = "Class Average"
+    public static let results = "Results"
+    public static let average = "Average"
+    public static let scoreSpread = "Score Spread"
+    public static let scored = "Scored"
+    public static let belowProficient = "Below Proficient"
+    public static let missing = "Missing"
+    public static let clear = "Clear"
+    public static let otherClasses = "Other Classes"
+    public static let thisClass = "This Class"
+    public static let feedback = "Feedback Written"
+    public static let observations = "Observations"
+    public static let seeAll = "See All"
+    public static let complete = "Complete"
+    public static let showNames = "Show Names"
+    public static let hideNames = "Hide Names"
+    public static let incomplete = "Incomplete"
+    public static let unmarked = "Unmarked"
+    public static let excused = "Excused"
+    public static let markMissing = "Mark Missing"
+    public static let markExcused = "Mark Excused"
+    public static let byWindow = "By Window"
+    public static let notTested = "Not Tested Yet"
+    public static let movedUp = "Moved Up"
+    public static let same = "Same"
+    public static let movedDown = "Moved Down"
   }
 
   public enum GradebookLabels {
@@ -463,6 +859,10 @@ extension Rules {
     public static let student = "Student"
     public static let overall = "Overall"
     public static let classAverage = "Class Average"
+    public static let averageShort = "Avg"
+    public static let proficiency = "Proficiency"
+    public static let completion = "Completion"
+    public static let viewResults = "View Class Results"
     public static let rubricColumns = "Rubric Columns"
     public static let rubricsByCompetency = "Rubrics by Competency"
     public static let rubricsByCriterion = "Rubrics by Criterion"
@@ -476,9 +876,38 @@ extension Rules {
     public static let bonusUnit = "bonus"
   }
 
+  public enum GradesPrintLabels {
+    public static let printGrades = "Print Grades"
+    public static let previousPage = "Previous Page"
+    public static let nextPage = "Next Page"
+    public static let nothingToPrint = "Nothing to Print"
+    public static let whatToPrint = "What to Print"
+    public static let sheet = "Sheet"
+    public static let term = "Term"
+    public static let from = "From"
+    public static let to = "To"
+    public static let undated = "Undated Assessments"
+    public static let assessments = "Assessments"
+    public static let pickAssessments = "Pick Assessments"
+    public static let scores = "Scores"
+    public static let students = "Students"
+    public static let showAs = "Show As"
+    public static let sortBy = "Sort By"
+    public static let page = "Page"
+    public static let paper = "Paper"
+    public static let textSize = "Text Size"
+    public static let include = "Include"
+    public static let finalGrade = "Final Grade"
+    public static let classAverageRow = "Class Average Row"
+    public static let lateMarks = "Late Marks"
+  }
+
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
+    public static let missing = "Missing"
+    public static let excused = "Excused"
+    public static let late = "Late"
     public static let missingMark = "M"
     public static let excusedMark = "EXC"
     public static let lateMark = "L"
@@ -488,6 +917,7 @@ extension Rules {
 
 /// Every rule a screen asks for, by its own name. What each does is said there.
 extension Rules {
+  public func averageCardAt(_ classId: ClassId, assessmentId: AssessmentId) async throws -> AverageCardShown? { try await ask("averageCardAt", classId, assessmentId) }
   public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
@@ -496,11 +926,15 @@ extension Rules {
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
+  public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }

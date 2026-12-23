@@ -38,7 +38,10 @@ extension GradebookModel {
   }
 
   /// What lies over the sheet.
-  var over: GridOver { GridOver(place: place, box: box, said: said, preview: view == .scores ? preview : .all) }
+  var over: GridOver {
+    GridOver(
+      place: place, box: box, said: said, openOn: results.openOn, preview: view == .scores ? preview : .all)
+  }
 
   /// A cell was clicked.
   func choose(_ place: Rules.Place) {
@@ -172,6 +175,14 @@ extension GradebookModel {
     inTurn { [self] in
       guard let classId = desk.classId, let file = try? await desk.door.rules.exportFile(classId) else { return }
       Task { await panel.save(file.name, file.text) }
+    }
+  }
+
+  /// Print Grades, with the score still being typed.
+  func openPrint(_ desk: Desk) {
+    leaveBox()
+    inTurn { [self] in
+      if let classId = desk.classId { printing = PrintGradesModel(classId, shown: sheet?.filtered) }
     }
   }
 

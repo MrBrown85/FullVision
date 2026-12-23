@@ -45,12 +45,25 @@ struct GradebookPage: View {
     } message: { asked in
       Text(asked.question.message)
     }
+    .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read(desk) }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit(desk) }
     .onGeometryChange(for: Bool.self) {
       $0.size.height + $0.safeAreaInsets.top <= 700
     } action: {
       model.isShort = $0
+    }
+    // SwiftUI counts the student list's width in this page's least, and again beside it: a small window would not fit.
+    .frame(minWidth: 0)
+    .inspector(
+      isPresented: Binding {
+        model.results.openOn != nil
+      } set: { isOpen in
+        if !isOpen { model.results.close() }
+      }
+    ) {
+      ResultsPanel(results: model.results) { model.markUnmarked($0, desk) }
+        .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }
@@ -111,6 +124,7 @@ struct GradebookPage: View {
   /// ⋯, for what is rarely wanted.
   private var more: some View {
     Menu {
+      Button(Rules.GradesPrintLabels.printGrades) { model.openPrint(desk) }
       Button(Labels.export) { model.export(desk, in: savePanel) }
     } label: {
       // As text it is as tall as the button beside it.

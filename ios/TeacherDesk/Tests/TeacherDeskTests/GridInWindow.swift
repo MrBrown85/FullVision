@@ -159,6 +159,22 @@ struct Drawn: Equatable {
     return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), 12) }
   }
 
+  /// How many colours there are that are none of these, paler or darker. Greys are of no colour.
+  func strays(from looks: [Color]) throws -> Int {
+    func hue(_ colour: NSColor) -> CGFloat? {
+      colour.saturationComponent * colour.brightnessComponent > 0.25 ? colour.hueComponent : nil
+    }
+    var hues: [CGFloat] = []
+    appearance.performAsCurrentDrawingAppearance {
+      hues = looks.compactMap { NSColor($0).usingColorSpace(.sRGB).flatMap(hue) }
+    }
+    return Set(dots.joined()).count { dot in
+      let parts = (0..<3).map { CGFloat(dot[$0]) / 255 }
+      guard let own = hue(NSColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)) else { return false }
+      return !hues.contains { min(abs($0 - own), 1 - abs($0 - own)) < 0.04 }
+    }
+  }
+
   /// How many lines of words there are: runs of rows with ink on them, inside the cell's own lines.
   var lines: Int {
     let inside = dots.dropFirst(5).dropLast(5).map { $0.dropFirst(8).dropLast(8) }

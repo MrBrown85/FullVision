@@ -4,9 +4,13 @@ import { readBenchmark } from '../../../data-api/benchmark.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LevelBar } from '../../../ui/LevelBar.tsx';
+import { readingFigures } from '../model/figures.ts';
+import { LABELS } from '../model/labels.ts';
+import { furthestBehind } from '../model/lists.ts';
 import type { Pick } from '../model/picks.ts';
 import { picked, readingPicks, windowKey } from '../model/picks.ts';
-import { Band, Stat, Stats } from './Band.tsx';
+import { readersWords } from '../model/words.ts';
+import { Band, Figures } from './Band.tsx';
 import css from './BenchmarkResults.module.css';
 import { PickedList, Seen } from './Lists.tsx';
 import { useResults } from './resultsContext.ts';
@@ -22,10 +26,10 @@ export function BenchmarkResults() {
   const pick = picked(readingPicks(windows), key);
   return (
     <>
-      <Figures {...benchmark} />
+      <Whole {...benchmark} />
       {latest && (
         <>
-          <Section title="By Window">
+          <Section title={LABELS.byWindow}>
             {windows.map(window => (
               <Window
                 key={window.name}
@@ -41,7 +45,7 @@ export function BenchmarkResults() {
               {pick ? (
                 <PickedReaders key={pick.key} pick={pick} windows={windows} onClear={() => setKey(null)} />
               ) : (
-                <Intensive {...latest} />
+                <Intensive latest={latest} />
               )}
             </Column>
             <Column>
@@ -55,15 +59,13 @@ export function BenchmarkResults() {
   );
 }
 
-const Figures = ({ latest, total }: Benchmark) => (
+const Whole = (benchmark: Benchmark) => (
   <Band>
-    <Stats count={latest?.accuracy ? 3 : 2}>
-      <Stat name="Median Words Correct">{latest?.words || '—'}</Stat>
-      {latest?.accuracy && <Stat name="Median Accuracy">{latest.accuracy}</Stat>}
-      <Stat name="Tested">{`${latest?.tested ?? 0} of ${total}`}</Stat>
-    </Stats>
-    {latest && (
-      <LevelBar levels={latest.levels.map(({ level, name, readers }) => ({ level, name, count: readers.length }))} />
+    <Figures of={readingFigures(benchmark)} />
+    {benchmark.latest && (
+      <LevelBar
+        levels={benchmark.latest.levels.map(({ level, name, readers }) => ({ level, name, count: readers.length }))}
+      />
     )}
   </Band>
 );
@@ -90,7 +92,7 @@ function Window(props: {
                   data-level={level}
                   style={{ flexGrow: readers.length }}
                   aria-pressed={props.picked === key}
-                  aria-label={`${readers.length} ${word} at ${name}`}
+                  aria-label={readersWords(readers.length, word, name)}
                   onClick={() => props.onPick(key)}
                 >
                   {readers.length}
@@ -100,7 +102,7 @@ function Window(props: {
           })}
         </div>
       ) : (
-        <div className={css['untested']}>Not Tested Yet</div>
+        <div className={css['untested']}>{LABELS.notTested}</div>
       )}
     </div>
   );
@@ -109,13 +111,16 @@ function Window(props: {
 const Moves = ({ up, same, down }: NonNullable<Benchmark['moves']>) => (
   <div className={css['moves']}>
     <span>
-      <b data-level="3">↑ {up}</b>Moved Up
+      <b data-level="3">↑ {up}</b>
+      {LABELS.movedUp}
     </span>
     <span>
-      <b>{same}</b>Same
+      <b>{same}</b>
+      {LABELS.same}
     </span>
     <span>
-      <b data-level="1">↓ {down.length}</b>Moved Down
+      <b data-level="1">↓ {down.length}</b>
+      {LABELS.movedDown}
     </span>
   </div>
 );
@@ -142,10 +147,10 @@ function Words(props: ReadingCount & { readonly of: StudentId }) {
 }
 
 /** The ones furthest behind, the fewest words first. */
-function Intensive({ levels }: ReadingWindow) {
-  const lowest = levels.find(({ level }) => level === 1);
-  if (!lowest?.readers.length) return null;
-  const ids = [...lowest.readers].sort((a, b) => a.correct - b.correct).map(({ studentId }) => studentId);
+function Intensive({ latest }: { readonly latest: ReadingWindow }) {
+  const lowest = furthestBehind(latest);
+  if (!lowest) return null;
+  const ids = lowest.readers.map(({ studentId }) => studentId);
   return (
     <Section title={lowest.name} count={ids.length}>
       <StudentList ids={ids} beside={id => <Words {...lowest} of={id} />} />
@@ -169,7 +174,7 @@ function MovedDown({ down }: { readonly down: readonly ReadingMove[] }) {
     );
   };
   return (
-    <Section title="Moved Down" count={ids.length}>
+    <Section title={LABELS.movedDown} count={ids.length}>
       <StudentList ids={ids} beside={beside} />
       <ObserveButton ids={ids} />
     </Section>

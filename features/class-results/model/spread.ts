@@ -3,19 +3,30 @@ import type { ScoreSpread, SpreadDot } from '../../../data-api/scoreSpread.ts';
 
 export type Chart = 'bars' | 'donut' | 'dots';
 
-export const CHARTS: readonly { readonly id: Chart; readonly name: string; readonly as: string }[] = [
-  { id: 'bars', name: 'Bars', as: 'as Bars' },
-  { id: 'donut', name: 'Donut', as: 'as a Donut' },
-  { id: 'dots', name: 'Dots', as: 'as Dots' },
+export interface ChartChoice {
+  readonly id: Chart;
+  readonly name: string;
+  /** "as Bars", beside Score Spread. */
+  readonly shown: string;
+}
+
+export const CHARTS: readonly ChartChoice[] = [
+  { id: 'bars', name: 'Bars', shown: 'as Bars' },
+  { id: 'donut', name: 'Donut', shown: 'as a Donut' },
+  { id: 'dots', name: 'Dots', shown: 'as Dots' },
 ];
 
 /** The class puts Extending first. */
 const isDown = ({ levels }: Pick<ScoreSpread, 'levels'>): boolean => levels[0]?.level === 4;
 
-/** A place along the chart, as a percent from its left. */
-export function across(spread: Pick<ScoreSpread, 'levels'>, at: number): string {
-  return `${Math.round((isDown(spread) ? 1 - at : at) * 1000) / 10}%`;
-}
+/** A place along the chart, from its left, 0, to its right, 1. */
+export const placed = (spread: Pick<ScoreSpread, 'levels'>, at: number): number => (isDown(spread) ? 1 - at : at);
+
+/** The same, as a percent. */
+export const across = (spread: Pick<ScoreSpread, 'levels'>, at: number): string =>
+  `${Math.round(placed(spread, at) * 1000) / 10}%`;
+
+export const medianWords = ({ median }: Pick<ScoreSpread, 'median'>): string => `Median ${median.words}`;
 
 const [TALLEST, UNIT] = [128, 14];
 

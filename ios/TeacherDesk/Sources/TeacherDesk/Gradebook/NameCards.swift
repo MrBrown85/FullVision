@@ -124,6 +124,15 @@ final class CardPanel {
     return NSPoint(x: name.minX + edge, y: under >= lowest ? under : max(over, lowest))
   }
 
+  /// Centred over an average, which is at the foot of the grid, or under it where there is no room, and inside the
+  /// window (web/AverageCard.tsx, `place`).
+  static func centred(_ size: NSSize, over cell: NSRect, in window: NSRect) -> NSPoint {
+    let over = cell.maxY + headingGap
+    let hasRoom = over + size.height <= window.maxY - edge
+    let under = centred(size, under: cell, in: window)
+    return NSPoint(x: under.x, y: hasRoom ? over : under.y)
+  }
+
   /// Centred under a heading, and inside the window (ui/HoverCard.tsx, `centredAt`).
   static func centred(_ size: NSSize, under heading: NSRect, in window: NSRect) -> NSPoint {
     let most = window.maxX - edge - size.width

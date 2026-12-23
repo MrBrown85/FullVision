@@ -8,7 +8,8 @@ import { openClass } from '../../../data-api/open.ts';
 import type { TrendPoint } from '../../../data-api/results.ts';
 import { readClassFigure, readTrend } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { TREND, trendPlaces, trendWords } from '../model/trend.ts';
+import { LABELS } from '../model/labels.ts';
+import { dayWords, TREND, trendLabel, trendPlaces, trendWords } from '../model/trend.ts';
 import css from './Compare.module.css';
 import { useResults } from './resultsContext.ts';
 import { Track } from './Section.tsx';
@@ -40,7 +41,7 @@ export function Compare({ assessment }: { readonly assessment: Assessment }) {
   return (
     <div className={css['compare']}>
       {hasOthers && <OtherClasses copies={copies} />}
-      {trend.length > 0 && <Earlier label={category ? `Earlier in ${category.name}` : 'Earlier Work'} points={trend} />}
+      {trend.length > 0 && <Earlier label={trendLabel(category?.name ?? '')} points={trend} />}
     </div>
   );
 }
@@ -49,8 +50,8 @@ function OtherClasses({ copies }: { readonly copies: readonly WorkCopy[] }) {
   const { classId, assessmentId } = useResults();
   return (
     <div className={css['part']}>
-      <span className={css['label']}>Other Classes</span>
-      <ClassLine classId={classId} assessmentId={assessmentId} className="This Class" isThis />
+      <span className={css['label']}>{LABELS.otherClasses}</span>
+      <ClassLine classId={classId} assessmentId={assessmentId} className={LABELS.thisClass} isThis />
       {copies.map(copy => (
         <ClassLine key={copy.classId} {...copy} />
       ))}
@@ -97,7 +98,7 @@ function Earlier({ label, points }: { readonly label: string; readonly points: r
             // Two pieces can have the same title.
             <span key={`${title} ${at}`} title={title}>
               <i className={css['dot']} data-this={isThis || undefined} style={{ top: places[at]?.y }} />
-              {isThis ? 'This One' : day}
+              {dayWords({ day, isThis })}
               <b>{text}</b>
             </span>
           ))}

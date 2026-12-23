@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import type { ResultsBy } from '../../../data-api/resultRows.ts';
 import { readResultRows } from '../../../data-api/resultRows.ts';
 import { readClassFigure, readLevelCounts, readSpan, readStanding } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LevelBar } from '../../../ui/LevelBar.tsx';
+import { levelFigures } from '../model/figures.ts';
+import { rowsBy } from '../model/look.ts';
 import { picked, rowPicks } from '../model/picks.ts';
-import { Band, Chips, Stat, Stats } from './Band.tsx';
+import { Band, Chips, Figures } from './Band.tsx';
 import type { BodyProps } from './body.ts';
 import { Compare } from './Compare.tsx';
 import { Lists } from './Lists.tsx';
@@ -19,13 +20,12 @@ export function LevelResults({ assessment, look, onLook }: BodyProps) {
   const rubric = useDoor(() => readResultRows(classId, assessmentId, 'rubric'));
   const competency = useDoor(() => readResultRows(classId, assessmentId, 'competency'));
   const [key, setKey] = useState<string | null>(null);
-  const by: ResultsBy = look.by === 'competency' || !rubric.length ? 'competency' : 'rubric';
-  const rows = by === 'rubric' ? rubric : competency;
+  const { by, rows, hasBoth } = rowsBy(look, rubric, competency);
   const pick = picked(rowPicks(by, rows), key);
   return (
     <>
       <Band>
-        <Figures />
+        <Whole />
         <Chips standing={standing} />
         <Compare assessment={assessment} />
       </Band>
@@ -33,7 +33,7 @@ export function LevelResults({ assessment, look, onLook }: BodyProps) {
         <ResultsGrid
           by={by}
           rows={rows}
-          hasBoth={rubric.length > 0 && competency.length > 0}
+          hasBoth={hasBoth}
           picked={pick?.key ?? null}
           onBy={next => {
             setKey(null);
@@ -47,22 +47,15 @@ export function LevelResults({ assessment, look, onLook }: BodyProps) {
   );
 }
 
-function Figures() {
+function Whole() {
   const { classId, assessmentId } = useResults();
   const figure = useDoor(() => readClassFigure(classId, assessmentId));
   const span = useDoor(() => readSpan(classId, assessmentId));
-  const { scored, total } = useDoor(() => readStanding(classId, assessmentId));
+  const standing = useDoor(() => readStanding(classId, assessmentId));
   const levels = useDoor(() => readLevelCounts(classId, assessmentId));
   return (
     <>
-      <Stats count={4}>
-        <Stat name="Class Average" level={figure.level}>
-          {figure.text || '—'}
-        </Stat>
-        <Stat name="Median">{span?.median ?? '—'}</Stat>
-        <Stat name="Range">{span?.range ?? '—'}</Stat>
-        <Stat name="Scored">{`${scored} of ${total}`}</Stat>
-      </Stats>
+      <Figures of={levelFigures(figure, span, standing)} />
       <LevelBar levels={levels.map(({ level, name, students }) => ({ level, name, count: students.length }))} />
     </>
   );

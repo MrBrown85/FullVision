@@ -1,6 +1,6 @@
 // How a class breaks into pages. It is arithmetic in inches, never measured, so the count in the box is the count that
 // prints, on any computer. Every page is filled: rows and columns stretch, then blank ones are added to write in.
-import type { Choices } from './choices.ts';
+import type { PrintChoices } from './choices.ts';
 
 /** The page's own margin, all round (SheetPage.module.css sets the same). */
 const MARGIN = 0.3;
@@ -8,6 +8,15 @@ const MARGIN = 0.3;
 const SAFETY = 0.99;
 
 const PAPER = { letter: { width: 8.5, height: 11 }, legal: { width: 8.5, height: 14 } } as const;
+
+export interface Paper {
+  readonly width: number;
+  readonly height: number;
+  readonly margin: number;
+}
+
+/** The paper itself, in inches. */
+export const paperOf = ({ paper }: PrintChoices): Paper => ({ ...PAPER[paper], margin: MARGIN });
 
 const SIZE = {
   normal: {
@@ -51,7 +60,7 @@ const TWO_LINES = 1.6;
 const inches = (n: number): number => Math.round(n * 1000) / 1000;
 
 /** The paper's inside and the parts of a page that never change, in inches, and its type, in points. */
-export function measure({ paper, size, students, sheet }: Choices) {
+export function measure({ paper, size, students, sheet }: PrintChoices) {
   const { row, column, number, numberAlone, name, titles, days, ...rest } = SIZE[size];
   const { width, height } = PAPER[paper];
   return {

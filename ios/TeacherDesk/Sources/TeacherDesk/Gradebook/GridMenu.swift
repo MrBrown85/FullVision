@@ -9,6 +9,8 @@ struct MenuAsked: Equatable {
     let name: String
     /// Why it can't be chosen. Empty when it can.
     var off = ""
+    /// Said at its end: the class's average, by View Class Results.
+    var hint = ""
     /// How many it acts on, at its end. With none, it is grey (ui/PointMenu.tsx).
     var count: Int?
     /// The list it opens beside it, in groups.
@@ -44,6 +46,15 @@ struct MenuAsked: Equatable {
   func without(_ id: String) -> MenuAsked {
     MenuAsked(groups: groups.map { $0.filter { $0.id != id } }.filter { !$0.isEmpty }, note: note)
   }
+
+  /// With a few words at the end of one line.
+  func with(_ hint: String, beside id: String) -> MenuAsked {
+    var asked = self
+    for group in groups.indices {
+      for line in groups[group].indices where groups[group][line].id == id { asked.groups[group][line].hint = hint }
+    }
+    return asked
+  }
 }
 
 /// The menus the grid asks the page for, and what it tells the page was chosen.
@@ -74,6 +85,7 @@ final class LineMenu: NSObject {
     "edit": "pencil", "clear": "xmark.circle", "missing": "exclamationmark.circle", "excused": "minus.circle",
     "late": "clock", "observe": "eye", "takeBack": "arrow.uturn.backward", "return": "paperplane",
     "results": "chart.bar", "undoBlanks": "arrow.uturn.backward", "page": "person.crop.square",
+    "print": "printer",
     "only": "line.3.horizontal.decrease", "copy": "doc.on.doc", "excuse": "minus.circle",
     "undo": "arrow.uturn.backward",
   ]
@@ -104,6 +116,7 @@ final class LineMenu: NSObject {
     (item.isEnabled, item.toolTip) = (!line.isOff, line.off.isEmpty ? nil : line.off)
     item.image = Self.symbols[line.id].flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
     if let count = line.count, count > 0 { item.badge = NSMenuItemBadge(count: count) }
+    if !line.hint.isEmpty { item.badge = NSMenuItemBadge(string: line.hint) }
     if !line.list.isEmpty { item.submenu = list(line.list) }
     return item
   }

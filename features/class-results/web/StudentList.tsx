@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { Designations } from '../../../ui/Designations.tsx';
+import { FIRST, showAllName } from '../model/lists.ts';
 import { observeName } from '../model/words.ts';
 import { useResults } from './resultsContext.ts';
 import { TextButton } from './Section.tsx';
@@ -23,9 +24,6 @@ export function StudentLink({ student, isStrong }: { readonly student: Student; 
     </a>
   );
 }
-
-/** How many a long list shows before Show All. */
-const FIRST = 6;
 
 /** Students one under another, each with what `beside` says of them. */
 export function StudentList(props: {
@@ -52,7 +50,7 @@ export function StudentList(props: {
         ))}
       </div>
       {shown.length < students.length && (
-        <TextButton onPress={() => setShowsAll(true)}>{`Show All ${students.length}`}</TextButton>
+        <TextButton onPress={() => setShowsAll(true)}>{showAllName(students.length)}</TextButton>
       )}
     </>
   );

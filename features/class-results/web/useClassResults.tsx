@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import type { BodyProps, Look } from './body.ts';
-import { FIRST_LOOK } from './body.ts';
+import type { ResultsLook } from '../model/look.ts';
+import { FIRST_LOOK } from '../model/look.ts';
+import type { BodyProps } from './body.ts';
 import type { Observe, Ways } from './ClassResults.tsx';
 import { ClassResults } from './ClassResults.tsx';
 
@@ -27,7 +28,7 @@ export function useClassResults(props: {
   readonly toggle: (assessmentId: AssessmentId, opener: HTMLElement | null) => void;
 } {
   const [shown, setShown] = useState<Shown | null>(null);
-  const [look, setLook] = useState<{ readonly of: AssessmentId; readonly look: Look } | null>(null);
+  const [look, setLook] = useState<{ readonly of: AssessmentId; readonly look: ResultsLook } | null>(null);
   const openOn = shown?.isOpen ? shown.assessmentId : null;
   const close = () => {
     setShown(shown && { ...shown, isOpen: false });

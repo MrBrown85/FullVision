@@ -30,6 +30,10 @@ struct GridBox: NSViewRepresentable {
     grid.onUndo = { model.undo(desk) }
     grid.onRedo = { model.redo(desk) }
     grid.cards.card = { student in await model.nameCard(student, desk) }
+    grid.averages.card = { column in await model.averageCard(column, desk) }
+    grid.onAverage = { column in model.pressAverage(column, desk) }
+    grid.onEscape = { model.results.close() }
+    model.results.giveBack = { [weak grid] in grid?.window?.makeFirstResponder(grid?.opener) }
     model.leaveBox = { [weak grid] in grid?.field?.leave() }
     grid.canUndo = { model.hasUndo }
     grid.onHeadingKey = { [weak grid] key in model.inTurn { await grid?.goAlong(key, desk.door.rules) } }
@@ -77,8 +81,7 @@ struct GridBox: NSViewRepresentable {
       titleChose: { action, column in
         guard let work = model.work(under: column, desk) else { return }
         Task {
-          // Edit Assessment Details is today's page, until the new one is built.
-          if await model.choose(action, on: work, desk) { NSWorkspace.shared.open(work.details) }
+          if let page = await model.choose(action, on: work, desk) { NSWorkspace.shared.open(page) }
         }
       },
       page: { column in

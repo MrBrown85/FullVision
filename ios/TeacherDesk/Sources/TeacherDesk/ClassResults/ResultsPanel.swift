@@ -1,0 +1,164 @@
+import SwiftUI
+import TeacherKit
+
+/// Class Results beside the Gradebook: how the class did on one piece of work, and whom to follow up with. Its words,
+/// figures and lists are the page rules', in the web panel's order (features/class-results/web/ClassResults.tsx).
+struct ResultsPanel: View {
+  let results: ClassResults
+  /// Mark Missing or Mark Excused, on everyone Unmarked.
+  let mark: (Rules.TitleAction) -> Void
+  @Environment(Desk.self) private var desk
+  @FocusState private var isOnTitle: Bool
+  /// Wide enough for the levels' names over their counts.
+  @State private var isWide = false
+
+  typealias Labels = Rules.ClassResultsLabels
+
+  var body: some View {
+    ScrollView {
+      if let shown = results.shown, let work = results.work {
+        VStack(alignment: .leading, spacing: 22) {
+          top(shown, work)
+          ResultsBand(shown: shown)
+          if let rows = shown.rows { ResultsRows(rows: rows, results: results, isWide: isWide) }
+          if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
+          if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
+          ForEach(shown.lists, id: \.key) { list in
+            ResultsList(list: list, clear: list.key == shown.picked ? { results.pick(nil, desk) } : nil, mark: mark)
+          }
+          if let names = shown.names { FoldedNames(names: names) }
+          if let seen = shown.seen { ObservationsSeen(seen: seen) }
+        }
+        .padding(Look.space6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    // Another piece of work, or the same one opened again, starts from its title.
+    .id(results.opening)
+    .font(.system(size: Look.textBase))
+    .foregroundStyle(Look.text)
+    .background(Look.surface)
+    .onGeometryChange(for: Bool.self) {
+      $0.size.width >= 640
+    } action: {
+      isWide = $0
+    }
+    .onKeyPress(.escape) {
+      results.close()
+      return .handled
+    }
+    .task(id: results.opening) { isOnTitle = results.openOn != nil }
+  }
+
+  private func top(_ shown: Rules.ResultsShown, _ work: Rules.Work) -> some View {
+    VStack(alignment: .leading, spacing: Look.space3) {
+      HStack(alignment: .top, spacing: Look.space4) {
+        VStack(alignment: .leading, spacing: Look.space1) {
+          Text(shown.title)
+            .font(.system(size: 20, weight: .bold))
+            .accessibilityAddTraits(.isHeader)
+            .focusable()
+            .focused($isOnTitle)
+            .focusEffectDisabled()
+          Text(shown.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 0)
+        Button(Labels.close, systemImage: "xmark") { results.close() }
+          .labelStyle(.iconOnly)
+          .buttonStyle(.borderless)
+          .help(Labels.close)
+      }
+      Link(Labels.edit, destination: work.details).buttonStyle(.bordered).controlSize(.large)
+    }
+  }
+}
+
+/// A heading, how many are under it, and what can be chosen or done there (web/Section.tsx).
+struct ResultsSection<By: View, Aside: View, Content: View>: View {
+  let title: String
+  var count: String?
+  @ViewBuilder let by: By
+  @ViewBuilder let aside: Aside
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(title)
+            .font(.system(size: Look.textMd, weight: .bold))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+          if let count {
+            Text(count).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
+          }
+        }
+        .layoutPriority(1)
+        by
+        Spacer(minLength: 0)
+        aside
+      }
+      .frame(minHeight: 28)
+      content
+    }
+  }
+}
+
+/// Something small to do in a section: Clear, or Show All 12.
+struct TextButton: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(Look.mark4Words.opacity(configuration.isPressed ? 0.6 : 1))
+      .contentShape(.rect)
+  }
+}
+
+/// "by Rubric" or "as Bars", beside a heading: a menu of the ways to see what is under it.
+struct WayMenu<Way: Hashable>: View {
+  let heading: String
+  let name: String
+  let ways: [(id: Way, name: String)]
+  let chosen: Way
+  let choose: (Way) -> Void
+
+  var body: some View {
+    Menu {
+      Picker(
+        heading,
+        selection: Binding {
+          chosen
+        } set: {
+          choose($0)
+        }
+      ) {
+        ForEach(ways, id: \.id) { Text($0.name).tag($0.id) }
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      Text(name).font(.system(size: Look.textMd, weight: .semibold))
+    }
+    .menuStyle(.button)
+    .buttonStyle(.borderless)
+    .fixedSize()
+    .accessibilityLabel("\(heading) \(name)")
+  }
+}
+
+/// A part of a chart that lists its students. The one picked has an outline.
+struct PartButton: ButtonStyle {
+  let isPicked: Bool
+  var radius: CGFloat = 6
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .contentShape(.rect(cornerRadius: radius))
+      .overlay {
+        RoundedRectangle(cornerRadius: radius)
+          .strokeBorder(Look.text.opacity(isPicked ? 1 : configuration.isPressed ? 0.35 : 0), lineWidth: 2)
+      }
+      .accessibilityAddTraits(isPicked ? .isSelected : [])
+  }
+}

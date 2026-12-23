@@ -3,8 +3,9 @@ import { ChoiceMenu } from '../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LevelDot } from '../../../ui/LevelBar.tsx';
 import { bandKey } from '../model/picks.ts';
+import { LABELS } from '../model/labels.ts';
 import type { Chart } from '../model/spread.ts';
-import { across, bars, CHARTS, stacked } from '../model/spread.ts';
+import { across, bars, CHARTS, medianWords, stacked } from '../model/spread.ts';
 import { scoredWords } from '../model/words.ts';
 import { Donut } from './Donut.tsx';
 import { useResults } from './resultsContext.ts';
@@ -23,20 +24,20 @@ const DRAWN = { bars: Bars, donut: Donut, dots: Dots } as const;
 export function Spread(props: SpreadProps & { readonly chart: Chart; readonly onChart: (chart: Chart) => void }) {
   const { spread, chart } = props;
   const Drawn = DRAWN[chart];
-  const as = CHARTS.find(({ id }) => id === chart)?.as ?? '';
+  const shown = CHARTS.find(({ id }) => id === chart)?.shown ?? '';
   return (
     <Section
-      title="Score Spread"
+      title={LABELS.scoreSpread}
       by={
         <ChoiceMenu
-          label={`Score Spread ${as}`}
+          label={`${LABELS.scoreSpread} ${shown}`}
           choices={CHARTS}
           chosen={chart}
           onChoose={props.onChart}
           placement="bottom start"
           isLarge
         >
-          {as}
+          {shown}
           <Icon name="chevron" />
         </ChoiceMenu>
       }
@@ -58,7 +59,7 @@ export function Spread(props: SpreadProps & { readonly chart: Chart; readonly on
 
 const MedianName = ({ spread }: Pick<SpreadProps, 'spread'>) => (
   <div className={css['medianName']} style={{ left: across(spread, spread.median.at) }}>
-    Median {spread.median.words}
+    {medianWords(spread)}
   </div>
 );
 

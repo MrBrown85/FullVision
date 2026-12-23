@@ -49,8 +49,8 @@ struct GradebookExportProofTests {
     let menu = try #require(page.openMore())
     try await until { !menu.items.isEmpty }
     // The first is the button's own face.
-    #expect(menu.items.dropFirst().map(\.title) == ["Export"])
-    menu.performActionForItem(at: 1)
+    #expect(menu.items.dropFirst().map(\.title) == ["Print Grades", "Export"])
+    menu.performActionForItem(at: 2)
     let classId = try #require(desk.classId)
     let file = try await desk.door.rules.exportFile(classId)
     try await until { FileManager.default.fileExists(atPath: folder.appending(path: file.name).path) }

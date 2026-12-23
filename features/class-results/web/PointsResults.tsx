@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { readClassFigure, readSpan, readStanding } from '../../../data-api/results.ts';
 import { readScoreSpread } from '../../../data-api/scoreSpread.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { pointsFigures } from '../model/figures.ts';
 import { picked, spreadPicks } from '../model/picks.ts';
-import { Band, Chips, Stat, Stats } from './Band.tsx';
+import { scoredLead } from '../model/words.ts';
+import { Band, Chips, Figures } from './Band.tsx';
 import type { BodyProps } from './body.ts';
 import { Compare } from './Compare.tsx';
 import { Lists } from './Lists.tsx';
@@ -20,8 +22,8 @@ export function PointsResults({ assessment, look, onLook }: BodyProps) {
   return (
     <>
       <Band>
-        <Figures />
-        <Chips standing={standing} lead={`${standing.scored} of ${standing.total} Scored`} />
+        <Whole />
+        <Chips standing={standing} lead={scoredLead(standing)} />
         <Compare assessment={assessment} />
       </Band>
       {spread && (
@@ -41,21 +43,9 @@ export function PointsResults({ assessment, look, onLook }: BodyProps) {
   );
 }
 
-function Figures() {
+function Whole() {
   const { classId, assessmentId } = useResults();
-  const { text, level } = useDoor(() => readClassFigure(classId, assessmentId));
+  const figure = useDoor(() => readClassFigure(classId, assessmentId));
   const span = useDoor(() => readSpan(classId, assessmentId));
-  // "7.3/10 · 73%", or the percent alone where students' totals differ.
-  const [points, percent] = text.split(' · ');
-  return (
-    <Stats count={4} isPoints>
-      <Stat name="Class Average" level={level}>
-        {points || '—'}
-        {percent && <small> · {percent}</small>}
-      </Stat>
-      <Stat name="Median">{span?.median ?? '—'}</Stat>
-      <Stat name="Lowest">{span?.lowest ?? '—'}</Stat>
-      <Stat name="Highest">{span?.highest ?? '—'}</Stat>
-    </Stats>
-  );
+  return <Figures of={pointsFigures(figure, span)} isPoints />;
 }

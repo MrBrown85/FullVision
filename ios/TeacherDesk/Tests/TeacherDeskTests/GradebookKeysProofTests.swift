@@ -94,7 +94,9 @@ struct GradebookKeysProofTests {
     for (y, control) in [(12, false), (layout.head - 12, false), (layout.head - 12, true)] {
       try await open(NSPoint(x: x, y: y), control: control)
       #expect(asked.last == code && lit == code)
-      #expect(names.prefix(2) == ["Edit Assessment Details", "Mark Blank Cells Missing"])
+      #expect(
+        names.prefix(4)
+          == ["View Class Results", "Edit Assessment Details", "Print Rubrics", "Mark Blank Cells Missing"])
     }
     let blanks = page.sheet.rows.count { $0.marks[layout.columns[code].piece].shown.kind == .none }
     page.grid.menus.titleChose(.missing, code)

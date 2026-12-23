@@ -24,6 +24,10 @@ final class GradebookModel {
   var told: Rules.Told?
   /// What a menu asks before it goes on.
   var asked: MenuQuestion?
+  /// Class Results, beside the grid.
+  let results = ClassResults()
+  /// Print Grades, while it is open.
+  var printing: PrintGradesModel?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.
@@ -119,6 +123,7 @@ final class GradebookModel {
     // Undone another way, or changed since: there is nothing left to take back.
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
+    await results.read(desk)
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).

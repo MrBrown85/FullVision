@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { datesOf, firstChoices, takesFinal, termChoices, workChoices, workChosen } from '../model/choices.ts';
+import { datesOf, firstChoices, takes, takesFinal, termChoices, workChoices, workChosen } from '../model/choices.ts';
 import { choicesOf, madeClass, madeWork } from './made.ts';
 
 const { terms } = madeClass();
@@ -43,4 +43,10 @@ it('has a final grade only on the Grades sheet, and not for Custom Dates (M8)', 
   expect(takesFinal(choicesOf())).toBe(true);
   expect(takesFinal(choicesOf({ term: 'custom' }))).toBe(false);
   expect(takesFinal(choicesOf({ sheet: 'blank' }))).toBe(false);
+});
+
+it('takes only the choices that change the sheet (M2)', () => {
+  expect(takes(choicesOf())).toEqual({ work: true, scores: true, finalGrade: true });
+  expect(takes(choicesOf({ sheet: 'blank' }))).toEqual({ work: true, scores: false, finalGrade: false });
+  expect(takes(choicesOf({ sheet: 'attendance' }))).toEqual({ work: false, scores: false, finalGrade: false });
 });
