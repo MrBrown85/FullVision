@@ -325,26 +325,10 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── The page drawn again ──────────────────────────────────── */
 
-  // Drawn again where the student is, the keyboard kept where it was.
+  // Drawn again where the student is (s/app.js keeps the keyboard's place), never under an open sheet.
   function redraw() {
-    var shut = !S || S.screen !== 'assignments' || S.sendAsk || S.settings || S.logout;
-    if (shut || typeof document === 'undefined' || SP.later(redraw)) return;
-    var el: Element | null = document.activeElement;
-    var sel = '';
-    if (el && el.getAttribute && el.getAttribute('data-act')) {
-      var keys = ['data-act', 'data-tab', 'data-bulletin', 'data-word', 'data-file', 'data-page', 'data-piece'];
-      sel = keys
-        .filter(function (k) {
-          return (el as Element).getAttribute(k) != null;
-        })
-        .map(function (k) {
-          return '[' + k + '="' + String((el as Element).getAttribute(k)).replace(/["\\]/g, '') + '"]';
-        })
-        .join('');
-    }
-    SP.paint();
-    var back: HTMLElement | null = sel ? document.querySelector('#app ' + sel) : null;
-    if (back && back.focus) back.focus({ preventScroll: true });
+    if (!S || S.settings || S.logout || SP.later(redraw)) return;
+    SP.repaintPage();
   }
 
   /* The red counts on screen, put right in place after a Seen (no redraw,

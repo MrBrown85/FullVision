@@ -459,6 +459,7 @@ interface SBulletinsPageApi {
   sessionRefused: (res: { ok: boolean; error: string }) => void;
   later: (fn: () => void) => boolean;
   paint: (focus?: string) => void;
+  repaintPage: () => void;
   whileCurrent: <T>(p: Promise<T>) => Promise<T>;
   bulletinsWith: (mine: { enrollment?: string } | null | undefined, pageAsked: Promise<unknown>) => Promise<unknown>;
   openingTab: (student: string) => string;

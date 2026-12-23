@@ -741,7 +741,7 @@ export interface StudentSendState {
       var had = !!(pageState.S.realWork && pageState.S.realWork.student === student);
       pageState.S.realWork = on || pagesIn ? { student: student, reply: res } : null;
       if (!on && !pagesIn && !had) return;
-      repaint();
+      (StudentPage as StudentPageFull).repaintPage();
       if (!on) return;
       loadThumbs(res, student);
       if (!pageState.S.send) resume();
@@ -765,29 +765,6 @@ export interface StudentSendState {
         return Object.assign({}, a, { sent: Object.assign({}, a.sent, { thumbs: mine }) });
       }),
     });
-  }
-
-  // The page again with what came back, the focus left where it was. Only the Assignments list.
-  function repaint() {
-    if (!pageState.S || pageState.S.screen !== 'assignments' || pageState.S.sendAsk || StudentPage.later(repaint))
-      return;
-    var el = typeof document !== 'undefined' ? document.activeElement : null;
-    var sel = '';
-    if (el && el.getAttribute && el.getAttribute('data-act')) {
-      var piece = el.getAttribute('data-piece');
-      sel = '[data-act="' + el.getAttribute('data-act') + '"]' + (piece ? '[data-piece="' + cssId(piece) + '"]' : '');
-    } else if (el && el.classList && el.classList.contains('sp-page-title')) {
-      sel = '.sp-page-title';
-    }
-    StudentPage.paint();
-    var back = (
-      sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null
-    ) as HTMLElement | null;
-    if (back && back.focus) back.focus({ preventScroll: true });
-  }
-
-  function cssId(id: string) {
-    return String(id).replace(/["\\]/g, '');
   }
 
   /* The student's own pages of each piece with work in and not back yet
@@ -832,7 +809,7 @@ export interface StudentSendState {
             pageState.S.realWork.student === student &&
             !(StudentPage as StudentPageFull).placeThumbs(pieceOf(a.id))
           )
-            repaint();
+            (StudentPage as StudentPageFull).repaintPage();
         });
       });
     });
