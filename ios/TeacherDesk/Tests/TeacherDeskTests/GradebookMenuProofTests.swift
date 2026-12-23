@@ -49,7 +49,7 @@ struct GradebookMenuProofTests {
     page.grid.menus.cellChose(.takeBack, try page.score(place(maya, lab)))
     try await page.settle()
     #expect(page.model.told?.words == "Taking back from Maya")
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await page.settle()
     try await page.run("0")
     #expect(try await returned(page, "sci8a21").contains("Maya") && !page.mark(maya, lab).waiting.draft)
@@ -99,10 +99,10 @@ struct GradebookMenuProofTests {
   @Test func editAndPrintOpenTheWork() async throws {
     let page = try await GridInWindow(mac)
     let work = try #require(page.model.shown?.work(under: try page.column("sci8q12")))
-    let lines = (await page.model.titleMenu(work, page.desk)).groups.joined().map(\.name)
+    let lines = (await page.model.titleMenu(work)).groups.joined().map(\.name)
     #expect(lines.contains("Edit Assessment Details") && lines.contains("Print Scores"))
     for (action, asks) in [(Rules.TitleAction.edit, "edit"), (.print, "print")] {
-      let opened = try #require(await page.model.choose(action, on: work, page.desk))
+      let opened = try #require(await page.model.choose(action, on: work))
       #expect(opened.path() == "/assignments" && opened.query() == "course=sci8&\(asks)=sci8q12")
     }
   }

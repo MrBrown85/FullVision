@@ -6,7 +6,6 @@ struct ResultsRows: View {
   let rows: Rules.RowsShown
   let results: ClassResults
   let isWide: Bool
-  @Environment(Desk.self) private var desk
 
   private typealias Labels = Rules.ClassResultsLabels
   private var cell: CGFloat { isWide ? 84 : 44 }
@@ -19,7 +18,7 @@ struct ResultsRows: View {
       } else if let look = results.shown?.look {
         WayMenu(
           heading: Labels.results, name: rows.name, ways: rows.ways.map { ($0.id, $0.name) }, chosen: look.by
-        ) { results.look(Rules.ResultsLook(by: $0, chart: look.chart), desk) }
+        ) { results.look(Rules.ResultsLook(by: $0, chart: look.chart)) }
       }
     } aside: {
     } content: {
@@ -63,7 +62,7 @@ struct ResultsRows: View {
       RoundedRectangle(cornerRadius: 6).fill(Look.bg)
     } else {
       Button {
-        results.pick(cell.key, desk)
+        results.pick(cell.key)
       } label: {
         Text("\(Int(cell.count))")
           .font(.system(size: Look.textMd, weight: .bold))

@@ -17,7 +17,7 @@ struct ScoreSpread: View {
         WayMenu(
           heading: Rules.ClassResultsLabels.scoreSpread, name: spread.name,
           ways: spread.charts.map { ($0.id, $0.name) }, chosen: look.chart
-        ) { results.look(Rules.ResultsLook(by: look.by, chart: $0), desk) }
+        ) { results.look(Rules.ResultsLook(by: look.by, chart: $0)) }
       }
     } aside: {
     } content: {
@@ -69,7 +69,7 @@ struct ScoreSpread: View {
       Color.clear
     } else {
       Button {
-        results.pick(bar.key, desk)
+        results.pick(bar.key)
       } label: {
         VStack(spacing: 3) {
           Spacer(minLength: 0)
@@ -126,7 +126,7 @@ struct ScoreSpread: View {
 
   private func sliceButton(_ slice: Rules.SliceShown) -> some View {
     Button {
-      results.pick(slice.key, desk)
+      results.pick(slice.key)
     } label: {
       HStack(spacing: Look.space2) {
         RoundedRectangle(cornerRadius: 3).fill(Look.mark(slice.level)).frame(width: 12, height: 12)

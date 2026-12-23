@@ -39,16 +39,8 @@ struct NameCard: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// A level's colour, for the grade, its line, a bar and a figure. No level is grey.
-  static func colour(_ level: Double) -> Color {
-    switch level {
-    case 1: Look.score1
-    case 2: Look.score2
-    case 3: Look.score3
-    case 4: Look.score4
-    default: Look.text3
-    }
-  }
+  /// A level's colour, for the grade, its line, a bar and a figure.
+  private static func colour(_ level: Double) -> Color { Look.level(level, none: Look.text3) }
 
   /// ▲ 5% Since Oct 26, green going up and red going down.
   private func moved(_ move: Door.GradeMove) -> some View {

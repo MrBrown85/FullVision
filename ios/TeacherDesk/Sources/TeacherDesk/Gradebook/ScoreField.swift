@@ -15,10 +15,10 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   let text = NSTextField()
   /// "41.7%", under the line.
   private var percent: NSAttributedString?
-  /// The text, whether anyone typed it, and the key that ended it ("" for a click somewhere else).
-  var onEnd: (String, Bool, GridKey) -> Void = { _, _, _ in }
   /// What points being typed would come to.
-  var percentOf: (String) async -> Door.PointsShown? = { _ in nil }
+  private let percentOf: (String) async -> Door.PointsShown?
+  /// The text, whether anyone typed it, and the key that ended it ("" for a click somewhere else).
+  private let onEnd: (String, Bool, GridKey) -> Void
   private var isDone = false
   /// Nothing has been typed over the score it opened on, which is selected.
   private var isUntouched: Bool
@@ -29,8 +29,11 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   private static let line = Ink.Pen(size: Look.textBase, weight: .bold, mono: true)
   private static let small = Ink.Pen(size: Look.textXs, weight: .semibold, mono: true)
 
-  init(_ open: OpenBox, over cell: NSRect) {
-    self.open = open
+  init(
+    _ open: OpenBox, over cell: NSRect, percentOf: @escaping (String) async -> Door.PointsShown?,
+    onEnd: @escaping (String, Bool, GridKey) -> Void
+  ) {
+    (self.open, self.percentOf, self.onEnd) = (open, percentOf, onEnd)
     isUntouched = open.box.selects
     super.init(frame: .zero)
     let hasPercent = open.box.hasPercent

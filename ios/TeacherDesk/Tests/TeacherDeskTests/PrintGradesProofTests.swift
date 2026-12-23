@@ -109,11 +109,11 @@ extension PrintGradesProofTests {
     #expect(model.sheet?.filtered == nil)
     let category = try #require(try await desk.door.readCategories(page.classId).first)
     model.filter(categories: [category.id])
-    await model.read(desk)
+    await model.read()
     let filtered = try #require(model.sheet?.filtered)
     #expect(filtered.count == model.sheet?.pieces.count)
 
-    model.openPrint(desk)
+    model.openPrint()
     try await until { model.printing != nil }
     let print = try #require(model.printing)
     await print.read(desk)

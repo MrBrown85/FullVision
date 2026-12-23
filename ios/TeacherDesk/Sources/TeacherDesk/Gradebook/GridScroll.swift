@@ -4,6 +4,8 @@ import TeacherKit
 /// The Gradebook's grid, drawn in AppKit: SwiftUI's `Table` can't hold the names still. The sheet scrolls both ways; the
 /// names float over its left side and the headings over its top, and the corner sits on both.
 final class GridScroll: NSScrollView, NSUserInterfaceValidations {
+  /// The page it is on: every press goes to it.
+  let model: GradebookModel
   private(set) var shown: GridShown
   private(set) var marks = GridMarks()
   private var chosen: Chosen?
@@ -11,47 +13,17 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   let people: NamesPart
   let heads: HeadsPart
   let corner: NSView
-  let edges = [GridEdge(.names), GridEdge(.titles)]
-
-  /// A cell was clicked, or a screen reader pressed it.
-  var onChoose: (Rules.Place) -> Void = { _ in }
-  /// An arrow or Tab, by the name the web knows it by, and whether Shift is down.
-  var onKey: (String, Bool) -> Void = { _, _ in }
-  /// A student's name was clicked.
-  var onOpen: (Door.StudentId) -> Void = { _ in }
-  /// The column whose slanted title is at a point: so far from the first column's left edge, and so far up from the
-  /// titles' foot. The page rules say (model/gridSize.ts, `titleAt`).
-  var titleAt: (Double, Double) async -> Int? = { _, _ in nil }
-  /// A double-click on the slanted title over a column.
-  var onTypeDown: (Int) -> Void = { _ in }
+  let edges: [GridEdge]
+  lazy var menus = GridMenus(self)
   /// A click on a title, waiting to be the first of two.
   var clicked: Task<Void, Never>?
-  /// A key that is not for moving: a digit, a mark, Return, Escape.
-  var onType: (String) -> Void = { _ in }
-  /// The box is done with: its text, and the key that ended it ("" for a click somewhere else).
-  var onBoxEnd: (String, Bool, GridKey) -> Void = { _, _, _ in }
-  /// What points being typed in the box would come to.
-  var percentOf: (String) async -> Door.PointsShown? = { _ in nil }
-  var menus = GridMenus()
-  /// ⌘Z, and whether there is anything for it to take back.
-  var onUndo: () -> Void = {}
-  var canUndo: () -> Bool = { false }
-  /// ⌘⇧Z.
-  var onRedo: () -> Void = {}
-  /// Goes up with every move of the pointer, so an answer about where it was is dropped.
-  var moves = 0
   /// A menu is open: what it is on stays lit, wherever the pointer goes.
   var isMenuOpen = false
-  let cards = NameCards()
-  let tips = HeadingTips()
-  let averages = AverageCards()
-  /// A Class Average was pressed.
-  var onAverage: (Int) -> Void = { _ in }
-  /// Closes Class Results, from what opened them: the part of the grid that had the keyboard then.
-  var onEscape: () -> Void = {}
+  lazy var cards = nameCards()
+  lazy var tips = headingTips()
+  lazy var averages = averageCards()
+  /// What opened Class Results: the part of the grid that had the keyboard then, which has it back when they close.
   weak var opener: NSResponder?
-  /// ← → Home or End on the headings.
-  var onHeadingKey: (String) -> Void = { _ in }
   var field: ScoreField?
   var bubble: TipBubble?
   var picker: LineMenu?
@@ -64,12 +36,14 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// The room it had when it was last laid out.
   private var room = NSSize.zero
 
-  init(_ shown: GridShown, corner: NSView) {
+  init(_ shown: GridShown, _ model: GradebookModel, corner: NSView) {
+    self.model = model
     self.shown = shown
     self.corner = corner
     cells = CellsPart(shown)
     people = NamesPart(shown)
     heads = HeadsPart(shown)
+    edges = [GridEdge(.names, model), GridEdge(.titles, model)]
     super.init(frame: .zero)
     documentView = cells
     (hasHorizontalScroller, hasVerticalScroller) = (true, true)
@@ -78,30 +52,32 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     addFloatingSubview(heads, for: .vertical)
     addSubview(corner)
     edges.forEach(addSubview)
-    cells.onPress = { [weak self] place in self?.onChoose(place) }
-    cells.onMenu = { [weak self] place in self?.askMenu(on: place) }
-    heads.onReturn = { [weak self] column in self?.menus.returns(column) }
     contentView.postsBoundsChangedNotifications = true
     NotificationCenter.default.addObserver(
       self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
-    (heads.grid, tips.grid, averages.grid) = (self, self, self)
-    cards.place = { [weak self] row in self?.nameOnScreen(row) }
+    for part in parts { part.grid = self }
+    model.leaveBox = { [weak self] in self?.field?.leave() }
+    model.results.giveBack = { [weak self] in self?.window?.makeFirstResponder(self?.opener) }
+    // A page with a score still on its way is kept by the save itself, so this need not hold it.
+    model.desk.finish = { [weak model] in await model?.finish() }
     place()
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
+  private var parts: [GridPart] { [cells, people, heads] }
+
   /// Shows a sheet and what lies over it, drawing again only what differs.
   func show(_ new: GridShown, over: GridOver) {
     let old = shown
     if new != old {
       shown = new
-      for part in [cells, people, heads] as [GridPart] { part.shown = new }
+      for part in parts { part.shown = new }
       cells.access = nil
       if new.layout != old.layout || !redraw(from: old.sheet, to: new.sheet) {
         place()
-        for part in [cells, people, heads] as [GridPart] { part.needsDisplay = true }
+        for part in parts { part.needsDisplay = true }
       }
       cells.refreshTips()
       people.refreshTips()
@@ -147,7 +123,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     let old = marks
     guard new != old else { return }
     marks = new
-    for part in [cells, people, heads] as [GridPart] { part.marks = new }
+    for part in parts { part.marks = new }
     if old.preview != new.preview { (cells.needsDisplay, people.needsDisplay) = (true, true) }
     let layout = shown.layout
     if old.average != new.average || old.openOn != new.openOn {
@@ -220,20 +196,20 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     window?.makeFirstResponder(self)
     if event.modifierFlags.contains(.control), askMenu(at: event.locationInWindow) { return }
     switch hit(event.locationInWindow) {
-    case .slanted(let x, let up):
-      pressTitle(x, up, event)
+    case .slanted(let column):
+      pressTitle(column, event)
     case .returns(_, let column):
       menus.returns(column)
     case .heading(let column):
       open(heading(at: heads.convert(event.locationInWindow, from: nil), column: column))
     case .score(let row, let column) where row < shown.layout.rows:
-      onChoose(Rules.Place(row: Double(row), column: Double(column)))
+      choose(Rules.Place(row: Double(row), column: Double(column)))
     case .score(_, let column):
       pressAverage(column)
     case .name(let row, true):
       pressName(row, event)
     case .name(let row, false):
-      onChoose(Rules.Place(row: Double(row), column: Double(GridLayout.name)))
+      choose(Rules.Place(row: Double(row), column: Double(GridLayout.name)))
     default:
       super.mouseDown(with: event)
     }
@@ -251,19 +227,19 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
 
   /// ⌘Z takes back the last change to this class's scores. In the box it is the box's own undo.
   @objc func undo(_ sender: Any?) {
-    if let field { field.text.currentEditor()?.undoManager?.undo() } else { onUndo() }
+    if let field { field.text.currentEditor()?.undoManager?.undo() } else { model.undo() }
   }
 
   /// ⌘⇧Z does again what the last ⌘Z took back. In the box it is the box's own redo.
   @objc func redo(_ sender: Any?) {
-    if let field { field.text.currentEditor()?.undoManager?.redo() } else { onRedo() }
+    if let field { field.text.currentEditor()?.undoManager?.redo() } else { model.redo() }
   }
 
   /// Redo is always on outside the box: the door does not say whether there is anything to do again.
   func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
     let boxs = field?.text.currentEditor()?.undoManager
     switch item.action {
-    case #selector(undo(_:)): return field == nil ? canUndo() : boxs?.canUndo == true
+    case #selector(undo(_:)): return field == nil ? model.hasUndo : boxs?.canUndo == true
     case #selector(redo(_:)): return field == nil || boxs?.canRedo == true
     default: return true
     }
@@ -294,6 +270,19 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
 }
 
 extension GridScroll {
+  /// A cell was clicked, or a screen reader pressed it.
+  func choose(_ place: Rules.Place) {
+    if let cell = shown.chosen(at: place) { model.choose(cell) }
+  }
+
+  /// The page answers in its own time. Once it has, the grid shows what changed and the next key has its turn.
+  func answer() {
+    model.inTurn { [weak self, model] in
+      if let shown = model.shown { self?.show(shown, over: model.over) }
+      self?.settle()
+    }
+  }
+
   /// Tab has gone past the end of a row: the keyboard goes on to the Class Averages, or back to the headings.
   func leave(back: Bool) {
     if back { heads.comeBack() } else { window?.makeFirstResponder(cells) }

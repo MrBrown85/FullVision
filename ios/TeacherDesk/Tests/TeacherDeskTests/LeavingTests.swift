@@ -21,8 +21,8 @@ struct LeavingTests {
     let (grid, sheet) = (try #require(page.grid), try #require(page.sheet))
     let column = try #require(
       sheet.pieces.firstIndex { $0.assessment.scoring == .levels && !$0.assessment.onRubric })
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
-    grid.onType("1")
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
+    grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
     guard case .score(let at)? = grid.shown.chosen(at: Rules.Place(row: 0, column: Double(column))) else {
       throw CancellationError()
@@ -56,6 +56,19 @@ struct LeavingTests {
       return request.name.hasPrefix("upsert_") && body.contains(cell.assessmentId.rawValue)
         && body.contains(cell.studentId.rawValue)
     }
+  }
+
+  @Test("A score in its box as its page closes is saved, and then the page is let go")
+  func closedPage() async throws {
+    let (page, cell) = try await typing()
+    defer { page.close() }
+    weak let model = page.grid?.model
+    #expect(model != nil)
+    page.desk.place = .page(.dashboard)
+    try await until { page.grid == nil }
+    await page.desk.finish()
+    #expect(try await !page.desk.door.readMark(cell).levels.isEmpty)
+    try await until { model == nil }
   }
 
   @Test func signingOutCountsTheScoreStillInItsBox() async throws {

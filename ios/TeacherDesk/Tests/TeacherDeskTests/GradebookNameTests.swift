@@ -31,8 +31,8 @@ struct GradebookNameTests {
   /// The first student with a blank cell on screen.
   private func withBlanks(_ page: GradebookOpened) async throws -> Asked {
     for row in page.shown.sheet.rows {
-      let asked = try #require(page.model.nameRow(row.student.id, page.desk))
-      let menu = await page.model.nameMenu(asked, page.desk)
+      let asked = try #require(page.model.nameRow(row.student.id))
+      let menu = await page.model.nameMenu(asked)
       if try line(menu, "missing", "All Blank Cells").count ?? 0 > 0 {
         return Asked(row: asked, menu: menu, name: row.student.name)
       }
@@ -42,7 +42,7 @@ struct GradebookNameTests {
 
   @Test func theMenuOnANameCountsAndMarksTheWorkOnScreen() async throws {
     let page = try await GradebookOpened.open(mac)
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     var copied: [String] = []
     model.copy = { text in
       copied.append(text)
@@ -60,39 +60,39 @@ struct GradebookNameTests {
     // D9: every blank cell on screen is marked Missing, and the message offers them back.
     let all = try line(menu, "missing", "All Blank Cells")
     let blanks = try #require(all.count)
-    model.choose(name: all.id, on: row, desk)
+    model.choose(name: all.id, on: row)
     try await until { model.told != nil }
     #expect(model.told?.words == "\(blanks) blank \(blanks == 1 ? "cell" : "cells") marked Missing for \(name)")
     #expect(model.told?.undoes != nil)
-    var after = await model.nameMenu(row, desk)
+    var after = await model.nameMenu(row)
     #expect(try line(after, "missing", "All Blank Cells").isOff)
     let missing = try #require(after.groups.joined().first { $0.id == "copy" }?.count)
     #expect(missing >= blanks)
     // D8: the missing work goes on the clipboard, under who and which class, and the message has no Undo.
-    model.choose(name: "copy", on: row, desk)
+    model.choose(name: "copy", on: row)
     try await until { model.told?.words == "Missing work list copied" }
     #expect(model.told != nil && model.told?.undoes == nil)
     let lines = try #require(copied.first).split(separator: "\n")
     #expect(lines.count == missing + 1 && lines[0].hasPrefix("\(name): missing work in "))
     // D14: Undo Last Marking is there after a marking, and puts the blanks back.
     #expect(after.groups.last?.last?.name == "Undo Last Marking")
-    model.choose(name: "undo", on: row, desk)
+    model.choose(name: "undo", on: row)
     try await until {
-      after = await model.nameMenu(row, desk)
+      after = await model.nameMenu(row)
       return try line(after, "missing", "All Blank Cells").count == blanks
     }
     #expect(after.groups.last?.last?.name == "Clear")
     // D10 D11: Excuse takes the blank and the Missing cells, and Clear takes every Excused off the row again.
     let both = try line(after, "excuse", "Blank and Missing Cells")
     let cells = try #require(both.count)
-    model.choose(name: both.id, on: row, desk)
+    model.choose(name: both.id, on: row)
     try await until { model.told?.words == "\(cells) cells marked Excused for \(name)" }
-    after = await model.nameMenu(row, desk)
+    after = await model.nameMenu(row)
     let excused = try line(after, "clear", "All Excused")
     #expect(try #require(excused.count) >= cells)
-    model.choose(name: excused.id, on: row, desk)
+    model.choose(name: excused.id, on: row)
     try await until { model.told?.words.hasPrefix("Excused cleared from ") == true }
-    after = await model.nameMenu(row, desk)
+    after = await model.nameMenu(row)
     #expect(try line(after, "clear", "All Excused").isOff)
   }
 
@@ -100,29 +100,28 @@ struct GradebookNameTests {
     let page = try await GradebookOpened.open(mac)
     let (desk, model) = (page.desk, page.model)
     let student = page.shown.sheet.rows[4].student
-    let row = try #require(model.nameRow(student.id, desk))
+    let row = try #require(model.nameRow(student.id))
     // D7: theirs is the only row, and the line turns to showing everyone again.
-    model.choose(name: "only", on: row, desk)
+    model.choose(name: "only", on: row)
     try await until { model.choices?.filters.students == [student.id] }
-    await model.read(desk)
+    await model.read()
     #expect(page.shown.sheet.rows.map(\.student.id) == [student.id])
-    let alone = try #require(model.nameRow(student.id, desk))
-    let menu = await model.nameMenu(alone, desk)
+    let alone = try #require(model.nameRow(student.id))
+    let menu = await model.nameMenu(alone)
     #expect(menu.groups.first?.map(\.name).contains("Show All Students") == true)
-    model.choose(name: "only", on: alone, desk)
+    model.choose(name: "only", on: alone)
     try await until { model.choices?.filters.students == [] }
-    await model.read(desk)
+    await model.read()
     #expect(page.shown.sheet.rows.count == 27)
-    model.choose(name: "page", on: row, desk)
+    model.choose(name: "page", on: row)
     try await until { desk.place == .student(student.id) }
   }
 
   @Test func aNameOpensItsMenuByClickRightClickReturnAndVoiceOver() async throws {
     let page = try await GradebookOpened.open(mac)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     var asked: [Door.StudentId] = []
-    var chosen: [Rules.Place] = []
     var held: GridMarks?
     // No lines, so nothing pops up to wait on.
     grid.menus.name = { student in
@@ -130,7 +129,6 @@ struct GradebookNameTests {
       held = grid.marks
       return MenuAsked()
     }
-    grid.onChoose = { chosen.append($0) }
     let students = page.shown.sheet.rows.map(\.student.id)
     func onName(_ row: Int) -> NSPoint {
       grid.people.convert(NSPoint(x: 20, y: (CGFloat(row) + 0.5) * page.shown.layout.row), to: nil)
@@ -140,10 +138,8 @@ struct GradebookNameTests {
     #expect(grid.askMenu(at: onName(1)))
     try await until { asked == [students[1]] }
     #expect(held?.hoverRow == 1 && held?.onName == .menu)
-    #expect(chosen == [Rules.Place(row: 1, column: Double(GridLayout.name))])
+    try await until { page.model.place == Rules.Place(row: 1, column: Double(GridLayout.name)) }
     // A click on the name itself opens the menu; with ⌘ held it opens the student's page.
-    var opened: [Door.StudentId] = []
-    grid.onOpen = { opened.append($0) }
     func click(_ row: Int, _ flags: NSEvent.ModifierFlags) throws -> NSEvent {
       try #require(
         NSEvent.mouseEvent(
@@ -153,7 +149,7 @@ struct GradebookNameTests {
     grid.mouseDown(with: try click(5, []))
     try await until { asked.last == students[5] }
     grid.mouseDown(with: try click(6, .command))
-    #expect(opened == [students[6]] && asked.last == students[5])
+    #expect(page.desk.place == .student(students[6]) && asked.last == students[5])
     // K2: Return with a name chosen opens it too, and takes no turn from the keys after it.
     grid.show(page.shown, over: page.shown.over(2, GridLayout.name))
     grid.send(GridKey(name: "Enter"))
@@ -193,7 +189,7 @@ struct GradebookNameTests {
   @Test func theCardOnANameSaysWhatThePageRulesGive() async throws {
     let page = try await GradebookOpened.open(mac)
     let student = page.shown.sheet.rows[0].student
-    let card = try #require(await page.model.nameCard(student.id, page.desk))
+    let card = try #require(await page.model.nameCard(student.id))
     // D4 D5: the grade in words, a share and a gain for each row, and the card's own words.
     #expect(!card.grade.isEmpty && card.missingHead == "Missing Work")
     #expect(card.shares.count == card.said.categories.count && card.gains.count == card.said.missing.count)
@@ -205,9 +201,8 @@ struct GradebookNameTests {
 
   @Test func theCardShowsAfterARestOrAtOnceByKeyAndAMenuOrEscapePutsItAway() async throws {
     let page = try await GradebookOpened.open(mac)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
-    GridBox.wire(grid, to: page.model, page.desk)
     grid.cards.pause = .milliseconds(40)
     let (first, second) = (try #require(grid.name(in: 0)), try #require(grid.name(in: 1)))
     // D4: not at once, so moving across the names doesn't flash cards. Another name puts it away and shows its own.

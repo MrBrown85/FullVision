@@ -29,12 +29,12 @@ struct GradebookFrameProofTests {
     one.book["assessments"] = work
     one.serve(mac)
     let desk = try await mac.signedIn()
-    let model = GradebookModel()
+    let model = GradebookModel(desk)
     model.room = 1200
     for view in [Rules.View.scores, .competencies] {
-      await model.read(desk)
+      await model.read()
       model.view = view
-      await model.read(desk)
+      await model.read()
       let shown = try #require(model.sheet).pieces.map(\.assessment.title)
       #expect(Set(shown) == Set(titles).subtracting([titles[4]]) && shown.count == titles.count - 1)
     }
@@ -80,8 +80,8 @@ struct GradebookFrameProofTests {
       try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
     }
     #expect(try await level() != 1)
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
-    grid.onType("1")
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
+    grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
     switch changed {
     case "page": desk.place = .page(.dashboard)
@@ -116,9 +116,9 @@ struct GradebookFrameProofTests {
     if !hasWork { one.book["assessments"] = [Any]() }
     one.serve(mac)
     let desk = try await mac.signedIn()
-    let model = GradebookModel()
+    let model = GradebookModel(desk)
     model.room = 1200
-    await model.read(desk)
+    await model.read()
     #expect(model.empty?.text == words)
     #expect(model.empty?.wayOut == (hasStudents ? nil : .addStudents))
     let page = try await GradebookWindow(desk)
@@ -145,9 +145,9 @@ struct GradebookFrameProofTests {
     } else {
       desk = try await mac.signedIn()
     }
-    let model = GradebookModel()
+    let model = GradebookModel(desk)
     model.room = 1200
-    await model.read(desk)
+    await model.read()
     if way == "offline" { mac.goOffline() }
     let sheet = try #require(model.sheet)
     let column = try #require(
@@ -155,11 +155,11 @@ struct GradebookFrameProofTests {
     let sent = mac.server.requests.count { $0.name.hasPrefix("upsert_") }
     func typed() -> Int { mac.server.requests.count { $0.name.hasPrefix("upsert_") } - sent }
     model.choose(Rules.Place(row: 1, column: Double(column)))
-    model.type("1", desk)
+    model.type("1")
     try await until { model.box != nil }
-    model.endBox("1", isTyped: true, key: "", shift: false, desk)
+    model.endBox("1", isTyped: true, key: "", shift: false)
     try await until {
-      await model.read(desk)
+      await model.read()
       return model.sheet?.rows[1].marks[column].shown.level == 1
     }
     #expect(model.empty == nil && model.sheet?.rows.count == sheet.rows.count)
@@ -167,7 +167,7 @@ struct GradebookFrameProofTests {
     guard way == "offline" else { return #expect(way == "signed in" || typed() == 0) }
     mac.goOffline(false)
     try await until { desk.saving?.state == .saved && typed() > 0 }
-    await model.read(desk)
+    await model.read()
     #expect(model.sheet?.rows[1].marks[column].shown.level == 1)
   }
 
@@ -178,9 +178,9 @@ struct GradebookFrameProofTests {
     let column = try first.column(.levels)
     mac.goOffline()
     first.model.choose(Rules.Place(row: 1, column: Double(column)))
-    first.model.type("1", first.desk)
+    first.model.type("1")
     try await until { first.model.box != nil }
-    first.model.endBox("1", isTyped: true, key: "", shift: false, first.desk)
+    first.model.endBox("1", isTyped: true, key: "", shift: false)
     try await until { try await first.score(1, column).level == 1 }
     await first.desk.door.engine.stop()
 
@@ -237,7 +237,7 @@ struct GradebookFrameProofTests {
     let page = try await GradebookOpened.open(mac, view)
     let whole = page.shown.sheet
     page.model.search = whole.rows[6].student.lastName
-    await page.model.read(page.desk)
+    await page.model.read()
     let found = page.shown.sheet
     #expect(found.rows.count == 1 && found.rows[0].overall.grades.first?.text != whole.classOverall.text)
     #expect(found.pieces.flatMap(\.columns).map(\.average) == whole.pieces.flatMap(\.columns).map(\.average))

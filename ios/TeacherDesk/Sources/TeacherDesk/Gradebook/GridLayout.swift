@@ -122,6 +122,11 @@ struct GridLayout: Equatable {
     columns.firstIndex { x >= $0.left && x < $0.left + $0.width }
   }
 
+  /// The column whose slanted title is at a point, so far up from the titles' foot (model/gridSize.ts, `titleAt`).
+  func title(at x: CGFloat, up: CGFloat) -> Int? {
+    x < up ? nil : columns.firstIndex { x - up < $0.left + $0.width }
+  }
+
   /// The rows a strip of the sheet crosses.
   func rows(from top: CGFloat, to bottom: CGFloat) -> Range<Int> {
     let first = max(0, Int((top / row).rounded(.down)))

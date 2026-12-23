@@ -76,7 +76,7 @@ struct GradebookMarksTests {
     let was = try await shown(page, page.sheet.rows[3], Self.test)
     page.model.inTurn {
       _ = try? await page.desk.door.engine.call(script)
-      await page.model.read(page.desk)
+      await page.model.read()
     }
     try await page.click(2, column)
     try await page.press("6", "Escape", "6", "Enter")

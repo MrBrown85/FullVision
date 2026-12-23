@@ -20,7 +20,7 @@ extension HeadsPart {
     // As much of a wide title as fits, from its start.
     if case .title(let at) = stop { grid.reveal(row: nil, column: first + shown.sheet.pieces[at].columns.count - 1) }
     grid.reveal(row: nil, column: first)
-    grid.tips.show(stop)
+    grid.explain(stop)
     NSAccessibility.post(element: self, notification: .focusedUIElementChanged)
   }
 
@@ -30,7 +30,7 @@ extension HeadsPart {
     guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
       return super.keyDown(with: event)
     }
-    if let way = Self.ways[event.keyCode] { return grid?.onHeadingKey(way) ?? () }
+    if let way = Self.ways[event.keyCode] { return grid?.goAlong(way) ?? () }
     let column = shown.column(of: stop)
     let isOnCodes = stop == .code(column)
     switch GridKey(event) {
@@ -102,7 +102,7 @@ extension HeadsPart {
     button.setAccessibilityLabel(words)
     button.frame = { [weak self] in
       guard let self else { return .zero }
-      return window?.convertToScreen(convert(shown.box(of: heading), to: nil)) ?? .zero
+      return onScreen(shown.box(of: heading))
     }
     button.press = { [weak self] in self?.grid?.open(heading) }
     button.menu = { [weak self] in self?.grid?.askTitleMenu(on: heading) }
@@ -145,10 +145,29 @@ extension GridShown {
 }
 
 extension GridScroll {
+  /// What a heading stands for, under it, once the pointer has rested there.
+  func headingTips() -> HoverCard<Heading, HeadingAbout> {
+    HoverCard { [weak self] in
+      self?.shown.about($0)
+    } draw: { [weak self] heading, about, panel in
+      guard let self, let window else { return }
+      let box = heads.onScreen(shown.box(of: heading))
+      panel.show(HeadingTip(about: about), within: HeadingTip.widest, over: window) {
+        CardPanel.centred($0, under: box, in: window.frame)
+      }
+    }
+  }
+
+  /// The same at once: a key or a click went to it.
+  func explain(_ heading: Heading) {
+    tips.close()
+    if let about = shown.about(heading) { tips.show(about, on: heading) }
+  }
+
   /// A click on a heading, or Return: a slanted title's menu, an assessment's page, or what a code stands for.
   func open(_ heading: Heading) {
     switch heading {
-    case .code: tips.show(heading)
+    case .code: explain(heading)
     case .title where shown.layout.isScores: askTitleMenu(on: heading)
     case .title: menus.page(shown.column(of: heading))
     }
@@ -161,17 +180,21 @@ extension GridScroll {
   }
 
   /// Goes along the headings, or the Class Averages. Which one is next is the page rules' (model/moves.ts, `headingAfter`).
-  func goAlong(_ key: String, _ rules: Rules) async {
-    func next(_ at: Int, of count: Int) async -> Int? {
-      (try? await rules.headingAfter(Double(at), key: key, count: Double(count))).flatMap { $0 }.map { Int($0) }
-    }
-    if window?.firstResponder === cells {
-      if let next = await next(cells.stop, of: shown.layout.columns.count) { cells.go(to: next) }
-      return
-    }
-    switch heads.stop {
-    case .title(let at): if let next = await next(at, of: shown.sheet.pieces.count) { heads.go(to: .title(next)) }
-    case .code(let at): if let next = await next(at, of: shown.layout.columns.count) { heads.go(to: .code(next)) }
+  func goAlong(_ key: String) {
+    model.inTurn { [weak self] in
+      guard let self else { return }
+      let rules = model.desk.door.rules
+      func next(_ at: Int, of count: Int) async -> Int? {
+        (try? await rules.headingAfter(Double(at), key: key, count: Double(count))).flatMap { $0 }.map { Int($0) }
+      }
+      if window?.firstResponder === cells {
+        if let next = await next(cells.stop, of: shown.layout.columns.count) { cells.go(to: next) }
+        return
+      }
+      switch heads.stop {
+      case .title(let at): if let next = await next(at, of: shown.sheet.pieces.count) { heads.go(to: .title(next)) }
+      case .code(let at): if let next = await next(at, of: shown.layout.columns.count) { heads.go(to: .code(next)) }
+      }
     }
   }
 
