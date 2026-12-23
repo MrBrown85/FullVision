@@ -71,17 +71,24 @@ struct CommentBox: View {
       .lineLimit(1...3)
       .focused(focus, equals: .box(box))
       .accessibilityLabel(spoken)
-      .modifier(InCommentBox())
+      .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box)))
+      .onAppear { DispatchQueue.main.async { grader.hasOpened(box) } }
   }
 }
 
 /// The box around it.
 struct InCommentBox: ViewModifier {
+  /// It has the keyboard.
+  var isIn = false
+
   func body(content: Content) -> some View {
     content
       .font(.system(size: Look.textBase))
       .padding(.horizontal, Look.space3)
       .padding(.vertical, Look.space2)
-      .background(Look.controlFill, in: .rect(cornerRadius: Look.radius))
+      .background(isIn ? Look.surface : Look.controlFill, in: .rect(cornerRadius: Look.radius))
+      .overlay {
+        RoundedRectangle(cornerRadius: Look.radius).strokeBorder(isIn ? Look.active : .clear, lineWidth: 2)
+      }
   }
 }

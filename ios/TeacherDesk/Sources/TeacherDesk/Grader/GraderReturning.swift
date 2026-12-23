@@ -24,20 +24,21 @@ struct GraderReturning: View {
       // By its button, so a longer grade moves neither.
       .frame(maxWidth: .infinity, alignment: .trailing)
       if let button = returning.button {
-        if button.isOff {
-          Button(button.label) {}.disabled(true).help(button.tip)
-        } else {
-          Menu(button.label) {
-            menu
-          } primaryAction: { [page = grader.place] in
+        HStack(spacing: Look.space1) {
+          Button(button.label) { [page = grader.place] in
             // The second press of a double one would return the next student's grade, unseen.
             if !NSApp.isSecondPress { grader.give(button.action, on: page) }
           }
-          .menuStyle(.button)
-          .buttonStyle(.borderedProminent)
-          .fixedSize()
+          .blue(!button.isOff)
+          .disabled(button.isOff)
           .help(button.tip)
+          if !returning.menu.isEmpty {
+            Menu(Rules.GraderLabels.returnOne, systemImage: "chevron.down") { menu }
+              .labelStyle(.iconOnly)
+              .menuIndicator(.hidden)
+          }
         }
+        .fixedSize()
       }
     }
     .controlSize(.large)
@@ -102,6 +103,13 @@ struct WhoToGrade: View {
     }
     .fixedSize()
     .accessibilityLabel(show.spoken)
+  }
+}
+
+extension View {
+  /// The one blue button on the page, or a grey one.
+  @ViewBuilder func blue(_ isBlue: Bool) -> some View {
+    if isBlue { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
   }
 }
 

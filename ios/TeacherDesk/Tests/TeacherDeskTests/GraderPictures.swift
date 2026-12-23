@@ -37,16 +37,40 @@ extension GradebookPictures {
         try await page.settle()
       }
       try take(try #require(page.sheet), "grader-\(name)-\(look == .aqua ? "light" : "dark")")
+      if name == "standard" { try await takeTheReturn(page, look == .aqua ? "light" : "dark") }
       page.grader?.close()
       try await until { page.sheet == nil }
     }
+  }
+
+  /// A draft with one comment shut and one open, and the same grade returned.
+  private func takeTheReturn(_ page: GraderInWindow, _ look: String) async throws {
+    let grader = try #require(page.grader)
+    let (first, second) = (grader.shown.cards[0], grader.shown.cards[1])
+    grader.comment(on: first)
+    try await page.settle()
+    for letter in "Label each part, so someone else could build it." { try page.press(String(letter)) }
+    try await until { grader.text(in: .row(first.rowId, .comment)).hasSuffix("it.") }
+    grader.comment(on: first)
+    grader.comment(on: second)
+    try await page.settle()
+    try await until { grader.shown.returning?.mark.isEmpty == false }
+    try await page.settle()
+    try take(try #require(page.sheet), "grader-draft-\(look)")
+    grader.give(.return, on: grader.place)
+    try await until { grader.shown.returning?.mark.isEmpty == true }
+    try await page.settle()
+    try take(try #require(page.sheet), "grader-returned-\(look)")
   }
 
   /// A rubric's own six levels, in the smallest window.
   @Test(.enabled(if: folder != nil)) func takesSixLevels() async throws {
     let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.sixLevels, width: 800, height: 600)
     defer { page.close() }
-    try await page.open(0, GraderTests.rubric)
+    let grader = try await page.open(0, GraderTests.rubric)
+    // A draft, whose foot has the most to say.
+    try page.press("1")
+    try await until { grader.shown.returning?.mark.isEmpty == false }
     try await Task.sleep(for: .milliseconds(500))
     try take(try #require(page.sheet), "grader-six-levels")
   }

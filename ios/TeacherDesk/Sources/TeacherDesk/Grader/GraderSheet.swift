@@ -112,6 +112,7 @@ private struct GraderTop: View {
         Text(bar.name)
           .font(.system(size: Look.textXl, weight: .semibold))
           .lineLimit(1)
+          .layoutPriority(1)
           .help(bar.name)
           .accessibilityAddTraits(.isHeader)
         if bar.needsCategory {
@@ -130,8 +131,7 @@ private struct GraderTop: View {
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
         if grader.shown.offersLevelWords { more }
-        // Only one button is blue.
-        if bar.isDoneGrey { done.buttonStyle(.bordered) } else { done.buttonStyle(.borderedProminent) }
+        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
       }
       .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -139,8 +139,6 @@ private struct GraderTop: View {
     .padding(.horizontal, Look.space4)
     .frame(height: 56)
   }
-
-  private var done: some View { Button(Labels.done) { grader.close() } }
 
   private func step(
     _ step: Rules.GraderStep, _ icon: String, _ way: KeyPath<Rules.GraderBar, Rules.GraderStep>

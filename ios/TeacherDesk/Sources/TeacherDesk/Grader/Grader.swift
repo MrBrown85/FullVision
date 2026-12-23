@@ -61,6 +61,8 @@ final class Grader: Identifiable {
   private var flipped: Set<Door.RowId> = []
   /// Whose comment is open under each criterion. The next student's is shut.
   private var commenting: [Door.RowId: Door.StudentId] = [:]
+  /// The one just opened, until its box is on screen.
+  @ObservationIgnored private var opening: Box?
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
   /// The window it is in. Another can have a box of its own, as Settings does.
@@ -254,7 +256,13 @@ final class Grader: Identifiable {
       return went(to: .card(card.rowId))
     }
     commenting[card.rowId] = shown.cell.studentId
-    let box = Box.row(card.rowId, .comment)
+    opening = .row(card.rowId, .comment)
+  }
+
+  /// A comment's box is on screen. It takes the keyboard if it was just opened: SwiftUI gives it to nothing sooner.
+  func hasOpened(_ box: Box) {
+    guard opening == box else { return }
+    opening = nil
     went(to: .box(box))
     Task {
       for _ in 0..<50 where editor?.string != text(in: box) { try? await Task.sleep(for: .milliseconds(10)) }

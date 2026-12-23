@@ -65,7 +65,7 @@ final class Internet {
 
 /// Waits for what is on its way, up to twenty seconds: a whole window takes several when every suite runs at once.
 @MainActor
-func until(_ isSo: () async throws -> Bool) async throws {
+func until(sourceLocation: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool) async throws {
   for _ in 0..<1000 where try await !isSo() { try await Task.sleep(for: .milliseconds(20)) }
-  #expect(try await isSo())
+  #expect(try await isSo(), sourceLocation: sourceLocation)
 }

@@ -104,21 +104,32 @@ final class GraderInWindow {
     }
   }
 
+  /// Presses one of AppKit's own buttons as the `count`th click of a double one. The click is only taken off the queue,
+  /// which makes it the app's current event: sent to the button, it would wait for a real mouse to come up.
+  func press(_ name: String, asClick count: Int) throws {
+    let click = NSEvent.mouseEvent(
+      with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+      windowNumber: try #require(sheet).windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
+    NSApplication.shared.postEvent(try #require(click), atStart: true)
+    _ = NSApplication.shared.nextEvent(matching: .leftMouseUp, until: nil, inMode: .default, dequeue: true)
+    try #require(NSApplication.shared.currentEvent?.clickCount == count)
+    try spoken.press(name)
+  }
+
   /// The Grader as VoiceOver reads it and presses it.
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
 
   /// The question over the Grader.
   var question: SpokenWindow? { sheet?.attachedSheet.map { SpokenWindow(reading: $0) } }
 
-  /// The lines behind one of the Grader's buttons, by its words. SwiftUI writes them as the menu is about to show.
-  func menu(_ words: String) -> NSMenu? {
-    let all = sheet?.contentView?.all(NSPopUpButton.self) ?? []
-    print("PROBE", words, all.map { ($0.title, $0.accessibilityLabel() ?? "-", type(of: $0)) })
-    guard let button = all.first(where: { $0.title == words }), let menu = button.menu else { return nil }
+  /// The Grader's menu with this line in it. SwiftUI writes a menu's lines as it is about to show.
+  func menu(with line: String) -> NSMenu? {
     let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
-    _ = menu.delegate?.perform(willShow, with: button.cell, with: menu)
-    print("PROBE lines", menu.lines)
-    return menu
+    for button in sheet?.contentView?.all(NSPopUpButton.self) ?? [] {
+      _ = button.menu?.delegate?.perform(willShow, with: button.cell, with: button.menu)
+      if let menu = button.menu, menu.lines.contains(line) { return menu }
+    }
+    return nil
   }
 
   /// Undo or Redo in the Edit menu. It goes where AppKit sends it: to the first that takes it from the keyboard up, in
