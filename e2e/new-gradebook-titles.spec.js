@@ -2,6 +2,7 @@
 // Competencies view, in Demo Mode. Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 const title = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}`) });
 const menu = page => page.getByRole('menu');
@@ -20,7 +21,7 @@ async function openMenu(page, name) {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(page.getByRole('grid', { name: 'Scores' })).toBeVisible();
 });
@@ -149,10 +150,13 @@ test('a grade on its way back is taken back when the page is left (F5)', async (
 test('Return under a title in Competencies asks first, then hands the keyboard to the title (H8)', async ({ page }) => {
   await page.getByRole('tab', { name: 'Competencies' }).click();
   const button = page.getByRole('button', { name: 'Return 2 Graded' });
-  await button.click();
+  // By the keyboard: Safari gives a button no focus from a click.
+  await button.press('Enter');
   const question = page.getByRole('alertdialog', { name: 'Return 2 Grades Now?' });
   await expect(question).toContainText('Liv and Maya');
+  await expect(question.getByRole('button', { name: 'Return 2 Graded' })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(question).toBeHidden();
   await expect(button).toBeFocused();
   await button.click();
   await question.getByRole('button', { name: 'Return 2 Graded' }).click();
