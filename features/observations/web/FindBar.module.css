@@ -11,12 +11,12 @@
   margin-bottom: var(--space-5);
 }
 
-/* From and To, in line with the names of the rows over them. */
+/* From and To, in line with the names of the rows over them, and small enough that the column never has to scroll. */
 .range {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 2px var(--space-3) 6px 38px;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) 2px 38px;
   color: var(--text-2);
   font-size: var(--text-sm);
 }
@@ -29,7 +29,7 @@
 }
 
 .range input {
-  height: 28px;
+  height: 26px;
   padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: 6px;
