@@ -157,9 +157,10 @@ extension GridScroll {
     }
   }
 
-  private func askTitleMenu(on column: Int, at inWindow: NSPoint) {
+  func askTitleMenu(on column: Int, at inWindow: NSPoint) {
     Task { [weak self] in
       guard let self else { return }
+      tips.close()
       await hold(column: column) {
         let asked = await menus.title(column)
         popUp(asked, at: inWindow) { [weak self] id in

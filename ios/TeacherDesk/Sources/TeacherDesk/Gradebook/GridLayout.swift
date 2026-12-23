@@ -19,6 +19,8 @@ struct GridMarks: Equatable {
   var onName: OnName?
   /// The assessment whose Return button the pointer is on.
   var onReturn: Int?
+  /// The assessment whose title the pointer is on, in Competencies, where a click opens it.
+  var onTitle: Int?
   /// The kind of work Show's pointer rests on. What it would hide is dimmed.
   var preview = Rules.Show.all
   /// The grid has the keyboard.
@@ -54,6 +56,8 @@ struct GridLayout: Equatable {
 
   let view: Rules.View
   let names: CGFloat
+  /// The slanted titles' height, without the line under them.
+  let titles: CGFloat
   /// The headings' height, with the line under them.
   let head: CGFloat
   let row: CGFloat
@@ -70,6 +74,7 @@ struct GridLayout: Equatable {
     self.view = view
     self.isShort = isShort
     names = sizes.names
+    titles = sizes.titles
     row = sizes.row
     titleRoom = sizes.titleRoom
     rows = sheet.rows.count

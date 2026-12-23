@@ -39,7 +39,9 @@ final class GradebookModel {
   @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
 
   @ObservationIgnored private var read: Read?
-  @ObservationIgnored private var kept = GridMeasure.Kept()
+  /// The sizes the teacher dragged the names and the titles to, or is dragging them to now.
+  @ObservationIgnored var kept = GridMeasure.Kept()
+  @ObservationIgnored var isDragging = false
 
   /// The last answer: the sheet, and what was asked for.
   private struct Read {
@@ -101,11 +103,12 @@ final class GradebookModel {
     let rules = desk.door.rules
     if choices == nil { choices = try? await rules.firstChoices() }
     guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
-    kept = GridMeasure.Kept(
+    let kept = GridMeasure.Kept(
       names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())
     let chips = await chips(for: asked.filters, desk)
     guard asked == choices, classId == desk.classId else { return }
     self.chips = chips
+    if !isDragging { self.kept = kept }
     // A kind of work with nothing left waiting has gone back to All.
     if sheet.show != asked.show { choose(show: sheet.show) }
     read = Read(sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)

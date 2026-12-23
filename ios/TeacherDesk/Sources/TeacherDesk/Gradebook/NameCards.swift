@@ -71,7 +71,9 @@ final class NameCards {
     if card == nil { waiting?.cancel() }
     shown = card
     if let card, let (name, window) = place(card.name.row) {
-      panel.show(card, by: name, over: window)
+      let screen = window.screen?.visibleFrame ?? window.frame
+      let view = NameCard(name: card.name.name, card: card.card)
+      panel.show(view, within: NameCard.width, over: window) { CardPanel.origin($0, by: name, in: screen) }
     } else {
       panel.hide()
     }
@@ -83,18 +85,19 @@ final class NameCards {
 @MainActor
 final class CardPanel {
   private static let gap: CGFloat = 4
+  private static let headingGap: CGFloat = 6
   private static let edge: CGFloat = 8
   private var panel: NSPanel?
 
-  func show(_ card: NameCards.Shown, by name: NSRect, over window: NSWindow) {
-    let host = NSHostingView(rootView: NameCard(name: card.name.name, card: card.card))
-    let size = host.fittingSize
+  /// Shows a card no wider than `width`, where `origin` puts one of its size.
+  func show(_ card: some View, within width: CGFloat, over window: NSWindow, at origin: (NSSize) -> NSPoint) {
+    let host = NSHostingController(rootView: card)
+    let size = host.sizeThatFits(in: NSSize(width: width, height: .greatestFiniteMagnitude))
     let panel = self.panel ?? Self.made()
     self.panel = panel
     panel.appearance = window.effectiveAppearance
-    panel.contentView = host
-    let screen = window.screen?.visibleFrame ?? window.frame
-    panel.setFrame(NSRect(origin: Self.origin(size, by: name, in: screen), size: size), display: true)
+    panel.contentView = host.view
+    panel.setFrame(NSRect(origin: origin(size), size: size), display: true)
     if panel.parent == nil { window.addChildWindow(panel, ordered: .above) }
   }
 
@@ -119,5 +122,13 @@ final class CardPanel {
     let under = name.minY - gap - size.height
     let over = min(name.maxY + gap, screen.maxY - edge - size.height)
     return NSPoint(x: name.minX + edge, y: under >= lowest ? under : max(over, lowest))
+  }
+
+  /// Centred under a heading, and inside the window (ui/HoverCard.tsx, `centredAt`).
+  static func centred(_ size: NSSize, under heading: NSRect, in window: NSRect) -> NSPoint {
+    let most = window.maxX - edge - size.width
+    let under = heading.minY - headingGap - size.height
+    let left = max(window.minX + edge, min(heading.midX - size.width / 2, most))
+    return NSPoint(x: left, y: max(under, window.minY + edge))
   }
 }

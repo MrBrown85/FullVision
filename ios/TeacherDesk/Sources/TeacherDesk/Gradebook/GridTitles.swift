@@ -31,13 +31,7 @@ enum GridTitles {
     let isPoints = scoring == .points || scoring == .complete
     let colour = Ink.given(piece.assessment.colour) ?? Ink.colour(Look.border)
     let foot = high - stripe
-    // The wash behind it, leaning with it from its foot.
-    let wash = NSBezierPath()
-    wash.move(to: NSPoint(x: left, y: foot))
-    wash.line(to: NSPoint(x: left + column, y: foot))
-    wash.line(to: NSPoint(x: left + column + foot, y: 0))
-    wash.line(to: NSPoint(x: left + foot, y: 0))
-    wash.close()
+    let wash = leaning(first, foot: foot)
     let fill = isPoints ? Ink.colour(Look.surface) : colour
     fill.withAlphaComponent(isLit ? 0.25 : isPoints ? 0.85 : 0.07).setFill()
     wash.fill()
@@ -53,6 +47,33 @@ enum GridTitles {
     words(piece, from: left + column / 2 + 19, foot: foot, room: room, isLit: isLit)
   }
 
+  /// The strip a title is on, leaning with it from its foot.
+  private static func leaning(_ column: Rules.SheetColumn, foot: CGFloat) -> NSBezierPath {
+    let (left, right) = (CGFloat(column.left), CGFloat(column.left + column.width))
+    let strip = NSBezierPath()
+    strip.move(to: NSPoint(x: left, y: foot))
+    strip.line(to: NSPoint(x: right, y: foot))
+    strip.line(to: NSPoint(x: right + foot, y: 0))
+    strip.line(to: NSPoint(x: left + foot, y: 0))
+    strip.close()
+    return strip
+  }
+
+  /// The line round the title the keyboard is on.
+  static func outline(_ piece: Rules.SheetPiece, high: CGFloat) {
+    let strip = leaning(piece.columns[0], foot: high - stripe)
+    strip.lineWidth = 2
+    Ink.colour(Look.active).setStroke()
+    strip.stroke()
+  }
+
+  /// The room a title has before its arrow.
+  private static func nameRoom(_ room: CGFloat) -> CGFloat { max(0, room - 4 - Ink.width("▾", arrow)) }
+
+  static func isCut(_ piece: Rules.SheetPiece, in room: CGFloat) -> Bool {
+    Ink.width(piece.assessment.title, GridMeasure.title) > nameRoom(room)
+  }
+
   /// Its title over its day and total, turned to run up the slant from the column's foot.
   private static func words(
     _ piece: Rules.SheetPiece, from: CGFloat, foot: CGFloat, room: CGFloat, isLit: Bool
@@ -65,7 +86,7 @@ enum GridTitles {
     let name = Ink.words(piece.assessment.title, GridMeasure.title, Ink.colour(Look.text))
     let arrow = Ink.words("▾", Self.arrow, Ink.colour(isLit ? Look.active : Look.text3))
     let arrowWide = arrow.size().width
-    let nameRoom = max(0, room - 4 - arrowWide)
+    let nameRoom = nameRoom(room)
     name.draw(
       with: NSRect(x: 0, y: -line * 2, width: nameRoom, height: line),
       options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])

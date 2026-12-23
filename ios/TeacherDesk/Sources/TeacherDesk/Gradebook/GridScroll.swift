@@ -10,6 +10,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   let people: NamesPart
   let heads: HeadsPart
   let corner: NSView
+  let edges = [GridEdge(.names), GridEdge(.titles)]
 
   /// A cell was clicked, or a screen reader pressed it.
   var onChoose: (Rules.Place) -> Void = { _ in }
@@ -37,6 +38,9 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// A menu is open: what it is on stays lit, wherever the pointer goes.
   var isMenuOpen = false
   let cards = NameCards()
+  let tips = HeadingTips()
+  /// ← → Home or End on the headings.
+  var onHeadingKey: (String) -> Void = { _ in }
   var field: ScoreField?
   var bubble: TipBubble?
   var picker: LineMenu?
@@ -57,12 +61,14 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     addFloatingSubview(people, for: .horizontal)
     addFloatingSubview(heads, for: .vertical)
     addSubview(corner)
+    edges.forEach(addSubview)
     cells.onPress = { [weak self] place in self?.onChoose(place) }
     cells.onMenu = { [weak self] place in self?.askMenu(on: place) }
     heads.onReturn = { [weak self] column in self?.menus.returns(column) }
     contentView.postsBoundsChangedNotifications = true
     NotificationCenter.default.addObserver(
       self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
+    (heads.grid, tips.grid) = (self, self)
     cards.place = { [weak self] row in self?.nameOnScreen(row) }
     place()
   }
@@ -84,6 +90,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cells.refreshTips()
       people.refreshTips()
       cards.changed(name(in:))
+      tips.close()
     }
     var marked = marks
     (marked.place, marked.typing, marked.preview) = (over.place, over.box?.place, over.preview)
@@ -105,6 +112,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     let layout = shown.layout
     corner.frame = NSRect(
       x: 0, y: isFlipped ? 0 : bounds.height - layout.head, width: layout.names, height: layout.head)
+    placeEdges()
     cells.refreshTips()
     people.refreshTips()
   }
@@ -156,9 +164,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
         NSRect(x: 0, y: layout.head + top - 1, width: layout.size.width, height: layout.row + 2))
     }
     if new.place != old.place { chose(new.place) }
-    for case let piece? in [old.onReturn, new.onReturn] where old.onReturn != new.onReturn {
-      if let button = GridHeadings.returnBox(shown, at: piece) { heads.setNeedsDisplay(button) }
-    }
+    markHeadings(from: old, to: new)
     guard old.hoverColumn != new.hoverColumn else { return }
     for case let column? in [old.hoverColumn, new.hoverColumn] where layout.columns.indices.contains(column) {
       let at = layout.columns[column]
@@ -168,28 +174,13 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     }
   }
 
-  /// Scrolls just far enough to bring a cell out from under the names, the headings and the edges.
-  func reveal(_ place: Rules.Place) {
-    let (layout, clip) = (shown.layout, contentView.bounds)
-    var origin = clip.origin
-    let (row, column) = (Int(place.row), Int(place.column))
-    if layout.columns.indices.contains(column) {
-      let box = cells.box(row, column)
-      if box.minX < clip.minX + layout.names {
-        origin.x = box.minX - layout.names
-      } else if box.maxX > clip.maxX {
-        origin.x = box.maxX - clip.width
-      }
+  private func markHeadings(from old: GridMarks, to new: GridMarks) {
+    for case let piece? in [old.onReturn, new.onReturn] where old.onReturn != new.onReturn {
+      if let button = GridHeadings.returnBox(shown, at: piece) { heads.setNeedsDisplay(button) }
     }
-    let top = layout.head + CGFloat(row) * layout.row
-    if top < clip.minY + layout.head {
-      origin.y = top - layout.head
-    } else if top + layout.row > clip.maxY {
-      origin.y = top + layout.row - clip.height
+    for case let piece? in [old.onTitle, new.onTitle] where old.onTitle != new.onTitle {
+      heads.setNeedsDisplay(shown.box(of: .title(piece)))
     }
-    guard origin != clip.origin else { return }
-    contentView.scroll(to: origin)
-    reflectScrolledClipView(contentView)
   }
 
   // MARK: The pointer
@@ -208,6 +199,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     // The sheet has moved under a pointer that has not.
     if marks.hoverRow != nil || marks.hoverColumn != nil { hover(window?.mouseLocationOutsideOfEventStream) }
     placeBubble()
+    tips.close()
     NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settled), object: nil)
     perform(#selector(settled), with: nil, afterDelay: 0.15)
   }
@@ -226,6 +218,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       askTitleMenu(x, up, at: event.locationInWindow)
     case .returns(_, let column):
       menus.returns(column)
+    case .heading(let column):
+      open(heading(at: heads.convert(event.locationInWindow, from: nil), column: column))
     case .score(let row, let column) where row < shown.layout.rows:
       onChoose(Rules.Place(row: Double(row), column: Double(column)))
     case .name(let row, true):
@@ -242,7 +236,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   override var acceptsFirstResponder: Bool { true }
 
   override func keyDown(with event: NSEvent) {
-    guard let key = GridKey(event) else { return super.keyDown(with: event) }
+    // One pressed on a heading or an edge comes by here on its way to the window.
+    guard (window?.firstResponder ?? self) === self, let key = GridKey(event) else { return super.keyDown(with: event) }
     if isBusy { waiting.append(key) } else { send(key) }
   }
 
@@ -268,7 +263,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
 
   /// Tab has gone past the end of a row: the keyboard goes on to what is after the grid, or before it.
   func leave(back: Bool) {
-    if back { window?.selectPreviousKeyView(self) } else { window?.selectNextKeyView(self) }
+    if back { heads.comeBack() } else { window?.selectKeyView(following: heads) }
   }
 
   override func becomeFirstResponder() -> Bool {
@@ -292,5 +287,35 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     if let window, window.firstResponder === window { window.makeFirstResponder(self) }
+  }
+}
+
+extension GridScroll {
+  /// Scrolls just far enough to bring a cell out from under the names, the headings and the edges.
+  func reveal(_ place: Rules.Place) { reveal(row: Int(place.row), column: Int(place.column)) }
+
+  /// With no row it is a heading, which only goes across.
+  func reveal(row: Int?, column: Int) {
+    let (layout, clip) = (shown.layout, contentView.bounds)
+    var origin = clip.origin
+    if layout.columns.indices.contains(column) {
+      let box = cells.box(row ?? 0, column)
+      if box.minX < clip.minX + layout.names {
+        origin.x = box.minX - layout.names
+      } else if box.maxX > clip.maxX {
+        origin.x = box.maxX - clip.width
+      }
+    }
+    if let row {
+      let top = layout.head + CGFloat(row) * layout.row
+      if top < clip.minY + layout.head {
+        origin.y = top - layout.head
+      } else if top + layout.row > clip.maxY {
+        origin.y = top + layout.row - clip.height
+      }
+    }
+    guard origin != clip.origin else { return }
+    contentView.scroll(to: origin)
+    reflectScrolledClipView(contentView)
   }
 }

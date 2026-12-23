@@ -62,6 +62,35 @@ struct GradebookPictures {
     try take(window, "filter-chips-\(look.rawValue)")
   }
 
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheHeadings(_ look: NSAppearance.Name) async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    let page = try await GradebookWindow(desk, height: 900)
+    defer { page.close() }
+    let window = try #require(page.search?.window)
+    window.appearance = NSAppearance(named: look)
+    try await until { page.sheet?.rows.count == 27 }
+    var grid = try #require(page.grid)
+    window.makeFirstResponder(grid.heads)
+    grid.heads.go(to: .title(2))
+    try take(window, "titles-keyboard-\(look.rawValue)")
+    for (edge, name) in zip(grid.edges, ["names", "titles"]) {
+      window.makeFirstResponder(edge)
+      try take(window, "edge-\(name)-\(look.rawValue)")
+    }
+    page.show(.competencies)
+    try await until { page.grid?.shown.layout.isScores == false }
+    grid = try #require(page.grid)
+    window.makeFirstResponder(grid.heads)
+    grid.heads.go(to: .title(1))
+    try take(window, "headings-title-\(look.rawValue)")
+    grid.heads.go(to: .code(3))
+    try take(window, "headings-code-\(look.rawValue)")
+    try take(try #require(window.childWindows?.first), "headings-tip-\(look.rawValue)")
+  }
+
   private func take(_ window: NSWindow, _ name: String) throws {
     let (view, folder) = (try #require(window.contentView), try #require(Self.folder))
     window.layoutIfNeeded()
