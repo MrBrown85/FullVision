@@ -89,7 +89,8 @@ test.describe('in Demo Mode', () => {
     await page.keyboard.press('Escape');
     await expect(tip).toHaveCount(0);
     // One with no tip is only words: a press on it opens the card.
-    await quiz.getByText('25 Returned').click();
+    const { x, y, width, height } = await quiz.getByText('25 Returned').boundingBox();
+    await page.mouse.click(x + width / 2, y + height / 2);
     await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'true');
   });
 
