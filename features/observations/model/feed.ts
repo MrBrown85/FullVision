@@ -51,7 +51,7 @@ export interface Card {
   readonly quoted: string;
 }
 
-export interface Day {
+interface Day {
   readonly day: string;
   readonly name: string;
   /** Of all its notes, shown or not yet. */
