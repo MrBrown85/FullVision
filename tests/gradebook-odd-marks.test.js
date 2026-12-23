@@ -579,6 +579,20 @@ it('⌘Z of Missing gives back the day of the mark, though the partner’s same 
   });
 });
 
+it('⌘Z of Missing leaves blank a partner who was blank, though the pair’s grade is set aside', () => {
+  const marks = [{ ...TWO, score: null }, TWO, TWO, TWO];
+  inBoth({ gradingSystem: 'proficiency', pieces: [work({ together: 2, isOwn: true, marks })] }, (_, rebuilt) => {
+    const give = sid => typeStatus({ classId: rebuilt, studentId: sid, assessmentId: 'a0' }, 'missing');
+    give('s1');
+    expect(both(rebuilt)).toEqual([[], []]);
+    give('s0');
+    undoLast(rebuilt);
+    expect(both(rebuilt)).toEqual([[], []]);
+    undoLast(rebuilt);
+    expect(both(rebuilt)).toEqual([[], [2, 2]]);
+  });
+});
+
 it('⌘Z of Clear Score puts back one criterion though the other was scored since, where today’s does nothing', () => {
   const none = { ...TWO, score: null };
   const steps = [
