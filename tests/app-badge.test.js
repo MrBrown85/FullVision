@@ -557,6 +557,17 @@ describe('the teacher: push', () => {
     expect(icon[icon.length - 1]).toBe('clear');
   });
 
+  it('sign-out asks the browser for no subscription where the switch was never on', async () => {
+    const asked = vi.spyOn(AppBadge, 'pushUnsubscribe');
+    await AppBadgeTeacher.signingOut();
+    expect(asked).not.toHaveBeenCalled();
+    // One the server was told of is still taken off, with notifications since turned off for the site.
+    localStorage.setItem(AppBadgeTeacher.SENT_KEY, 'told');
+    await AppBadgeTeacher.signingOut();
+    expect(asked).toHaveBeenCalledOnce();
+    asked.mockRestore();
+  });
+
   it('Demo Mode subscribes nothing and tells no server', async () => {
     window.isDemoMode = () => true;
     await turnOnBySwitch();

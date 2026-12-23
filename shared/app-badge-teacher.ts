@@ -206,7 +206,8 @@ export const AppBadgeTeacher = (function () {
      cleared, and this device off push while the session can still say so. */
   function signingOut() {
     if (w.AppBadge) w.AppBadge.clear();
-    if (demo() || !w.AppBadge) return Promise.resolve();
+    // Never switched on here: there is no subscription to end, and asking for one can wait on the browser.
+    if (demo() || !w.AppBadge || (!kept() && !sent())) return Promise.resolve();
     // Never holds sign-out up for long: a worker that does not answer is left to the push service's 410.
     var late = new Promise(function (done) {
       setTimeout(done, 3000);
