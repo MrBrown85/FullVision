@@ -13,7 +13,7 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
-import { chips, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
+import { chips, filteredWork, filtersNow, shownAssessments, shownStudents } from '../model/filters.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
@@ -36,7 +36,8 @@ function useChoices(classId: ClassId) {
 export function useGradebook(classId: ClassId) {
   const choices = useChoices(classId);
   useEffect(() => showYear(classId), [classId]);
-  const { order, search, filters } = choices;
+  const { order, search } = choices;
+  const filters = useDoor(() => filtersNow(choices.filters));
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   const everything = useDoor(() => readAssessments(classId));
   const newestFirst = useDoor(readNewestFirst);
@@ -60,6 +61,7 @@ export function useGradebook(classId: ClassId) {
   };
   return {
     ...choices,
+    filters,
     students,
     assessments: shown.assessments,
     everything,

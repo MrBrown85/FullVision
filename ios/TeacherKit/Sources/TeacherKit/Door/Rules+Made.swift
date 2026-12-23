@@ -1150,7 +1150,7 @@ extension Rules {
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
-  public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
+  public func chips(_ chosen: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", chosen, has) }
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }

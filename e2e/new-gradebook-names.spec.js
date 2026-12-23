@@ -37,6 +37,24 @@ test('a click opens the menu, and a click with ⌘ or Ctrl opens the student pag
   await expect(page.getByRole('menu')).toBeHidden();
 });
 
+test('Show Only This Student keeps the student once the server names them (B19)', async ({ page }) => {
+  const who = 'Mateo Cruz';
+  await name(page, who).click();
+  await item(page, 'Show Only This Student').click();
+  await expect(grid(page)).toHaveAttribute('aria-rowcount', '3');
+  const link = await name(page, who).getAttribute('href');
+  const before = new URL(link, NEW_APP).searchParams.get('id');
+  const named = '90000000-0000-4000-8000-000000000001';
+  // What the save of a student just added does when it comes back.
+  await page.evaluate(([from, to]) => window._rekey('sci8', 'student', from, to), [before, named]);
+  await expect(name(page, who)).toHaveAttribute('href', new RegExp(`id=${named}`));
+  await expect(grid(page)).toHaveAttribute('aria-rowcount', '3');
+  await expect(page.getByText('Showing 1 Student', { exact: true })).toBeVisible();
+  await name(page, who).click();
+  await item(page, 'Show All Students').click();
+  await expect(grid(page)).toHaveAttribute('aria-rowcount', '29');
+});
+
 test('marks the blank cells on screen Missing, and takes them back three ways (D9 D12 D14)', async ({ page }) => {
   const who = 'Mateo Cruz';
   const missing = marked(page, who, 'M');
