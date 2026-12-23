@@ -6,8 +6,9 @@
 // What the branch adds to the Mac's door goes to features/<page>/mac/door.ts, the page being the one it changes most. To
 // name another, put it after the last dash.
 //
-// Git alone would call every line both sides moved a conflict. So the branch, and main as it was before the split, are both
-// rewritten here the way the split rewrote main, and merged from there: only what the branch itself changed is compared.
+// Git alone would call every line both sides moved a conflict. So the branch, and main as it was when the
+// branch last met it, are both rewritten here the way the split rewrote main, and merged from there: only what the branch
+// itself changed is compared.
 // Take this file out when no branch is older than the split.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -107,7 +108,7 @@ function pageOf(root, before) {
   return [...lines].sort(([, a], [, b]) => b - a)[0]?.[0];
 }
 
-/** A tree of the repository, rewritten as the split rewrote main. `before` is main as it was before it. */
+/** A tree of the repository, rewritten as the split rewrote main. `before` is main as the branch last met it. */
 export async function rewrite(root, before) {
   const read = file => readFileSync(path.join(root, file), 'utf8');
   const write = async (file, text) => {
@@ -204,12 +205,7 @@ async function main() {
   if (!split) throw new Error('The split is not on main yet.');
   if (spawnSync('git', ['merge-base', '--is-ancestor', split, 'HEAD']).status === 0)
     return console.log('Moved already.');
-  const before = git(['rev-parse', `${split}^1`]);
-  if (spawnSync('git', ['merge', '--no-edit', before], { stdio: 'inherit' }).status !== 0)
-    throw new Error(
-      'That is an ordinary conflict with main as it was before the split. Settle it, commit, and run this again.',
-    );
-
+  const before = git(['merge-base', 'HEAD', split]);
   const [base, ours] = [await rewritten(before, before), await rewritten('HEAD', before)];
   const merged = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', `--merge-base=${base}`, ours, split], { encoding: 'utf8' }); // prettier-ignore
   const [tree, ...conflicts] = merged.stdout.trim().split('\n');
