@@ -220,6 +220,32 @@ test('Back saves the score being typed, once, and not a typo or one left with Es
   await expect(score).toHaveText(/^4/);
 });
 
+test('⌘Z after coming Back by keyboard chooses the cell it put back, and Tab the first (J2)', async ({ page }) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  const before = await score.textContent();
+  await typeInto(score, '3');
+  await page.keyboard.press('Enter');
+  await expect(score).toHaveText(/^3/);
+  await tab(page, 'Dashboard').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goBack();
+  await expect(score).toHaveText(/^3/);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(score).toHaveText(before);
+  await expect(grid(page)).toHaveAttribute('aria-activedescendant', await score.getAttribute('id'));
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(grid(page)).toBeFocused();
+  await expect(grid(page)).toHaveAttribute(
+    'aria-activedescendant',
+    await page.getByRole('gridcell').first().getAttribute('id'),
+  );
+});
+
 test('a class, view or filter that changes under the box saves the score being typed (part of A6)', async ({
   page,
 }) => {
