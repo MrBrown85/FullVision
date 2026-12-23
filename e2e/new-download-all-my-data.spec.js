@@ -10,7 +10,17 @@ test.use({ serviceWorkers: 'block' });
 
 const LIBRARY = '**/vendor/exceljs.min.js*';
 const SHEETS = [
-  ...['Contents', 'Summary', 'A · Science 8', 'B · Science 9', 'Rubric Levels', 'Feedback', 'Observations', 'Reports'],
+  ...[
+    'Contents',
+    'Summary',
+    'A · Science 8',
+    'B · Science 9',
+    'Science 7 (Archived)',
+    'Rubric Levels',
+    'Feedback',
+    'Observations',
+    'Reports',
+  ],
   ...['Reflections', 'Goals & Reflections', 'Grade Overrides', 'Handouts and Links', 'Bulletins', 'Bulletins Seen'],
   ...['Quizzes', 'Quiz Answers'],
 ];
@@ -41,6 +51,9 @@ function moreClasses() {
   };
   for (const key of Object.keys(localStorage).filter(name => name.endsWith('-sci8')))
     for (const id of ['sci9', 'sci7']) localStorage.setItem(key.replace(/sci8$/, id), localStorage.getItem(key));
+  // Demo Mode reads a class that isn't open from the device again for every cell, so the copies have one student's marks.
+  const { st1 } = JSON.parse(localStorage.getItem('gb-scores-sci8'));
+  for (const id of ['sci9', 'sci7']) localStorage.setItem('gb-scores-' + id, JSON.stringify({ st1 }));
   localStorage.setItem('gb-courses', JSON.stringify(courses));
   return { ...localStorage };
 }
@@ -51,15 +64,16 @@ const readFile = (page, path) =>
     async bytes => {
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(new Uint8Array(bytes).buffer);
-      return book.worksheets.map(sheet => ({
-        name: sheet.name,
-        rows: Array.from({ length: sheet.rowCount }, (_, row) =>
-          Array.from({ length: sheet.columnCount }, (_, column) => {
+      return book.worksheets.map(sheet => {
+        const { name, rowCount, columnCount } = sheet; // counted afresh each time they are read
+        const rows = Array.from({ length: rowCount }, (_, row) =>
+          Array.from({ length: columnCount }, (_, column) => {
             const { value, fill } = sheet.getCell(row + 1, column + 1);
-            return [value instanceof Date ? value.toISOString() : value, fill?.fgColor?.argb ?? null];
+            return [value, fill?.fgColor?.argb ?? null];
           }),
-        ),
-      }));
+        );
+        return { name, rows: rows.map(row => JSON.stringify(row)) };
+      });
     },
     [...readFileSync(path)],
   );

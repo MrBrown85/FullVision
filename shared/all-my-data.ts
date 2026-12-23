@@ -7,8 +7,7 @@
    data layer and returns plain sheets (arrays of strings, numbers and
    'YYYY-MM-DD' dates), which the unit tests check. `workbook(sheets,
    ExcelJS)` turns them into a styled workbook. `run(page)` loads every class
-   and builds the file. It touches no page: the app that runs it says who the
-   teacher is, brings ExcelJS, shows the words and saves the file
+   and builds the file. It touches no page: the app that runs it does that part
    (teacher/export-all.ts for today's app, data-api/allMyData.ts for the new).
 
    Every grade is read through calc.js (assessmentCellValue,
@@ -116,24 +115,25 @@ export const AllMyData = (function () {
     });
   }
 
-  /* The classes the export covers, in the order the app lists them. */
+  /* The classes the export covers, in the order the app lists them: the archived ones last (Class Settings). */
   function classIds(): string[] {
-    var all = typeof COURSES !== 'undefined' ? COURSES : {};
-    var list = Object.keys(all)
-      .filter(function (cid) {
-        return !isCourseArchived(cid);
-      })
-      .map(function (cid) {
-        return Object.assign({}, all[cid], { id: cid });
-      });
-    return sortCoursesByBlock(list).map(function (c: { id: string }) {
-      return c.id;
-    });
+    var ids = Object.keys(typeof COURSES !== 'undefined' ? COURSES : {});
+    var active = ids.filter(cid => !isCourseArchived(cid)).map(cid => Object.assign({}, COURSES[cid], { id: cid }));
+    return sortCoursesByBlock(active)
+      .map(c => c.id)
+      .concat(ids.filter(cid => isCourseArchived(cid)));
   }
 
+  var ARCHIVED = ' (Archived)';
   function className(cid: string) {
     var c = COURSES[cid] || {};
-    return coursePickerName(c) || c.name || 'Class';
+    return (coursePickerName(c) || c.name || 'Class') + (isCourseArchived(cid) ? ARCHIVED : '');
+  }
+
+  /* The class's name for its sheet's tab, which holds 31 characters: the name comes before the word. */
+  function tabName(cid: string) {
+    var name = className(cid);
+    return isCourseArchived(cid) && name.length > 31 ? name.slice(0, -ARCHIVED.length) : name;
   }
 
   /* A quiz answer in words: a choice by its text, True or False, a number, or
@@ -524,9 +524,9 @@ export const AllMyData = (function () {
 
       // The class's gradebook
       var grid = {
-        name: sheetName(cname, taken),
+        name: sheetName(tabName(cid), taken),
         className: cname,
-        dates: ['Date', ''].concat(
+        dates: ['Date', isCourseArchived(cid) ? 'Archived' : ''].concat(
           assessments.map(function (a) {
             return day(a.date);
           }),
