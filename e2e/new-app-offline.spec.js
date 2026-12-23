@@ -61,6 +61,19 @@ for (const [how, is] of [
     }
   });
 
+test('still opens with no internet after leaving, with nothing else kept', async ({ page }) => {
+  await opened(page);
+  await page.evaluate(async () => void (await (await caches.open('photos')).put('/photo', new Response('a student'))));
+  await page.getByRole('button', { name: 'Demo Mode' }).click();
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await expect(page).toHaveURL(server.site + '/login.html');
+  await expect.poll(() => page.evaluate(() => caches.has('photos'))).toBe(false);
+  server.is = 'down';
+  await page.goto(server.site + '/dashboard');
+  await expect(page).toHaveURL(server.site + '/login.html');
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
+});
+
 test('the first visit after a release is the new one, with none of the old files', async ({ page }) => {
   await opened(page);
   server.release = 2;
