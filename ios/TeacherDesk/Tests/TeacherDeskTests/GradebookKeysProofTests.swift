@@ -128,7 +128,7 @@ struct GradebookKeysProofTests {
     try await page.goToSearch()
     for (column, inside, shift) in [(last, last - 1, false), (0, 1, true)] {
       grid.window?.makeFirstResponder(grid)
-      grid.onChoose(Rules.Place(row: 1, column: Double(inside)))
+      grid.choose(Rules.Place(row: 1, column: Double(inside)))
       try await until { grid.marks.place?.column == Double(inside) }
       try page.press(shift ? "\u{19}" : "\t", code: 48, shift: shift)
       try await until { grid.marks.place?.column == Double(column) && !grid.isBusy }
@@ -139,7 +139,7 @@ struct GradebookKeysProofTests {
     }
     guard view == .competencies else { return }
     grid.window?.makeFirstResponder(grid)
-    grid.onChoose(Rules.Place(row: 1, column: Double(last)))
+    grid.choose(Rules.Place(row: 1, column: Double(last)))
     try await until { grid.marks.place?.column == Double(last) }
     try page.press("\u{F703}", code: 124)
     try await until { grid.marks.place == Rules.Place(row: 2, column: 0) }

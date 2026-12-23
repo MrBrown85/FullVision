@@ -5,13 +5,9 @@ import TeacherKit
 /// too, and a double-click fits it to the class again (web/EdgeHandle.tsx).
 final class GridEdge: NSView {
   let edge: GradebookModel.Edge
+  private let model: GradebookModel
   /// The names' width, or the titles' height, as it is.
   var size: CGFloat = 0
-  /// While it is dragged.
-  var onMove: (Double) -> Void = { _ in }
-  /// Let go of. Nil fits it again.
-  var onKeep: (Double?) -> Void = { _ in }
-  var onStep: (Double) -> Void = { _ in }
 
   /// How far an arrow key moves it.
   private static let step = 8.0
@@ -20,8 +16,8 @@ final class GridEdge: NSView {
   private var held: CGFloat? { didSet { needsDisplay = true } }
   private var hasMoved = false
 
-  init(_ edge: GradebookModel.Edge) {
-    self.edge = edge
+  init(_ edge: GradebookModel.Edge, _ model: GradebookModel) {
+    (self.edge, self.model) = (edge, model)
     super.init(frame: .zero)
     let isNames = edge == .names
     toolTip = isNames ? Rules.GradebookLabels.namesWidthTip : nil
@@ -58,18 +54,18 @@ final class GridEdge: NSView {
   }
 
   override func mouseDown(with event: NSEvent) {
-    if event.clickCount == 2 { onKeep(nil) } else { (held, hasMoved) = (size - place(event), false) }
+    if event.clickCount == 2 { model.keep(edge, at: nil) } else { (held, hasMoved) = (size - place(event), false) }
   }
 
   override func mouseDragged(with event: NSEvent) {
     guard let held else { return }
     hasMoved = true
-    onMove(held + place(event))
+    model.drag(edge, to: held + place(event))
   }
 
   /// A press that goes nowhere keeps nothing.
   override func mouseUp(with event: NSEvent) {
-    if let held, hasMoved { onKeep(held + place(event)) }
+    if let held, hasMoved { model.keep(edge, at: held + place(event)) }
     held = nil
   }
 
@@ -92,8 +88,8 @@ final class GridEdge: NSView {
   override func keyDown(with event: NSEvent) {
     let (less, more) = edge == .names ? ("ArrowLeft", "ArrowRight") : ("ArrowUp", "ArrowDown")
     switch GridKey(event)?.name {
-    case less: onStep(-Self.step)
-    case more: onStep(Self.step)
+    case less: model.step(edge, by: -Self.step)
+    case more: model.step(edge, by: Self.step)
     default: super.keyDown(with: event)
     }
   }
@@ -101,12 +97,12 @@ final class GridEdge: NSView {
   override func accessibilityValue() -> Any? { size }
 
   override func accessibilityPerformIncrement() -> Bool {
-    onStep(Self.step)
+    model.step(edge, by: Self.step)
     return true
   }
 
   override func accessibilityPerformDecrement() -> Bool {
-    onStep(-Self.step)
+    model.step(edge, by: -Self.step)
     return true
   }
 }

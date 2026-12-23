@@ -113,14 +113,14 @@ final class GridAccess {
     let said = student.student.designations.map(\.words) + student.overall.grades.map(\.text) + [student.overall.word]
     name.setAccessibilityValue(said.filter { !$0.isEmpty }.joined(separator: ", "))
     let onName = Rules.Place(row: Double(at), column: Double(GridLayout.name))
-    name.press = { [weak table] in table?.onPress(onName) }
-    name.menu = { [weak table] in table?.onMenu(onName) }
+    name.press = { [weak table] in table?.grid?.choose(onName) }
+    name.menu = { [weak table] in table?.grid?.askMenu(on: onName) }
     return student.scores.enumerated().map { column, score in
       let cell = cell(at, column, in: row, of: table)
       let place = Rules.Place(row: Double(at), column: Double(column))
       cell.setAccessibilityLabel(score.spoken)
-      cell.press = { [weak table] in table?.onPress(place) }
-      cell.menu = { [weak table] in table?.onMenu(place) }
+      cell.press = { [weak table] in table?.grid?.choose(place) }
+      cell.menu = { [weak table] in table?.grid?.askMenu(on: place) }
       return cell
     }
   }
@@ -136,7 +136,7 @@ final class GridAccess {
       cell.setAccessibilityLabel(heads[column])
       cell.setAccessibilityValue(average.average.joined(separator: " "))
       cell.setAccessibilityHelp(Rules.GradebookLabels.viewResults)
-      cell.press = { [weak table] in (table?.enclosingScrollView as? GridScroll)?.pressAverage(column) }
+      cell.press = { [weak table] in table?.grid?.pressAverage(column) }
       return cell
     }
   }
@@ -158,7 +158,7 @@ extension CellsPart {
   /// Made when a screen reader first asks, and again for each new sheet.
   private var described: GridAccess {
     if let access { return access }
-    let names = (enclosingScrollView as? GridScroll)?.people ?? self
+    let names = grid?.people ?? self
     let made = GridAccess(shown, in: self, names: names)
     access = made
     return made

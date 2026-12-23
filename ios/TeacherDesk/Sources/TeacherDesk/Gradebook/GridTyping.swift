@@ -37,7 +37,12 @@ extension GridScroll {
     // Escape puts the card away, whatever else it lets go of.
     if key.name == "Escape" { cards.close() }
     (isBusy, cards.byKey) = (true, key.isMove)
-    if key.isMove { onKey(key.name, key.shift) } else { onType(key.name) }
+    if key.isMove {
+      model.press(key.name, shift: key.shift) { [weak self] back in self?.leave(back: back) }
+    } else {
+      model.type(key.name)
+    }
+    answer()
   }
 
   /// The page has answered the last key, and what it changed is on screen: the next key waiting has its turn. It goes to
@@ -58,9 +63,9 @@ extension GridScroll {
       field?.removeFromSuperview()
       field = nil
       if let open = over.box {
-        let made = ScoreField(open, over: box ?? .zero)
-        made.onEnd = { [weak self] text, isTyped, key in self?.boxEnded(text, isTyped, key) }
-        made.percentOf = percentOf
+        let made = ScoreField(open, over: box ?? .zero, percentOf: model.percent) { [weak self] text, isTyped, key in
+          self?.boxEnded(text, isTyped, key)
+        }
         cells.addSubview(made)
         field = made
         made.takeKeyboard()
@@ -89,7 +94,8 @@ extension GridScroll {
   private func boxEnded(_ text: String, _ isTyped: Bool, _ key: GridKey) {
     isBusy = true
     if !key.name.isEmpty { window?.makeFirstResponder(self) }
-    onBoxEnd(text, isTyped, key)
+    model.endBox(text, isTyped: isTyped, key: key.name, shift: key.shift)
+    answer()
   }
 
   /// Keeps the words by their cell as the sheet scrolls. They name the student, so they are still said, by the names,
@@ -129,7 +135,7 @@ extension GridScroll {
   private func askCellMenu(_ place: Rules.Place, at inWindow: NSPoint) {
     guard case .score(let score)? = shown.chosen(at: place) else { return }
     window?.makeFirstResponder(self)
-    onChoose(place)
+    choose(place)
     Task { [weak self] in
       guard let self else { return }
       await hold(row: Int(place.row), column: Int(place.column)) {
@@ -154,7 +160,7 @@ extension GridScroll {
   /// The menu on the slanted title at a point, once the page rules have said whose it is.
   func askTitleMenu(_ x: CGFloat, _ up: CGFloat, at inWindow: NSPoint) {
     Task { [weak self] in
-      guard let self, let column = await titleAt(x, up) else { return }
+      guard let self, let column = await model.title(at: x, up: up) else { return }
       askTitleMenu(on: column, at: inWindow)
     }
   }
@@ -168,10 +174,16 @@ extension GridScroll {
       guard !Task.isCancelled else { return }
       if event.clickCount == 1 {
         self?.askTitleMenu(x, up, at: event.locationInWindow)
-      } else if let column = await self?.titleAt(x, up) {
-        self?.onTypeDown(column)
+      } else if let column = await self?.model.title(at: x, up: up) {
+        self?.typeDown(column)
       }
     }
+  }
+
+  private func typeDown(_ column: Int) {
+    isBusy = true
+    model.typeDown(column)
+    answer()
   }
 
   func askTitleMenu(on column: Int, at inWindow: NSPoint) {

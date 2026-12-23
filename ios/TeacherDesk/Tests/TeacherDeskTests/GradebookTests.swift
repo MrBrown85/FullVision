@@ -145,7 +145,7 @@ struct GradebookTests {
   @Test func describesEveryRowAndCellForVoiceOver() async throws {
     let page = try await opened()
     let (_, model, shown) = (page.desk, page.model, page.shown)
-    let grid = GridScroll(shown, corner: NSView())
+    let grid = GridScroll(shown, model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     grid.cells.label = Rules.GradebookLabels.scores
     #expect(grid.cells.accessibilityRole() == .table)
@@ -159,9 +159,8 @@ struct GradebookTests {
         + shown.sheet.rows[0].scores.map(\.spoken))
     #expect((rows[27].accessibilityChildren() as? [GridElement])?.first?.accessibilityLabel() == "Class Average")
     // A press on a cell chooses it, and the table says which is chosen.
-    grid.onChoose = { model.chosen = shown.chosen(at: $0) }
     #expect(cells[3].accessibilityPerformPress())
-    #expect(model.place == Rules.Place(row: 0, column: 2))
+    try await until { model.place == Rules.Place(row: 0, column: 2) }
     grid.show(shown, over: model.over)
     #expect((grid.cells.accessibilitySelectedCells() as? [GridElement]) == [cells[3]])
   }

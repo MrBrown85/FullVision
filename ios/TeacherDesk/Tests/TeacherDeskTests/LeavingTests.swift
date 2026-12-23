@@ -21,8 +21,8 @@ struct LeavingTests {
     let (grid, sheet) = (try #require(page.grid), try #require(page.sheet))
     let column = try #require(
       sheet.pieces.firstIndex { $0.assessment.scoring == .levels && !$0.assessment.onRubric })
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
-    grid.onType("1")
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
+    grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
     guard case .score(let at)? = grid.shown.chosen(at: Rules.Place(row: 0, column: Double(column))) else {
       throw CancellationError()

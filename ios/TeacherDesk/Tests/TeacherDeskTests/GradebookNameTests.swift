@@ -119,10 +119,9 @@ struct GradebookNameTests {
 
   @Test func aNameOpensItsMenuByClickRightClickReturnAndVoiceOver() async throws {
     let page = try await GradebookOpened.open(mac)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     var asked: [Door.StudentId] = []
-    var chosen: [Rules.Place] = []
     var held: GridMarks?
     // No lines, so nothing pops up to wait on.
     grid.menus.name = { student in
@@ -130,7 +129,6 @@ struct GradebookNameTests {
       held = grid.marks
       return MenuAsked()
     }
-    grid.onChoose = { chosen.append($0) }
     let students = page.shown.sheet.rows.map(\.student.id)
     func onName(_ row: Int) -> NSPoint {
       grid.people.convert(NSPoint(x: 20, y: (CGFloat(row) + 0.5) * page.shown.layout.row), to: nil)
@@ -140,10 +138,8 @@ struct GradebookNameTests {
     #expect(grid.askMenu(at: onName(1)))
     try await until { asked == [students[1]] }
     #expect(held?.hoverRow == 1 && held?.onName == .menu)
-    #expect(chosen == [Rules.Place(row: 1, column: Double(GridLayout.name))])
+    try await until { page.model.place == Rules.Place(row: 1, column: Double(GridLayout.name)) }
     // A click on the name itself opens the menu; with ⌘ held it opens the student's page.
-    var opened: [Door.StudentId] = []
-    grid.onOpen = { opened.append($0) }
     func click(_ row: Int, _ flags: NSEvent.ModifierFlags) throws -> NSEvent {
       try #require(
         NSEvent.mouseEvent(
@@ -153,7 +149,7 @@ struct GradebookNameTests {
     grid.mouseDown(with: try click(5, []))
     try await until { asked.last == students[5] }
     grid.mouseDown(with: try click(6, .command))
-    #expect(opened == [students[6]] && asked.last == students[5])
+    #expect(page.desk.place == .student(students[6]) && asked.last == students[5])
     // K2: Return with a name chosen opens it too, and takes no turn from the keys after it.
     grid.show(page.shown, over: page.shown.over(2, GridLayout.name))
     grid.send(GridKey(name: "Enter"))
@@ -205,9 +201,8 @@ struct GradebookNameTests {
 
   @Test func theCardShowsAfterARestOrAtOnceByKeyAndAMenuOrEscapePutsItAway() async throws {
     let page = try await GradebookOpened.open(mac)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
-    GridBox.wire(grid, to: page.model)
     grid.cards.pause = .milliseconds(40)
     let (first, second) = (try #require(grid.name(in: 0)), try #require(grid.name(in: 1)))
     // D4: not at once, so moving across the names doesn't flash cards. Another name puts it away and shows its own.

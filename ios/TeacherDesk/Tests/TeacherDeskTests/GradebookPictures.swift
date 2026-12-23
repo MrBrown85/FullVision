@@ -29,7 +29,7 @@ struct GradebookPictures {
     try take(window, "scores-pointer")
     grid.hover(nil)
     window.makeFirstResponder(grid)
-    grid.onChoose(Rules.Place(row: 2, column: 5))
+    grid.choose(Rules.Place(row: 2, column: 5))
     try await until { grid.marks.place != nil }
     try take(window, "scores-keyboard")
     window.makeFirstResponder(nil)

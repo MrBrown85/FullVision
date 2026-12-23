@@ -97,9 +97,8 @@ struct GradebookMenuTests {
     let model = page.model
     let at = try #require(page.shown.sheet.pieces.firstIndex { !$0.returns.isEmpty })
     #expect(page.shown.sheet.pieces[at].returns == "Return 2 Graded")
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
-    GridBox.wire(grid, to: model)
     // The button is under the title, inside its heading, and a click on it is the button's.
     let button = try #require(GridHeadings.returnBox(page.shown, at: at))
     let column = try #require(page.shown.layout.column(at: button.midX))

@@ -5,6 +5,7 @@ import TeacherKit
 class GridPart: NSView {
   var shown: GridShown
   var marks = GridMarks()
+  weak var grid: GridScroll?
 
   init(_ shown: GridShown) {
     self.shown = shown
@@ -25,11 +26,8 @@ final class CellsPart: GridPart, NSViewToolTipOwner {
   /// The rows and cells a screen reader moves through. Made when one first asks.
   var access: GridAccess?
   var label = ""
-  var onPress: (Rules.Place) -> Void = { _ in }
   /// The average the keyboard was last on (GridOnAverages.swift).
   var last = 0
-  /// A screen reader asked for the menu on a cell.
-  var onMenu: (Rules.Place) -> Void = { _ in }
 
   override func draw(_ dirty: NSRect) {
     let layout = shown.layout
@@ -101,9 +99,6 @@ final class NamesPart: GridPart, NSViewToolTipOwner {
 
 /// The headings, which stay at the top: slanted titles in Scores, each assessment over its codes in Competencies.
 final class HeadsPart: GridPart {
-  /// Presses the Return button under the title over a column.
-  var onReturn: (Int) -> Void = { _ in }
-  weak var grid: GridScroll?
   /// The heading the keyboard was last on (GridOnHeadings.swift).
   var last = Heading.title(0)
 
@@ -142,7 +137,7 @@ extension HeadsPart {
         guard let self, let box = GridHeadings.returnBox(shown, at: at) else { return .zero }
         return window?.convertToScreen(convert(box, to: nil)) ?? .zero
       }
-      button.press = { [weak self] in self?.onReturn(column) }
+      button.press = { [weak self] in self?.grid?.menus.returns(column) }
       return button
     }
     return returns + spokenHeadings

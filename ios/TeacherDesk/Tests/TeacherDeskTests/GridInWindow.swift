@@ -22,13 +22,12 @@ final class GridInWindow {
     page = try await .open(mac, view)
     _ = try await page.desk.door.engine.call(setUp)
     await page.model.read()
-    grid = GridScroll(page.shown, corner: NSView())
+    grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.appearance = NSAppearance(named: .aqua)
     window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1200, height: 700), styleMask: .titled, backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.contentView = grid
-    GridBox.wire(grid, to: page.model)
     window.layoutIfNeeded()
     window.makeFirstResponder(grid)
   }

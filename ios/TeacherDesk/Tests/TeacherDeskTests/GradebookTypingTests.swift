@@ -121,10 +121,9 @@ struct GradebookTypingTests {
     let page = try await opened()
     let model = page.model
     let column = try page.column(.levels)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
-    GridBox.wire(grid, to: model)
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
     // Every key at once: none waits for the page to answer the one before. 3 ⏎ 4 ⏎ 2 ⏎.
     for typed in ["3", "4", "2"] {
       grid.keyDown(with: try key(typed))
@@ -160,9 +159,10 @@ struct GradebookTypingTests {
     let open = try #require(model.box)
     #expect(open.box.hasPercent && open.box.text == "5")
     #expect(await model.percent("5")?.percent.hasSuffix("%") == true)
-    let field = ScoreField(open, over: NSRect(x: 0, y: 0, width: 60, height: 48))
     var ended: [String] = []
-    field.onEnd = { text, isTyped, key in ended.append("\(text) \(isTyped) \(key.name)") }
+    let field = ScoreField(open, over: NSRect(x: 0, y: 0, width: 60, height: 48), percentOf: model.percent) {
+      ended.append("\($0) \($1) \($2.name)")
+    }
     field.take(GridKey(name: "."))
     field.take(GridKey(name: "5"))
     field.take(GridKey(name: "x"))

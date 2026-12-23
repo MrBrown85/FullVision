@@ -36,7 +36,7 @@ extension GridScroll {
     if event.modifierFlags.isDisjoint(with: [.command, .shift]) {
       askNameMenu(row, at: event.locationInWindow)
     } else {
-      onOpen(shown.sheet.rows[row].student.id)
+      model.desk.place = .student(shown.sheet.rows[row].student.id)
     }
   }
 
@@ -55,7 +55,7 @@ extension GridScroll {
     let student = shown.sheet.rows[row].student.id
     let under = people.convert(GridNames.under(row, shown.layout), to: nil)
     window?.makeFirstResponder(self)
-    onChoose(Rules.Place(row: Double(row), column: Double(GridLayout.name)))
+    choose(Rules.Place(row: Double(row), column: Double(GridLayout.name)))
     Task { [weak self] in
       guard let self else { return }
       await hold(row: row, onName: .menu) {

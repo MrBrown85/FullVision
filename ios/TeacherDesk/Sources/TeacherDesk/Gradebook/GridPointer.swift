@@ -70,7 +70,7 @@ extension GridScroll {
     let asked = moves
     Task { [weak self] in
       guard let self else { return }
-      let column = await titleAt(x, up)
+      let column = await model.title(at: x, up: up)
       guard asked == moves else { return }
       light(column: column)
       tips.rest(on: column.map { .title($0) })

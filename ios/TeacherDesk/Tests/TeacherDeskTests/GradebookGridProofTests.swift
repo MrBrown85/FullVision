@@ -81,7 +81,7 @@ struct GradebookGridProofTests {
     let (grid, sheet) = (try #require(page.grid), try #require(page.sheet))
     let place = Rules.Place(row: 20, column: 25)
     grid.window?.makeFirstResponder(grid)
-    grid.onChoose(place)
+    grid.choose(place)
     try await until { grid.marks.place == place }
     let at = grid.contentView.bounds.origin
     #expect(at.x > 0 && at.y > 0)
@@ -188,7 +188,7 @@ struct GradebookGridProofTests {
   // C11: pointing at a score lights its row, its student's name and its column, up to the title, and nothing else.
   @Test func pointingAtACellLightsItsRowNameAndColumn() async throws {
     let page = try await GradebookOpened.open(mac)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     let layout = page.shown.layout
     let name = { (row: Int) in NSRect(x: 2, y: CGFloat(row) * layout.row, width: layout.names - 6, height: layout.row) }
@@ -227,7 +227,7 @@ struct GradebookGridProofTests {
     let page = try await GradebookOpened.open(mac, view)
     let before = page.shown.layout
     let column = try page.column(.levels, onRubric: view == .competencies)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     // The cells each side of the work's own.
     let piece = before.columns[column].piece
@@ -279,7 +279,7 @@ struct GradebookGridProofTests {
   @Test func aScoreRedrawsOnlyWhatItChanges() async throws {
     let page = try await GradebookOpened.open(mac)
     let column = try page.column(.points)
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     grid.layoutSubtreeIfNeeded()
     try Redraws.watch(grid.cells)
@@ -328,7 +328,7 @@ struct GradebookAverageProofTests {
     let (sheet, layout) = (page.shown.sheet, page.shown.layout)
     let grades = sheet.rows.compactMap(\.overall.sortsBy)
     #expect(sheet.classOverall.text == String(format: "%.1f", grades.reduce(0, +) / Double(grades.count)))
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     let foot = NSRect(x: layout.names - 60, y: 27 * layout.row, width: 56, height: layout.row)
     #expect(try Drawn(grid.people, foot).count(Ink.level(sheet.classOverall.level)) > 0)

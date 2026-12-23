@@ -80,8 +80,8 @@ struct GradebookFrameProofTests {
       try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
     }
     #expect(try await level() != 1)
-    grid.onChoose(Rules.Place(row: 0, column: Double(column)))
-    grid.onType("1")
+    grid.choose(Rules.Place(row: 0, column: Double(column)))
+    grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
     switch changed {
     case "page": desk.place = .page(.dashboard)

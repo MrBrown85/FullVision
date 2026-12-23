@@ -30,7 +30,7 @@ extension HeadsPart {
     guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
       return super.keyDown(with: event)
     }
-    if let way = Self.ways[event.keyCode] { return grid?.onHeadingKey(way) ?? () }
+    if let way = Self.ways[event.keyCode] { return grid?.goAlong(way) ?? () }
     let column = shown.column(of: stop)
     let isOnCodes = stop == .code(column)
     switch GridKey(event) {
@@ -161,17 +161,21 @@ extension GridScroll {
   }
 
   /// Goes along the headings, or the Class Averages. Which one is next is the page rules' (model/moves.ts, `headingAfter`).
-  func goAlong(_ key: String, _ rules: Rules) async {
-    func next(_ at: Int, of count: Int) async -> Int? {
-      (try? await rules.headingAfter(Double(at), key: key, count: Double(count))).flatMap { $0 }.map { Int($0) }
-    }
-    if window?.firstResponder === cells {
-      if let next = await next(cells.stop, of: shown.layout.columns.count) { cells.go(to: next) }
-      return
-    }
-    switch heads.stop {
-    case .title(let at): if let next = await next(at, of: shown.sheet.pieces.count) { heads.go(to: .title(next)) }
-    case .code(let at): if let next = await next(at, of: shown.layout.columns.count) { heads.go(to: .code(next)) }
+  func goAlong(_ key: String) {
+    model.inTurn { [weak self] in
+      guard let self else { return }
+      let rules = model.desk.door.rules
+      func next(_ at: Int, of count: Int) async -> Int? {
+        (try? await rules.headingAfter(Double(at), key: key, count: Double(count))).flatMap { $0 }.map { Int($0) }
+      }
+      if window?.firstResponder === cells {
+        if let next = await next(cells.stop, of: shown.layout.columns.count) { cells.go(to: next) }
+        return
+      }
+      switch heads.stop {
+      case .title(let at): if let next = await next(at, of: shown.sheet.pieces.count) { heads.go(to: .title(next)) }
+      case .code(let at): if let next = await next(at, of: shown.layout.columns.count) { heads.go(to: .code(next)) }
+      }
     }
   }
 

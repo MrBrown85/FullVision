@@ -6,8 +6,6 @@ import TeacherKit
 @MainActor
 final class AverageCards {
   weak var grid: GridScroll?
-  /// What the card under a column says. Nil on a reading benchmark, and where the results are open.
-  var card: (Int) async -> Rules.AverageCardShown? = { _ in nil }
   private(set) var shown: Rules.AverageCardShown?
   private var resting: Int?
   private var waiting: Task<Void, Never>?
@@ -24,7 +22,7 @@ final class AverageCards {
     resting = column
     guard let column else { return }
     waiting = Task { [weak self] in
-      guard let card = await self?.card(column), !Task.isCancelled else { return }
+      guard let card = await self?.grid?.model.averageCard(column), !Task.isCancelled else { return }
       self?.put(card, column)
     }
   }
@@ -50,8 +48,6 @@ final class AverageCards {
 /// The Class Averages by keyboard. They are one Tab stop, after the scores: ← → Home and End go along them. Return or
 /// Space does what a click does.
 extension CellsPart {
-  private var grid: GridScroll? { enclosingScrollView as? GridScroll }
-
   override var acceptsFirstResponder: Bool { !shown.layout.columns.isEmpty && !NSApp.isClicking }
   /// To the Mac the headings are the grid's one stop (GridOnHeadings.swift).
   override var canBecomeKeyView: Bool { false }
@@ -71,7 +67,7 @@ extension CellsPart {
     guard let grid, event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
       return super.keyDown(with: event)
     }
-    if let way = HeadsPart.ways[event.keyCode] { return grid.onHeadingKey(way) }
+    if let way = HeadsPart.ways[event.keyCode] { return grid.goAlong(way) }
     switch GridKey(event) {
     case GridKey(name: "Enter"), GridKey(name: " "): grid.pressAverage(stop)
     case GridKey(name: "Escape") where grid.averages.shown != nil: grid.averages.close()
@@ -101,7 +97,7 @@ extension GridScroll {
     window?.makeFirstResponder(cells)
     averages.close()
     opener = cells
-    onAverage(column)
+    model.pressAverage(column)
   }
 
   func markAverage(_ column: Int?) {
@@ -112,6 +108,6 @@ extension GridScroll {
 
   /// Escape on what opened Class Results closes them.
   func escape(from part: NSResponder) {
-    if opener === part { onEscape() }
+    if opener === part { model.results.close() }
   }
 }

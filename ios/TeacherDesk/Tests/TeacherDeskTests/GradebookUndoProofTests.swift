@@ -38,7 +38,8 @@ struct GradebookUndoProofTests {
     #expect(try await page.saved(0, points).points == 9)
     try await page.menuUndo()
     #expect(try await page.saved(0, points).points == 8 && page.model.place == place(0, points))
-    #expect(!page.model.hasUndo && !page.grid.canUndo())
+    let undo = NSMenuItem(title: "", action: #selector(GridScroll.undo(_:)), keyEquivalent: "")
+    #expect(!page.model.hasUndo && !page.grid.validateUserInterfaceItem(undo))
     // Changed since, somewhere else.
     try await page.press("7", "Enter", "Escape")
     try await page.run("setPointsScore('sci8', 'st1', 'sci8q12', 3)")
