@@ -276,6 +276,7 @@ export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflec
 export { _groupRowSplit } from '../shared/data-group-rows.ts';
 export { getRubricById, getRubricCheckIds, rubricStyle } from '../shared/data-rubrics.ts';
 export { RubricChecks } from '../shared/rubric-checks.ts';
+export { RubricComments } from '../shared/rubric-comments.ts';
 export { RubricScale } from '../shared/rubric-scale.ts';
 export {
   getRubricCriterionBeyond,

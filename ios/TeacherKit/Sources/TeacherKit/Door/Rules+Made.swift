@@ -999,6 +999,11 @@ extension Rules {
     public let at: FieldName?
   }
 
+  public struct SameAs: Decodable, Hashable, Sendable {
+    public let who: String
+    public let text: String
+  }
+
   public struct Seen: Decodable, Hashable, Sendable {
     public let count: Double
     public let newest: [ObservationSeen]
@@ -1418,6 +1423,7 @@ extension Rules {
     public static let maze = "Maze"
     public static let comment = "Comment"
     public static let commentOptional = "Comment (Optional)"
+    public static let sameAs = "Same As"
     public static let show = "Show"
     public static let toReturn = "To Return"
     public static let returned = "Returned"
@@ -1579,6 +1585,7 @@ extension Rules {
   public func returnChose(_ place: GraderPlace, action: ReturnAction) async throws -> GraderReturned { try await ask("returnChose", place, action) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func rowCommentLeft(_ cell: Cell, rowId: RowId, which: RowComment, text: String) async throws -> GraderTold? { try await ask("rowCommentLeft", cell, rowId, which, text) }
+  public func sameAs(_ cell: Cell, rowId: RowId) async throws -> [SameAs] { try await ask("sameAs", cell, rowId) }
   public func scoreLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("scoreLeft", cell, text) }
   public func shownAfter(_ place: GraderPlace, undone: Undone?) async throws -> StudentId? { try await ask("shownAfter", place, undone) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }

@@ -570,6 +570,43 @@ describe('A comment on a row', () => {
   });
 });
 
+describe('Same As', () => {
+  /** What today's box offers (teacher/crit-comment.ts, _critCommentReuse). */
+  function todaysSameAs({ ctx, cid }, sid, aid, row) {
+    const everyone = ctx.sortStudents(ctx.getStudents(cid), 'lastName').map(({ id }) => id);
+    const work = ctx.getAssessments(cid).find(({ id }) => id === aid);
+    const groups = ctx.groupGradingUnits(cid, work, everyone)?.filter(({ group }) => group) ?? [];
+    const at = everyone.indexOf(sid);
+    const texts = [...everyone.slice(0, at).reverse(), ...everyone.slice(at + 1)]
+      .filter(id => !groups.some(({ linked }) => linked.includes(id) && linked[0] !== id))
+      .map(id => ctx.getRubricCriterionComment(cid, id, aid, { id: row }));
+    return [...new Set(texts.filter(Boolean))].slice(0, 3);
+  }
+
+  it('offers each student what today’s does, on work graded alone and in a group (N13)', async () => {
+    const at = await openIn('proficiency');
+    const { ctx, cid } = at;
+    const made = { date: '2026-11-02', type: 'summative', tagIds: [], rubricId: 'rub_sci8_lab' };
+    const team = { collaboration: 'group', groups: [['st1', 'st2', 'st3']], gradedSeparately: ['st3'] };
+    ctx.saveAssessments(cid, [
+      ...ctx.getAssessments(cid),
+      { id: 'made-alone', title: 'Lab', ...made },
+      { id: 'made-team', title: 'Team', ...made, ...team },
+    ]);
+    const students = ctx.getStudents(cid).map(({ id }) => id);
+    const give = todays(at);
+    for (const aid of ['made-alone', 'made-team']) {
+      const named = students.filter(id => aid === 'made-alone' || id !== 'st2');
+      named.filter((_, i) => i % 3 !== 1).forEach((id, i) => give.note(id, aid, LAB, `Comment ${i % 7}.`));
+      const offers = named.map(studentId =>
+        ctx.FullVisionRules.sameAs({ classId: cid, studentId, assessmentId: aid }, LAB).map(({ text }) => text),
+      );
+      expect(offers.filter(each => each.length === 3).length).toBeGreaterThan(5);
+      expect(offers).toEqual(named.map(sid => todaysSameAs(at, sid, aid, LAB)));
+    }
+  });
+});
+
 describe('Undo with something else changed since', () => {
   const cell = { studentId: 'st1', assessmentId: 'made-lab' };
   const [ROW_1, ROW_2] = [LAB, 'crit_sci8_lab_data'];

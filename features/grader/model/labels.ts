@@ -42,6 +42,7 @@ export const LABELS = {
   // Return, who to grade, and a comment on each row.
   comment: 'Comment',
   commentOptional: 'Comment (Optional)',
+  sameAs: 'Same As',
   show: 'Show',
   toReturn: 'To Return',
   returned: 'Returned',

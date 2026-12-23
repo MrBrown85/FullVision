@@ -1,0 +1,29 @@
+/* One line: each comment is cut to its share, and whole on its tip. */
+.offers {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.offers > span {
+  flex: none;
+}
+
+.offer {
+  min-width: 0;
+  max-width: 460px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 6px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offer:hover {
+  background: var(--btn-tint-hover);
+}
