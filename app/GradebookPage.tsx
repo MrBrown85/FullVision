@@ -7,13 +7,13 @@ import { useClassResults } from '../features/class-results/web/useClassResults.t
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { Gradebook } from '../features/gradebook/web/Gradebook.tsx';
 import { useGradebook } from '../features/gradebook/web/useGradebook.ts';
-import { useOffer } from '../features/gradebook/web/useOffer.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
+import { useMessages } from './useMessages.ts';
 import { useTitle } from './useTitle.ts';
 
 /** The Gradebook of the open class. Another class starts it afresh: its own search, filters and order. */
@@ -35,8 +35,8 @@ const waysFrom = (classId: ClassId): Ways => ({
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const page = useGradebook(classId);
-  const grading = useGrading(classId);
-  const offer = useOffer(classId);
+  const { offer, telling } = useMessages(classId);
+  const grading = useGrading(classId, telling);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const help = useHelp();
   const hasSide = help.at === null;

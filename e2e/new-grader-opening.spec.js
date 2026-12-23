@@ -255,3 +255,21 @@ test('closing leaves the Gradebook scrolled as it was, showing the new grade (A1
   expect(await where()).toEqual(before);
   await expect(last).not.toHaveText(was, { useInnerText: true });
 });
+
+test('the second click of a double click on a score does nothing in the Grader, and the next one counts (A1)', async ({
+  page,
+}) => {
+  const opener = await cell(page, CECE, RUBRIC);
+  const was = await saved(page, CECE, RUBRIC);
+  await opener.click();
+  const under = level(page, 'Variable Identification', 'Emerging');
+  await expect(under).toBeVisible();
+  // The level is not under the cell in this window, so the second press is sent to it as the browser would count it.
+  await under.evaluate(button => {
+    for (const type of ['mousedown', 'mouseup', 'click'])
+      button.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 2 }));
+  });
+  expect(await saved(page, CECE, RUBRIC)).toEqual(was);
+  await under.click();
+  expect((await saved(page, CECE, RUBRIC)).scores[0]).toBe(1);
+});

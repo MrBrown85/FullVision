@@ -19,6 +19,7 @@ import {
   openGrader,
   openGradebook,
   saved,
+  scoreBox,
   status,
   step,
 } from './new-grader.js';
@@ -155,4 +156,107 @@ test('a student still with a group opens the group, and a level goes to every me
     expect([levels[0], note]).toEqual([2, 'Shared the reading well']);
   }
   await expect(await cell(page, NOOR, GROUP)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('a pair stays open when the one it was opened on keeps their own grade, which no press changes (P1 P2 A16)', async ({
+  page,
+}) => {
+  const [SAM, LIAM, PAIR] = ['Sam Blackwood', 'Liam Chen', 'Plate Tectonics Presentation'];
+  await openGradebook(page, () => {
+    const [works, students, scores] = ['assessments', 'students', 'scores'].map(key =>
+      JSON.parse(localStorage.getItem(`gb-${key}-sci8`)),
+    );
+    const pair = ['Sam', 'Liam'].map(name => students.find(each => each.firstName === name).id);
+    const work = works.find(each => each.title === 'Plate Tectonics Presentation');
+    Object.assign(work, { collaboration: 'pair', pairs: [pair] });
+    scores[pair[0]] = scores[pair[0]].filter(each => each.assessmentId !== work.id);
+    localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+    localStorage.setItem('gb-scores-sci8', JSON.stringify(scores));
+  });
+  const own = await saved(page, LIAM, PAIR);
+  expect((await saved(page, SAM, PAIR)).scores).toEqual([]);
+  await (await cell(page, LIAM, PAIR)).click();
+  await expect(nameShown(page)).toHaveText('Pair 1');
+  const cards = grader(page).locator('[data-keys="card"]');
+  for (const at of [0, 1]) {
+    await cards
+      .nth(at)
+      .getByRole('button', { name: /^Emerging/ })
+      .click();
+    await expect(nameShown(page)).toHaveText('Pair 1');
+  }
+  expect((await saved(page, SAM, PAIR)).scores).toEqual([1, 1]);
+  expect(await saved(page, LIAM, PAIR)).toEqual(own);
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await expect(await cell(page, SAM, PAIR)).toHaveAttribute('aria-selected', 'true');
+});
+
+for (const [what, work] of [
+  ['ticks', CHECKLISTS],
+  ['points', POINTS],
+])
+  test(`a group’s ${what} go to every member (P2)`, async ({ page }) => {
+    await openGradebook(page);
+    // The group's work, graded as `work` is.
+    await page.evaluate(
+      ([group, like]) => {
+        const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+        const { rubricId, scoreMode, maxPoints } = works.find(each => each.title === like);
+        Object.assign(
+          works.find(each => each.title === group),
+          { rubricId, scoreMode, maxPoints },
+        );
+        localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+      },
+      [GROUP, work],
+    );
+    await openGradebook(page);
+    await (await cell(page, NOOR, GROUP)).click();
+    if (what === 'ticks') await grader(page).getByRole('checkbox').first().check();
+    else await scoreBox(page).fill('7');
+    await grader(page).getByRole('button', { name: 'Done' }).click();
+    await expect(grader(page)).toHaveCount(0);
+    const [noor, mateo] = [await saved(page, NOOR, GROUP), await saved(page, 'Mateo Cruz', GROUP)];
+    if (what === 'ticks') expect(noor.ticked).toHaveLength(1);
+    else expect(new Set(noor.scores)).toEqual(new Set([7]));
+    expect(mateo).toEqual(noor);
+  });
+
+test('Escape from a box and Undo on the message both go back to the card, so a level can be given at once (T10 U3)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, RUBRIC);
+  await comment(page).fill('Clear plan');
+  await page.keyboard.press('Escape');
+  await expect(card(page, FIRST)).toBeFocused();
+  await card(page, 'Procedure & Safety').focus();
+  await comment(page).focus();
+  await page.keyboard.press('Escape');
+  await expect(card(page, 'Procedure & Safety')).toBeFocused();
+  const was = await scores(page, CECE);
+  await page.keyboard.press(`${was[1]}`);
+  await page.getByRole('alert').getByRole('button', { name: 'Undo' }).click();
+  await expect(card(page, 'Procedure & Safety')).toBeFocused();
+  expect(await scores(page, CECE)).toEqual(was);
+});
+
+test('a key held down gives no grade, no − or +, no status and no next student (T3 T5 T6)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, RUBRIC);
+  const was = await saved(page, CECE, RUBRIC);
+  /** Down once elsewhere, so what the part hears is only the key repeating. */
+  const hold = async (key, part) => {
+    await grader(page).evaluate(dialog => dialog.focus());
+    await page.keyboard.down(key);
+    await part.focus();
+    await page.keyboard.down(key);
+    await page.keyboard.up(key);
+  };
+  for (const key of ['1', '+', '-']) await hold(key, card(page, FIRST));
+  await hold('Enter', level(page, FIRST, 'Emerging'));
+  await hold('Enter', status(page, 'Missing'));
+  expect(await saved(page, CECE, RUBRIC)).toEqual(was);
+  await hold('Enter', step(page, 'Next'));
+  await expect(nameShown(page)).toHaveText(CECE);
 });

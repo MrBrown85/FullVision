@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { undoKey } from '../../../ui/undoKey.ts';
 import { levelPicked, plusMinusPicked } from '../model/act.ts';
@@ -22,9 +22,24 @@ function goToCard(card: HTMLElement | undefined): void {
   card?.scrollIntoView({ block: 'nearest' });
 }
 
+/** The card the keyboard was last on. */
+function useLastCard(): RefObject<HTMLElement | null> {
+  const last = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const seen = ({ target }: FocusEvent) => {
+      const card = target instanceof Element ? target.closest<HTMLElement>('[data-keys="card"]') : null;
+      if (card) last.current = card;
+    };
+    document.addEventListener('focusin', seen);
+    return () => document.removeEventListener('focusin', seen);
+  }, []);
+  return last;
+}
+
 /** What the keys do. What each means is the page rules' (model/keys.ts). */
 export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): void {
   const { shown, typed, tell, goTo, close, undo, redo } = grading;
+  const lastCard = useLastCard();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event;
     const asked = undoKey(event);
@@ -39,9 +54,10 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
       typed.isTyped,
       asked ? asked === 'redo' : event.shiftKey,
       hasModifier,
+      event.repeat,
     );
-    if (does === 'nothing') return;
-    event.preventDefault();
+    if (does !== 'nothing') event.preventDefault();
+    if (does === 'nothing' || does === 'taken') return;
     const cards = [...page.current.querySelectorAll<HTMLElement>('[data-keys="card"]')];
     const at = cards.findIndex(card => card.contains(target));
     const row = shown.cards[at]?.rowId;
@@ -55,7 +71,8 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
     else if (does === 'putBack' || does === 'leave') {
       // Put back first: leaving a box saves what it holds.
       if (does === 'putBack') flushSync(typed.drop);
-      page.current.focus();
+      // To a card, so a level can be given at once. Work with none leaves it on the page.
+      goToCard((lastCard.current?.isConnected ? lastCard.current : cards[0]) ?? page.current);
     } else if (row) {
       // − and + go with the level they are on, and would take the keyboard with them.
       cards[at]?.focus({ preventScroll: true });

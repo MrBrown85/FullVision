@@ -178,6 +178,16 @@ function withOwnLevels() {
   localStorage.setItem('gb-rubrics-sci8', JSON.stringify(rubrics));
 }
 
+test('with Hide Checklists picked they start folded, and Checklist opens them (L9)', async ({ page }) => {
+  await openGradebook(page, () => localStorage.setItem('rsg-checklists', 'hide'));
+  await openGrader(page, HANNAH, CHECKLISTS);
+  const inquiry = card(page, 'Scientific Inquiry');
+  await expect(level(page, 'Scientific Inquiry', 'Developing')).toBeVisible();
+  await expect(inquiry.getByRole('checkbox')).toHaveCount(0);
+  await inquiry.getByRole('button', { name: /^Checklist for/ }).click();
+  await expect(inquiry.getByRole('checkbox').first()).toBeVisible();
+});
+
 test('a rubric’s own six levels are numbered, say what they count as, and take no − or + (L15 L16 T5)', async ({
   page,
 }) => {

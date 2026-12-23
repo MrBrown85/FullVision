@@ -1,14 +1,17 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import type { Ref } from 'react';
+import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
-import type { ChangeId, StudentId } from '../../../data-api/ids.ts';
+import type { StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
+import type { GraderTold } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import type { GraderPlace } from '../model/queue.ts';
-import type { Telling } from './useTold.ts';
+import { openOn } from '../model/queue.ts';
+import type { UndoOne } from './useTold.ts';
 import { useTyped } from './useTyped.ts';
 
 /** The page as it stands, read again at each change to the data. */
@@ -25,18 +28,18 @@ export interface GraderProps {
   readonly place: GraderPlace;
   /** What was pressed, to grow from. Null for none. */
   readonly from: DOMRect | null;
-  readonly telling: Telling;
-  /** The teacher has gone on to another student. */
+  readonly tell: (told: GraderTold | null) => void;
+  /** For Undo on the message, which the page draws. */
+  readonly ref: Ref<UndoOne>;
+  /** Whose cell it comes back to if it closes now. */
   readonly onStudent: (studentId: StudentId) => void;
   readonly onClose: () => void;
 }
 
 /** Whose grade is open, what is being typed, and the ways on from it. */
-export function useGrader({ place: opened, telling, onStudent, onClose }: GraderProps) {
-  const [studentId, setStudentId] = useState(opened.studentId);
-  const place = useMemo(() => ({ ...opened, studentId }), [opened, studentId]);
+export function useGrader({ place: opened, tell, ref, onStudent, onClose }: GraderProps) {
+  const [place, setPlace] = useState(() => openOn(opened, opened.studentId));
   const shown = useShown(place);
-  const { tell } = telling;
   // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
   const [since] = useState(beginUndo);
   const typed = useTyped(tell);
@@ -45,8 +48,7 @@ export function useGrader({ place: opened, telling, onStudent, onClose }: Grader
   const goTo = (to: StudentId | null) => {
     typed.leave();
     if (!to) return;
-    setStudentId(to);
-    onStudent(to);
+    setPlace(openOn(place, to));
   };
   const close = () => {
     typed.leave();
@@ -58,16 +60,21 @@ export function useGrader({ place: opened, telling, onStudent, onClose }: Grader
     tell(null);
     if (undone.cell) goTo(undone.cell.studentId);
   };
-  const undoOne = (change: ChangeId) => showUndone(undoChange(change));
+  useImperativeHandle(ref, () => change => showUndone(undoChange(change)));
   const undo = () => showUndone(undoSince(opened.classId, since));
   const redo = () => showUndone(redoSince(opened.classId, since));
-  // Its assessment or its student is gone.
+  const endsOn = shown?.endsOn;
+  const tellWho = useEffectEvent(onStudent);
+  useEffect(() => {
+    if (endsOn) tellWho(endsOn);
+  }, [endsOn]);
+  // Its assessment, its student or its group is gone.
   const isGone = shown === null;
   const closeGone = useEffectEvent(close);
   useEffect(() => {
     if (isGone) closeGone();
   }, [isGone]);
-  return { shown, typed, telling, tell, goTo, close, undoOne, undo, redo };
+  return { shown, typed, tell, goTo, close, undo, redo };
 }
 
 export type Grading = ReturnType<typeof useGrader>;

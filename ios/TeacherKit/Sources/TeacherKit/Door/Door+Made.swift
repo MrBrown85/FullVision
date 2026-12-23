@@ -284,6 +284,17 @@ extension Door {
     public let words: String
   }
 
+  public struct GradeUnit: Codable, Hashable, Sendable {
+    public var studentId: StudentId
+    public var group: String
+    public var members: [StudentId]
+    public init(studentId: StudentId, group: String, members: [StudentId]) {
+      self.studentId = studentId
+      self.group = group
+      self.members = members
+    }
+  }
+
   public enum GradingStyle: String, Codable, CaseIterable, Sendable {
     case proficiency
     case letter

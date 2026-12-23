@@ -19,6 +19,7 @@ extension Rules {
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias GradeUnit = Door.GradeUnit
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -387,6 +388,7 @@ extension Rules {
   public struct GraderKey: Decodable, Hashable, Sendable {
     public enum Does: String, Codable, CaseIterable, Sendable {
       case nothing
+      case taken
       case previous
       case next
       case cardAbove
@@ -411,12 +413,14 @@ extension Rules {
     public var studentId: StudentId
     public var order: [StudentId]
     public var byGroup: Bool
-    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool) {
+    public var opened: GradeUnit?
+    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool, opened: GradeUnit?) {
       self.classId = classId
       self.assessmentId = assessmentId
       self.studentId = studentId
       self.order = order
       self.byGroup = byGroup
+      self.opened = opened
     }
   }
 
@@ -444,6 +448,7 @@ extension Rules {
       case never
     }
     public let cell: Cell
+    public let endsOn: StudentId
     public let kind: Kind
     public let bar: GraderBar
     public let heading: String
@@ -1415,7 +1420,7 @@ extension Rules {
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
-  public func graderKeyDoes(_ key: String, focus: GraderFocus, isTyped: Bool, hasShift: Bool, hasModifier: Bool) async throws -> GraderKey { try await ask("graderKeyDoes", key, focus, isTyped, hasShift, hasModifier) }
+  public func graderKeyDoes(_ key: String, focus: GraderFocus, isTyped: Bool, hasShift: Bool, hasModifier: Bool, isHeld: Bool) async throws -> GraderKey { try await ask("graderKeyDoes", key, focus, isTyped, hasShift, hasModifier, isHeld) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
@@ -1431,6 +1436,7 @@ extension Rules {
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
+  public func openOn(_ place: GraderPlace, studentId: StudentId) async throws -> GraderPlace { try await ask("openOn", place, studentId) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func plusMinusPicked(_ cell: Cell, rowId: RowId, sign: Int) async throws -> GraderTold? { try await ask("plusMinusPicked", cell, rowId, sign) }
   public func readGrader(_ place: GraderPlace) async throws -> GraderShown? { try await ask("readGrader", place) }

@@ -644,6 +644,47 @@ describe('What the Grader reads back', () => {
     expect(give.reading('st1', 'made-reading', 'orfWrc', '99').words).toMatch(/^Not saved/);
   });
 
+  it('stays on a pair when the one it was opened on keeps their own grade, as today’s page does (P1, P2)', async () => {
+    const [sam, liam, piece] = ['st3', 'st4', 'sci8a5'];
+    const given = [];
+    for (const isRebuilt of [false, true]) {
+      const at = await openIn('proficiency');
+      const { ctx, cid } = at;
+      const { FullVisionDoor: door, FullVisionRules: rules } = ctx;
+      const scores = ctx.getScores(cid);
+      ctx.saveScores(cid, { ...scores, [sam]: scores[sam].filter(each => each.assessmentId !== piece) });
+      const paired = each => (each.id === piece ? { ...each, collaboration: 'pair', pairs: [[sam, liam]] } : each);
+      ctx.saveAssessments(cid, ctx.getAssessments(cid).map(paired));
+      const rows = ctx.getRubricById(cid, 'rub_sci8_research').criteria.map(({ id }) => id);
+      const levels = sid =>
+        rows.map(row => door.readMark({ classId: cid, studentId: sid, assessmentId: piece }).levels[row]?.level);
+      const own = levels(liam);
+      const place = rules.openOn(
+        { classId: cid, assessmentId: piece, studentId: liam, order: [], byGroup: false, opened: null },
+        liam,
+      );
+      // Today's page puts itself on the member the group's grade comes from, and stays there.
+      const { source } = ctx.groupGradingUnits(
+        cid,
+        ctx.getAssessments(cid).find(each => each.id === piece),
+        [sam, liam],
+      )[0];
+      for (const row of rows.slice(0, 2)) {
+        const { cell } = rules.readGrader(place);
+        (isRebuilt ? rebuilt(at) : todays(at)).level(isRebuilt ? cell.studentId : source, piece, row, 1);
+      }
+      expect(levels(sam).slice(0, 2)).toEqual([1, 1]);
+      expect(levels(liam)).toEqual(own);
+      expect(rules.readGrader(place)).toMatchObject({ bar: { name: 'Pair 1' }, endsOn: sam });
+      given.push(plain([levels(sam), levels(liam)]));
+      if (!isRebuilt) continue;
+      door.undoLast(cid);
+      door.undoLast(cid);
+      expect(plain(rules.readGrader(place))).toMatchObject({ cell: { studentId: sam }, endsOn: liam });
+    }
+    expect(given[1]).toEqual(given[0]);
+  });
+
   it('gives a group’s level, tick, points and comment to every member still with it (P2)', async () => {
     const { ctx, cid, page, chosen, give } = await open('proficiency', 'st16');
     const [pair] = ctx.getAssessments(cid).find(a => a.id === 'sci8a21').pairs;

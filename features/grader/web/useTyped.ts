@@ -58,7 +58,7 @@ export function useTyped(tell: (told: GraderTold) => void) {
       onBlur: leave,
     };
   };
-  return { boxOf, leave, drop, isTyped: typed !== null && typed.text !== typed.was, hasWords: typed !== null };
+  return { boxOf, leave, drop, isTyped: typed !== null && typed.text !== typed.was };
 }
 
 /** Saves too when the page goes with no blur, which is what Back and a closed window give. */

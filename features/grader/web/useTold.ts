@@ -10,7 +10,7 @@ export function useTold() {
   const [last, setLast] = useState<{ readonly told: GraderTold; readonly key: number } | null>(null);
   const isOver = useDoor(() => Boolean(last?.told.change && !canUndo(last.told.change)));
   const tell = (told: GraderTold | null) => setLast(was => told && { told, key: (was?.key ?? 0) + 1 });
-  return { last: isOver ? null : last, tell };
+  return { last: isOver ? null : last, tell, drop: () => setLast(null) };
 }
 
 export type Telling = ReturnType<typeof useTold>;

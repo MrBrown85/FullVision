@@ -45,6 +45,7 @@ import {
   statusPicked,
 } from '../../features/grader/model/act.ts';
 import { readGrader } from '../../features/grader/model/grader.ts';
+import { openOn } from '../../features/grader/model/queue.ts';
 import { graderKeyDoes } from '../../features/grader/model/keys.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
@@ -94,6 +95,7 @@ globalThis.FullVisionRules = {
   flaggedWords,
   reportTyped,
   report,
+  openOn,
   readGrader,
   levelPicked,
   plusMinusPicked,
