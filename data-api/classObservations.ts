@@ -142,20 +142,15 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
 const FIRST_LOAD = 500;
 const awaited = new WeakSet<Promise<void>>();
 
-/** Whether the older ones are on their way. What reads them is told when they are in: nothing else says so. */
-export function areOlderComing(classId: ClassId): boolean {
-  const coming = _olderObservationsLoading[classId];
-  if (coming && !awaited.has(coming)) {
-    awaited.add(coming);
-    coming.then(noteChoice, noteChoice);
-  }
-  return !!coming;
-}
-
 /** Whether there may be older ones than these: they are on their way, or there are just as many as a class opens with,
  * as when the rest never came (nothing records that). */
 export function readMayHaveOlder(classId: ClassId): boolean {
-  return areOlderComing(classId) || new Set(readClassObservations(classId).map(({ id }) => id)).size === FIRST_LOAD;
+  const coming = _olderObservationsLoading[classId];
+  if (coming && !awaited.has(coming)) {
+    awaited.add(coming);
+    coming.then(noteChoice, noteChoice); // nothing else says when they are in
+  }
+  return !!coming || new Set(readClassObservations(classId).map(({ id }) => id)).size === FIRST_LOAD;
 }
 
 /** Today, where the class is: "2026-10-16". */

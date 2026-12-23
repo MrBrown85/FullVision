@@ -3,7 +3,6 @@
 import { readAssessments } from './assessments.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
-import { areOlderComing } from './classObservations.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
   _safeLSSet,
@@ -25,6 +24,7 @@ import {
   getViewPref,
   GraderWork,
   levelFigure,
+  levelWord,
   PROF_LABELS,
   refreshStudentWork,
   roundLevel,
@@ -69,7 +69,10 @@ function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, '
   const { grade, pct } = fieldsOf(letter);
   const hasLetter = Boolean(letter) || style === 'letter' || (style === 'both' && overall > 0);
   return {
-    level: style === 'letter' ? null : { text: levelFigure(overall), word: textOf(PROF_LABELS[level]), level },
+    level:
+      style === 'letter'
+        ? null
+        : { text: levelFigure(overall), word: textOf(levelWord(classId, overall)) || textOf(PROF_LABELS[0]), level },
     letter: hasLetter ? { text: textOf(grade) || '—', percent: textOf(pct) || '—' } : null,
   };
 }
@@ -115,7 +118,6 @@ function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['
 }
 
 export const readStudentFigures = kept((classId: ClassId, studentId: StudentId): StudentFigures => {
-  areOlderComing(classId); // so the notes are counted again when the rest are in
   const student = fieldsOf(listOf(getStudents(classId)).find(row => fieldsOf(row)['id'] === studentId));
   const competencyIds = listOf(getSections(classId)).map(section => textOf(fieldsOf(section)['id']));
   const levels = competencyIds.map(id => getSectionProficiency(classId, studentId, id)).filter(level => level > 0);

@@ -95,3 +95,14 @@ it('asks when the class changes from another device, and not once the page is le
   await changeElsewhere();
   expect((await asked())[2]).toBe(0);
 });
+
+it('counts a student’s older notes once they come, after the class is on screen (D10)', async () => {
+  const count = () => readStudentFigures(CID, ENR).notes;
+  const before = count();
+  const older = { id: 'old1', body: 'Helped a friend', created_at: '2026-09-10T18:00:00Z', enrollment_ids: [ENR] };
+  server.fake.on('get_observations', () => ({ data: { observations: [older] }, error: null }));
+  _loadOlderObservations(CID, 500);
+  expect(count()).toBe(before);
+  await _olderObservationsLoading[CID];
+  expect(count()).toBe(before + 1);
+});
