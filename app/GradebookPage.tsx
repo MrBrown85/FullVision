@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
@@ -36,7 +35,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       studentPage: id => todayAt('/student', { id, course: classId }),
       editPage: edit => todayAt('/assignments', { course: classId, edit }),
       printPage: print => todayAt('/assignments', { course: classId, print }),
-      observationsPage: todayAt('/observations', { course: classId }),
+      observationsPage: '/observations',
     },
     observe: (students, assessment, opener) =>
       observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
@@ -53,11 +52,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       <Gradebook
         classId={classId}
         todayAt={todayAt}
-        newAssessment={(name, look) => (
-          <Link to={NEW_ASSESSMENT_PAGE} search={{ course: classId }} className={look}>
-            {name}
-          </Link>
-        )}
+        newAssessment={`${NEW_ASSESSMENT_PAGE}?course=${classId}`}
         back={back}
         onChoices={choices => keepChoices(classId, choices)}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}

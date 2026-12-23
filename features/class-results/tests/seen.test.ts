@@ -10,6 +10,7 @@ const note = (id: string, who: string, type: Observation['type']): Observation =
   studentId: toStudentId(who),
   text: id,
   type,
+  isFromReflection: false,
 });
 
 it('shows the newest three of students still in the class (F6)', () => {
@@ -18,4 +19,13 @@ it('shows the newest three of students still in the class (F6)', () => {
   expect(some?.count).toBe(4);
   expect(some?.newest.map(({ text, type }) => `${text} ${type}`)).toEqual(['1 Growth', '3 Note', '4 Note']);
   expect(seen([note('2', 'gone', null)], named)).toBeNull();
+});
+
+it('keeps private words from every screen until they are asked for, a reflection’s whatever its type', () => {
+  const all = [note('Fine', 'a', 'strength'), note('Worry', 'a', 'concern')];
+  const reflected = { ...note('Reflected', 'a', 'strength'), isFromReflection: true };
+  const words = (uncovered?: ReadonlySet<string>) =>
+    seen([...all, reflected], named, uncovered)?.newest.map(({ text }) => text);
+  expect(words()).toEqual(['Fine', '', '']);
+  expect(words(new Set(['a|Worry']))).toEqual(['Fine', 'Worry', '']);
 });

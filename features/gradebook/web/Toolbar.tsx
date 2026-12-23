@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useRef } from 'react';
 import { readPicker } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
@@ -35,7 +34,7 @@ export function Toolbar(props: {
   readonly page: Page;
   /** The kind of work Show's pointer rests on. */
   readonly onPreview: (show: Show) => void;
-  readonly newAssessment: (name: string, look: string | undefined) => ReactNode;
+  readonly newAssessment: string;
   readonly onPrint: (filtered: Page['filtered']) => void;
 }) {
   const { classId, page } = props;
@@ -60,7 +59,9 @@ export function Toolbar(props: {
       <div className={css['more']}>
         <MoreMenu classId={classId} onPrint={() => props.onPrint(page.filtered)} />
       </div>
-      {props.newAssessment(LABELS.newAssessment, css['new'])}
+      <a className={css['new']} href={props.newAssessment}>
+        {LABELS.newAssessment}
+      </a>
     </div>
   );
 }

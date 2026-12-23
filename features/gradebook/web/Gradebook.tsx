@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
@@ -22,8 +21,8 @@ type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string
 interface Props {
   readonly classId: ClassId;
   readonly todayAt: TodayAt;
-  /** The link to the page that makes an assessment. */
-  readonly newAssessment: (name: string, look: string | undefined) => ReactNode;
+  /** The page that makes an assessment. */
+  readonly newAssessment: string;
   /** The choices it was left with, when the teacher is coming back to it, and whether they just made an assessment. */
   readonly back: { readonly choices: Choices | null; readonly hasNew: boolean };
   readonly onChoices: (choices: Choices) => void;
