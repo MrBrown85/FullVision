@@ -18,15 +18,21 @@ export class ClassNotLoaded extends Error {
   }
 }
 
-/** Answers whether it is known to be whole. False: it is the copy this device has. Throws when there is none. */
-export async function wholeClass(cid: string): Promise<boolean> {
-  await loadClass(cid);
+/** What `asked` answers, or false: at once offline, and online after LONGEST_CHECK_MS. */
+export async function inTime(asked: Promise<boolean>): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLong = new Promise<boolean>(resolve => {
     timer = setTimeout(() => resolve(false), navigator.onLine === false ? 0 : LONGEST_CHECK_MS);
   });
-  const isFresh = await Promise.race([ensureClassFresh(cid), tooLong]);
+  const answer = await Promise.race([asked, tooLong]);
   clearTimeout(timer);
+  return answer;
+}
+
+/** Answers whether it is known to be whole. False: it is the copy this device has. Throws when there is none. */
+export async function wholeClass(cid: string): Promise<boolean> {
+  await loadClass(cid);
+  const isFresh = await inTime(ensureClassFresh(cid));
   await _olderObservationsLoading[cid];
   if (isFresh && !courseLoadFailed(cid)) return true;
   const students = _cache.students[cid];
