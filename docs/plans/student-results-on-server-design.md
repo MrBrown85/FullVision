@@ -1,33 +1,12 @@
 # Student Results Worked Out on the Server
 
-The first step toward an iPhone app for students, and useful without one. Written 2026-12-18. Colin said to build PR 2 that day. Nothing here is live. **It touches what students see of their grades, so PRs 1, 3, 4 and 5 each need his review.**
+The first step toward an iPhone app for students, and useful without one. Written 2026-12-18. **PRs 1 and 2 are built:** the page's three differences from Preview are fixed, and the server works out results when asked, which the iPhone app does. The web page does not ask yet (PRs 3 to 5). What was tried and measured is in git history. **It touches what students see of their grades, so PRs 3, 4 and 5 each need Colin's review.**
 
 ## In Plain Words
 
-Today the server sends a student's returned marks, and their phone or laptop works out the results with `shared/calc.ts`. After this, the server runs the same file and sends the finished results. Students see no change from the move itself; the three bug fixes below do change what they would see. The iPhone app then draws what it is sent and needs no grade math of its own.
+Today the server sends a student's returned marks, and their phone or laptop works out the results with `shared/calc.ts`. After this, the server runs the same file and sends the finished results. Students see no change. The iPhone app draws what it is sent and needs no grade math of its own.
 
 Unchanged: the teacher's apps, Preview as Student and Demo Mode all keep working out results on the device. Grades not yet returned still never leave the database.
-
-## What Was Tried (Dec 18, made-up students only)
-
-- The student page's own four files (`s/student-data.ts`, `shared/constants.ts`, `shared/calc.ts`, `shared/student-view.ts`) run outside a browser once one missing name, `window`, is supplied. Packed into one file they are 265 KB, and run in Deno 2.9.9, the version our checks use.
-- My Learning came out equal to the device's, and to Preview's wherever the existing test expects those two to match, for every class in `tests/my-learning-device-matches-preview.test.js`. Demo Mode's main class matched the device on the whole page in all three grading styles.
-- A page of 32 pieces takes about half a millisecond on Colin's Mac. Supabase allows 2 seconds of processing a request.
-- 2,000 mixed requests for two students gave no wrong answer. **When a wait was put in the middle, one student's request held the other student's marks.** Rule 1 below comes from this.
-
-Not tried: anything on Supabase itself.
-
-## Three Bugs Found on Today's Student Page
-
-In each, Preview shows the teacher one thing and the student's device shows another. On Dec 18 a read-only count of `gradebook-prod` found no score or piece in any of the three states, so no student has seen a wrong one.
-
-| What the teacher set                                                  | Student should see | Student sees | Cause                                                                                  |
-| --------------------------------------------------------------------- | ------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| A quiz question doesn't count for one student                         | 8 / 9, 89%         | 8 / 10, 80%  | `card-routes.ts` drops `out_of`                                                        |
-| Students see the factored score                                       | 16 / 20            | 8 / 10       | `card-routes.ts` drops `students_see_factored`                                         |
-| Excused on returned work (`2026-12-16-student-sees-excused-score.md`) | The kept grade     | Excused only | `s/student-data.ts` drops the grade. My Learning's math must still leave the piece out |
-
-They are fixed first, in their own pull request. Otherwise the server would copy them. Fixing the third changes no average: `calc.ts` skips Excused work by its status, not by whether a grade is there.
 
 ## How It Works
 
@@ -77,8 +56,6 @@ Each one leaves the live page working.
 
 | PR                          | What changes                                                                                                      | Done when                                                                                |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 1. Fix the three bugs       | The field list and `s/student-data.ts`                                                                            | The device-against-Preview test covers every piece, not only My Learning, and passes     |
-| 2. Results on the server    | The packed file, `shape: 2`, `version`; the contract                                                              | Server, device and Preview agree on every test class and both Demo Mode classes          |
 | 3. Compare on the live site | The page asks for both, still shows its own, and reports whether they match                                       | Two school weeks with no unexplained difference, in Proficiency, Letter and Both classes |
 | 4. Switch                   | The page shows the server's results, and its own when a reply has none                                            | Colin says yes after seeing PR 3's counts                                                |
 | 5. Clean up                 | A real card stops downloading `calc.ts` and `constants.ts`, about 33 KB compressed, and raw marks stop being sent | A real card opens with neither file, and Demo Mode still loads both                      |
@@ -91,21 +68,6 @@ Each one leaves the live page working.
 
 **Size:** about 1,500 to 2,500 new lines, more than a third of them tests.
 
-## Tried on Supabase
-
-On Dec 18, on a temporary Supabase branch with no student data, since deleted. The sample was Demo Mode's class repeated to 32 pieces, with no database behind it.
-
-- `supabase functions deploy` takes the built file though Git ignores it, and the file downloaded back is identical.
-- Working out the results adds about 2.5 ms to a request (median of 60). The slowest took 16 ms. The limit is 2 seconds.
-- A fresh start took 0.56 s with the math and 0.46 s without (median of five each).
-- 100 requests at once: no errors, and every answer the same.
-
-A rubric's own level columns (the BC six-point guides) reach the device, and so the server's results, with pull request 2824.
-
-Proven on Dec 18: Apple's OpenAPI generator takes the contract, and a small SwiftUI app in the iPhone simulator draws Assignments, one piece's feedback and My Learning from a reply (Demo Mode's class, through the function's field list and math). The first contract lost `results` in Swift without an error: the generator drops a key written as `anyOf` with null. `tests/student-app-contract.test.js` now refuses that. The function's own `index.ts` starts in Deno with the packed math and answers `version`.
-
 ## For Colin to Decide
-
-Settled: the three bugs are fixed on their own, and PR 2 is built once they are in (Colin, Dec 18).
 
 1. **Compare for two school weeks before switching?** Recommended: yes. The two weeks start when classes are back from the winter break.

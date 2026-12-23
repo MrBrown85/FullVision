@@ -19,7 +19,7 @@ describe('photo-delete-warnings', () => {
    * wording is Colin's ruling 102).
    *
    * - Delete Assessment no longer deletes photos: it moves the piece to Recently Deleted for 30 days
-   *   (docs/plans/recently-deleted-plan.md), so its question names no photos (e2e/recently-deleted.spec.js).
+   *   (docs/decisions/2026-12-17-recently-deleted.md), so its question names no photos (e2e/recently-deleted.spec.js).
    * - Deleting a withdrawn student permanently, and Delete Class
    *   (teacher/dash-class-manager.ts), name photos when that student or class
    *   has any; the withdrawn student's Download Records says the photos are not

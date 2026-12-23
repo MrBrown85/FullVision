@@ -1,6 +1,6 @@
 // @ts-check
-/* take-back-ui.js — Take Back a returned grade, on every screen that offers it (docs/plans/take-back-return-plan.md,
-   section 3; the data is shared/data-take-back.js).
+/* take-back-ui.js — Take Back a returned grade, on every screen that offers it (docs/decisions/2026-12-16-take-back-a-return.md,
+   and the data is shared/data-take-back.js).
 
    Take Back is rare, so it sits behind the ⋯ or ▾ each screen already has: the grader's Return & Next ▾ (or beside
    the Returned mark when there is nothing to return), the Assignments card's ⋯, the gradebook's cell and column

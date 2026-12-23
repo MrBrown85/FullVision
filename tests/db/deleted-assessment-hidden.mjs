@@ -15,7 +15,7 @@
  */
 
 /* Functions given a hidden piece's id that act on it and may name it back: a write to a piece in Recently Deleted
-   lands, hidden, and comes back with a restore (docs/plans/recently-deleted-plan.md, section 2). */
+   lands, hidden, and comes back with a restore (docs/decisions/2026-12-17-recently-deleted.md). */
 export const WRITES = {
   restore_assessment: 'Restore: the point is that it acts on a hidden piece.',
   delete_assessment: 'Delete: hides it.',

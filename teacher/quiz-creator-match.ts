@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator's Matching (docs/plans/quiz-board-build-plan.md, Stage 4, slice T3; board Types2): the pairs, each
+/* The Quiz Creator's Matching (docs/plans/quizzes-plan.md, Stage 4, slice T3; board Types2): the pairs, each
    a Prompt → its Match, Add Pair; Extra Matches, which match no prompt; Matches Can Repeat; and Scoring, Each Pair (the
    points shared among the pairs, "0.5 Points per Pair") or All or Nothing. Saved as save_quiz takes it
    (docs/decisions/2026-12-05-quiz-type-storage.md 4): the matches, Extra Matches last, as choices; body { items,

@@ -1,6 +1,6 @@
 // @ts-check
 /* grade-reader.js — Full Screen scoring on the phone grader
-   (docs/plans/phone-look-plan.md, L4).
+   (docs/status/phone-new-look.md, L4).
 
    The paper on a black page, read as large as it will go, with one white bar
    under it: one criterion, its track and − and +, and a dot for each

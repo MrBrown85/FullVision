@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator's Ordering (docs/plans/quiz-board-build-plan.md, Stage 4, slice T4; board Types2): the items in the
+/* The Quiz Creator's Ordering (docs/plans/quizzes-plan.md, Stage 4, slice T4; board Types2): the items in the
    Right Order, each with Move Up, Move Down and Remove, Add Item, and Scoring, Partial Credit (the points shared among
    the right order's neighbouring pairs, shared/calc.js quizOrderRight) or All or Nothing. Saved as save_quiz takes it
    (docs/decisions/2026-12-05-quiz-type-storage.md 5): the items as choices, in the right order; the key their ids in

@@ -1,6 +1,6 @@
 // @ts-check
-/* send-ways.js — the ways in on Check and Send follow the teacher's five ticks (docs/plans/
-   student-work-card-plan.md, slice P1): Photos, Files, Text Editor, Recording, Link.
+/* send-ways.js — the ways in on Check and Send follow the teacher's five ticks (docs/status/
+   student-work-card.md, slice P1): Photos, Files, Text Editor, Recording, Link.
 
    The student page's read (`work`, student_submit.work) carries each piece's `takes: { photos, files, writing,
    recording, link }` (migration 2026120205); shared/student-view.js keeps it on the piece as `send.kinds`. A read

@@ -235,7 +235,7 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
   await demo(page, true);
 
   // New Quiz, from the menu beside + New Assessment: the only way in since the quiz answer left the Student Work card
-  // (docs/plans/student-work-card-plan.md, call 3). It titles the form Quiz and puts the cursor in the first question.
+  // (docs/status/student-work-card.md). It titles the form Quiz and puts the cursor in the first question.
   await tabTo(page, 'button[aria-label="More Ways to Add"]');
   await page.keyboard.press('Enter');
   await tabTo(page, '[data-action="newQuiz"]', false, 0, true);

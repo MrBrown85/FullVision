@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator's side column (docs/plans/quiz-board-build-plan.md,
+/* The Quiz Creator's side column (docs/plans/quizzes-plan.md,
    slice C2; board Creator2): Evidence by Competency as a table, each row a
    button that shows only its questions, and Quiz Settings as rows that open
    one at a time: Tries, Question Order, Shown on Return, Corrections and After

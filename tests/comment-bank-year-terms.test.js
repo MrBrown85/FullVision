@@ -1,6 +1,6 @@
 /**
  * The rest of the "this term" sentences say the year (Nov 26, slice 3 of
- * docs/plans/term-questionnaire-redesign-plan.md; Colin: a report is a date
+ * docs/plans/write-comments-plan.md; Colin: a report is a date
  * and nothing resets). The old wordings are retired by id and still resolve;
  * the five that said marks rose now say "since the last report" and are not
  * offered before Report 1.

@@ -1,6 +1,6 @@
 /**
  * The quiz overrides' data layer (shared/data-quiz-overrides.ts; G2 of
- * docs/plans/quiz-board-build-plan.md; migration 2026120501):
+ * docs/plans/quizzes-plan.md; migration 2026120501):
  *
  * 1. Demo Mode, on Demo Mode's own Science 8 and its answered sample quiz
  *    (Plant Growth Quick Check): each write changes the device's store as

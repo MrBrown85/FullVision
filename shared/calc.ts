@@ -1105,7 +1105,7 @@ export function _quizRightAnswer(q: CalcQuizQuestion, ans: CalcQuizValue | undef
 }
 
 /** One answer's mark, { earned, result }. The first that applies (the Quiz Answers Board, Overrides; G2 of
-   docs/plans/quiz-board-build-plan.md): the question Dropped for everyone, or Doesn't Count for this student
+   docs/plans/quizzes-plan.md): the question Dropped for everyone, or Doesn't Count for this student
    (result out: earns 0 and is out of the student's possible); Change Points for this student, or Count As Right
    (full points); Give Everyone Full Points; on a Text question the points given by hand (mark_quiz_answer), then
    Points for This Answer (the answer's group); on any other kind Points for This Answer, then the key and its
@@ -1165,7 +1165,7 @@ export function quizShortResult(key: CalcQuizKey, a: string) {
    fix earns back. Corrections off (null) is none of these, and a fix then counts for nothing. */
 export const QUIZ_POINTS_BACK = { none: 0, half: 0.5, all: 1 } as Record<string, number>;
 
-/** Corrections (H3 of docs/plans/quiz-board-build-plan.md; docs/decisions/2026-12-08-quiz-corrections.md): an answer
+/** Corrections (H3 of docs/plans/quizzes-plan.md; docs/decisions/2026-12-08-quiz-corrections.md): an answer
    the student fixed after the quiz came back. A right fix (as an answer is marked; a Number With a Unit's Right by
    quizNumberResult) earns back None, Half or All of the points the answer missed: on a 2-point question marked Not
    Right, Half gives 1. A fix that is not right changes nothing. Only what the key marked can be fixed: never a Text
@@ -1286,8 +1286,8 @@ export function _quizScore(counted: CalcQuizTryMark, complete: boolean, full: nu
   return { score: counted.earned, outOf, of: outOf || piece };
 }
 
-/** A quiz's suggestions for one student, by the plan's rules (docs/plans/quizzes-plan.md, "Grade math"; the
-   overrides, docs/plans/quiz-board-build-plan.md, G2). Never a grade: only the quiz results screen reads them,
+/** A quiz's suggestions for one student, by the plan's rules (docs/plans/quizzes-plan.md; the
+   overrides, docs/plans/quizzes-plan.md, G2). Never a grade: only the quiz results screen reads them,
    nothing is written, and only Grader.confirmQuiz makes one a score. questions (list_quiz's active ones, each with
    its for_everyone), key (by question id, or each question's own, with its accepted answers), tries (the student's
    sent ones, list_quiz_tries, each with its reviews), settings { tries, counts, scoring (competencies, points or

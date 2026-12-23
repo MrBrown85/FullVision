@@ -1,6 +1,6 @@
 // @ts-check
 /* device-only-held.js — what this device holds that the server has not got, counted by the device-only plan's
-   letters, and the size of every key by its kind (docs/plans/device-only-to-server-plan.md, slice 1). Reads only.
+   letters, and the size of every key by its kind (docs/status/device-only-to-server.md). Reads only.
    shared/device-only-count.js sends the counts; what each count is, is written there. */
 import { ClassCopies } from './class-copies.ts';
 import { storageRowOf } from './storage-kinds.ts';

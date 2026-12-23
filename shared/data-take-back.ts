@@ -1,5 +1,5 @@
 // @ts-check
-/* data-take-back.js — Take Back a returned grade (docs/plans/take-back-return-plan.md; the server's side is
+/* data-take-back.js — Take Back a returned grade (docs/decisions/2026-12-16-take-back-a-return.md; the server's side is
    migrations/2026121701_take_back_return.sql). The teacher takes back a piece they returned: the student stops seeing
    its grade and feedback until the next Return, which shows the grade taken back as its Before. The teacher's grade is
    not touched and shows as a draft (To Return). Only in a class that holds grades (Student Page on, When I Return

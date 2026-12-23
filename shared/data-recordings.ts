@@ -245,7 +245,7 @@ export const RecordingData = (function () {
       var mins = Number(w.recording_minutes);
       var max = Number(w.self_group_max);
       return {
-        // A piece set to No keeps its ticks for Yes again (docs/plans/student-work-card-plan.md): it takes nothing now.
+        // A piece set to No keeps its ticks for Yes again (docs/status/student-work-card.md): it takes nothing now.
         takesRecording: w.takes_recording === true && w.students_send !== 'nothing',
         minutes: w.recording_minutes != null && mins > 0 ? Math.floor(mins) : null,
         per: w.recording_minutes_per === 'each' ? 'each' : 'all',

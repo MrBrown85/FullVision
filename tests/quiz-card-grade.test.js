@@ -1,6 +1,6 @@
 /**
  * A quiz graded in its own card, By Student (teacher/quiz-card-grade.ts and its drawing; slice G3 of
- * docs/plans/quiz-board-build-plan.md): what it reads from QuizResults.model for Demo Mode's sample quizzes
+ * docs/plans/quizzes-plan.md): what it reads from QuizResults.model for Demo Mode's sample quizzes
  * (by competencies, by points, Complete/Incomplete), and what a click on it writes. A level, a mark or a status
  * is saved at once through Grader; a Text answer's points through QuizTries.mark; a comment through
  * QuizOverrides.note, For the Student unless switched; Confirm leaves a level picked by hand as it is.

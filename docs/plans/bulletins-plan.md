@@ -4,7 +4,7 @@ A one-way class feed. The teacher posts a bulletin; students read it on the firs
 
 Board: "Bulletins Artboard" (https://claude.ai/artifact/FjK3VcG1A6M31nn8vVVB38), version 5: D1 and D2 (Quick Poll), E1 to E3 (Whiteboard), F (Learner Profile). Write each builder's brief from the board as it stands that day.
 
-**Stage 1 is built and released** (B1a to B1g, #1607 and after): the teacher's tab, the Dashboard tile, the phone's tab, the student's first tab, Seen and reactions, a bucket of its own (`bulletin-files`), migrations `2026111801`, `2026111803`, `2026111809`. Status: `docs/status/bulletins.md`.
+**Stage 1 is built and released** (B1a to B1g, #1607 and after): the teacher's tab, the Dashboard tile, the phone's tab, the student's first tab, Seen and reactions, a bucket of its own (`bulletin-files`), migrations `2026111801`, `2026111803`, `2026111809`. The phone's Edit, Delete, Pin and Share are released, and Edit's change of kind and files is on the server (`docs/decisions/2026-12-10-bulletin-kind-and-files.md`; migration `2026121001` is applied).
 
 ## Stage 2. Quick Polls and the TV Screen
 
