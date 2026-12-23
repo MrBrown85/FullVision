@@ -1,5 +1,5 @@
 import { CellMenu } from './CellMenu.tsx';
-import type { ViewProps } from './ScoresGrid.tsx';
+import type { ViewProps } from './Grid.tsx';
 import { TitleMenu } from './TitleMenu.tsx';
 import type { useMenus } from './useMenus.ts';
 

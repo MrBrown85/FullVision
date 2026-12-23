@@ -26,8 +26,12 @@ struct MenuAsked: Equatable {
     (self.groups, self.note) = (groups, note)
   }
 
-  init(_ groups: [[Rules.MenuLine]], note: String = "") {
-    self.init(groups: groups.map { $0.map { Line(id: $0.id, name: $0.name, off: $0.off) } }, note: note)
+  init(_ groups: [[Rules.CellMenuLine]]) {
+    self.init(groups: groups.map { $0.map { Line(id: $0.id.rawValue, name: $0.name, off: $0.off) } })
+  }
+
+  init(_ menu: Rules.TitleMenu) {
+    self.init(groups: menu.groups.map { $0.map { Line(id: $0.id.rawValue, name: $0.name) } }, note: menu.note)
   }
 
   /// The menu on a name, whose lines count what they act on and open lists.
@@ -52,23 +56,57 @@ struct MenuAsked: Equatable {
   }
 }
 
-/// The menus the grid asks the page for, and what it tells the page was chosen. A menu acts on the score, the work or
+/// The grid's menus: what the page says is on each, and what a line chosen does. A menu acts on the score, the work or
 /// the student it was opened on, wherever the rows and columns have gone by the time it closes.
+@MainActor
 struct GridMenus {
-  var cell: (ScoreAt) async -> MenuAsked = { _ in MenuAsked() }
-  var cellChose: (Rules.CellAction, ScoreAt) -> Void = { _, _ in }
-  /// The menu on a title.
-  var title: (Rules.Work) async -> MenuAsked = { _ in MenuAsked() }
-  var titleChose: (Rules.TitleAction, Rules.Work) -> Void = { _, _ in }
-  /// The title over a column, in Competencies: it opens the assessment.
-  var page: (Int) -> Void = { _ in }
-  /// The Return button under the title over a column.
-  var returns: (Int) -> Void = { _ in }
-  /// The menu on a student's name. A line chosen is the menu's own, or one of a list it opens.
-  var name: (Door.StudentId) async -> MenuAsked = { _ in MenuAsked() }
-  var nameChose: (String, Door.StudentId) -> Void = { _, _ in }
+  private weak var grid: GridScroll?
+  private let model: GradebookModel
+  // A test puts its own in place of these: one of Apple's menus holds it up, and a page opens in a browser.
+  var cell: (ScoreAt) async -> MenuAsked
+  var title: (Rules.Work) async -> MenuAsked
+  var name: (Door.StudentId) async -> MenuAsked
   /// Opens one of Apple's menus, and comes back once it has closed.
   var open: (NSMenu, NSPoint, NSView) -> Void = { $0.popUp(positioning: nil, at: $1, in: $2) }
+  /// The title over a column, in Competencies: it opens the assessment.
+  var page: (Int) -> Void
+
+  init(_ grid: GridScroll) {
+    let model = grid.model
+    (self.grid, self.model) = (grid, model)
+    cell = model.cellMenu
+    title = model.titleMenu
+    name = { student in
+      guard let row = model.nameRow(student) else { return MenuAsked() }
+      return await model.nameMenu(row)
+    }
+    page = { column in
+      if let work = model.shown?.work(under: column) { NSWorkspace.shared.open(work.page) }
+    }
+  }
+
+  func cellChose(_ action: Rules.CellAction, _ score: ScoreAt) {
+    model.choose(action, at: score)
+    // Edit Score opens the box: a key pressed before it has waits for it.
+    grid?.isBusy = true
+    grid?.answer()
+  }
+
+  func titleChose(_ action: Rules.TitleAction, _ work: Rules.Work) {
+    Task {
+      if let page = await model.choose(action, on: work) { NSWorkspace.shared.open(page) }
+    }
+  }
+
+  /// The Return button under the title over a column.
+  func returns(_ column: Int) {
+    if let work = model.shown?.work(under: column) { model.askReturn(work) }
+  }
+
+  /// A line of a name's menu, or one of a list it opens.
+  func nameChose(_ id: String, _ student: Door.StudentId) {
+    if let row = model.nameRow(student) { model.choose(name: id, on: row) }
+  }
 }
 
 /// A menu of the lines the page rules gave, as one of Apple's.

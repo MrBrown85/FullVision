@@ -107,6 +107,11 @@ public final class Engine: @unchecked Sendable {
         let wrapped =
           "(async () => { const v = await (\(expression)); return v === undefined ? null : JSON.stringify(v); })()"
         let promise = self.context.evaluateScript(wrapped)
+        if let problem = self.context.exception {
+          self.context.exception = nil
+          self.waiting.removeValue(forKey: id)?.resume(throwing: Failure.script(problem.toString()))
+          return
+        }
         let ok: @convention(block) (JSValue) -> Void = { [unowned self] value in
           waiting.removeValue(forKey: id)?
             .resume(returning: Box(value.isNull || value.isUndefined ? nil : value.toString()))

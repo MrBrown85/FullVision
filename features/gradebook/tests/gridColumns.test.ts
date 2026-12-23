@@ -26,7 +26,7 @@ it('gives every score column the same width, but a reading benchmark’s with a 
 it('finds the benchmarks with a long word in them: Intensive or Strategic, not Core, Above or Missing (E5)', () => {
   const work = ['1', '2', '3', '4', 'M'].map(id => madeAssessment(id, { scoring: 'dibels' }));
   const shown = (_: string, id: string) =>
-    id === 'M' ? madeShown({ kind: 'status', text: 'M' }) : madeShown({ kind: 'dibels', level: Number(id) });
+    id === 'M' ? madeShown({ kind: 'missing', text: 'M' }) : madeShown({ kind: 'dibels', level: Number(id) });
   expect(longReadings([...work, lab], [madeStudent('Teddy')], shown)).toEqual(['1', '2']);
 });
 

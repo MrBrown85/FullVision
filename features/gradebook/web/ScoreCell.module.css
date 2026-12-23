@@ -32,11 +32,11 @@
   background: var(--mark-4-tint);
 }
 
-.cell[data-mark] {
+.cell[data-kind='incomplete'] {
   color: var(--mark-1);
 }
 
-.cell[data-mark='✓'] {
+.cell[data-kind='complete'] {
   color: var(--mark-3);
 }
 

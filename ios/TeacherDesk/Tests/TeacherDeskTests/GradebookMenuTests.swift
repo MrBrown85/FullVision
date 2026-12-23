@@ -20,42 +20,42 @@ struct GradebookMenuTests {
 
   @Test func theMenuOnAScoreDoesWhatItsLinesSay() async throws {
     let page = try await opened()
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let column = try page.column(.levels)
     let at = Rules.Place(row: 0, column: Double(column))
     model.choose(at)
-    model.type("3", desk)
+    model.type("3")
     try await until { model.box != nil }
-    model.endBox("3", isTyped: true, key: "", shift: false, desk)
+    model.endBox("3", isTyped: true, key: "", shift: false)
     try await until { model.box == nil }
     // F1: the lines.
-    var menu = await model.cellMenu(at: at, desk)
+    var menu = await model.cellMenu(at: at)
     #expect(menu.groups.first?.map(\.name) == ["Edit Score", "Clear Score"])
     #expect(menu.groups.joined().contains { $0.name == "Mark Missing" })
     #expect(menu.groups.joined().contains { $0.name == "Add Observation" })
     // F3: a status goes on, its line turns to taking it off, and choosing it again does.
-    model.choose(.missing, at: at, desk)
-    try await until { try await page.score(0, column).kind == .status }
-    menu = await model.cellMenu(at: at, desk)
+    model.choose(.missing, at: at)
+    try await until { try await page.score(0, column).kind == .missing }
+    menu = await model.cellMenu(at: at)
     #expect(menu.groups.joined().contains { $0.name == "Undo Missing" })
-    model.choose(.missing, at: at, desk)
+    model.choose(.missing, at: at)
     try await until { try await page.score(0, column).level == 3 }
     // F1: Edit Score opens the box on the score. F2: Clear Score offers it back.
-    model.choose(.edit, at: at, desk)
+    model.choose(.edit, at: at)
     try await until { model.box != nil }
     #expect(model.box?.box.selects == true && model.box?.box.text == "3")
-    model.endBox("3", isTyped: true, key: "Escape", shift: false, desk)
-    model.choose(.clear, at: at, desk)
+    model.endBox("3", isTyped: true, key: "Escape", shift: false)
+    model.choose(.clear, at: at)
     try await until { model.told != nil }
     #expect(try await page.score(0, column).kind == Door.CellShown.Kind.none)
-    model.takeBack(desk)
+    model.takeBack()
     try await until { try await page.score(0, column).level == 3 }
     // The lines as one of Apple's menus: a thin line between groups, and a line that can't be chosen says why.
-    model.choose(.clear, at: at, desk)
+    model.choose(.clear, at: at)
     try await until { try await page.score(0, column).kind == Door.CellShown.Kind.none }
     var chosen: [String] = []
     let lines = LineMenu { chosen.append($0) }
-    let made = lines.menu(await model.cellMenu(at: at, desk))
+    let made = lines.menu(await model.cellMenu(at: at))
     #expect(made.items.filter(\.isSeparatorItem).count == menu.groups.count - 1)
     let clear = try #require(made.items.first { $0.title == "Clear Score" })
     #expect(!clear.isEnabled && clear.toolTip == "There is no score to clear.")
@@ -67,7 +67,7 @@ struct GradebookMenuTests {
 
   @Test func theMenuOnATitleMarksBlanksAndOffersThemBack() async throws {
     let page = try await opened()
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     // A column with a blank cell in it.
     let column = try #require(
       page.shown.layout.columns.indices.first { column in
@@ -75,31 +75,30 @@ struct GradebookMenuTests {
       })
     let work = try #require(model.shown?.work(under: column))
     #expect(work.shown.count == 27)
-    let menu = await model.titleMenu(work, desk)
+    let menu = await model.titleMenu(work)
     let names = menu.groups.joined().map(\.name)
     #expect(names.contains("Mark Blank Cells Missing") && names.contains("Edit Assessment Details"))
     #expect(names.first == "View Class Results")
     func blanks() async throws -> Int {
-      await model.read(desk)
+      await model.read()
       return page.shown.sheet.rows.count { $0.marks[page.shown.layout.columns[column].piece].shown.kind == .none }
     }
     let before = try await blanks()
     // G8: every blank cell on screen is marked, and the message offers them back.
-    #expect(await model.choose(.missing, on: work, desk) == nil)
+    #expect(await model.choose(.missing, on: work) == nil)
     #expect(model.told?.words == "\(before) blank \(before == 1 ? "cell" : "cells") marked Missing")
     #expect(try await blanks() == 0)
-    model.takeBack(desk)
+    model.takeBack()
     try await until { try await blanks() == before }
   }
 
   @Test func returnUnderATitleInCompetenciesAsksFirstAndSaysWho() async throws {
     let page = try await opened(.competencies)
-    let (desk, model) = (page.desk, page.model)
+    let model = page.model
     let at = try #require(page.shown.sheet.pieces.firstIndex { !$0.returns.isEmpty })
     #expect(page.shown.sheet.pieces[at].returns == "Return 2 Graded")
-    let grid = GridScroll(page.shown, corner: NSView())
+    let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
-    GridBox.wire(grid, to: model, desk)
     // The button is under the title, inside its heading, and a click on it is the button's.
     let button = try #require(GridHeadings.returnBox(page.shown, at: at))
     let column = try #require(page.shown.layout.column(at: button.midX))
@@ -116,7 +115,7 @@ struct GradebookMenuTests {
     #expect(asked.question.message.contains("Liv and Maya"))
     // Yes returns them, and the button goes with the last draft.
     await asked.yes()
-    await model.read(desk)
+    await model.read()
     #expect(page.shown.sheet.pieces.allSatisfy { $0.returns.isEmpty })
     #expect(GridHeadings.returnBox(page.shown, at: at) == nil)
   }

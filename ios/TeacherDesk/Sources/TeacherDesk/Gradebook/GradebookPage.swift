@@ -4,15 +4,22 @@ import TeacherKit
 /// The Gradebook: every student down the side and every assessment across the top, as Scores or as Competencies. It is
 /// the web page's own rows, columns and words (features/gradebook/model), on Apple's controls and a grid drawn in AppKit.
 struct GradebookPage: View {
-  @Environment(Desk.self) private var desk
+  let desk: Desk
   @Environment(\.savePanel) private var savePanel
-  @State private var model = GradebookModel()
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @State private var model: GradebookModel
   @FocusState private var isSearching: Bool
 
   private typealias Labels = Rules.GradebookLabels
 
+  init(desk: Desk) {
+    self.desk = desk
+    _model = State(initialValue: GradebookModel(desk))
+  }
+
   var body: some View {
     VStack(spacing: 0) {
+      OfflineLine()
       bar
       if let empty = model.empty {
         EmptyGradebook(empty: empty, model: model)
@@ -25,8 +32,8 @@ struct GradebookPage: View {
     .background(Look.bg)
     .overlay(alignment: .bottom) {
       if let told = model.told {
-        let hasUndo = told.hasUndo || model.undoTold != nil
-        UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack(desk) } : nil).id(told)
+        let hasUndo = told.undoes != nil || model.undoTold != nil
+        UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack() } : nil).id(told)
       }
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
@@ -48,10 +55,10 @@ struct GradebookPage: View {
     }
     .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .sheet(item: Bindable(model).observing) { note in
-      AddObservation(note: note).onDisappear { model.observed(note, desk) }
+      AddObservation(note: note).onDisappear { model.observed(note) }
     }
-    .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read(desk) }
-    .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit(desk) }
+    .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
+    .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
     .onGeometryChange(for: Bool.self) {
       $0.size.height + $0.safeAreaInsets.top <= 700
     } action: {
@@ -66,13 +73,12 @@ struct GradebookPage: View {
         if !isOpen { model.results.close() }
       }
     ) {
-      ResultsPanel(results: model.results) {
-        model.markUnmarked($0, desk)
-      } observe: {
-        model.observeListed($0, desk)
-      }
-      .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
+      ResultsPanel(results: model.results, page: model)
+        .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
+        .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
+    // SwiftUI slides it even under Reduce Motion.
+    .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }
 
@@ -132,8 +138,8 @@ struct GradebookPage: View {
   /// ⋯, for what is rarely wanted.
   private var more: some View {
     Menu {
-      Button(Rules.GradesPrintLabels.printGrades) { model.openPrint(desk) }
-      Button(Labels.export) { model.export(desk, in: savePanel) }
+      Button(Rules.GradesPrintLabels.printGrades) { model.openPrint() }
+      Button(Labels.export) { model.export(in: savePanel) }
     } label: {
       // As text it is as tall as the button beside it.
       Text(Image(systemName: "ellipsis"))
@@ -160,7 +166,7 @@ struct GradebookPage: View {
   private var grid: some View {
     ZStack {
       if let shown = model.shown {
-        GridBox(shown: shown, model: model, desk: desk)
+        GridBox(shown: shown, model: model)
       } else {
         Look.surface
       }
@@ -175,34 +181,18 @@ struct GradebookPage: View {
   }
 }
 
-/// What was just done, with a button that takes it back. It goes by itself after ten seconds (ui/UndoMessage.tsx).
-struct UndoMessage: View {
-  let words: String
-  /// Nil when there is nothing to take back: a list was copied, or a file is being made.
-  let undo: (() -> Void)?
+/// Under Reduce Motion, what opens fades in where it is.
+private struct FadesIn: ViewModifier {
+  let isOpen: Bool
+  let isStill: Bool
+  @State private var isIn = false
 
-  var body: some View {
-    HStack(spacing: 12) {
-      Text(words)
-      if let undo {
-        Button(Shared.undo, action: undo)
-          .buttonStyle(.plain)
-          .font(.system(size: Look.textBase, weight: .semibold))
-          .padding(.horizontal, 12)
-          .padding(.vertical, 4)
-          .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.onFill.opacity(0.3)) }
-          .contentShape(.rect)
+  func body(content: Content) -> some View {
+    content
+      .opacity(isIn || !isStill ? 1 : 0)
+      .onChange(of: isOpen, initial: true) {
+        withAnimation(.easeOut(duration: Look.durationNormal)) { isIn = isOpen }
       }
-    }
-    .font(.system(size: Look.textMd))
-    .foregroundStyle(Look.onFill)
-    .padding(.horizontal, 20)
-    .padding(.vertical, 10)
-    .background(Look.message, in: .rect(cornerRadius: Look.radius))
-    .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
-    .padding(.bottom, 24)
-    .transition(.offset(y: 12).combined(with: .opacity))
-    .accessibilityElement(children: .contain)
   }
 }
 
@@ -252,7 +242,6 @@ private struct ShowControl: View {
 
 /// In place of the grid when there is nothing to put in it: why, and the one step that changes it.
 private struct EmptyGradebook: View {
-  @Environment(Desk.self) private var desk
   let empty: Rules.EmptyPage
   let model: GradebookModel
 
@@ -273,7 +262,7 @@ private struct EmptyGradebook: View {
   @ViewBuilder private var wayOut: some View {
     switch empty.wayOut {
     case .addStudents:
-      if let classId = desk.classId {
+      if let classId = model.desk.classId {
         let asks = [
           URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "manage", value: "students"),
         ]

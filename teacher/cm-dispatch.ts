@@ -3,6 +3,7 @@
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
 import { CmGradingBars } from './cm-grading-bars.ts';
+import { CmPctEdit } from './cm-pct-edit.ts';
 import { CmPtsEdit } from './cm-pts-edit.ts';
 import { CmQuestionnaires } from './cm-questionnaires.ts';
 
@@ -666,7 +667,7 @@ export const CmDispatch = (function () {
       return true;
     if (handlers[action]) {
       if (el.tagName !== 'SELECT' && e) e.preventDefault();
-      handlers[action]();
+      CmPctEdit.press(action, el, handlers[action]);
       return true;
     }
     return false;
@@ -917,13 +918,11 @@ export const CmDispatch = (function () {
     }
     // Arrow keys move between the class tabs, as in any tab list.
     if (el && el.classList && el.classList.contains('cm-tab') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-      var ids = _cmShownTabs(state.cmSelectedCourse).map(function (t) {
-        return t.id;
-      });
+      const ids = _cmShownTabs(state.cmSelectedCourse).map(t => t.id);
       var at = ids.indexOf(el.dataset.tab);
       var next = ids[(at + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
       e.preventDefault();
-      cmSetTab(next);
+      CmPctEdit.leave(() => cmSetTab(next));
       return true;
     }
     if (el && el.classList && !e.isComposing && e.key === 'Enter' && !e.shiftKey) {

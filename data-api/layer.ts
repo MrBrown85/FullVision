@@ -245,6 +245,7 @@ export {
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 export { drawCardWith, pressLater, pressReload } from '../shared/app-old.ts';
+export { AppLevel } from '../shared/app-level.ts';
 export { AppBadge } from '../shared/app-badge.ts';
 export { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
 export { ClassCopies } from '../shared/class-copies.ts';

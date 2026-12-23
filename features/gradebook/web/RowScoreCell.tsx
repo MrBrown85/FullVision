@@ -39,7 +39,7 @@ function Shown(props: CellProps & { readonly of: Column }) {
       data-alt={isAlt || undefined}
     >
       {props.typing ? (
-        <ScoreBox cell={at} assessment={assessment} shown={piece} digit={props.typing.digit} hasPercent />
+        <ScoreBox cell={at} opened={props.typing} />
       ) : (
         <div>
           <Score score={score} row={row} />
@@ -56,7 +56,7 @@ function Score({ score, row }: { readonly score: RowScore; readonly row: Column 
       <Late />
     </span>
   );
-  const status = piece.kind === 'status' && (piece.text === 'M' ? <Missing /> : <Excused />);
+  const status = piece.kind === 'missing' ? <Missing /> : piece.kind === 'excused' ? <Excused /> : null;
   if (row.takes !== 'piece')
     return (
       <span className={css['level']} data-level={level.level || undefined} data-mixed={level.mixed || undefined}>
@@ -77,9 +77,9 @@ function Score({ score, row }: { readonly score: RowScore; readonly row: Column 
       </span>
     );
   if (piece.kind === 'none') return <span className={css['empty']}>—</span>;
-  const mark = piece.kind === 'complete' ? piece.text : undefined;
+  const isMark = piece.kind === 'complete' || piece.kind === 'incomplete';
   return (
-    <span className={css[mark ? 'mark' : 'whole']} data-mark={mark}>
+    <span className={css[isMark ? 'mark' : 'whole']} data-kind={piece.kind}>
       {piece.text}
       {late}
     </span>

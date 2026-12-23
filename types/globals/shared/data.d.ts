@@ -53,6 +53,9 @@ interface V2Api {
   deleteModule(id: string): Promise<RpcResult<'delete_module'>>;
   removeSection(id: string): Promise<RpcResult<'remove_section'>>;
   restoreSection(id: string): Promise<RpcResult<'restore_section'>>;
+  listRemovedSections(
+    courseId: string,
+  ): Promise<{ data: import('../../../shared/data-learning-map.ts').RemovedSectionRow[]; error: RpcError | null }>;
   addNote(enrollmentId: string, body: string): Promise<RpcResult<'upsert_note'>>;
   setStudentNote(enrollmentId: string, body: string): Promise<RpcResult<'set_student_note'>>;
   deleteNote(noteId: string): Promise<RpcResult<'delete_note'>>;

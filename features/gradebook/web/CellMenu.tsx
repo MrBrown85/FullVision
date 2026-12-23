@@ -20,7 +20,9 @@ export function CellMenu({ menu }: { readonly menu: ReturnType<typeof useCellMen
     <PointMenu
       label={`Score for ${opened.student.name}`}
       at={opened.at}
-      groups={opened.lines.map(group => group.map(line => ({ ...line, icon: ICONS[line.id] })))}
+      groups={opened.lines.map(group =>
+        group.map(line => ({ ...line, icon: ICONS[line.id], off: line.off || undefined })),
+      )}
       onChoose={menu.choose}
       onClose={menu.close}
     />

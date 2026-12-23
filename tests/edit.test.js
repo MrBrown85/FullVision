@@ -195,6 +195,13 @@ describe('edit-student-keys', () => {
       expect(toasts).toEqual([]);
     });
 
+    it('pronouns typed in the roster that are not in the list stay the choice', () => {
+      saveStudents(CID, [{ id: 'st-a', firstName: 'Ava', lastName: 'Lee', pronouns: 'ze/hir', designations: [] }]);
+      PageStudent.openEditStudent(CID, 'st-a', () => {});
+      const picked = doc.querySelectorAll('#edit-pro option[selected]');
+      expect(Array.from(picked, o => o.textContent)).toEqual(['ze/hir']);
+    });
+
     it('Enter in a box saves', () => {
       let saved = 0;
       PageStudent.openEditStudent(CID, 'st-a', () => saved++);

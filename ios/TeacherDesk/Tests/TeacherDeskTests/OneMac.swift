@@ -19,7 +19,12 @@ struct OneMac {
   let server: StandInServer
   let internet = Internet()
 
-  init() throws { server = try StandInServer(folder: Self.pack) }
+  init() throws {
+    // With the screen off, the animations of a window opening and closing never finish, and each holds a thread. At 76
+    // held, nothing else got one and the tests stopped for good (Dec 23 2026).
+    UserDefaults.standard.register(defaults: ["NSAutomaticWindowAnimationsEnabled": false])
+    server = try StandInServer(folder: Self.pack)
+  }
 
   func desk(resources: Bundle? = nil) throws -> Desk {
     let resources = try resources ?? #require(Bundle(path: Self.pack.path))

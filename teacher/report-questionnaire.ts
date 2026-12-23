@@ -6487,7 +6487,7 @@ export const ReportQuestionnaire = (function () {
   }
   /* Return in a line's box saves it. */
   function _saveFromKey(which: string) {
-    tqLine(which === 'own' ? 'saveOwn' : which === 'closing' ? 'saveClosing' : 'saveLate');
+    tqLine('save' + which[0].toUpperCase() + which.slice(1));
   }
 
   /* ── The drawer (Questionnaire glance plan, steps 3 and 5) ───

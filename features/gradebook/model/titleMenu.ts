@@ -3,7 +3,7 @@ import { LABELS } from './labels.ts';
 
 export type TitleAction = 'return' | 'results' | 'edit' | 'print' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
 
-interface Line {
+export interface TitleMenuLine {
   readonly id: TitleAction;
   readonly name: string;
 }
@@ -24,15 +24,15 @@ interface About {
 }
 
 /** Its lines, in the groups a thin line parts. */
-export function titleMenu({ toReturn, returned, hasMarkedBlanks, prints }: About): readonly (readonly Line[])[] {
-  const blanks: Line[] = [
+export function titleMenu({ toReturn, returned, hasMarkedBlanks, prints }: About) {
+  const blanks: TitleMenuLine[] = [
     { id: 'missing', name: 'Mark Blank Cells Missing' },
     { id: 'excused', name: 'Mark Blank Cells Excused' },
   ];
   if (hasMarkedBlanks) blanks.push({ id: 'undoBlanks', name: 'Undo Marking Blank Cells' });
   if (returned) blanks.push({ id: 'takeBack', name: 'Take Back Returned Work…' });
-  const back: Line[] = toReturn ? [{ id: 'return', name: returnName(toReturn) }] : [];
-  const work: Line[] = [
+  const back: TitleMenuLine[] = toReturn ? [{ id: 'return', name: returnName(toReturn) }] : [];
+  const work: TitleMenuLine[] = [
     { id: 'results', name: LABELS.viewResults },
     { id: 'edit', name: 'Edit Assessment Details' },
   ];

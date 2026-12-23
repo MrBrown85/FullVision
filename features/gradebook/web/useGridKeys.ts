@@ -1,11 +1,11 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { useState } from 'react';
-import type { Pressed } from '../model/act.ts';
+import type { Box, Pressed } from '../model/act.ts';
 import { boxNext, keyPressed, opensNext } from '../model/act.ts';
 import type { View } from '../model/gridColumns.ts';
 import type { Place, Step, Way } from '../model/moves.ts';
 import { firstPlace, moved } from '../model/moves.ts';
-import type { GridActions, Typing } from './gridContext.ts';
+import type { GridActions } from './gridContext.ts';
 import type { GridSheet } from './useChosen.ts';
 import { useChosen } from './useChosen.ts';
 import type { useOffer } from './useOffer.ts';
@@ -20,7 +20,7 @@ interface ViewKeys {
 
 /** The chosen cell, what is being typed in it, and what is said beside it. */
 function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: ViewKeys) {
-  const [typing, setTyping] = useState<Typing | null>(null);
+  const [typing, setTyping] = useState<Box | null>(null);
   const chosen = useChosen(box, sheet);
   const { say, choose, refocus } = chosen;
 
@@ -34,7 +34,7 @@ function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: V
   const type = (at: Place, key: string | null): boolean => {
     const pressed = pressedAt(at, key);
     if (!pressed?.isTaken) return false;
-    if (pressed.box) setTyping({ digit: key });
+    if (pressed.box) setTyping(pressed.box);
     if (pressed.goesDown) choose(moved(at, 'down', sheet.students.length, sheet.columns.length));
     if (pressed.words) say({ words: pressed.words, place: at, isRefusal: pressed.isRefusal });
     if (pressed.told) view.offer.give(pressed.told);
@@ -43,10 +43,10 @@ function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: V
   /** Goes on to a cell, and in Scores opens its box. False where it takes no typed score. */
   const goTo = (at: Place): boolean => {
     choose(at);
-    const hasBox = opensNext(view.view) && Boolean(pressedAt(at, null)?.box);
-    if (hasBox) setTyping({ digit: null });
+    const next = opensNext(view.view) ? pressedAt(at, null)?.box : null;
+    if (next) setTyping(next);
     else refocus();
-    return hasBox;
+    return Boolean(next);
   };
   return { ...chosen, typing, type, goTo, stopTyping: () => setTyping(null) };
 }

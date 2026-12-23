@@ -996,6 +996,10 @@ describe('the student list beside every page', () => {
       expect(badge.level).toBe(['IE', 'EMG', 'DEV', 'PRF', 'EXT'].indexOf(badge.text));
     }
 
+    const each = () =>
+      door.readRoster(classId).map(s => ({ student: s, badges: door.readRosterBadges(classId, s.id) }));
+    expect(plain(door.readRosterRows(classId))).toEqual(plain(each()));
+
     let heard = 0;
     door.onChange(() => (heard += 1));
     door.setRosterOrder(classId, 'gradeLow');
