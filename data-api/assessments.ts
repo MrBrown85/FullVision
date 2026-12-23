@@ -95,7 +95,7 @@ function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): rea
   });
 }
 
-export function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
+function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
   const kind = oneOf(piece['collaboration'], ['pair', 'group']);
   const lists = { pair: piece['pairs'], group: piece['groups'] };
   return kind && listOf(lists[kind]).length ? kind : null;

@@ -1,9 +1,9 @@
 // A class's assessments as the Assignments page lists them: Drafts too, in the teacher's own order, with what each card
 // counts. The Gradebook's are in assessments.ts, which leaves Drafts out.
 import type { Scoring, Together } from './assessments.ts';
-import { scoringOf, togetherOf } from './assessments.ts';
+import { scoringOf } from './assessments.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, ModuleId, StudentId } from './ids.ts';
 import { toAssessmentId, toModuleId } from './ids.ts';
 import {
@@ -84,6 +84,7 @@ export interface Assignment {
   readonly factor: string;
   readonly factorTimes: string;
   readonly coreCompetencies: readonly CoreCompetency[];
+  /** As it is set, before any pairs or groups are made too. */
   readonly together: Together | null;
   readonly counts: CardCounts;
 }
@@ -140,7 +141,7 @@ function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], 
       const found = CORE_COMPETENCIES.find(each => each.id === code);
       return found ? [{ code: found.id, name: found.label, colour: found.color, words: tintText(found.color) }] : [];
     }),
-    together: togetherOf(piece),
+    together: oneOf(piece['collaboration'], ['pair', 'group']),
     counts: countsOf(classId, piece, studentIds, holds),
   };
 }
