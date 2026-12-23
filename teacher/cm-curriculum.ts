@@ -3,6 +3,7 @@
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
 import { esc } from '../shared/html.ts';
+import { deleteSubject } from './cm-delete-subject.ts';
 
 export type CmCand = import('../types/strict/L1-13').CmCand;
 export type CmReviewOpts = import('../types/strict/L1-13').CmReviewOpts;
@@ -140,37 +141,7 @@ export const CmCurriculum = (function () {
   }
 
   function cmDeleteSubject(subId: string) {
-    subId = _currentId('subject', subId);
-    if (!state.cmSelectedCourse) return;
-    var cid = state.cmSelectedCourse;
-    var map: FvLearningMap = ensureCustomLearningMap(cid);
-    var sectionCount = map.sections.filter(function (s) {
-      return s.subject === subId;
-    }).length;
-    if (sectionCount > 0) {
-      showConfirm(
-        'Delete Subject',
-        'This subject has ' + sectionCount + ' section(s). Delete them too?',
-        'Delete All',
-        'danger',
-        function () {
-          map.subjects = map.subjects.filter(function (s) {
-            return s.id !== subId;
-          });
-          map.sections = map.sections.filter(function (s) {
-            return s.subject !== subId;
-          });
-          saveLearningMap(cid, map);
-          renderClassManager();
-        },
-      );
-    } else {
-      map.subjects = map.subjects.filter(function (s) {
-        return s.id !== subId;
-      });
-      saveLearningMap(cid, map);
-      renderClassManager();
-    }
+    if (state.cmSelectedCourse) return deleteSubject(state.cmSelectedCourse, subId, renderClassManager);
   }
 
   // ── Competency Group CRUD ──────────────────────────────────
