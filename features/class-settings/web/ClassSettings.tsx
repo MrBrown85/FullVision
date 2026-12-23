@@ -1,26 +1,21 @@
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { readAssessments } from '../../../data-api/assessments.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
-import { readClassAgain, readClassesIn } from '../../../data-api/classDetails.ts';
+import { readClassAgain, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
 import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { TabId } from '../model/tabs.ts';
 import { TABS, tabOf } from '../model/tabs.ts';
-import { classHeader } from '../model/words.ts';
+import { classHeader, NOT_READ } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
-
-/** What every tab is given. The class is read, and a new one starts the tab afresh. */
-export interface TabProps {
-  readonly of: ClassDetails;
-  /** Today's Class Settings, on this class and tab. */
-  readonly today: string;
-}
+import type { TabProps } from './TabProps.ts';
 
 /** The tabs built here. The others say so, and open today's. */
 const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = { details: DetailsTab };
@@ -35,9 +30,11 @@ interface Props {
 
 /** Class Settings, on one class. Looking at a class here opens it nowhere else. */
 export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props) {
+  const all = useDoor(() => String(readEveryClass().map(({ id }) => id)));
+  // Again when the server's list brings a class this device didn't have.
   useEffect(() => {
     readClassesIn(of.id).catch(reportError);
-  }, [of.id]);
+  }, [of.id, all]);
   const today = todayAt('/dashboard', { manage: tab, class: of.id });
   return (
     <div className={css['page']}>
@@ -70,7 +67,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
           </a>
         </header>
         {of.students !== null && (
-          <ClassTabs key={of.id} of={of} tab={tab} onTab={next => onGo(of.id, next)} today={today} />
+          <ClassTabs key={of.firstId} of={of} tab={tab} onTab={next => onGo(of.id, next)} today={today} />
         )}
       </section>
     </div>
@@ -90,6 +87,12 @@ function Line({ of }: { readonly of: ClassDetails }) {
 }
 
 function NotRead({ of }: { readonly of: ClassDetails }) {
+  const [isTrying, setIsTrying] = useState(false);
+  const readAgain = async () => {
+    if (isTrying) return;
+    setIsTrying(true);
+    await readClassAgain(of.id).finally(() => setIsTrying(false));
+  };
   if (!of.problem)
     return (
       <p role="status" className={css['line']}>
@@ -98,9 +101,14 @@ function NotRead({ of }: { readonly of: ClassDetails }) {
     );
   return (
     <div role="alert" className={css['problem']}>
-      <p>{of.problem}</p>
-      <button type="button" className={css['button']} onClick={() => void readClassAgain(of.id).catch(reportError)}>
-        Try Again
+      <p>{NOT_READ[of.problem]}</p>
+      <button
+        type="button"
+        className={css['button']}
+        aria-disabled={isTrying}
+        onClick={() => void readAgain().catch(reportError)}
+      >
+        {isTrying ? 'Trying Again…' : 'Try Again'}
       </button>
     </div>
   );
@@ -117,16 +125,16 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
           </Tab>
         ))}
       </TabList>
-      <TabPanel id={tab} className={css['panel'] ?? ''}>
+      <TabPanel id={tab}>
         {Built ? (
           <Built {...given} />
         ) : (
-          <div className={css['card']}>
+          <Card title={TABS.find(({ id }) => id === tab)?.name ?? ''}>
             <p>This tab isn’t in the new FullVision yet.</p>
             <a className={css['link']} href={given.today}>
               Open It in Today’s FullVision
             </a>
-          </div>
+          </Card>
         )}
       </TabPanel>
     </Tabs>

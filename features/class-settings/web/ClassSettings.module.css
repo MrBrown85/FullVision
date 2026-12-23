@@ -13,12 +13,15 @@
   padding: var(--space-6) var(--space-8) var(--space-10);
 }
 
+.class > * {
+  max-width: 900px;
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-3) var(--space-2);
-  max-width: 900px;
 }
 
 .heading {
@@ -74,7 +77,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-1);
-  max-width: 900px;
   margin: var(--space-5) 0 var(--space-4);
   border-bottom: 1px solid var(--border);
 }
@@ -106,20 +108,6 @@
   border-radius: var(--radius-sm);
   outline: 2px solid var(--active);
   outline-offset: -2px;
-}
-
-.panel {
-  max-width: 900px;
-}
-
-.card {
-  display: grid;
-  gap: var(--space-4);
-  justify-items: start;
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 .link {

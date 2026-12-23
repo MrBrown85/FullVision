@@ -5,6 +5,7 @@ import { classBadge, classHeader, classLine } from '../model/words.ts';
 
 const made = (more: Partial<ClassDetails> = {}): ClassDetails => ({
   id: toClassId('c1'),
+  firstId: 'c1',
   name: 'Science 8',
   block: 'A',
   blockLabel: 'Block A',
@@ -13,7 +14,7 @@ const made = (more: Partial<ClassDetails> = {}): ClassDetails => ({
   lateWork: '',
   archived: false,
   colour: '',
-  problem: '',
+  problem: null,
   students: 27,
   ...more,
 });
@@ -28,7 +29,7 @@ it('says a class’s block and students, and that it is loading, didn’t load o
   expect(classLine(made())).toBe('Block A · 27 Students');
   expect(classLine(made({ blockLabel: '', students: 1 }))).toBe('1 Student');
   expect(classLine(made({ students: null }))).toBe('Block A · Loading…');
-  expect(classLine(made({ students: null, problem: 'No.' }))).toBe('Block A · Not Loaded');
+  expect(classLine(made({ students: null, problem: 'failed' }))).toBe('Block A · Not Loaded');
   expect(classLine(made({ archived: true }))).toBe('27 Students · Archived');
   // Today's says "0 Students" of one not read yet.
   expect(classLine(made({ archived: true, students: null }))).toBe('Archived');

@@ -1,74 +1,13 @@
-.title {
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
-.pair {
+.pairs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--space-4) var(--space-6);
-  width: 100%;
 }
 
-.named {
+.block {
+  composes: label from '../../../ui/Field.module.css';
   display: grid;
   align-content: start;
-  gap: var(--space-1);
-  width: 100%;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-/* Its words sit on the line of the box beside it. */
-.grade {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-3);
-  padding: var(--space-2) 0;
-  color: var(--text);
-  font: var(--text-md) / 1.5 var(--font-base);
-}
-
-.blocks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.blocks > input {
-  flex: 1 1 160px;
-  width: auto;
-}
-
-.box {
-  composes: edge from '../../../ui/TextBox.module.css';
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font: var(--text-md) / 1.5 var(--font-base);
-  resize: vertical;
-}
-
-.box::placeholder {
-  color: var(--text-3);
-}
-
-.box[aria-invalid='true'] {
-  border-color: var(--score-1-text);
-}
-
-.problem {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--score-1-text);
-}
-
-.hint {
-  margin-top: calc(-1 * var(--space-3));
-  color: var(--text-2);
-  font-size: var(--text-sm);
+  justify-items: start;
+  gap: var(--space-2);
 }

@@ -1,6 +1,9 @@
 /* The path, then the classes and the one chosen, each scrolling by itself. */
 .page {
+  display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 

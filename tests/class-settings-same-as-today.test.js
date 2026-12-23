@@ -4,7 +4,7 @@
  */
 import './setup.js';
 import { beforeEach, expect, it } from 'vitest';
-import { readClassDetails, saveClassDetail } from '../data-api/classDetails.ts';
+import { readClassDetails, readClassesIn, saveClassDetail } from '../data-api/classDetails.ts';
 
 const CID = 'c1';
 const CLASS = {
@@ -87,4 +87,16 @@ it('puts the name and the block where a student’s page and a report read them,
   // course.name and course.block: student_submit.page, and teacher/report-blocks.ts.
   expect(stored).toEqual({ ...CLASS, name: 'Science 9', block: 'B' });
   expect(readClassDetails(CID)).toMatchObject({ name: 'Science 9', block: 'B', blockLabel: 'Block B' });
+});
+
+it('reads the picked class, and no others once this device is full, as today’s page does', async () => {
+  saveCourses({ [CID]: { ...CLASS }, c2: { ...CLASS, id: 'c2' }, c3: { ...CLASS, id: 'c3' } });
+  const before = { isClassLoaded, loadClass };
+  const read = [];
+  isClassLoaded = id => read.includes(id);
+  loadClass = async id => (_preloadFull = read.push(id) > 0);
+  await readClassesIn('c2');
+  expect(read).toEqual(['c2']);
+  _preloadFull = false;
+  Object.assign(window, before);
 });

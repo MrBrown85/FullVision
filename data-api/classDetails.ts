@@ -2,10 +2,11 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import { readClassProblem } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
+  _classUnavailable,
+  _preloadFull,
   COURSES,
   courseBlockLabel,
   getActiveCourse,
@@ -20,8 +21,12 @@ import {
 } from './layer.ts';
 import { colourOf, readStudents } from './students.ts';
 
+type NotRead = 'offline' | 'failed';
+
 export interface ClassDetails {
   readonly id: ClassId;
+  /** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
+  readonly firstId: string;
   /** Without its block. */
   readonly name: string;
   /** "A", or a longer label as it was typed. '' for none, as with the next four. */
@@ -34,20 +39,26 @@ export interface ClassDetails {
   readonly archived: boolean;
   /** Its picture's colour. */
   readonly colour: string;
-  /** Why it did not load, which is not the same as empty. '' when it did. */
-  readonly problem: string;
+  /** Why it did not load, which is not the same as empty. Null when it did. */
+  readonly problem: NotRead | null;
   /** Null until the class is read, or when it can't be. */
   readonly students: number | null;
 }
 
-const isClassRead = (classId: ClassId): boolean => classId === getActiveCourse() || isClassLoaded(classId);
+/** What was read of a class just made still stands once the server has named it. */
+const isClassRead = (classId: ClassId): boolean =>
+  classId === getActiveCourse() || isClassLoaded(classId) || isClassLoaded(firstIdOf(classId));
+
+const firstIdOf = (classId: ClassId): string =>
+  textOf(fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId']) || classId;
 
 export const readClassDetails = kept((classId: ClassId): ClassDetails | null => {
   if (!may(classId, 'view')) return null;
   const row = fieldsOf(fieldsOf(COURSES)[classId]);
-  const problem = readClassProblem(classId);
+  const problem = _classUnavailable[classId] ?? null;
   return {
     id: classId,
+    firstId: firstIdOf(classId),
     name: textOf(row['name']),
     block: normalizeCourseBlock(row['block']),
     blockLabel: courseBlockLabel(row),
@@ -68,11 +79,11 @@ export const readEveryClass = kept((): readonly ClassDetails[] => {
   return [...sortCoursesByBlock(all.filter(c => !c.archived)), ...all.filter(c => c.archived)];
 });
 
-/** Reads a class without opening it, then the others in use, one at a time. */
+/** Reads a class without opening it, then the others in use, one at a time, while this device has room for them. */
 export async function readClassesIn(first: ClassId): Promise<void> {
   const others = readEveryClass().filter(c => !c.archived);
   for (const id of [first, ...others.map(c => c.id)]) {
-    if (isClassRead(id)) continue;
+    if (isClassRead(id) || (_preloadFull && id !== first)) continue;
     await loadClass(id);
     tellData('data');
   }

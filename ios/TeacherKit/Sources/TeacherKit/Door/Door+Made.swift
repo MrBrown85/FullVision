@@ -182,6 +182,7 @@ extension Door {
 
   public struct ClassDetails: Codable, Hashable, Sendable, Identifiable {
     public var id: ClassId
+    public var firstId: String
     public var name: String
     public var block: String
     public var blockLabel: String
@@ -190,10 +191,11 @@ extension Door {
     public var lateWork: String
     public var archived: Bool
     public var colour: String
-    public var problem: String
+    public var problem: NotRead?
     public var students: Double?
-    public init(id: ClassId, name: String, block: String, blockLabel: String, grade: String, description: String, lateWork: String, archived: Bool, colour: String, problem: String, students: Double?) {
+    public init(id: ClassId, firstId: String, name: String, block: String, blockLabel: String, grade: String, description: String, lateWork: String, archived: Bool, colour: String, problem: NotRead?, students: Double?) {
       self.id = id
+      self.firstId = firstId
       self.name = name
       self.block = block
       self.blockLabel = blockLabel
@@ -453,6 +455,11 @@ extension Door {
       self.context = context
       self.tagIds = tagIds
     }
+  }
+
+  public enum NotRead: String, Codable, CaseIterable, Sendable {
+    case offline
+    case failed
   }
 
   public struct Observation: Decodable, Hashable, Sendable, Identifiable {

@@ -27,7 +27,7 @@ const [SCIENCE, ART, CLUB, OLD] = [1, 2, 3, 4].map(id);
 const pupil = n => ({ id: `s${n}`, firstName: `Ann${n}`, lastName: 'Adams', sortName: `Adams Ann${n}` });
 const CLASSES = {
   [CLUB]: { name: 'Chess', block: 'Lunch club' },
-  [ART]: { name: 'Art 9', block: 'B' },
+  [ART]: { name: 'Art 9', block: 'B', description: 'Room 101\n' },
   [OLD]: { name: 'Science 8 Last Year', block: 'C', archived: true },
   [SCIENCE]: {
     name: 'Science 8',
@@ -136,6 +136,44 @@ test('Open Gradebook makes the class the open one (B11, P1)', async ({ page }) =
   await expect(page.getByLabel('Select course')).toHaveValue(ART);
 });
 
+test('a class the address names is read before the others, and one that arrives later is read too (B5, B7)', async ({
+  page,
+}) => {
+  await signIn(page, { asks: `?class=${CLUB}` });
+  await expect(row(page, 'Art 9')).toContainText('2 Students');
+  const read = (await calls(page, 'get_class_bundle')).map(each => each.p_course_id);
+  expect(read.indexOf(CLUB)).toBeGreaterThan(-1);
+  expect(read.indexOf(CLUB)).toBeLessThan(read.indexOf(ART));
+  await page.evaluate(late => window.saveCourses({ ...window.COURSES, [late]: { id: late, name: 'Drama' } }), id(5));
+  // The pretend server has no such class, so what counts is that it was asked.
+  await expect.poll(async () => (await calls(page, 'get_class_bundle')).map(each => each.p_course_id)).toContain(id(5));
+});
+
+test('a class made a moment ago keeps what is being typed as the server names it (A17)', async ({ page }) => {
+  await signIn(page);
+  await page.evaluate(serverId => {
+    const { rpc } = window._supabase;
+    const named = new Promise(resolve => (window.__name = resolve));
+    window._supabase.rpc = async (name, asks) =>
+      name === 'create_course' ? (await named, { data: serverId, error: null }) : rpc(name, asks);
+    window.createCourse({ name: 'Drama', description: 'Stage' });
+  }, id(5));
+  await row(page, 'Drama').click();
+  await expect(page).toHaveURL(/class=c/);
+  await description(page).fill('Room 12, the stage');
+  await description(page).evaluate(box => box.setSelectionRange(7, 7));
+  await page.evaluate(() => window.__name());
+  await expect(page).toHaveURL(new RegExp(`class=${id(5)}$`));
+  await expect(description(page)).toBeFocused();
+  await page.keyboard.type(' now');
+  await expect(description(page)).toHaveValue('Room 12 now, the stage');
+  await tab(page, 'Grading').click();
+  await expect(heading(page, 'Drama')).toBeVisible();
+  await expect
+    .poll(async () => (await calls(page, 'update_course')).at(-1))
+    .toMatchObject({ p_course_id: id(5), p_patch: { description: 'Room 12 now, the stage' } });
+});
+
 test('a class picked before it is read says it is loading, with nothing to edit (B5, B7)', async ({ page }) => {
   await signIn(page);
   await page.addInitScript(late => {
@@ -158,19 +196,30 @@ test('a class picked before it is read says it is loading, with nothing to edit 
 test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
   await signIn(page, { unread: [ART] });
   await row(page, 'Art 9').click();
-  await expect(page.getByRole('alert')).toContainText('This class could not be loaded.');
+  await expect(page.getByRole('alert').locator('p')).toHaveText('This class could not be loaded.');
   await expect(row(page, 'Art 9')).toContainText('Not Loaded');
   await expect(description(page)).toHaveCount(0);
-  await page.evaluate(() => (window.__e2eFailReads = null));
+  await page.evaluate(() => {
+    window.__e2eFailReads = null;
+    const { rpc } = window._supabase;
+    const answered = new Promise(resolve => (window.__answer = resolve));
+    window._supabase.rpc = async (name, asks) => (await answered, rpc(name, asks));
+  });
   await page.getByRole('button', { name: 'Try Again' }).click();
+  await expect(page.getByRole('button', { name: 'Trying Again…' })).toBeFocused();
+  await page.evaluate(() => window.__answer());
   await expect(description(page)).toBeVisible();
   await expect(row(page, 'Art 9')).toContainText('2 Students');
 });
 
-test('the name, block and late work policy save as they are left, each on its own (O1, O7-O11)', async ({ page }) => {
+test('the name, block and late work policy save as they are left, and the list follows (O3, O7-O11)', async ({
+  page,
+}) => {
   await signIn(page);
   const late = page.getByLabel('Late Work Policy');
   await expect(late).toHaveValue('Hand it in within a week.');
+  await expect(late).toHaveAttribute('placeholder', 'e.g. Late assignments lose 10% per day, up to 3 days.');
+  await expect(late).toHaveAccessibleDescription('Optional. Printed reports with a Score Distribution block show it.');
   await name(page).fill(' Science 9 ');
   await late.fill('');
   await expect(heading(page, 'Science 9')).toBeVisible();
@@ -197,14 +246,19 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
   await signIn(page);
   await name(page).fill('  ');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('alert')).toHaveText('Class name is required');
+  await expect(name(page)).toHaveAccessibleDescription('A class needs a name.');
+  await expect(name(page)).toBeFocused();
+  const red = await page.getByText('A class needs a name.').evaluate(words => getComputedStyle(words).color);
+  await expect(name(page)).toHaveCSS('border-color', red);
+  await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
   expect(await calls(page, 'update_course')).toEqual([]);
   await name(page).fill('S');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(name(page)).toHaveAccessibleDescription('');
+  await expect(name(page)).not.toHaveCSS('border-color', red);
 });
 
-test('Grade Level and Class Actions are changed in today’s FullVision, and the Dashboard opens this page (O3, P1)', async ({
+test('Grade Level and Class Actions are changed in today’s FullVision, and the Dashboard opens this page (P1)', async ({
   page,
 }) => {
   await signIn(page);
@@ -219,8 +273,19 @@ test('Grade Level and Class Actions are changed in today’s FullVision, and the
   await expect(heading(page, 'Science 8')).toBeVisible();
 });
 
+test('looking and leaving writes nothing, whatever spaces are stored (O6)', async ({ page }) => {
+  await signIn(page, { asks: `?class=${ART}` });
+  await expect(description(page)).toHaveValue('Room 101\n');
+  await description(page).focus();
+  await row(page, 'Chess').click();
+  await expect(heading(page, 'Chess')).toBeVisible();
+  expect(await page.evaluate(cid => window.COURSES[cid].description, ART)).toBe('Room 101\n');
+  expect(await calls(page, 'update_course')).toEqual([]);
+});
+
 test('changes the description on leaving it (O6)', async ({ page }) => {
   await signIn(page);
+  await expect(description(page)).toHaveAttribute('placeholder', 'Optional course description…');
   await description(page).fill('  Room 310 ');
   expect(await calls(page, 'update_course')).toEqual([]);
   await description(page).blur();
@@ -238,12 +303,14 @@ test('changes the description on leaving it (O6)', async ({ page }) => {
 test('what is typed is saved by every way out, and stays while the list redraws (A16, A17, AB2)', async ({ page }) => {
   await signIn(page);
   await description(page).fill('Half a thought');
+  await description(page).evaluate(box => box.setSelectionRange(4, 4));
   await page.evaluate(cid => window.updateCourse(cid, { name: 'Art 10' }), ART);
   await expect(row(page, 'Art 10')).toBeVisible();
   await expect(description(page)).toHaveValue('Half a thought');
   await expect(description(page)).toBeFocused();
+  expect(await description(page).evaluate(box => box.selectionStart)).toBe(4);
   await row(page, 'Art 10').click();
-  await expect(description(page)).toHaveValue('');
+  await expect(description(page)).toHaveValue('Room 101\n');
   await row(page, 'Science 8 Block A').click();
   await expect(description(page)).toHaveValue('Half a thought');
   // Back takes the box away with the cursor still in it.
@@ -256,11 +323,16 @@ test('what is typed is saved by every way out, and stays while the list redraws 
   await expect(description(page)).toHaveValue('A whole one');
 });
 
-test('words saved on another device show in place of those being typed over (A18)', async ({ page }) => {
+test('words saved on another device replace those being typed over, for good (A18)', async ({ page }) => {
   await signIn(page);
   await description(page).fill('Mine');
   await page.evaluate(cid => window.updateCourse(cid, { description: 'Theirs' }), SCIENCE);
   await expect(description(page)).toHaveValue('Theirs');
+  await page.evaluate(cid => window.updateCourse(cid, { description: 'Room 204' }), SCIENCE);
+  await expect(description(page)).toHaveValue('Room 204');
+  await description(page).blur();
+  await expect(description(page)).toHaveValue('Room 204');
+  expect((await calls(page, 'update_course')).map(each => each.p_patch.description)).not.toContain('Mine');
 });
 
 test('offline, a change shows at once and is sent later (A23)', async ({ page, context }) => {
