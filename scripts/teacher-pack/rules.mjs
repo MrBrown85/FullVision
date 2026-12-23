@@ -22,6 +22,19 @@ import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
 import { keepPrintChoices, openPrintBox, readPrintBox } from '../../features/grades-print/web/printBox.ts';
+import { observeName } from '../../features/class-results/model/words.ts';
+import { noteShown, offersAt, offerTook, starterTook } from '../../features/observations/model/box.ts';
+import {
+  draftAdded,
+  draftTyped,
+  isBegun,
+  keyOf,
+  openDraft,
+  starterOf,
+  withNewTag,
+} from '../../features/observations/model/draft.ts';
+import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
+import { holds } from '../../features/observations/model/starters.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
   firstChoices,
@@ -53,4 +66,19 @@ globalThis.FullVisionRules = {
   keepPrintChoices,
   readPrintBox,
   changeTyped,
+  observeName,
+  keyOf,
+  openDraft,
+  isBegun,
+  draftTyped,
+  draftAdded,
+  withNewTag,
+  noteShown,
+  offersAt,
+  offerTook,
+  starterTook,
+  starterOf,
+  holds,
+  refusedWords,
+  flaggedWords,
 };

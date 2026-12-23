@@ -5,6 +5,7 @@ import { readMap } from '../../../data-api/observations.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { contextName } from '../model/kinds.ts';
+import { LABELS } from '../model/labels.ts';
 import { AddChip, Parting, PickedChip, RowName } from './Chips.tsx';
 import type { ListName } from './lists.tsx';
 import { ContextList, LinkList, MapList, StarterList, TagList, WorkList } from './lists.tsx';
@@ -56,19 +57,19 @@ export function NoteDetails(props: Props) {
   return (
     <div className={css['place']}>
       <div ref={lists.row} className={css['row']}>
-        <AddChip name="Starter" isOpen={isOpen('starters')} onPress={press('starters')} />
+        <AddChip name={LABELS.starter} isOpen={isOpen('starters')} onPress={press('starters')} />
         <Parting />
-        <RowName>Tags</RowName>
+        <RowName>{LABELS.tags}</RowName>
         {writing.tagged.map(({ id, name, colour }) => (
           <PickedChip key={id} kind="tag" name={name} dot={colour} onRemove={() => toggleTag(id)} />
         ))}
-        <AddChip name="Add Tag" isOpen={isOpen('tags')} onPress={press('tags')} />
+        <AddChip name={LABELS.addTag} isOpen={isOpen('tags')} onPress={press('tags')} />
         <Parting />
-        <RowName>Context</RowName>
+        <RowName>{LABELS.context}</RowName>
         <AddChip
-          name="Context"
+          name={LABELS.context}
           chosen={note.context ? contextName(note.context) : undefined}
-          label={note.context ? `Context: ${contextName(note.context)}` : 'Context'}
+          label={note.context ? `${LABELS.context}: ${contextName(note.context)}` : LABELS.context}
           hasArrow
           isOpen={isOpen('context')}
           onPress={press('context')}
@@ -107,7 +108,7 @@ function LinkChips(
       {note.assessmentId && (
         <PickedChip
           kind="link"
-          name={`Assessment: ${title}`}
+          name={`${LABELS.assessment}: ${title}`}
           isOpen={isOpen('work')}
           {...(!assessment && { onPress: press('work'), onRemove: () => set({ assessmentId: null }) })}
         />
@@ -115,7 +116,7 @@ function LinkChips(
       {note.mapLineId && (
         <PickedChip
           kind="link"
-          name={`Competency: ${line?.name ?? 'Competency'}`}
+          name={`${LABELS.competency}: ${line?.name ?? LABELS.competency}`}
           isOpen={isOpen('map')}
           onPress={press('map')}
           onRemove={() => set({ mapLineId: null })}
@@ -131,7 +132,7 @@ function Buttons({ writing, onSaveStarter }: Props) {
     <>
       <span className={css['space']} />
       <button type="button" className={css['save']} disabled={isBlank} onClick={onSaveStarter}>
-        Save as Starter
+        {LABELS.saveAsStarter}
       </button>
       <button
         type="button"
@@ -140,7 +141,7 @@ function Buttons({ writing, onSaveStarter }: Props) {
         aria-label="Add observation"
         onClick={writing.add}
       >
-        Add
+        {LABELS.add}
       </button>
     </>
   );

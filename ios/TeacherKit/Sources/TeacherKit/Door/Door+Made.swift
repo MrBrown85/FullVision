@@ -238,9 +238,13 @@ extension Door {
     public let assessments: [AssessmentId]
   }
 
-  public struct Designation: Decodable, Hashable, Sendable {
-    public let code: String
-    public let words: String
+  public struct Designation: Codable, Hashable, Sendable {
+    public var code: String
+    public var words: String
+    public init(code: String, words: String) {
+      self.code = code
+      self.words = words
+    }
   }
 
   public struct Feedback: Decodable, Hashable, Sendable {
@@ -700,18 +704,31 @@ extension Door {
     case late
   }
 
-  public struct Student: Decodable, Hashable, Sendable, Identifiable {
-    public let id: StudentId
-    public let name: String
-    public let shortName: String
-    public let firstName: String
-    public let lastName: String
-    public let pronouns: String
-    public let number: String
-    public let flagged: Bool
-    public let initials: String
-    public let colour: String
-    public let designations: [Designation]
+  public struct Student: Codable, Hashable, Sendable, Identifiable {
+    public var id: StudentId
+    public var name: String
+    public var shortName: String
+    public var firstName: String
+    public var lastName: String
+    public var pronouns: String
+    public var number: String
+    public var flagged: Bool
+    public var initials: String
+    public var colour: String
+    public var designations: [Designation]
+    public init(id: StudentId, name: String, shortName: String, firstName: String, lastName: String, pronouns: String, number: String, flagged: Bool, initials: String, colour: String, designations: [Designation]) {
+      self.id = id
+      self.name = name
+      self.shortName = shortName
+      self.firstName = firstName
+      self.lastName = lastName
+      self.pronouns = pronouns
+      self.number = number
+      self.flagged = flagged
+      self.initials = initials
+      self.colour = colour
+      self.designations = designations
+    }
   }
 
   public struct StudentCard: Decodable, Hashable, Sendable {

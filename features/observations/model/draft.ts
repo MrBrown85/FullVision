@@ -1,7 +1,7 @@
 // A half-written note: what it holds, where it waits, and what typing, picking and adding do to it. The web's hook
 // (web/useNote.ts) and the Mac both ask here, so a note is kept and sent the same way on each.
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { Added } from '../../../data-api/observations.ts';
+import type { Added, NewStarter } from '../../../data-api/observations.ts';
 import { addObservation, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -9,10 +9,10 @@ import type { Note, Picks } from './note.ts';
 import { blankNote, withPicks, withStarter } from './note.ts';
 import type { Token } from './shorthand.ts';
 import { finished, parsed, replaced } from './shorthand.ts';
-import { starterIn } from './starters.ts';
+import { starterFrom, starterIn } from './starters.ts';
 import type { Suggestion } from './suggestions.ts';
 
-const DOOR = { readStudents, readTags, readStarters, addObservation, addTag };
+export const DOOR = { readStudents, readTags, readStarters, addObservation, addTag };
 export type DraftDoor = typeof DOOR;
 
 /** What the box was opened on. */
@@ -39,8 +39,8 @@ export interface Written {
 }
 
 /** A half-written note waits by the student it is about or, begun from a list, by the work. */
-export const keyOf = ({ classId, canChange, studentIds, workId }: Subject): string =>
-  [classId, canChange ? 'list' : studentIds[0], workId].join('|');
+export const keyOf = (about: Subject): string =>
+  [about.classId, about.canChange ? 'list' : about.studentIds[0], about.workId].join('|');
 
 /** The box as it opens: blank, or all of what waited. Of a list that has changed since, those taken off stay off, and
     those added stay. */
@@ -59,7 +59,8 @@ export function openDraft(about: Subject, kept: Draft | null): Draft {
 }
 
 /** Whether closing the box would lose anything. */
-export function isBegun({ about, text, note, studentIds }: Draft): boolean {
+export function isBegun(draft: Draft): boolean {
+  const { about, text, note, studentIds } = draft;
   const isPicked = note.type || note.context || note.tagIds.length || note.mapLineId;
   const isSame = studentIds.join() === about.studentIds.join() && note.assessmentId === about.workId;
   return text !== '' || Boolean(isPicked) || !isSame;
@@ -67,10 +68,10 @@ export function isBegun({ about, text, note, studentIds }: Draft): boolean {
 
 const joined = (ids: readonly StudentId[], more: readonly StudentId[]) => [...new Set([...ids, ...more])];
 
-const tagsFor = ({ about }: Draft, door: DraftDoor) => door.readTags(about.classId).flatMap(({ tags }) => tags);
+export const tagsFor = ({ about }: Draft, door: DraftDoor) => door.readTags(about.classId).flatMap(({ tags }) => tags);
 
 /** Those @name can add. Where they are fixed, it stays in the words. */
-const namedFor = ({ about }: Draft, door: DraftDoor) =>
+export const namedFor = ({ about }: Draft, door: DraftDoor) =>
   about.canChange ? door.readStudents(about.classId, 'lastName') : [];
 
 const withAll = (draft: Draft, picks: Picks & { readonly students: readonly Student[] }): Draft => ({
@@ -122,6 +123,15 @@ export function draftTook(
 ): Written {
   const { text, caret } = replaced(draft.text, { start, end }, line.does === 'starter' ? line.starter.text : '');
   return { draft: { ...withLine(draft, line, door), text }, caret };
+}
+
+/** The note as a sentence for anyone. A class's own tags stay with the class. */
+export function starterOf(draft: Draft, door: DraftDoor = DOOR): NewStarter {
+  const { classId } = draft.about;
+  const students = door.readStudents(classId, 'lastName').filter(({ id }) => draft.studentIds.includes(id));
+  const { text, ...picks } = starterFrom(draft.text, students, tagsFor(draft, door), namedFor(draft, door));
+  const { type, context, tagIds } = withPicks(draft.note, picks);
+  return { text, type, context, tagIds: tagIds.filter(id => !id.startsWith('tag:')) };
 }
 
 export interface Sent {

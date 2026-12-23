@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import css from './Chips.module.css';
+import { LABELS } from '../model/labels.ts';
 import { Dot } from './Options.tsx';
 
 type OnPress = (event: MouseEvent<HTMLButtonElement>) => void;
@@ -59,7 +60,7 @@ export function PickedChip(props: {
         <span className={css['name']}>{name}</span>
       )}
       {onRemove && (
-        <button type="button" className={css['remove']} aria-label={`Remove ${name}`} onClick={onRemove}>
+        <button type="button" className={css['remove']} aria-label={`${LABELS.remove} ${name}`} onClick={onRemove}>
           ×
         </button>
       )}
