@@ -85,13 +85,11 @@ struct GradebookMenuTests {
     }
     let before = try await blanks()
     // G8: every blank cell on screen is marked, and the message offers them back.
-    #expect(await model.choose(.missing, on: work, desk) == false)
+    #expect(await model.choose(.missing, on: work, desk) == nil)
     #expect(model.told?.words == "\(before) blank \(before == 1 ? "cell" : "cells") marked Missing")
     #expect(try await blanks() == 0)
     model.takeBack(desk)
     try await until { try await blanks() == before }
-    // G5: Edit Assessment Details is the screen's to open.
-    #expect(await model.choose(.edit, on: work, desk))
   }
 
   @Test func returnUnderATitleInCompetenciesAsksFirstAndSaysWho() async throws {

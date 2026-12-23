@@ -95,7 +95,7 @@ export async function packTeacherPack() {
   return { ...packed, text: packed.text + mark };
 }
 
-/** `files`, run in that order, as one file's text, with the fingerprint and the source files behind it. */
+/** `files`, run in that order, as one file's text, with the styles they use, the fingerprint and the source files behind it. */
 export async function pack(files) {
   let sources = [];
   const out = await build({
@@ -117,16 +117,19 @@ export async function pack(files) {
       write: false,
       minify: false,
       target: 'es2023',
+      // Styles come out beside the script, for the app to use where it draws a page.
+      cssCodeSplit: false,
       // One file: the phone's engine loads no modules.
       rollupOptions: { input: ENTRY, output: { format: 'iife', codeSplitting: false } },
     },
   });
-  const code = [out].flat()[0].output[0].code;
+  const [{ code }, ...others] = [out].flat()[0].output;
+  const css = others.map(({ fileName, source }) => (fileName.endsWith('.css') ? source : '')).join('');
   const hash = createHash('sha256');
   for (const id of sources) hash.update(relative(ROOT, id) + '\0' + readFileSync(id, 'utf8') + '\0');
   const fingerprint = hash.digest('hex').slice(0, 16);
   const text = '// Built by scripts/build-teacher-pack.mjs. Never edited, never committed.\n' + code;
-  return { text, fingerprint, sources: sources.map(id => relative(ROOT, id)) };
+  return { text, css, fingerprint, sources: sources.map(id => relative(ROOT, id)) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

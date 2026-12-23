@@ -678,7 +678,7 @@ import { FbRubric } from './fb-rubric.ts';
       );
       var had = !!ownGroups(state);
       state.realGroups = on ? { student: student, reply: res as FbGroups } : null;
-      if (on || had) repaint();
+      if (on || had) (StudentPage as StudentPageFull).repaintPage();
     });
   }
 
@@ -802,7 +802,7 @@ import { FbRubric } from './fb-rubric.ts';
           return x === true;
         })
       ) {
-        repaint();
+        (StudentPage as StudentPageFull).repaintPage();
       }
     });
   }
@@ -844,27 +844,6 @@ import { FbRubric } from './fb-rubric.ts';
     return Promise.all(asks);
   }
 
-  function repaint() {
-    if (!S || S.screen !== 'assignments' || S.sendAsk || StudentPage.later(repaint)) return;
-    var el = typeof document !== 'undefined' ? document.activeElement : null;
-    var sel = '';
-    if (el && el.getAttribute && el.getAttribute('data-act')) {
-      var piece = el.getAttribute('data-piece');
-      sel =
-        '[data-act="' +
-        el.getAttribute('data-act') +
-        '"]' +
-        (piece ? '[data-piece="' + String(piece).replace(/["\\]/g, '') + '"]' : '');
-    } else if (el && el.classList && el.classList.contains('sp-page-title')) {
-      sel = '.sp-page-title';
-    }
-    StudentPage.paint();
-    var back = (
-      sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null
-    ) as HTMLElement | null;
-    if (back && back.focus) back.focus({ preventScroll: true });
-  }
-
   /* `feedback`, once the class's `work` has answered that it takes work
      (s/send.js's loadWork; Mark Up is a part of Send Work) or that it has
      Reflect on Feedback on (Batch E, E1). A class with neither, or a
@@ -884,7 +863,7 @@ import { FbRubric } from './fb-rubric.ts';
       var on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res as FbReply));
       var had = !!ownFeedback(state);
       state.realFeedback = on ? { student: student, reply: res as FbReply } : null;
-      if (on || had) repaint();
+      if (on || had) (StudentPage as StudentPageFull).repaintPage();
       // A function from before Batch C (bad_request), or no answer: nothing more is asked.
       if (!res || res.ok !== true) return;
       return Promise.resolve(again === true ? null : loadGroups(state, student)).then(function () {

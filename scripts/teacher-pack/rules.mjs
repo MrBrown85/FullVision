@@ -21,6 +21,7 @@ import { nameChose, nameMenuAt } from '../../features/gradebook/model/nameActs.t
 import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
+import { keepPrintChoices, openPrintBox, readPrintBox } from '../../features/grades-print/web/printBox.ts';
 globalThis.FullVisionRules = {
   firstChoices,
   readSheet,
@@ -47,4 +48,7 @@ globalThis.FullVisionRules = {
   exportFile,
   averageCardAt,
   resultsAt,
+  openPrintBox,
+  keepPrintChoices,
+  readPrintBox,
 };

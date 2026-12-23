@@ -22,7 +22,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  | ✓   | ✓   |
 | A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   | ✓   |
 | A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           | ✓   |     |
-| A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    |     |     |
+| A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    | ✓   | ✓   |
 
 ## The Toolbar
 
@@ -43,7 +43,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   | ✓   |
 | B14 | Show's counts follow a score at once and don't change as options are pressed                       | `e/gb-toolbar`, `u/gb-redraw-one-row`            | ✓   | ✓   |
 | B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   | ✓   |     |
+| B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   | ✓   | ✓   |
 | B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
 | B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   | ✓   |
 
@@ -57,15 +57,15 @@ The grader, Class Results, Add Observation and the student page open from here a
 | C4  | Student sorts four ways in turn: last A–Z, last Z–A, first A–Z, first Z–A, and says which                        | `e/pin-gb-sort-filter`, `u/gb-sort-buttons`                                 | ✓   | ✓   |
 | C5  | Overall sorts lowest first, then highest; by % in a Letter class, by level in the others                         | `e/pin-gb-sort-filter`, `u/gb-sort-buttons`                                 | ✓   | ✓   |
 | C6  | The names column fits the longest name, up to 320 px or a third of the grid                                      | `e/gb-name-width`                                                           | ✓   | ✓   |
-| C7  | Its edge drags or moves by arrow key (140 to 480 px, remembered); a double-click fits it again                   | `e/gb-name-width`                                                           | ✓   |     |
+| C7  | Its edge drags or moves by arrow key (140 to 480 px, remembered); a double-click fits it again                   | `e/gb-name-width`                                                           | ✓   | ✓   |
 | C8  | The title row fits the longest title, up to 170 px, or 120 px in a window 700 px high or less                    | `e/gb-header-height`, `e/gb-short-window`                                   | ✓   | ✓   |
-| C9  | Its edge drags (80 to 400 px, remembered)                                                                        | `e/gb-header-height`                                                        | ✓   |     |
+| C9  | Its edge drags (80 to 400 px, remembered)                                                                        | `e/gb-header-height`                                                        | ✓   | ✓   |
 | C10 | Rows are 40 px, or 32 px in a short window                                                                       | `e/gb-short-window`                                                         | ✓   | ✓   |
 | C11 | Pointing at a cell lights its row, its name and its column                                                       | `e/gb-column-hover`                                                         | ✓   | ✓   |
 | C12 | Every column is as wide as its title, whatever marks its cells hold                                              | `e/gb-columns-line-up`, `e/gb-audit-nov3`                                   | ✓   | ✓   |
 | C13 | A key under the grid: the four levels, Missing, Excused, Late, No Score; the rest only where the class uses them | `e/gb-key`                                                                  | ✓   | ✓   |
 | C14 | Level colours readable in light and dark                                                                         | `e/gb-dark-tiles`                                                           |     |     |
-| C15 | A score redraws only what it changes; scrolling reads no layout                                                  | `u/gb-redraw-one-row`, `u/gb-draw-lays-out-once`, `u/gb-hover-scroll-light` |     | ✓   |
+| C15 | A score redraws only what it changes; scrolling reads no layout                                                  | `u/gb-redraw-one-row`, `u/gb-draw-lays-out-once`, `u/gb-hover-scroll-light` | ✓   | ✓   |
 
 ## A Student's Name
 
@@ -97,14 +97,14 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E5  | Complete and Incomplete show ✓ and ✗; a DIBELS benchmark shows its reading level                                     | None found for the cell                                                  | ✓   | ✓   |
 | E6  | A score out of range is outlined, with a warning mark                                                                | `u/gradebook` (the rule, not the look)                                   | ✓   | ✓   |
 | E7  | A draft grade has a dashed outline and no fill                                                                       | `e/gb-draft-cells`, `u/gb-draft-cells`                                   | ✓   | ✓   |
-| E8  | Marks in the cell: To Grade tray, camera for photos, returned for revision, question waiting, each with a hover line | `u/to-grade-everywhere`, `u/reflect-teacher-places`, `u/grader-revision` | ✓   |     |
+| E8  | Marks in the cell: To Grade tray, camera for photos, returned for revision, question waiting, each with a hover line | `u/to-grade-everywhere`, `u/reflect-teacher-places`, `u/grader-revision` | ✓   | ✓   |
 | E9  | Class Average under every column, stacked on two lines when it is long                                               | `e/gb-scores-average`                                                    | ✓   | ✓   |
 | E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     |     |     |
 | E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  |     |     |
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   | ✓   |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   | ✓   |
 | E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                | `u/pin-gb-writes`                                                        | ✓   | ✓   |
-| E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               | ✓   |     |
+| E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               | ✓   | ✓   |
 
 ### The Cell Menu
 
@@ -128,9 +128,9 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | G2  | The column stays lit while its menu is open                              | None found                                 | ✓   | ✓   |
 | G3  | Return N Graded, naming who is waiting, in one click                     | `u/gb-draft-cells`                         | ✓   | ✓   |
 | G4  | Grade This Assessment opens the grader on the first student shown        | `u/gb-column-menu-keys`                    |     |     |
-| G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          | ✓   |     |
+| G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          | ✓   | ✓   |
 | G6  | Edit Assessment Details                                                  | None found                                 | ✓   | ✓   |
-| G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   |     |     |
+| G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   | ✓   | ✓   |
 | G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   | ✓   |
 | G9  | Undo Marking Blank Cells, kept on the device, skips a cell changed since | `e/pin-gb-edits-reload`                    | ✓   | ✓   |
 | G10 | Take Back Returned Work… asks first                                      | `e/take-back`                              | ✓   | ✓   |
@@ -142,8 +142,8 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- |
 | H1  | A column for each competency under its assessment's title, date, category, total and factor        | `e/gb-headers`, `u/gb-criterion-name-header` | ✓   | ✓   |
 | H2  | Rubrics by Criterion (at first) or Rubrics by Competency, remembered for each class                | `e/pin-gb-sort-filter`, `u/gradebook`        | ✓   | ✓   |
-| H3  | A long title takes two lines and shows whole on hover or focus; a click opens the assessment       | `e/gb-headers`                               | ✓   |     |
-| H4  | A code's tip has its wording, its group and its I Can statements, on hover, focus or tap           | `e/gb-header-ican`                           | ✓   |     |
+| H3  | A long title takes two lines and shows whole on hover or focus; a click opens the assessment       | `e/gb-headers`                               | ✓   | ✓   |
+| H4  | A code's tip has its wording, its group and its I Can statements, on hover, focus or tap           | `e/gb-header-ican`                           | ✓   | ✓   |
 | H5  | A points column names the competencies it feeds, or says No Competency                             | `u/gb-points-column-competency`              | ✓   | ✓   |
 | H6  | Points cells show the score, the total and the %                                                   | None found for the cell                      | ✓   | ✓   |
 | H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                        | `e/gb-rubric-competency-cells`               | ✓   | ✓   |
@@ -192,10 +192,10 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             | ✓   | ✓   |
 | K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             |     |     |
 | K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             | ✓   | ✓   |
-| K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` | ✓   |     |
-| K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           | ✓   |     |
-| K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                | ✓   |     |
-| K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         | ✓   |     |
+| K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` | ✓   | ✓   |
+| K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           | ✓   | ✓   |
+| K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                | ✓   | ✓   |
+| K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         | ✓   | ✓   |
 | K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                | ✓   | ✓   |
 | K9  | Tab past a row's end, or Shift+Tab before its start, leaves the grid. In Competencies → goes to the next row           | None found                                  | ✓   | ✓   |
 
@@ -205,26 +205,26 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | --- | --------------------------------------------------------------------------------------------------------------- | ----------------- | --- | --- |
 | L1  | Every average comes from `calc.ts`: each student counts once, Excused is out, Missing follows the grading style | `u/gradebook`     | ✓   | ✓   |
 | L2  | The class's own Overall sits at the foot of the Overall column                                                  | `u/gradebook`     | ✓   | ✓   |
-| L3  | Pointing at an average, or focusing it, shows its card; a click or Return opens Class Results                   | `e/class-results` | ✓   |     |
+| L3  | Pointing at an average, or focusing it, shows its card; a click or Return opens Class Results                   | `e/class-results` | ✓   | ✓   |
 
 ## Print Grades and Export
 
 | #   | What it does                                                                                        | Today's proof                      | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------- | ---------------------------------- | --- | --- |
-| M1  | One box with a picture of the page, a live page count and Print N Pages                             | `e/grades-print`                   | ✓   |     |
-| M2  | Sheet: Grades, Blank Gradebook or Blank Attendance                                                  | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M3  | Term: All Time, each term's Year to Date, or Custom Dates with From, To and Undated Assessments     | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M4  | Assessments: All, Shown in the Gradebook (when a filter is on), or Pick                             | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M5  | Scores: Proficiency, Percentages or Points, opening on the class's grading style                    | `u/grades-print`                   | ✓   |     |
-| M6  | Students: Pupil # and Name, Name Only or Pupil # Only; sorted by last name, first name or number    | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M7  | Letter or Legal (remembered for each class), Normal or Compact                                      | `e/grades-print`                   | ✓   |     |
-| M8  | Final Grade, Class Average Row and Late Marks, each on or off                                       | `u/grades-print`                   | ✓   |     |
-| M9  | The pages fill the paper, and the count on screen is the count printed                              | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M10 | A class with no assessments prints a blank grid                                                     | `e/grades-print`                   | ✓   |     |
-| M11 | Attendance starts on this week's Monday, or the next one at a weekend, Monday to Friday             | `u/grades-print`                   | ✓   |     |
-| M12 | The saved PDF is named for the sheet, the class and the term                                        | `u/grades-print`                   | ✓   |     |
-| M13 | Export saves a CSV of the whole class, last name A–Z, newest work first, whatever is filtered       | `e/pin-gb-edits-reload` (one row)  | ✓   |     |
-| M14 | Export has folders, competencies, Overall, Final %, the letter, every score and a Class Average row | `u/gb-csv-grades`                  | ✓   |     |
+| M1  | One box with a picture of the page, a live page count and Print N Pages                             | `e/grades-print`                   | ✓   | ✓   |
+| M2  | Sheet: Grades, Blank Gradebook or Blank Attendance                                                  | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M3  | Term: All Time, each term's Year to Date, or Custom Dates with From, To and Undated Assessments     | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M4  | Assessments: All, Shown in the Gradebook (when a filter is on), or Pick                             | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M5  | Scores: Proficiency, Percentages or Points, opening on the class's grading style                    | `u/grades-print`                   | ✓   | ✓   |
+| M6  | Students: Pupil # and Name, Name Only or Pupil # Only; sorted by last name, first name or number    | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M7  | Letter or Legal (remembered for each class), Normal or Compact                                      | `e/grades-print`                   | ✓   | ✓   |
+| M8  | Final Grade, Class Average Row and Late Marks, each on or off                                       | `u/grades-print`                   | ✓   | ✓   |
+| M9  | The pages fill the paper, and the count on screen is the count printed                              | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M10 | A class with no assessments prints a blank grid                                                     | `e/grades-print`                   | ✓   | ✓   |
+| M11 | Attendance starts on this week's Monday, or the next one at a weekend, Monday to Friday             | `u/grades-print`                   | ✓   | ✓   |
+| M12 | The saved PDF is named for the sheet, the class and the term                                        | `u/grades-print`                   | ✓   | ✓   |
+| M13 | Export saves a CSV of the whole class, last name A–Z, newest work first, whatever is filtered       | `e/pin-gb-edits-reload` (one row)  | ✓   | ✓   |
+| M14 | Export has folders, competencies, Overall, Final %, the letter, every score and a Class Average row | `u/gb-csv-grades`                  | ✓   | ✓   |
 
 ## What It Remembers
 

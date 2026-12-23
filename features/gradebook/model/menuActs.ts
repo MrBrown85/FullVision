@@ -16,7 +16,7 @@ import { nameOf, toldOf } from './act.ts';
 import type { CellAction } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
 import type { TitleAction } from './titleMenu.ts';
-import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
+import { blanksWords, printName, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
 import { clearedWords, refusedWords } from './typing.ts';
 
 const DOOR = {
@@ -115,15 +115,16 @@ export interface TitleMenu {
 export function titleLines(work: Work, door: MenuActs = DOOR) {
   const { classId, assessmentId, shown } = work;
   const waiting = door.readToReturn(classId, assessmentId, shown);
+  const scoring = door.readAssessment(classId, assessmentId)?.scoring ?? 'dibels';
   const about = {
     toReturn: waiting?.students.length ?? 0,
     returned: door.readReturned(classId, assessmentId, shown).students.length,
     hasMarkedBlanks: door.hasMarkedBlanks(classId, assessmentId),
+    prints: printName(scoring),
   };
-  const isDibels = door.readAssessment(classId, assessmentId)?.scoring === 'dibels';
   return {
     groups: titleMenu(about),
-    average: isDibels ? '' : door.readClassFigure(classId, assessmentId).text,
+    average: scoring === 'dibels' ? '' : door.readClassFigure(classId, assessmentId).text,
     note: waiting?.who ?? '',
   };
 }
@@ -143,14 +144,14 @@ interface Question {
   readonly isDanger: boolean;
 }
 
-type Opens = 'results' | 'edit';
+type Opens = 'results' | 'edit' | 'print';
 
 /** What choosing a line of a title's menu did. */
 export interface TitleChose {
   readonly told: Told | null;
   /** Asked first. Yes is `takeBackConfirmed`. */
   readonly question: Question | null;
-  /** View Class Results, or Edit Assessment Details: the screen opens it. */
+  /** View Class Results, Edit Assessment Details or Print: the screen opens it. */
   readonly opens: Opens | null;
 }
 
@@ -163,7 +164,7 @@ function marked({ classId, assessmentId, shown }: Work, status: BlankStatus, doo
 export function titleChose(work: Work, action: TitleAction, door: MenuActs = DOOR): TitleChose {
   const { classId, assessmentId, shown } = work;
   const none: TitleChose = { told: null, question: null, opens: null };
-  if (action === 'results' || action === 'edit') return { ...none, opens: action };
+  if (action === 'results' || action === 'edit' || action === 'print') return { ...none, opens: action };
   if (action === 'missing' || action === 'excused') return { ...none, told: marked(work, action, door) };
   if (action === 'return') door.returnGrades(classId, assessmentId, shown);
   if (action === 'undoBlanks') door.unmarkBlankCells(classId, assessmentId);

@@ -10,7 +10,7 @@ import type { RubricColumns } from '../../../data-api/gradebook.ts';
 import { readNewestFirst, readRubricColumns } from '../../../data-api/gradebook.ts';
 import type { CellShown, Shown } from '../../../data-api/grades.ts';
 import { readCellShown } from '../../../data-api/grades.ts';
-import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Overall } from '../../../data-api/overall.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../../data-api/overall.ts';
 import { readToReturn } from '../../../data-api/returns.ts';
@@ -26,7 +26,7 @@ import { headingBadges, NEEDS_CATEGORY, NEEDS_CATEGORY_TIP, titleLine } from './
 import type { EmptyPage } from './emptyPage.ts';
 import { emptyPage } from './emptyPage.ts';
 import type { Filters } from './filters.ts';
-import { NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
+import { filteredWork, NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
 import type { GridColumn, Group, View } from './gridColumns.ts';
 import { competencyGroups, longReadings, scoreColumns } from './gridColumns.ts';
 import type { KeyEntry } from './key.ts';
@@ -178,6 +178,8 @@ export interface Sheet {
   readonly show: Show;
   readonly shows: readonly SheetShow[];
   readonly sorts: Sorts;
+  /** The work the filters leave, for Print Grades. Null when they leave it all. */
+  readonly filtered: readonly AssessmentId[] | null;
   readonly key: readonly KeyEntry[];
   /** What to say in place of the grid. Null when there is something to put in it. */
   readonly empty: EmptyPage | null;
@@ -325,6 +327,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
       overallTip: overallTip(order),
       nextOverall: nextOverallOrder(order),
     },
+    filtered: filteredWork(dated, everything),
     key: keyEntries(everything, waiting, door.takesRevisions(classId)),
     empty: emptyPage(counts, search),
   };

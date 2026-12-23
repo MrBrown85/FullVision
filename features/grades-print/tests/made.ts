@@ -1,7 +1,7 @@
 // A class made for a test: two pieces of work in Labs, one with no category, and three students.
 import { toAssessmentId, toCategoryId, toStudentId } from '../../../data-api/ids.ts';
 import type { PrintedClass, PrintedStudent, PrintedWork } from '../../../data-api/printGrades.ts';
-import type { Choices } from '../model/choices.ts';
+import type { PrintChoices } from '../model/choices.ts';
 import { firstChoices } from '../model/choices.ts';
 
 export const LABS = toCategoryId('labs');
@@ -74,7 +74,7 @@ export const madeClass = (more: Partial<PrintedClass> = {}): PrintedClass => ({
   ...more,
 });
 
-export const choicesOf = (more: Partial<Choices> = {}): Choices => ({
+export const choicesOf = (more: Partial<PrintChoices> = {}): PrintChoices => ({
   ...firstChoices(
     {
       paper: 'letter',

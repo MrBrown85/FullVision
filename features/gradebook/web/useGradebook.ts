@@ -12,7 +12,7 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
-import { chips, shownAssessments, shownStudents } from '../model/filters.ts';
+import { chips, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
@@ -61,8 +61,7 @@ export function useGradebook(classId: ClassId) {
     students,
     assessments: shown.assessments,
     everything,
-    /** The work the filters leave, whatever Show is on. Null when they leave it all. */
-    filtered: columns.length < everything.length ? columns.map(({ id }) => id) : null,
+    filtered: filteredWork(columns, everything),
     waiting,
     show,
     showChoices: showChoices(waiting, show),

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { printSheet } from '../model/sheet.ts';
+import { printWords } from '../model/words.ts';
 import { choicesOf, madeClass, NOW } from './made.ts';
 
 const print = (more: Parameters<typeof choicesOf>[0] = {}, given = madeClass()) =>
@@ -12,6 +13,12 @@ it('says what the pages hold (M1 M10)', () => {
   expect(print({ sheet: 'attendance' }).summary).toBe('3 students · 16 school days');
   expect(print({}, madeClass({ work: [] })).summary).toBe('3 students · Blank Grid · 11 columns');
   expect(print({}, madeClass({ students: [] })).summary).toBe('No students to print.');
+});
+
+it('counts the pages on its button (M1)', () => {
+  expect(printWords(print())).toBe('Print 1 Page');
+  expect(printWords(print({ paper: 'legal' }))).toBe('Print 1 Page on Legal');
+  expect(printWords(print({}, madeClass({ students: [] })))).toBe('Print');
 });
 
 it('heads the sheet with its class, term and scores', () => {

@@ -26,6 +26,8 @@ final class GradebookModel {
   var asked: MenuQuestion?
   /// Class Results, beside the grid.
   let results = ClassResults()
+  /// Print Grades, while it is open.
+  var printing: PrintGradesModel?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.

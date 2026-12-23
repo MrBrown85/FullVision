@@ -82,6 +82,8 @@
 
 .grid {
   flex: none;
+  /* Room for the outer half of its left rule, which Safari and the Mac app draw outside it. */
+  margin-left: 0.5pt;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
   table-layout: fixed;
@@ -185,5 +187,6 @@
   display: flex;
   align-items: flex-end;
   margin-top: auto;
+  padding-bottom: 1pt;
   font-size: 7pt;
 }

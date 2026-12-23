@@ -12,5 +12,8 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Print Grades. Without it the Mac shows no print window. -->
+	<key>com.apple.security.print</key>
+	<true/>
 </dict>
 </plist>

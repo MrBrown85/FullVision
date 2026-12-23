@@ -171,6 +171,31 @@ struct GradebookFrameProofTests {
     #expect(model.sheet?.rows[1].marks[column].shown.level == 1)
   }
 
+  // A11: a score typed offline is there when the app is opened again with no internet, and goes once when it is back.
+  @Test func aScoreTypedOfflineIsKeptOverClosing() async throws {
+    mac.keeper.write(mac.server.session())
+    let first = try await GradebookOpened.open(mac)
+    let column = try first.column(.levels)
+    mac.goOffline()
+    first.model.choose(Rules.Place(row: 1, column: Double(column)))
+    first.model.type("1", first.desk)
+    try await until { first.model.box != nil }
+    first.model.endBox("1", isTyped: true, key: "", shift: false, first.desk)
+    try await until { try await first.score(1, column).level == 1 }
+    await first.desk.door.engine.stop()
+
+    let again = try await GradebookOpened.open(mac)
+    #expect(!again.desk.isDemo)
+    #expect(try await again.score(1, column).level == 1)
+    // Those before were tried with no internet, and reached no one.
+    let tried = mac.server.requests.count
+    mac.goOffline(false)
+    func sent() -> [Data] { mac.server.requests.dropFirst(tried).filter { $0.name.hasPrefix("upsert_") }.map(\.body) }
+    try await until { again.desk.saving?.state == .saved && !sent().isEmpty }
+    #expect(Set(sent()).count == sent().count)
+    #expect(sent().allSatisfy { String(bytes: $0, encoding: .utf8)?.contains("\"p_value\":1") == true })
+  }
+
   // B1: the class picker leaves out an archived class, unless it is the one asked about as open.
   @Test func theClassPickerLeavesArchivedClassesOut() async throws {
     let one = try OneClassChanged()

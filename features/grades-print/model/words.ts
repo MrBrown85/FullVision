@@ -1,9 +1,10 @@
 // The words around a printed sheet: its header, what the box says of it, and the name of the file it is saved as.
 import type { PrintedClass } from '../../../data-api/printGrades.ts';
-import type { Choices } from './choices.ts';
+import type { PrintChoices } from './choices.ts';
 import { datesOf, SCORES, termName } from './choices.ts';
 import type { PrintColumn } from './columns.ts';
 import { dayRange, longDay } from './days.ts';
+import type { Sheet } from './sheet.ts';
 
 export interface Fact {
   readonly name: string;
@@ -12,7 +13,7 @@ export interface Fact {
 
 interface About {
   readonly given: PrintedClass;
-  readonly choices: Choices;
+  readonly choices: PrintChoices;
   readonly columns: readonly PrintColumn[];
   /** Columns on the sheet: the blank ones, on an empty grid. */
   readonly across: number;
@@ -59,6 +60,10 @@ export function summaryOf({ given, choices, columns, across }: About): string {
   const wide = counted(across, choices.sheet === 'attendance' ? 'school day' : 'column');
   return [counted(given.students.length, 'student'), kind, wide].filter(Boolean).join(' · ');
 }
+
+/** "Print 4 Pages", or "Print 4 Pages on Legal". */
+export const printWords = ({ pages, paper }: Pick<Sheet, 'pages' | 'paper'>): string =>
+  `Print${pages.length ? ` ${counted(pages.length, 'Page')}` : ''}${paper === 'legal' ? ' on Legal' : ''}`;
 
 /** "Grades – Science 8 Block A – Term 1 Year to Date", less what a file's name can't hold. */
 export function fileNameOf(about: About): string {

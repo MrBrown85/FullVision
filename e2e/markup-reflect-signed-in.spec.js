@@ -8,7 +8,8 @@
  *
  * helpers.js `mockAuth` answers the class load. This file adds Batch B's work
  * RPCs and Batch C's feedback RPCs, with what they hold in localStorage under
- * e2e-feedback-server so it lasts across reloads.
+ * e2e-feedback-server so it lasts across reloads. With `writing`, Alice sent
+ * typed work, and save_writing_comments keeps the comments pinned to it.
  */
 import { test, expect } from '@playwright/test';
 import path from 'path';
@@ -105,12 +106,19 @@ const SEED = {
   },
 };
 
+// Alice's typed work, and the comment already on it.
+const WRITING = {
+  body: { v: 1, blocks: [{ t: 'p', c: [{ x: 'Salt lowers the melting point of ice.' }] }] },
+  rev: 1,
+  comments: [{ id: 'c1', start: 0, end: 4, text: 'Clear claim.' }],
+};
+
 const REFLECTION = id(90);
 
 async function server(page, opts) {
   await mockAuth(page);
   await page.addInitScript(
-    ({ seed, reflection, reflectOn }) => {
+    ({ seed, reflection, reflectOn, writing }) => {
       const KEY = 'e2e-feedback-server';
       if (!localStorage.getItem(KEY)) {
         const cid = seed.cid;
@@ -133,6 +141,7 @@ async function server(page, opts) {
             },
             rows: {},
             marks: {},
+            writing,
             reflections: reflectOn
               ? [
                   {
@@ -192,7 +201,9 @@ async function server(page, opts) {
                 students_see_markup: true,
               },
             ],
-            submissions: [seed.alice],
+            submissions: [
+              writing ? { ...seed.alice, files: [], writing: { chars: 37, start: 'Salt lowers' } } : seed.alice,
+            ],
             uploads: [],
           });
         }
@@ -245,6 +256,14 @@ async function server(page, opts) {
             waiting: waiting(r),
           });
         }
+        if (name === 'get_submission_writing') return ok({ ...s.writing, waiting: true });
+        if (name === 'save_writing_comments') {
+          log(name, params);
+          if (params.p_base_rev !== s.writing.rev) return ok({ ...s.writing, result: 'changed' });
+          Object.assign(s.writing, { rev: s.writing.rev + 1, comments: params.p_comments });
+          write(s);
+          return ok({ result: 'saved', rev: s.writing.rev, given_rev: null, waiting: true });
+        }
         if (name === 'return_work' || name === 'return_grades') {
           log(name, params);
           const at = new Date().toISOString();
@@ -294,7 +313,7 @@ async function server(page, opts) {
         }),
       };
     },
-    { seed: SEED, reflection: REFLECTION, reflectOn: !!(opts && opts.reflect) },
+    { seed: SEED, reflection: REFLECTION, reflectOn: !!(opts && opts.reflect), writing: opts && opts.writing },
   );
   await page.route('https://e2e-test.supabase.co/storage/sign/**', route =>
     route.fulfill({ status: 200, contentType: 'image/jpeg', path: PHOTO }),
@@ -391,4 +410,29 @@ test('a student’s question shows in the grader, and Send Answer goes up as ans
   expect(sent.p_idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
   expect(await page.evaluate(cid => getQuestionsWaiting(cid).length, CID)).toBe(0);
   expect(errors).toEqual([]);
+});
+
+test('a comment pinned to writing is kept beside one the phone saved first', async ({ page }) => {
+  await server(page, { writing: WRITING });
+  const dialog = await openGrader(page, ALICE);
+  const texts = dialog.locator('.wc-card-text');
+  await expect(texts).toHaveText(['Clear claim.']);
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('e2e-feedback-server'));
+    s.writing.rev++;
+    s.writing.comments.push({ id: 'phone', start: 5, end: 11, text: 'From the phone.' });
+    localStorage.setItem('e2e-feedback-server', JSON.stringify(s));
+  });
+  await texts.click();
+  await dialog.getByRole('button', { name: 'Edit Comment 1' }).click();
+  const field = dialog.locator('.wc-field');
+  await field.fill('Clear claim. Say how you know.');
+  await field.press('Enter');
+  const both = ['Clear claim. Say how you know.', 'From the phone.'];
+  await expect(texts).toHaveText(both);
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('e2e-feedback-server')).writing.comments.map(c => c.text),
+    ),
+  ).toEqual(both);
 });
