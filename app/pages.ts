@@ -17,17 +17,18 @@ export const CLASS_SETTINGS_PAGE = '/class-settings';
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
 
-/** The tab each of the other pages is under, lit while it is open. One under a tab's own address needs no line. */
-const UNDER: Readonly<Record<string, string>> = {
-  [CLASS_SETTINGS_PAGE]: '/dashboard',
-  '/student': '/dashboard',
-  '/add-work': '/assignments',
-  '/quizzes': '/assignments',
-};
+/** Each address that lights a tab, with the tab: its own, or the one another page is under. */
+const LIGHTS: readonly (readonly [address: string, tab: string])[] = [
+  ...PAGES.map(({ path }) => [path, path] as const),
+  [CLASS_SETTINGS_PAGE, '/dashboard'],
+  ['/student', '/dashboard'],
+  ['/add-work', '/assignments'],
+  ['/quizzes', '/assignments'],
+];
 
-/** The tab to light at an address: none in Settings. */
+/** The tab to light at an address, or at one below it: none in Settings. */
 export const tabOf = (address: string): string | undefined =>
-  UNDER[address] ?? PAGES.find(({ path }) => address === path || address.startsWith(`${path}/`))?.path;
+  LIGHTS.find(([start]) => address === start || address.startsWith(`${start}/`))?.[1];
 
 const TODAY = 'https://fullvision.ca';
 

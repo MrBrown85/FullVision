@@ -52,39 +52,77 @@ const outbox = (page, says) =>
     document.dispatchEvent(new CustomEvent('fv:id-rekeyed', { detail: { from: 'none', to: 'none' } }));
   }, says);
 
-test('a problem with the saves is spoken once, and again only to answer a press; so is its end', async ({ page }) => {
+const PROBLEM = "Some changes couldn't be saved";
+const SAVES = { [PROBLEM]: { deadLettered: 1 }, 'Syncing...': { queued: 1 }, 'All changes saved': {} };
+const dot = (page, name) =>
+  page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true });
+
+/** Demo Mode, keeping every word put in the line a screen reader hears of the saves: not what it was drawn with. */
+async function listenTo(page) {
   await openDemo(page);
-  const bar = page.getByRole('navigation', { name: 'Main navigation' });
-  await bar
-    .getByRole('status')
-    .last()
-    .evaluate(words => {
-      window.spoken = [];
-      const hear = () => words.textContent && window.spoken.push(words.textContent);
-      new MutationObserver(hear).observe(words, { childList: true, characterData: true, subtree: true });
-    });
-  const PROBLEM = "Some changes couldn't be saved";
-  const DOT = { [PROBLEM]: { deadLettered: 1 }, 'Syncing...': { queued: 1 }, 'All changes saved': {} };
-  const dot = name => bar.getByRole('button', { name, exact: true });
-  /** The saves go through these, and this is spoken. */
-  const spokenAfter = async (names, words) => {
-    for (const name of names) {
-      await outbox(page, DOT[name]);
-      await expect(dot(name)).toBeVisible();
-    }
-    expect(await page.evaluate(() => window.spoken.splice(0))).toEqual(words);
-  };
-  await spokenAfter(['Syncing...', 'All changes saved'], []);
-  await spokenAfter([PROBLEM], [PROBLEM]);
-  await spokenAfter(['Syncing...', PROBLEM], []); // tried again by itself
-  await dot(PROBLEM).click();
-  await spokenAfter(['Syncing...'], []);
-  await spokenAfter([PROBLEM], [PROBLEM]);
-  await dot(PROBLEM).click(); // nothing could be tried
+  await page.evaluate(() => {
+    window.spoken = [];
+    const heard = 'nav[aria-label="Main navigation"] div > [role="status"]';
+    new MutationObserver(changes => {
+      for (const { target } of changes) {
+        const line = (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(heard);
+        if (line?.textContent) window.spoken.push(line.textContent);
+      }
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+}
+
+/** The saves go through these, long enough apart for each to be heard, and this is spoken. */
+async function spokenAfter(page, names, words) {
+  for (const name of names) {
+    await outbox(page, SAVES[name]);
+    await expect(dot(page, name)).toBeVisible();
+    await page.waitForTimeout(250);
+  }
+  expect(await page.evaluate(() => window.spoken.splice(0))).toEqual(words);
+}
+
+/** To Settings and its own bar, without loading the app again. */
+async function toSettings(page) {
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await page.waitForTimeout(250);
+}
+
+test('a problem with the saves is spoken once, and again only to answer a press; so is its end', async ({ page }) => {
+  await listenTo(page);
+  await spokenAfter(page, ['Syncing...', 'All changes saved'], []);
+  await spokenAfter(page, [PROBLEM], [PROBLEM]);
+  await spokenAfter(page, ['Syncing...', PROBLEM], []); // tried again by itself
+  await dot(page, PROBLEM).click();
+  await spokenAfter(page, ['Syncing...'], []);
+  await spokenAfter(page, [PROBLEM], [PROBLEM]);
+  await dot(page, PROBLEM).click(); // nothing could be tried
   await expect.poll(() => page.evaluate(() => window.spoken.splice(0))).toEqual([PROBLEM]);
-  await dot(PROBLEM).click();
-  await spokenAfter(['Syncing...', 'All changes saved'], ['All changes saved']);
-  await spokenAfter(['Syncing...', 'All changes saved'], []);
+  await dot(page, PROBLEM).click();
+  await spokenAfter(page, ['Syncing...', 'All changes saved'], ['All changes saved']);
+  await spokenAfter(page, ['Syncing...', 'All changes saved'], []);
+});
+
+test('a problem heard on one page is not said again on the next, and its end is', async ({ page }) => {
+  await listenTo(page);
+  await spokenAfter(page, [PROBLEM], [PROBLEM]);
+  await toSettings(page);
+  await spokenAfter(page, [], []);
+  await spokenAfter(page, ['Syncing...', 'All changes saved'], ['All changes saved']);
+});
+
+test('a page opened with a problem nobody has heard says it', async ({ page }) => {
+  await listenTo(page);
+  // Both at once, so the page before has no time to say it.
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Settings' }).evaluate(item => {
+    window.v2Queue.stats = () => ({ queued: 0, online: true, deadLettered: 1 });
+    item.click();
+  });
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.spoken.splice(0))).toEqual([PROBLEM]);
 });
 
 test('with forced colours the dot keeps its own, and a problem’s is not the one for saved', async ({ page }) => {
