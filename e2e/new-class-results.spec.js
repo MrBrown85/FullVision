@@ -345,23 +345,37 @@ test('the top says what the work is and how it went (C1 C3 C4 C5 C6 C7 C9)', asy
   ).toBeVisible();
 });
 
-test('Grade This Assessment goes through the class by last name, and closes back onto its button (C2)', async ({
-  page,
-}) => {
-  // The Gradebook is in another order.
+test('Grade This Assessment follows the Gradebook’s rows, and closes back onto its button (C2)', async ({ page }) => {
   await page.locator('button[title*="Last Name"]').click();
-  await expect(page.getByRole('rowheader').getByRole('link').first()).not.toHaveText('Cece Adeyemi');
+  const rows = page.getByRole('rowheader').getByRole('link');
+  await expect(rows.first()).not.toHaveText('Cece Adeyemi');
+  // Opening the results scrolls the grid, which then draws other rows.
+  const [first, second] = await rows.allTextContents();
   await open(page, LEVELS);
   await button(page, 'Grade This Assessment').click();
-  await expect(nameShown(page)).toHaveText('Cece Adeyemi');
-  await level(page, 'Data & Analysis', 'Emerging').click();
+  await expect(nameShown(page)).toHaveText(first);
   await step(page, 'Next').click();
-  await expect(nameShown(page)).toHaveText('Noor Al-Rashid');
+  await expect(nameShown(page)).toHaveText(second);
   await page.keyboard.press('Escape');
   await expect(grader(page)).toHaveCount(0);
   await expect(button(page, 'Grade This Assessment')).toBeFocused();
-  // One fewer Proficient, one more Developing.
+
+  // Narrowed to one student, and what she is given shows here.
+  await page.getByLabel('Search students').fill('cece');
+  await expect(rows).toHaveCount(1);
+  await button(page, 'Grade This Assessment').click();
+  await expect(nameShown(page)).toHaveText('Cece Adeyemi');
+  await expect(step(page, 'Next')).toHaveAttribute('aria-disabled', 'true');
+  await level(page, 'Data & Analysis', 'Emerging').click();
+  await page.keyboard.press('Escape');
   await expect(panel(page)).toContainText(/6\s*Developing\s*15\s*Proficient/);
+
+  // Narrowed to nobody, there is no one to grade.
+  await page.getByLabel('Search students').fill('zzz');
+  await expect(rows).toHaveCount(0);
+  await button(page, 'Grade This Assessment').click();
+  await page.waitForTimeout(400);
+  await expect(grader(page)).toHaveCount(0);
 });
 
 test('a count lists its students, and the view stays as it was left (D1 D2 D3)', async ({ page }) => {

@@ -95,6 +95,10 @@
 
 .done {
   composes: main from '../../../ui/Button.module.css';
+}
+
+/* Over the shared button's own, whichever of the two is loaded last. */
+.end > .done {
   border-radius: 10px;
   font-size: var(--text-base);
 }

@@ -13,12 +13,12 @@ export function useGrade(sheet: GridSheet, onGrade: OnGrade, comeBack: (studentI
     latest.current = comeBack;
   });
   return ({ row, column }: Place): void => {
-    const [student, work] = [sheet.students[row], sheet.columns[column]?.assessment];
-    if (!student || !work) return;
+    const work = sheet.columns[column]?.assessment;
+    if (!work) return;
     onGrade({
-      studentId: student.id,
       assessmentId: work.id,
-      order: sheet.students.map(({ id }) => id),
+      students: sheet.students,
+      row,
       from: document.getElementById(cellId(row, column))?.getBoundingClientRect() ?? null,
       onClosed: ended => latest.current(ended),
     });
