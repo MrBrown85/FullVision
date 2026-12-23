@@ -462,6 +462,7 @@ table public.course (rls on)
   constraint course_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teacher(id) ON DELETE CASCADE
   CREATE INDEX course_deleted_at_idx ON public.course USING btree (deleted_at) WHERE (deleted_at IS NOT NULL)
   CREATE UNIQUE INDEX course_pkey ON public.course USING btree (id)
+  CREATE INDEX course_teacher_all_idx ON public.course USING btree (teacher_id)
   CREATE INDEX course_teacher_idx ON public.course USING btree (teacher_id) WHERE (is_archived = false)
   CREATE TRIGGER course_restored_opened AFTER UPDATE OF deleted_at ON public.course FOR EACH ROW WHEN (((old.deleted_at IS NOT NULL) AND (new.deleted_at IS NULL))) EXECUTE FUNCTION public._course_restored_opened()
   CREATE TRIGGER course_sync_cursor_course_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.course FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
