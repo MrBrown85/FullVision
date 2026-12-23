@@ -134,6 +134,13 @@
   border-color: var(--text-3);
 }
 
+.help[aria-expanded='true'] {
+  border-color: var(--active-fill);
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
 .account {
   margin-left: 10px;
 }
@@ -173,5 +180,36 @@
     justify-content: center;
     width: 34px;
     padding: 0;
+  }
+}
+
+/* The tabs no longer fit in the middle: they sit between the two ends and scroll on their own. */
+@media (max-width: 880px) {
+  .bar {
+    gap: var(--space-1);
+  }
+
+  .tabs {
+    position: static;
+    min-width: 0;
+    margin: 0 auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+    transform: none;
+  }
+
+  .tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .sync {
+    margin-left: 0;
+  }
+}
+
+/* No room for it: the account menu has it (AccountMenu.tsx, the same width). */
+@media (max-width: 600px) {
+  .help {
+    display: none;
   }
 }

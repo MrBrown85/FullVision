@@ -67,12 +67,15 @@ final class GridInWindow {
     }
   }
 
+  /// Two come one straight after the other, however busy the Mac is.
   func click(at point: NSPoint, in part: NSView, count: Int = 1) async throws {
-    grid.mouseDown(
-      with: try #require(
-        NSEvent.mouseEvent(
-          with: .leftMouseDown, location: part.convert(point, to: nil), modifierFlags: [], timestamp: 0,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)))
+    for click in 1...count {
+      grid.mouseDown(
+        with: try #require(
+          NSEvent.mouseEvent(
+            with: .leftMouseDown, location: part.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: click, pressure: 1)))
+    }
     try await settle()
   }
 

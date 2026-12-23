@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import type { Ref } from 'react';
 import { isDemo } from '../data-api/open.ts';
 import { readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
@@ -8,14 +9,17 @@ import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
 import { PAGES, todayAt } from './pages.ts';
 import css from './TopBar.module.css';
+import { useHelp } from './useHelp.tsx';
 import { useLeaving } from './useLeaving.ts';
 
 export function TopBar(props: {
   /** Null on a page without the student list. */
   readonly isListOpen: boolean | null;
   readonly onToggleList: () => void;
+  readonly helpButton: Ref<HTMLButtonElement>;
 }) {
   const leaving = useLeaving();
+  const help = useHelp();
   return (
     <nav className={css['bar']} aria-label="Main navigation">
       {props.isListOpen !== null && (
@@ -40,10 +44,17 @@ export function TopBar(props: {
         ))}
       </div>
       <SyncDot />
-      <a className={css['help']} href={todayAt('/help/')} aria-label="Help">
+      <button
+        ref={props.helpButton}
+        type="button"
+        className={css['help']}
+        aria-label="Help"
+        aria-expanded={help.at !== null}
+        onClick={() => help.show(help.at === null ? '' : null)}
+      >
         <Icon name="help" />
         <span className={css['wide']}>Help</span>
-      </a>
+      </button>
       <AccountMenu onSignOut={leaving.signOut} onResetDemo={leaving.resetDemo} />
       {leaving.box}
     </nav>

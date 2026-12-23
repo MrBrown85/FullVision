@@ -10,11 +10,12 @@ import { LABELS } from '../model/labels.ts';
 import css from './Header.module.css';
 import { useResults } from './resultsContext.ts';
 
-/** What the work is, the way to its details, and ×. The title takes the keyboard as the panel opens. */
+/** What the work is, the ways to its details and its print box, and ×. The title takes the keyboard as the panel opens. */
 export function Header(props: {
   readonly id: string;
   readonly assessment: Assessment;
   readonly editPage: string;
+  readonly printPage: string;
   readonly onClose: () => void;
 }) {
   const { assessment } = props;
@@ -42,6 +43,12 @@ export function Header(props: {
         <a className={css['way']} href={props.editPage}>
           {LABELS.edit}
         </a>
+        {/* As the title menu has it. A reading benchmark's class sheet prints from Assignments. */}
+        {assessment.scoring !== 'dibels' && (
+          <a className={css['way']} href={props.printPage}>
+            {assessment.scoring === 'levels' ? 'Print Rubrics' : 'Print Scores'}
+          </a>
+        )}
       </div>
     </header>
   );

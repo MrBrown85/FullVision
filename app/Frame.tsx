@@ -1,22 +1,25 @@
 import { Outlet, useLocation } from '@tanstack/react-router';
+import { useState } from 'react';
 import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
+import { HelpBeside } from './HelpBeside.tsx';
 import { NoClasses } from './NoClasses.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { TopBar } from './TopBar.tsx';
 import { useRosterPanel } from './useRosterPanel.ts';
 
-/** What is round every page: the top bar and the student list. */
+/** What is round every page: the top bar, the student list and Help. */
 export function Frame() {
   const classId = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
+  const [helpButton, setHelpButton] = useState<HTMLElement | null>(null);
   // The Gradebook has every student's name in its own first column, and wants the room.
   const hasList = useLocation({ select: ({ pathname }) => pathname !== '/gradebook' });
   return (
     <>
-      <TopBar onToggleList={list.toggle} isListOpen={hasList ? list.isOpen : null} />
+      <TopBar onToggleList={list.toggle} isListOpen={hasList ? list.isOpen : null} helpButton={setHelpButton} />
       <div className={css['body']}>
         {classId && hasList && (
           <div className={css['list']} data-open={list.isOpen}>
@@ -27,6 +30,7 @@ export function Frame() {
         <main className={css['page']} inert={isWaiting} aria-busy={isWaiting}>
           {classId ? <Outlet /> : <NoClasses />}
         </main>
+        <HelpBeside opener={helpButton} />
       </div>
     </>
   );

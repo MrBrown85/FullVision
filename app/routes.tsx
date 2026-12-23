@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
@@ -6,8 +6,16 @@ import { NotBuilt } from './NotBuilt.tsx';
 import { PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
+import { HelpKeeper } from './useHelp.tsx';
 
-const root = createRootRoute({ notFoundComponent: () => <Navigate to="/dashboard" replace /> });
+const root = createRootRoute({
+  component: () => (
+    <HelpKeeper>
+      <Outlet />
+    </HelpKeeper>
+  ),
+  notFoundComponent: () => <Navigate to="/dashboard" replace />,
+});
 
 const signIn = createRoute({ getParentRoute: () => root, path: SIGN_IN_PAGE, component: SignIn });
 

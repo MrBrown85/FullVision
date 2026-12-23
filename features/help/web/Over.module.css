@@ -1,0 +1,47 @@
+.behind {
+  composes: behind from '../../../ui/Box.module.css';
+}
+
+.video,
+.keys {
+  --head: 60px;
+
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+/* As large as the window allows at 16:9, with room for its title. */
+.video {
+  width: min(1280px, 100vw - var(--space-12), (100vh - var(--space-12) - var(--head)) * 16 / 9);
+}
+
+.keys {
+  width: min(520px, 100vw - var(--space-8));
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - var(--space-8));
+  outline: none;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--head);
+  padding: 0 var(--space-3) 0 var(--space-6);
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

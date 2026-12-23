@@ -21,6 +21,7 @@ import { ResultsContext } from './resultsContext.ts';
 export interface Ways {
   readonly studentPage: (studentId: StudentId) => string;
   readonly editPage: (assessmentId: AssessmentId) => string;
+  readonly printPage: (assessmentId: AssessmentId) => string;
   readonly observationsPage: string;
 }
 
@@ -71,7 +72,13 @@ export function ClassResults(props: Props): ReactNode {
       <ResultsContext value={page}>
         {/* Each opening starts from the title, with nothing picked. */}
         <div key={props.opening} className={css['results']}>
-          <Header id={id} assessment={last} editPage={ways.editPage(assessmentId)} onClose={props.onClose} />
+          <Header
+            id={id}
+            assessment={last}
+            editPage={ways.editPage(assessmentId)}
+            printPage={ways.printPage(assessmentId)}
+            onClose={props.onClose}
+          />
           <Body {...props} assessment={last} />
         </div>
       </ResultsContext>

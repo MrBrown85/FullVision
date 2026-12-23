@@ -117,7 +117,7 @@ struct GradebookEdgesProofTests {
     let foot = NSPoint(x: layout.columns[column].left + layout.columns[column].width / 2, y: layout.head - 8)
     func place(_ row: Int) -> Rules.Place { Rules.Place(row: Double(row), column: Double(column)) }
     func doubleClick() async throws {
-      for count in 1...2 { try await page.click(at: foot, in: page.grid.heads, count: count) }
+      try await page.click(at: foot, in: page.grid.heads, count: 2)
       try await until { page.model.box?.place == place(0) || page.model.said?.place == place(0) }
       try await page.settle()
     }
