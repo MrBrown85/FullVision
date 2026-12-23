@@ -172,43 +172,6 @@ export async function _hydrateObservations(cid: string) {
   }
 }
 
-/* The class bundle carries the newest 500 observations and the total. The
-   older ones are fetched after the class is on screen and added to what is
-   there, so an observation written in the meantime is kept. */
-export var _olderObservationsLoading: Record<string, Promise<void> | undefined> = {};
-export function _loadOlderObservations(cid: string, loadedCount: number) {
-  if (_olderObservationsLoading[cid]) return;
-  var firstPage = Math.floor(loadedCount / _OBSERVATION_PAGE) + 1;
-  _olderObservationsLoading[cid] = _fetchObservationPages(cid, firstPage)
-    .then(function (pages) {
-      var current = _cloneValue(getQuickObs(cid) || {}) || {};
-      var have: Record<string, boolean> = {};
-      Object.keys(current).forEach(function (sid) {
-        (current[sid] || []).forEach(function (ob: FvObservation) {
-          if (ob && ob.id) have[sid + '|' + ob.id] = true;
-        });
-      });
-      var older = _observationsPayloadToBlob(pages, cid);
-      var added = false;
-      Object.keys(older).forEach(function (sid) {
-        older[sid].forEach(function (ob) {
-          if (have[sid + '|' + ob.id]) return;
-          (current[sid] = current[sid] || []).push(ob);
-          added = true;
-        });
-      });
-      if (!added) return;
-      _persistLoadedField(cid, 'observations', current);
-      if (cid === getActiveCourse()) _invalidateAndRerender();
-    })
-    .catch(function (e) {
-      console.warn('Older observations failed to load for ' + cid + ':', e);
-    })
-    .finally(function () {
-      delete _olderObservationsLoading[cid];
-    });
-}
-
 /* ── Quick Observations — in-the-moment capture ─────────── */
 export function getQuickObs(cid: string): Record<string, FvObservation[]> {
   if (_cache.observations[cid] !== undefined) return _cache.observations[cid];
@@ -1330,8 +1293,6 @@ export function resolveTag(tagStr: string) {
 Object.assign(window, {
   _observationsPayloadToBlob,
   _hydrateObservations,
-  _olderObservationsLoading,
-  _loadOlderObservations,
   saveQuickObs,
   resolveObservationId,
   deleteAssessmentObservations,

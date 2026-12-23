@@ -17,6 +17,7 @@ import { noteDeviceOnlyLoad } from './device-only-count.ts';
 import { StudentRecordsSync } from './student-records-sync.ts';
 import { _sendTermRatingsServerLacks } from './term-ratings-load-send.ts';
 import { DeadLeftovers } from './dead-leftovers.ts';
+import { noteOlderOwed } from './older-observations.ts';
 
 export var _classBundleMissing = false;
 export var _classVersion: Record<string, number> = {}; // cid → version of the data in the cache
@@ -179,8 +180,7 @@ export function _bundleToCache(cid: string, bundle: B20Bundle) {
 
   var observationPayload = bundle.observations || {};
   _persistLoadedField(cid, 'observations', _observationsPayloadToBlob(observationPayload, cid));
-  var observationsLoaded = (observationPayload.observations || []).length;
-  if (Number(observationPayload.total) > observationsLoaded) _loadOlderObservations(cid, observationsLoaded);
+  noteOlderOwed(cid, observationPayload);
   _applyStudentProfileSummaries(cid, bundle.profiles || []);
   _applyBundleTermRatings(cid, bundle.term_ratings || []);
   // A course's report_config row exists from creation with no blocks; only
@@ -369,7 +369,7 @@ export function _loadSavedCopy(cid: string) {
   var meta = _classMeta(cid) || {};
   _loadCourseFromLS(cid);
   _cache.categories[cid] = _readCopy('categories', cid, []);
-  if (meta.dirty || meta.settings !== _SAVED_SETTINGS) return;
+  if (meta.dirty || meta.settings !== _SAVED_SETTINGS || meta.olderFrom === undefined) return;
   Object.keys(_SERVER_STATE_FIELDS).forEach(function (field) {
     if ((_cache as CacheByField)[field][cid] !== undefined)
       _rememberServerState(field, cid, (_cache as CacheByField)[field][cid]);
