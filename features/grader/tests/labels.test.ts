@@ -12,12 +12,11 @@ const SAID = [
   'markHint',
   'notSaved',
   'workOpening',
-  'workFailed',
   'nothingIn',
   'onPaper',
+  'othersIn',
   'hasOther',
   'mayBeOther',
-  'pageFailed',
   'writingOpening',
   'writingFailed',
 ];

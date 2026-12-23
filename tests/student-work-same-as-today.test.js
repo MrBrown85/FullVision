@@ -89,7 +89,7 @@ function both(at) {
   const ours = work && {
     chip: work.chip.words,
     // Both name one thing, and it is Handed In (docs/plans/grader-parity.md, Not Carried Over).
-    line: work.chip.line.replace(/^Handed in (?!on)/, 'Submitted '),
+    line: work.chip.line.replace(/^Handed In (?!on)/, 'Submitted ').replace('Handed In on Paper', 'Handed in on paper'),
     late: work.late,
     pages: work.pages.map(({ id }) => id),
     note: work.note ? [work.note.title, work.note.text] : [],
@@ -159,6 +159,44 @@ it('shows a group’s work together, by who sent it first (B7)', () => {
   expect(isTheSame(3).chip).toBe('Not In');
 });
 
+it('shows the second hand-in in place of the first, and a revision in its own words (B8, B9, F16 but looking back)', () => {
+  newClass();
+  const [first, second] = [sent(0, 2), { ...sent(0, 1), id: U(made + 401), version: 2 }];
+  second.files = [{ ...second.files[0], id: U(made + 402) }];
+  second.sent_at = '2026-11-03T20:00:00Z';
+  // In either order: the version says which is newer.
+  for (const kept of [
+    [first, second],
+    [second, first],
+  ]) {
+    keepWork(kept);
+    expect(isTheSame(0)).toMatchObject({ chip: 'Handed In Nov 3', late: 'Late', pages: [U(made + 402)] });
+  }
+
+  newClass();
+  keepWork([sent(0, 2)]);
+  const asked = {
+    assessment_id: piece,
+    enrollment_id: who[0],
+    what_to_fix: 'The ending.',
+    created_at: '2026-11-01T20:00:00Z',
+  };
+  const page = { path: 'cell-lab-cece-1.jpg', thumb_path: 'cell-lab-cece-1-thumb.jpg' };
+  const keep = again;
+  again = () => {
+    keep();
+    expect(saveDemoRevisions(cid, [asked])).toBe(true);
+    expect(sendStudentRevision(cid, who[0], piece, [page], null, who[0])).toMatchObject({ ok: true });
+  };
+  again();
+  const [ours] = both(0);
+  expect(ours).toMatchObject({ chip: 'Revised Nov 5', late: '', pages: { length: 1 } });
+  // The page's id is made afresh for today's, so only its words are held to it.
+  const [mine, todays] = both(0);
+  expect({ ...mine, pages: 1 }).toEqual({ ...todays, pages: 1 });
+  expect(mine.line).toBe('Revised Nov 5, 12:00 pm · 1 new page');
+});
+
 it('has the side only where today’s does (A6, A7 but a draft)', () => {
   newClass();
   keepWork([], { students_send: 'nothing' });
@@ -221,6 +259,7 @@ it('says the work is coming, then that it didn’t load, and Not In only once th
     await settle();
     expect(rebuilt(0).work).toMatchObject({ load: 'ready', chip: { words: 'Not In' }, said: 'Nothing handed in.' });
     expect(rebuilt(1).work.pages).toHaveLength(1);
+    expect(rebuilt(0).workFailed).toBe('');
     // Signed in, and the server can't be reached at all: what is not in the list may still be there.
     _useSupabase = false;
     lookForHandIns(cid);
@@ -229,7 +268,11 @@ it('says the work is coming, then that it didn’t load, and Not In only once th
     delete _workCourseRow[cid];
     noteChoice();
     expect(rebuilt(0).work).toMatchObject({ load: 'failed', chip: null });
-    expect(rebuilt(0).work.said).toBe('The work didn’t load.');
+    expect(rebuilt(0).work.said).toBe('Work Didn’t Load');
+    // Send Work is off, and a teacher may have added work all the same.
+    _workCourseRow[cid] = { send_work: false };
+    noteChoice();
+    expect(rebuilt(0)).toMatchObject({ work: null, workFailed: 'Work Didn’t Load' });
   } finally {
     session.signOut();
   }

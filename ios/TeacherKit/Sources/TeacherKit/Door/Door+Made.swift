@@ -868,6 +868,12 @@ extension Door {
     case flagged
   }
 
+  public enum StudentWorkLoad: String, Codable, CaseIterable, Sendable {
+    case ready
+    case reading
+    case failed
+  }
+
   public struct Tag: Decodable, Hashable, Sendable, Identifiable {
     public let id: TagId
     public let name: String
@@ -947,12 +953,6 @@ extension Door {
       self.assessmentId = assessmentId
       self.className = className
     }
-  }
-
-  public enum WorkLoad: String, Codable, CaseIterable, Sendable {
-    case ready
-    case reading
-    case failed
   }
 
   public struct WritingBlock: Decodable, Hashable, Sendable {

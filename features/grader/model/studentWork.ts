@@ -5,7 +5,7 @@ import type { Cell, Mark } from '../../../data-api/marks.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { HandIn, StudentWork, WorkLoad } from '../../../data-api/studentWork.ts';
+import type { HandIn, StudentWork, StudentWorkLoad } from '../../../data-api/studentWork.ts';
 import { readStudentWork } from '../../../data-api/studentWork.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
@@ -15,7 +15,7 @@ import { stepsFrom } from './queue.ts';
 interface WorkChip {
   /** "Handed In Oct 30". */
   readonly words: string;
-  /** The whole of it: "Handed in Oct 30, 8:41 pm · 2 photos". */
+  /** The whole of it: "Handed In Oct 30, 8:41 pm · 2 photos". */
   readonly line: string;
 }
 
@@ -40,7 +40,7 @@ interface WorkNote {
 
 export interface GraderWorkSide {
   /** reading, failed: the class's work isn't here, and `said` says so over whatever is. */
-  readonly load: WorkLoad;
+  readonly load: StudentWorkLoad;
   /** Null while it isn't known. */
   readonly chip: WorkChip | null;
   /** "Late", or "7 Days Late". '' for neither. */
@@ -62,8 +62,8 @@ const shortNameOf = (student: Student | undefined): string =>
 
 interface Whose {
   readonly students: readonly Student[];
-  /** What the page is called: "Group 1", or the student's first name. */
-  readonly called: string;
+  /** A group where each hands in their own: this is one member's, and another has work in too. */
+  readonly areOthersIn: boolean;
 }
 
 const find = ({ students }: Whose, id: StudentId | null): Student | undefined => students.find(one => one.id === id);
@@ -76,7 +76,7 @@ function chipIn(sent: HandIn, whose: Whose): WorkChip {
     const pages = `${count} new ${count === 1 ? 'page' : 'pages'}`;
     return { words: joined(['Revised', sent.day], ' '), line: joined([joined(['Revised', when], ' '), pages], ' · ') };
   }
-  if (sent.how === 'paper') return { words: 'Handed In on Paper', line: 'Handed in on paper' };
+  if (sent.how === 'paper') return { words: 'Handed In on Paper', line: 'Handed In on Paper' };
   const byTeacher = sent.how === 'teacher';
   if (sent.forGroup) {
     const sender = shortNameOf(find(whose, sent.senderId));
@@ -88,7 +88,7 @@ function chipIn(sent: HandIn, whose: Whose): WorkChip {
   }
   return {
     words: joined([byTeacher ? 'Added by You' : 'Handed In', sent.day], ' '),
-    line: joined([joined([byTeacher ? 'Added by you' : 'Handed in', when], ' '), sent.what], ' · '),
+    line: joined([joined([byTeacher ? 'Added by you' : 'Handed In', when], ' '), sent.what], ' · '),
   };
 }
 
@@ -96,9 +96,9 @@ const daysLate = (days: number, one: string, more: string): string =>
   days > 0 ? `${days} ${days === 1 ? one : more}` : '';
 
 /** With nothing in. Null when it may only be that it isn't here. */
-function chipOut(work: StudentWork, status: Mark['status']): WorkChip | null {
+function chipOut(work: StudentWork, status: Mark['status'], { areOthersIn }: Whose): WorkChip | null {
   if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
-  if (status !== 'missing' && (work.load !== 'ready' || work.takesOther)) return null;
+  if (status !== 'missing' && (work.load !== 'ready' || work.takesOther || areOthersIn)) return null;
   const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
   const due = daysLate(work.daysLate, 'day late', 'days late') || (work.due && `Due ${work.due}`);
   return { words, line: joined([words, due], ' · ') };
@@ -109,9 +109,10 @@ function lateOf({ sent, daysLate: days }: StudentWork, chip: WorkChip | null, st
   return chip && status !== 'excused' ? daysLate(days, 'Day Late', 'Days Late') : '';
 }
 
-function saidOf({ load, sent, takesOther }: StudentWork): string {
+function saidOf({ load, sent, takesOther }: StudentWork, { areOthersIn }: Whose): string {
   if (load === 'failed') return LABELS.workFailed;
   if (load === 'reading') return LABELS.workOpening;
+  if (areOthersIn) return LABELS.othersIn;
   if (!sent) return takesOther ? LABELS.mayBeOther : LABELS.nothingIn;
   if (sent.hasOther) return LABELS.hasOther;
   if (sent.pages.length || sent.writings.length) return '';
@@ -120,21 +121,21 @@ function saidOf({ load, sent, takesOther }: StudentWork): string {
 
 function noteOf(sent: HandIn, whose: Whose): WorkNote | null {
   if (!sent.note) return null;
-  const by = sent.forGroup ? (find(whose, sent.noteBy)?.shortName ?? 'The group') : whose.called;
+  const by = find(whose, sent.noteBy)?.shortName ?? (sent.forGroup ? 'The group' : LABELS.aStudent);
   return { title: `${by}’s Note, Sent ${sent.forGroup ? 'for the Group' : 'With the Work'}`, text: sent.note };
 }
 
 /** The work's side of the Grader. */
 export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose): GraderWorkSide {
   const { load, sent } = work;
-  const chip = sent ? chipIn(sent, whose) : chipOut(work, status);
+  const chip = sent ? chipIn(sent, whose) : chipOut(work, status, whose);
   const writings = sent?.writings ?? [];
   const pages = sent?.pages ?? [];
   return {
     load,
     chip,
     late: lateOf(work, chip, status),
-    said: saidOf(work),
+    said: saidOf(work, whose),
     offersAgain: load === 'failed',
     writings: writings.map(({ id, studentId }) => ({
       id,

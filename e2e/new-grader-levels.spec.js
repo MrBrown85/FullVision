@@ -274,6 +274,43 @@ test('nothing is cut beside the student’s work, in either font (E5 in part)', 
   }
 });
 
+test('beside the work, a level’s name is whole wherever today’s is (L11)', async ({ page, context }) => {
+  // Today's Grader on the same class: which names are whole, for each level chosen in turn.
+  const today = await context.newPage();
+  await today.goto('/login.html?demo=1');
+  await today.waitForFunction(() => window.PageAssignments && getStudents('sci8').length > 0);
+  await today.evaluate(who => {
+    const { id } = getStudents('sci8').find(each => `${each.firstName} ${each.lastName}` === who);
+    PageAssignments.openGrader('sci8', 'sci8a4', id);
+  }, HANNAH);
+  const todays = today.locator('#grader-overlay .grdl-seg').first();
+  await openGradebook(page);
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
+  const names = ['Emerging', 'Developing', 'Proficient', 'Extending'];
+  for (const font of ['page', 'wide']) {
+    for (const one of [page, today]) {
+      await useFont(one, font);
+      await one.setViewportSize({ width: 1440, height: 900 });
+    }
+    for (const [at, name] of names.entries()) {
+      await todays.locator('button[data-level]').nth(at).click();
+      await level(page, 'Scientific Inquiry', name).click();
+      const whole = async () => (await todays.innerText()).split(/\s+/).filter(word => names.includes(word));
+      const ours = () =>
+        card(page, 'Scientific Inquiry')
+          .locator('[data-name]:not([data-short])')
+          .evaluateAll(all =>
+            all.filter(each => each.scrollWidth <= each.clientWidth + 1).map(each => each.textContent),
+          );
+      await expect.poll(whole, `today’s, ${font}`).not.toEqual([]);
+      const wanted = await whole();
+      console.log(font, name, wanted, await ours());
+      await expect.poll(ours, `${name} chosen, ${font}`).toEqual(expect.arrayContaining(wanted));
+    }
+  }
+});
+
 test('Complete and Incomplete save 1 and 0, and a second click clears it (L25 L26)', async ({ page }) => {
   await openGradebook(page);
   await openGrader(page, HANNAH, COMPLETE);

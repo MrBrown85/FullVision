@@ -109,12 +109,12 @@ test('a page that didn’t load says so by itself, and comes with Try Again', as
   await openGradebook(page, withWork);
   await openGrader(page, NOOR, LAB);
   const failed = side(page).getByRole('figure', { name: 'Page 2 of 2' });
-  await expect(failed.getByText('This page didn’t load.')).toBeVisible();
+  await expect(failed.getByText('This Page Didn’t Load')).toBeVisible();
   await expect.poll(() => addresses(page)).toEqual([first]);
   isBroken = false;
   await failed.getByRole('button', { name: 'Try Again' }).click();
   await expect.poll(() => addresses(page)).toEqual([first, second]);
-  await expect(side(page).getByText('This page didn’t load.')).toHaveCount(0);
+  await expect(side(page).getByText('This Page Didn’t Load')).toHaveCount(0);
 });
 
 test('fills the window with work beside the rubric, and says what came in', async ({ page }) => {
@@ -127,13 +127,17 @@ test('fills the window with work beside the rubric, and says what came in', asyn
   await page.setViewportSize({ width: 2000, height: 900 });
   await expect.poll(async () => Math.round((({ x, width }) => 1988 - x - width)(await box(side(page))))).toBe(760);
   // Pointing at the chip gives its whole line (B9).
-  const chip = grader(page).getByRole('button', { name: /^Handed in .+, \d+:\d\d [ap]m · 1 photo$/ });
+  const chip = grader(page).getByRole('button', { name: /^Handed In .+, \d+:\d\d [ap]m · 1 photo$/ });
   await chip.hover();
-  await expect(page.getByText(/^Handed in .+ · 1 photo$/)).toBeVisible();
+  await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toBeVisible();
   await page.mouse.move(1000, 600);
-  await expect(page.getByText(/^Handed in .+ · 1 photo$/)).toHaveCount(0);
+  await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toHaveCount(0);
   await chip.focus();
-  await expect(page.getByText(/^Handed in .+ · 1 photo$/)).toBeVisible();
+  await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toHaveCount(0);
+  await chip.click();
+  await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toBeVisible();
 });
 
 test('says to grade paper from the paper (F9)', async ({ page }) => {
@@ -141,5 +145,5 @@ test('says to grade paper from the paper (F9)', async ({ page }) => {
   await openGradebook(page, withWork);
   await openGrader(page, 'Ethan Dubois', LAB);
   await expect(side(page)).toHaveText('Handed in on paper. Grade it from the paper.');
-  await expect(grader(page).getByRole('button', { name: 'Handed in on paper' })).toHaveText('Handed In on Paper');
+  await expect(grader(page).getByRole('button', { name: 'Handed In on Paper' })).toHaveText('Handed In on Paper');
 });

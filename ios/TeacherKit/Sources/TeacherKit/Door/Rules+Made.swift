@@ -52,13 +52,13 @@ extension Rules {
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
   public typealias StudentId = Door.StudentId
+  public typealias StudentWorkLoad = Door.StudentWorkLoad
   public typealias TagGroup = Door.TagGroup
   public typealias TagId = Door.TagId
   public typealias TrendPoint = Door.TrendPoint
   public typealias Undone = Door.Undone
   public typealias WindowKey = Door.WindowKey
   public typealias WorkCopy = Door.WorkCopy
-  public typealias WorkLoad = Door.WorkLoad
 }
 
 extension Rules {
@@ -456,6 +456,7 @@ extension Rules {
     public let kind: Kind
     public let bar: GraderBar
     public let work: GraderWorkSide?
+    public let workFailed: String
     public let heading: String
     public let notHere: String
     public let note: String
@@ -487,7 +488,7 @@ extension Rules {
   }
 
   public struct GraderWorkSide: Decodable, Hashable, Sendable {
-    public let load: WorkLoad
+    public let load: StudentWorkLoad
     public let chip: WorkChip?
     public let late: String
     public let said: String
@@ -1370,12 +1371,13 @@ extension Rules {
     public static let studentWork = "Student Work"
     public static let tryAgain = "Try Again"
     public static let workOpening = "Opening the work…"
-    public static let workFailed = "The work didn’t load."
+    public static let workFailed = "Work Didn’t Load"
     public static let nothingIn = "Nothing handed in."
+    public static let othersIn = "Others in this group have work in. See it in today’s FullVision."
     public static let onPaper = "Handed in on paper. Grade it from the paper."
     public static let hasOther = "Some of this work isn’t here yet. See it in today’s FullVision."
     public static let mayBeOther = "Recordings and links aren’t here yet. Look for one in today’s FullVision."
-    public static let pageFailed = "This page didn’t load."
+    public static let pageFailed = "This Page Didn’t Load"
     public static let writing = "Writing"
     public static let writingOpening = "Opening the writing…"
     public static let writingFailed = "The writing didn’t open. Check your connection, then open it again."

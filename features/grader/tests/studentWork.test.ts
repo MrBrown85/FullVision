@@ -53,13 +53,13 @@ it('has no side where there is no work to show, or the grading is not here eithe
 });
 
 it('says when it was handed in, and how (B4, B6, and the words of B9)', () => {
-  expect(said(sent())).toEqual(['Handed In Oct 30', 'Handed in Oct 30, 8:41 pm · 2 photos', '']);
+  expect(said(sent())).toEqual(['Handed In Oct 30', 'Handed In Oct 30, 8:41 pm · 2 photos', '']);
   expect(said(sent({ how: 'teacher' }))).toEqual([
     'Added by You Oct 30',
     'Added by you Oct 30, 8:41 pm · 2 photos',
     '',
   ]);
-  expect(said(sent({ how: 'paper', pages: [] }))).toEqual(['Handed In on Paper', 'Handed in on paper', '']);
+  expect(said(sent({ how: 'paper', pages: [] }))).toEqual(['Handed In on Paper', 'Handed In on Paper', '']);
   expect(said(sent({ isRevision: true, pages: [page('one')] }))).toEqual([
     'Revised Oct 30',
     'Revised Oct 30, 8:41 pm · 1 new page',
@@ -100,12 +100,12 @@ it('never reads a list that has not come, or didn’t load, as Not In', () => {
   expect(side({ load: 'failed', daysLate: 7 })).toMatchObject({
     chip: null,
     late: '',
-    said: 'The work didn’t load.',
+    said: 'Work Didn’t Load',
     offersAgain: true,
   });
   // Work this device is still sending shows, under why the rest may not.
   expect(side({ load: 'failed', sent: madeHandIn() })).toMatchObject({
-    said: 'The work didn’t load.',
+    said: 'Work Didn’t Load',
     pages: [{}, {}],
   });
 });
@@ -116,6 +116,33 @@ it('never reads a recording or a link it can’t show as Not In, or as paper', (
   expect(sent({ pages: [], what: '' })?.said).toMatch('Some of this work isn’t here yet.');
   expect(sent({ hasOther: true })?.said).toMatch('Some of this work isn’t here yet.');
   expect(sent()?.said).toBe('');
+});
+
+it('says when another of the group has work in, where each hands in their own', () => {
+  const shown = (whoSent: readonly StudentId[], forGroup = false) =>
+    readGrader(
+      madePlace(),
+      madeDoor({
+        readGradeUnits: () => [group('Group 1', ana, ben, cy)],
+        readStudentWork: (_class, id) =>
+          madeStudentWork({
+            sent: whoSent.includes(id) ? madeHandIn({ forGroup, senderId: id, note: 'Mine.', noteBy: id }) : null,
+          }),
+      }),
+    )?.work;
+  const words = 'Others in this group have work in. See it in today’s FullVision.';
+  expect(shown([ana.id, cy.id])).toMatchObject({ said: words, note: { title: 'Ana’s Note, Sent With the Work' } });
+  // Ana's grade shows the group's, and only Cy has sent.
+  expect(shown([cy.id])).toMatchObject({ said: words, chip: null, late: '' });
+  expect(shown([ana.id])?.said).toBe('');
+  expect(shown([ana.id, cy.id], true)?.said).toBe('');
+});
+
+it('says in the grading that work didn’t load, where it has no side', () => {
+  const shown = (more: Parameters<typeof madeDoor>[0]) => readGrader(madePlace(), madeDoor(more))?.workFailed;
+  expect(shown({ didWorkFail: () => true })).toBe('Work Didn’t Load');
+  expect(shown({})).toBe('');
+  expect(shown({ didWorkFail: () => true, readStudentWork: () => madeStudentWork({ load: 'failed' }) })).toBe('');
 });
 
 it('says to grade paper from the paper (F9)', () => {
@@ -142,7 +169,7 @@ it('says whose writing it is only where two of a group wrote', () => {
 });
 
 it('has the note, and whose it is (D22)', () => {
-  const note = { note: 'Page 2 has my answers.' };
+  const note = { note: 'Page 2 has my answers.', noteBy: ben.id };
   expect(sent(note)?.note).toEqual({ title: 'Ben’s Note, Sent With the Work', text: note.note });
   const ofGroup = sent({ ...note, forGroup: true, noteBy: ana.id }, null, true);
   expect(ofGroup?.note?.title).toBe('Ana’s Note, Sent for the Group');

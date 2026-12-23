@@ -1,6 +1,7 @@
 // What one student handed in on one piece of work: its pages, its writing, its note, and whether the class's list of work
-// has come. A picture or a writing opens only for the student it belongs to, asked again once it arrives. A class's
-// counts are waiting.ts's.
+// has come. A picture or a writing opens only for the student it belongs to, asked again once it arrives.
+// A class's counts are work.ts's (To Grade), and its WorkLoad is about all that they are made of: work, questions, returns
+// and quiz answers. This one is about the list of work alone, so a page shows as soon as that is here.
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
@@ -69,10 +70,10 @@ export interface HandIn {
 
 /** ready: the class's list of work is here, so with nothing sent there is nothing in. The list is not kept on the device:
     without the internet it may never come. */
-export type WorkLoad = 'ready' | 'reading' | 'failed';
+export type StudentWorkLoad = 'ready' | 'reading' | 'failed';
 
 export interface StudentWork {
-  readonly load: WorkLoad;
+  readonly load: StudentWorkLoad;
   /** The newest hand-in. */
   readonly sent: HandIn | null;
   /** Days past the due day, today. 0 when it isn't due yet, or has no due day. */
@@ -85,7 +86,7 @@ export interface StudentWork {
 
 type Fields = Readonly<Record<string, unknown>>;
 
-function loadOf(classId: ClassId): WorkLoad {
+function loadOf(classId: ClassId): StudentWorkLoad {
   // A class the server doesn't have yet can have no work there.
   if (inDemoMode() || !_isUuid(classId)) return 'ready';
   if (!_workOnServer(classId)) return 'failed';
@@ -94,7 +95,10 @@ function loadOf(classId: ClassId): WorkLoad {
   return !read || read.running ? 'reading' : 'failed';
 }
 
-const told = new Map<ClassId, WorkLoad>();
+/** The list of work didn't come, so work may be in that no screen can show. */
+export const didWorkFail = (classId: ClassId): boolean => loadOf(classId) === 'failed';
+
+const told = new Map<ClassId, StudentWorkLoad>();
 
 /** The data layer says when work arrives, and not when it fails to. */
 function tellLoad(classId: ClassId): void {

@@ -64,11 +64,12 @@
   display: flex;
   flex: none;
   align-items: center;
-  padding-right: var(--space-1);
+  padding-right: 2px;
 }
 
+/* As narrow as today's, so the name beside it fits whole. */
 .sign {
-  width: 28px;
+  width: 22px;
   height: 28px;
   border-radius: 6px;
   font-size: var(--text-xl);

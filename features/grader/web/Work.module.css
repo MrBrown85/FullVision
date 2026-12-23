@@ -31,6 +31,10 @@
   line-height: 20px;
 }
 
+.work {
+  margin-bottom: var(--space-3);
+}
+
 .note,
 .notHere {
   margin-bottom: var(--space-3);
