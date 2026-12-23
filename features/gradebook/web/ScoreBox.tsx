@@ -91,7 +91,7 @@ function Percent({ cell, text }: { readonly cell: Cell; readonly text: string })
   return (
     <span className={css['percent']}>
       {typed?.percent}
-      {typed?.bonus && <span className={css['bonus']}>{LABELS.bonus}</span>}
+      {typed?.bonus && <span className={css['bonus']}>{LABELS.bonusUnit}</span>}
     </span>
   );
 }

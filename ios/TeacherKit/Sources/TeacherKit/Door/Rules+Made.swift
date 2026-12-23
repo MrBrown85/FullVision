@@ -440,7 +440,7 @@ extension Rules {
     public static let clearFilters = "Clear Filters"
     public static let showAllStudents = "Show All Students"
     public static let key = "Key"
-    public static let bonus = "bonus"
+    public static let bonusUnit = "bonus"
   }
 
   public enum SharedLabels {
