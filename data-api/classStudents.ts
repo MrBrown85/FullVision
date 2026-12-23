@@ -4,7 +4,7 @@ import { may } from './access.ts';
 import { kept, rowKeyOf } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
+import { studentIdNow, toStudentId } from './ids.ts';
 import { BC_DESIGNATIONS, fullName, getStudents, PRONOUNS_OPTIONS, saveStudents, sortStudents } from './layer.ts';
 import type { Designation } from './students.ts';
 import { toDesignations } from './students.ts';
@@ -86,8 +86,7 @@ function change(
   if (!may(classId, 'manage')) return 'not allowed';
   const all = listOf(getStudents(classId));
   const students = all.filter(isKept);
-  // When studentIdNow is on main (pull request 2977), it takes rowKeyOf's place here.
-  const was = students.find(({ id }) => id === studentId || rowKeyOf(id) === studentId);
+  const was = students.find(({ id }) => id === studentIdNow(studentId));
   // A student left out of the list that is saved is withdrawn.
   if (!was || students.length < all.length) return 'not saved';
   const now = to(was);
