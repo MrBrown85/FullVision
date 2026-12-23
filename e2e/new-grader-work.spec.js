@@ -2,7 +2,7 @@
 // name. Demo Mode's made-up class and its drawn sample pages.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
-import { CECE, grader, HANNAH, NOOR, openGradebook, openGrader, step } from './new-grader.js';
+import { CECE, grader, HANNAH, NOOR, openGradebook, openGrader, status, step } from './new-grader.js';
 
 const LAB = 'Cell Microscope Lab';
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
@@ -60,7 +60,7 @@ const open = async (page, who) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 };
 
-test('shows each student’s own pages and writing, and nobody else’s (D1, F1, F2, D12 another student’s)', async ({
+test('shows each student’s own pages and writing, and nobody else’s (D1, F2, D12, F1 but the zoom)', async ({
   page,
 }) => {
   await open(page, NOOR);
@@ -76,7 +76,11 @@ test('shows each student’s own pages and writing, and nobody else’s (D1, F1,
     )
     .toBe(true);
   await expect(side(page).getByText('Noor’s Note, Sent With the Work')).toBeVisible();
+  // Drawn again for the same student, it keeps its place.
   await side(page).evaluate(pane => pane.scrollTo(0, 400));
+  await status(page, 'Late').click();
+  await expect(grader(page).locator('header').getByText('Late', { exact: true })).toBeVisible();
+  expect(await side(page).evaluate(pane => pane.scrollTop)).toBe(400);
 
   await step(page, 'Next').click();
   await expect(grader(page).getByText(HANNAH)).toBeVisible();
