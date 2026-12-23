@@ -535,6 +535,11 @@ test.describe('the cards and the class list', () => {
   });
 });
 
+test('a card’s linked work says its whole name when it is cut short (F7)', async ({ page }) => {
+  await openWith(page);
+  await expect(cards(page).getByTitle('Cell Model')).toHaveText('Cell Model');
+});
+
 test.describe('picked students and observed days', () => {
   test('+ Add Observation starts with the students picked in the class list, and with nobody when none is (B9)', async ({
     page,
@@ -613,6 +618,30 @@ test.describe('another class', () => {
     await expect(filter(page)).not.toHaveAttribute('data-on');
     await expect(cards(page)).toHaveText([/Explained her proof/]);
     for (const { text } of NOTES) await expect(page.getByText(text)).toHaveCount(0);
+  });
+
+  test('never shows one class’s picked students in the next, even for a moment (A9)', async ({ page }) => {
+    const names = await openTwo(page);
+    await roster(page).getByRole('link', { name: names[0] }).click(); // who is in both classes
+    await expect(chips(page)).toHaveCount(1);
+    await page.evaluate(() => {
+      window.__seen = [];
+      const look = () => {
+        const isNext = document.querySelector('select[aria-label="Select course"]')?.value === 'math8';
+        window.__seen.push({
+          isNext,
+          picked: document.querySelectorAll('aside [aria-current], [title="Remove Filter"]').length,
+        });
+      };
+      look();
+      new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true });
+    });
+    await otherClass(page);
+    await expect(cards(page)).toHaveText([/Explained her proof/]);
+    const seen = await page.evaluate(() => window.__seen);
+    expect(seen[0]).toEqual({ isNext: false, picked: 2 });
+    expect(seen.filter(({ isNext }) => isNext).length).toBeGreaterThan(0);
+    expect(seen.filter(({ isNext, picked }) => isNext && picked)).toEqual([]);
   });
 
   test('a search still on its way when the class changes never reaches the new class (A9)', async ({ page }) => {

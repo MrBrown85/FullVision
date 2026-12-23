@@ -5,6 +5,7 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { feedOf } from '../features/observations/model/feed.ts';
+import { NO_FILTERS } from '../features/observations/model/filters.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
 import { _clearLoadError } from '../shared/data-class-loading.ts';
@@ -28,8 +29,17 @@ let stop;
 
 /** What Observations says in a class with no notes. */
 const observations = () => {
-  const none = { mayHaveOlder: false, notes: [], students: [], terms: [], map: [], today: '2026-12-23' };
-  return feedOf({ ...none, state: readClassState(CID) }, { limit: 50, uncovered: new Set() }).empty?.title;
+  const none = {
+    mayHaveOlder: false,
+    isOlderComing: false,
+    notes: [],
+    students: [],
+    terms: [],
+    map: [],
+    today: '2026-12-23',
+  };
+  return feedOf({ ...none, state: readClassState(CID) }, { limit: 50, uncovered: [], filters: NO_FILTERS }).empty
+    ?.title;
 };
 /** Opens the class from its saved copy, which holds these students. The server answers when `answer` is called. */
 const openSaved = async students => {

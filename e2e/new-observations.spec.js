@@ -147,6 +147,43 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByText('Left without a word')).toHaveCount(0);
   });
 
+  test('taking a student, a tag or a link off leaves the keyboard on the button that adds one, and × is 24 px to press', async ({
+    page,
+  }) => {
+    await openBox(page);
+    await page.keyboard.type('@Mateo ');
+    const off = name => box(page).getByRole('button', { name: `Remove ${name}` });
+    await expect(off('Mateo Cruz')).toBeVisible();
+    const area = await off('Mateo Cruz').evaluate(each => {
+      const { left, top, width, height } = each.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      // The four sides of a square of 24, just inside it.
+      const sides = [[-11.9, 0], [11.9, 0], [0, -11.9], [0, 11.9]]; // prettier-ignore
+      return {
+        drawn: [width, height],
+        hits: sides.every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === each),
+      };
+    });
+    expect(area).toEqual({ drawn: [22, 22], hits: true });
+    await off('Mateo Cruz').press('Enter');
+    await expect(off('Mateo Cruz')).toHaveCount(0);
+    await expect(button(box(page), 'Select students')).toBeFocused();
+
+    await button(box(page), '+ Add Tag').click();
+    await box(page).getByRole('option', { name: 'Resilience' }).click();
+    await off('Resilience').press('Enter');
+    await expect(off('Resilience')).toHaveCount(0);
+    await expect(button(box(page), '+ Add Tag')).toBeFocused();
+
+    await button(box(page), /^\+ Link/).click();
+    await box(page).getByRole('option').first().click();
+    await box(page).getByRole('option').first().click();
+    const link = box(page).getByRole('button', { name: /^Remove (Assessment|Competency)/ });
+    await link.press('Enter');
+    await expect(link).toHaveCount(0);
+    await expect(button(box(page), /^\+ Link/)).toBeFocused();
+  });
+
   test('marks a blank note wrong, and keeps words not yet added through another page (C3 C10)', async ({ page }) => {
     await openBox(page);
     await page.keyboard.type('@Mateo ');
@@ -333,5 +370,32 @@ test.describe('signed in', () => {
     await expect.poll(() => page.evaluate(() => window.__named)).toBe(id);
     await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
     await expect(cards(page)).toContainText('Left without a word');
+  });
+
+  test('a student picked before the server names them stays picked once it has (B9)', async ({ page }) => {
+    await openSignedIn(page, LATE);
+    await expect(cards(page)).toHaveCount(1);
+    await page.evaluate(cid => {
+      const { rpc } = window._supabase;
+      window._supabase.rpc = (name, params) =>
+        name === 'create_student_and_enroll'
+          ? new Promise(resolve => (window.__land = data => resolve({ data, error: null })))
+          : rpc(name, params);
+      const added = { id: 'cnew1', firstName: 'Noor', lastName: 'Haddad' };
+      window.saveStudents(cid, [...window.getStudents(cid), added]);
+    }, CID);
+    const noor = page.getByRole('complementary', { name: 'Student roster' }).getByRole('link', { name: 'Noor Haddad' });
+    const chip = page.getByRole('button', { name: 'Remove Filter: Noor Haddad' });
+    await noor.click();
+    await expect(chip).toBeVisible();
+    await page.waitForFunction(() => window.__land);
+    const id = 'e2e00000-0000-4000-8000-000000000008';
+    await page.evaluate(to => window.__land({ enrollment_id: to }), id);
+    await expect(noor).toHaveAttribute('href', new RegExp(id));
+    await expect(noor).toHaveAttribute('aria-current', 'true');
+    await expect(chip).toBeVisible();
+    await noor.click({ modifiers: ['Shift'] }); // and Shift takes them off, not adds them twice
+    await expect(chip).toHaveCount(0);
+    await expect(cards(page)).toHaveCount(1);
   });
 });

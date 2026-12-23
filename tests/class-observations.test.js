@@ -3,8 +3,9 @@
  * own days, which notes came from a reflection, and that notes which never loaded are not called none.
  */
 import './setup.js';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  askForOlder,
   isPrivate,
   readClassObservations,
   readMayHaveOlder,
@@ -128,6 +129,22 @@ it('knows when older ones may be missing, and hears when they are in (E1)', asyn
   const heard = new Promise(resolve => onChange(resolve));
   arrive();
   await heard;
+  expect(readMayHaveOlder(cid)).toBe(false);
+});
+
+it('asks again for the older ones that never came, and only then (E6)', async () => {
+  const kept = window.v2.getObservations;
+  const row = { id: 'old', body: 'From September', created_at: '2026-09-10T17:00:00Z', enrollment_ids: ['ana'] };
+  window.v2.getObservations = vi.fn(async () => ({ data: { observations: [row], has_more: false }, error: null }));
+  saveQuickObs(cid, { ana: [late] });
+  askForOlder(cid);
+  expect(window.v2.getObservations).not.toHaveBeenCalled();
+  saveQuickObs(cid, { ana: Array.from({ length: 500 }, (_, i) => ({ ...late, id: `n${i}` })) });
+  askForOlder(cid);
+  expect(readOlderComing(cid)).toBe(true);
+  await _olderObservationsLoading[cid];
+  window.v2.getObservations = kept;
+  expect(readClassObservations(cid).at(-1).text).toBe('From September');
   expect(readMayHaveOlder(cid)).toBe(false);
 });
 
