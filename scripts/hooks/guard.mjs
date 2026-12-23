@@ -8,8 +8,9 @@
 //   2. A change to the live database (gradebook-prod) asks him first:
 //      every apply_migration and deploy_edge_function, and any execute_sql
 //      that is not plainly a read (CLAUDE.md rule 1).
-//   3. No --no-verify, and no force-push to main or production.
-//   4. A commit that deletes test files names why, in a "Tests removed:" line.
+//   3. No skipped git hooks, and no force-push to main or production.
+//
+// The git hooks (.githooks/) hold the rest, for everyone who commits.
 //
 // Claude Code pipes the tool call in as JSON on stdin. The answer is JSON on
 // stdout (permissionDecision deny or ask), or nothing to let the call go
@@ -24,59 +25,71 @@ export const LIVE_PROJECT = 'novsfeqjhbleyyaztmlh';
 
 // --- reading the input -------------------------------------------------------
 
+/** What Colin typed in one row of the transcript, or ''. */
+function typedText(row) {
+  // Sent while Claude was working.
+  const sent = row?.type === 'attachment' ? row.attachment : null;
+  if (sent?.type === 'queued_command' && sent.origin?.kind === 'human') return String(sent.prompt).trim();
+  if (row?.type !== 'user' || row.isMeta || row.isSidechain) return '';
+  const content = row.message?.content;
+  const parts = Array.isArray(content) ? content : [{ type: 'text', text: String(content ?? '') }];
+  if (parts.some(part => part?.type === 'tool_result')) return '';
+  // The app puts its reminders before his words, and sends its events in his place: each starts with a tag.
+  return parts
+    .filter(part => part?.type === 'text')
+    .map(part => part.text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim())
+    .filter(text => text && !text.startsWith('<'))
+    .join('\n');
+}
+
 /** Colin's latest typed message in the session transcript, or ''. */
 export function lastUserText(transcriptText) {
   const lines = String(transcriptText || '').split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
-    let row;
     try {
-      row = JSON.parse(lines[i]);
+      const text = typedText(JSON.parse(lines[i]));
+      if (text) return text;
     } catch {
-      continue;
+      // Not a row.
     }
-    if (!row || row.type !== 'user' || row.isMeta || row.isSidechain) continue;
-    const content = row.message && row.message.content;
-    let text = '';
-    if (typeof content === 'string') text = content;
-    else if (Array.isArray(content)) {
-      if (content.some(part => part && part.type === 'tool_result')) continue;
-      text = content
-        .filter(part => part && part.type === 'text')
-        .map(part => part.text)
-        .join('\n');
-    }
-    text = text.trim();
-    // Messages the app sends in the user's place (events, reminders) start with a tag.
-    if (!text || text.startsWith('<')) continue;
-    return text;
   }
   return '';
 }
 
-/** Split a shell command into its simple commands (on && || ; | and newlines). */
+/**
+ * Split a shell command into its simple commands (on && || ; | and newlines), each as it would be without what may
+ * stand before its verb: FOO=1, and git's own options (git -C folder push).
+ */
 export function simpleCommands(command) {
   return String(command || '')
     .split(/&&|\|\||;|\||\n/)
-    .map(part => part.trim())
+    .map(part =>
+      part
+        .trim()
+        .replace(/^(\w+=\S*\s+)+/, '')
+        .replace(/^git(\s+(-[Cc]\s+\S+|--[\w-]+(=\S+)?))+/, 'git'),
+    )
     .filter(Boolean);
 }
+
+/** The command's words after its first `skip`, without quotes. */
+const words = (cmd, skip) => cmd.replace(/["']/g, '').split(/\s+/).slice(skip);
 
 // --- rule 1: production -------------------------------------------------------
 
 /** Does this command put something into production? 'pr-merge:N' when it needs a lookup. */
 export function productionTouch(command) {
   for (const cmd of simpleCommands(command)) {
-    if (/^gh\s+pr\s+create\b/.test(cmd) && /--base(?:=|\s+)production\b/.test(cmd)) return 'pr-create';
+    if (/^gh\s+pr\s+(create|edit)\b/.test(cmd) && /\s(--base|-B)[=\s]*["']?production\b/.test(cmd)) return 'pr-create';
     if (/^git\s+push\b/.test(cmd)) {
-      const args = cmd
-        .split(/\s+/)
-        .slice(2)
-        .filter(a => !a.startsWith('-'));
+      const args = words(cmd, 2).filter(a => !a.startsWith('-'));
       // The refspecs after the remote: production, x:production, refs/heads/production.
       if (args.slice(1).some(ref => /(^|:|refs\/heads\/)production$/.test(ref))) return 'push';
     }
-    const merge = cmd.match(/^gh\s+pr\s+merge\b(?:\s+(\d+))?/);
-    if (merge) return 'pr-merge:' + (merge[1] || '');
+    if (/^gh\s+pr\s+merge\b/.test(cmd)) {
+      const number = words(cmd, 3).map(word => word.match(/^(?:\S+\/pull\/)?(\d+)$/)?.[1]);
+      return 'pr-merge:' + (number.find(Boolean) ?? '');
+    }
     const apiMerge = cmd.match(/^gh\s+api\b.*pulls\/(\d+)\/merge\b/);
     if (apiMerge) return 'pr-merge:' + apiMerge[1];
   }
@@ -111,41 +124,27 @@ export function liveDatabaseDecision(toolName, input) {
 
 // --- rule 3: skipped checks and force-pushes -------------------------------------
 
+/** -n among a commit's options, alone or in a bundle (-nm), outside its message. */
+const hasShortNoVerify = cmd =>
+  words(cmd.replace(/"(\\.|[^"\\])*"|'[^']*'/g, 'text').replace(/["'].*$/, ''), 2).some(a => /^-[aeopqsv]*n/.test(a));
+
 export function skippedChecks(command, currentBranch) {
+  if (/\bgit\b[^\n;&|]*\bcore\.hooksPath(=|\s+(?!\.githooks\b)[^\s;&|])/i.test(command))
+    return 'it turns the git hooks off';
   for (const cmd of simpleCommands(command)) {
     if (!/^git\s+(commit|push|merge|rebase)\b/.test(cmd)) continue;
-    if (/\s--no-verify\b/.test(cmd)) return 'it skips the git hooks (--no-verify)';
+    if (/\s--no-verify\b/.test(cmd) || (/^git\s+commit\b/.test(cmd) && hasShortNoVerify(cmd)))
+      return 'it skips the git hooks (--no-verify)';
     if (!/^git\s+push\b/.test(cmd)) continue;
-    if (!/\s(--force(-with-lease)?(=\S+)?|-f)(\s|$)/.test(cmd) && !/\s\+\S+/.test(cmd)) continue;
-    const args = cmd
-      .split(/\s+/)
-      .slice(2)
-      .filter(a => !a.startsWith('-'));
+    if (!/\s(--force(-with-lease)?(=\S+)?|-[a-zA-Z]*f[a-zA-Z]*)(\s|$)/.test(cmd) && !/\s\+\S+/.test(cmd)) continue;
+    const args = words(cmd, 2).filter(a => !a.startsWith('-'));
     const refs = args.slice(1).map(ref => ref.replace(/^\+/, '').split(':').pop());
-    const targets = refs.length ? refs : [currentBranch];
+    const targets = refs.length ? refs : [currentBranch()];
     if (targets.some(ref => /^(refs\/heads\/)?(main|production)$/.test(ref || ''))) {
       return 'it force-pushes to main or production';
     }
   }
   return '';
-}
-
-// --- rule 4: deleted tests -------------------------------------------------------
-
-export function isTestFile(path) {
-  return /^(tests\/.+\.test\.js|e2e\/.+\.spec\.js)$/.test(path);
-}
-
-export function deletedTestsProblem(command, deletedPaths) {
-  if (!simpleCommands(command).some(cmd => /^git\s+commit\b/.test(cmd))) return '';
-  const tests = deletedPaths.filter(isTestFile);
-  if (!tests.length || /Tests removed:/i.test(command)) return '';
-  return (
-    `This commit deletes ${tests.length} test file${tests.length === 1 ? '' : 's'} (${tests.join(', ')}). ` +
-    'Say why in the commit message, on a line that starts "Tests removed:" ' +
-    '(for example, which new tests now cover what they checked), then commit again. ' +
-    'Never delete a test to make a change pass (.claude/agents/builder.md).'
-  );
 }
 
 // --- the decision ------------------------------------------------------------------
@@ -159,7 +158,7 @@ const ask = reason => ({
 
 /**
  * @param {any} event the hook's stdin JSON
- * @param {{ transcript: () => string, branch: () => string, deleted: (all: boolean) => string[], prBase: (n: string) => string }} env
+ * @param {{ transcript: () => string, branch: () => string, prBase: (n: string) => string }} env
  */
 export function decide(event, env) {
   const tool = String(event.tool_name || '');
@@ -179,20 +178,8 @@ export function decide(event, env) {
     );
   }
 
-  if (/\bgit\s+(commit|push|merge|rebase)\b/.test(command)) {
-    const skipped = skippedChecks(command, /\bgit\s+push\b/.test(command) ? env.branch() : '');
-    if (skipped) return deny(`Not allowed: ${skipped}. Fix what the check found instead.`);
-  }
-
-  if (/\bgit\s+commit\b/.test(command)) {
-    // -a, --all or a bundle such as -am also commits files deleted on disk.
-    const all = simpleCommands(command).some(
-      cmd => /^git\s+commit\b/.test(cmd) && /\s(--all|-[a-zA-Z]*a[a-zA-Z]*)(\s|$)/.test(cmd),
-    );
-    const problem = deletedTestsProblem(command, env.deleted(all));
-    if (problem) return deny(problem);
-  }
-  return null;
+  const skipped = skippedChecks(command, env.branch);
+  return skipped ? deny(`Not allowed: ${skipped}. Fix what the check found instead.`) : null;
 }
 
 // --- running as the hook -------------------------------------------------------------
@@ -216,11 +203,6 @@ function realEnv(event) {
       }
     },
     branch: () => git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(),
-    deleted: all => {
-      const staged = git(cwd, ['diff', '--cached', '--name-only', '--diff-filter=D']);
-      const unstaged = all ? git(cwd, ['diff', '--name-only', '--diff-filter=D']) : '';
-      return (staged + '\n' + unstaged).split('\n').filter(Boolean);
-    },
     prBase: n => {
       try {
         // No number: the PR of the branch checked out where the command runs.

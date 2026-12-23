@@ -1,0 +1,13 @@
+#!/bin/sh
+# A commit that deletes a test says why, on a line that starts "Tests removed:" (docs/testing.md, "Hooks").
+# A merge only brings in what the other side already explained.
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && exit 0
+grep -qi '^Tests removed:' "$1" && exit 0
+tests=$(git diff --cached --name-only --diff-filter=D | grep -E '\.(test|spec|match)\.[jt]sx?$|Tests/.*\.swift$') || exit 0
+cat >&2 <<END
+Commit stopped. It deletes tests:
+$tests
+Say why in the message, on a line that starts "Tests removed:" (for example, which new tests now cover what they
+checked), then commit again. Never delete a test to make a change pass.
+END
+exit 1
