@@ -5,11 +5,13 @@ import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import {
+  _isUuid,
   _workOnServer,
   _workRead,
   getStudents,
   getStudentSubmission,
   groupGradingUnits,
+  inDemoMode,
   isDibelsScored,
   loadAddWorkFiles,
   NameMatch,
@@ -79,7 +81,9 @@ export const readReceivers = kept((classId: ClassId, assessmentId: AssessmentId)
 export type WorkInState = 'coming' | 'here' | 'failed';
 
 export function readWorkInState(classId: ClassId): WorkInState {
-  if (!_workOnServer(classId)) return 'here';
+  // A class the server doesn't have yet can have no work there.
+  if (inDemoMode() || !_isUuid(classId)) return 'here';
+  if (!_workOnServer(classId)) return 'failed';
   const read = _workRead[classId];
   // Not asked for yet: the page asks as it opens.
   if (!read) return 'coming';
@@ -99,9 +103,9 @@ export async function lookForWorkIn(classId: ClassId): Promise<void> {
 /** one: certain. close: one student, in doubt. many: two or more fit. */
 type MatchKind = 'one' | 'close' | 'many' | 'none';
 
-/** close: a letter or two off, only part of it fits, or another student's name is in it too. none: no name in it, nobody
+/** close: a letter or two off, only part of it fits, another student's name is in it too, or it could be a date. none: no name in it, nobody
  * here has it, or the student it names isn't on the page. */
-type MatchDoubt = 'spelling' | 'part' | 'other' | 'no_name' | 'unknown' | 'not_listed';
+type MatchDoubt = 'spelling' | 'part' | 'other' | 'date' | 'no_name' | 'unknown' | 'not_listed';
 
 /** Who a file is named for. */
 export interface FileMatch {
@@ -114,10 +118,25 @@ export interface FileMatch {
   readonly count: number;
 }
 
+const MONTH =
+  '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DAY = '(?:(?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?|20\\d\\d)';
+const GAP = '[\\s._,-]*';
+/** "May 12", "3 June", "Mar-3-2026". Not "May (1)", which a browser calls a second copy. */
+const DATE = new RegExp(`(?<![a-z])(?:(?<!\\d)${DAY}${GAP}${MONTH}(?![a-z])|${MONTH}${GAP}${DAY}(?![a-z\\d]))`, 'gi');
+const withoutDates = (fileName: string): string => fileName.replace(/([a-z])([A-Z])/g, '$1 $2').replace(DATE, ' ');
+
+/** Today's app takes "May 12.pdf" for a student called May. Here it is certain only if it still is with the date gone. */
+function matchName(fileName: string, students: unknown[]): ReturnType<typeof NameMatch.match> {
+  const found = NameMatch.match(fileName, students);
+  if (found.kind !== 'one' || NameMatch.match(withoutDates(fileName), students).kind === 'one') return found;
+  return { kind: 'close', sid: found.sid, why: 'date' };
+}
+
 /** Read against the whole class, so a student who isn't on the page is never taken for a classmate. The name goes
  * nowhere. */
 export function matchFileName(classId: ClassId, fileName: string): FileMatch {
-  const found = NameMatch.match(fileName, [...listOf(getStudents(classId))]);
+  const found = matchName(fileName, [...listOf(getStudents(classId))]);
   const studentIds = ('sids' in found ? found.sids : 'sid' in found ? [found.sid] : []).map(toStudentId);
   return {
     kind: found.kind,
@@ -128,7 +147,7 @@ export function matchFileName(classId: ClassId, fileName: string): FileMatch {
   };
 }
 
-const DOUBTS: readonly MatchDoubt[] = ['spelling', 'part', 'other', 'no_name', 'unknown'];
+const DOUBTS: readonly MatchDoubt[] = ['spelling', 'part', 'other', 'date', 'no_name', 'unknown'];
 
 /** For a sort: "Page 2" before "Page 10". */
 export const compareFileNames = (a: string, b: string): number => NameMatch.compare(a, b);

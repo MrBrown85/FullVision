@@ -24,6 +24,7 @@ it('says why each file waits', () => {
   expect(why({ kind: 'close', doubt: 'spelling' })).toBe('The spelling is close, not the same.');
   expect(why({ kind: 'close', doubt: 'part', word: 'Lake' })).toBe('The file name also says “Lake”.');
   expect(why({ kind: 'close', doubt: 'other' })).toBe('Another student’s name is in it too.');
+  expect(why({ kind: 'close', doubt: 'date' })).toBe('That could be a date.');
   expect(why({ doubt: 'not_listed' })).toBe('That student is graded with a group on this assessment.');
   expect(why({ doubt: 'unknown' })).toBe('No student here has that name.');
   expect(why({ doubt: 'no_name' })).toBe('No name in the file name.');

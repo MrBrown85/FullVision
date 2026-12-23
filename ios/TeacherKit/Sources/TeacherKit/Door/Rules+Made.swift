@@ -1133,7 +1133,7 @@ extension Rules {
     public static let addWork = "Add Work for the Class"
     public static let back = "Back to Assignments"
     public static let inToday = "Add Work in Today’s FullVision"
-    public static let notSaved = "This page can’t save work yet. Files placed here are only a trial, and are let go when you leave."
+    public static let notSaved = "This page can’t save work yet. Files you place here are lost when you leave."
     public static let students = "Students"
     public static let student = "Student"
     public static let workToAdd = "Work to Add"

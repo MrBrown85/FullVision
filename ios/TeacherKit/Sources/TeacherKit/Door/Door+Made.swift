@@ -426,6 +426,7 @@ extension Door {
     case spelling
     case part
     case other
+    case date
     case noName = "no_name"
     case unknown
     case notListed = "not_listed"

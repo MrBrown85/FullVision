@@ -23,6 +23,7 @@ export function whyWords({ kind, count, word, doubt }: FileMatch): string {
   if (doubt === 'spelling') return 'The spelling is close, not the same.';
   if (doubt === 'part') return `The file name also says “${word}”.`;
   if (doubt === 'other') return 'Another student’s name is in it too.';
+  if (doubt === 'date') return 'That could be a date.';
   if (doubt === 'not_listed') return 'That student is graded with a group on this assessment.';
   return doubt === 'unknown' ? 'No student here has that name.' : 'No name in the file name.';
 }

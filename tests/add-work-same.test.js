@@ -6,7 +6,7 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { makePages, readReceivers, readWorkInState } from '../data-api/addWork.ts';
+import { makePages, matchFileName, readReceivers, readWorkInState } from '../data-api/addWork.ts';
 import { matchIn } from '../features/add-work/model/match.ts';
 import { readAddWork } from '../features/add-work/model/page.ts';
 import { fileRead, NO_FILES } from '../features/add-work/model/pile.ts';
@@ -37,7 +37,9 @@ const PILE = [
   'River Brook and Page Turner.pdf',
   'Zoe Fern Moss.png',
   'Moss, Zoe.pdf',
-  'May 12.pdf',
+  'May (1).pdf',
+  'May Essay.pdf',
+  'May Fields May 12.pdf',
   'Page 3.jpg',
   'Van Birch.pdf',
   'Birch.jpg',
@@ -126,21 +128,28 @@ async function rebuilt(names, piece) {
   };
 }
 
+/** The rebuilt page gives a count standing on its own a capital, "2 Pages"; today's has none. Nothing else may differ. */
+const capitals = said =>
+  said.replace(
+    /\b(\d+) (page|photo|link|file|student)(?=s?\b)/g,
+    (_, n, word) => `${n} ${word[0].toUpperCase()}${word.slice(1)}`,
+  );
+
 async function todays(names, piece) {
   globalThis.document = doc;
   AddWorkClass.open(TODAYS.class, piece);
   await AddWorkClass.takeFiles(names.map(file));
   const all = (within, selector) => [...within.querySelectorAll(selector)];
   return {
-    about: text(doc.querySelector('.awc-sub')),
+    about: capitals(text(doc.querySelector('.awc-sub'))),
     counts: text(doc.querySelector('.awc-count')),
-    waitingCount: text(doc.querySelector('.awt-count')),
+    waitingCount: capitals(text(doc.querySelector('.awt-count'))),
     said: text(doc.querySelector('.awt-status')),
     rows: all(doc, '.awc-row').map(row => [
       text(row.querySelector('.awc-name')),
-      text(row.querySelector('.awc-had')),
+      capitals(text(row.querySelector('.awc-had'))),
       ...all(row, '.awc-chip').map(
-        chip => `${text(chip.querySelector('.awc-file-name'))} ${text(chip.querySelector('.awc-pages'))}`,
+        chip => `${text(chip.querySelector('.awc-file-name'))} ${capitals(text(chip.querySelector('.awc-pages')))}`,
       ),
     ]),
     waiting: all(doc, '.awt-item').map(item => [
@@ -158,6 +167,33 @@ it('puts each file where today’s page does, says why the rest wait, and counts
   expect(mine.rows.filter(row => row.length > 2).length).toBeGreaterThan(4);
   expect(new Set(mine.waiting.map(([, why]) => why)).size).toBeGreaterThan(5);
   expect(mine).toEqual(await todays([...PILE, 'list.csv'], TODAYS.piece));
+});
+
+it('differs in one thing: a name that could be a date is asked about, where today’s page places it on May', async () => {
+  const dates = ['May 12.pdf', '3 May.jpg', 'May-3-2026.jpg', 'ScanMay12.jpg'];
+  const [mine, today] = [await rebuilt(dates, MINE.piece), await todays(dates, TODAYS.piece)];
+  const placed = ({ rows }) => rows.flatMap(([name, , ...files]) => files.map(() => name));
+  expect(placed(today)).toEqual(Array(4).fill('May Fields'));
+  expect(placed(mine)).toEqual([]);
+  expect(mine.waiting.map(each => each.slice(1))).toEqual(
+    Array(4).fill(['That could be a date.', 'Is this May?', 'Yes, May']),
+  );
+});
+
+it('takes each short and long month for a date, and no name that only starts like one', () => {
+  const doubt = (firstName, name) => {
+    saveStudents(MINE.class, [{ id: MINE.student(0), firstName, lastName: 'Brook' }]);
+    return matchFileName(MINE.class, name).doubt;
+  };
+  expect([doubt('Mar', 'Mar 3.pdf'), doubt('Apr', 'Apr. 12.pdf'), doubt('June', '3 June.pdf')]).toEqual(
+    Array(3).fill('date'),
+  );
+  expect([doubt('April', 'april_1st.jpg'), doubt('Jan', '12Jan.jpg')]).toEqual(['date', 'date']);
+  expect([doubt('Marcha', 'Marcha 3.pdf'), doubt('June', 'June Brook 3.pdf'), doubt('May', 'May 45.pdf')]).toEqual([
+    null,
+    null,
+    null,
+  ]);
 });
 
 it('leaves out a student graded with a group, and never gives their file to a classmate (B5 G10)', async () => {
@@ -189,6 +225,9 @@ it('knows what is in for a signed-in class only once the server has said', () =>
     expect(readWorkInState(MINE.class)).toBe('failed');
     _workRead[MINE.class] = { at: 1 };
     expect(readWorkInState(MINE.class)).toBe('here');
+    // Signed in, with no server to ask: opened offline.
+    _useSupabase = false;
+    expect(readWorkInState(MINE.class)).toBe('failed');
   } finally {
     delete _workRead[MINE.class];
     globalThis.getSupabase = getSupabase;
