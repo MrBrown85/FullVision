@@ -4,6 +4,7 @@
     "app/main.tsx",
     "app/worker.ts",
     "features/*/tests/**/*.test.{ts,tsx}",
+    "ui/*.stories.tsx",
     "scripts/teacher-pack/door.mjs",
     "scripts/teacher-pack/rules.mjs"
   ],

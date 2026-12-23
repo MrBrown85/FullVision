@@ -13,6 +13,8 @@ dist/
 # The Vite build beside it (npm run build:vite; docs/plans/vite-plan.md)
 dist-vite/
 dist-app/
+# The built catalogue of shared parts (npx storybook build; docs/new-code.md)
+storybook-static/
 *.map
 
 # Project-specific excludes

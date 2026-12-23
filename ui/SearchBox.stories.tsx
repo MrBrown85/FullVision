@@ -1,0 +1,13 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { SearchBox } from './SearchBox.tsx';
+
+const meta = {
+  component: SearchBox,
+  args: { label: 'Search students', text: '', onType: () => {} },
+  decorators: [Part => <div style={{ width: 220 }}>{Part()}</div>],
+} satisfies Meta<typeof SearchBox>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Empty: Story = {};
+export const Filled: Story = { args: { text: 'Mateo' } };

@@ -113,6 +113,10 @@ jobs:
       - name: Check the rebuild's code rules
         run: npm run check:new
 
+      # The catalogue of shared parts (ui/*.stories.tsx): a story that no longer builds fails here.
+      - name: Build the catalogue of shared parts
+        run: npx storybook build
+
       # The edge functions in supabase/functions/, under Deno's own types and
       # the packages they import (supabase/deno-check.jsonc): a strict type
       # check, then Deno's recommended lint. Either failing fails the job.
