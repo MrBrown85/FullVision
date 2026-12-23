@@ -103,7 +103,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  |     |     |
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   | ✓   |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   | ✓   |
-| E14 | A level typed here goes to every competency of the work. Left unchanged, nothing is written                          | `u/pin-gb-writes`                                                        | ✓   | ✓   |
+| E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                | `u/pin-gb-writes`                                                        | ✓   | ✓   |
 | E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               |     |     |
 
 ### The Cell Menu
@@ -138,23 +138,25 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 ## Competencies View
 
-| #   | What it does                                                                                 | Today's proof                                | Web | Mac |
-| --- | -------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- |
-| H1  | A column for each competency under its assessment's title, date, category, total and factor  | `e/gb-headers`, `u/gb-criterion-name-header` | ✓   | ✓   |
-| H2  | Rubrics by Criterion (at first) or Rubrics by Competency, remembered for each class          | `e/pin-gb-sort-filter`, `u/gradebook`        | ✓   | ✓   |
-| H3  | A long title takes two lines and shows whole on hover or focus; a click opens the assessment | `e/gb-headers`                               | ✓   |     |
-| H4  | A code's tip has its wording, its group and its I Can statements, on hover, focus or tap     | `e/gb-header-ican`                           | ✓   |     |
-| H5  | A points column names the competencies it feeds, or says No Competency                       | `u/gb-points-column-competency`              | ✓   | ✓   |
-| H6  | Points cells show the score, the total and the %                                             | None found for the cell                      | ✓   | ✓   |
-| H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                  | `e/gb-rubric-competency-cells`               | ✓   | ✓   |
-| H8  | Return N Graded under a title asks first, naming who gets a grade                            | `u/gb-draft-cells`                           | ✓   | ✓   |
-| H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                         | `u/pin-gb-writes`                            | ✓   | ✓   |
-| H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell          | `u/pin-gb-writes`                            | ✓   | ✓   |
-| H11 | A digit on points opens the box with the % beside it as you type                             | `u/pin-gb-writes`                            | ✓   | ✓   |
-| H12 | C or 1 marks Complete, I or X Incomplete, and moves down                                     | `u/pin-gb-writes`                            | ✓   | ✓   |
-| H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score            | `u/pin-gb-writes`, `u/gradebook`             | ✓   | ✓   |
-| H14 | On work scored by a rubric's competency, typing says to press Return                         | `e/gb-keyboard`                              | ✓   | ✓   |
-| H15 | A score, its student's Overall and the Class Average change together                         | `e/gb-competencies-entry`                    | ✓   | ✓   |
+| #   | What it does                                                                                       | Today's proof                                | Web | Mac |
+| --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- |
+| H1  | A column for each competency under its assessment's title, date, category, total and factor        | `e/gb-headers`, `u/gb-criterion-name-header` | ✓   | ✓   |
+| H2  | Rubrics by Criterion (at first) or Rubrics by Competency, remembered for each class                | `e/pin-gb-sort-filter`, `u/gradebook`        | ✓   | ✓   |
+| H3  | A long title takes two lines and shows whole on hover or focus; a click opens the assessment       | `e/gb-headers`                               | ✓   |     |
+| H4  | A code's tip has its wording, its group and its I Can statements, on hover, focus or tap           | `e/gb-header-ican`                           | ✓   |     |
+| H5  | A points column names the competencies it feeds, or says No Competency                             | `u/gb-points-column-competency`              | ✓   | ✓   |
+| H6  | Points cells show the score, the total and the %                                                   | None found for the cell                      | ✓   | ✓   |
+| H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                        | `e/gb-rubric-competency-cells`               | ✓   | ✓   |
+| H8  | Return N Graded under a title asks first, naming who gets a grade                                  | `u/gb-draft-cells`                           | ✓   | ✓   |
+| H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                               | `u/pin-gb-writes`                            | ✓   | ✓   |
+| H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell                | `u/pin-gb-writes`                            | ✓   | ✓   |
+| H11 | A digit on points opens the box with the % beside it as you type                                   | `u/pin-gb-writes`                            | ✓   | ✓   |
+| H12 | C or 1 marks Complete, I or X Incomplete, and moves down                                           | `u/pin-gb-writes`                            | ✓   | ✓   |
+| H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score                  | `u/pin-gb-writes`, `u/gradebook`             | ✓   | ✓   |
+| H14 | On work scored by a rubric's competency, typing says where to score it                             | `e/gb-keyboard`                              | ✓   | ✓   |
+| H15 | A score, its student's Overall and the Class Average change together                               | `e/gb-competencies-entry`                    | ✓   | ✓   |
+| H16 | A right-click, Shift+F10 or Menu key on a score: the menu of Scores. Edit Score says what to press | None: only in Scores                         | ✓   |     |
+| H17 | A right-click, Shift+F10 or Menu key on a heading: the menu a title has in Scores                  | None: only in Scores                         | ✓   |     |
 
 ## Rules for Every Score
 
@@ -176,11 +178,12 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
 | J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment | `u/gradebook`, `e/pin-gb-edits-reload` |     |     |
 | J2  | It still works after leaving the page and coming back, until the app reloads                                  | None found                             | ✓   | ✓   |
-| J3  | It never undoes an edit whose cell has changed since                                                          | `u/gradebook`                          | ✓   | ✓   |
+| J3  | It never undoes an edit whose own score has changed since. Another competency's change does not stop it       | `u/gradebook`                          | ✓   | ✓   |
 | J4  | It never undoes another class's edit                                                                          | `u/gradebook`                          | ✓   | ✓   |
 | J5  | It puts back comments and rubric ticks with the score, but no score under Missing or Excused                  | `u/gb-clear-score-undo-ticks`          | ✓   | ✓   |
 | J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   | ✓   |
-| J7  | In a text box ⌘Z is the box's own                                                                             | None found                             | ✓   | ✓   |
+| J7  | In a text box ⌘Z and ⌘⇧Z are the box's own                                                                    | None found                             | ✓   | ✓   |
+| J8  | ⌘⇧Z, Ctrl+Shift+Z or Ctrl+Y puts back what Undo took, one at a time, until a new edit. Never over newer work  | None: new                              | ✓   |     |
 
 ## Keyboard and Screen Reader
 
@@ -194,6 +197,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                | ✓   |     |
 | K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         | ✓   |     |
 | K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                | ✓   | ✓   |
+| K9  | Tab past a row's end, or Shift+Tab before its start, leaves the grid. In Competencies → goes to the next row           | None found                                  | ✓   |     |
 
 ## Class Average
 
@@ -263,12 +267,17 @@ Nothing a teacher can reach is on this list.
 - IE and No Letter Grade in place of a grade. The Gradebook always shows the year so far (November 3), and only a report's term has either, so they never appear. The one test that shows them sets a term by hand.
 - **A bug:** a double-click on a rubric column's title opens the grader, then leaves the column lit after it closes, until the next click.
 
-## Not Decided: Five Questions for Colin
+## Decided December 22
+
+1. **Menus in Competencies.** The same cell and column menus in both views (H16, H17).
+2. **Tab at the end of a row.** It leaves the grid in both views (K9).
+3. **Typing down a column (E15).** It stays a double-click on the title. Nothing is added to the menu.
+4. **Redo.** ⌘⇧Z on both (J8).
+5. **Undo.** It looks only at the score that was edited, as today's page does (J3).
+6. **A number typed over the same number** is saved (E14).
+
+## Not Decided: One Question for Colin
 
 Until he answers, the rebuild does what today's page does.
 
-1. **Menus in Competencies.** Right-click works only in Scores. Suggested: the same cell and column menus in both views.
-2. **Tab at the end of a row.** Scores leaves the grid. Competencies goes to the next row, and from the last cell Tab goes nowhere. Suggested: leave the grid in both.
-3. **Typing down a column (E15).** Only a double-click on the title starts it, and nothing on screen says so. Suggested: keep the double-click and add a line to the column's menu.
-4. **Redo.** There is none, and Mac apps have it in the Edit menu. Suggested: add ⌘⇧Z on both.
-5. **Slanted titles on the Mac.** Suggested: keep them, as on the web.
+1. **Slanted titles on the Mac.** Suggested: keep them, as on the web.
