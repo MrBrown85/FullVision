@@ -25,7 +25,11 @@ export function markBlankCells(
     cell: null,
     key: keyOf(classId, assessmentId),
     stands: () => may(classId, 'edit') && blanksStand(classId, assessmentId, marks),
-    takeBack: () => unmarkBlanks(classId, assessmentId, marks),
+    takeBack: () => {
+      unmarkBlanks(classId, assessmentId, marks);
+      const marked = studentIds.filter(id => marks.some(({ sid }) => sid === id));
+      return () => markBlankCells(classId, assessmentId, marked, status) > 0;
+    },
   });
   return marks.length;
 }

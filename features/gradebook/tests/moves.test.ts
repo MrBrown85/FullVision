@@ -23,11 +23,11 @@ it('takes Tab along a row of Scores, and out of the grid at its ends', () => {
   expect(stepInScores({ row: 1, column: 4 }, 'a', false, 3, 5)).toBeNull();
 });
 
-it('goes on to the next row of Competencies, and stops at the last score', () => {
-  expect(stepInCompetencies({ row: 0, column: 4 }, 'Tab', false, 3, 5)).toEqual({ row: 1, column: 0 });
+it('takes Tab out of Competencies at a row’s ends too, and → on to the next row (K9)', () => {
+  expect(stepInCompetencies({ row: 0, column: 4 }, 'Tab', false, 3, 5)).toBe('out');
   expect(stepInCompetencies({ row: 0, column: 4 }, 'ArrowRight', false, 3, 5)).toEqual({ row: 1, column: 0 });
-  expect(stepInCompetencies({ row: 2, column: 4 }, 'Tab', false, 3, 5)).toEqual({ row: 2, column: 4 });
-  expect(stepInCompetencies({ row: 1, column: 0 }, 'Tab', true, 3, 5)).toEqual({ row: 0, column: 4 });
+  expect(stepInCompetencies({ row: 2, column: 4 }, 'ArrowRight', false, 3, 5)).toEqual({ row: 2, column: 4 });
+  expect(stepInCompetencies({ row: 1, column: 0 }, 'Tab', true, 3, 5)).toBe('out');
   expect(stepInCompetencies({ row: 1, column: 0 }, 'ArrowLeft', false, 3, 5)).toEqual({ row: 1, column: NAME });
 });
 
@@ -44,10 +44,7 @@ it('gives a step in either view as one answer, for a screen in another engine', 
     place: { row: 1, column: 3 },
     leaves: false,
   });
-  expect(stepped('competencies', { row: 0, column: 4 }, 'Tab', false, 3, 5)).toEqual({
-    place: { row: 1, column: 0 },
-    leaves: false,
-  });
+  expect(stepped('competencies', { row: 0, column: 4 }, 'Tab', false, 3, 5)).toEqual({ place: null, leaves: true });
   expect(stepped('competencies', { row: 0, column: 4 }, 'a', false, 3, 5)).toEqual({ place: null, leaves: false });
   // With no cell chosen, ↓ or → takes the first score, Tab goes on past the grid, and nothing else is the grid's.
   expect(stepped('scores', null, 'ArrowRight', false, 3, 5)).toEqual({ place: { row: 0, column: 0 }, leaves: false });

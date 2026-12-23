@@ -7,6 +7,8 @@ import { benchmarkWords, completeWords, rubricWords } from './grader.ts';
 /** A digit opens the cell's box with it, or the cell says what to do. */
 export type Typed = { readonly opensWith: string } | { readonly tip: string };
 
+export const LEVEL_WORDS = 'Type a level from 1 to 4.';
+
 export const statusWords = ({ text }: CellShown): string => (text === 'M' ? 'Marked Missing' : 'Excused');
 
 export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cell: CellShown): Typed {
@@ -15,7 +17,7 @@ export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cel
   if (scoring === 'dibels') return { tip: benchmarkWords() };
   if (onRubric) return { tip: rubricWords() };
   if (scoring === 'points' || /[1-4]/.test(digit)) return { opensWith: digit };
-  return { tip: 'Type a level from 1 to 4.' };
+  return { tip: LEVEL_WORDS };
 }
 
 /** What the box holds before anything is typed: the points, or the nearest whole level. */
@@ -32,11 +34,11 @@ type Score =
 /** The number in the box, before any rounding: the limits are checked on this. */
 export const numberTyped = (text: string): number => Number(text.trim().replace(',', '.'));
 
-/** The score to save, a blank box clearing it. Null saves nothing: the box is as it was, or holds a typo. A level goes to
-    every competency, so an unchanged one written back would flatten what each had. */
-export function scoreTyped(text: string, start: string, scoring: 'points' | 'levels'): Score | null {
+/** The score to save, a blank box clearing it. Null saves nothing: nobody typed in the box, or it holds a typo. A level
+    goes to every competency, so one nobody typed, written back, would flatten what each had. */
+export function scoreTyped(text: string, isTyped: boolean, scoring: 'points' | 'levels'): Score | null {
   const typed = text.trim();
-  if (typed === start) return null;
+  if (!isTyped) return null;
   const number = typed ? numberTyped(typed) : null;
   if (Number.isNaN(number)) return null;
   if (scoring === 'points') return { scoring, points: number === null ? null : Math.round(number * 100) / 100 };

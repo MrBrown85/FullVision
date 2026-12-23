@@ -23,7 +23,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// A key that is not for moving: a digit, a mark, Return, Escape.
   var onType: (String) -> Void = { _ in }
   /// The box is done with: its text, and the key that ended it ("" for a click somewhere else).
-  var onBoxEnd: (String, GridKey) -> Void = { _, _ in }
+  var onBoxEnd: (String, Bool, GridKey) -> Void = { _, _, _ in }
   /// What points being typed in the box would come to.
   var percentOf: (String) async -> Door.PointsShown? = { _ in nil }
   var menus = GridMenus()

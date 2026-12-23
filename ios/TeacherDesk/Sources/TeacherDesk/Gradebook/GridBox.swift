@@ -39,8 +39,8 @@ struct GridBox: NSViewRepresentable {
       model.type(key, desk)
       after()
     }
-    grid.onBoxEnd = { text, key in
-      model.endBox(text, key: key.name, shift: key.shift, desk)
+    grid.onBoxEnd = { text, isTyped, key in
+      model.endBox(text, isTyped: isTyped, key: key.name, shift: key.shift, desk)
       after()
     }
     grid.menus = menus(model, desk) { [weak grid] in

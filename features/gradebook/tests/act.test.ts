@@ -42,13 +42,12 @@ it('opens the box on a digit in Scores, or on the score for Edit Score, and save
   const acts = door();
   expect(keyPressed('scores', on(quiz), null, '9', acts).box).toEqual({
     text: '9',
-    start: '8',
     scoring: 'points',
     selects: false,
     hasPercent: false,
     label: 'Score for Quiz',
   });
-  expect(keyPressed('scores', on(lab), null, null, acts).box).toMatchObject({ text: '3', start: '3', selects: true });
+  expect(keyPressed('scores', on(lab), null, null, acts).box).toMatchObject({ text: '3', selects: true });
   expect(keyPressed('scores', on(lab), null, '7', acts)).toMatchObject({
     box: null,
     words: 'Type a level from 1 to 4.',
@@ -85,6 +84,17 @@ it('opens the box with the % for points in Competencies, and says why a refused 
   });
 });
 
+it('says what to press for Edit Score in Competencies, and opens the box on points (F1)', () => {
+  const edit = (piece: typeof lab, more?: Partial<Acts>) =>
+    keyPressed('competencies', on(piece), row, null, door(more));
+  expect(edit(quiz).box).toMatchObject({ text: '8', selects: true, hasPercent: true });
+  expect(edit(lab)).toMatchObject({ box: null, words: 'Type a level from 1 to 4.' });
+  expect(edit(done).words).toBe('Type C for Complete or I for Incomplete.');
+  const missing = { readCellShown: () => madeShown({ kind: 'status', text: 'M' }) } as const;
+  expect(edit(quiz, missing).box).toBeNull();
+  expect(edit(quiz, missing).words).toMatch(/^Marked Missing/);
+});
+
 it('clears a score and offers it back by name, and does nothing to an empty cell (H13)', () => {
   const acts = door();
   const cleared = keyPressed('competencies', on(lab), row, 'Backspace', acts);
@@ -98,15 +108,19 @@ it('clears a score and offers it back by name, and does nothing to an empty cell
 
 it('saves what the box holds, and names the student when it could not (I1 I2 E14)', () => {
   const acts = door();
-  expect(boxDone(on(quiz), '9.5', '8', 'points', acts)).toBe('');
+  expect(boxDone(on(quiz), '9.5', true, 'points', acts)).toBe('');
   expect(acts.typePoints).toHaveBeenCalledWith(on(quiz), 9.5);
-  // Left as it was, or a typo: nothing is written.
-  expect(boxDone(on(lab), '3', '3', 'levels', acts)).toBe('');
-  expect(boxDone(on(quiz), '8..5', '8', 'points', acts)).toBe('');
+  // Nobody typed in it, a typo, or a blank box with no score to clear: nothing is written.
+  expect(boxDone(on(lab), '3', false, 'levels', acts)).toBe('');
+  expect(boxDone(on(quiz), '8..5', true, 'points', acts)).toBe('');
+  expect(boxDone(on(quiz), '', true, 'points', { ...acts, hasScore: () => false })).toBe('');
   expect(acts.typeLevel).not.toHaveBeenCalled();
   expect(acts.typePoints).toHaveBeenCalledTimes(1);
+  // The 3 the box opened on, typed: every competency becomes 3.
+  expect(boxDone(on(lab), '3', true, 'levels', acts)).toBe('');
+  expect(acts.typeLevel).toHaveBeenCalledWith(on(lab), 3);
   const over = door({ pointsProblem: () => 'Not saved. The most this can take is 20.' });
-  expect(boxDone(on(quiz), '25', '8', 'points', over)).toBe('Mateo Cruz: Not saved. The most this can take is 20.');
+  expect(boxDone(on(quiz), '25', true, 'points', over)).toBe('Mateo Cruz: Not saved. The most this can take is 20.');
   expect(over.typePoints).not.toHaveBeenCalled();
 });
 

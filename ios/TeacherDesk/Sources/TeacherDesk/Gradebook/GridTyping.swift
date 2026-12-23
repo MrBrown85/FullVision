@@ -60,7 +60,7 @@ extension GridScroll {
         shown.layout.columns.indices.contains(Int(open.place.column))
       {
         let made = ScoreField(open, over: cells.box(Int(open.place.row), Int(open.place.column)))
-        made.onEnd = { [weak self] text, key in self?.boxEnded(text, key) }
+        made.onEnd = { [weak self] text, isTyped, key in self?.boxEnded(text, isTyped, key) }
         made.percentOf = percentOf
         cells.addSubview(made)
         field = made
@@ -83,10 +83,10 @@ extension GridScroll {
   }
 
   /// The box is done with. A key that ended it gives the keyboard back to the grid, where the next keys wait their turn.
-  private func boxEnded(_ text: String, _ key: GridKey) {
+  private func boxEnded(_ text: String, _ isTyped: Bool, _ key: GridKey) {
     isBusy = true
     if !key.name.isEmpty { window?.makeFirstResponder(self) }
-    onBoxEnd(text, key)
+    onBoxEnd(text, isTyped, key)
   }
 
   /// Keeps the words by their cell as the sheet scrolls.

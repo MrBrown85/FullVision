@@ -1,4 +1,4 @@
-import type { KeyboardEvent, RefObject } from 'react';
+import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
@@ -21,9 +21,9 @@ interface Props {
 }
 
 /** Saves what the box holds, and answers with what to tell the teacher: '' when there is nothing to say. */
-function save(cell: Cell, box: HTMLInputElement, start: string, scoring: 'points' | 'levels'): string {
+function save(cell: Cell, box: HTMLInputElement, isTyped: boolean, scoring: 'points' | 'levels'): string {
   // A number box reads a typo ("8..5") as blank. It isn't one, so the score stays.
-  return box.validity.badInput ? '' : boxDone(cell, box.value, start, scoring);
+  return box.validity.badInput ? '' : boxDone(cell, box.value, isTyped, scoring);
 }
 
 /** Takes the keyboard as it opens, with the score selected when it opened on one. */
@@ -51,6 +51,19 @@ function useGone(box: RefObject<HTMLInputElement | null>, onGone: (input: HTMLIn
   }, [box]);
 }
 
+/** What the box opened with, what it holds now, and whether anyone has typed in it: the digit that opened it counts. */
+function useTyped({ digit, shown }: Props) {
+  // The score may change from another device while the box is open: the box keeps what it opened with.
+  const [start] = useState(() => digit ?? boxStart(shown));
+  const [text, setText] = useState(start);
+  const isTyped = useRef(digit !== null);
+  const onInput = (event: FormEvent<HTMLInputElement>) => {
+    isTyped.current = true;
+    setText(event.currentTarget.value);
+  };
+  return { start, text, isTyped, onInput };
+}
+
 /** The box a score is typed in, over the cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
     was, and leaving any other way saves. */
 export function ScoreBox(props: Props) {
@@ -58,15 +71,13 @@ export function ScoreBox(props: Props) {
   const box = useRef<HTMLInputElement>(null);
   const isDone = useRef(false);
   const scoring = props.assessment.scoring === 'points' ? 'points' : 'levels';
-  // The score may change from another device while the box is open; what it opened with is what an edit is measured by.
-  const [start] = useState(() => boxStart(props.shown));
-  const [text, setText] = useState(props.digit ?? start);
+  const { start, text, isTyped, onInput } = useTyped(props);
 
   useKeyboard(box, props.digit === null);
   const end = (input: HTMLInputElement, way: Way | null) => {
     if (isDone.current) return;
     isDone.current = true;
-    const words = save(props.cell, input, start, scoring);
+    const words = save(props.cell, input, isTyped.current, scoring);
     grid.endTyping(way);
     if (words) grid.refuse(words);
   };
@@ -89,8 +100,8 @@ export function ScoreBox(props: Props) {
       inputMode={scoring === 'points' ? 'decimal' : 'numeric'}
       step={scoring === 'points' ? 'any' : 1}
       aria-label={`Score for ${props.assessment.title}`}
-      defaultValue={props.digit ?? start}
-      onChange={event => setText(event.target.value)}
+      defaultValue={start}
+      onInput={onInput} // not onChange, which says nothing of a 3 typed over a 3
       onKeyDown={onKeyDown}
       onBlur={event => end(event.currentTarget, null)}
     />

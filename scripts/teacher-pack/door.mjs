@@ -89,7 +89,7 @@ import {
   typePoints,
   typeRowLevel,
 } from '../../data-api/typed.ts';
-import { canUndo, lastChange, undoChange, undoLast } from '../../data-api/undo.ts';
+import { canUndo, lastChange, redoLast, undoChange, undoLast } from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
@@ -175,6 +175,7 @@ globalThis.FullVisionDoor = {
   readToReturn,
   readTrend,
   readWaiting,
+  redoLast,
   resetDemo,
   restoreAccount,
   returnGrades,

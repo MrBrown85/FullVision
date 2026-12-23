@@ -90,7 +90,7 @@ extension GradebookModel {
   }
 
   /// The box is done with: `key` is Enter, Tab or Escape, or "" when the teacher clicked somewhere else.
-  func endBox(_ text: String, key: String, shift: Bool, _ desk: Desk) {
+  func endBox(_ text: String, isTyped: Bool, key: String, shift: Bool, _ desk: Desk) {
     inTurn { [self] in
       guard let open = box, let shown else { return }
       box = nil
@@ -103,7 +103,7 @@ extension GradebookModel {
       var words = ""
       if left.saves {
         words =
-          (try? await rules.boxDone(open.cell, text: text, start: open.box.start, scoring: open.box.scoring)) ?? ""
+          (try? await rules.boxDone(open.cell, text: text, isTyped: isTyped, scoring: open.box.scoring)) ?? ""
       }
       if let next = left.place { await went(on: next, opens: left.opensNext, desk) }
       // Over the cell it was typed in, clear of the box that has opened after it. Named, because Return has moved on

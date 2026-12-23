@@ -215,21 +215,5 @@
     "part": "Search Box",
     "what": "shadow",
     "why": "The ring round a box being typed in is the app’s blue at 15%, in dark mode too (one button for both: Colin, Dec 22 2026)."
-  },
-  {
-    "kind": "Waits on Colin",
-    "part": "Tried Cell",
-    "what": "focus ring",
-    "view": "Competencies",
-    "state": "Menu on a Score",
-    "why": "A right-click on a score in Competencies selects it today and does nothing in the rebuilt page: question 1 of the parity list, menus in Competencies."
-  },
-  {
-    "kind": "Waits on Colin",
-    "part": "Picture of the Grid",
-    "view": "Competencies",
-    "state": "Menu on a Score",
-    "atMost": 700,
-    "why": "A right-click on a score in Competencies selects it today and does nothing in the rebuilt page: question 1 of the parity list, menus in Competencies."
   }
 ]

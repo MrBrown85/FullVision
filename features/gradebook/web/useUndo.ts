@@ -1,16 +1,24 @@
 import { useEffect, useEffectEvent } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
-import { undoLast } from '../../../data-api/undo.ts';
+import { redoLast, undoLast } from '../../../data-api/undo.ts';
 
-/** ⌘Z, or Ctrl+Z, takes back the last change to this class's scores. In a text box it is the box's own undo. */
+/** ⌘Z or Ctrl+Z takes back, and with Shift, or Ctrl+Y, does again. */
+function asked({ metaKey, ctrlKey, shiftKey, altKey, key }: KeyboardEvent): typeof undoLast | null {
+  if (!(metaKey || ctrlKey) || altKey) return null;
+  const letter = key.toLowerCase();
+  if (letter === 'z') return shiftKey ? redoLast : undoLast;
+  return letter === 'y' && !metaKey && !shiftKey ? redoLast : null;
+}
+
+/** Undo and Redo for this class's scores, by their keys. In a text box they are the box's own. */
 export function useUndo(classId: ClassId, onUndone: (undone: Undone) => void): void {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const isUndo = (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key === 'z';
+    const act = asked(event);
     const isInText = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]');
-    if (!isUndo || isInText) return;
+    if (!act || isInText) return;
     event.preventDefault();
-    const undone = undoLast(classId);
+    const undone = act(classId);
     if (undone) onUndone(undone);
   });
   useEffect(() => {
