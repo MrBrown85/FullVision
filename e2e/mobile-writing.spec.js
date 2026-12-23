@@ -226,6 +226,7 @@ test('a group’s writing and kept file show on every card of the group; a comme
   await expect(cards).toHaveCount(2); // the group's, and st10's, who is graded separately
   for (const card of await cards.all()) {
     await expect(card.locator('.m-wr h1')).toHaveCount(2);
+    await expect(card.locator('.m-wr-by')).toHaveText([/^Fatima .*’s Writing$/, /’s Writing$/]);
     await expect(card.locator('[data-kept-sub="kept-st12"]')).toHaveText('Download the Word File');
     await expect(card.locator('.m-wr[data-sid="st8"] .m-wr-c')).toHaveCount(2);
     await expect(card.locator('.m-wr[data-sid="st11"] .m-wr-c')).toHaveCount(0);

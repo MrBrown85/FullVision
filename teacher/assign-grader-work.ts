@@ -336,7 +336,7 @@ export const AssignGraderWork = (function () {
         ? ''
         : // Every page the student sent at once (Colin, Nov 13: "I shouldn't have to switch pages"), writing first.
           '<div class="grader-work-pages">' +
-          WritingWork.sheetHtml(sub) +
+          WritingWork.sheetHtml(cid, sub) +
           files
             .map(function (file, at) {
               return GraderTools.sheetHtml(a, file, at, files.length);

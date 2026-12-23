@@ -103,15 +103,27 @@ export const WritingWork = (function () {
     );
   }
 
-  /** The grader's first page: a sheet the writing is drawn into (fill); '' with no writing.*/
-  function sheetHtml(sub: GraderWorkSub) {
-    return written(sub).map(oneSheetHtml).join('');
+  /** Whose writing `one` is, "Ana Avila’s Writing", where a group sent two or more; else ''.*/
+  function whose(cid: string, sub: GraderWorkSub | PhoneWorkAnswer, one: WorkSub) {
+    const st = written(sub).length > 1 && getStudents(cid).find((s: FvStudent) => s.id === one.enrollment_id);
+    return st ? displayNameWithLast(st) + '’s Writing' : '';
   }
-  function oneSheetHtml(sub: WorkSub) {
+
+  /** The grader's first page: a sheet the writing is drawn into (fill); '' with no writing.*/
+  function sheetHtml(cid: string, sub: GraderWorkSub) {
+    return written(sub)
+      .map(s => oneSheetHtml(s, whose(cid, sub, s)))
+      .join('');
+  }
+  function oneSheetHtml(sub: WorkSub, by: string) {
     return (
-      '<section class="grader-work-sheet is-writing" aria-label="Writing" data-sub="' +
+      '<section class="grader-work-sheet is-writing" aria-label="' +
+      esc(by || 'Writing') +
+      '" data-sub="' +
       esc(String(sub.id)) +
-      '"><div class="grader-work-page"><div class="grader-work-writing" data-sub="' +
+      '">' +
+      (by ? '<h3 class="grader-writing-by">' + esc(by) + '</h3>' : '') +
+      '<div class="grader-work-page"><div class="grader-work-writing" data-sub="' +
       esc(String(sub.id)) +
       '"><p class="grader-writing-wait" role="status">Opening the writing…</p></div></div></section>'
     );
@@ -173,9 +185,9 @@ export const WritingWork = (function () {
    **/
   function fill(pane: HTMLElement | null | undefined, cid: string, sub: WorkSub | null) {
     const boxes = pane ? pane.querySelectorAll<HTMLElement>('.grader-work-writing') : [];
-    written(sub).forEach((s, i) => fillOne(boxes[i], cid, s, i === 0));
+    written(sub).forEach((s, i) => fillOne(boxes[i], cid, s));
   }
-  function fillOne(box: HTMLElement | undefined, cid: string, sub: WorkSub, first: boolean) {
+  function fillOne(box: HTMLElement | undefined, cid: string, sub: WorkSub) {
     if (!box || box.dataset.drawn === String(sub!.id)) return;
     load(cid, sub!).then(function (got) {
       // The pane moved on (another student or version): this sheet is not on screen.
@@ -188,9 +200,8 @@ export const WritingWork = (function () {
       box!.dataset.drawn = String(sub!.id);
       // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
       box!.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
-      // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it: one writing at a time.
-      if (first && window.WritingComments)
-        window.WritingComments.mount(box!, cid, sub as Loose<GraderWorkSub>, got.body);
+      // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
+      if (window.WritingComments) window.WritingComments.mount(box!, cid, sub as Loose<GraderWorkSub>, got.body);
       originalButton(box!, cid, sub!, got);
     });
   }
@@ -255,6 +266,7 @@ export const WritingWork = (function () {
     firstLines: firstLines,
     thumbHtml: thumbHtml,
     glanceHtml: glanceHtml,
+    whose: whose,
     sheetHtml: sheetHtml,
     pages: pages,
     load: load,

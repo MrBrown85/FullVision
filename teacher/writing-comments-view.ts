@@ -26,12 +26,12 @@ export const WritingCommentsView = (function () {
   function esc(s: string) {
     return window.WritingHtml.esc(s);
   }
-  function pagesOf(on: WritingMounted): HTMLElement | null {
-    return on.box.closest<HTMLElement>('.grader-work-pages');
+  function sheetOf(on: WritingMounted): HTMLElement | null {
+    return on.box.closest<HTMLElement>('.grader-work-sheet');
   }
 
-  function savedHtml(c: import('./writing-comments.ts').WritingNote, n: number, lit: boolean) {
-    var add = lit && !window.WritingComments.inBank(c.text);
+  function savedHtml(c: WritingNote, n: number, lit: boolean, bank: BankItem[]) {
+    const add = lit && !bank.some(b => b.text === c.text);
     return (
       '<div class="wc-card' +
       (lit ? ' is-lit' : '') +
@@ -111,10 +111,11 @@ export const WritingCommentsView = (function () {
    * The column: one card per comment, in order, the one being written as a field.
    **/
   function drawColumn(on: WritingMounted, s: WritingNoteState, shown: WritingNote[], bank: BankItem[]) {
-    var pages = pagesOf(on);
-    if (!pages) return;
-    var col = pages.querySelector('.wc-col');
+    const sheet = sheetOf(on);
+    if (!sheet) return;
+    var col = sheet.querySelector('.wc-col');
     if (!shown.length) {
+      sheet.style.marginBottom = '';
       if (col) col.remove();
       return;
     }
@@ -122,16 +123,19 @@ export const WritingCommentsView = (function () {
       col = document.createElement('div');
       col.className = 'wc-col';
       col.setAttribute('aria-label', 'Comments');
-      pages.appendChild(col);
+      sheet.appendChild(col);
     }
     const typing = document.activeElement as HTMLTextAreaElement | null;
-    const caret = typing && typing.matches('.wc-field') ? [typing.selectionStart, typing.selectionEnd] : null;
+    const caret =
+      typing && typing.matches('.wc-field') && col.contains(typing)
+        ? [typing.selectionStart, typing.selectionEnd]
+        : null;
     // html-safe: every comment's words and the bank's go through esc; numbers and ids are ours (esc'd too)
     col.innerHTML = shown
       .map(function (c, i) {
         return s.editing && c.id === s.editing.id
           ? editingHtml(s.editing, i + 1, bank)
-          : savedHtml(c, i + 1, c.id === s.lit);
+          : savedHtml(c, i + 1, c.id === s.lit, bank);
       })
       .join('');
     const field = caret && col.querySelector<HTMLTextAreaElement>('.wc-field');
@@ -142,12 +146,11 @@ export const WritingCommentsView = (function () {
 
   /** Each card level with its words' first line, pushed down only so none covers the one above it.*/
   function place(on: WritingMounted) {
-    var pages = pagesOf(on);
-    var col = pages && pages.querySelector<HTMLElement>('.wc-col');
-    var sheet = on.box.closest<HTMLElement>('.grader-work-sheet');
+    const sheet = sheetOf(on);
+    var col = sheet && sheet.querySelector<HTMLElement>('.wc-col');
     if (!col || !sheet) return;
-    col.style.left = sheet.offsetLeft + sheet.offsetWidth + window.WritingComments.GAP + 'px';
-    var top0 = pages!.getBoundingClientRect().top;
+    col.style.left = sheet.offsetWidth + window.WritingComments.GAP + 'px';
+    var top0 = sheet.getBoundingClientRect().top;
     var y = 0;
     Array.prototype.forEach.call(col.children, function (card: HTMLElement) {
       var id = card.getAttribute('data-id') || card.getAttribute('data-editing') || '';
@@ -156,11 +159,13 @@ export const WritingCommentsView = (function () {
       card.style.top = Math.round(top) + 'px';
       y = top + card.offsetHeight + 8;
     });
+    // Cards past the sheet's end take their room, so none lies under the next writing's.
+    sheet.style.marginBottom = Math.max(0, y - sheet.offsetHeight) + 'px';
   }
 
   function focusField(on: WritingMounted | null) {
     requestAnimationFrame(function () {
-      var f = pagesOf(on!) && pagesOf(on!)!.querySelector<HTMLTextAreaElement>('.wc-field');
+      var f = sheetOf(on!) && sheetOf(on!)!.querySelector<HTMLTextAreaElement>('.wc-field');
       if (!f) return;
       f.focus({ preventScroll: true });
       f.setSelectionRange(f.value.length, f.value.length);
@@ -170,14 +175,14 @@ export const WritingCommentsView = (function () {
   }
 
   function fieldText(on: WritingMounted) {
-    var f = pagesOf(on) && pagesOf(on)!.querySelector<HTMLTextAreaElement>('.wc-field');
+    var f = sheetOf(on) && sheetOf(on)!.querySelector<HTMLTextAreaElement>('.wc-field');
     return f ? f.value : '';
   }
 
   function toggleBank(on: WritingMounted) {
-    var pages = pagesOf(on);
-    var menu = pages && pages.querySelector<HTMLElement>('.wc-bank-menu');
-    var btn = pages && pages.querySelector('.wc-bank-btn');
+    const sheet = sheetOf(on);
+    var menu = sheet && sheet.querySelector<HTMLElement>('.wc-bank-menu');
+    var btn = sheet && sheet.querySelector('.wc-bank-btn');
     if (!menu || !btn) return;
     menu.hidden = !menu.hidden;
     btn.setAttribute('aria-expanded', String(!menu.hidden));
@@ -197,8 +202,8 @@ export const WritingCommentsView = (function () {
    * A bank comment into the field, to edit before Comment.
    **/
   function fillFromBank(on: WritingMounted, text: string) {
-    var pages = pagesOf(on);
-    var f = pages && pages.querySelector<HTMLTextAreaElement>('.wc-field');
+    const sheet = sheetOf(on);
+    var f = sheet && sheet.querySelector<HTMLTextAreaElement>('.wc-field');
     if (!f) return;
     f.value = text;
     toggleBank(on);
@@ -210,9 +215,9 @@ export const WritingCommentsView = (function () {
    * The Comment button just above the end of the selection's first line; null takes it away.
    **/
   function floatAt(on: WritingMounted | null, range: Range | null) {
-    var pages = on && pagesOf(on);
-    if (!pages) return;
-    var f = pages.querySelector<HTMLElement>('.wc-float');
+    const sheet = on && sheetOf(on);
+    if (!sheet) return;
+    var f = sheet.querySelector<HTMLElement>('.wc-float');
     if (!range) {
       if (f) f.remove();
       return;
@@ -225,11 +230,11 @@ export const WritingCommentsView = (function () {
         '<button type="button" class="rsg-crit-comment" data-wc="float" aria-label="Comment on These Words" title="Comment">' +
         BUBBLE +
         'Comment</button>';
-      pages.appendChild(f);
+      sheet.appendChild(f);
     }
     var rects = range.getClientRects();
     if (!rects.length) return;
-    var pb = pages.getBoundingClientRect();
+    var pb = sheet.getBoundingClientRect();
     var right = (
       Array.prototype.reduce as (this: DOMRectList, cb: (r: number, x: DOMRect) => number, init: number) => number
     ).call(
@@ -247,13 +252,13 @@ export const WritingCommentsView = (function () {
    * The sentence under the pointer lit while Comment is on: boxes over its lines; null takes them away.
    **/
   function hover(on: WritingMounted | null, at: { start: number; end: number } | null) {
-    var pages = on && pagesOf(on);
-    if (!pages) return;
-    pages.querySelectorAll('.wc-hover').forEach(function (el) {
+    const sheet = on && sheetOf(on);
+    if (!sheet) return;
+    sheet.querySelectorAll('.wc-hover').forEach(function (el) {
       el.remove();
     });
     if (!at) return;
-    var pb = pages.getBoundingClientRect();
+    var pb = sheet.getBoundingClientRect();
     var rects = window.WritingMarks.rangeOf(on!.box, at.start, at.end).getClientRects();
     Array.prototype.forEach.call(rects, function (r: DOMRect) {
       var el = document.createElement('div');
@@ -263,7 +268,7 @@ export const WritingCommentsView = (function () {
       el.style.top = r.top - pb.top + 'px';
       el.style.width = r.width + 'px';
       el.style.height = r.height + 'px';
-      pages!.appendChild(el);
+      sheet!.appendChild(el);
     });
   }
 

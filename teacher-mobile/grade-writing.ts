@@ -28,9 +28,11 @@ export const MGradeWriting = (function () {
    * The writing's place on a card, before the photos, one for each member who sent some; '' with no writing.
    **/
   function html(cid: string, sub: PhoneWorkAnswer | null | undefined) {
-    return ((sub && sub.parts) || [sub]).map(s => oneHtml(cid, s)).join('');
+    return ((sub && sub.parts) || [sub])
+      .map(s => oneHtml(cid, s, s && sub ? WritingWork.whose(cid, sub, s) : ''))
+      .join('');
   }
-  function oneHtml(cid: string, sub: FvWorkSubmission | null | undefined) {
+  function oneHtml(cid: string, sub: FvWorkSubmission | null | undefined, by: string) {
     if (window.MKeptFile && MKeptFile.has(sub)) return MKeptFile.html(cid, sub); // a kept .doc or Pages file
     if (!on() || !window.WritingWork || !WritingWork.has(sub)) return '';
     return (
@@ -40,7 +42,11 @@ export const MGradeWriting = (function () {
       esc(String(sub!.assessment_id)) +
       '" data-sid="' +
       esc(String(sub!.enrollment_id)) +
-      '"><div class="m-wr-sheet" role="article" aria-label="Writing"><p class="m-wr-wait" role="status">Opening the writing…</p></div></div>'
+      '">' +
+      (by ? '<h3 class="m-wr-by">' + esc(by) + '</h3>' : '') +
+      '<div class="m-wr-sheet" role="article" aria-label="' +
+      esc(by || 'Writing') +
+      '"><p class="m-wr-wait" role="status">Opening the writing…</p></div></div>'
     );
   }
 
