@@ -7,7 +7,7 @@ const print = (more: Parameters<typeof choicesOf>[0] = {}, given = madeClass()) 
   printSheet(given, choicesOf(more), null, NOW);
 const fact = (sheet: ReturnType<typeof print>, name: string) => sheet.facts.find(f => f.name === name)?.value;
 
-it('says what the pages hold (M1 M10)', () => {
+it('says what the pages hold (M1 M10 M15)', () => {
   expect(print().summary).toBe('3 Students · 3 Columns');
   expect(print({ sheet: 'blank' }).summary).toBe('3 Students · Blank Gradebook · 3 Columns');
   expect(print({ sheet: 'attendance' }).summary).toBe('3 Students · 16 School Days');

@@ -230,6 +230,9 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | M12 | The saved PDF is named for the sheet, the class and the term                                        | `u/grades-print`                   | ✓   | ✓   |
 | M13 | Export saves a CSV of the whole class, last name A–Z, newest work first, whatever is filtered       | `e/pin-gb-edits-reload` (one row)  | ✓   | ✓   |
 | M14 | Export has folders, competencies, Overall, Final %, the letter, every score and a Class Average row | `u/gb-csv-grades`                  | ✓   | ✓   |
+| M15 | The box counts in capitals: 27 Students · 51 Columns, or 16 School Days. Today's are lower case     | None: new                          | ✓   |     |
+
+M15: owner, Dec 22: counts take capitals on every page; the words 51 Columns and 16 School Days pending his look.
 
 ## What It Remembers
 
