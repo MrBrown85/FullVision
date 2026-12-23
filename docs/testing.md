@@ -8,7 +8,7 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge and every night). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
-The 32 browser shards fill the account's 40 jobs, so a second run waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
+The browser tests run in 16 shards, so two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
 A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/`, or that the same-program proof passes on, skips the browser shards.
 
