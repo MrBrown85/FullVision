@@ -19,6 +19,8 @@ struct GridMarks: Equatable {
   var onName: OnName?
   /// The assessment whose Return button the pointer is on.
   var onReturn: Int?
+  /// The kind of work Show's pointer rests on. What it would hide is dimmed.
+  var preview = Rules.Show.all
   /// The grid has the keyboard.
   var hasKeyboard = false
 
@@ -31,6 +33,7 @@ struct GridOver: Equatable {
   var place: Rules.Place?
   var box: OpenBox?
   var said: CellSaid?
+  var preview = Rules.Show.all
 }
 
 /// Where the rows and columns are. The widths, heights and which columns there are come from the page rules

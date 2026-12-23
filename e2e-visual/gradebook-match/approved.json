@@ -181,6 +181,18 @@
   },
   {
     "kind": "Better Than Today’s",
+    "part": "More Button",
+    "what": "left",
+    "why": "It sits left of + New Assessment, which is 8 px wider (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "More Button",
+    "what": "icon left",
+    "why": "It sits left of + New Assessment, which is 8 px wider (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
     "part": "Filter Panel: Clear Filters",
     "what": "height",
     "why": "Clear Filters is 32 px high, as every button in the bar is (one button for both: Colin, Dec 22 2026)."

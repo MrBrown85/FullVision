@@ -43,6 +43,7 @@ enum GridCells {
         } else {
           RowCell.draw(column, mark, student.scores[at], in: box, state)
         }
+        if !mark.waits(for: marks.preview) { Ink.dim(box, over: Look.surface) }
       }
     }
     // The chosen cell's line lies across its edge, over its neighbours.
