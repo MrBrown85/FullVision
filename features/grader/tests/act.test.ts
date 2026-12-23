@@ -38,6 +38,15 @@ it('picks a level, and clears the one chosen, with Undo for five seconds (L27, U
   expect(giveRowLevel).toHaveBeenLastCalledWith(cell, ROW, null);
 });
 
+it('says why a level wasn’t cleared, and offers no Undo (U3, M4)', () => {
+  const giveRowLevel = () => ({ saved: false, why: 'locked' }) as const;
+  expect(levelPicked(cell, ROW, 2, madeDoor({ ...onLevel(2), giveRowLevel }))).toEqual({
+    words: 'Not saved. Take off Missing or Excused to change this score.',
+    lasts: 6000,
+    change: null,
+  });
+});
+
 it('saves what a rubric’s own level counts as, and nothing for a key it has no level for (L15, T5)', () => {
   const giveRowLevel = taking();
   const door = madeDoor({ readMarking: () => SIX, giveRowLevel });

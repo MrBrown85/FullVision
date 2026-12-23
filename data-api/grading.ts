@@ -23,6 +23,7 @@ import {
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 
+// A copy of _countsAsText (teacher/assign-form-helpers.ts), held to it by tests/grader-words-same-as-today.test.js.
 /** "Counts as 20 points in Labs (5 criteria).", or why it doesn't count. '' in a class with no course %. */
 export const readCountsAs = kept((classId: ClassId, assessmentId: AssessmentId): string => {
   const worth = assessmentCourseWorth(classId, pieceOf(classId, assessmentId) ?? {});
@@ -54,6 +55,7 @@ export interface Given {
   readonly level: number;
 }
 
+// A copy of graderGrade (teacher/held-score.ts), held to it by tests/grader-words-same-as-today.test.js.
 /** Kept under Missing and Excused too. Null when nothing is given. A reading benchmark gives no grade. */
 export const readGiven = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Given | null => {
