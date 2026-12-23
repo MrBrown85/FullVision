@@ -42,7 +42,7 @@ export function Header(props: {
       </div>
       <div className={css['ways']}>
         <button type="button" className={css['grade']} onClick={({ currentTarget }) => props.onGrade(currentTarget)}>
-          Grade This Assessment
+          {LABELS.grade}
         </button>
         <a className={css['way']} href={props.editPage}>
           {LABELS.edit}

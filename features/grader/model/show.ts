@@ -75,7 +75,7 @@ export function showOf(place: GraderPlace, door: ShowReads = DOOR): GraderShow |
   if (!found) return null;
   const { lists, students, counts, on } = found;
   const units = unitsInOrder(place, door);
-  const open = openUnit(place, door).studentId;
+  const open = openUnit(place, door)?.studentId ?? place.studentId;
   const opens = (show: WhoShown): StudentId => {
     const listed = units.filter(isIn(show, lists));
     return (listed.find(({ studentId }) => studentId === open) ?? listed[0])?.studentId ?? open;

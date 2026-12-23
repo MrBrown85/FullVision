@@ -107,6 +107,26 @@ test('a score refused as the Grader closes is still said, over the Gradebook (A1
   expect(await scores(page)).toEqual([4, 10, 8]);
 });
 
+test('a message is said once, whether the Grader is open or not, and the Gradebook’s next one takes its place (L39 U3)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, POINTS);
+  await page.keyboard.type('45');
+  await step(page, 'Next').click();
+  const message = page.getByRole('alert');
+  await expect(message).toContainText('45 was not saved');
+  await step(page, 'Previous').click();
+  const first = await message.elementHandle();
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await expect(grader(page)).toHaveCount(0);
+  // The same one: not read again, and its time not started again.
+  expect(await message.evaluate((now, was) => now === was, first)).toBe(true);
+  await (await cell(page, CECE, POINTS)).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Clear Score' }).click();
+  await expect(message).toHaveText(/Score cleared for/);
+});
+
 test('a click on Late straight after typing saves both, and Missing off gives the box back (M2 M3 M4 M7 M8)', async ({
   page,
 }) => {

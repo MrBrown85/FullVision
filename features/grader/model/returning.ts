@@ -15,6 +15,7 @@ import {
   takeBackSoon,
   TO_UNDO,
 } from '../../../data-api/returns.ts';
+import type { GradeUnit } from '../../../data-api/groups.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { lastChange } from '../../../data-api/undo.ts';
@@ -124,30 +125,35 @@ const takeBackQuestion = (names: readonly string[]): GraderQuestion => ({
   isDanger: true,
 });
 
-const cellOf = (place: GraderPlace, door: ReturnDoor): Cell => ({
-  classId: place.classId,
-  assessmentId: place.assessmentId,
-  studentId: openUnit(place, door).studentId,
+/** The mark on the page. */
+const cellOf = ({ classId, assessmentId }: GraderPlace, { studentId }: GradeUnit): Cell => ({
+  classId,
+  assessmentId,
+  studentId,
 });
 
 /** Return N Graded asks, naming them, unless the only ones are on the page. */
-function returnAllQuestion(place: GraderPlace, door: ReturnDoor): GraderQuestion | null {
+function returnAllQuestion(place: GraderPlace, { members }: GradeUnit, door: ReturnDoor): GraderQuestion | null {
   const waiting = door.readToReturn(place.classId, place.assessmentId, studentsOf(place, door));
-  const { members } = openUnit(place, door);
   if (!waiting || (!waiting.leftOut && waiting.students.every(id => members.includes(id)))) return null;
   const { label, question } = door.returnWords(waiting.students.length);
   const message = [waiting.who, waiting.leftOut].filter(Boolean).join(' ');
   return { title: question, message, yes: label, isDanger: false };
 }
 
-function questionOf(place: GraderPlace, action: ReturnAction, door: ReturnDoor): GraderQuestion | null {
-  if (action === 'returnAll') return returnAllQuestion(place, door);
+function questionOf(
+  place: GraderPlace,
+  open: GradeUnit,
+  action: ReturnAction,
+  door: ReturnDoor,
+): GraderQuestion | null {
+  if (action === 'returnAll') return returnAllQuestion(place, open, door);
   const { classId, assessmentId } = place;
   if (action === 'takeBack') {
-    const { names } = door.readReturned(classId, assessmentId, openUnit(place, door).members);
+    const { names } = door.readReturned(classId, assessmentId, open.members);
     return names.length > 1 ? takeBackQuestion(names) : null;
   }
-  const cell = cellOf(place, door);
+  const cell = cellOf(place, open);
   const state = door.readReturnState(classId, cell.studentId, assessmentId);
   if (state?.stands !== 'draft' || !state.isUnassessed) return null;
   const message = `${calledOf(cell, door)} has an answer still to assess.`;
@@ -156,7 +162,8 @@ function questionOf(place: GraderPlace, action: ReturnAction, door: ReturnDoor):
 
 /** One of the foot's buttons or its ▾, Return N Graded in Show, or ⌘Return. What is being typed is saved first. */
 export function returnChose(place: GraderPlace, action: ReturnAction, door: ReturnDoor = DOOR): GraderReturned {
-  const question = questionOf(place, action, door);
+  const open = openUnit(place, door);
+  const question = open && questionOf(place, open, action, door);
   return question ? { question, opens: null, told: null } : returnAgreed(place, action, door);
 }
 
@@ -164,15 +171,17 @@ export function returnChose(place: GraderPlace, action: ReturnAction, door: Retu
 export function returnAgreed(place: GraderPlace, action: ReturnAction, door: ReturnDoor = DOOR): GraderReturned {
   const { classId, assessmentId } = place;
   const done: GraderReturned = { question: null, opens: null, told: null };
+  const open = openUnit(place, door);
+  if (!open) return done; // that grade is gone, and the page is closing
   if (action === 'returnAll') {
     door.returnGrades(classId, assessmentId, studentsOf(place, door));
     return done;
   }
   if (action !== 'takeBack') {
-    door.returnGrade(cellOf(place, door));
+    door.returnGrade(cellOf(place, open));
     return action === 'returnNext' ? { ...done, opens: stepsShown(place, door)[1].studentId } : done;
   }
-  const { students, names } = door.readReturned(classId, assessmentId, openUnit(place, door).members);
+  const { students, names } = door.readReturned(classId, assessmentId, open.members);
   const [only] = students;
   if (!only || students.length > 1) {
     door.takeBackGrades(classId, assessmentId, students);

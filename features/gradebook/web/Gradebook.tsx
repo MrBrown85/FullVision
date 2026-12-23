@@ -13,7 +13,7 @@ import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
-import { useGradebook } from './useGradebook.ts';
+import type { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
 /** An address in today's FullVision, for what isn't built here yet. */
@@ -21,6 +21,8 @@ export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) =>
 
 interface Props {
   readonly classId: ClassId;
+  /** Its rows and columns, which the page it is on reads too. */
+  readonly page: ReturnType<typeof useGradebook>;
   readonly todayAt: TodayAt;
   readonly onObserve: OnObserve;
   readonly onGrade: OnGrade;
@@ -33,8 +35,7 @@ interface Props {
 
 /** The Gradebook, on one class. */
 export function Gradebook(props: Props) {
-  const { classId, todayAt } = props;
-  const page = useGradebook(classId);
+  const { classId, page, todayAt } = props;
   const [view, setView] = useState<View>(FIRST_CHOICES.view);
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
@@ -52,7 +53,7 @@ export function Gradebook(props: Props) {
   return (
     <div className={css['page']}>
       <h1 className={css['title']}>Gradebook</h1>
-      <Toolbar {...props} page={page} view={view} onView={setView} onPreview={setPreview} />
+      <Toolbar {...props} view={view} onView={setView} onPreview={setPreview} />
       {page.empty ? (
         <EmptyPage text={page.empty.text}>
           <WayOut classId={classId} page={page} todayAt={todayAt} />

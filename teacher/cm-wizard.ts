@@ -3,6 +3,7 @@
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
 import { CmBlockPicker } from './cm-block-picker.ts';
+import { CmClassActions } from './cm-class-actions.ts';
 import { CmTermsStart } from './cm-terms-start.ts';
 import { esc } from '../shared/html.ts';
 
@@ -809,7 +810,7 @@ export const CmWizard = (function () {
 
   async function cwFinishCreate() {
     _cwReadDetails();
-    if (CmTermsStart.error()) return;
+    if (CmTermsStart.error() || CmClassActions.needsConnection()) return;
     var name = cwGetPreName();
     if (!name.trim()) {
       // Back to Name Your Class, where the name is typed.
@@ -882,12 +883,11 @@ export const CmWizard = (function () {
       if (map) {
         var mapSaved = saveLearningMap(course.id, map);
         updateCourse(course.id, { curriculumTags: state.cwSelectedTags.slice() });
-        // A class whose create never landed has no server id, so its
-        // curriculum can't be sent yet. Otherwise wait for the map to reach
-        // the server, within reason: offline, the outbox keeps it for later.
+        // Wait for the map to reach the server, within reason: offline, or with
+        // the class itself waiting, it goes later. A class refused has no id.
         // Demo Mode has no server, so its map is saved once it's cached.
-        var localOnly = typeof _writesEnabled === 'function' && !_writesEnabled();
-        dispatchOk = canonicalCid || localOnly ? await _resolvesTrueWithin(mapSaved, 15000) : false;
+        var waits = hasPendingLocalCid(course.id) || !_writesEnabled();
+        dispatchOk = canonicalCid || waits ? await _resolvesTrueWithin(mapSaved, 15000) : false;
       }
     }
 

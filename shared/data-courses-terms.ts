@@ -97,7 +97,7 @@ export function updateCourse(id: string, updates: B20CourseUpdates) {
   var edits = _localWrites[id] || (_localWrites[id] = { at: 0, fields: {} });
   edits.fields[_COURSE_ROW_FIELD] = (edits.fields[_COURSE_ROW_FIELD] || 0) + 1;
 
-  if (_useSupabase) {
+  if (_writesEnabled()) {
     const sb = getSupabase();
     if (sb) {
       // v2 update_course(p_id, p_patch jsonb). Policy fields (grading_system,

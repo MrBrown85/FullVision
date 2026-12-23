@@ -459,19 +459,15 @@ export function persistScoreDiffToCanonical(
   }
 
   Object.keys(nextByKey).forEach(function (key: string) {
-    var next = nextByKey[key];
-    var prev = prevByKey[key];
-    if (prev && !_scoreEntryRemoteChanged(prev.entry, next.entry)) return;
-    if (!firstForPointsCell(next.sid, next.entry.assessmentId)) return;
-    _persistScoreToCanonical(
-      cid,
-      next.sid,
-      next.entry.assessmentId,
-      next.entry.tagId as string,
-      next.entry.score,
-      next.entry.note || '',
-      next.entry.mod,
-    );
+    const { sid, entry } = nextByKey[key];
+    const aid = entry.assessmentId;
+    const was = prevByKey[key]?.entry;
+    // A comment keeps the entry when the score goes. On points and Complete/Incomplete work no score is not a 0.
+    const changed = isPointsScored(_assessmentById(cid, aid)) && (was?.score == null) !== (entry.score == null);
+    if (was && !changed && !_scoreEntryRemoteChanged(was, entry)) return;
+    if (!firstForPointsCell(sid, aid)) return;
+    if (changed && entry.score == null) window.upsertCellScore(cid, sid, aid, null);
+    _persistScoreToCanonical(cid, sid, aid, entry.tagId as string, entry.score, entry.note || '', entry.mod);
   });
 
   Object.keys(prevByKey).forEach(function (key: string) {

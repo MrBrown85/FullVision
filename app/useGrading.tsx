@@ -3,12 +3,11 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { undoChange } from '../data-api/undo.ts';
-import type { Grade } from '../features/class-results/web/ClassResults.tsx';
 import type { OnGrade } from '../features/gradebook/web/gridContext.ts';
 import type { GraderPlace } from '../features/grader/model/queue.ts';
 import { Grader } from '../features/grader/web/Grader.tsx';
 import { ToldMessage } from '../features/grader/web/ToldMessage.tsx';
-import { useTold } from '../features/grader/web/useTold.ts';
+import type { Telling, UndoOne } from '../features/grader/web/useTold.ts';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -18,12 +17,12 @@ declare module '@tanstack/react-router' {
 
 /** The Grader, over a page. It is a step of its own in the browser's history, so Back closes it. A reload closes it too:
     history would know who it opened on, and not who it had gone on to. */
-export function useGrading(classId: ClassId): { readonly box: ReactNode; readonly grade: OnGrade } {
+export function useGrading(classId: ClassId, telling: Telling): { readonly box: ReactNode; readonly grade: OnGrade } {
   const [opened, setOpened] = useState<{ readonly place: GraderPlace; readonly from: DOMRect | null } | null>(null);
   const isGrading = useLocation({ select: ({ state }) => state.isGrading });
   const navigate = useNavigate();
-  const telling = useTold();
-  /** Who it is on now, and who to tell when it closes. */
+  const inside = useRef<UndoOne>(null);
+  /** Whose cell it comes back to, and who to tell when it closes. */
   const ends = useRef<{ studentId: StudentId; onClosed: (studentId: StudentId) => void }>(null);
   const isClosing = useRef(false);
   const isOpen = opened !== null && isGrading;
@@ -34,10 +33,14 @@ export function useGrading(classId: ClassId): { readonly box: ReactNode; readonl
       ends.current?.onClosed(ends.current.studentId);
     };
   }, [isOpen]);
-  const grade: OnGrade = ({ studentId, assessmentId, order, from, onClosed }) => {
+  const grade: OnGrade = ({ assessmentId, students, row, from, onClosed }) => {
+    const order = students.map(({ id }) => id);
+    const studentId = order[row];
+    // The second click of a double can reach the cell before the Grader is drawn.
+    if (!studentId || opened) return;
     ends.current = { studentId, onClosed };
     isClosing.current = false;
-    setOpened({ place: { classId, assessmentId, studentId, order, byGroup: false }, from });
+    setOpened({ place: { classId, assessmentId, studentId, order, byGroup: false, opened: null }, from });
     navigate({
       to: '.',
       search: true,
@@ -54,21 +57,11 @@ export function useGrading(classId: ClassId): { readonly box: ReactNode; readonl
   const step = (studentId: StudentId) => {
     if (ends.current) ends.current.studentId = studentId;
   };
-  const box = isOpen ? (
-    <Grader {...opened} telling={telling} onStudent={step} onClose={close} />
-  ) : (
-    <ToldMessage telling={telling} onUndo={undoChange} />
+  const box = (
+    <>
+      {isOpen && <Grader {...opened} ref={inside} tell={telling.tell} onStudent={step} onClose={close} />}
+      <ToldMessage telling={telling} onUndo={change => (inside.current ?? undoChange)(change)} />
+    </>
   );
   return { box, grade };
 }
-
-/** Opens it on the first of a list, for a button that is about them all. */
-export const gradeFrom =
-  (grade: OnGrade): Grade =>
-  (students, assessmentId, opener) => {
-    const order = students.map(({ id }) => id);
-    const [studentId] = order;
-    if (!studentId) return;
-    const from = opener.getBoundingClientRect();
-    grade({ studentId, assessmentId, order, from, onClosed: () => opener.focus({ preventScroll: true }) });
-  };

@@ -138,6 +138,7 @@ export const madePlace = (more: Partial<GraderPlace> = {}): GraderPlace => ({
   studentId: ben.id,
   order: [],
   byGroup: false,
+  opened: null,
   ...more,
 });
 

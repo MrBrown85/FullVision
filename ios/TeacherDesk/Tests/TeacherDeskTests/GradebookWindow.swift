@@ -206,6 +206,14 @@ extension GradebookWindow {
 
   func openFilter() async throws -> FilterPanelOpen {
     let button = try #require(filter)
+    let opens = NotificationCenter.default.addObserver(
+      forName: NSPopover.willShowNotification, object: nil, queue: nil
+    ) { note in
+      nonisolated(unsafe) let popover = note.object as? NSPopover
+      // Whoever is using this Mac would shut it with a click anywhere, as a teacher does.
+      MainActor.assumeIsolated { popover?.behavior = .applicationDefined }
+    }
+    defer { NotificationCenter.default.removeObserver(opens) }
     try click(NSPoint(x: button.midX, y: button.midY))
     try await until { panel?.clear != nil }
     return try #require(panel)

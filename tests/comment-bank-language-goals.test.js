@@ -231,8 +231,11 @@ describe('the Language Goals row on the review screen', () => {
       value: '{He} can greet the class in English; the next step is a full sentence.',
       focus() {},
     };
-    RQ.tqLine('saveOwnLang');
+    // Return in the box saves this line, and leaves the class's late work line alone.
+    COURSES[CID].lateWorkPolicy = 'Late work is marked for a week.';
+    RQ.handleKey({ key: 'Enter', target: { dataset: { tqLineInput: 'ownLang' } }, preventDefault() {} });
     delete inputs['tq-line-own-lang'];
+    expect(COURSES[CID].lateWorkPolicy).toBe('Late work is marked for a week.');
     const own = settings().languageGoalsOwn[0];
     expect(own.text).toBe('{He} can greet the class in English; the next step is a full sentence.');
     expect(settings().languageGoalsChosen).toEqual(['lg-reads-aloud', own.id]);

@@ -655,6 +655,35 @@ describe('A comment saved each time typing rests', () => {
   });
 });
 
+describe('Undo in a page over another, from where it opened (U5)', () => {
+  it('takes back and does again only what was done since, and a comment begun before keeps its first words', async () => {
+    const { ctx, cid } = await openIn('proficiency');
+    const { FullVisionDoor: door, FullVisionRules: rules } = ctx;
+    const cell = { classId: cid, studentId: 'st1', assessmentId: 'sci8a23' };
+    const late = { ...cell, studentId: 'st16' };
+    const now = () => [door.readMark(late).status, door.readMark(cell).comment];
+    rules.statusPicked(late, 'late');
+    door.undoLast(cid);
+    let since = door.beginUndo();
+    expect(door.redoSince(cid, since)).toBe(null);
+    door.redoLast(cid);
+    rules.commentLeft(cell, 'First.');
+
+    since = door.beginUndo();
+    expect(door.canUndoSince(cid, since)).toBe(false);
+    rules.commentLeft(cell, 'First. And second.');
+    expect(door.canUndoSince(cid, since)).toBe(true);
+    door.undoSince(cid, since);
+    expect(now()).toEqual(['late', 'First.']);
+    expect(door.undoSince(cid, since)).toBe(null);
+    door.redoSince(cid, since);
+    expect(now()).toEqual(['late', 'First. And second.']);
+    // Closed: the page behind reaches it all.
+    for (let i = 0; i < 3; i++) door.undoLast(cid);
+    expect(now()).toEqual([null, '']);
+  });
+});
+
 describe('What the Grader reads back', () => {
   /** The page for one student, and the rules' presses on it. */
   async function open(style, studentId) {
@@ -733,6 +762,47 @@ describe('What the Grader reads back', () => {
     expect(give.reading('st1', 'made-reading', 'orfWrc', '99').words).toMatch(/^Not saved/);
   });
 
+  it('stays on a pair when the one it was opened on keeps their own grade, as today’s page does (P1, P2)', async () => {
+    const [sam, liam, piece] = ['st3', 'st4', 'sci8a5'];
+    const given = [];
+    for (const isRebuilt of [false, true]) {
+      const at = await openIn('proficiency');
+      const { ctx, cid } = at;
+      const { FullVisionDoor: door, FullVisionRules: rules } = ctx;
+      const scores = ctx.getScores(cid);
+      ctx.saveScores(cid, { ...scores, [sam]: scores[sam].filter(each => each.assessmentId !== piece) });
+      const paired = each => (each.id === piece ? { ...each, collaboration: 'pair', pairs: [[sam, liam]] } : each);
+      ctx.saveAssessments(cid, ctx.getAssessments(cid).map(paired));
+      const rows = ctx.getRubricById(cid, 'rub_sci8_research').criteria.map(({ id }) => id);
+      const levels = sid =>
+        rows.map(row => door.readMark({ classId: cid, studentId: sid, assessmentId: piece }).levels[row]?.level);
+      const own = levels(liam);
+      const place = rules.openOn(
+        { classId: cid, assessmentId: piece, studentId: liam, order: [], byGroup: false, opened: null },
+        liam,
+      );
+      // Today's page puts itself on the member the group's grade comes from, and stays there.
+      const { source } = ctx.groupGradingUnits(
+        cid,
+        ctx.getAssessments(cid).find(each => each.id === piece),
+        [sam, liam],
+      )[0];
+      for (const row of rows.slice(0, 2)) {
+        const { cell } = rules.readGrader(place);
+        (isRebuilt ? rebuilt(at) : todays(at)).level(isRebuilt ? cell.studentId : source, piece, row, 1);
+      }
+      expect(levels(sam).slice(0, 2)).toEqual([1, 1]);
+      expect(levels(liam)).toEqual(own);
+      expect(rules.readGrader(place)).toMatchObject({ bar: { name: 'Pair 1' }, endsOn: sam });
+      given.push(plain([levels(sam), levels(liam)]));
+      if (!isRebuilt) continue;
+      door.undoLast(cid);
+      door.undoLast(cid);
+      expect(plain(rules.readGrader(place))).toMatchObject({ cell: { studentId: sam }, endsOn: liam });
+    }
+    expect(given[1]).toEqual(given[0]);
+  });
+
   it('gives a group’s level, tick, points and comment to every member still with it (P2)', async () => {
     const { ctx, cid, page, chosen, give } = await open('proficiency', 'st16');
     const [pair] = ctx.getAssessments(cid).find(a => a.id === 'sci8a21').pairs;
@@ -787,7 +857,7 @@ describe('Return and Take Back', () => {
   function rebuiltReturns({ ctx, cid }) {
     const { FullVisionRules: rules, FullVisionDoor: door } = ctx;
     const press = (action, studentId, assessmentId) => {
-      const place = { classId: cid, assessmentId, studentId, order: [], byGroup: false };
+      const place = { classId: cid, assessmentId, studentId, order: [], byGroup: false, opened: null };
       if (rules.returnChose(place, action).question) rules.returnAgreed(place, action);
       door.takeBackNow(); // its six seconds are over
     };
@@ -953,7 +1023,7 @@ describe('Return and Take Back', () => {
     const { FullVisionDoor: door, FullVisionRules: rules } = at.ctx;
     const [row] = door.readAssessments(at.cid).find(({ id }) => id === 'r-lab').rows;
     const place = (studentId, assessmentId = 'r-lab') =>
-      Object.assign({ classId: at.cid, studentId, assessmentId }, { order: [], byGroup: false });
+      Object.assign({ classId: at.cid, studentId, assessmentId }, { order: [], byGroup: false, opened: null });
     for (let n = 1; n <= students; n++) rules.levelPicked(place(`st${n}`), row.id, 3);
     const foot = sid => rules.readGrader(place(sid)).returning;
     const level = sid => door.readMark(place(sid)).levels[row.id]?.level ?? null;
@@ -974,6 +1044,52 @@ describe('Return and Take Back', () => {
     rules.levelPicked(place('st2'), row, 2);
     door.undoLast(cid);
     expect(foot('st2').words).toMatch(/^Returned [A-Z]/); // as it was: no draft
+  });
+
+  it('keeps a comment begun before a Return apart from what is added after it (Q13)', async () => {
+    const { cid, door, rules, row, place, foot } = await openLab();
+    const onRow = () => rules.readGrader(place('st1')).cards[0].comments[0].text;
+    const cases = [
+      [text => rules.commentLeft(place('st1'), text), () => door.readMark(place('st1')).comment],
+      [text => rules.rowCommentLeft(place('st1'), row, 'comment', text), onRow],
+    ];
+    for (const [says, comment] of cases) {
+      says('Add');
+      says('Add dates.');
+      door.undoLast(cid);
+      expect(comment()).toBe('');
+      says('Add dates.');
+      rules.returnChose(place('st1'), 'return');
+      says('Add dates. And names.');
+      door.undoLast(cid);
+      expect(comment()).toBe('Add dates.');
+      expect(foot('st1').mark).toBe('');
+    }
+  });
+
+  it('returns and takes back the group on the page once the one it was opened on has left it (P1)', async () => {
+    const { ctx, cid, door, rules, row, place } = await openLab(0);
+    const change = more =>
+      ctx.saveAssessments(
+        cid,
+        ctx.getAssessments(cid).map(each => (each.id === 'r-team' ? { ...each, ...more } : each)),
+      );
+    const page = rules.openOn(place('st2', 'r-team'), 'st2');
+    rules.levelPicked(rules.readGrader(page).cell, row, 3);
+    change({ gradedSeparately: ['st2', 'st3'] });
+    rules.levelPicked(place('st2', 'r-team'), row, 1); // their own, a Draft
+    const drafts = () => ctx.GradeState.draftsIn(cid, 'r-team', PAIR);
+    expect(drafts()).toEqual(['st1', 'st2']);
+    rules.returnChose(page, 'return');
+    expect(drafts()).toEqual(['st2']);
+    expect(rules.readGrader(page)).toMatchObject({ cell: { studentId: 'st1' }, returning: { mark: '' } });
+    rules.returnChose(page, 'takeBack');
+    door.takeBackNow();
+    expect(drafts()).toEqual(['st1', 'st2']);
+    change({ groups: [] });
+    expect(rules.readGrader(page)).toBe(null);
+    rules.returnChose(page, 'return'); // the page is closing: nobody's
+    expect(drafts()).toEqual(['st1', 'st2']);
   });
 
   it('takes a grade back only once it can no longer be undone, by its message or ⌘Z (Q22, Q26)', async () => {

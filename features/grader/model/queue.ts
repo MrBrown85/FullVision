@@ -17,6 +17,8 @@ export interface GraderPlace {
   readonly order: readonly StudentId[];
   /** Assignments goes group by group. Every other page keeps groups to its own order. */
   readonly byGroup: boolean;
+  /** The grade the page is on, which openOn fills. Null in what a page first asks for. */
+  readonly opened: GradeUnit | null;
   /** What Show is on. Left out, it is All. */
   readonly show?: WhoShown;
 }
@@ -33,11 +35,26 @@ export interface GraderStep {
 
 const alone = (studentId: StudentId): GradeUnit => ({ studentId, group: '', members: [studentId] });
 
-/** The grade that is open: a member still with their group opens the group. */
-export function openUnit({ classId, assessmentId, studentId }: GraderPlace, door: QueueReads = DOOR): GradeUnit {
-  const units = door.readGradeUnits(classId, assessmentId) ?? [];
-  return units.find(({ members }) => members.includes(studentId)) ?? alone(studentId);
+/** Whether this is still the grade that was opened: the same student, or a group with nobody new in it. */
+const isStill = (opened: GradeUnit, { group, members }: GradeUnit): boolean =>
+  Boolean(group) === Boolean(opened.group) && members.every(id => opened.members.includes(id));
+
+/** The grade the page is on. A member still with their group opens the group, and the page stays on it when a member
+    leaves. Null once that grade is gone: going on to another would mark someone unseen. */
+export function openUnit({ classId, assessmentId, studentId, opened }: GraderPlace, door: QueueReads = DOOR) {
+  const units = door.readGradeUnits(classId, assessmentId) ?? [alone(studentId)];
+  return units.find(unit => (opened ? isStill(opened, unit) : unit.members.includes(studentId))) ?? null;
 }
+
+/** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now. */
+export function openOn(place: GraderPlace, studentId: StudentId, door: QueueReads = DOOR): GraderPlace {
+  const from = { ...place, studentId, opened: null };
+  return { ...from, opened: openUnit(from, door) };
+}
+
+/** Whose cell the page behind goes back to: who it opened on, or once they have left the group, another it shows. */
+export const endsOn = ({ studentId, order }: GraderPlace, { studentId: shown, members }: GradeUnit): StudentId =>
+  [studentId, ...order].find(id => members.includes(id) && (!order.length || order.includes(id))) ?? shown;
 
 /** The students the page gave, those still in the class. */
 export function studentsOf({ classId, order }: GraderPlace, door: QueueReads = DOOR): readonly StudentId[] {
@@ -47,10 +64,14 @@ export function studentsOf({ classId, order }: GraderPlace, door: QueueReads = D
 
 /** The grades to go through, in order. */
 export function unitsInOrder(place: GraderPlace, door: QueueReads = DOOR): readonly GradeUnit[] {
-  const { classId, assessmentId, order, byGroup } = place;
+  const { classId, assessmentId, order, byGroup, opened } = place;
   const students = studentsOf(place, door);
   const units = door.readGradeUnits(classId, assessmentId) ?? students.map(alone);
-  const placeOf = ({ members }: GradeUnit) => students.findIndex(id => members.includes(id));
+  // The grade on the page keeps its place when a member leaves.
+  const placeOf = (unit: GradeUnit) => {
+    const members = opened && isStill(opened, unit) ? opened.members : unit.members;
+    return students.findIndex(id => members.includes(id));
+  };
   const listed = units.filter(unit => placeOf(unit) >= 0);
   return byGroup || !order.length ? listed : [...listed].sort((a, b) => placeOf(a) - placeOf(b));
 }
@@ -63,12 +84,12 @@ export function stepsFrom(
 ): readonly [GraderStep, GraderStep] {
   const units = unitsInOrder(place, door);
   const open = openUnit(place, door);
-  const at = units.findIndex(({ studentId }) => studentId === open.studentId);
+  const at = units.findIndex(({ studentId }) => studentId === open?.studentId);
   const before = units.slice(0, Math.max(at, 0)).filter(isListed).at(-1);
   const after = at < 0 ? undefined : units.slice(at + 1).find(isListed);
   const step = (label: string, to: GradeUnit | undefined) => ({ label, studentId: to?.studentId ?? null });
   return [
-    step(open.group ? LABELS.previous : LABELS.previousStudent, before),
-    step(open.group ? LABELS.next : LABELS.nextStudent, after),
+    step(open?.group ? LABELS.previous : LABELS.previousStudent, before),
+    step(open?.group ? LABELS.next : LABELS.nextStudent, after),
   ];
 }

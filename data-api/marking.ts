@@ -26,7 +26,7 @@ import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setLevel } from './marks.ts';
 import { readAssessment } from './assessments.ts';
 import { pieceOf } from './piece.ts';
-import { undoably } from './typed.ts';
+import { typeRowComment, undoably } from './typed.ts';
 
 /** competencies: no rubric, or one that can't be found. */
 type MarkingKind = 'standard' | 'advanced' | 'singlePoint' | 'competencies';
@@ -252,7 +252,9 @@ export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comm
   const onRow = marking?.kind === 'competencies' ? Grader.setCompetencyComment : Grader.setCriterionComment;
   const give = which === 'comment' ? onRow : Grader.setWentBeyond;
   const write = (): unknown => give(classId, studentId, assessmentId, rowId, comment);
-  return undoably(cell, () => save(cell, refusal(cell, 'levels') ?? (isThere ? null : 'not found'), write), rowId);
+  return typeRowComment(cell, rowId, which, () =>
+    save(cell, refusal(cell, 'levels') ?? (isThere ? null : 'not found'), write),
+  );
 }
 
 /** Ticks a box or clears it, and gives the level the boxes now come to, unless the teacher picked another by hand. */

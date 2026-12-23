@@ -44,13 +44,13 @@ export interface AverageProps extends Pick<CellProps, 'classId' | 'column' | 'at
   readonly onStop: (at: number) => void;
 }
 
-/** Opens the Grader on a student's work. */
+/** Opens the Grader on the student in one row. No such row opens nothing. */
 export type OnGrade = (asked: {
-  readonly studentId: StudentId;
   readonly assessmentId: AssessmentId;
-  /** The students on screen, for ‹ and ›. */
-  readonly order: readonly StudentId[];
-  /** Where the cell is, to grow from. */
+  /** The Gradebook's rows, for ‹ and ›. */
+  readonly students: readonly Student[];
+  readonly row: number;
+  /** Where what was pressed is, to grow from. */
   readonly from: DOMRect | null;
   /** Told who it ended on. */
   readonly onClosed: (studentId: StudentId) => void;
