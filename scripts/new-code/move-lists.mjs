@@ -108,6 +108,20 @@ function pageOf(root, before) {
   return [...lines].sort(([, a], [, b]) => b - a)[0]?.[0];
 }
 
+/** The frame asks app/pages.ts which pages have no student list. Three branches each named theirs here. */
+function frameAsks(text) {
+  const names = listed(text, 'import').find(({ from }) => from === './pages.ts');
+  const kept = (names?.names ?? []).filter(name => !['NEW_ASSESSMENT_PAGE', 'WITHOUT_LIST'].includes(name));
+  return text
+    .replace(names ? names.all + '\n' : '', '')
+    .replace('import { Shell }', `${statement('import', [...kept, 'WITHOUT_LIST'], './pages.ts')}\nimport { Shell }`)
+    .replace(
+      /( {2}\/\/[^\n]*\n)*( {2}const page = [^\n]*\n)? {2}const hasList = [^\n]*\n/,
+      () =>
+        '  const page = useLocation({ select: ({ pathname }) => pathname });\n  const hasList = !WITHOUT_LIST.includes(page);\n',
+    );
+}
+
 /** A tree of the repository, rewritten as the split rewrote main. `before` is main as the branch last met it. */
 export async function rewrite(root, before) {
   const read = file => readFileSync(path.join(root, file), 'utf8');
@@ -119,25 +133,36 @@ export async function rewrite(root, before) {
 
   // data-api/ takes each function from the file in shared/ it is in, once layer.ts has started them.
   const home = new Map();
+  const waits = new Map();
   let layer = read(LAYER);
   for (const { all, names, from } of listed(layer, 'export')) {
     for (const name of names) home.set(name.split(' as ').at(-1), { name, from });
     layer = layer.replace(all + '\n', '');
   }
+  // One loaded only when it is asked for: `export const loadAllMyData = () => import('../shared/all-my-data.ts');`.
+  layer = layer.replace(
+    /(^\/[^\n]*\n)*^export const (\w+) = \(\) => (import\('[^']+'\));\n/gm,
+    (_, _about, name, load) => {
+      waits.set(name, load);
+      return '';
+    },
+  );
   if (home.size) await write(LAYER, layer.replace(/\n*(\/\/[^\n]*\n)*\s*$/, '\n'));
   for (const file of readdirSync(path.join(root, 'data-api')).map(name => `data-api/${name}`)) {
     let text = read(file);
     for (const word of ['import', 'export'])
       for (const { all, type, names, from } of listed(text, word)) {
         if (from !== './layer.ts') continue;
+        const asked = names.filter(name => waits.has(name));
         const moved = names.filter(name => home.has(name.replace(/^type /, '').split(' as ')[0]));
-        const kept = names.filter(name => !moved.includes(name));
+        const kept = names.filter(name => !moved.includes(name) && !asked.includes(name));
         const direct = moved.map(name => ({ name, from: home.get(name.replace(/^type /, '').split(' as ')[0]).from }));
         const first = kept.length ? statement(word, kept, from) : `import './layer.ts';`;
         text = text.replace(all, () =>
           [first, grouped(`${word}${type && ' type'}`, direct)].filter(Boolean).join('\n'),
         );
       }
+    for (const [name, load] of waits) if (file !== LAYER) text = text.replaceAll(`${name}()`, load);
     if (text !== read(file)) await write(file, text.replace(/(^import '\.\/layer\.ts';\n)([\s\S]*?)\1/m, '$1$2'));
   }
 
@@ -160,6 +185,7 @@ export async function rewrite(root, before) {
   for (const [page, rules] of Map.groupBy(added(`${PACK}/rules.mjs`).all, ({ from }) => from.split('/')[3]))
     await giveMac(page, 'rules', rules);
 
+  await write('app/Frame.tsx', frameAsks(read('app/Frame.tsx')));
   for (const file of BY_NAME) await write(file, inOrder(file, read(file)));
   for (const file of MADE) rmSync(path.join(root, file), { force: true });
   const doc = read('docs/data-api.md').replace(/^\| File [^\n]*\n(\|[^\n]*\n)+\n?/m, '');

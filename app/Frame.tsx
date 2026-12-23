@@ -13,7 +13,8 @@ export function Frame() {
   const classId = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
-  const hasList = useLocation({ select: ({ pathname }) => !WITHOUT_LIST.includes(pathname) });
+  const page = useLocation({ select: ({ pathname }) => pathname });
+  const hasList = !WITHOUT_LIST.includes(page);
   const beside = hasList && (
     <>
       {classId && (
