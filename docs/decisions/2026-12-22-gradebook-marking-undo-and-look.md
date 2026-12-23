@@ -9,7 +9,7 @@ Colin's answers to the questions the catch-up left open, the five in `docs/plans
 3. **⌘Z after Undo Marking Blank Cells goes one step further back.** Today's does nothing.
 4. **Undo looks only at the score that was edited,** as today. Another competency on the same work changing since does not refuse it.
 5. **A number typed into a Scores box is saved even when the box already held it:** a cell showing 2.7 from 3, 3 and 2, with 3 typed, becomes 3, 3 and 3. Return on a box nobody typed in still saves nothing.
-6. **There is Redo, ⌘⇧Z,** on the web and in the Mac's Edit menu. It changes marks, so Colin sees it working before it merges.
+6. **There is Redo, ⌘⇧Z,** on the web and in the Mac's Edit menu. It changes marks, so Colin sees it working before it merges. As built, for him to check: Redo of Clear Score, or of one score given to every competency, does nothing when another row of that work has a newer mark, tick or comment on that row, even one that edit had not changed.
 
 ## Keys and Menus
 
