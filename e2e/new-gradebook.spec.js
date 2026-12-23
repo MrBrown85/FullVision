@@ -140,7 +140,7 @@ test('the menu on a score marks it Missing and takes that off, and keeps the sco
   await expect(cell).toHaveAttribute('aria-selected', 'true');
   await expect(grid(page)).toBeFocused();
   await page.keyboard.press('5');
-  await expect(page.getByText(/^Marked Missing\./)).toBeVisible();
+  await expect(grid(page).getByText(/^Marked Missing\./)).toBeVisible();
   await pick('Excuse');
   await expect(cell).toHaveText('EXC');
   await pick('Undo Excuse');

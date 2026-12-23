@@ -200,6 +200,9 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         | ✓   | ✓   |
 | K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                | ✓   | ✓   |
 | K9  | Tab past a row's end, or Shift+Tab before its start, leaves the grid. In Competencies → goes to the next row           | None found                                  | ✓   | ✓   |
+| K10 | Each average’s button says the average, and in Competencies its row                                                    | None: new                                   | ✓   |     |
+| K11 | A refused score, or a key a score can’t take, is told to a screen reader, each time                                    | None: new                                   | ✓   |     |
+| K12 | The keyboard on the edge of the names or the titles shows at 3:1 or more                                               | None: new                                   | ✓   |     |
 
 ## Class Average
 

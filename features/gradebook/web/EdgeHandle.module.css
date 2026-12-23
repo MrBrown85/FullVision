@@ -23,12 +23,15 @@
 
 .across:hover,
 .across:active,
-.across:focus-visible,
 .down:hover,
-.down:active,
-.down:focus-visible {
-  outline: none;
+.down:active {
   background: color-mix(in srgb, var(--active) 30%, transparent);
+}
+
+.across:focus-visible,
+.down:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
 }
 
 .down::after {

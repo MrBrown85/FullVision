@@ -505,7 +505,7 @@ test('a double-click on a title types down its column, past Missing, to the last
   await page.keyboard.press('Enter');
   // A number typed for a Missing student is refused there, never given to the next one.
   await onRow(1);
-  const missing = page.getByText('Marked Missing. Take it off in the cell menu to score this work.');
+  const missing = grid(page).getByText('Marked Missing. Take it off in the cell menu to score this work.');
   await expect(missing).toBeVisible();
   await page.keyboard.type('6');
   await expect(box(page)).toHaveCount(0);

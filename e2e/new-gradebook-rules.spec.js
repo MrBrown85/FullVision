@@ -174,7 +174,7 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
     await pick(page, cell, line);
     await cell.click();
     await page.keyboard.press('4');
-    await expect(page.getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
+    await expect(page.getByRole('grid').getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
     await pick(page, cell, 'Edit Score');
     await expect(cell.getByRole('spinbutton')).toHaveCount(0);
     await expect(cell).toHaveText(mark);
