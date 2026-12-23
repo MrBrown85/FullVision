@@ -29,6 +29,11 @@ const MADE = ['Door', 'Rules'].map(name => `ios/TeacherKit/Sources/TeacherKit/Do
 const PAGE_FILE = /^app\/\w+Page\.tsx$/;
 const MAINS = ['app/routes.tsx', 'app/inAppLinks.ts'];
 const BY_NAME = ['data-api/ids.ts', 'ui/Icon.tsx', 'ui/labels.ts'];
+/** What docs/data-api.md says of the lists, before and after: branches change the sentences beside it. */
+const SAID = [
+  '`scripts/teacher-pack/rules.mjs` packs the rules a Mac screen asks (`FullVisionRules`)',
+  "A page lists the rules its Mac screen asks in `features/<page>/mac/rules.ts`; `scripts/teacher-pack/rules.mjs` packs every page's (`FullVisionRules`)",
+];
 export const UNITED = ['app/pages.ts', ...BY_NAME];
 
 const git = (args, cwd = HERE) =>
@@ -156,7 +161,8 @@ export async function rewrite(root, before) {
 
   for (const file of BY_NAME) await write(file, inOrder(file, read(file)));
   for (const file of MADE) rmSync(path.join(root, file), { force: true });
-  await write('docs/data-api.md', read('docs/data-api.md').replace(/^\| File [^\n]*\n(\|[^\n]*\n)+\n?/m, ''));
+  const doc = read('docs/data-api.md').replace(/^\| File [^\n]*\n(\|[^\n]*\n)+\n?/m, '');
+  await write('docs/data-api.md', doc.replace(...SAID));
 }
 
 /** `commit`, rewritten, as a commit of its own. */
