@@ -72,6 +72,8 @@ export interface RiSheet {
 export interface RiEntry {
   id: string;
   serverId?: string;
+  /** The server read it and will not take it: never sent again. */
+  refused?: boolean;
   cid: string;
   termId: string;
   termLabel: string;
@@ -118,7 +120,8 @@ export interface RiListRes {
 /** What get_report_issue and create_report_issue answer: one row. */
 export interface RiGetRes {
   data?: RiRow | null;
-  error?: unknown;
+  error?: { code?: string } | null;
+  status?: number;
 }
 
 /* ── teacher/cm-roster-import.ts: the Class Manager state as this file reads it, and what it is handed ── */

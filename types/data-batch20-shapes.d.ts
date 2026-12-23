@@ -230,6 +230,8 @@ interface B20ReportIssueParams {
   paper?: string;
   form?: Record<string, any> | null; // any: as form
   students?: (B20ReportIssueStudent | null)[];
+  idempotencyKey?: string;
+  madeMsAgo?: number | null; // a copy sent after the day it was printed: how long ago that was
 }
 
 /** What upsertGuardian reads. */

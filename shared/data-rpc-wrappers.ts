@@ -1,6 +1,7 @@
 // @ts-check
 /* The v2 server-call wrappers: window.v2.upsertSubject through window.v2.getAssessmentDetail, and their small helpers.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). Loads just after shared/data.js, which makes window.v2. */
+import { _callWithNewArgument } from './data-server-calls.ts';
 
 /* Subject: upsert (p_id null for new), delete, reorder. */
 window.v2.upsertSubject = function (params, options) {
@@ -501,21 +502,19 @@ window.v2.deleteCommentTemplate = function (id: string) {
    students is [{ enrollmentId, sheets, hash, html }]. The HTML of a whole
    class can run past the outbox's 5 MB cap, so this goes straight to the
    server rather than through the queue; the Issue dialog reports a failure
-   and keeps its own copy. Only students with a server id are sent. */
+   and keeps its own copy. Only students with a server id are sent. A copy
+   sent again brings its own idempotencyKey, so it is kept once, and
+   madeMsAgo, how long ago it was printed (migration 2026122302). */
 window.v2.createReportIssue = function (params: B20ReportIssueParams) {
   params = params || {};
   var students = ((params.students || []) as B20ReportIssueStudent[])
-    .filter(function (s) {
-      return s && _isUuid(s.enrollmentId);
-    })
-    .map(function (s) {
-      return {
-        enrollment_id: s.enrollmentId,
-        sheets: Math.max(1, Math.min(20, Number(s.sheets) || 1)),
-        hash: String(s.hash == null ? '' : s.hash),
-        html: String(s.html == null ? '' : s.html),
-      };
-    });
+    .filter(s => s && _isUuid(s.enrollmentId))
+    .map(s => ({
+      enrollment_id: s.enrollmentId,
+      sheets: Math.max(1, Math.min(20, Number(s.sheets) || 1)),
+      hash: String(s.hash == null ? '' : s.hash),
+      html: String(s.html == null ? '' : s.html),
+    }));
   var rpcParams = {
     p_course_id: params.courseId as string,
     p_term: Number(params.term) || 1,
@@ -523,21 +522,21 @@ window.v2.createReportIssue = function (params: B20ReportIssueParams) {
     p_paper: params.paper === 'legal' ? 'legal' : 'letter',
     p_form: params.form && typeof params.form === 'object' ? params.form : null,
     p_students: students,
+    ...(params.idempotencyKey ? { p_idempotency_key: params.idempotencyKey } : {}),
   };
   if (!_isUuid(params.courseId) || !students.length) {
     return Promise.resolve({ data: null, error: { message: 'nothing to issue', blocked: true } });
   }
-  var sb = getSupabase();
-  if (!sb || _isDemoSession()) return Promise.resolve({ data: null, error: null });
-  _stampIdempotencyKey('create_report_issue', rpcParams);
+  if (!getSupabase() || _isDemoSession()) return Promise.resolve({ data: null, error: null });
+  const age = params.madeMsAgo == null ? {} : { p_made_ms_ago: params.madeMsAgo };
   return _trackWriteSync(
     'create_report_issue',
-    _callRpcWithAuthGuard('create_report_issue', rpcParams).then(function (res: B20WriteResult | undefined) {
-      if (res && res.error && !res.error.handledSessionExpired) {
+    _callWithNewArgument('create_report_issue', rpcParams, age).then(res => {
+      if (res.error && !res.error.handledSessionExpired) {
         if (_isMissingRpcError(res.error)) _reportMissingRpc('create_report_issue', res.error);
         else console.warn('create_report_issue failed:', res.error);
       }
-      return { data: _rpcObject(res && res.data), error: (res && res.error) || null };
+      return { ...res, data: _rpcObject(res.data) }; // with the status, which tells a copy too large
     }),
   );
 };

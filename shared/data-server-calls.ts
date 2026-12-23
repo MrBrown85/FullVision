@@ -137,6 +137,14 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
   return res;
 }
 
+/* A call that carries an argument its function gains in a later migration: PostgREST answers "no such function" until
+   that is live, and the call goes again without it, under the same key. */
+export async function _callWithNewArgument<N extends RpcName>(name: N, params: RpcCallArgs<N>, added: object) {
+  _stampIdempotencyKey(name, params);
+  const res = await _callRpcWithAuthGuard(name, { ...params, ...added });
+  return _isMissingRpcError(res.error) ? _callRpcWithAuthGuard(name, params) : res;
+}
+
 export function _isReadRpc(name: string) {
   return /^(get|list)_/i.test(name || '');
 }
