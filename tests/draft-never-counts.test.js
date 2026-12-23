@@ -84,6 +84,41 @@ describe.each(['proficiency', 'letter', 'both'])('a %s class', style => {
   });
 });
 
+describe.each(['letter', 'both'])('what a piece is worth in a %s class', style => {
+  const piece = id => getAssessments(CID).find(each => each.id === id);
+  const shareOf = id => assessmentCategoryShare(CID, piece(id));
+
+  it("leaves other drafts out of a piece's share, as Class Results' % of the course grade does", () => {
+    seed(style, MARKS.points);
+    expect(shareOf('quiz').parts.map(part => part.id)).toEqual(['quiz']);
+    expect(shareOf('quiz').share).toBe(1);
+    expect(assessmentCourseShare(CID, piece('quiz'))).toBe(100);
+    seed(style, MARKS.points, false);
+    expect(shareOf('quiz').share).toBe(0.5);
+    expect(assessmentCourseShare(CID, piece('quiz'))).toBe(50);
+  });
+
+  it("shows a draft's own share beside the assigned work", () => {
+    seed(style, MARKS.points);
+    expect(shareOf(DRAFT).parts.map(({ id, share }) => [id, share])).toEqual([
+      [DRAFT, 0.5],
+      ['quiz', 0.5],
+    ]);
+  });
+
+  it('leaves drafts out of the earlier work in Class Results', () => {
+    const earlier = () =>
+      earlierInCategory(CID, { ...piece('quiz'), date: '2026-10-09' }).map(row => row.assessment.id);
+    seed(style, MARKS.points, false);
+    _cache.assessments[CID].push({ ...piece('quiz'), id: 'first', date: '2026-09-20' });
+    _cache.scores[CID][KID].push({ ...score('first', T, 6), date: '2026-09-20' });
+    clearProfCache();
+    expect(earlier()).toEqual([DRAFT, 'first']);
+    piece(DRAFT).isDraft = true;
+    expect(earlier()).toEqual(['first']);
+  });
+});
+
 it('counts nothing of a marked draft as of a report either', () => {
   const terms = [{ ordinal: 1, label: 'Report 1', startsOn: '2026-09-01', endsOn: '2026-11-15' }];
   const was = globalThis.getReportingTerms;
