@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -51,3 +52,4 @@ extension GridScroll {
     hover(window?.mouseLocationOutsideOfEventStream)
   }
 }
+#endif

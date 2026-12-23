@@ -46,4 +46,16 @@ extension NSAttributedString {
     boundingRect(with: room, options: options, context: nil)
   }
 }
+
+// What a page asks of the Mac's pointer and keyboard. The iPad has no such thing, so it asks for nothing.
+enum MacPointer { case link }
+
+extension View {
+  func pointerStyle(_ style: MacPointer) -> some View { self }
+  func onExitCommand(perform leave: () -> Void) -> some View { self }
+}
+
+extension ToggleStyle where Self == SwitchToggleStyle {
+  static var checkbox: SwitchToggleStyle { .switch }
+}
 #endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -94,3 +95,4 @@ final class LineMenu: NSObject {
     if let id = item.representedObject as? String { chose(id) }
   }
 }
+#endif

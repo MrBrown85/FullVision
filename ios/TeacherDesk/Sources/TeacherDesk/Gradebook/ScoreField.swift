@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -218,3 +219,4 @@ final class TipBubble: NSView {
     return NSPoint(x: left, y: hasRoom ? cell.maxY + Self.gap : cell.minY - Self.gap - frame.height)
   }
 }
+#endif

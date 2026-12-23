@@ -121,9 +121,7 @@ struct GradebookPage: View {
           .textFieldStyle(.roundedBorder)
           .frame(width: 200)
           .focused($isSearching)
-          #if os(macOS)
-        .onExitCommand { model.search = "" }
-          #endif
+          .onExitCommand { model.search = "" }
           .accessibilityLabel(Labels.searchStudents)
           .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
         FilterButton(model: model)

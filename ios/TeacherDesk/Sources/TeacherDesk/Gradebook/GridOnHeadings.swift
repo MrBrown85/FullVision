@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -169,3 +170,4 @@ extension GridScroll {
     shown.heading(at: point, column: column)
   }
 }
+#endif
