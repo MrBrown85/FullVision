@@ -43,7 +43,7 @@ final class SpokenWindow {
 
   /// The names of what has the keyboard.
   var hasKeyboard: [String] {
-    parts(of: front).filter { ($0 as? any NSAccessibilityProtocol) == nil && $0.isOn("accessibilityFocused") }
+    parts(of: front).filter { $0.isOn("accessibilityFocused") }
       .compactMap { Self.asked($0, "accessibilityLabel") as? String }
   }
 
@@ -89,7 +89,8 @@ final class SpokenWindow {
   private func button(_ name: String) -> NSObject? {
     parts(of: front).first {
       let names = [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityTitle")]
-      return ["AXButton", "AXLink", "AXCheckBox"].contains(Self.asked($0, "accessibilityRole") as? String)
+      return ["AXButton", "AXLink", "AXCheckBox", "AXDisclosureTriangle"].contains(
+        Self.asked($0, "accessibilityRole") as? String)
         && names.contains { $0 as? String == name }
     }
   }

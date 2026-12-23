@@ -29,7 +29,7 @@ struct GraderCard: View {
     // Beside what is on the card and not around it, or its first box draws itself as having the keyboard too.
     .background {
       Color.clear.focusable().focusEffectDisabled().focused(focus, equals: .card(card.rowId))
-        .accessibilityElement().accessibilityLabel(card.name)
+        .accessibilityLabel(card.name)
     }
     .id(card.rowId)
     .accessibilityElement(children: .contain)
@@ -176,7 +176,7 @@ private struct LevelPicker: View {
       }
       name(level, names).foregroundStyle(level.isChosen ? Look.onMark : Look.text)
     }
-    .padding(.horizontal, Look.space2)
+    .padding(.horizontal, Look.space1)
     .frame(maxWidth: .infinity, minHeight: 34)
     .background { if level.isChosen { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.level(level.level)) } }
     .contentShape(.rect)

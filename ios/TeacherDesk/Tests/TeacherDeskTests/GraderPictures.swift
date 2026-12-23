@@ -41,6 +41,15 @@ extension GradebookPictures {
       try await until { page.sheet == nil }
     }
   }
+
+  /// A rubric's own six levels, in the smallest window.
+  @Test(.enabled(if: folder != nil)) func takesSixLevels() async throws {
+    let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.sixLevels, width: 800, height: 600)
+    defer { page.close() }
+    try await page.open(0, GraderTests.rubric)
+    try await Task.sleep(for: .milliseconds(500))
+    try take(try #require(page.sheet), "grader-six-levels")
+  }
 }
 
 extension NSWindow {

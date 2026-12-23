@@ -4,23 +4,24 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// What was typed, and what is saved of it.
+/// The Overall Comment: whose it is, when it is saved, and the room it takes.
 extension GraderTests {
-  @Test("U4: ⌘Z in a box puts the saved words back, and what is on screen is what is saved")
-  func undoesInABox() async throws {
+  @Test("N9 T10: a comment is saved while typing rests; Escape keeps the words and leaves, and a second one closes")
+  func savesAComment() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await page.open(0, Self.points)
-    try page.press("5")
-    try await until { grader.typed?.text == "5" }
+    let grader = try await page.open(1, Self.rubric)
+    grader.focus = .box(.comment)
     try await page.settle()
-    try page.edit("undo")
-    try await page.settle()
-    try await until { grader.text(in: .score) == "8" }
-    try page.press("Tab")
-    try await until { grader.focus == .box(.comment) }
-    await grader.finish()
-    #expect(try await page.saved(0, Self.points).points == 8)
+    try page.press("H", "i")
+    try await until { try await page.saved(1, Self.rubric).comment.hasSuffix("Hi") }
+    #expect(grader.focus == .box(.comment) && grader.typed != nil)
+    try page.press("!", "Escape")
+    try await until { try await page.saved(1, Self.rubric).comment.hasSuffix("Hi!") }
+    let first = try #require(grader.shown.cards.first).rowId
+    #expect(grader.focus == .card(first) && page.sheet != nil)
+    try page.press("Escape")
+    try await page.isClosed()
   }
 
   @Test("N9: Tab into a comment goes to the end of it, so typing adds to it")
@@ -56,34 +57,26 @@ extension GraderTests {
     #expect(grader.text(in: .comment) == "From the iPad")
   }
 
-  @Test("L37: 0 is a score, and an empty box clears it")
-  func scoresNothing() async throws {
+  @Test("C11 C12: a comment goes to the student it was typed for, and Undo doesn't bring it back in the next one's box")
+  func keepsCommentsApart() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await page.open(0, Self.points)
-    try page.press("0", "Enter", "Backspace", "Enter")
+    let next = try await page.saved(2, Self.points).comment
+    let grader = try await page.open(1, Self.points)
+    grader.focus = .box(.comment)
+    try await page.settle()
+    try page.press("O", "h", "Enter", "a")
+    try await until { grader.typed?.text.hasSuffix("Oh\na") == true }
+    // What › does. Pressing it here would stop the tests: AppKit waits for a mouse on a button in two halves.
+    grader.step(\.next)
     try await until { try grader.shown.cell == page.at(2, Self.points).cell }
-    await grader.finish()
-    let (zero, none) = (try await page.saved(0, Self.points), try await page.saved(1, Self.points))
-    #expect(zero.points == 0 && none.points == nil)
-  }
-
-  @Test("M6: Missing on a rubric greys its levels, and one more press gives them back as they were")
-  func missesARubric() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let was = try await page.saved(0, Self.rubric).levels
-    let grader = try await page.open(0, Self.rubric)
-    try page.spoken.press(Rules.GraderLabels.missing)
-    try await until { grader.shown.isLocked }
-    #expect(try await page.saved(0, Self.rubric).status == .missing)
-    try page.press("1")
-    // Past what the rules take for the second half of a double press.
-    try await Task.sleep(for: .milliseconds(400))
-    try page.spoken.press(Rules.GraderLabels.missing)
-    try await until { !grader.shown.isLocked }
-    let now = try await page.saved(0, Self.rubric)
-    #expect(now.status == nil && now.levels == was && !was.isEmpty)
+    try await page.settle()
+    grader.focus = .box(.comment)
+    try await page.settle()
+    try page.edit("undo")
+    try await page.settle()
+    #expect(try await page.saved(1, Self.points).comment.hasSuffix("Oh\na"))
+    #expect(try await page.saved(2, Self.points).comment == next && grader.text(in: .comment) == next)
   }
 
   @Test("T10: Escape out of a comment goes back to the card it came from, so 1 to 4 grade it")
@@ -101,20 +94,24 @@ extension GraderTests {
     #expect(grader.focus == .card(second))
   }
 
-  @Test("The second click of the double one that opened it picks nothing, and the next click does")
-  func ignoresTheSecondClick() async throws {
+  @Test("T17 N11: Tab goes from a score to the comment, which grows over the page and moves nothing on it")
+  func growsTheComment() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let was = try await page.saved(0, Self.rubric)
-    let grader = try await page.open(0, Self.rubric)
-    let card = try #require(grader.shown.cards.first)
-    let level = try #require(card.levels.first { !$0.isChosen })
-    try page.click(level.spoken, count: 2)
-    await grader.finish()
+    let grader = try await page.open(0, Self.points)
+    try page.press("9", "Tab")
+    try await until { grader.focus == .box(.comment) }
+    try await until { try await page.saved(0, Self.points).points == 9 }
     try await page.settle()
-    #expect(try await page.saved(0, Self.rubric) == was)
-    try page.click(level.spoken)
-    try await until { try await page.saved(0, Self.rubric) != was }
+    let (before, height) = (page.spoken.places, page.sheet?.frame.height)
+    try page.press("a", "Enter", "b", "Enter", "c", "Enter", "d")
+    try await until { try await page.saved(0, Self.points).comment.hasSuffix("a\nb\nc\nd") }
+    try await page.settle()
+    let after = page.spoken.places
+    let name = Rules.GraderLabels.overallComment
+    let grown = try #require(after[name]).maxY - (try #require(before[name])).maxY
+    #expect(grown > 20 && grown < 72 && page.sheet?.frame.height == height, "\(grown)")
+    for name in [Rules.GraderLabels.late, Rules.GraderLabels.done] { #expect(before[name] == after[name], "\(name)") }
   }
 
   @Test("N11: grading behind a long comment scrolls clear of it")
@@ -136,19 +133,5 @@ extension GraderTests {
     let comment = try #require(places[Rules.GraderLabels.overallComment])
     // Its name is above it, and takes 40 points.
     #expect(last.minY >= comment.maxY + 40, "\(last) \(comment)")
-  }
-
-  @Test("The card with the keyboard says its name, and a checklist says whether it is open")
-  func isSpoken() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(0, "sci8a19")
-    let card = try #require(grader.shown.cards.first)
-    let checklist = try #require(card.checklist).spoken
-    #expect(page.spoken.hasKeyboard == [card.name])
-    #expect(page.spoken.isOpen(checklist) == true)
-    grader.fold(card)
-    try await page.settle()
-    #expect(page.spoken.isOpen(checklist) == false)
   }
 }

@@ -52,7 +52,8 @@ final class Grader: Identifiable {
   @ObservationIgnored var early: [GridKey] = []
 
   let desk: Desk
-  @ObservationIgnored private let changeBefore: Door.ChangeId?
+  /// Undo and Redo go back no further than this: the change before it would go unseen.
+  let since: Double
   @ObservationIgnored private var turn: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
   @ObservationIgnored var forgetting: Task<Void, Never>?
@@ -61,15 +62,15 @@ final class Grader: Identifiable {
 
   static func open(_ place: Rules.GraderPlace, _ desk: Desk) async -> Grader? {
     guard let shown = try? await desk.door.rules.readGrader(place) else { return nil }
-    let before = try? await desk.door.lastChange(place.classId)
+    guard let since = try? await desk.door.beginUndo() else { return nil }
     Task { try? await desk.door.lookForQuizzes(place.classId) }
-    return Grader(place, shown, changeBefore: before ?? nil, desk)
+    return Grader(place, shown, since: since, desk)
   }
 
   private init(
-    _ place: Rules.GraderPlace, _ shown: Rules.GraderShown, changeBefore: Door.ChangeId?, _ desk: Desk
+    _ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk
   ) {
-    (self.place, self.shown, self.changeBefore, self.desk) = (place, shown, changeBefore, desk)
+    (self.place, self.shown, self.since, self.desk) = (place, shown, since, desk)
   }
 
   // MARK: Reading
@@ -84,7 +85,7 @@ final class Grader: Identifiable {
     do {
       guard let page = try await rules.readGrader(next) else { return isDone = true }
       (place, shown) = (next, page)
-      hasUndo = try await desk.door.lastChange(next.classId) != changeBefore
+      hasUndo = try await desk.door.canUndoSince(next.classId, since: since)
     } catch {}  // The engine has stopped: the page is going.
   }
 

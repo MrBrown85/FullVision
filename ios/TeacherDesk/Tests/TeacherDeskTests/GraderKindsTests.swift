@@ -6,7 +6,7 @@ import Testing
 
 /// The Grader on each kind of work but a Standard rubric and points, which GraderTests.swift has.
 extension GraderTests {
-  @Test("L9 L10 L12 L13 L27 L28 L32 T16: ticks, levels and − + by name, and nothing moves when one is picked")
+  @Test("L9 L12 L13 L27 L32 T16: ticks, levels and − + by name, and nothing moves when one is picked")
   func worksAnAdvancedRubric() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -77,7 +77,7 @@ extension GraderTests {
     #expect(grader.shown.benchmark?.measures.first?.figures.first?.text == "97%")
   }
 
-  @Test("P1 P2 P3 B3: a pair opens as the pair, takes one mark for both, and closes on the student it was opened on")
+  @Test("P1 P2 P3: a pair opens as the pair, takes one mark for both, and closes on the student it was opened on")
   func gradesAPair() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -94,15 +94,11 @@ extension GraderTests {
     try await until { page.grid.model.chosen == .score(try page.at(row, "sci8a21")) }
   }
 
-  @Test("L15 T5 B14: a rubric's own six levels are drawn and picked by 1 to 6, on work that needs a category")
+  @Test("T5 B14: a rubric's own six levels are drawn and picked by 1 to 6, on work that needs a category")
   func gradesOnSixLevels() async throws {
     let page = try await GraderInWindow(
       mac,
-      setUp: """
-        saveRubrics('sci8', getRubrics('sci8').map(r => r.id === 'rub_sci8_research'
-          ? { ...r, style: 'advanced', scale: RubricScale.BC_SIX } : r)),
-        saveAssessments('sci8', getAssessments('sci8').map(a => a.id === 'sci8a3' ? { ...a, categoryId: null } : a))
-        """)
+      setUp: Self.sixLevels)
     defer { page.close() }
     let grader = try await page.open(0, Self.rubric)
     #expect(page.spoken.words.contains(Rules.GraderLabels.needsCategory))
@@ -195,6 +191,26 @@ extension GraderTests {
     let now = try #require(model.results.shown?.spread).bars.map(\.words)
     #expect(!was.contains("2 students scored 1") && now.contains("2 students scored 1"), "\(was) \(now)")
   }
+
+  @Test("The card with the keyboard says its name, and a checklist says whether it is open")
+  func isSpoken() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, "sci8a19")
+    let card = try #require(grader.shown.cards.first)
+    let checklist = try #require(card.checklist).spoken
+    #expect(page.spoken.hasKeyboard == [card.name])
+    #expect(page.spoken.isOpen(checklist) == true)
+    grader.fold(card)
+    try await page.settle()
+    #expect(page.spoken.isOpen(checklist) == false)
+  }
+
+  static let sixLevels = """
+    saveRubrics('sci8', getRubrics('sci8').map(r => r.id === 'rub_sci8_research'
+      ? { ...r, style: 'advanced', scale: RubricScale.BC_SIX } : r)),
+    saveAssessments('sci8', getAssessments('sci8').map(a => a.id === 'sci8a3' ? { ...a, categoryId: null } : a))
+    """
 
   static let benchmark = """
     saveAssessments('sci8', [...getAssessments('sci8'), { id: 'made-reading', title: 'Benchmark', tagIds: [],
