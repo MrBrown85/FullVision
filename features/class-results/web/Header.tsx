@@ -4,6 +4,7 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import { readBenchmark } from '../../../data-api/benchmark.ts';
 import { readCourseShare } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { subtitle, titleOf } from '../model/heading.ts';
 import css from './Header.module.css';
 import { useResults } from './resultsContext.ts';
@@ -34,15 +35,7 @@ export function Header(props: {
           </h2>
           <p className={css['about']}>{subtitle({ assessment, category, share, window })}</p>
         </div>
-        <button
-          type="button"
-          className={css['close']}
-          aria-label="Close Class Results"
-          aria-keyshortcuts="Escape"
-          onClick={props.onClose}
-        >
-          ×
-        </button>
+        <CloseButton label="Close Class Results" onClose={props.onClose} />
       </div>
       <div className={css['ways']}>
         <a className={css['way']} href={props.editPage}>

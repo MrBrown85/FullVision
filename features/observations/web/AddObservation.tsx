@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
+import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import css from './AddObservation.module.css';
 import { aboutWords } from '../model/note.ts';
@@ -39,9 +40,7 @@ export function AddObservation(props: Props) {
                 {aboutWords(students, assessment && (assessment.title || 'Untitled'), canChange)}
               </p>
             </div>
-            <button type="button" className={css['close']} aria-label="Close" onClick={props.onClose}>
-              ✕
-            </button>
+            <CloseButton label="Close" onClose={props.onClose} />
           </header>
           <Strip {...props} />
         </Dialog>
