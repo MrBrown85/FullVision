@@ -1853,13 +1853,13 @@ export interface StudentAppState {
     var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
     var sel = title ? ((el as HTMLElement).id ? '#' + (el as HTMLElement).id : '.sp-page-title') : '';
     if (el && el.getAttribute && el.getAttribute('data-act')) {
-      ['data-act', 'data-form-id', 'data-piece'].forEach(function (k) {
-        var v = (el as HTMLElement).getAttribute(k);
-        if (v) sel += '[' + k + '="' + v.replace(/["\\]/g, '') + '"]';
+      ['act', 'form-id', 'piece', 'tab', 'bulletin', 'word', 'file', 'page'].forEach(function (k) {
+        var v = (el as HTMLElement).getAttribute('data-' + k);
+        if (v != null) sel += '[data-' + k + '="' + v.replace(/["\\]/g, '') + '"]';
       });
     }
     var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
-    paint();
+    StudentPage.paint();
     if (sel)
       (document.querySelectorAll('#app ' + sel)[Math.max(0, nth)] as HTMLElement | undefined)?.focus({
         preventScroll: true,

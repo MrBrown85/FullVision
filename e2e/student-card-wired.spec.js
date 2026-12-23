@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { CECE, OMAR, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
+import { CECE, OMAR, WORK, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { builtFile } from '../scripts/e2e-build.mjs';
 import {
   TODAY,
@@ -273,44 +273,63 @@ test.describe('a real card: the keyboard alone', () => {
   });
 });
 
-/* Issue 1935: Reflections' list (`forms`) is asked once the page is up, and its answer draws the page again.
-   An answer that landed while a sheet was open took the focus off the sheet's heading, or off Sign Out?'s Cancel,
-   so a keyboard user on a slow Chromebook was left on nothing. The answer is held here until the sheet is open. */
+/* Issue 1935: some answers land once the page is up, and each draws the page again. One that landed while a sheet
+   was open took the focus off the sheet's heading, or off Sign Out?'s Cancel, so a keyboard user on a slow
+   Chromebook was left on nothing. Every one of them is held here until the sheet is open. */
+const LATE = ['quiz-list', 'quiz-result', 'rec-list', 'work', 'forms', 'feedback', 'group-work'];
+
+// Signed in, on Assignments, with the late answers held; what it returns lets them go and waits until all are drawn.
+async function signedInWithLateAnswers(page) {
+  const fn = school({}, { sendWork: { [WORK.poster]: { students_send: 'photos', open: true } } });
+  fn.state.quizList = { ok: true, quizzes: [{ assessment_id: WORK.quiz, can_answer: false, closed: true }] };
+  fn.state.feedback = {
+    ok: true,
+    v: 1,
+    assessments: [{ id: WORK.lab, revision: { state: 'open', what_to_fix: 'Label it.' } }],
+  };
+  fn.state.groupWork = {
+    ok: true,
+    assessments: [{ id: WORK.poster, members: 3, sent: false, pages: 0, you_sent: false }],
+  };
+  let release;
+  const held = new Promise(r => (release = r));
+  await serve(page, fn, {
+    answer: async body => {
+      if (LATE.includes(body.route)) await held;
+      return body.route === 'quiz-result' ? { status: 200, json: { ok: true, returned: true, shows: 'grade' } } : null;
+    },
+  });
+  await page.goto('/s/#P3R8-WDK4');
+  await page.getByLabel('Student Number').fill('0123456');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+  return async () => {
+    const answered = LATE.map(route => page.waitForResponse(r => r.request().postDataJSON()?.route === route));
+    release();
+    await Promise.all(answered);
+    // The last of them to be asked for, on its card under the sheet.
+    await expect(page.locator('.sp-group-line').first()).toBeAttached();
+  };
+}
+
 test.describe('a real card: a late answer and an open sheet', () => {
   test.use(CHROMEBOOK);
 
-  test('the focus stays on Settings when Reflections’ list arrives', async ({ page, browserName }) => {
+  test('the focus stays on Settings when the late answers arrive', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
-    let release;
-    const held = new Promise(r => (release = r));
-    await serve(page, school(), { answer: async body => (body.route === 'forms' ? (await held, null) : null) });
-    await page.goto('/s/#P3R8-WDK4');
-    await page.getByLabel('Student Number').fill('0123456');
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+    const land = await signedInWithLateAnswers(page);
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
-    const answered = page.waitForResponse(r => r.request().postDataJSON()?.route === 'forms');
-    release();
-    await answered;
-    // The page is drawn again on the next turn of the page's own loop: wait for it, then look.
-    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
+    await land();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
   });
 
   // Sign Out?'s backdrop has its Cancel's data-act and comes first in the page: the redraw used to put the focus there.
-  // The quizzes' and recordings' lists draw the page again too, so they are held as well.
-  test('the focus stays on Sign Out?’s Cancel when Reflections’ list arrives', async ({ page, browserName }) => {
+  test('the focus stays on Sign Out?’s Cancel when the late answers arrive', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
-    let release;
-    const held = new Promise(r => (release = r));
-    await serve(page, school(), { answer: async body => (/list|forms/.test(body.route) ? (await held, null) : null) });
-    await page.goto('/s/#P3R8-WDK4');
-    await page.getByLabel('Student Number').fill('0123456');
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+    const land = await signedInWithLateAnswers(page);
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
@@ -321,11 +340,33 @@ test.describe('a real card: a late answer and an open sheet', () => {
     await page.keyboard.press('Tab');
     const cancel = page.locator('.sp-logout [data-act="logout-cancel"]');
     await expect(cancel).toBeFocused();
-    const answered = page.waitForResponse(r => r.request().postDataJSON()?.route === 'forms');
-    release();
-    await answered;
-    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
+    await land();
     await expect(cancel).toBeFocused();
+  });
+
+  // Bulletins are not drawn under a sheet. They are asked for again every 30 seconds while their tab is showing.
+  test('the focus stays on Bulletins’ title when a new one is posted', async ({ page }) => {
+    const post = (n, body) => ({
+      id: `b0000000-0000-4000-8000-00000000000${n}`,
+      kind: 'announcement',
+      body,
+      posted_at: new Date().toISOString(),
+      files: [],
+    });
+    const fn = school();
+    fn.state.bulletins = { ok: true, bulletins: [post(1, 'Bring a ruler.')], new: [] };
+    await serve(page, fn);
+    await page.clock.install();
+    await page.goto('/s/#P3R8-WDK4');
+    await page.getByLabel('Student Number').fill('0123456');
+    await page.keyboard.press('Enter');
+    const title = page.locator('.sp-page-title');
+    await expect(page.getByText('Bring a ruler.')).toBeVisible();
+    await expect(title).toBeFocused();
+    fn.state.bulletins.bulletins.push(post(2, 'Quiz on Friday.'));
+    await page.clock.runFor(30000);
+    await expect(page.getByText('Quiz on Friday.')).toBeAttached();
+    await expect(title).toBeFocused();
   });
 });
 
