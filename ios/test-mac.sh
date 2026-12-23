@@ -3,6 +3,12 @@
 # It leaves the app at ios/build/mac/Build/Products/Debug/FullVision.app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# One run at a time on a Mac. Every screen test takes its turn on the one main thread, and two runs side by side (a pull
+# request's and main's nightly, twice on Dec 23 2026) starved each other until tests gave up waiting, different ones
+# each time. A second run waits here for the first to end.
+if [ -z "${FV_MAC_TESTS_TURN:-}" ] && command -v lockf >/dev/null; then
+  FV_MAC_TESTS_TURN=1 exec lockf -k -t 1500 /tmp/fullvision-mac-tests.lock bash ios/test-mac.sh "$@"
+fi
 # Swift's test library is Xcode's: the Command Line Tools alone do not have it.
 case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *Xcode*) ;;
@@ -40,6 +46,12 @@ tested() {
   done
   return 1
 }
+# The packages' downloads one at a time, before the two test runs start together. Both need Sentry's frameworks, and
+# on a Mac that has never built them (GitHub's, Dec 23 2026) the two runs downloaded them into Swift's one shared
+# cache at once: the second found each file "already exists in file system" and the build stopped.
+for package in TeacherKit TeacherDesk; do
+  xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
+done
 jobs=()
 for package in TeacherKit TeacherDesk; do
   tested "$package" --skip GradebookSpeedTests &

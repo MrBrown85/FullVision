@@ -82,7 +82,7 @@ struct GraderSheet: View {
 
   /// A box being typed in has its own, and the comment's always.
   private var boxs: UndoManager? {
-    grader.isTyped || focus == .box(.comment) ? NSApp.fieldEditorsUndo : nil
+    grader.isTyped || focus == .box(.comment) ? grader.editor?.undoManager : nil
   }
 
   private var canUndo: Bool { grader.hasUndo || grader.typed != nil || focus == .box(.comment) }
@@ -90,12 +90,6 @@ struct GraderSheet: View {
   private func undo(again isRedo: Bool = false) {
     if let boxs { return isRedo ? boxs.redo() : boxs.undo() }
     if isRedo { grader.redo() } else { grader.undo() }
-  }
-}
-
-extension NSApplication {
-  fileprivate var fieldEditorsUndo: UndoManager? {
-    windows.compactMap { $0.attachedSheet?.firstResponder as? NSTextView }.first?.undoManager
   }
 }
 
