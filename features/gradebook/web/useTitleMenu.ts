@@ -1,12 +1,9 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
-import { hasMarkedBlanks } from '../../../data-api/blanks.ts';
-import { readClassFigure } from '../../../data-api/results.ts';
-import { readReturned, readToReturn } from '../../../data-api/returns.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
-import { takeBackConfirmed, titleChose } from '../model/menuActs.ts';
+import { takeBackConfirmed, titleChose, titleLines } from '../model/menuActs.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
 import type { Results } from './gridContext.ts';
 import { titleUnder } from './Titles.tsx';
@@ -31,7 +28,7 @@ function pointOf(event: MouseEvent | KeyboardEvent, title: Element | null): Poin
 export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer>, ask: Ask, results: Results) {
   const { classId, students, columns } = sheet;
   const [opened, setOpened] = useState<Opened | null>(null);
-  const shown = students.map(({ id }) => id);
+  const work = opened && { classId, assessmentId: opened.assessment.id, shown: students.map(({ id }) => id) };
 
   const open = (event: MouseEvent | KeyboardEvent) => {
     const title = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-title]') : null;
@@ -43,11 +40,10 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
   };
   const showResults = ({ id }: Assessment) =>
     results.toggle(id, document.querySelector<HTMLElement>(`[data-title='${opened?.column}']`));
-  /** What a line does is the page rules' (model/menuActs.ts). Edit Assessment Details is a link. */
+  /** The lines, and what each does, are the page rules' (model/menuActs.ts). Edit Assessment Details is a link. */
   const choose = (action: TitleAction) => {
     setOpened(null);
-    if (!opened) return;
-    const work = { classId, assessmentId: opened.assessment.id, shown };
+    if (!opened || !work) return;
     const { opens, told, question } = titleChose(work, action);
     if (opens === 'results') showResults(opened.assessment);
     if (told) offer.give(told);
@@ -56,11 +52,5 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
       .then(isYes => isYes && takeBackConfirmed(work))
       .catch(reportError);
   };
-  const about = opened && {
-    toReturn: readToReturn(classId, opened.assessment.id, shown),
-    returned: readReturned(classId, opened.assessment.id, shown).students.length,
-    hasMarkedBlanks: hasMarkedBlanks(classId, opened.assessment.id),
-    average: opened.assessment.scoring === 'dibels' ? '' : readClassFigure(classId, opened.assessment.id).text,
-  };
-  return { opened, about, open, choose, close: () => setOpened(null) };
+  return { opened, menu: work && titleLines(work), open, choose, close: () => setOpened(null) };
 }

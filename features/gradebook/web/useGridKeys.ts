@@ -1,7 +1,7 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { useState } from 'react';
 import type { Pressed } from '../model/act.ts';
-import { keyPressed } from '../model/act.ts';
+import { boxNext, keyPressed } from '../model/act.ts';
 import type { View } from '../model/gridColumns.ts';
 import type { Place, Step } from '../model/moves.ts';
 import { firstPlace, moved, NAME } from '../model/moves.ts';
@@ -46,9 +46,8 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
   const endTyping: GridActions['endTyping'] = went => {
     setTyping(null);
     if (!place || !went) return;
-    const next = went === 'stay' ? place : moved(place, went, sheet.students.length, sheet.columns.length);
-    // A name takes no score, and the last row or column has none after it.
-    if (next.column !== NAME && (next.row !== place.row || next.column !== place.column)) {
+    const next = went === 'stay' ? null : boxNext(place, went, sheet.students.length, sheet.columns.length);
+    if (next) {
       choose(next);
       if (view.opensNext && pressedAt(next, null)?.box) return setTyping({ digit: null });
     }

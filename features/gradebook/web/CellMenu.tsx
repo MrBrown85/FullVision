@@ -1,6 +1,5 @@
 import { PointMenu } from '../../../ui/PointMenu.tsx';
 import type { CellAction } from '../model/cellMenu.ts';
-import { cellMenu } from '../model/cellMenu.ts';
 import type { useCellMenu } from './useCellMenu.ts';
 
 const ICONS = {
@@ -21,7 +20,7 @@ export function CellMenu({ menu }: { readonly menu: ReturnType<typeof useCellMen
     <PointMenu
       label={`Score for ${opened.student.name}`}
       at={opened.at}
-      groups={cellMenu(opened).map(group => group.map(line => ({ ...line, icon: ICONS[line.id] })))}
+      groups={opened.lines.map(group => group.map(line => ({ ...line, icon: ICONS[line.id] })))}
       onChoose={menu.choose}
       onClose={menu.close}
     />
