@@ -1,9 +1,19 @@
 import FullVisionKit
 import SwiftUI
+import TeacherDesk
 import TeacherKit
 import TeacherReports
 
+/// One app: an iPhone shows its own screens, and an iPad the large ones the Mac shows
+/// (docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md).
 @main
+enum Start {
+  @MainActor
+  static func main() {
+    if UIDevice.current.userInterfaceIdiom == .pad { PadApp.main() } else { TeacherApp.main() }
+  }
+}
+
 struct TeacherApp: App {
   @State private var teacher: Teacher
 
@@ -32,6 +42,28 @@ struct TeacherApp: App {
     }
     .backgroundTask(.appRefresh(IconCount.refresh)) { await IconCount.refreshed(teacher) }
   }
+}
+
+/// The large screens (TeacherDesk), opened as TeacherMac opens them.
+struct PadApp: App {
+  @State private var desk: Desk
+
+  init() {
+    DeskReports.start()
+    // Tests open it with a store of their own, as they do TeacherApp.
+    let temp = FileManager.default.temporaryDirectory
+    let tests = ProcessInfo.processInfo.environment["FV_STORE"].map { temp.appending(path: $0) }
+    let store = Store(url: tests?.appending(path: "store.sqlite") ?? Store.url)
+    let demo = Store(url: tests?.appending(path: "Demo/store.sqlite") ?? Store.demo)
+    let account = Account(server: URLSession(configuration: .ephemeral))
+    if ProcessInfo.processInfo.arguments.contains("-signedOut") { account.signOutHere() }
+    _desk = State(
+      initialValue: Desk(
+        account: account, store: store ?? Store(url: temp.appending(path: "store.sqlite"))!,
+        demo: demo ?? Store(url: temp.appending(path: "Demo/store.sqlite"))!))
+  }
+
+  var body: some Scene { WindowGroup { PadWindow(desk: desk) } }
 }
 
 /// Sign In, the app opening, Restore Account, or the app itself.
