@@ -24,20 +24,28 @@ JS
 # the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
 tested() {
-  local log="ios/build/$1-tests.log"
+  local package=$1 log="ios/build/$1-tests.log"
+  shift
   for _ in 1 2; do
-    xcrun swift test --package-path "ios/$1" --scratch-path "ios/build/$1" --quiet 2>&1 | tee "$log" && return
+    xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" --quiet "$@" 2>&1 \
+      | tee "$log" && return
     grep -q 'unexpected signal code 5' "$log" || return 1
-    echo "::warning::$1: the JavaScript library stopped the tests (signal 5). Running them once more."
+    echo "::warning::$package: the JavaScript library stopped the tests (signal 5). Running them once more."
   done
   return 1
 }
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" &
+  tested "$package" --skip GradebookSpeedTests &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
+# The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
+# running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
+tested TeacherDesk --filter GradebookSpeedTests
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
+fi
 # The app itself, signed for this Mac alone.
 xcodebuild build -project ios/TeacherApp.xcodeproj -scheme TeacherMac -destination "platform=macOS" \
   -derivedDataPath ios/build/mac -quiet
