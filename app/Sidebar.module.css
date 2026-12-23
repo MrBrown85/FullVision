@@ -51,6 +51,10 @@
   background: var(--overlay-hover);
 }
 
+.row[aria-current] {
+  background: var(--active-light);
+}
+
 .row:focus-visible {
   outline-offset: -1px;
 }

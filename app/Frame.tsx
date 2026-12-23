@@ -5,6 +5,7 @@ import css from './Frame.module.css';
 import { NoClasses } from './NoClasses.tsx';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
+import { PickedKeeper } from './usePicked.tsx';
 import { useRosterPanel } from './useRosterPanel.ts';
 
 /** What is round every page: the top bar, the student list and Help. */
@@ -25,8 +26,10 @@ export function Frame() {
     </>
   );
   return (
-    <Shell isListOpen={hasList ? list.isOpen : null} onToggleList={list.toggle} beside={beside} isWaiting={isWaiting}>
-      {classId ? <Outlet /> : <NoClasses />}
-    </Shell>
+    <PickedKeeper>
+      <Shell isListOpen={hasList ? list.isOpen : null} onToggleList={list.toggle} beside={beside} isWaiting={isWaiting}>
+        {classId ? <Outlet /> : <NoClasses />}
+      </Shell>
+    </PickedKeeper>
   );
 }
