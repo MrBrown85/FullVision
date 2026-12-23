@@ -21,6 +21,11 @@
   color: var(--text);
 }
 
+/* The words shorten; an icon keeps its size. */
+.button svg {
+  flex: none;
+}
+
 .menu {
   min-width: 120px;
   padding: 4px;
