@@ -341,22 +341,31 @@ describe('Undo in a group', () => {
     return plain({ cells, gradedSeparately, aside: Object.keys(groupGradeAside) });
   }
 
+  const change = ({ ctx, cid }, id, more) =>
+    ctx.saveAssessments(
+      cid,
+      ctx.getAssessments(cid).map(a => (a.id === id ? { ...a, ...more } : a)),
+    );
+
   const undoes = (at, id, press, what) => {
     const door = at.ctx.FullVisionDoor;
     const before = whole(at, id);
     press();
     const after = whole(at, id);
     expect(after, `${what} changes something`).not.toEqual(before);
+    // One the save split off stays graded separately, as after today's ⌘Z.
+    const back = { ...before, gradedSeparately: after.gradedSeparately };
     door.undoLast(at.cid);
-    expect(whole(at, id), `${what}, undone`).toEqual(before);
+    expect(whole(at, id), `${what}, undone`).toEqual(back);
     door.redoLast(at.cid);
     expect(whole(at, id), `${what}, done again`).toEqual(after);
     door.undoLast(at.cid);
-    expect(whole(at, id), `${what}, undone again`).toEqual(before);
+    expect(whole(at, id), `${what}, undone again`).toEqual(back);
+    change(at, id, { gradedSeparately: before.gradedSeparately });
   };
 
   it(
-    'leaves every member, and who is graded separately, exactly as they were',
+    'leaves every member’s marks exactly as they were, and one it split off graded separately',
     async () => {
       const at = await openIn('proficiency');
       const rules = at.ctx.FullVisionRules;
@@ -383,15 +392,35 @@ describe('Undo in a group', () => {
     LONG,
   );
 
-  it('takes back nothing once another member’s grade has changed', async () => {
+  it('leaves alone a member graded separately since', async () => {
     const at = await openIn('proficiency');
     const who = groupPiece(at, 'team-lab', RUBRIC_WORK);
     rebuilt(at).level(who.shown, 'team-lab', LAB, 3);
     at.ctx.Grader.gradeSeparately(at.cid, 'team-lab', who.blank);
     at.ctx.Grader.setLevel(at.cid, who.blank, 'team-lab', LAB, 4);
-    const left = whole(at, 'team-lab');
-    expect(at.ctx.FullVisionDoor.undoLast(at.cid)).toBe(null);
-    expect(whole(at, 'team-lab')).toEqual(left);
+    const level = sid =>
+      at.ctx.getScores(at.cid)[sid].find(e => e.assessmentId === 'team-lab' && e.tagId === LAB).score;
+    at.ctx.FullVisionDoor.undoLast(at.cid);
+    expect([who.shown, who.same, who.blank, who.other].map(level)).toEqual([2, 2, 4, 1]);
+  });
+
+  it('gives one no longer Missing the grade the group has by then, and one with their own grade theirs', async () => {
+    const at = await openIn('proficiency');
+    const { ctx, cid } = at;
+    const who = groupPiece(at, 'team-lab', RUBRIC_WORK);
+    const level = sid =>
+      ctx.FullVisionDoor.readMark({ classId: cid, studentId: sid, assessmentId: 'team-lab' }).levels[LAB]?.level;
+    const missing = sid =>
+      ctx.FullVisionRules.statusPicked({ classId: cid, studentId: sid, assessmentId: 'team-lab' }, 'missing');
+    missing(who.same);
+    ctx.Grader.setLevel(cid, who.shown, 'team-lab', LAB, 4); // on another device
+    ctx.FullVisionDoor.undoLast(cid);
+    expect([level(who.same), level(who.shown)]).toEqual([4, 4]);
+    change(at, 'team-lab', { gradedSeparately: [who.apart] });
+    missing(who.other);
+    ctx.Grader.setLevel(cid, who.shown, 'team-lab', LAB, 3);
+    ctx.FullVisionDoor.undoLast(cid);
+    expect([level(who.other), level(who.shown)]).toEqual([1, 3]);
   });
 
   it('keeps the grade set aside when the last member is marked Missing, and drops it on Undo', async () => {
@@ -692,7 +721,7 @@ describe('What the Grader reads back', () => {
       if (!isRebuilt) continue;
       door.undoLast(cid);
       door.undoLast(cid);
-      expect(plain(rules.readGrader(place))).toMatchObject({ cell: { studentId: sam }, endsOn: liam });
+      expect(plain(rules.readGrader(place))).toMatchObject({ cell: { studentId: sam }, endsOn: sam });
     }
     expect(given[1]).toEqual(given[0]);
   });

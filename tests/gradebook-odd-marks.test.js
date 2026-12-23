@@ -19,7 +19,7 @@ import { boxStart } from '../features/gradebook/model/typing.ts';
 import { nameChose, nameMenuAt } from '../features/gradebook/model/nameActs.ts';
 
 const RUNS = Number(process.env.FC_RUNS) || 300;
-const STUDENTS = ['s0', 's1', 's2'];
+const STUDENTS = ['s0', 's1', 's2', 's3'];
 const RUBRIC = {
   id: 'R1',
   name: 'Lab',
@@ -41,8 +41,9 @@ const piece = fc.record({
   tagIds: fc.subarray(['T1', 'T2']),
   date: fc.constantFrom('', '2026-10-01', '2026-11-05'),
   categoryId: fc.constantFrom(null, 'labs', 'tests'),
-  isPair: fc.boolean(),
-  marks: fc.array(mark, { minLength: 3, maxLength: 3 }),
+  together: fc.constantFrom(1, 1, 2, 2, 3, 4), // how many share the grade: a pair, or a group
+  isOwn: fc.boolean(), // the second of them has a different one
+  marks: fc.array(mark, { minLength: 4, maxLength: 4 }),
 });
 
 const typed = fc.oneof(
@@ -71,7 +72,7 @@ const typed = fc.oneof(
   fc.double({ min: -1, max: 70, noNaN: true }).map(String),
   fc.string({ maxLength: 4 }),
 );
-const at = { student: fc.constantFrom(0, 0, 1, 2), piece: fc.nat(1) };
+const at = { student: fc.constantFrom(0, 0, 1, 1, 2, 3), piece: fc.nat(1) };
 // A digit on a cell of Scores, or Edit Score with none; then what the box holds. Null leaves it.
 const type = fc.record({
   does: fc.constant('type'),
@@ -116,14 +117,15 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
   _cache.rubrics[cid] = [RUBRIC];
   _cache.categories[cid] = ['labs', 'tests'].map((id, i) => ({ id, name: id, weight: 50, displayOrder: i }));
   _cache.students[cid] = STUDENTS.map(id => ({ id, firstName: 'Student', lastName: id }));
-  const work = pieces.map(({ kind, isPair, marks, maxPoints, ...a }, i) => ({
+  const work = pieces.map(({ kind, together, isOwn, marks, maxPoints, ...a }, i) => ({
     ...a,
     id: 'a' + i,
     title: 'Work ' + i,
     scoreMode: kind === 'rubric' ? 'proficiency' : kind,
     maxPoints: kind === 'points' ? maxPoints : 1,
     ...(kind === 'rubric' && { rubricId: 'R1', tagIds: ['T1', 'T2'] }),
-    ...(isPair && { collaboration: 'pair', pairs: [['s0', 's1']] }),
+    ...(together === 2 && { collaboration: 'pair', pairs: [['s0', 's1']] }),
+    ...(together > 2 && { collaboration: 'group', groups: [STUDENTS.slice(0, together)] }),
   }));
   _cache.assessments[cid] = work;
   _cache.statuses[cid] = {};
@@ -132,8 +134,8 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
     STUDENTS.map((sid, s) => [
       sid,
       work.flatMap(({ id, scoreMode, rubricId, tagIds, date }, i) => {
-        const { marks, isPair } = pieces[i];
-        const { score, mod, note } = marks[isPair && s === 1 ? 0 : s]; // a pair shares its score
+        const { marks, together, isOwn } = pieces[i];
+        const { score, mod, note } = marks[s < together && !(isOwn && s === 1) ? 0 : s];
         const { status } = marks[s];
         if (status) _cache.statuses[cid][sid + ':' + id] = status;
         const isLevel = scoreMode === 'proficiency';
@@ -250,13 +252,30 @@ function byNewRules(does, { sid, aid, row, digit, text, key: pressed, line }, cl
 }
 
 const pieceOf = (cid, aid) => _cache.assessments[cid].find(a => a.id === aid);
+/** Every two students who share one grade, and whether what they have is the same. */
+function sharedIn(cid) {
+  const marks = (sid, aid) =>
+    JSON.stringify(
+      getScores(cid)
+        [sid].filter(e => e.assessmentId === aid)
+        .map(({ tagId, score, mod = 0, note = '' }) => [tagId, score, mod, note]),
+    );
+  return new Map(
+    _cache.assessments[cid].flatMap(({ id }) => {
+      const sharing = STUDENTS.filter(sid => isLinkedGroupMember(cid, id, sid) && !isGroupWithheld(cid, sid, id));
+      return sharing.flatMap(one => sharing.map(two => [`${id} ${one} ${two}`, marks(one, id) === marks(two, id)]));
+    }),
+  );
+}
 /** Steps the two sides are known to take differently. Each is for the owner to settle, then comes out of here. */
 function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, classId, before) {
   if (does === 'undo')
     return (
       // ⌘Z after Undo Marking Blank Cells: today's page spends it on the marks already gone.
       // ⌘Z after an edit that changed nothing: today's page spends it on that (Colin, Dec 22: it is skipped).
-      before.some(each => each.line === 'undoBlanks' || each.isIdle)
+      // ⌘Z after a grade that reached a partner who had none, or that very grade as their own: today's page gives them
+      // the pair's grade of before, and ours what they had.
+      before.some(each => each.line === 'undoBlanks' || each.isIdle || each.isTheirs)
     );
   // Clear Score on Missing or Excused work: today's page clears the score kept under it (Colin, Dec 22: refused).
   if (does === 'cell' && line === 'clear') return isScoreLocked(classId, sid, aid);
@@ -272,8 +291,8 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, class
   if (does !== 'key') return false;
   // An empty cell cleared: today's page can take a student's partner out of the pair's grade over it.
   const { rowId, takes } = columnOf(classId, aid, row);
-  const isPoints = pieceOf(classId, aid).scoreMode === 'points';
-  const clears = isPoints ? !inNumberBox(text ?? pressed).value : ['0', 'Backspace', 'Delete'].includes(pressed);
+  const isBox = pieceOf(classId, aid).scoreMode === 'points' && !['Backspace', 'Delete'].includes(pressed);
+  const clears = isBox ? !inNumberBox(text ?? pressed).value : ['0', 'Backspace', 'Delete'].includes(pressed);
   return clears && !hasScore({ classId, studentId: sid, assessmentId: aid, rowId: takes === 'piece' ? null : rowId });
 }
 
@@ -331,10 +350,12 @@ const same = fc.property(madeUp, made =>
         show('detailed'); // today's page draws it on the way back to Scores
       }
       const was = JSON.stringify(saved(old));
+      const shared = sharedIn(rebuilt);
       onOldPage(does, where);
       byNewRules(does, where, rebuilt);
       expect(saved(rebuilt), does).toEqual(saved(old));
-      steps[i].isIdle = JSON.stringify(saved(old)) === was;
+      steps[i].isIdle = does !== 'elsewhere' && JSON.stringify(saved(old)) === was;
+      steps[i].isTheirs = [...sharedIn(rebuilt)].some(([two, isAlike]) => isAlike && shared.get(two) === false);
     }
     sameWords(rebuilt);
   }),
@@ -354,7 +375,7 @@ const work = more => ({
   kind: 'proficiency',
   tagIds: ['T1', 'T2'],
   date: '2026-10-01',
-  marks: [TWO, TWO, TWO],
+  marks: [TWO, TWO, TWO, TWO],
   ...more,
 });
 const FIRST = { sid: 's0', aid: 'a0', row: 0, text: null };
@@ -403,7 +424,7 @@ it('⌘Z takes back one competency’s level though another on the work has chan
 
 /* Pairs: s0 and s1 share the grade. */
 const pair = (...statuses) =>
-  work({ isPair: true, marks: [0, 1, 2].map(i => ({ ...TWO, status: statuses[i] ?? null })) });
+  work({ together: 2, marks: [0, 1, 2, 3].map(i => ({ ...TWO, status: statuses[i] ?? null })) });
 const both = cid =>
   ['s0', 's1'].map(sid =>
     getScores(cid)
@@ -412,7 +433,7 @@ const both = cid =>
   );
 
 it('Clear Score on one of a pair clears both, so the next key can’t part them', () => {
-  const said = { ...pair(), marks: [{ ...TWO, note: 'Say more.' }, TWO, TWO] };
+  const said = { ...pair(), marks: [{ ...TWO, note: 'Say more.' }, TWO, TWO, TWO] };
   expect(afterBoth([said], [{ does: 'cell', line: 'clear' }], both)).toEqual([
     [[], []],
     [[], []],
@@ -432,6 +453,43 @@ it.each(['missing', 'excused'])('⌘Z still works once the partner is %s, and gi
   expect(afterBoth([pair()], typedFirst, both)).toEqual(Array(2).fill([[2, 2], []]));
 });
 
+it.each([
+  [2, 'proficiency'],
+  [4, 'proficiency'],
+  [2, 'points'],
+])('⌘Z leaves a partner’s own grade theirs, through Excused and back (%i together, %s)', (together, kind) => {
+  const marks = [{ ...TWO, score: 3 }, { ...TWO, note: 'Mine.' }, TWO, TWO];
+  const steps = [
+    { does: 'key', key: '4' },
+    { does: 'cell', sid: 's1', line: 'excused' },
+    { does: 'undo' },
+    { does: 'cell', sid: 's1', line: 'excused' },
+  ];
+  const read = cid => [
+    getScores(cid).s1.map(({ score, note }) => [score, note]),
+    pieceOf(cid, 'a0').gradedSeparately,
+    getAssignmentStatus(cid, 's1', 'a0'),
+  ];
+  const kept = [[[2, 'Mine.'], [2, '']], ['s1'], null]; // prettier-ignore
+  expect(afterBoth([work({ kind, together, isOwn: true, marks })], steps, read)).toEqual([kept, kept]);
+});
+
+it('⌘Z after the grade a student has, which only splits their partner off, leaves the mark before it', () => {
+  const marks = [{ ...TWO, score: 1 }, TWO, TWO, TWO];
+  const steps = [{ does: 'key', sid: 's3', key: '4' }, { does: 'key', key: '1' }, { does: 'undo' }];
+  const read = cid => [getScores(cid).s3[0].score, pieceOf(cid, 'a0').gradedSeparately];
+  const kept = [4, ['s1']];
+  expect(afterBoth([work({ together: 2, isOwn: true, marks })], steps, read)).toEqual([kept, kept]);
+});
+
+it('⌘Z puts back the day of a comment’s row, though its score was cleared before', () => {
+  const said = work({ date: '', marks: [{ ...TWO, note: 'Say more.' }, TWO, TWO, TWO] });
+  const steps = [{ does: 'key', key: 'Backspace' }, { does: 'cell', line: 'clear' }, { does: 'undo' }];
+  const read = cid => getScores(cid).s0.map(({ tagId, date }) => [tagId, date]).sort(); // prettier-ignore
+  const days = ['T1', 'T2'].map(row => [row, '2026-10-01']);
+  expect(afterBoth([said], steps, read)).toEqual([days, days]);
+});
+
 it('Excused stands alone for one graded separately, with no S', () => {
   inBoth({ gradingSystem: 'proficiency', pieces: [pair(null, 'EXC')] }, (old, rebuilt) => {
     [old, rebuilt].forEach(cid => Grader.gradeSeparately(cid, 'a0', 's1'));
@@ -442,7 +500,7 @@ it('Excused stands alone for one graded separately, with no S', () => {
 });
 
 it('a level typed in Competencies on work with no date keeps the day the score had', () => {
-  const later = work({ date: '2026-11-05', marks: [{ ...TWO, score: 4 }, TWO, TWO] });
+  const later = work({ date: '2026-11-05', marks: [{ ...TWO, score: 4 }, TWO, TWO, TWO] });
   const read = cid => [getScores(cid).s0[0].score, getScores(cid).s0[0].date, getOverallProficiency(cid, 's0')];
   const found = afterBoth([work({ date: '' }), later], [{ does: 'key', key: '1' }], read, { calcMethod: 'mostRecent' });
   expect(found).toEqual([
