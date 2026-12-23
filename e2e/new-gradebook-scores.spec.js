@@ -302,7 +302,8 @@ test.describe('with the page’s own fonts late', () => {
     let arrive;
     const late = new Promise(resolve => (arrive = resolve));
     await page.route(/\.woff2/, route => late.then(() => route.continue()));
-    await page.reload();
+    // WebKit's page has not loaded until its fonts have.
+    await page.reload({ waitUntil: 'commit' });
     await widths();
     arrive();
     await expect.poll(widths).toEqual(onTime);
