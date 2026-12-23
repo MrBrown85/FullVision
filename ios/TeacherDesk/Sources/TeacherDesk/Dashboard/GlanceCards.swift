@@ -175,7 +175,7 @@ private struct WorkCard: View {
             .frame(height: 36)
         }
       }
-      if says.load != .ready { again }
+      if ![.ready, .off].contains(says.load) { again }
     }
     .modifier(Paper(isPressable: hasNumber))
     .onChange(of: says.load) {
@@ -188,7 +188,7 @@ private struct WorkCard: View {
     switch says.load {
     case .failed: Labels.notLoaded
     case .partial: Labels.someNotLoaded
-    case .reading, .ready: nil
+    case .reading, .ready, .off: nil
     }
   }
 
