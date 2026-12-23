@@ -825,7 +825,7 @@ create table report_issue (
   term           integer     not null,                                -- 1..6
   term_label     text,
   paper          text        not null default 'letter',               -- letter | legal
-  form           jsonb,                                               -- the form as issued
+  form           jsonb,                                               -- the setup as issued: null, { front: [...] } (older) or { one: {...} }
   issued_at      timestamptz not null default now(),
   issued_by      uuid        references teacher(id) on delete set null,
   student_count  integer     not null default 0,
