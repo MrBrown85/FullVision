@@ -192,8 +192,14 @@ export {
   wholePercent,
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
-export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
-export { BC_DESIGNATIONS, PRONOUNS_OPTIONS } from '../shared/constants.ts';
+export {
+  _AVATAR_COLORS,
+  BC_DESIGNATIONS,
+  designationInfo,
+  isScoreEntered,
+  PROF_CODES,
+  PRONOUNS_OPTIONS,
+} from '../shared/constants.ts';
 export {
   CORE_COMPETENCIES,
   DIBELS_LEVELS,

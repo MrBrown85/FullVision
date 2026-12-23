@@ -1,5 +1,5 @@
 import type { StudentRow } from '../../../data-api/classStudents.ts';
-import { DESIGNATIONS, setDesignation } from '../../../data-api/classStudents.ts';
+import { readStudentChoices, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { says } from '../model/students.ts';
@@ -9,7 +9,7 @@ import css from './DesignationChips.module.css';
     MOD show when a designation carries them. */
 export function DesignationChips({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
   const has = row.designations;
-  const others = DESIGNATIONS.filter(({ code }) => !has.some(each => each.code === code));
+  const others = readStudentChoices().designations.filter(({ code }) => !has.some(each => each.code === code));
   return (
     <span className={css['chips']}>
       {has.map(({ code, name }) => (

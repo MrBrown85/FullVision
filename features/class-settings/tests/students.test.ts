@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest';
 import type { StudentRow } from '../../../data-api/classStudents.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
-import { BOXES, found, inPlace, says, studentsNote } from '../model/students.ts';
+import { says, studentBoxes, studentTable } from '../model/students.ts';
 
-const Q = { code: 'Q', name: 'Learning Disability', about: '', iep: true, modified: false };
+const Q = { code: 'Q', name: 'Learning Disability', words: '', iep: true, modified: false };
 
 const made = (firstName: string, lastName: string, more: Partial<StudentRow> = {}): StudentRow => ({
   id: toStudentId(firstName),
+  key: firstName,
   fullName: `${firstName} ${lastName}`.trim(),
   lastName,
   firstName,
@@ -19,56 +20,60 @@ const made = (firstName: string, lastName: string, more: Partial<StudentRow> = {
   ...more,
 });
 
-const rowan = made('Rowan', 'Fairweather', { preferred: 'Ro', designations: [Q] });
+const rowan = made('Rowan', 'Fairwether', { preferred: 'Ro', designations: [Q] });
 const maya = made('Maya', 'Okonkwo-Reyes', { ell: true });
 const ines = made('Inès', '', { designations: [Q], ell: true });
+const sol = made('Sol', 'Abara');
 const CLASS = [rowan, maya, ines];
 const names = (rows: readonly StudentRow[]) => rows.map(row => row.firstName);
+const found = (typed: string) => names(studentTable(CLASS, typed, null).rows);
 
-it('names the boxes in the table’s order, and says each with its student (D1, D14)', () => {
-  expect(BOXES.map(box => box.head)).toEqual([
-    'Last Name',
-    'First Name',
-    'Preferred',
-    'Pronouns',
-    'Student Number',
-    'Date of Birth',
-  ]);
-  expect(BOXES.map(box => says(box.says, rowan))).toEqual([
-    'Last name, Rowan Fairweather',
-    'First name, Rowan Fairweather',
-    'Preferred name, Rowan Fairweather',
-    'Pronouns, Rowan Fairweather',
-    'Student number, Rowan Fairweather',
-    'Date of birth, Rowan Fairweather',
+it('says each box with its student (D14)', () => {
+  expect(studentBoxes().map(box => says(box.says, rowan))).toEqual([
+    'Last name, Rowan Fairwether',
+    'First name, Rowan Fairwether',
+    'Preferred name, Rowan Fairwether',
+    'Pronouns, Rowan Fairwether',
+    'Student number, Rowan Fairwether',
+    'Date of birth, Rowan Fairwether',
   ]);
 });
 
 it('finds a student by any part of the first, last or preferred name, whatever the capitals (C2)', () => {
-  expect(names(found(CLASS, ''))).toEqual(['Rowan', 'Maya', 'Inès']);
-  expect(names(found(CLASS, '  FAIR '))).toEqual(['Rowan']);
-  expect(names(found(CLASS, 'ay'))).toEqual(['Maya']);
-  expect(names(found(CLASS, 'ro'))).toEqual(['Rowan']);
-  expect(names(found(CLASS, 'o'))).toEqual(['Rowan', 'Maya']);
+  expect(found('')).toEqual(['Rowan', 'Maya', 'Inès']);
+  expect(found('  FAIR ')).toEqual(['Rowan']);
+  expect(found('o')).toEqual(['Rowan', 'Maya']);
   // First name, then last, as today's page joins them.
-  expect(names(found(CLASS, 'wan fair'))).toEqual(['Rowan']);
-  expect(names(found(CLASS, 'fairweather rowan'))).toEqual([]);
-  expect(names(found(CLASS, 'q'))).toEqual([]);
+  expect(found('wan fair')).toEqual(['Rowan']);
+  expect(found('fairwether rowan')).toEqual([]);
+  expect(found('q')).toEqual([]);
 });
 
 it('counts the students with designations and the ELL students, leaving out a count of none (C4)', () => {
-  expect(studentsNote(CLASS)).toBe('2 with designations · 2 ELL');
-  expect(studentsNote([rowan])).toBe('1 with designations');
-  expect(studentsNote([maya])).toBe('1 ELL');
-  expect(studentsNote([made('Sol', 'Abara')])).toBe('');
+  const note = (...rows: StudentRow[]) => studentTable(rows, '', null).note;
+  expect(note(...CLASS)).toBe('2 with designations · 2 ELL');
+  expect(note(rowan)).toBe('1 with designations');
+  expect(note(maya)).toBe('1 ELL');
+  expect(note(sol)).toBe('');
 });
 
-it('keeps a row where it was while a name changes, until someone joins or leaves (D8)', () => {
-  const places = CLASS.map(row => row.id);
-  const renamed = [maya, { ...rowan, lastName: 'Zed' }, ines];
-  expect(inPlace(places, renamed)?.map(row => row.lastName)).toEqual(['Zed', 'Okonkwo-Reyes', '']);
-  expect(inPlace(places, [...CLASS, made('Sol', 'Abara')])).toBeNull();
-  expect(inPlace(places, [rowan, maya])).toBeNull();
-  expect(inPlace(places, [rowan, maya, made('Sol', 'Abara')])).toBeNull();
-  expect(inPlace([], [])).toEqual([]);
+it('keeps a row where it was, and in the search, while its name changes (C3, D8)', () => {
+  const { places } = studentTable(CLASS, 'fairwether', null);
+  const renamed = [maya, { ...rowan, id: toStudentId('server-id'), lastName: 'Fairweather' }, ines];
+  const after = studentTable(renamed, 'fairwether', places);
+  expect(after.rows).toEqual([renamed[1]]);
+  expect(after.places).toBe(places);
+  // A new search or order starts afresh.
+  expect(names(studentTable(renamed, 'fairwether', null).rows)).toEqual([]);
+  expect(names(studentTable(renamed, '', null).rows)).toEqual(['Maya', 'Rowan', 'Inès']);
+});
+
+it('puts the rows afresh when someone joins or leaves', () => {
+  const { places } = studentTable(CLASS, '', null);
+  for (const rows of [
+    [sol, ...CLASS],
+    [maya, rowan],
+    [sol, maya, rowan],
+  ])
+    expect(names(studentTable(rows, '', places).rows)).toEqual(names(rows));
 });

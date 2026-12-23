@@ -1,10 +1,10 @@
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
-import type { StudentOrder } from '../../../data-api/classStudents.ts';
+import type { StudentSort } from '../../../data-api/classStudents.ts';
 
 /** How the Students table is looked at. It stays through the other tabs and classes, as long as the page is open. */
 export interface Looking {
   readonly find: string;
-  readonly order: StudentOrder;
+  readonly order: StudentSort;
 }
 
 /** What every tab is given. The class is read, and another one starts the tab afresh. */

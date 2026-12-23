@@ -1,9 +1,14 @@
-// The Students tab's words and rules: its boxes, who Find a Student shows, the note beside it, and where a row stays.
+// The Students tab's words and rules: its boxes, who the table shows and where, and the note beside the search.
 import type { StudentDetail, StudentRow } from '../../../data-api/classStudents.ts';
-import type { StudentId } from '../../../data-api/ids.ts';
 
-/** A row's boxes, in order. `says` is what a screen reader hears before the student's name. */
-export const BOXES: readonly { readonly id: StudentDetail; readonly head: string; readonly says: string }[] = [
+/** `says` is what a screen reader hears before the student's name. */
+export interface StudentBox {
+  readonly id: StudentDetail;
+  readonly head: string;
+  readonly says: string;
+}
+
+const BOXES: readonly StudentBox[] = [
   { id: 'lastName', head: 'Last Name', says: 'Last name' },
   { id: 'firstName', head: 'First Name', says: 'First name' },
   { id: 'preferred', head: 'Preferred', says: 'Preferred name' },
@@ -12,25 +17,50 @@ export const BOXES: readonly { readonly id: StudentDetail; readonly head: string
   { id: 'born', head: 'Date of Birth', says: 'Date of birth' },
 ];
 
+/** A row's boxes, in order. */
+export function studentBoxes(): readonly StudentBox[] {
+  return BOXES;
+}
+
 /** "First name, Rowan Fairweather" */
-export const says = (what: string, of: StudentRow): string => `${what}, ${of.fullName}`;
-
-/** The students whose first, last or preferred name has what was typed in it. */
-export function found(rows: readonly StudentRow[], typed: string): readonly StudentRow[] {
-  const words = typed.trim().toLowerCase();
-  return rows.filter(row => `${row.firstName} ${row.lastName} ${row.preferred}`.toLowerCase().includes(words));
+export function says(what: string, of: StudentRow): string {
+  return `${what}, ${of.fullName}`;
 }
 
-/** "3 with designations · 2 ELL", leaving out a count of none. */
-export function studentsNote(rows: readonly StudentRow[]): string {
-  const designated = rows.filter(row => row.designations.length).length;
-  const ell = rows.filter(row => row.ell).length;
-  return [designated && `${designated} with designations`, ell && `${ell} ELL`].filter(Boolean).join(' · ');
+/** Which rows are in the table and which of them it shows, in order, each by its `key`. */
+export interface Places {
+  readonly all: readonly string[];
+  readonly shown: readonly string[];
 }
 
-/** The rows in the places they had, so a student whose name is being changed stays under the cursor. Null when someone
-    joined or left: the table is put in order again then, as it is when a sort button is pressed. */
-export function inPlace(places: readonly StudentId[], rows: readonly StudentRow[]): readonly StudentRow[] | null {
-  const placed = places.flatMap(id => rows.find(row => row.id === id) ?? []);
-  return places.length === rows.length && placed.length === rows.length ? placed : null;
+export interface StudentTable {
+  readonly rows: readonly StudentRow[];
+  readonly places: Places;
+  /** "3 with designations · 2 ELL", leaving out a count of none. */
+  readonly note: string;
 }
+
+/** The table, from every student in order and what is typed in Find a Student. Rows hold their `places`, so one whose
+    name is being changed stays under the cursor and in the search. Null places, for a new search or order, or a student
+    who joined or left, puts them afresh. */
+export function studentTable(students: readonly StudentRow[], find: string, places: Places | null): StudentTable {
+  const isSame = places?.all.length === students.length && students.every(({ key }) => places.all.includes(key));
+  const now = isSame ? places : { all: students.map(keyOf), shown: students.filter(row => has(row, find)).map(keyOf) };
+  const count = (is: (row: StudentRow) => boolean, words: string) => {
+    const many = students.filter(is).length;
+    return many ? [`${many} ${words}`] : [];
+  };
+  return {
+    rows: now.shown.flatMap(key => students.find(row => row.key === key) ?? []),
+    places: now,
+    note: [...count(row => row.designations.length > 0, 'with designations'), ...count(row => row.ell, 'ELL')].join(
+      ' · ',
+    ),
+  };
+}
+
+const keyOf = (row: StudentRow): string => row.key;
+
+/** Whether the first, last or preferred name has what was typed in it. */
+const has = ({ firstName, lastName, preferred }: StudentRow, typed: string): boolean =>
+  `${firstName} ${lastName} ${preferred}`.toLowerCase().includes(typed.trim().toLowerCase());

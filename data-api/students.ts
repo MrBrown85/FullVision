@@ -16,10 +16,13 @@ import {
 } from './layer.ts';
 
 /** A Ministry designation or a support flag. */
-interface Designation {
+export interface Designation {
   readonly code: string;
+  readonly name: string;
   /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */
   readonly words: string;
+  readonly iep: boolean;
+  readonly modified: boolean;
 }
 
 export interface Student {
@@ -48,12 +51,14 @@ export function colourOf(id: StudentId | ClassId): string {
   return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
 }
 
-function toDesignations(codes: unknown): readonly Designation[] {
+/** Those of `codes` there are. */
+export function toDesignations(codes: unknown): readonly Designation[] {
   return listOf(codes).flatMap(value => {
     const code = textOf(value);
-    const { name, iep, modified } = fieldsOf(designationInfo(code));
-    const words = [`${code} — ${textOf(name)}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
-    return name ? [{ code, words }] : [];
+    const is = fieldsOf(designationInfo(code));
+    const [name, iep, modified] = [textOf(is['name']), Boolean(is['iep']), Boolean(is['modified'])];
+    const words = [`${code} — ${name}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
+    return name ? [{ code, name, words, iep, modified }] : [];
   });
 }
 
