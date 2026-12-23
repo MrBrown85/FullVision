@@ -17,8 +17,6 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   lazy var menus = GridMenus(self)
   /// A click on a title, waiting to be the first of two.
   var clicked: Task<Void, Never>?
-  /// Goes up with every move of the pointer, so an answer about where it was is dropped.
-  var moves = 0
   /// A menu is open: what it is on stays lit, wherever the pointer goes.
   var isMenuOpen = false
   lazy var cards = nameCards()
@@ -197,8 +195,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     window?.makeFirstResponder(self)
     if event.modifierFlags.contains(.control), askMenu(at: event.locationInWindow) { return }
     switch hit(event.locationInWindow) {
-    case .slanted(let x, let up):
-      pressTitle(x, up, event)
+    case .slanted(let column):
+      pressTitle(column, event)
     case .returns(_, let column):
       menus.returns(column)
     case .heading(let column):

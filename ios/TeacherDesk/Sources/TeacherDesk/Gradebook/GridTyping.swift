@@ -117,8 +117,8 @@ extension GridScroll {
     case .score(let row, let column) where row < shown.layout.rows:
       askCellMenu(Rules.Place(row: Double(row), column: Double(column)), at: inWindow)
       return true
-    case .slanted(let x, let up):
-      askTitleMenu(x, up, at: inWindow)
+    case .slanted(let column):
+      if let column { askTitleMenu(on: column, at: inWindow) }
       return true
     case .heading(let column), .returns(_, let column):
       askTitleMenu(on: column, at: inWindow)
@@ -157,26 +157,15 @@ extension GridScroll {
     askCellMenu(place, at: cells.convert(NSPoint(x: box.minX, y: box.maxY), to: nil))
   }
 
-  /// The menu on the slanted title at a point, once the page rules have said whose it is.
-  func askTitleMenu(_ x: CGFloat, _ up: CGFloat, at inWindow: NSPoint) {
-    Task { [weak self] in
-      guard let self, let column = await model.title(at: x, up: up) else { return }
-      askTitleMenu(on: column, at: inWindow)
-    }
-  }
-
   /// A click on a slanted title opens its menu, once it is no longer the first of two. A double-click types down the
   /// column (web/useTitleMenu.ts, with its wait).
-  func pressTitle(_ x: CGFloat, _ up: CGFloat, _ event: NSEvent) {
+  func pressTitle(_ column: Int?, _ event: NSEvent) {
     clicked?.cancel()
+    guard let column else { return }
+    if event.clickCount > 1 { return typeDown(column) }
     clicked = Task { [weak self] in
-      if event.clickCount == 1 { try? await Task.sleep(for: .milliseconds(260)) }
-      guard !Task.isCancelled else { return }
-      if event.clickCount == 1 {
-        self?.askTitleMenu(x, up, at: event.locationInWindow)
-      } else if let column = await self?.model.title(at: x, up: up) {
-        self?.typeDown(column)
-      }
+      try? await Task.sleep(for: .milliseconds(260))
+      if !Task.isCancelled { self?.askTitleMenu(on: column, at: event.locationInWindow) }
     }
   }
 

@@ -139,7 +139,20 @@ struct GradebookTests {
     model.chosen = shown.chosen(at: Rules.Place(row: 1, column: Double(shown.layout.columns.count - 1)))
     try await press("Tab")
     #expect(left == [false])
-    #expect(await model.title(at: 48 * 2 + 30, up: 20) == 2)
+  }
+
+  @Test("The slanted title at a point is the one the web finds there")
+  func findsASlantedTitleAsTheWebDoes() async throws {
+    let page = try await opened()
+    let layout = page.shown.layout
+    #expect(layout.title(at: 48 * 2 + 30, up: 20) == 2)
+    let ends = layout.columns.map { Double($0.left + $0.width) }
+    for up in stride(from: 0, through: layout.head, by: 23.5) {
+      for x in stride(from: -10, through: layout.wide + layout.lean + 10, by: 31) + ends {
+        let web = try await page.desk.door.rules.titleAt(x, up: up, ends: ends)
+        #expect(layout.title(at: x, up: up) == web.map { Int($0) }, "\(x) across, \(up) up")
+      }
+    }
   }
 
   @Test func describesEveryRowAndCellForVoiceOver() async throws {
