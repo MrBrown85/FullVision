@@ -116,8 +116,12 @@ private struct GraderTop: View {
           .help(bar.name)
           .accessibilityAddTraits(.isHeader)
         if bar.needsCategory {
-          Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg)
-            .help(Labels.needsCategoryTip)
+          // Whole or not at all, as on the web: the name comes first in a narrow window.
+          ViewThatFits(in: .horizontal) {
+            Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg)
+              .help(Labels.needsCategoryTip)
+            Color.clear.frame(width: 0, height: 0)
+          }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
