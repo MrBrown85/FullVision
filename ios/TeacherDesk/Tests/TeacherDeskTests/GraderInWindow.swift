@@ -28,6 +28,8 @@ final class GraderInWindow {
     try await until { page.sheet?.rows.isEmpty == false }
     window = try #require(page.search?.window)
     try await until { page.grid != nil }
+    // The Grader puts the keyboard in a box as it opens, so it opens when no other test is typing, and `close` ends that.
+    try await TypingTurn.take(window)
     window.makeFirstResponder(grid)
   }
 
