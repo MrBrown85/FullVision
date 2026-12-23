@@ -91,6 +91,23 @@ struct GradebookPictures {
     try take(try #require(window.childWindows?.first), "headings-tip-\(look.rawValue)")
   }
 
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheMessage(_ look: NSAppearance.Name) async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    let page = try await GradebookWindow(desk, height: 900)
+    defer { page.close() }
+    let window = try #require(page.search?.window)
+    window.appearance = NSAppearance(named: look)
+    try await until { page.sheet?.rows.count == 27 }
+    let grid = try #require(page.grid)
+    grid.menus.titleChose(.missing, try #require(grid.shown.work(under: 1)))
+    try await until { page.sheet?.rows.allSatisfy { $0.marks[1].shown.kind != .none } == true }
+    try await Task.sleep(for: .milliseconds(500))
+    try take(window, "message-\(look.rawValue)")
+  }
+
   func take(_ window: NSWindow, _ name: String) throws {
     let (view, folder) = (try #require(window.contentView), try #require(Self.folder))
     window.layoutIfNeeded()

@@ -7,6 +7,10 @@ struct UndoMessage: View {
   /// Nil when there is nothing to take back: a list was copied, or a file is being made.
   let undo: (() -> Void)?
 
+  @Environment(\.colorScheme) private var look
+  @Environment(\.colorSchemeContrast) private var contrast
+  private let edge = Look.onFill.opacity(0.3)
+
   var body: some View {
     HStack(spacing: 12) {
       Text(words)
@@ -16,7 +20,7 @@ struct UndoMessage: View {
           .font(.system(size: Look.textBase, weight: .semibold))
           .padding(.horizontal, 12)
           .padding(.vertical, 4)
-          .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.onFill.opacity(0.3)) }
+          .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(edge) }
           .contentShape(.rect)
       }
     }
@@ -25,6 +29,10 @@ struct UndoMessage: View {
     .padding(.horizontal, 20)
     .padding(.vertical, 10)
     .background(Look.message, in: .rect(cornerRadius: Look.radius))
+    // In dark it is near the colour of the card behind it.
+    .overlay {
+      if look == .dark || contrast == .increased { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(edge) }
+    }
     .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
     .padding(.bottom, 24)
     .transition(.offset(y: 12).combined(with: .opacity))
