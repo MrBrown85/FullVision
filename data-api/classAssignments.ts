@@ -51,7 +51,7 @@ interface CoreCompetency {
 }
 
 /** How many students, of the whole class. */
-export interface CardCounts {
+interface CardCounts {
   /** Labelled Missing, whatever the due date. */
   readonly missing: number;
   /** Work in and not graded. A pair or group graded together counts once. */

@@ -982,6 +982,29 @@ extension Rules {
     public let caret: Double?
   }
 
+  public enum AssignmentsLabels {
+    public static let assignments = "Assignments"
+    public static let newAssessment = "New Assessment in Today’s FullVision"
+    public static let openInTodays = "Open in Today’s FullVision"
+    public static let ungrouped = "Ungrouped Assignments"
+    public static let draft = "Draft"
+    public static let draftTip = "Only you see it until you assign it"
+    public static let draftBody = "Students can’t see this yet, and it isn’t in the gradebook."
+    public static let rubricTip = "The rubric used to grade this work."
+    public static let pointsTip = "Scored in points."
+    public static let complete = "Complete/Incomplete"
+    public static let completeTip = "Scored Complete or Incomplete."
+    public static let dibels = "DIBELS"
+    public static let dibelsTip = "A DIBELS 8 benchmark. It counts toward no grade."
+    public static let competencies = "Competencies"
+    public static let competenciesTip = "Scored on each competency, with no rubric."
+    public static let coreCompetency = "Core Competency"
+    public static let noCategoryTip = "This work has no category."
+    public static let goneCategoryTip = "This work’s category can’t be found."
+    public static let noWeightTip = "Category worth 0%, so this work doesn’t count toward the course grade."
+    public static let tryAgain = "Try Again"
+  }
+
   public enum ClassResultsLabels {
     public static let close = "Close Class Results"
     public static let edit = "Edit Assessment Details"
