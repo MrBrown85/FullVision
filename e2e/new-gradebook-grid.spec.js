@@ -136,7 +136,8 @@ test('the names are as wide as the longest, up to 320 px or a third of the grid 
   await page.setViewportSize({ width: 840, height: 900 });
   const { width: whole } = await grid(page).boundingBox();
   await expect.poll(width).toBe(Math.round(whole / 3));
-  expect((await names(page).first().boundingBox()).width).toBe(await width());
+  // The name stops at the 2 px line that ends its column, as today's does.
+  expect((await names(page).first().boundingBox()).width).toBe((await width()) - 2);
 });
 
 test('the titles are as tall as the longest, up to 170 px, or 120 px in a short window (C8)', async ({ page }) => {
