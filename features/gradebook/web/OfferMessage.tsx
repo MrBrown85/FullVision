@@ -14,5 +14,7 @@ export function OfferMessage(props: {
     const undone = undo();
     if (undone) props.onBack(undone);
   };
-  return <UndoMessage key={offer.key} words={offer.words} onUndo={offer.undo ? takeBack : undefined} onGone={drop} />;
+  const { words, undoes } = offer;
+  const key = undoes ? JSON.stringify(undoes) : words;
+  return <UndoMessage key={key} words={words} onUndo={undoes ? takeBack : undefined} onGone={drop} />;
 }

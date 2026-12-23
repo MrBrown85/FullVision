@@ -893,12 +893,10 @@ extension Rules {
 
   public struct Told: Codable, Hashable, Sendable {
     public var words: String
-    public var change: ChangeId?
-    public var takingBack: Cell?
-    public init(words: String, change: ChangeId?, takingBack: Cell?) {
+    public var undoes: Undoes?
+    public init(words: String, undoes: Undoes?) {
       self.words = words
-      self.change = change
-      self.takingBack = takingBack
+      self.undoes = undoes
     }
   }
 
@@ -931,6 +929,15 @@ extension Rules {
       self.current = current
       self.next = next
       self.again = again
+    }
+  }
+
+  public struct Undoes: Codable, Hashable, Sendable {
+    public var change: ChangeId?
+    public var takingBack: Cell?
+    public init(change: ChangeId?, takingBack: Cell?) {
+      self.change = change
+      self.takingBack = takingBack
     }
   }
 

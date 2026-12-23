@@ -66,7 +66,7 @@ const CHOSE: CellChose = { opensBox: false, observes: false, words: '', told: nu
 function takeBack(cell: Cell, door: MenuActs): CellChose {
   const [firstName = ''] = door.readReturned(cell.classId, cell.assessmentId, [cell.studentId]).names;
   door.takeBackSoon(cell.classId, cell.assessmentId, cell.studentId);
-  return { ...CHOSE, told: { words: takingBackWords(firstName), change: null, takingBack: cell } };
+  return { ...CHOSE, told: { words: takingBackWords(firstName), undoes: { takingBack: cell } } };
 }
 
 /** A status pressed again comes off. What Clear Score clears it offers back. */
