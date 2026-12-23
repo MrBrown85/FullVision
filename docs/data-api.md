@@ -6,6 +6,7 @@
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `open.ts`                                                    | Starting, opening a class, Demo Mode                                                                                       |
 | `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
+| `readClassState` (`classes.ts`)                              | Whether a class has loaded, for every page. Only `here` lets one say there is none; the other four can't                   |
 | `classDetails.ts`                                            | Every class, archived ones too, read without opening it: its details, and saving what is typed there                       |
 | `competencies.ts`, `ticks.ts`                                | The competencies in their folders, and the modules; ticking a folder of them                                               |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
@@ -23,7 +24,7 @@
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `newAssessment.ts`                                           | Making an assessment: what the form starts with, its rubrics and competencies, and creating it                             |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
-| `classObservations.ts`                                       | Everything noticed in a class, by the class's own days, and whether it has loaded (the web only, so far)                   |
+| `classObservations.ts`                                       | Everything noticed in a class, by the class's own days (the web only, so far)                                              |
 | `useUncovered.ts`                                            | Which private notes the teacher is showing (the web's screens)                                                             |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
 | `saving.ts`                                                  | What the sync dot shows; no internet; keeping a new release out while typed words are unsaved (the web only)               |

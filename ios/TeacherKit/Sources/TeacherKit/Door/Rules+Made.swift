@@ -1241,6 +1241,7 @@ extension Rules {
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
     public static let tryAgain = "Try Again"
+    public static let checking = "Checking for updates…"
   }
 
   public enum ReportLabels {
