@@ -30,7 +30,7 @@ import { endsOn, openUnit } from './queue.ts';
 import type { GraderReturning } from './returning.ts';
 import { returningOf } from './returning.ts';
 import type { GraderShow } from './show.ts';
-import { showOf, stepsShown } from './show.ts';
+import { countShown, showOf, stepsShown } from './show.ts';
 
 const DOOR = {
   hasQuiz,
@@ -58,6 +58,8 @@ export type GraderReads = typeof DOOR;
 interface GraderBar {
   /** "Teddy Okafor", or "Group 1". */
   readonly name: string;
+  /** "3 of 27", beside the name and said with it. The name is cut before it is. '' for the only one. */
+  readonly count: string;
   /** The assessment's, which names the window too. */
   readonly title: string;
   /** Under the title. '' in a class with no course %. */
@@ -171,6 +173,7 @@ function barOf(
   const [previous, next] = stepsShown(place, door);
   return {
     name: unit.group || name,
+    count: countShown(place, door),
     title: piece.title || LABELS.untitled,
     countsAs: door.readCountsAs(place.classId, piece.id),
     needsCategory: piece.needsCategory && piece.scoring !== 'dibels',

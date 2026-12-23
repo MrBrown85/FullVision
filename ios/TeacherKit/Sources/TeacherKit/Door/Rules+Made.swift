@@ -347,6 +347,7 @@ extension Rules {
 
   public struct GraderBar: Decodable, Hashable, Sendable {
     public let name: String
+    public let count: String
     public let title: String
     public let countsAs: String
     public let needsCategory: Bool

@@ -77,6 +77,77 @@ test('a changed grade waits, and Return & Next gives it and opens the next stude
   await expect(nameShown(page)).toHaveText(SAM);
 });
 
+for (const [width, height] of [
+  [1280, 720],
+  [400, 720],
+])
+  test(`the foot and Return & Next stay where they are from student to student, ${width} wide`, async ({ page }) => {
+    // A first name long enough to take a line more.
+    await openGradebook(page, () => {
+      const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+      Object.assign(
+        students.find(({ lastName }) => lastName === 'Berg'),
+        { firstName: 'Hannah-Alexandrina', preferred: '' },
+      );
+      localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+    });
+    await (await cell(page, NOOR, RUBRIC)).click();
+    await page.setViewportSize({ width, height });
+    const at = part => part.evaluate(each => JSON.stringify(each.getBoundingClientRect()));
+    await comment(page).fill('A comment of several lines. '.repeat(20));
+    await level(page, FIRST, 'Emerging').click();
+    const [footAt, buttonAt] = [await at(foot(page)), await at(returnNext(page))];
+    for (let drafted = 0; drafted < 3; drafted++) {
+      await returnNext(page).click();
+      await expect(foot(page).getByRole('status').first()).toBeVisible();
+      expect(await at(foot(page))).toBe(footAt);
+      await level(page, FIRST, 'Emerging').click();
+      await expect(foot(page)).toContainText('Saved. Not returned yet.');
+      expect([await at(foot(page)), await at(returnNext(page))]).toEqual([footAt, buttonAt]);
+      const fits = await foot(page).evaluate(each => each.scrollHeight <= each.clientHeight);
+      expect(fits).toBe(true);
+    }
+  });
+
+test('beside the name is where the student comes among those ‹ and › go through, read out with the name', async ({
+  page,
+}) => {
+  await openGrader(page, NOOR, RUBRIC);
+  const whose = nameShown(page).locator('..');
+  await expect(whose).toHaveAttribute('aria-live', 'polite');
+  await expect(whose).toHaveText(/^Noor Al-Rashid2 of \d\d$/);
+  await draft(page);
+  await step(page, 'Next').click();
+  await draft(page);
+  await show(page).click();
+  await page.getByRole('menuitemradio', { name: /^To Return/ }).click();
+  const count = whose.locator('span');
+  await expect(count).toHaveText(/^\d of \d+$/);
+  const before = await count.innerText();
+  await fromMenu(page, 'Return');
+  // Returned and still open, it counts until ‹ or ›.
+  await expect(count).toHaveText(before);
+});
+
+for (const width of [1280, 400])
+  test(`the message with Undo is above the foot, where Tab finds it, ${width} wide`, async ({ page }) => {
+    await openGrader(page, HANNAH, RUBRIC);
+    await page.setViewportSize({ width, height: 720 });
+    await level(page, FIRST, 'Developing').click();
+    const undo = page.getByRole('alert').getByRole('button', { name: 'Undo' });
+    const [message, below] = [await page.getByRole('alert').boundingBox(), await foot(page).boundingBox()];
+    expect(message.y + message.height).toBeLessThan(below.y);
+    await comment(page).focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(undo).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(comment(page)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(undo).toHaveCount(0);
+    await expect(comment(page)).toBeFocused();
+  });
+
 test('Ctrl+Enter saves the box being typed in and returns, but only a grade that already waits (Q2 Q6)', async ({
   page,
 }) => {
@@ -204,6 +275,21 @@ test('Take Back gives one student’s six seconds to undo (Q21 Q22)', async ({ p
   await expect(told).toHaveCount(0, { timeout: 10_000 });
   await expect(foot(page)).toContainText('Saved. Not returned yet.');
   await expect(foot(page)).not.toContainText('still sees');
+});
+
+test('⌘Z while a grade is on its way back leaves it returned (Q22)', async ({ page }) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await draft(page);
+  await fromMenu(page, 'Return');
+  await fromMenu(page, 'Take Back');
+  const told = page.getByText('Taking back from Hannah');
+  await expect(told).toBeVisible();
+  await card(page, SECOND).focus();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(told).toHaveCount(0);
+  await expect(foot(page)).toContainText(/Returned [A-Z]/);
+  await page.waitForTimeout(7000);
+  await expect(foot(page)).toContainText(/Returned [A-Z]/);
 });
 
 test('a group’s Take Back asks first, naming them (Q12 Q23)', async ({ page }) => {

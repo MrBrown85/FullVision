@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Student } from '../../../data-api/students.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
-import { endsOn, openOn, openUnit, stepsFrom } from '../model/queue.ts';
+import { countFrom, endsOn, openOn, openUnit, stepsFrom } from '../model/queue.ts';
 import { ana, ben, cy, group, madeDoor, madePlace, single } from './made.ts';
 
 /** Who ‹ and › open. */
@@ -41,6 +41,15 @@ it('says Previous and Next Student, or only Previous and Next on a group (B3)', 
   const labels = (student: Student) => stepsFrom(from(student), door).map(({ label }) => label);
   expect(labels(cy)).toEqual(['Previous Student', 'Next Student']);
   expect(labels(ana)).toEqual(['Previous', 'Next']);
+});
+
+it('counts who the page is on among those ‹ and › go through, in their order, a group once', () => {
+  const door = madeDoor();
+  const pair = madeDoor({ readGradeUnits: () => [group('Group 1', ana, ben), single(cy)] });
+  expect(countFrom(from(ben), door)).toBe('2 of 3');
+  expect(countFrom(from(ben, [cy, ana, ben]), door)).toBe('3 of 3');
+  expect(countFrom(from(cy), pair)).toBe('2 of 2');
+  expect(countFrom(from(ben, [ben]), door)).toBe('');
 });
 
 /** The page opened on Ben, in a pair with Ana, then read again with these grades in the class. */

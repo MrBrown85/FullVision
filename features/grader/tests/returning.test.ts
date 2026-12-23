@@ -37,10 +37,12 @@ it('says Returned with its day, Take Back behind it, and neither for a grade fro
 });
 
 it('greys Return with nothing graded, and says why (Q2)', () => {
-  const button = (stands: ReturnState['stands']) => returningOf(state({ stands }), 'Leo').button;
-  expect(button('empty')).toMatchObject({ label: 'Return', isOff: true, tip: 'Nothing is graded yet.' });
-  expect(button('revised')).toMatchObject({ label: 'Return', isOff: true, tip: 'The revision isn’t graded yet.' });
-  expect(button('revising')).toBe(null);
+  const said = (stands: ReturnState['stands']) => returningOf(state({ stands }), 'Leo');
+  const grey = { label: 'Return', isOff: true };
+  expect(said('empty')).toMatchObject({ words: '', button: { ...grey, tip: 'Nothing is graded yet.' } });
+  // In words beside it, where a finger finds it too, and so not again as its tip.
+  expect(said('revised')).toMatchObject({ words: 'The revision isn’t graded yet.', button: { ...grey, tip: '' } });
+  expect(said('revising').button).toBe(null);
 });
 
 it('returns the grade on the page without asking, and Return & Next opens the next (Q5, Q6)', () => {

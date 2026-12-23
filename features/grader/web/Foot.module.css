@@ -8,6 +8,11 @@
   background: var(--surface);
 }
 
+/* As tall for every student. A long comment scrolls inside. */
+.comment > :last-child {
+  height: 72px;
+}
+
 .label {
   display: block;
   margin-bottom: var(--space-1);
@@ -42,6 +47,11 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
   min-height: var(--control-h);
+}
+
+/* Room for two lines beside the button, whoever has them. */
+.row[data-returns] {
+  min-height: 36px;
 }
 
 .stands {
@@ -80,4 +90,21 @@
 
 .main {
   composes: main from '../../../ui/Button.module.css';
+}
+
+/* The grade, up to three lines of where it stands, and the button at the bottom, each with its room kept. */
+@media (max-width: 800px) {
+  .row[data-returns] {
+    flex-flow: column;
+    align-items: stretch;
+    height: 126px;
+  }
+
+  .stands {
+    flex: none;
+  }
+
+  .return {
+    margin-top: auto;
+  }
 }

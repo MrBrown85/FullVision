@@ -9,6 +9,7 @@ import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { useGrader } from './useGrader.ts';
+import { useToldHere } from './ToldMessage.tsx';
 import { useKeys } from './useKeys.ts';
 import { useSecondPress } from './useSecondPress.ts';
 import { useWidth } from './useSize.ts';
@@ -37,6 +38,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const card = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
+  const told = useRef<HTMLDivElement>(null);
   const width = useWidth(work);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
@@ -44,6 +46,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
+  useToldHere(told);
   useStep(shown.cell.studentId, page, work);
   return (
     <Modal ref={card} className={css['card'] ?? ''}>
@@ -52,6 +55,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
         <div ref={work} className={css['work']}>
           <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
         </div>
+        <div ref={told} className={css['told']} />
         <Foot grading={grading} shown={shown} />
         {grading.question}
       </Dialog>

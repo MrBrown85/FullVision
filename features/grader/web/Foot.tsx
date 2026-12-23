@@ -16,11 +16,11 @@ interface Props {
 
 /** The Overall Comment, the grade so far and its Return, always in view. */
 export function Foot(props: Props) {
-  const { cell, grade, returning, benchmark } = props.shown;
+  const { cell, grade, show, returning, benchmark } = props.shown;
   return (
     <footer className={css['foot']}>
       <Comment key={cell.studentId} {...props} />
-      <div className={css['row']}>
+      <div className={css['row']} data-returns={Boolean(show || returning) || undefined}>
         {grade && (
           <p className={css['grade']}>
             {LABELS.grade}
@@ -42,7 +42,7 @@ function Comment({ grading, shown }: Props) {
   if (!comment) return null;
   const box = grading.typed.boxOf('comment', comment.text, grading.saveTo(commentLeft), comment.savesAfter);
   return (
-    <div>
+    <div className={css['comment']}>
       <label htmlFor={id} className={css['label']}>
         {LABELS.overallComment}
       </label>
@@ -87,7 +87,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
             type="button"
             className={css['main']}
             data-joined={actions.length > 0 || undefined}
-            title={button.tip}
+            title={button.tip || undefined}
             disabled={button.isOff}
             // The second press of a double would return the next student's grade, unseen.
             onClick={({ detail }) => detail < 2 && onReturn(button.action)}

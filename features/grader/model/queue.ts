@@ -76,11 +76,24 @@ export function unitsInOrder(place: GraderPlace, door: QueueReads = DOOR): reado
   return byGroup || !order.length ? listed : [...listed].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
+/** Whether ‹ and › stop at a grade. */
+export type IsListed = (unit: GradeUnit) => boolean;
+const everyone: IsListed = () => true;
+
+/** "3 of 27": where the grade on the page is among those ‹ and › go through. One Show has just let go of still counts
+    while it is open, so a Return doesn't move the numbers. '' for the only one. */
+export function countFrom(place: GraderPlace, door: QueueReads = DOOR, isListed = everyone): string {
+  const open = openUnit(place, door)?.studentId;
+  const counted = unitsInOrder(place, door).filter(unit => unit.studentId === open || isListed(unit));
+  const at = counted.findIndex(({ studentId }) => studentId === open);
+  return at >= 0 && counted.length > 1 ? `${at + 1} of ${counted.length}` : '';
+}
+
 /** ‹ and ›. Each passes over the grades that aren't `isListed`. */
 export function stepsFrom(
   place: GraderPlace,
   door: QueueReads = DOOR,
-  isListed: (unit: GradeUnit) => boolean = () => true,
+  isListed = everyone,
 ): readonly [GraderStep, GraderStep] {
   const units = unitsInOrder(place, door);
   const open = openUnit(place, door);

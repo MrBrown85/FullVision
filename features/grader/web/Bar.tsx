@@ -22,9 +22,10 @@ export function Bar(props: { readonly grading: Grading; readonly shown: GraderSh
     <header className={css['bar']}>
       <div className={css['who']}>
         <Step way="back" step={bar.previous} goTo={goTo} />
-        <p className={css['name']} aria-live="polite">
-          {bar.name}
-        </p>
+        <div className={css['whose']} aria-live="polite" aria-atomic>
+          <p className={css['name']}>{bar.name}</p>
+          {bar.count && <span className={css['count']}>{bar.count}</span>}
+        </div>
         <Step way="on" step={bar.next} goTo={goTo} />
         {bar.needsCategory && (
           <span className={css['needs']} title={LABELS.needsCategoryTip}>
