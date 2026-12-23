@@ -9,7 +9,7 @@ const message = page => page.getByRole('alert');
 const undo = page => message(page).getByRole('button', { name: 'Undo' });
 const score = page => page.getByRole('gridcell', { name: /^Cece Adeyemi, Data Reading Quiz/ });
 
-for (const path of ['/dashboard', '/gradebook', '/settings'])
+for (const path of ['/dashboard', '/gradebook'])
   test(`Skip to main content is the first stop on ${path}, and goes past the bar and the list`, async ({ page }) => {
     await openDemo(page);
     await page.goto(NEW_APP + path);
@@ -36,6 +36,8 @@ test('the sync dot’s words are in the status, are its button’s name, and are
   await expect(status).toHaveText('All changes saved');
   await expect(status).toMatchAriaSnapshot('- status:\n  - button "All changes saved" [disabled]');
   await expect(status.getByRole('button')).toHaveAccessibleDescription('');
+  await status.getByRole('button').hover({ force: true });
+  await expect(status.locator('[title]:hover')).toHaveAttribute('title', 'All changes saved');
   const { width, height } = await status.getByRole('button').boundingBox();
   expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
 });

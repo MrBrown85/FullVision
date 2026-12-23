@@ -93,13 +93,14 @@ function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
       <button
         type="button"
         className={css['syncButton']}
-        title={words}
         disabled={state !== 'problem'}
         onClick={() => (isSignedOut() ? onSignIn() : trySavingAgain())}
       >
-        <span className={css['syncDot']} data-state={state} />
-        {/* In the button, so it is its name too and is read once. */}
-        <span className={css['heard']}>{words}</span>
+        {/* The words are the button's name, and the title is inside it: on the button it would be read after them. */}
+        <span className={css['syncRoom']} title={words}>
+          <span className={css['syncDot']} data-state={state} />
+          <span className={css['heard']}>{words}</span>
+        </span>
       </button>
     </div>
   );
