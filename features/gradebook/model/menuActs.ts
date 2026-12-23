@@ -12,12 +12,12 @@ import { readStudents } from '../../../data-api/students.ts';
 import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { Told } from './act.ts';
-import { nameOf, toldOf } from './act.ts';
+import { clearedBy, toldOf } from './act.ts';
 import type { CellAction, CellMenuLine } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
 import type { TitleAction, TitleMenuLine } from './titleMenu.ts';
 import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
-import { clearedWords, refusedWords } from './typing.ts';
+import { refusedWords } from './typing.ts';
 
 const DOOR = {
   readMark,
@@ -78,8 +78,7 @@ export function cellChose(cell: Cell, action: CellAction, door: MenuActs = DOOR)
     const status = door.readMark(cell).status;
     return { ...CHOSE, words: refusedWords(door.setStatus(whole(cell), action === status ? null : action)) };
   }
-  const saved = door.clearScore(cell);
-  const told = saved.saved ? toldOf(cell, clearedWords(nameOf(cell, door)), door) : null;
+  const { saved, told } = clearedBy(cell, () => door.clearScore(cell), door);
   return { ...CHOSE, words: refusedWords(saved), told };
 }
 
