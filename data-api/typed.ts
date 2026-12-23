@@ -1,28 +1,21 @@
 // A score typed straight into a cell of the Gradebook, or cleared from it, and every save undo.ts can take back.
 import { readAssessment } from './assessments.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ChangeId, RowId } from './ids.ts';
 import {
   _saveScoresOnce,
-  cellEntries,
   clearCell,
   courseToday,
-  DIBELS_PERIODS,
-  getAssignmentStatus,
-  getAssignmentStatuses,
-  getDibelsScore,
-  getRubricCheckIds,
-  getScoreComment,
   Grader,
   isLinkedGroupMember,
   isScoreEntered,
   normalizeScoreMod,
-  putCellBack,
   scoreTagIds,
   scoreTypeFor,
 } from './layer.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
+import { changedIn, entriesOf, type Held, holdNow, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
 import { isSame } from './same.ts';
 import { dropChange, lastChange, remember } from './undo.ts';
@@ -32,109 +25,30 @@ export interface RowCell extends Cell {
   readonly rowId: RowId | null;
 }
 
-const entriesOf = ({ classId, studentId, assessmentId }: Cell): readonly unknown[] =>
-  cellEntries(classId, studentId, assessmentId);
-
-const ticksOf = ({ classId, studentId, assessmentId }: Cell): readonly string[] =>
-  listOf(getRubricCheckIds(classId, studentId, assessmentId)).map(textOf);
-
-const WORDS = ['note', 'reportNote', 'critNote', 'critBeyond'] as const;
-
-/** The cell's marks and comments, or one row's, in words that can be compared. An entry with neither is the same as
-    none. */
-function stateOf(cell: Cell, rowId: RowId | null): string {
-  const piece = pieceOf(cell.classId, cell.assessmentId) ?? {};
-  const marks = entriesOf(cell)
-    .map(fieldsOf)
-    .filter(entry => rowId === null || entry['tagId'] === rowId)
-    .filter(entry => isScoreEntered(piece, entry) || WORDS.some(word => entry[word]))
-    .map(({ tagId, score, mod, ...rest }) => {
-      return [textOf(tagId), numberOf(score), numberOf(mod) ?? 0, ...WORDS.map(word => textOf(rest[word]))];
-    });
-  return JSON.stringify(marks.sort(([a], [b]) => String(a).localeCompare(String(b))));
-}
-
-/** A reading benchmark's numbers, by the window they are for. */
-const readingsOf = ({ classId, studentId, assessmentId }: Cell) =>
-  Object.fromEntries(
-    DIBELS_PERIODS.map(window => [window, fieldsOf(getDibelsScore(classId, studentId, assessmentId, window))]),
-  );
-
-/** All that one save can change, each part by name: the marks and their comments, the Overall Comment, each box ticked,
-    the status, and a reading benchmark's numbers in each window. */
-function partsOf(cell: Cell, rowId: RowId | null): Readonly<Record<string, string>> {
-  const { classId, studentId, assessmentId } = cell;
-  return {
-    marks: stateOf(cell, rowId),
-    comment: getScoreComment(classId, studentId, assessmentId),
-    status: textOf(getAssignmentStatus(classId, studentId, assessmentId)),
-    ...Object.fromEntries(Object.entries(readingsOf(cell)).map(([window, row]) => [window, JSON.stringify(row)])),
-    ...Object.fromEntries(ticksOf(cell).map(tick => [tick, 'ticked'])),
-  };
-}
-
-const copyOf = (cell: Cell, rowId: RowId | null) => ({
-  parts: partsOf(cell, rowId),
-  entries: entriesOf(cell),
-  ticks: ticksOf(cell),
-  readings: readingsOf(cell),
-});
-type Copy = ReturnType<typeof copyOf>;
-
-/** Puts back what a save changed. The status goes first: Missing work takes no score. No zero is written with it, since
-    the marks are put back as they were. */
-function putBack(cell: Cell, rowId: RowId | null, was: Copy, changed: readonly string[]): void {
-  const { classId, studentId, assessmentId } = cell;
-  if (changed.includes('status')) {
-    const statuses = {
-      ...fieldsOf(getAssignmentStatuses(classId)),
-      [`${studentId}:${assessmentId}`]: was.parts['status'],
-    };
-    const set = Object.entries(statuses).filter(([, status]) => status);
-    Grader.undoMarkStudentCells(classId, studentId, Object.fromEntries(set.map(([key, code]) => [key, textOf(code)])));
-  }
-  for (const window of DIBELS_PERIODS.filter(each => changed.includes(each)))
-    Grader.setDibels(classId, studentId, assessmentId, window, was.readings[window] ?? {});
-  const now = copyOf(cell, rowId);
-  const ticksOff = was.ticks.filter(tick => !now.ticks.includes(tick));
-  // The way scores go back sends no comment that was taken out, so a comment goes back as one is saved.
-  if (changed.includes('comment'))
-    Grader.setOverallComment(classId, studentId, assessmentId, was.parts['comment'] ?? '');
-  else if (ticksOff.length || !isSame(was.entries, now.entries))
-    putCellBack(classId, studentId, assessmentId, rowId, was.entries, ticksOff);
-  for (const tick of now.ticks.filter(each => !was.ticks.includes(each)))
-    Grader.setTick(classId, studentId, assessmentId, tick, false);
-}
-
-/** Saves, and keeps what the cell held so it can be put back while nothing else has changed what was saved: on one row,
-    that row alone. A group's save is copied to its members, and so is this. */
+/** Saves, and keeps what it changed as it was, so that each of those can be put back while none has changed again. */
 function remembered(
   cell: Cell,
   write: () => Saved,
   rowId: RowId | null,
   isHeld: () => boolean,
-  was = copyOf(cell, rowId),
+  was = holdNow(cell),
 ): Saved {
   const { classId, studentId, assessmentId } = cell;
   const saved = write();
   if (!saved.saved) return saved;
-  const { parts: left } = copyOf(cell, rowId);
-  const changed = [...new Set([...Object.keys(was.parts), ...Object.keys(left)])].filter(
-    part => was.parts[part] !== left[part],
-  );
+  const left = holdNow(cell, was.students);
+  const changed = changedIn(was, left);
   if (!changed.length) return saved; // there is nothing to take back
-  const isAs = (then: Copy['parts']): boolean => {
-    const now = partsOf(cell, rowId);
-    return ['marks', ...changed].every(part => now[part] === then[part]);
-  };
+  const isAs = (then: Held): boolean =>
+    !changedIn(then, holdNow(cell, was.students)).some(part => changed.includes(part));
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
     stands: () => !refusal(cell) && isAs(left),
     isHeld,
     takeBack: () => {
-      putBack(cell, rowId, was, changed);
-      const back = partsOf(cell, rowId);
+      putBack(cell, was, changed);
+      const back = holdNow(cell, was.students);
       return () => isAs(back) && remembered(cell, write, rowId, isHeld).saved;
     },
   });
@@ -156,18 +70,20 @@ export const typeStatus = (cell: Cell, status: Status | null): Saved =>
   remembered(cell, () => setStatus(cell, status), null, isNeverHeld);
 
 /** The comment last saved: what its cell held before it was begun, and as that save left it. */
-let typing: { readonly change: ChangeId; readonly cell: Cell; readonly was: Copy; readonly left: Copy } | null = null;
+let typing: { readonly change: ChangeId; readonly cell: Cell; readonly was: Held; readonly left: Held } | null = null;
 
 /** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between. */
 export function typeComment(cell: Cell, comment: string): Saved {
-  const [now, last] = [copyOf(cell, null), lastChange(cell.classId)];
-  const isOn = typing?.change === last && isSame(typing?.cell, cell) && isSame(typing?.left.parts, now.parts);
-  const was = isOn && typing ? typing.was : now;
+  const last = lastChange(cell.classId);
+  const isOn = typing?.change === last && isSame(typing?.cell, cell);
+  const begun =
+    isOn && typing && !changedIn(typing.left, holdNow(cell, typing.was.students)).length ? typing.was : null;
+  const was = begun ?? holdNow(cell);
   const saved = remembered(cell, () => setComment(cell, comment), null, isNeverHeld, was);
   if (!saved.saved) return saved;
   const change = lastChange(cell.classId); // still `last` when the comment is back to what it was
-  if (isOn && last) dropChange(last);
-  typing = change && change !== last ? { change, cell, was, left: copyOf(cell, null) } : null;
+  if (begun && last) dropChange(last);
+  typing = change && change !== last ? { change, cell, was, left: holdNow(cell, was.students) } : null;
   return saved;
 }
 
