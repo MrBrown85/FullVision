@@ -13,15 +13,15 @@ The grader, Class Results, Add Observation and the student page open from here a
 | #   | What it does                                                                                    | Today's proof                        | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------ | --- | --- |
 | A1  | Opens on Scores every time, even after Competencies was used                                    | `e/gradebook`                        | ✓   | ✓   |
-| A2  | A link can name a class, a set of students and one competency (`course`, `students`, `section`) | `e/gb-toolbar`                       |     |     |
-| A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     | ✓   |
+| A2  | A link can name a class, a set of students and one competency (`course`, `students`, `section`) | `e/gb-toolbar`                       | ✓   |     |
+| A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` | ✓   | ✓   |
 | A4  | Draft assessments are left out                                                                  | None found                           | ✓   | ✓   |
 | A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   |     |
 | A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           | ✓   | ✓   |
 | A7  | Filters, search and sort start fresh on each visit                                              | None found                           | ✓   | ✓   |
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  | ✓   | ✓   |
 | A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   |     |
-| A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           |     |     |
+| A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           | ✓   |     |
 | A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    |     |     |
 
 ## The Toolbar
@@ -104,7 +104,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   | ✓   |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   | ✓   |
 | E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                | `u/pin-gb-writes`                                                        | ✓   | ✓   |
-| E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               |     |     |
+| E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               | ✓   |     |
 
 ### The Cell Menu
 
@@ -223,8 +223,8 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | M10 | A class with no assessments prints a blank grid                                                     | `e/grades-print`                   |     |     |
 | M11 | Attendance starts on this week's Monday, or the next one at a weekend, Monday to Friday             | `u/grades-print`                   |     |     |
 | M12 | The saved PDF is named for the sheet, the class and the term                                        | `u/grades-print`                   |     |     |
-| M13 | Export saves a CSV of the whole class, last name A–Z, newest work first, whatever is filtered       | `e/pin-gb-edits-reload` (one row)  |     |     |
-| M14 | Export has folders, competencies, Overall, Final %, the letter, every score and a Class Average row | `u/gb-csv-grades`                  |     |     |
+| M13 | Export saves a CSV of the whole class, last name A–Z, newest work first, whatever is filtered       | `e/pin-gb-edits-reload` (one row)  | ✓   |     |
+| M14 | Export has folders, competencies, Overall, Final %, the letter, every score and a Class Average row | `u/gb-csv-grades`                  | ✓   |     |
 
 ## What It Remembers
 

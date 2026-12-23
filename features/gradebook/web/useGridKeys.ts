@@ -59,8 +59,8 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
   const [isDown, setDown] = useState(false);
   const after = (at: Place, way: Way) => boxNext(at, way, sheet.students.length, sheet.columns.length);
   const goDown = (at: Place) => {
-    // No box: Missing, Excused, or work the grader marks. It says so, and Return goes on.
-    if (!goTo(at)) type(at, 'Enter');
+    // No box in Scores: Missing, Excused, or work the grader marks. It says so, and Return goes on.
+    if (!goTo(at) && view.view === 'scores') type(at, 'Enter');
   };
   const typeDown = (column: number) => {
     setDown(true);

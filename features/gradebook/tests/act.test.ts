@@ -2,7 +2,11 @@ import { expect, it, vi } from 'vitest';
 import { toChangeId, toClassId, toRowId } from '../../../data-api/ids.ts';
 import type { Acts } from '../model/act.ts';
 import { boxDone, boxLeft, keyPressed, toldBack, toldStands } from '../model/act.ts';
+import { leaveOutGrader } from '../model/grader.ts';
 import { madeAssessment, madeColumn, madeShown, madeStudent } from './made.ts';
+
+// As the web, the Mac and the iPad load the rules today.
+leaveOutGrader();
 
 const classId = toClassId('c1');
 const mateo = madeStudent('mateo', { name: 'Mateo Cruz' });

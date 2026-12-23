@@ -1,12 +1,6 @@
 [
   {
     "kind": "Not Built Yet",
-    "part": "More Button",
-    "what": "is there",
-    "why": "The ⋯ button: Print Grades and Export (B16 and section M)."
-  },
-  {
-    "kind": "Not Built Yet",
     "part": "Menu Line: Grade This Assessment",
     "what": "is there",
     "why": "Grade This Assessment waits for the grader (F1)."
