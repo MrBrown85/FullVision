@@ -585,16 +585,25 @@ for (const colorScheme of ['light', 'dark'])
       await edge.press('ArrowRight');
       await expect(edge).toHaveCSS('outline-style', 'solid');
       await expect(edge).toHaveCSS('outline-width', '2px');
-      const [line, ...beside] = await edge.evaluate(element => [
-        getComputedStyle(element).outlineColor,
-        ...['--surface', '--bg'].map(token => {
-          const patch = element.appendChild(document.createElement('i'));
-          patch.style.background = `var(${token})`;
-          const { backgroundColor } = getComputedStyle(patch);
-          patch.remove();
-          return backgroundColor;
-        }),
-      ]);
-      for (const behind of beside) expect(ratioOf(line, behind)).toBeGreaterThanOrEqual(3);
+      // Painted, so a line that is partly see-through counts as what it looks like.
+      const pairs = await edge.evaluate(element => {
+        const brush = document.createElement('canvas').getContext('2d');
+        const style = getComputedStyle(element);
+        return ['--surface', '--bg'].map(token =>
+          [style.getPropertyValue(token), style.outlineColor].map(colour => {
+            brush.fillStyle = colour;
+            brush.fillRect(0, 0, 1, 1);
+            return brush.getImageData(0, 0, 1, 1).data.join(' ');
+          }),
+        );
+      });
+      for (const [behind, line] of pairs) expect(ratioOf(line, behind)).toBeGreaterThanOrEqual(3);
+      // Under the titles it lies on the categories' colours: the page's colour inside it keeps them off the line.
+      const [surface] = pairs[0];
+      const [r, g, b] = surface.split(' ');
+      if (name === 'Titles Row Height') {
+        await edge.hover();
+        await expect(edge).toHaveCSS('background-color', `rgb(${r}, ${g}, ${b})`);
+      }
     }
   });

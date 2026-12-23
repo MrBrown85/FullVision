@@ -34,6 +34,11 @@
   outline-offset: -2px;
 }
 
+/* Over the categories' colours, the page's own colour in the middle tells it from one of them. */
+.down:focus-visible {
+  background: var(--surface);
+}
+
 .down::after {
   content: '';
   position: absolute;
