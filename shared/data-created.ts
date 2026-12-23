@@ -5,7 +5,7 @@ import { _dropWaitingOn } from './data-map-helpers.ts';
 import { _isUuid } from './data-utilities.ts';
 import { _onReturnWriteRefused } from './data-draft-returned.ts';
 import { _onResourceWriteEvent } from './data-resources.ts';
-import { _pendingLocalCids } from './data-state.ts';
+import { _landedCids, _pendingLocalCids } from './data-state.ts';
 import { _RES_ENDPOINTS } from './data-resources-state.ts';
 import { _saveCopy } from './data-local-copies.ts';
 import { _updateSyncIndicator } from './data-sync-status.ts';
@@ -114,6 +114,7 @@ export function _onCourseCreated(rec: PendingCreate, canonicalId: string) {
   _unregisterPendingCreate(rec);
   _migrateCourseDataLocalToCanonical(localId, canonicalId);
   _pendingLocalCids.delete(localId);
+  _landedCids.add(canonicalId);
   _broadcastRekey(localId, 'course', localId, canonicalId);
 }
 

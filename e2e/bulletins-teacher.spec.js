@@ -527,3 +527,58 @@ test('a draft stays with its class: switching class does not carry it over', asy
   await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe('sci8');
   await expect(page.locator('#bulletin-words')).toHaveValue('Science 8 only: bring goggles.');
 });
+
+test('a half-written bulletin outlives a reload and an Edit of another one', async ({ page }) => {
+  await open(page);
+  await write(page, 'Bring your field note');
+  await page.getByRole('button', { name: 'Reminder', exact: true }).click();
+  await page.locator('#bulletin-until').fill('2026-11-25');
+  await page.locator('#bulletin-compose').getByRole('button', { name: 'Add a Link' }).click();
+  await page.locator('#bulletin-link-url').fill('https://example.com/trip');
+  const isBack = async () => {
+    await expect(page.locator('#bulletin-words')).toHaveValue('Bring your field note');
+    await expect(page.locator('#bulletin-until')).toHaveValue('2026-11-25');
+    await expect(page.locator('#bulletin-link-url')).toHaveValue('https://example.com/trip');
+  };
+
+  await page.reload();
+  await appBooted(page);
+  await isBack();
+
+  const other = cards(page).first();
+  await other.locator('[data-bulletin="menu"]').click();
+  await other.locator('[data-bulletin="edit"]').click();
+  await expect(page.locator('#bulletin-words')).toHaveValue(/^Lab safety form/);
+  await page.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  await isBack();
+
+  await page.locator('#bulletin-post').click();
+  await expect(page.locator('#bulletin-compose')).toBeHidden();
+  await page.reload();
+  await appBooted(page);
+  await expect(cards(page)).toHaveCount(4);
+  await expect(page.locator('#bulletin-compose')).toBeHidden();
+});
+
+test('another tab’s empty box, drawn, opened or cancelled, leaves a half-written bulletin on the device', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  const other = await context.newPage();
+  await other.goto('/bulletins');
+  await appBooted(other);
+  await write(page, 'Bring your field notebook');
+  const kept = () => page.evaluate(() => localStorage.getItem('gb-bulletins-draft-sci8'));
+  await other.locator('.bulletin-bar-open').click();
+  await other.getByRole('button', { name: 'Reminder', exact: true }).click();
+  expect(await kept()).toContain('Bring your field notebook');
+  await other.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  expect(await kept()).toContain('Bring your field notebook');
+  // Typing there does replace it, and Cancel here leaves what was typed there.
+  await write(other, 'No class Friday');
+  await page.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  expect(await kept()).toContain('No class Friday');
+  await other.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  expect(await kept()).toBe(null);
+});

@@ -638,6 +638,33 @@ describe('write-path audit: data layer', () => {
     expect(fake.count('create_student_and_enroll', p => p.p_course_id === NEW_CID)).toBe(1);
   });
 
+  // It goes by the way a score typed then goes: the paused outbox.
+  it('a class changed after opening offline keeps the change, and sends it', async () => {
+    COURSES = _cache.courses = { [CID]: { id: CID, name: 'Science 8', gradingSystem: 'letter' } };
+    setOnline(false);
+    _enterDegradedMode(new Error('offline'));
+    updateCourse(CID, { name: 'Block C' });
+    setOnline(true);
+    _exitDegradedMode({ teacher: { id: 't' }, courseRows: [{ id: CID, name: 'Science 8', grading_system: 'letter' }] });
+    expect(COURSES[CID].name).toBe('Block C');
+    await window.v2Queue.flush();
+    await settle();
+    expect(fake.committed.filter(c => c.name === 'update_course').map(c => c.params.p_patch)).toEqual([
+      { name: 'Block C' },
+    ]);
+  });
+
+  it('a class that landed after the class list was asked for stays, with what is in it', async () => {
+    fake.on('create_course', () => ({ data: NEW_CID, error: null }));
+    const { id } = createCourse({ name: 'Science 8' });
+    saveStudents(id, [{ id: 'sLOCALADA', firstName: 'Ada', lastName: 'L', designations: [], sortName: 'L Ada' }]);
+    await settle();
+    expect(Object.keys(COURSES)).toEqual([NEW_CID]);
+    _takeBootstrap({ teacher: { id: 't' }, courseRows: [] });
+    expect(COURSES[NEW_CID].name).toBe('Science 8');
+    expect(JSON.parse(localStorage.getItem('gb-students-' + NEW_CID))).toHaveLength(1);
+  });
+
   // The flat learning map gives a new standard's section and tag the same
   // local id (cmAddStd). Each must get its own server id, with the goals
   // following the section and the scores following the tag.

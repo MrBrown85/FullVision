@@ -253,9 +253,16 @@ export const CmClassActions = (function () {
     (fileInput as HTMLElement).focus();
   }
 
+  /* Opened offline, a new class is not made: the page would go on under an id the server never gets. */
+  function needsConnection() {
+    if (!isSupabaseDegraded()) return false;
+    showSyncToast('A new class needs a connection. Connect, then try again.', 'info');
+    return true;
+  }
+
   function cmDuplicateCourse(sourceCid: string) {
     var src = COURSES[sourceCid];
-    if (!src) return;
+    if (!src || needsConnection()) return;
     var focusBack = FocusBack.from(document.activeElement);
     var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
@@ -364,6 +371,7 @@ export const CmClassActions = (function () {
     cmDuplicateCourse: cmDuplicateCourse,
     cmRestoreBackup: cmRestoreBackup,
     cmToggleArchive: cmToggleArchive,
+    needsConnection: needsConnection,
   };
 })();
 

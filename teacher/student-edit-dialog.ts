@@ -38,10 +38,7 @@ export const StudentEditDialog = (function () {
   function openEditStudent(cidArg: string, sidArg: string, onSaved: () => void) {
     var cid = cidArg || activeCourse;
     var sid = sidArg || studentId;
-    var students = getStudents(cid);
-    var st = students.find(function (s: FvStudent) {
-      return s.id === sid;
-    });
+    const st = getStudents(cid).find((s: FvStudent) => s.id === sid);
     if (!st) return;
 
     var overlay = document.createElement('div') as StudentEditDialogOverlay;
@@ -138,9 +135,10 @@ export const StudentEditDialog = (function () {
       field('edit-pref', 'Preferred Name', st.preferred) +
       '<div class="es-field"><label class="es-label" for="edit-pro">Pronouns</label><select class="es-input" id="edit-pro">' +
       '<option value="">Not Set</option>' +
-      PRONOUNS_OPTIONS.map(function (pr) {
-        return '<option' + (pr === st.pronouns ? ' selected' : '') + '>' + esc(pr) + '</option>';
-      }).join('') +
+      // Pronouns typed in the roster that aren't in the list stay a choice.
+      PRONOUNS_OPTIONS.concat(!st.pronouns || PRONOUNS_OPTIONS.includes(st.pronouns) ? [] : st.pronouns)
+        .map(pr => '<option' + (pr === st.pronouns ? ' selected' : '') + '>' + esc(pr) + '</option>')
+        .join('') +
       '</select></div></div></section>' +
       '<section class="es-sec"><h3 class="es-h">School Record</h3><div class="es-row">' +
       field('edit-num', 'Student Number', st.studentNumber) +

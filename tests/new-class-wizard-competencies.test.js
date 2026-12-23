@@ -174,6 +174,60 @@ describe('Name Your Class: Competencies', () => {
     expect(COURSES[cid].gradeLevel).toBe('10');
     expect(COURSES[cid].description || '').toBe('');
   });
+
+  describe('when FullVision was opened offline', () => {
+    var said, realToast;
+    beforeEach(() => {
+      said = [];
+      realToast = globalThis.showSyncToast;
+      globalThis.showSyncToast = m => said.push(m);
+      _supabaseDegraded = true;
+    });
+    afterEach(() => {
+      _supabaseDegraded = false;
+      globalThis.showSyncToast = realToast;
+    });
+    const NEEDS = 'A new class needs a connection. Connect, then try again.';
+
+    it('Create Class says a class needs a connection, makes nothing and keeps what was chosen', async () => {
+      await act('cwFinishCreate');
+      expect(said).toEqual([NEEDS]);
+      expect(COURSES).toEqual({});
+      expect(main.innerHTML).toMatch(/id="cm-new-name"[^>]*value="Drafting 10"/);
+    });
+
+    it('New Class and Duplicate Class say so before anything is filled in', () => {
+      saveCourses({ c1: { id: 'c1', name: 'Science 8' } });
+      act('cmCancelCreate');
+      act('cmStartCreate');
+      expect(main.innerHTML).not.toContain('Choose Courses');
+      act('cmDuplicateCourse', { cid: 'c1' });
+      expect(said).toEqual([NEEDS, NEEDS]);
+      expect(document.querySelector('.cm-dup-card')).toBeNull();
+    });
+  });
+
+  it('says nothing failed when the class is only waiting to be sent', async () => {
+    var said = [];
+    globalThis.alert = m => said.push(m);
+    var realClient = globalThis.getSupabase;
+    globalThis.getSupabase = () => ({});
+    var realNow = Date.now;
+    _useSupabase = true;
+    try {
+      var made = act('cwFinishCreate');
+      Date.now = () => realNow() + 11000; // the ten seconds it waits for the server
+      await made;
+    } finally {
+      Date.now = realNow;
+      _useSupabase = false;
+      globalThis.getSupabase = realClient;
+    }
+    expect(said).toEqual([]);
+    var row = Object.values(COURSES).find(c => c.name === 'Drafting 10');
+    expect(hasPendingLocalCid(row.id)).toBe(true);
+    _onCreateAbandoned(_pendingCreateFor('course', row.id).entryId, false);
+  });
 });
 
 describe('Name Your Class for Humanities 8', () => {
