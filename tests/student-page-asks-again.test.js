@@ -9,7 +9,7 @@ import { settle } from './helpers/fake-supabase.js';
 import { CID, ENR, openClass, signIn } from './helpers/signed-in-class.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { readAssessments } from '../data-api/assessments.ts';
-import { readTabCounts, watchForSent } from '../data-api/studentPage.ts';
+import { readStudentFigures, watchForSent } from '../data-api/studentPage.ts';
 
 const ASKS = ['list_course_submissions_since', 'list_course_feedback', 'list_course_responses'];
 let server;
@@ -61,14 +61,14 @@ function pressTab() {
 }
 
 it('asks again on a tab press once what it has is old, and shows what came (A10 D7)', async () => {
-  expect(readTabCounts(CID, ENR).work).toMatchObject({ pieces: 0 });
+  expect(readStudentFigures(CID, ENR).work).toMatchObject({ pieces: 0 });
   const [{ id }] = readAssessments(CID);
   const at = '2026-11-05T18:00:10Z';
   sent.push({ id: 'w1', assessment_id: id, enrollment_id: ENR, version: 1, state: 'sent', sent_at: at, files: [] });
   pass(31);
   pressTab();
   expect(await asked()).toEqual([1, 1, 1]);
-  expect(readTabCounts(CID, ENR).work).toMatchObject({ pieces: 1 });
+  expect(readStudentFigures(CID, ENR).work).toMatchObject({ pieces: 1 });
 });
 
 it('asks nothing on a tab press while what it has is fresh', async () => {

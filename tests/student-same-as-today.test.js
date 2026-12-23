@@ -10,7 +10,7 @@ import { parseHTML } from 'linkedom';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { readStudents } from '../data-api/students.ts';
-import { readStudentHeader, readTabCounts } from '../data-api/studentPage.ts';
+import { readStudentFigures } from '../data-api/studentPage.ts';
 import { designationTip, neighbours } from '../features/student/model/header.ts';
 import { tabsOf } from '../features/student/model/tabs.ts';
 
@@ -45,6 +45,7 @@ const assessment = fc.record({
 
 const student = fc.record({
   designations: fc.subarray(['A', 'G', 'P', 'Q', 'R', 'ELL', 'gone']),
+  preferred: fc.constantFrom('', 'Ziggy'),
   pronouns: fc.constantFrom('', 'they/them'),
   studentNumber: fc.constantFrom('', '1234567'),
   dateOfBirth: fc.constantFrom('', '2012-03-04'),
@@ -74,6 +75,7 @@ const madeUpClass = fc.record({
   sendWork: often,
   studentPage: often,
   reflect: often,
+  returns: fc.constantFrom('on_save', 'on_return'),
   calcMethod: fc.constantFrom('average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'),
   courses: fc.constantFrom('one', 'two', 'two, equally'),
   folder: fc.constantFrom('none', 'as one', 'apart'),
@@ -146,11 +148,12 @@ function seedSent(cid, made) {
 }
 
 function seedStudents(cid, students) {
-  _cache.students[cid] = students.map(({ designations, pronouns, studentNumber, dateOfBirth }, i) => ({
+  _cache.students[cid] = students.map(({ designations, preferred, pronouns, studentNumber, dateOfBirth }, i) => ({
     id: 's' + i,
     firstName: 'Ana',
     lastName: 'O’Brien <' + (STUDENTS - i),
     designations,
+    preferred,
     pronouns,
     studentNumber,
     dateOfBirth,
@@ -163,7 +166,7 @@ function seedStudents(cid, students) {
 }
 
 /** Three competencies: one course or two, and the first two in a folder or not. */
-function seedClass(cid, { gradingSystem, calcMethod, studentPage, reflect, courses, folder, terms }) {
+function seedClass(cid, { gradingSystem, calcMethod, studentPage, returns, reflect, courses, folder, terms }) {
   COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem, calcMethod };
   const section = (id, i) => ({
     id: 'sec' + id,
@@ -191,6 +194,7 @@ function seedClass(cid, { gradingSystem, calcMethod, studentPage, reflect, cours
   _cache.courseConfigs[cid] = {
     calcMethod,
     student_page_enabled: studentPage,
+    return_grades: returns,
     reflect_on_feedback: reflect,
     coursesCountEqually: courses === 'two, equally',
     foldersCountAsOne: folder === 'as one',
@@ -268,6 +272,7 @@ function today(cid, sid) {
   const step = way => one(`#main [aria-label^="${way} student"]`)?.getAttribute('aria-label') ?? null;
   const drawn = {
     name: said(one('.student-name-xl')),
+    initials: said(one('.student-avatar-xl')),
     tags: all('.sh-tag-desig').map(el => [said(el), tip(el), el.classList.contains('low-inc')]),
     isIep: Boolean(one('.sh-tag-iep')),
     isModified: Boolean(one('.sh-tag-mod')),
@@ -294,21 +299,23 @@ function today(cid, sid) {
 function rebuilt(cid, sid) {
   const students = readStudents(cid, 'lastName');
   const student = students.find(({ id }) => id === sid);
-  const header = readStudentHeader(cid, sid);
-  const { designations, level, letter, missing, excused, late } = header;
+  const figures = readStudentFigures(cid, sid);
+  const { designations } = student;
+  const { level, letter, missing, excused, late } = figures;
   const { before, after } = neighbours(students, sid);
   const step = (way, to) => `${way} student${to ? `: ${to.name}` : ''}`;
   return {
     name: student.name,
+    initials: student.initials,
     tags: designations.map(tag => [`${tag.code} ${tag.name}`, designationTip(tag), tag.isLowIncidence]),
     isIep: designations.some(({ needsIep }) => needsIep),
     isModified: designations.some(({ isModified }) => isModified),
-    facts: [student.pronouns, student.number, header.birthday].filter(Boolean),
+    facts: [student.pronouns, student.number, figures.birthday].filter(Boolean),
     owed: [missing, excused, late].map(titles => titles.join('\n') || null),
     level: level && [level.text, level.word, level.level],
     letter: letter && [letter.text, letter.percent],
     steps: [step('Previous', before), step('Next', after)],
-    tabs: tabsOf(readTabCounts(cid, sid), header).map(({ name, figure, needs }) => [name, figure, needs]),
+    tabs: tabsOf(figures).map(({ name, figure, needs }) => [name, figure, needs]),
   };
 }
 
@@ -352,6 +359,7 @@ const REACHED = {
   'work late': ({ owed }) => owed[2],
   'missing work that counts for nothing': ({ owed, tabs }) => owed[0] && tabs[0][1] === '0 Missing',
   'no Work tab': ({ tabs }) => tabs.length === 5,
+  'a preferred name': ({ name, initials }) => name.startsWith('Ziggy') && initials[0] === 'Z',
   'IE while the course runs': ({ letter }, { terms }) => terms === 'under way' && letter?.[0] === 'IE',
   'F once it is over': ({ letter }, { terms }) => terms === 'over' && letter?.[0] === 'F',
   'an impossible level': ({ level }) => level && Number(level[0]) >= 4.5 && level[1] === 'No Evidence',
@@ -408,11 +416,24 @@ const same = fc.asyncProperty(madeUpClass, async made => {
   await null; // what today's page has read is dropped at the end of a turn
   CHANGES[made.change](cid);
   await null;
+  if (GradeState.stateOf(cid, 's0', 'a0') === GradeState.DRAFT) reached.add('a grade not returned yet');
   if (JSON.stringify(compare(cid)) !== JSON.stringify(before)) reached.add('after a change: ' + made.change);
 });
 
-it(`says the same as today's page on ${RUNS} made-up classes`, { timeout: 20000 + RUNS * 400 }, async () => {
-  await fc.assert(same, { numRuns: RUNS });
-  const wanted = [...Object.keys(REACHED), ...Object.keys(CHANGES).map(name => 'after a change: ' + name)];
-  expect(wanted.filter(name => !reached.has(name))).toEqual([]);
-});
+const WANTED = [
+  'a grade not returned yet',
+  ...Object.keys(REACHED),
+  ...Object.keys(CHANGES).map(name => 'after a change: ' + name),
+];
+const unreached = () => WANTED.filter(name => !reached.has(name));
+
+it(
+  `says the same as today's page on ${RUNS} made-up classes (A9 C1 C2 C6 C7 C8 C9 D4 D5 D6 D7 D11 D12)`,
+  { timeout: 60000 + RUNS * 400 },
+  async () => {
+    await fc.assert(same, { numRuns: RUNS });
+    // Chance can leave a rare case out: more classes, until every one has been made.
+    for (let more = 0; more < 10 && unreached().length; more++) await fc.assert(same, { numRuns: 100 });
+    expect(unreached()).toEqual([]);
+  },
+);

@@ -3,6 +3,7 @@ import { designationTip, neighbours } from '../model/header.ts';
 
 it('says in full what a designation is, and what it asks for (C2)', () => {
   const autism = {
+    words: '',
     code: 'G',
     name: 'Autism Spectrum Disorder',
     isLowIncidence: true,

@@ -42,6 +42,15 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   none: 'None',
 };
 
+/** The student on screen, and their tab, which the next one opens on too. */
+function useShownStudent() {
+  const link = new URLSearchParams(
+    useLocation({ select: ({ pathname, searchStr }) => (pathname === STUDENT_PAGE ? searchStr : '') }),
+  );
+  // A link to one observation opens that tab without naming it.
+  return { id: link.get('id'), tab: link.get('tab') ?? (link.has('ob') ? 'evidence' : '') };
+}
+
 /** The class, its students and the grade beside each. */
 export function Sidebar({ classId }: { readonly classId: ClassId }) {
   const classes = useDoor(() => readPicker(classId));
@@ -50,13 +59,11 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
   const wanted = typed.trim().toLowerCase();
   const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
   const navigate = useNavigate();
-  // The student on screen, and their tab, which the next one opens on too.
-  const shown = new URLSearchParams(
-    useLocation({ select: ({ pathname, searchStr }) => (pathname === STUDENT_PAGE ? searchStr : '') }),
-  );
+  const shown = useShownStudent();
   const open = async (id: ClassId) => {
     setTyped('');
-    if ((await openClass(id)) && shown.has('id')) await navigate({ to: '/dashboard' }); // they aren't in the other class
+    if (shown.id) await navigate({ to: '/dashboard' }); // the student isn't in the other class
+    await openClass(id);
   };
   return (
     <aside className={css['sidebar']} aria-label="Student roster">
@@ -85,8 +92,8 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
             key={student.id}
             classId={classId}
             student={student}
-            href={studentAt(classId, student.id, shown.get('tab') ?? '')}
-            isShown={student.id === shown.get('id')}
+            href={studentAt(classId, student.id, shown.tab)}
+            isShown={student.id === shown.id}
           />
         ))}
       </ul>

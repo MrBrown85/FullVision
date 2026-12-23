@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react';
-import type { StudentHeader } from '../../../data-api/studentPage.ts';
+import type { StudentFigures } from '../../../data-api/studentPage.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
+import { useCopied } from '../../../ui/useCopied.ts';
 import { designationTip } from '../model/header.ts';
 import css from './Header.module.css';
 
 /** Who the student is, the work they owe, their grade, and Write Comments. */
 export function Header(props: {
   readonly student: Student;
-  readonly header: StudentHeader;
+  readonly figures: StudentFigures;
   readonly commentsPage: string;
 }) {
-  const { student, header } = props;
-  const { birthday, level, letter } = header;
+  const { student, figures } = props;
+  const { birthday, level, letter } = figures;
   const facts = [
     student.pronouns && <span key="pronouns">{student.pronouns}</span>,
     student.number && <StudentNumber key={student.number} number={student.number} />,
@@ -28,31 +28,33 @@ export function Header(props: {
       <div className={css['who']}>
         <div className={css['names']}>
           <h1 className={css['name']}>{student.name}</h1>
-          <Tags of={header.designations} />
+          <Tags of={student.designations} />
         </div>
         {facts.length > 0 && <div className={css['facts']}>{facts}</div>}
       </div>
-      <Owed name="Missing" titles={header.missing} />
-      <Owed name="Excused" titles={header.excused} />
-      <Owed name="Late" titles={header.late} />
-      {level && (
-        <p className={css['level']} data-level={level.level}>
-          <b>{level.text}</b> {level.word}
-        </p>
-      )}
-      {letter && (
-        <p className={css['letter']}>
-          <b>{letter.text}</b> {letter.percent}
-        </p>
-      )}
-      <a className={css['comments']} href={props.commentsPage}>
-        Write Comments
-      </a>
+      <div className={css['figures']}>
+        <Owed name="Missing" titles={figures.missing} />
+        <Owed name="Excused" titles={figures.excused} />
+        <Owed name="Late" titles={figures.late} />
+        {level && (
+          <p className={css['grade']} style={{ color: `var(--score-${level.level}, var(--text-3))` }}>
+            <b>{level.text}</b> {level.word}
+          </p>
+        )}
+        {letter && (
+          <p className={css['grade']} data-letter>
+            <b>{letter.text}</b> {letter.percent}
+          </p>
+        )}
+        <a className={css['comments']} href={props.commentsPage}>
+          Write Comments
+        </a>
+      </div>
     </header>
   );
 }
 
-function Tags({ of }: { readonly of: StudentHeader['designations'] }) {
+function Tags({ of }: { readonly of: Student['designations'] }) {
   return (
     <>
       {of.map(each => (
@@ -78,19 +80,7 @@ function Owed({ name, titles }: { readonly name: string; readonly titles: readon
 
 /** A click copies it, and says so for a moment. */
 function StudentNumber({ number }: { readonly number: string }) {
-  const [isCopied, setIsCopied] = useState(false);
-  useEffect(() => {
-    if (!isCopied) return undefined;
-    const timer = setTimeout(() => setIsCopied(false), 1500);
-    return () => clearTimeout(timer);
-  }, [isCopied]);
-  const copy = () => {
-    // Where the browser won't, the number is still there to read.
-    navigator.clipboard.writeText(number).then(
-      () => setIsCopied(true),
-      () => null,
-    );
-  };
+  const [isCopied, copy] = useCopied(number);
   return (
     <button
       type="button"

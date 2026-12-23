@@ -11,9 +11,9 @@
 
 .who {
   display: grid;
-  flex: 1;
+  flex: 1 1 auto;
   gap: 3px;
-  min-width: min-content;
+  min-width: 0;
 }
 
 .names {
@@ -78,6 +78,14 @@
   color: var(--link);
 }
 
+/* These move to the next line together. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
 .owed {
   color: var(--text-2);
   font-size: var(--text-xs);
@@ -99,32 +107,30 @@
   color: var(--score-2);
 }
 
-.level,
-.letter {
-  flex: none;
+/* A level takes its own colour, and a tint of it behind. */
+.grade {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   padding: 6px var(--space-3);
   border-radius: 10px;
+  background: color-mix(in srgb, currentcolor 12%, var(--surface));
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.1;
 }
 
-.level {
-  background: var(--level-soft);
-  color: var(--level-words);
-}
-
-.letter {
+.grade[data-letter] {
   border: 1px solid var(--border);
+  background: none;
   color: var(--text-2);
 }
 
-.level b,
-.letter b {
+.grade b {
   font-size: var(--text-xl);
 }
 
-.letter b {
+.grade[data-letter] b {
   color: var(--text);
 }
 

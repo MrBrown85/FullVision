@@ -2,14 +2,13 @@
 // no note, and nothing a student wrote, leaves here.
 import { readAssessments } from './assessments.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, textOf } from './check.ts';
 import { areOlderComing } from './classObservations.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId } from './ids.ts';
 import {
   _safeLSSet,
   countsTowardGrades,
   courseGradeMode,
-  designationInfo,
   formatDate,
   getAssessments,
   getAssignmentStatus,
@@ -34,17 +33,7 @@ import {
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
 
-/** A Ministry designation or a support flag, as a tag. */
-interface DesignationTag {
-  readonly code: string;
-  readonly name: string;
-  readonly isLowIncidence: boolean;
-  readonly needsIep: boolean;
-  readonly isModified: boolean;
-}
-
-export interface StudentHeader {
-  readonly designations: readonly DesignationTag[];
+export interface StudentFigures {
   /** "Mar 4, 2012", '' when not set. */
   readonly birthday: string;
   /** The titles of their work with each status, in the class's order. */
@@ -55,51 +44,8 @@ export interface StudentHeader {
   readonly level: { readonly text: string; readonly word: string; readonly level: number } | null;
   /** "B" and "78%", or two dashes. Null in a Proficiency class, and in a Both class with no grade at all. */
   readonly letter: { readonly text: string; readonly percent: string } | null;
-}
-
-function toTags(codes: unknown): readonly DesignationTag[] {
-  return listOf(codes).flatMap(value => {
-    const code = textOf(value);
-    const { name, level, iep, modified } = fieldsOf(designationInfo(code));
-    if (!name) return [];
-    const isLowIncidence = (numberOf(level) ?? 0) > 0;
-    return { code, name: textOf(name), isLowIncidence, needsIep: Boolean(iep), isModified: Boolean(modified) };
-  });
-}
-
-function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentHeader, 'level' | 'letter'> {
-  const style = courseGradeMode(classId);
-  const overall = getOverallProficiency(classId, studentId);
-  // Marks left by deleted work can add up past 4, which is no level.
-  const level = roundLevel(overall) > 4 ? 0 : roundLevel(overall);
-  const { letter } = fieldsOf(studentGradeBadges(classId, studentId));
-  const { grade, pct } = fieldsOf(letter);
-  const hasLetter = Boolean(letter) || style === 'letter' || (style === 'both' && overall > 0);
-  return {
-    level: style === 'letter' ? null : { text: levelFigure(overall), word: textOf(PROF_LABELS[level]), level },
-    letter: hasLetter ? { text: textOf(grade) || '—', percent: textOf(pct) || '—' } : null,
-  };
-}
-
-export const readStudentHeader = kept((classId: ClassId, studentId: StudentId): StudentHeader => {
-  const student = fieldsOf(listOf(getStudents(classId)).find(row => fieldsOf(row)['id'] === studentId));
-  const titlesOf = (status: string) =>
-    readAssessments(classId)
-      .filter(({ id }) => getAssignmentStatus(classId, studentId, id) === status)
-      .map(({ title }) => title);
-  return {
-    designations: toTags(student['designations']),
-    birthday: formatDate(textOf(student['dateOfBirth'])),
-    missing: titlesOf('NS'),
-    excused: titlesOf('EXC'),
-    late: titlesOf('LATE'),
-    ...gradeOf(classId, studentId),
-  };
-});
-
-export interface TabCounts {
-  /** Missing work that counts toward the grade. */
-  readonly missing: number;
+  /** How much of `missing` is in a category that counts. */
+  readonly missingCounted: number;
   readonly competencies: number;
   /** Of those, the ones with a level, and the ones at Proficient or Extending. */
   readonly scored: number;
@@ -114,13 +60,36 @@ export interface TabCounts {
   readonly reflections: { readonly count: number; readonly waiting: number } | null;
 }
 
-/** Not in a category worth nothing. */
-function isCounted(classId: ClassId, assessmentId: AssessmentId): boolean {
-  const { categoryId, category_id } = pieceOf(classId, assessmentId) ?? {};
-  return countsTowardGrades(classId, { categoryId: textOf(categoryId || category_id), category_id: null });
+function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, 'level' | 'letter'> {
+  const style = courseGradeMode(classId);
+  const overall = getOverallProficiency(classId, studentId);
+  // Marks left by deleted work can add up past 4, which is no level.
+  const level = roundLevel(overall) > 4 ? 0 : roundLevel(overall);
+  const { letter } = fieldsOf(studentGradeBadges(classId, studentId));
+  const { grade, pct } = fieldsOf(letter);
+  const hasLetter = Boolean(letter) || style === 'letter' || (style === 'both' && overall > 0);
+  return {
+    level: style === 'letter' ? null : { text: levelFigure(overall), word: textOf(PROF_LABELS[level]), level },
+    letter: hasLetter ? { text: textOf(grade) || '—', percent: textOf(pct) || '—' } : null,
+  };
 }
 
-function workOf(classId: ClassId, studentId: StudentId): TabCounts['work'] {
+function owedBy(classId: ClassId, studentId: StudentId) {
+  const work = readAssessments(classId).map(({ id, title }) => {
+    const { categoryId, category_id } = pieceOf(classId, id) ?? {};
+    const counts = countsTowardGrades(classId, { categoryId: textOf(categoryId || category_id), category_id: null });
+    return { title, counts, status: textOf(getAssignmentStatus(classId, studentId, id)) };
+  });
+  const titlesOf = (status: string) => work.filter(each => each.status === status).map(({ title }) => title);
+  return {
+    missing: titlesOf('NS'),
+    excused: titlesOf('EXC'),
+    late: titlesOf('LATE'),
+    missingCounted: work.filter(({ status, counts }) => status === 'NS' && counts).length,
+  };
+}
+
+function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] {
   if (!GraderWork.workShownInClass(classId)) return null;
   const pieces = listOf(getAssessments(classId))
     .filter(piece => GraderWork.workShown(classId, piece))
@@ -138,26 +107,26 @@ function goalsOf(classId: ClassId, studentId: StudentId, competencyIds: readonly
   return own.length + competencyIds.filter(id => textOf(set[id]).trim()).length;
 }
 
-function reflectionsOf(classId: ClassId, studentId: StudentId): TabCounts['reflections'] {
+function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['reflections'] {
   if (!getReflectOnFeedback(classId)) return null;
   const assigned = new Set<unknown>(readAssessments(classId).map(({ id }) => id));
   const those = getStudentReflections(classId, studentId).filter(row => assigned.has(fieldsOf(row)['assessment_id']));
   return { count: those.length, waiting: getQuestionsWaiting(classId, studentId).length };
 }
 
-export const readTabCounts = kept((classId: ClassId, studentId: StudentId): TabCounts => {
+export const readStudentFigures = kept((classId: ClassId, studentId: StudentId): StudentFigures => {
   areOlderComing(classId); // so the notes are counted again when the rest are in
-  const assessments = readAssessments(classId);
+  const student = fieldsOf(listOf(getStudents(classId)).find(row => fieldsOf(row)['id'] === studentId));
   const competencyIds = listOf(getSections(classId)).map(section => textOf(fieldsOf(section)['id']));
   const levels = competencyIds.map(id => getSectionProficiency(classId, studentId, id)).filter(level => level > 0);
   return {
-    missing: assessments.filter(
-      ({ id }) => isCounted(classId, id) && getAssignmentStatus(classId, studentId, id) === 'NS',
-    ).length,
+    birthday: formatDate(textOf(student['dateOfBirth'])),
+    ...owedBy(classId, studentId),
+    ...gradeOf(classId, studentId),
     competencies: competencyIds.length,
     scored: levels.length,
     proficient: levels.filter(level => roundLevel(level) >= 3).length,
-    assessments: assessments.length,
+    assessments: readAssessments(classId).length,
     work: workOf(classId, studentId),
     notes: getStudentQuickObs(classId, studentId).length,
     goals: goalsOf(classId, studentId, competencyIds),

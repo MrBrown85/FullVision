@@ -68,6 +68,16 @@ test('says so when the student isn’t in the class (A5)', async ({ page }) => {
   await expect(page).toHaveURL(`${NEW_APP}/dashboard`);
 });
 
+test('a link to one observation keeps its tab for the next student in the list (A6)', async ({ page }) => {
+  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
+  await tab(page, /^Grades/).click();
+  await page.goto(at({ id: 'st1', course: 'sci8', ob: 'any' }));
+  await expect(chosen(page)).toContainText('Observations');
+  await roster(page).getByRole('link').nth(1).click();
+  await expect(heading(page)).not.toHaveText('Cece Adeyemi');
+  await expect(chosen(page)).toContainText('Observations');
+});
+
 test('goes from student to student by the list and the arrows, on the same tab (A6 B1 B2)', async ({ page }) => {
   await row(page, 'Cece Adeyemi').click();
   await expect(row(page, 'Cece Adeyemi')).toHaveAttribute('aria-current', 'page');
@@ -92,14 +102,18 @@ test('goes from student to student by the list and the arrows, on the same tab (
   await expect(page).toHaveURL(`${NEW_APP}/dashboard`);
 });
 
-test('a link opens another class first, and picking a class goes to its Dashboard (A1 A7)', async ({ page }) => {
-  await page.evaluate(() => {
+/** Demo Mode's class twice over, the second one perhaps archived. */
+const addTwin = (page, isArchived = false) =>
+  page.evaluate(archived => {
     for (const key of Object.keys(localStorage).filter(name => name.endsWith('-sci8')))
       localStorage.setItem(key.replace(/sci8$/, 'twin'), localStorage.getItem(key));
     const course = (id, name) => ({ id, name, gradingSystem: 'proficiency' });
-    const both = { sci8: course('sci8', 'First Class'), twin: course('twin', 'Second Class') };
+    const both = { sci8: course('sci8', 'First Class'), twin: { ...course('twin', 'Second Class'), archived } };
     localStorage.setItem('gb-courses', JSON.stringify(both));
-  });
+  }, isArchived);
+
+test('a link opens another class first, and picking a class goes to its Dashboard (A1 A7)', async ({ page }) => {
+  await addTwin(page);
   const picked = page.getByLabel('Select course').getByRole('option', { selected: true });
   await page.goto(at({ id: 'st1', course: 'twin' }));
   await expect(heading(page)).toHaveText('Cece Adeyemi');
@@ -107,6 +121,22 @@ test('a link opens another class first, and picking a class goes to its Dashboar
   await page.getByLabel('Select course').selectOption('First Class');
   await expect(page).toHaveURL(`${NEW_APP}/dashboard`);
   await expect(picked).toHaveText('First Class');
+});
+
+test('leaving while another class loads stays left (A7)', async ({ page }) => {
+  await addTwin(page);
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await page.getByLabel('Select course').selectOption('Second Class');
+  await page.getByRole('link', { name: 'Observations', exact: true }).click();
+  await expect(page.getByLabel('Select course').getByRole('option', { selected: true })).toHaveText('Second Class');
+  await expect(page).toHaveURL(`${NEW_APP}/observations`);
+});
+
+test('says so when the link is to an archived class, and leads to today’s page (A1)', async ({ page }) => {
+  await addTwin(page, true);
+  await page.goto(at({ id: 'st1', course: 'twin', tab: 'grades' }));
+  await expect(main(page)).toContainText('This class is archived.');
+  await expect(main(page).getByRole('link')).toHaveAttribute('href', /\/student\?id=st1&course=twin&tab=grades$/);
 });
 
 test('counts the year so far, whatever term was in view (A8)', async ({ page }) => {
@@ -193,8 +223,26 @@ test('Work shows while the class takes work, and Overview opens when it goes (D7
   await expect(chosen(page)).toContainText('Overview');
 });
 
-test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their panel (B5 D13 K6)', async ({ page }) => {
+test('a change keeps the scroll, and the keyboard on the tab pressed (A10 A11)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 320 });
   await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
+  await tab(page, /^Observations/).click();
+  const before = await chosen(page).textContent();
+  const scrolled = () => main(page).evaluate(all => Math.max(...[...all.querySelectorAll('*')].map(e => e.scrollTop)));
+  await page.getByRole('link', { name: 'Open It in Today’s FullVision' }).scrollIntoViewIfNeeded();
+  const kept = await scrolled();
+  expect(kept).toBeGreaterThan(0);
+  await page.evaluate(() => saveQuickObs('sci8', {}));
+  await expect(chosen(page)).not.toHaveText(before);
+  await expect(chosen(page)).toBeFocused();
+  expect(await scrolled()).toBe(kept);
+});
+
+test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their panel (B5 D13 K6)', async ({ page }) => {
+  const statuses = { 'st1:sci8a1': 'NS', 'st1:sci8a3': 'EXC', 'st1:sci8a4': 'LATE' };
+  await page.evaluate(all => localStorage.setItem('gb-statuses-sci8', JSON.stringify(all)), statuses);
+  const change = all => void Object.assign(all[0], { designations: ['G', 'ELL'] });
+  await openWith(page, 'students-sci8', change, { id: 'st1', course: 'sci8', tab: 'overview' });
   await expect(chosen(page)).toBeVisible();
   const box = locator => locator.boundingBox();
   const [edge, header, open, panel] = await Promise.all(
@@ -214,7 +262,15 @@ test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their pa
       tabs.flatMap(each => [...each.children]).filter(part => part.scrollWidth > part.clientWidth + 1).length, // prettier-ignore
     );
     expect(cut, `cut off at ${width}`).toBe(0);
+    if (width !== 834) continue;
+    // Upright, an iPad has every tab in view, and the name on a line with its tags.
+    for (const each of await page.getByRole('tab').all()) await expect(each).toBeInViewport({ ratio: 1 });
+    const [name, last] = await Promise.all([heading(page), main(page).getByText('IEP', { exact: true })].map(box));
+    expect(Math.abs(name.y + name.height / 2 - (last.y + last.height / 2))).toBeLessThan(3);
   }
+  // On a phone the name has the header's width, not a strip beside the counts.
+  const [name, late] = await Promise.all([heading(page), main(page).getByText('1 Late', { exact: true })].map(box));
+  expect(late.y).toBeGreaterThan(name.y + name.height);
   const [crumbs, next] = [
     await box(page.getByRole('navigation', { name: 'Breadcrumb' })),
     await box(step(page, 'Next')),
@@ -256,20 +312,23 @@ test('signed in, a tab press asks again for what students sent, once it is old (
     const { rpc } = window._supabase;
     window.asked = 0;
     window._supabase.rpc = (name, ...rest) => {
-      if (name === 'list_course_submissions_since') window.asked += 1;
-      return rpc(name, ...rest);
+      if (name !== 'list_course_submissions_since') return rpc(name, ...rest);
+      window.asked += 1;
+      return Promise.resolve({ data: { version: 'v1', submissions: [], course: { send_work: true } }, error: null });
     };
   });
   const asks = () => page.evaluate(() => window.asked);
+  // The server the tests sign in to has no answer to the first ask, so this press asks again, and is answered.
   await tab(page, /^Grades/).click();
-  await expect(chosen(page)).toContainText('Grades');
-  expect(await asks()).toBe(0);
+  await expect.poll(asks).toBe(1);
+  await tab(page, /^Observations/).click();
+  await expect(chosen(page)).toContainText('Observations');
+  expect(await asks()).toBe(1);
   await page.evaluate(() => {
     const { now } = Date;
     Date.now = () => now() + 31_000;
   });
-  expect(await asks()).toBe(0);
   await tab(page, /^Competencies/).click();
-  await expect.poll(asks).toBe(1);
+  await expect.poll(asks).toBe(2);
   await page.close();
 });

@@ -271,10 +271,18 @@ extension Door {
 
   public struct Designation: Codable, Hashable, Sendable {
     public var code: String
+    public var name: String
     public var words: String
-    public init(code: String, words: String) {
+    public var isLowIncidence: Bool
+    public var needsIep: Bool
+    public var isModified: Bool
+    public init(code: String, name: String, words: String, isLowIncidence: Bool, needsIep: Bool, isModified: Bool) {
       self.code = code
+      self.name = name
       self.words = words
+      self.isLowIncidence = isLowIncidence
+      self.needsIep = needsIep
+      self.isModified = isModified
     }
   }
 

@@ -8,16 +8,10 @@
 }
 
 .path {
-  display: flex;
   flex: none;
-  gap: var(--space-2);
   padding: var(--space-2) var(--space-5);
   border-bottom: 1px solid var(--divider-subtle);
   background: var(--surface);
   color: var(--text-2);
   font-size: var(--text-sm);
-}
-
-.path a {
-  color: var(--link);
 }
