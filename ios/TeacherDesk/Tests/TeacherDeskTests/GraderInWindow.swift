@@ -93,9 +93,19 @@ final class GraderInWindow {
 
   /// Clicks what has this name, as the `count`th click of a double one, and this far along it.
   func click(_ name: String, count: Int = 1, along: CGFloat = 0.5) throws {
-    let sheet = try #require(sheet)
+    try click(at: place(of: name, along), count, in: try #require(sheet))
+  }
+
+  /// Clicks a slanted title in the Gradebook, as the `count`th click of a double one.
+  func click(title column: Int, count: Int) throws {
+    let layout = grid.shown.layout
+    let foot = NSPoint(x: layout.columns[column].left + layout.columns[column].width / 2, y: layout.head - 8)
+    try click(at: grid.heads.convert(foot, to: nil), count, in: window)
+  }
+
+  private func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      NSApplication.shared.sendEvent(try mouse(type, at: place(of: name, along), count, in: sheet))
+      NSApplication.shared.sendEvent(try mouse(type, at: at, count, in: window))
     }
   }
 

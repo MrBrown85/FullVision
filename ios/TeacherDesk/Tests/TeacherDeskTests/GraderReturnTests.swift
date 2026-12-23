@@ -23,6 +23,28 @@ extension GraderTests {
     grader.shown.returning?.words.hasPrefix(Labels.returned + " ") == true
   }
 
+  @Test("Return & Next stays in one place, whatever the student has under their levels or the teacher shows there")
+  func staysInOnePlace() async throws {
+    // As tall as a big screen, so there is room under the last criterion.
+    let page = try await GraderInWindow(mac, height: 1300)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    try await draft(page)
+    let button = try #require(page.spoken.places[Labels.returnNext])
+    #expect(page.spoken.places[Labels.returnOne]?.height == button.height)
+    #expect(page.spoken.places[Labels.more]?.height == page.spoken.places[Labels.done]?.height)
+    grader.showLevelWords(grader.shown.levelWords == .never)
+    try await page.settle()
+    #expect(page.spoken.places[Labels.returnNext] == button)
+    grader.step(\.next)
+    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
+    try await draft(page)
+    grader.comment(on: grader.shown.cards[1])
+    try await until { grader.editor != nil }
+    try await page.settle()
+    #expect(page.spoken.places[Labels.returnNext] == button)
+  }
+
   @Test("B22 Q1 Q4 Q5 Q6 Q7: Return & Next gives a changed grade and opens the next student; Return gives it and stays")
   func returnsAGrade() async throws {
     let page = try await GraderInWindow(mac)

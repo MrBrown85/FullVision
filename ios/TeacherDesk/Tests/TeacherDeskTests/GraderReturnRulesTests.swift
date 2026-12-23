@@ -141,6 +141,25 @@ extension GraderTests {
     #expect(try !page.refuses(2, on: grader.shown.bar.next.label))
   }
 
+  @Test("The second click of a double one on Done starts no typing in the Gradebook that comes under it")
+  func clicksDoneOnce() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    grader.close()
+    try await page.isClosed()
+    try await page.settle()
+    let model = page.grid.model
+    let isTyping = { model.boxPlace?.column == 0 || model.saidPlace?.column == 0 }
+    try page.click(title: 0, count: 2)
+    try await page.settle()
+    #expect(!isTyping())
+    // A double click of its own there types down the column.
+    try page.click(title: 0, count: 1)
+    try page.click(title: 0, count: 2)
+    try await until { isTyping() }
+  }
+
   @Test("Q3: in a class whose students see each save there is no Return, and ⌘Return goes nowhere")
   func returnsNothingAsISave() async throws {
     let page = try await GraderInWindow(mac, setUp: "setStudentPageSwitch('sci8', true, 'on_save')")
