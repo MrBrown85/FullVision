@@ -51,8 +51,7 @@ final class StudentModel {
     guard let now, !Task.isCancelled, desk.place == .student(asked.student) else { return }
     if now.shown?.figures.work != nil { hadWork = true }
     let id = now.shown?.student.id ?? asked.student
-    if answer != now { answer = now }
-    if answeredFor != id { answeredFor = id }
+    (answer, answeredFor) = (now, id)
     // One made a moment ago, by the id the server has given them: the student list follows.
     if id != asked.student { desk.place = .student(id) }
   }

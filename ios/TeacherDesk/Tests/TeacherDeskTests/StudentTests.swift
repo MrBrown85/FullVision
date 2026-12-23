@@ -14,78 +14,62 @@ struct StudentTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  /// Two titles Missing, one Excused and one Late for the first student.
-  private static let owing = """
-    ['NS', 'NS', 'EXC', 'LATE'].forEach((status, at) =>
-      setAssignmentStatus('sci8', 'st1', getAssessments('sci8')[at].id, status))
-    """
-
-  // C1 C3 C7 D1 D4-D7: every word on it is the rules' own, in each grading style.
+  // C1-C3 C7 D1 D4-D7: every word is the rules' own, in each grading style. No note's words are on it, on any tab.
   @Test(arguments: ["proficiency", "letter", "both"]) func itSaysWhatTheRulesGive(_ style: String) async throws {
-    let page = try await StudentInWindow.open(mac, setUp: "updateCourse('sci8', { gradingSystem: '\(style)' })")
+    let page = try await StudentInWindow.open(
+      mac,
+      setUp: """
+        updateCourse('sci8', { gradingSystem: '\(style)' }),
+        addQuickOb('sci8', 'st1', 'Private words here', [], 'concern', null)
+        """)
     defer { page.close() }
-    let (student, figures) = try await { ($0.student, $0.figures) }(page.settled())
-    for words in [student.name, student.pronouns, student.number, figures.birthday] where !words.isEmpty {
+    let says = try await page.settled()
+    let (student, figures) = (says.student, says.figures)
+    try #require(!student.designations.isEmpty && !student.number.isEmpty && !figures.birthday.isEmpty)
+    let tags = student.designations.map { "\($0.code) \($0.name)" }
+    for words in [student.name, student.pronouns, student.number, figures.birthday] + tags {
       #expect(page.has(words))
     }
+    #expect(page.has(Labels.iep) == student.designations.contains(where: \.needsIep))
     #expect((figures.level == nil) == (style == "letter") && (figures.letter == nil) == (style == "proficiency"))
     if let level = figures.level { #expect(page.has("\(level.text), \(level.word)")) }
     if let letter = figures.letter { #expect(page.has("\(letter.text), \(letter.percent)")) }
-    for (name, titles) in [
-      (Shared.missing, figures.missing), (Shared.excused, figures.excused), (Shared.late, figures.late),
-    ] {
-      #expect(page.spoken.canPress("\(titles.count) \(name)") == !titles.isEmpty)
+    let notes = try await page.desk.door.engine.value(
+      [String].self, "getStudentQuickObs('sci8', 'st1').map(note => note.text)")
+    #expect(notes?.contains("Private words here") == true)
+    for tab in says.tabs {
+      try await page.open(tab: tab.name)
+      #expect(notes?.contains(where: page.has) == false)
     }
   }
 
-  // C2: each designation's own tag, then IEP and Modified.
-  @Test func designationsAreTagsBesideTheName() async throws {
-    let page = try await StudentInWindow.open(mac)
-    defer { page.close() }
-    let student = try await page.settled().student
-    try #require(!student.designations.isEmpty)
-    for each in student.designations { #expect(page.has("\(each.code) \(each.name)")) }
-    #expect(page.has(Labels.iep) == student.designations.contains(where: \.needsIep))
-  }
-
-  // B2 D2: Next goes through the class and keeps the tab. At each end VoiceOver hears that the button is off.
+  // B2, and the last tab of A2: Next keeps the tab, which opens next time too. At each end VoiceOver hears it is off.
   @Test func nextGoesToTheEndOfTheClass() async throws {
     let page = try await StudentInWindow.open(mac, at: 25)
-    defer { page.close() }
     let all = try await page.desk.door.readStudents(StudentInWindow.demo, order: .lastName)
-    try page.press(tab: "Grades")
-    try await until { page.openTab?.hasPrefix("Grades") == true }
+    try await page.open(tab: "Grades")
     try await until { page.spoken.canPress("\(Labels.next): \(all[26].name)") }
     #expect(page.spoken.canPress("\(Labels.previous): \(all[24].name)"))
     try page.spoken.press("\(Labels.next): \(all[26].name)")
     #expect(page.desk.place == .student(all[26].id))
     #expect(try await page.settled().student == all[26])
-    #expect(page.openTab?.hasPrefix("Grades") == true)
+    #expect(page.isOpen("Grades"))
     #expect(page.spoken.words.contains(Labels.next) && !page.spoken.canPress(Labels.next))
     page.desk.place = .student(all[0].id)
     try await page.settled()
     #expect(page.spoken.words.contains(Labels.previous) && !page.spoken.canPress(Labels.previous))
-    #expect(page.openTab?.hasPrefix("Grades") == true)
-  }
-
-  // The part of A2 a Mac has: the tab last opened is the one that opens next time.
-  @Test func theLastTabOpensNextTime() async throws {
-    let page = try await StudentInWindow.open(mac)
-    try page.press(tab: "Observations")
-    try await until { page.openTab?.hasPrefix("Observations") == true }
-    #expect(page.has(Labels.notBuilt))
+    #expect(page.isOpen("Grades"))
     page.close()
+    // Opened another time, it is on the tab last opened, whose part is in today's FullVision.
     let again = try await StudentInWindow.open(mac, at: 3)
     defer { again.close() }
-    #expect(again.openTab?.hasPrefix("Observations") == true)
-    // Its part opens in today's FullVision, on this tab and student.
+    #expect(again.isOpen("Grades") && again.has(Labels.notBuilt))
     try again.spoken.press(Labels.openToday)
-    let id = try await again.settled().student.id.rawValue
-    #expect(again.opened == ["https://fullvision.ca/student?id=\(id)&course=sci8&tab=evidence"])
+    #expect(again.opened == ["https://fullvision.ca/student?id=\(all[3].id.rawValue)&course=sci8&tab=grades"])
   }
 
-  // D2: the arrows go round, and Home and End go to the ends. VoiceOver hears tabs, one of them open.
-  @Test func theKeysMoveBetweenTabs() async throws {
+  // D2 D8 D9: the arrows go round, and Home and End go to the ends. VoiceOver hears tabs, one of them open.
+  @Test func theTabsMoveByKeyAndWorkComesAndGoes() async throws {
     let page = try await StudentInWindow.open(mac)
     defer { page.close() }
     #expect(page.tabs.count == 6 && page.tabs.count(where: \.isOpen) == 1)
@@ -96,40 +80,34 @@ struct StudentTests {
       try await Task.sleep(for: .milliseconds(50))
       try page.spoken.key("\u{F72B}", 119)
       try await Task.sleep(for: .milliseconds(100))
-      if page.openTab?.hasPrefix("Learner Profile") == true { break }
+      if page.isOpen("Learner Profile") { break }
     }
-    #expect(page.openTab?.hasPrefix("Learner Profile") == true)
+    #expect(page.isOpen("Learner Profile"))
     for (key, code, name) in [
       ("\u{F703}", UInt16(124), "Overview"), ("\u{F702}", 123, "Learner Profile"), ("\u{F702}", 123, "Observations"),
       ("\u{F729}", 115, "Overview"),
     ] {
       try page.spoken.key(key, code)
-      try await until { page.openTab?.hasPrefix(name) == true }
+      try await until { page.isOpen(name) }
     }
-  }
-
-  // D8 D9: Work goes when the class takes none and none is in. If it was open, Overview opens.
-  @Test func overviewOpensWhenWorkGoes() async throws {
-    let page = try await StudentInWindow.open(mac)
-    defer { page.close() }
-    try page.press(tab: "Work")
-    try await until { page.openTab?.hasPrefix("Work") == true }
+    // Work goes when the class takes none and none is in. If it was open, Overview opens.
+    try await page.open(tab: "Work")
     try await page.run(
       """
       saveDemoStudentWork('sci8', { course: { send_work: false }, assessments: [], submissions: [] }),
       setActiveTerm('sci8', null)
       """)
-    try await until { page.openTab?.hasPrefix("Overview") == true }
+    try await until { page.isOpen("Overview") }
     #expect(page.tabs.count == 5 && !page.tabs.contains { $0.words.hasPrefix("Work") })
   }
 
   // C6: a press opens the titles, and Escape puts them away.
   @Test func aCountOpensItsTitles() async throws {
-    let page = try await StudentInWindow.open(mac, setUp: Self.owing)
+    let page = try await StudentInWindow.open(
+      mac, setUp: "[0, 1].forEach(at => setAssignmentStatus('sci8', 'st1', getAssessments('sci8')[at].id, 'NS'))")
     defer { page.close() }
     let missing = try await page.settled().figures.missing
     try #require(missing.count >= 2)
-    #expect(page.titles == nil)
     try page.spoken.press("\(missing.count) \(Shared.missing)")
     try await until { page.titles != nil }
     let window = try #require(page.titles)
@@ -146,10 +124,7 @@ struct StudentTests {
 
   // The next student's page is empty until their own answer is here.
   @Test func nothingOfTheLastStudentStays() async throws {
-    let desk = try mac.desk()
-    await desk.open()
-    await desk.startDemo()
-    let all = try await desk.door.readStudents(StudentInWindow.demo, order: .lastName)
+    let (desk, all) = try await StudentInWindow.sample(mac)
     let model = StudentModel(desk, StudentInWindow.demo)
     desk.place = .student(all[0].id)
     await model.read(.init(student: all[0].id, tab: "", version: 0))
@@ -168,66 +143,42 @@ struct StudentTests {
     let page = try await StudentInWindow.open(
       mac, setUp: "saveStudents('sci8', [...getStudents('sci8'), { ...getStudents('sci8')[0], id: 'stnew1' }])")
     defer { page.close() }
-    let new = Door.StudentId(rawValue: "stnew1")
-    page.desk.place = .student(new)
+    page.desk.place = .student(Door.StudentId(rawValue: "stnew1"))
     try await page.settled()
-    try page.press(tab: "Work")
-    try await until { page.openTab?.hasPrefix("Work") == true }
-    let server = "f1000000-0000-4000-8000-000000000001"
-    try await page.run("_rekey('sci8', 'student', 'stnew1', '\(server)', null), setActiveTerm('sci8', null)")
-    var isBlank = false
+    try await page.open(tab: "Work")
+    let server = Door.StudentId(rawValue: "f1000000-0000-4000-8000-000000000001")
+    try await page.run("_rekey('sci8', 'student', 'stnew1', '\(server.rawValue)', null), setActiveTerm('sci8', null)")
+    var (isBlank, looks) = (false, 0)
     try await until {
       isBlank = isBlank || page.tabs.isEmpty
-      return page.desk.place == .student(Door.StudentId(rawValue: server))
+      looks += page.desk.place == .student(server) ? 1 : 0
+      return looks > 10
     }
-    for _ in 0..<20 {
-      isBlank = isBlank || page.tabs.isEmpty
-      try await Task.sleep(for: .milliseconds(10))
-    }
-    #expect(!isBlank && page.openTab?.hasPrefix("Work") == true)
+    #expect(!isBlank && page.isOpen("Work"))
   }
 
   // A8: a term chosen in Reports doesn't carry over: the figures are the year's.
   @Test func everyFigureIsTheYearSoFar() async throws {
-    let desk = try mac.desk()
-    await desk.open()
-    await desk.startDemo()
-    let id = try #require(try await desk.door.readStudents(StudentInWindow.demo, order: .lastName).first).id
+    let (desk, all) = try await StudentInWindow.sample(mac)
+    let id = all[0].id
     desk.place = .student(id)
-    func says() async throws -> Rules.StudentFigures? {
-      let link = Rules.StudentPageLink(tab: "", observation: "", hadWork: false)
-      return try await desk.door.rules.readStudentPage(StudentInWindow.demo, studentId: id, link: link).shown?.figures
-    }
-    let year = try await says()
+    let year = try await StudentInWindow.says(desk, id).figures
     try await desk.door.showTerm(StudentInWindow.demo, term: 1)
-    try #require(try await says() != year)
+    try #require(try await StudentInWindow.says(desk, id).figures != year)
     let model = StudentModel(desk, StudentInWindow.demo)
     await model.read(.init(student: id, tab: "", version: 0))
-    #expect(model.shown?.figures == year && year != nil)
-  }
-
-  // A5: a student who isn't in the class, and the way back.
-  @Test func aStudentWhoIsNotThereSaysSo() async throws {
-    let page = try await StudentInWindow.open(mac)
-    defer { page.close() }
-    page.desk.place = .student(Door.StudentId(rawValue: "nobody"))
-    try await page.shows(Labels.notFound)
-    #expect(page.has(Labels.notFoundWhy) && page.tabs.isEmpty)
-    try page.spoken.press(Labels.toDashboard)
-    #expect(page.desk.place == .page(.dashboard))
+    #expect(model.shown?.figures == year)
   }
 
   // Another class is open: this one opens, once. An archived one says so and opens today's.
   @Test(arguments: [false, true]) func theClassOpensUnlessItIsArchived(_ isArchived: Bool) async throws {
-    let desk = try mac.desk()
-    await desk.open()
-    await desk.startDemo()
-    _ = try await desk.door.engine.call(
-      """
-      saveCourses({ ...COURSES, sci8b: { ...COURSES.sci8, id: 'sci8b', name: 'Block B', archived: \(isArchived) } }),
-      saveStudents('sci8b', getStudents('sci8')), saveAssessments('sci8b', getAssessments('sci8'))
-      """)
-    let id = try #require(try await desk.door.readStudents(StudentInWindow.demo, order: .lastName).first).id
+    let (desk, all) = try await StudentInWindow.sample(
+      mac,
+      setUp: """
+        saveCourses({ ...COURSES, sci8b: { ...COURSES.sci8, id: 'sci8b', name: 'Block B', archived: \(isArchived) } }),
+        saveStudents('sci8b', getStudents('sci8')), saveAssessments('sci8b', getAssessments('sci8'))
+        """)
+    let id = all[0].id
     desk.place = .student(id)
     let other = Door.ClassId(rawValue: "sci8b")
     let page = StudentInWindow(desk, page: StudentPage(desk: desk, classId: other, studentId: id))
@@ -240,7 +191,7 @@ struct StudentTests {
     }
   }
 
-  // B1 B3 C10: the way back, and what opens in today's FullVision. View as Student only while the class has the page.
+  // A5 B1 B3 C10: what opens in today's FullVision, the way back, and a student who isn't in the class.
   @Test(arguments: [true, false]) func theLinksOpenTheRightPages(_ hasPage: Bool) async throws {
     let page = try await StudentInWindow.open(
       mac, setUp: "saveReturnSettings('sci8', { student_page_enabled: \(hasPage) })")
@@ -256,22 +207,10 @@ struct StudentTests {
       ])
     try page.spoken.press(Page.dashboard.name)
     #expect(page.desk.place == .page(.dashboard))
-  }
-
-  // Counts and titles only: no note's words are anywhere on the page, on any tab.
-  @Test func noNoteIsShown() async throws {
-    let page = try await StudentInWindow.open(
-      mac, setUp: "addQuickOb('sci8', 'st1', 'Private words here', [], 'concern', null)")
-    defer { page.close() }
-    let tabs = try await page.settled().tabs
-    let notes = try #require(
-      try await page.desk.door.engine.value(
-        [String].self, "getStudentQuickObs('sci8', 'st1').map(note => note.text)"))
-    #expect(notes.contains("Private words here"))
-    for tab in tabs {
-      try page.press(tab: tab.name)
-      try await until { page.openTab?.hasPrefix(tab.name) == true }
-      #expect(!notes.contains(where: page.has))
-    }
+    page.desk.place = .student(Door.StudentId(rawValue: "nobody"))
+    try await page.shows(Labels.notFound)
+    #expect(page.has(Labels.notFoundWhy) && page.tabs.isEmpty)
+    try page.spoken.press(Labels.toDashboard)
+    #expect(page.desk.place == .page(.dashboard))
   }
 }

@@ -68,11 +68,10 @@ struct StudentHeader: View {
       Owed(name: Shared.late, titles: shown.figures.late, colour: Look.score2)
       if let level = shown.figures.level {
         let colour = Look.level(level.level)
-        grade(level.text, colour, level.word, colour)
-          .background(colour.opacity(0.12), in: .rect(cornerRadius: 10))
+        grade(level.text, level.word, colour, colour).background(colour.opacity(0.12), in: .rect(cornerRadius: 10))
       }
       if let letter = shown.figures.letter {
-        grade(letter.text, Look.text, letter.percent, Look.text2)
+        grade(letter.text, letter.percent, Look.text, Look.text2)
           .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Look.border) }
       }
       Link(Labels.writeComments, destination: StudentLinks.comments(classId, shown.student.id))
@@ -81,7 +80,7 @@ struct StudentHeader: View {
     }
   }
 
-  private func grade(_ figure: String, _ strong: Color, _ word: String, _ quiet: Color) -> some View {
+  private func grade(_ figure: String, _ word: String, _ strong: Color, _ quiet: Color) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       Text(figure).font(.system(size: Look.textXl, weight: .bold)).foregroundStyle(strong)
       Text(word).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(quiet)

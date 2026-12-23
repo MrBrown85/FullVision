@@ -31,14 +31,25 @@ final class StudentInWindow {
   /// `setUp` is run in the data layer first, to give the sample class what it lacks. The first student by last name is
   /// open, or the one at `at`.
   static func open(_ mac: OneMac, setUp: String = "0", at: Int = 0) async throws -> StudentInWindow {
+    let (desk, all) = try await sample(mac, setUp: setUp)
+    desk.place = .student(all[at].id)
+    let page = StudentInWindow(desk)
+    _ = try await page.settled()
+    return page
+  }
+
+  /// Demo Mode and its students by last name.
+  static func sample(_ mac: OneMac, setUp: String = "0") async throws -> (Desk, [Door.Student]) {
     let desk = try mac.desk()
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     _ = try await desk.door.engine.call(setUp)
-    desk.place = .student(try await desk.door.readStudents(demo, order: .lastName)[at].id)
-    let page = StudentInWindow(desk)
-    _ = try await page.settled()
-    return page
+    return (desk, try await desk.door.readStudents(demo, order: .lastName))
+  }
+
+  static func says(_ desk: Desk, _ id: Door.StudentId) async throws -> Rules.StudentPageShown {
+    let link = Rules.StudentPageLink(tab: "", observation: "", hadWork: false)
+    return try #require(try await desk.door.rules.readStudentPage(demo, studentId: id, link: link).shown)
   }
 
   func close() { spoken.close() }
@@ -48,9 +59,7 @@ final class StudentInWindow {
   @discardableResult
   func settled(_ at: SourceLocation = #_sourceLocation) async throws -> Rules.StudentPageShown {
     guard case .student(let id) = desk.place else { throw CocoaError(.featureUnsupported) }
-    let link = Rules.StudentPageLink(tab: "", observation: "", hadWork: false)
-    let says = try #require(
-      try await desk.door.rules.readStudentPage(Self.demo, studentId: id, link: link).shown, sourceLocation: at)
+    let says = try await Self.says(desk, id)
     try await shows(says.student.name, at)
     for tab in says.tabs { try await shows("\(tab.name), \(tab.figure)", at) }
     return says
@@ -83,7 +92,11 @@ final class StudentInWindow {
     }
   }
   var openTab: String? { tabs.first(where: \.isOpen)?.words }
-  func press(tab name: String) throws { try spoken.press(try #require(tabs.first { $0.words.hasPrefix(name) }).words) }
+  func isOpen(_ tab: String) -> Bool { openTab?.hasPrefix(tab) == true }
+  func open(tab: String) async throws {
+    try spoken.press(try #require(tabs.first { $0.words.hasPrefix(tab) }).words)
+    try await until { isOpen(tab) }
+  }
 
   /// The titles a count has opened, in their own window.
   var titles: NSWindow? { spoken.window.childWindows?.first { "\(type(of: $0))".contains("Popover") } }
