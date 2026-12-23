@@ -222,7 +222,13 @@ export {
   rubricCriterionColumns,
   scoreLevelText,
 } from '../shared/constants.ts';
-export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
+export {
+  isCompletionScored,
+  isDibelsScored,
+  isPointsScored,
+  scoreTagIds,
+  UNLINKED_TAG_ID,
+} from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
