@@ -956,6 +956,34 @@ describe('observations and flags', () => {
     expect(sent('upsert_observation_template')).toHaveLength(1);
   });
 
+  it('lists the teacher’s starters in their own order, and moves, changes and deletes one', async () => {
+    const texts = () => plain(door.readMyStarters()).map(s => s.text);
+    const [first, second] = STARTERS;
+    expect(plain(door.readMyStarters())).toMatchObject([
+      { id: first.id, key: first.id, text: 'Asked for help', uses: 3 },
+      { id: second.id, key: second.id, text: 'Helped a classmate', uses: 4 },
+    ]);
+    expect(door.moveStarter(second.id, -1)).toBe(true);
+    expect(texts()).toEqual(['Helped a classmate', 'Asked for help']);
+    const starter = { text: ' Asked twice ', type: 'note', context: null, tagIds: ['respect'] };
+    expect(door.changeStarter(first.id, starter)).toBe(true);
+    expect(door.removeStarter(second.id)).toBe(true);
+    expect(texts()).toEqual(['Asked twice']);
+    await saved();
+    expect(sent('upsert_observation_template').at(-1)).toMatchObject({
+      p_id: first.id,
+      p_body: 'Asked twice',
+      p_default_sentiment: 'note',
+      p_default_dims: ['respect'],
+    });
+    expect(sent('delete_observation_template')).toEqual([expect.objectContaining({ p_id: second.id })]);
+
+    door.removeStarter(first.id);
+    expect(plain(door.readSuggestedStarters())).toHaveLength(6);
+    expect(door.addSuggestedStarters()).toBe(true);
+    expect(texts()[0]).toBe('Strong collaboration with peers');
+  });
+
   it('flags a student and takes the flag off, and sends only a change', async () => {
     const patches = () => sent('update_enrollment').map(b => [b.p_id, b.p_patch]);
     door.setFlagged(classId, studentId, false);

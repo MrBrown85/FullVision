@@ -1,32 +1,12 @@
-.form,
-.label {
+.form {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.form {
   margin: 10px 14px;
   padding: 10px;
   border: 1px solid var(--active);
   border-radius: var(--radius-sm);
   background: var(--surface);
-}
-
-.label,
-.name {
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.words {
-  composes: edge from '../../../ui/TextBox.module.css';
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: 400;
 }
 
 .kinds,
@@ -53,7 +33,9 @@
 
 .name {
   flex-basis: 100%;
+  color: var(--text-2);
   font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .tag {

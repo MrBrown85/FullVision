@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NewStarter, Starter, TagGroup } from '../../../data-api/observations.ts';
+import { Field } from '../../../ui/Field.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { CONTEXTS, TYPES } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
@@ -22,28 +23,24 @@ export function StarterForm(props: {
   const { starter, onSave, onCancel } = props;
   const [typed, setTyped] = useState(() => formOf(starter));
   const change = (part: Partial<NewStarter>) => setTyped({ ...typed, ...part });
-  const box = useRef<HTMLInputElement>(null);
-  useEffect(() => box.current?.focus(), []);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.querySelector('input')?.focus(), []);
   return (
     <form
+      ref={form}
       className={css['form']}
       onSubmit={event => {
         event.preventDefault();
         onSave(typed);
       }}
     >
-      <label className={css['label']}>
-        {starter ? 'Edit Starter' : 'New Starter'}
-        <input
-          ref={box}
-          className={css['words']}
-          value={typed.text}
-          placeholder="e.g. Explained their thinking to a partner"
-          autoComplete="off"
-          onChange={event => change({ text: event.target.value })}
-          onKeyDown={event => event.key === 'Escape' && !event.nativeEvent.isComposing && onCancel()}
-        />
-      </label>
+      <Field
+        label={starter ? 'Edit Starter' : 'New Starter'}
+        placeholder="e.g. Explained their thinking to a partner"
+        text={typed.text}
+        onType={text => change({ text })}
+        onEscape={onCancel}
+      />
       <Kinds typed={typed} onChange={change} />
       <Tags groups={props.tagGroups} chosen={typed.tagIds} onChoose={tagIds => change({ tagIds })} />
       <div className={css['answers']}>
@@ -58,13 +55,8 @@ export function StarterForm(props: {
   );
 }
 
-function Kinds({
-  typed,
-  onChange,
-}: {
-  readonly typed: NewStarter;
-  readonly onChange: (part: Partial<NewStarter>) => void;
-}) {
+function Kinds(props: { readonly typed: NewStarter; readonly onChange: (part: Partial<NewStarter>) => void }) {
+  const { typed, onChange } = props;
   return (
     <div className={css['kinds']}>
       <Picker

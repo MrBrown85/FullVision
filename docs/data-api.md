@@ -23,6 +23,7 @@
 | `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                               |
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
+| `starters.ts`                                                | My Sentence Starters: the teacher's own list, in their order; changing, moving and deleting one                            |
 | `classObservations.ts`                                       | Everything noticed in a class, by the class's own days (the web only, so far)                                              |
 | `useUncovered.ts`                                            | Which private notes the teacher is showing (the web's screens)                                                             |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
