@@ -12,7 +12,7 @@
    'fv-build-inboxStacks' set, to '1' or '0', changes nothing: a default that
    is on wins over what the device has.
 
-   phoneLook (the phone's new look, docs/plans/phone-look-plan.md) is on
+   phoneLook (the phone's new look, docs/status/phone-new-look.md) is on
    since Nov 25 and nothing asks for it any more: the phone draws the new
    look and nothing else. The name stays for the same reason as the
    others.
@@ -30,8 +30,8 @@
    Write It Here) and keepFile (a .pages or older .doc file kept for the
    teacher as a download, and Send Just the File on its card) are on by
    default since Dec 1 2026, the day the owner said to flip them on
-   (docs/plans/audio-submissions-plan.md, docs/plans/word-files-plan.md,
-   docs/status/audio-submissions.md). Their code paths and off branches
+   (docs/plans/audio-submissions-plan.md,
+   docs/status/word-files.md). Their code paths and off branches
    stay: these four are the ones a device can still turn OFF, as the escape
    hatch if one misbehaves in a classroom.
 
@@ -40,17 +40,17 @@
    stays for the same reason as the others.
 
    quizCard (Quiz Answers Board, Stage 1: grading in the quiz's own card,
-   docs/plans/quiz-board-build-plan.md) is on since slice G8 (Dec 8 2026) and
+   docs/plans/quizzes-plan.md) is on since slice G8 (Dec 8 2026) and
    nothing asks for it any more: a quiz counts in To Grade, the Inbox draws
    its stack, and Demo Mode makes its sample quizzes with overrides and
    returns two of them. The name stays for the same reason as the others.
 
-   quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
+   quizCreator2 (the Quiz Creator redrawn, docs/plans/quizzes-plan.md
    Stage 2) is on since C2. Like the four above, a device can still turn
    it OFF ('fv-build-quizCreator2' is '0'), which draws the Quiz card as
    before: the escape hatch, and how today's card keeps its tests.
 
-   quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
+   quizTypes (More Question Types, docs/plans/quizzes-plan.md
    Stage 4: Short Answer, Fill in the Blanks, Matching, Ordering, Number
    With a Unit, a picture on a question, Passages and Text Assessed by
    Level) is on since Dec 8 2026, after T8 and the review's fixes. Like
@@ -58,7 +58,7 @@
    '0'): Stage 4's escape hatch, which also keeps the first four kinds'
    tests.
 
-   quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
+   quizBlocks (Late Writers and Corrections, docs/plans/quizzes-plan.md
    Stage 3) is on since H3, the stage's last slice: a quiz's card offers
    Writes Later (H2), and the Quiz Creator Corrections (H3), only behind it
    and behind quizCard (on since G8), so nothing of Stage 3 shows without
