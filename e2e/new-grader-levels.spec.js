@@ -11,6 +11,7 @@ import {
   RUBRIC,
   SINGLE_POINT,
   card,
+  comment,
   foot,
   grader,
   level,
@@ -97,6 +98,12 @@ for (const [work, criterion] of [
   test(`picking and pointing at a level moves nothing else on ${work} (L32)`, async ({ page }) => {
     await openGradebook(page);
     await openGrader(page, HANNAH, work);
+    // Changed, a returned grade is a Draft, and says so in room the foot already had.
+    const returned = await places(page);
+    await comment(page).fill('Drafted');
+    await comment(page).blur();
+    await expect(foot(page)).toContainText('Draft');
+    expect(await places(page)).toEqual(expect.arrayContaining(returned));
     for (const font of FONTS) {
       await useFont(page, font);
       const before = await places(page);

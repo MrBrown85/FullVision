@@ -83,7 +83,8 @@ function Returning({ returning, onReturn }: ReturningProps) {
             data-joined={actions.length > 0 || undefined}
             title={button.tip}
             disabled={button.isOff}
-            onClick={() => onReturn(button.action)}
+            // The second press of a double would return the next student's grade, unseen.
+            onClick={({ detail }) => detail < 2 && onReturn(button.action)}
           >
             {button.label}
           </button>

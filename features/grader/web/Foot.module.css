@@ -49,6 +49,8 @@
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
+  /* By its button, so a longer grade moves neither. */
+  justify-content: flex-end;
   gap: 0 var(--space-2);
   min-width: min-content;
   color: var(--text-2);

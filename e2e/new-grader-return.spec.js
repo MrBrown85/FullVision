@@ -95,6 +95,17 @@ test('Ctrl+Enter saves the box being typed in and returns, but only a grade that
   await expect(card(page, 'Research Quality')).toContainText('Two good sources');
 });
 
+test('a double click returns the grade on the page, not the next student’s too', async ({ page }) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await draft(page);
+  await step(page, 'Next').click();
+  await draft(page);
+  await step(page, 'Previous').click();
+  await returnNext(page).dblclick();
+  await expect(nameShown(page)).toHaveText(SAM);
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+});
+
 test('Show counts who waits, keeps ‹ and › to them, and goes back to All when they run out (C1 C5 C6)', async ({
   page,
 }) => {

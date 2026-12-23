@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ActionMenu } from './ActionMenu.tsx';
+import button from './Button.module.css';
 import { Icon } from './Icon.tsx';
 
 const noop = () => {};
@@ -36,4 +37,25 @@ export const SwitchOff: Story = {
 export const SwitchOn: Story = {
   ...Open,
   args: { actions: [{ name: 'App Icon Count', isOn: true, onChoose: noop }, ...actions] },
+};
+export const Joined: Story = {
+  args: {
+    label: 'Return',
+    actions: [
+      { name: 'Return', onChoose: noop },
+      { name: 'Take Back', onChoose: noop },
+    ],
+    isJoined: true,
+    children: <Icon name="chevron" />,
+  },
+  decorators: [
+    Part => (
+      <div style={{ display: 'flex' }}>
+        <button type="button" className={button['main']} data-joined>
+          Return & Next
+        </button>
+        {Part()}
+      </div>
+    ),
+  ],
 };
