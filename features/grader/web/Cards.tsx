@@ -2,15 +2,15 @@ import type { ComponentProps, ReactNode, Ref } from 'react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
+import { LONGEST_KEPT } from '../../../data-api/keptComments.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { boxTicked, levelPicked, plusMinusPicked, rowCommentLeft } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
-import { sameAs } from '../model/offers.ts';
 import css from './Cards.module.css';
 import { CommentBox } from './CommentBox.tsx';
 import { LevelPick } from './LevelPick.tsx';
-import { Offers } from './Offers.tsx';
+import { OfferedBox } from './OfferedBox.tsx';
 import { useShortNames } from './useSize.ts';
 import type { WorkProps } from './Work.tsx';
 
@@ -152,27 +152,32 @@ interface CommentProps extends Pick<CardProps, 'grading' | 'shown' | 'card'> {
   readonly comment: GraderCard['comments'][number];
 }
 
-/** One comment's box, and while it is empty what others were given on the same criterion. */
+/** One comment's box. A criterion's own comment has its offers too, and holds as many letters as a kept one. */
 function Comment({ grading, shown, card, comment }: CommentProps) {
-  const field = useRef<HTMLTextAreaElement>(null);
   const { rowId, isCommentClosed } = card;
   const { which, label, spoken, placeholder, text } = comment;
   const save = grading.saveTo((cell, typed) => rowCommentLeft(cell, rowId, which, typed));
   const box = grading.typed.boxOf(`${rowId} ${which}`, text, save);
-  const canOffer = isCommentClosed && !shown.isLocked && !box.value.trim();
-  const take = (words: string) => {
-    grading.tell(save(words));
-    grading.typed.drop();
-    field.current?.focus();
-  };
-  return (
-    <>
+  const field = { box, placeholder, 'aria-label': spoken, disabled: shown.isLocked };
+  if (!isCommentClosed)
+    return (
       <label className={css['comment']}>
-        {!isCommentClosed && label}
-        <CommentBox ref={field} box={box} aria-label={spoken} placeholder={placeholder} disabled={shown.isLocked} />
+        {label}
+        <CommentBox {...field} />
       </label>
-      {canOffer && <Offers offers={sameAs(shown.cell, rowId)} onTake={take} />}
-    </>
+    );
+  return (
+    <div className={css['offered']}>
+      <OfferedBox
+        {...field}
+        maxLength={LONGEST_KEPT}
+        grading={grading}
+        cell={shown.cell}
+        rowId={rowId}
+        save={save}
+        hasOffers={!shown.isLocked}
+      />
+    </div>
   );
 }
 

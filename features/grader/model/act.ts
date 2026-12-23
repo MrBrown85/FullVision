@@ -48,7 +48,9 @@ export interface GraderTold {
 const CLEARED_LASTS = 5000;
 const REFUSED_LASTS = 6000;
 
-const told = (words: string): GraderTold | null => (words ? { words, lasts: REFUSED_LASTS, change: null } : null);
+/** Null for ''. */
+export const told = (words: string): GraderTold | null =>
+  words ? { words, lasts: REFUSED_LASTS, change: null } : null;
 
 const refusedOf = (answer: Saved): GraderTold | null => told(refusedWords(answer));
 

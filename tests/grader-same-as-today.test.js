@@ -607,6 +607,49 @@ describe('Same As', () => {
   });
 });
 
+describe('The Comment Bank', () => {
+  const open = async () => {
+    const at = await openIn('proficiency');
+    const { ctx, cid } = at;
+    const made = { date: '2026-11-02', type: 'summative', tagIds: [] };
+    ctx.saveAssessments(cid, [
+      ...ctx.getAssessments(cid),
+      { id: 'made-lab', title: 'Lab', rubricId: 'rub_sci8_lab', ...made },
+    ]);
+    const cellOf = (studentId, assessmentId = 'made-lab') => ({ classId: cid, studentId, assessmentId });
+    const kept = row => ctx.getRubricById(cid, 'rub_sci8_lab').criteria.find(({ id }) => id === row).comments;
+    return { ...at, rules: ctx.FullVisionRules, cellOf, kept, give: todays(at) };
+  };
+
+  it('offers what the rubric keeps, counts who has each, and keeps a new one where today’s bank does (N15 N16 N20 N24)', async () => {
+    const { ctx, cid, rules, cellOf, kept, give } = await open();
+    const [first, second] = ctx.getStudents(cid);
+    const named = '[Name], your safety steps were complete and you followed them without reminders.';
+    const filled = ({ firstName, preferred }) => named.replace('[Name]', preferred || firstName);
+    give.level(first.id, 'made-lab', LAB, 3);
+    const texts = () => rules.bankAt(cellOf(first.id), LAB, '').offers.map(({ text }) => text);
+    expect(texts()).toEqual([kept(LAB)[1].text, filled(first)]);
+    give.note(second.id, 'made-lab', LAB, `${filled(second)} Test one more.`);
+    expect(rules.bankAt(cellOf(first.id), LAB, '').offers[0]).toEqual({ text: filled(first), count: '1×' });
+
+    expect(rules.bankAdded(cellOf(first.id), LAB, `${ctx.displayNameFirst(first)}, write the units.`)).toBe(null);
+    expect(kept(LAB).at(-1)).toEqual({ level: 3, text: '[Name], write the units.' });
+    for (let i = kept(LAB).length; i < 40; i += 1) rules.bankAdded(cellOf(first.id), LAB, `New words ${i}.`);
+    expect(rules.bankAdded(cellOf(first.id), LAB, 'One too many.').words).toMatch(/^Not kept/);
+    expect(kept(LAB)).toHaveLength(40);
+  });
+
+  it('gives the Overall Comment the rubric’s own, and nothing where there is no rubric (N23)', async () => {
+    const { ctx, cid, rules, cellOf } = await open();
+    const overall = () => ctx.getRubricById(cid, 'rub_sci8_lab').overallComments;
+    const was = overall();
+    expect(rules.bankAt(cellOf('st1'), null, '').offers).toHaveLength(was.length);
+    rules.bankAdded(cellOf('st1'), null, 'Come and see me.');
+    expect(overall()).toEqual([...was, 'Come and see me.']);
+    expect(rules.bankAt(cellOf('st1', 'made-overall'), null, '')).toBe(null);
+  });
+});
+
 describe('Undo with something else changed since', () => {
   const cell = { studentId: 'st1', assessmentId: 'made-lab' };
   const [ROW_1, ROW_2] = [LAB, 'crit_sci8_lab_data'];

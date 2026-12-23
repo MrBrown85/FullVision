@@ -1,12 +1,12 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { commentLeft } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import { Figures } from './Benchmark.tsx';
-import { CommentBox } from './CommentBox.tsx';
 import css from './Foot.module.css';
+import { OfferedBox } from './OfferedBox.tsx';
 import type { Grading } from './useGrader.ts';
 
 interface Props {
@@ -36,17 +36,33 @@ export function Foot(props: Props) {
   );
 }
 
+/** Its offers show while the keyboard is in it. */
 function Comment({ grading, shown }: Props) {
-  const { comment } = shown;
+  const { cell, comment } = shown;
   const id = useId();
+  const [hasKeyboard, setKeyboard] = useState(false);
   if (!comment) return null;
-  const box = grading.typed.boxOf('comment', comment.text, grading.saveTo(commentLeft), comment.savesAfter);
+  const save = grading.saveTo(commentLeft);
+  const box = grading.typed.boxOf('comment', comment.text, save, comment.savesAfter);
   return (
-    <div>
+    <div
+      className={css['comment']}
+      onFocus={() => setKeyboard(true)}
+      onBlur={({ currentTarget, relatedTarget }) => setKeyboard(currentTarget.contains(relatedTarget))}
+    >
       <label htmlFor={id} className={css['label']}>
         {LABELS.overallComment}
       </label>
-      <CommentBox id={id} box={box} placeholder={comment.placeholder} />
+      <OfferedBox
+        id={id}
+        box={box}
+        placeholder={comment.placeholder}
+        grading={grading}
+        cell={cell}
+        rowId={null}
+        save={save}
+        hasOffers={hasKeyboard}
+      />
     </div>
   );
 }

@@ -78,6 +78,17 @@ extension Rules {
     public let standing: Standing
   }
 
+  public struct BankLevel: Decodable, Hashable, Sendable {
+    public let name: String
+    public let level: Double
+    public let offers: [BankOffer]
+  }
+
+  public struct BankOffer: Decodable, Hashable, Sendable {
+    public let text: String
+    public let count: String
+  }
+
   public struct BarPart: Decodable, Hashable, Sendable {
     public let level: Double
     public let height: Double
@@ -248,6 +259,14 @@ extension Rules {
     public let isThis: Bool
     public let text: String
     public let fill: Double
+  }
+
+  public struct CommentBank: Decodable, Hashable, Sendable {
+    public let offers: [BankOffer]
+    public let levels: [BankLevel]
+    public let found: String
+    public let canAdd: Bool
+    public let isKept: Bool
   }
 
   public struct CompletionPart: Decodable, Hashable, Sendable {
@@ -1424,6 +1443,12 @@ extension Rules {
     public static let comment = "Comment"
     public static let commentOptional = "Comment (Optional)"
     public static let sameAs = "Same As"
+    public static let bank = "Bank"
+    public static let bankTip = "Every comment kept for this"
+    public static let addToBank = "Add to Bank"
+    public static let inTheBank = "In the Bank"
+    public static let bankFull = "Not kept. The Bank holds 40 comments here."
+    public static let tooLong = "Not added. A comment holds 500 characters."
     public static let show = "Show"
     public static let toReturn = "To Return"
     public static let returned = "Returned"
@@ -1538,6 +1563,8 @@ extension Rules {
 /// Every rule a screen asks for, by its own name. What each does is said there.
 extension Rules {
   public func averageCardAt(_ classId: ClassId, assessmentId: AssessmentId) async throws -> AverageCardShown? { try await ask("averageCardAt", classId, assessmentId) }
+  public func bankAdded(_ cell: Cell, rowId: RowId?, typed: String) async throws -> GraderTold? { try await ask("bankAdded", cell, rowId, typed) }
+  public func bankAt(_ cell: Cell, rowId: RowId?, typed: String) async throws -> CommentBank? { try await ask("bankAt", cell, rowId, typed) }
   public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func boxTicked(_ cell: Cell, rowId: RowId, checkId: CheckId, isOn: Bool) async throws -> GraderTold? { try await ask("boxTicked", cell, rowId, checkId, isOn) }
@@ -1600,5 +1627,7 @@ extension Rules {
   public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
   public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
+  public func tooLong(_ rowId: RowId?, text: String) async throws -> GraderTold? { try await ask("tooLong", rowId, text) }
   public func withNewTag(_ draft: Draft, name: String) async throws -> Draft { try await ask("withNewTag", draft, name) }
+  public func withOffer(_ typed: String, found: String, offer: String) async throws -> String { try await ask("withOffer", typed, found, offer) }
 }

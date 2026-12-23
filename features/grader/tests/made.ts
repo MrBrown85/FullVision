@@ -9,6 +9,7 @@ import type { Readings } from '../../../data-api/readings.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { GraderActs } from '../model/act.ts';
 import type { GraderReads } from '../model/grader.ts';
+import type { OfferDoor } from '../model/offers.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import type { ReturnDoor } from '../model/returning.ts';
 
@@ -146,16 +147,18 @@ export const cell = { classId: toClassId('c1'), assessmentId: toAssessmentId('es
 
 const saved = () => ({ saved: true }) as const;
 
-type Door = GraderReads & GraderActs & ReturnDoor;
+type Door = GraderReads & GraderActs & OfferDoor & ReturnDoor;
 export const madeDoor = (more: Partial<Door> = {}): Door => ({
   hasQuiz: () => false,
   hasRowsApart: () => false,
   hidesChecklists: () => false,
+  keepComment: () => true,
   lookForReadings: () => undefined,
   readAssessment: () => madeWork(),
   readCountsAs: () => '',
   readGiven: () => null,
   readGradeUnits: () => null,
+  readKeptComments: () => null,
   readLevelWords: () => 'auto',
   readMark: () => madeMark(),
   readMarked: () => madeMarked(),
