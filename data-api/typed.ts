@@ -32,13 +32,15 @@ function remembered(
   rowId: RowId | null,
   isHeld: () => boolean,
   was = holdNow(cell),
+  isAgain = false,
 ): Saved {
   const { classId, studentId, assessmentId } = cell;
   const saved = write();
   if (!saved.saved) return saved;
   const left = holdNow(cell, was.students);
   const changed = changedIn(was, left);
-  if (!changed.length) return saved; // there is nothing to take back
+  // Nothing to take back, unless this is done again: then it is still the step to undo next.
+  if (!changed.length && !isAgain) return saved;
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
@@ -47,7 +49,7 @@ function remembered(
     takeBack: () => {
       putBack(cell, was, left, changed);
       const back = holdNow(cell, was.students);
-      return () => isAs(cell, back, changed) && remembered(cell, write, rowId, isHeld).saved;
+      return () => isAs(cell, back, changed) && remembered(cell, write, rowId, isHeld, holdNow(cell), true).saved;
     },
   });
   return saved;

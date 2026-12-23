@@ -7,7 +7,6 @@ import {
   _groupWrite,
   _holdsGroupCopy,
   _syncGroupFrom,
-  backToGroupGradeSource,
   cellEntries,
   DIBELS_PERIODS,
   getAssessments,
@@ -121,17 +120,20 @@ function clearRowComments(was: Member, rows: readonly string[]): void {
   }
 }
 
+/** No zero is written with Missing, since the marks are put back as they were. */
+function putStatusBack({ classId, studentId, assessmentId }: Cell, status: string | undefined): void {
+  const at = `${studentId}:${assessmentId}`;
+  const set = Object.entries({ ...fieldsOf(getAssignmentStatuses(classId)), [at]: status });
+  const statuses = Object.fromEntries(set.flatMap(([key, code]) => (code ? [[key, textOf(code)]] : [])));
+  Grader.undoMarkStudentCells(classId, studentId, statuses);
+}
+
 /** Puts back the parts of one student's marks that the save changed, and leaves the rest. The status goes first: Missing
-    work takes no score. No zero is written with it, since the marks are put back as they were. */
+    work takes no score. */
 function putMemberBack(was: Member, changed: readonly string[]): void {
   const { cell } = was;
   const { classId, studentId, assessmentId } = cell;
-  if (changed.includes('status')) {
-    const at = `${studentId}:${assessmentId}`;
-    const set = Object.entries({ ...fieldsOf(getAssignmentStatuses(classId)), [at]: was.parts['status'] });
-    const statuses = Object.fromEntries(set.flatMap(([key, code]) => (code ? [[key, textOf(code)]] : [])));
-    Grader.undoMarkStudentCells(classId, studentId, statuses);
-  }
+  if (changed.includes('status')) putStatusBack(cell, was.parts['status']);
   for (const window of DIBELS_PERIODS.filter(each => changed.includes(each)))
     Grader.setDibels(classId, studentId, assessmentId, window, was.readings[window] ?? {});
   if (changed.includes('comment'))
@@ -182,18 +184,17 @@ export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolea
 }
 
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
-    one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now,
-    and so does one who had it and is no longer Missing or Excused. One the save split off stays graded separately: their
-    grade is their own, and back in the group they would lose it. */
+    one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
+    One the save split off stays graded separately: their grade is their own, and back in the group they would lose it.
+    Missing or Excused, put on or taken off one who has the group's grade, is undone as by hand: the grade may be a newer
+    one by now, or set aside. */
 export function putBack(cell: Cell, was: Held, left: Held, changed: readonly string[]): void {
   const { classId, studentId, assessmentId } = cell;
   const before = cellEntries(classId, studentId, assessmentId);
   const [parts, joined] = [stillShared(cell, left, changed), sharesIn(cell).filter(id => !left.shares.includes(id))];
-  const away = was.copies.filter(id => isGroupWithheld(classId, id, assessmentId));
+  const isCopy = was.copies.includes(studentId) !== left.copies.includes(studentId) && reachedFrom(cell).length > 1;
+  const status = partFor(studentId, 'status');
+  if (isCopy && parts.includes(status)) return putStatusBack(cell, was.parts[status]);
   _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts), arguments);
   for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, before, id);
-  for (const id of away) {
-    const from = textOf(backToGroupGradeSource(classId, assessmentId, id));
-    if (from) _syncGroupFrom(classId, assessmentId, from, null, id);
-  }
 }
