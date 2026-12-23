@@ -7,7 +7,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { longReadings, scoreColumns } from '../model/gridColumns.ts';
-import { EDGE, TITLES } from '../model/gridSize.ts';
+import { TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
@@ -74,7 +74,7 @@ const TitlesEdge = (props: { readonly titles: ReturnType<typeof useGridSizes>['t
     {...props.titles}
     {...TITLES}
     way="down"
-    at={props.titles.size + EDGE}
+    at={props.titles.size}
     from={props.from}
     label="Titles Row Height"
   />
@@ -111,7 +111,7 @@ export function ScoresGrid(props: Props) {
           />
         )}
         headingAt={event => titleUnder(event, sheet)}
-        held={titleMenu.opened?.column}
+        held={cellMenu.opened?.place ?? titleMenu.opened}
         onMenu={cellMenu.open}
         nameMenu={nameMenu}
         results={props.results}

@@ -12,6 +12,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
+import type { Place } from '../model/moves.ts';
 import { kindsWaiting } from '../model/waiting.ts';
 import { AverageCell } from './AverageCell.tsx';
 import { AverageRow } from './AverageRow.tsx';
@@ -40,8 +41,8 @@ interface Props extends GridSheet {
   readonly head: (columns: readonly number[], lit: number | null) => ReactNode;
   /** The column of a heading the pointer is on, where that isn't the one it is drawn over. */
   readonly headingAt?: (event: PointerEvent) => number | null;
-  /** The column whose menu is open: it stays lit. */
-  readonly held?: number | null | undefined;
+  /** The score, or the title, whose menu is open: its row and its column stay lit. */
+  readonly held?: Partial<Place> | null | undefined;
   readonly onMenu?: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
   readonly nameMenu: ReturnType<typeof useNameMenu>;
   readonly results: Results;
@@ -119,7 +120,7 @@ export function Sheet(props: Props) {
         aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
         {...on}
       >
-        <Drawn {...props} seen={seen} lit={props.held ?? lit} />
+        <Drawn {...props} seen={seen} lit={props.held?.column ?? lit} />
       </div>
       {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
       <NameMenu menu={nameMenu} studentPage={props.studentPage} />
@@ -154,7 +155,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
                 top={head + index * row}
                 chosen={isHere ? place.column : null}
                 typing={isHere ? typing : null}
-                isHeld={index === props.nameMenu.opened?.row}
+                isHeld={index === (props.nameMenu.opened ?? props.held)?.row}
                 waits={kindsWaiting(props.waiting, student.id).join(' ')}
               />
             )
@@ -189,8 +190,8 @@ function useDrawn({ from, to }: Range, chosen: number | undefined): readonly num
   }, [from, to, extra]);
 }
 
-/** The column of the score, or the upright heading, under the pointer. */
+/** The column of the score under the pointer. */
 function columnUnder({ target }: PointerEvent): number | null {
-  const on = target instanceof Element && target.closest<HTMLElement>('[data-column]');
+  const on = target instanceof Element && target.closest<HTMLElement>('[role="gridcell"]');
   return on ? Number(on.dataset['column']) : null;
 }
