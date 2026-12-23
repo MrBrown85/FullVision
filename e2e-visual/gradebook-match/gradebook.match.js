@@ -49,7 +49,7 @@ const STATES = {
 
 /** Demo Mode's class in both apps, in one window each. */
 async function openBoth(browser, { width, scheme }) {
-  return Promise.all(
+  const both = await Promise.all(
     [`http://localhost:${process.env.PORT || 8347}`, NEW_APP].map(async site => {
       const context = await browser.newContext({
         viewport: { width, height: 900 },
@@ -64,6 +64,12 @@ async function openBoth(browser, { width, scheme }) {
       return { page, site };
     }),
   );
+  // Today's Dashboard gives the class the groups its students made, and the rebuilt one is not built: one class for both.
+  const [today, rebuilt] = both.map(({ page }) => page);
+  await today.waitForFunction(() => Object.keys(localStorage).some(key => key.startsWith('gb-teams-')));
+  const saved = await today.evaluate(() => ({ ...localStorage }));
+  await rebuilt.evaluate(all => Object.assign(localStorage, all), saved);
+  return both;
 }
 
 /** The Gradebook opened fresh, in a view, scrolled where the state wants it. */
