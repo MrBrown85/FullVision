@@ -18,15 +18,15 @@ export function studentsFor(students: readonly StudentChoice[], typed: string): 
   });
 }
 
-/** What Return found. */
-export interface Found {
+/** What Return does. */
+export interface ReturnPress {
   /** Only when one student fits, never the first of several. */
   readonly studentId: StudentId | null;
   /** Why nobody was chosen. */
   readonly said: string;
 }
 
-export function returnPressed(students: readonly StudentChoice[], typed: string): Found {
+export function returnPressed(students: readonly StudentChoice[], typed: string): ReturnPress {
   const fit = typed.trim() ? studentsFor(students, typed) : [];
   const [first] = fit;
   if (!first) return { studentId: null, said: '' };

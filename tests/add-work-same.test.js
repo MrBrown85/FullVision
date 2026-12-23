@@ -168,7 +168,7 @@ it('leaves out a student graded with a group, and never gives their file to a cl
 
 it('has nobody to show for a draft, a reading benchmark, or a piece that isn’t there', () => {
   saveAssessments(MINE.class, [
-    { id: MINE.piece, title: 'Leaf Lab', draft: true },
+    { id: MINE.piece, title: 'Leaf Lab', isDraft: true },
     { id: MINE.grouped, title: 'Reading', scoreMode: 'dibels' },
   ]);
   expect([MINE.piece, MINE.grouped, 'gone'].map(id => readReceivers(MINE.class, id))).toEqual([null, null, null]);

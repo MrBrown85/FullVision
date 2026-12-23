@@ -319,11 +319,6 @@ extension Rules {
     }
   }
 
-  public struct Found: Decodable, Hashable, Sendable {
-    public let studentId: StudentId?
-    public let said: String
-  }
-
   public struct KeyEntry: Decodable, Hashable, Sendable {
     public enum Mark: String, Codable, CaseIterable, Sendable {
       case level1
@@ -764,6 +759,11 @@ extension Rules {
   public struct ResultsWay: Decodable, Hashable, Sendable, Identifiable {
     public let id: ResultsBy
     public let name: String
+  }
+
+  public struct ReturnPress: Decodable, Hashable, Sendable {
+    public let studentId: StudentId?
+    public let said: String
   }
 
   public struct RowNote: Codable, Hashable, Sendable {
@@ -1367,7 +1367,7 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
-  public func returnPressed(_ students: [StudentChoice], typed: String) async throws -> Found { try await ask("returnPressed", students, typed) }
+  public func returnPressed(_ students: [StudentChoice], typed: String) async throws -> ReturnPress { try await ask("returnPressed", students, typed) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
