@@ -1,0 +1,114 @@
+// What is dragged over the page: files and folders from the computer, or a file already on it.
+import type { DragEvent as ReactDragEvent } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { StudentId } from '../../../data-api/ids.ts';
+import { toStudentId } from '../../../data-api/ids.ts';
+import { isHidden, isRead } from '../model/taken.ts';
+
+/** A file from the computer, by its folders and name. */
+export interface Dropped {
+  readonly file: File;
+  readonly path: string;
+}
+
+/** A file of this page's own is marked as one, so a file from the computer is never taken for it, nor the other way. */
+const PLACED = 'application/x-fullvision-placed';
+const WAITING = 'application/x-fullvision-waiting';
+
+export const drag = (event: ReactDragEvent, fileId: string, isPlaced: boolean): void => {
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData(isPlaced ? PLACED : WAITING, fileId);
+};
+
+/** Where a drop would go now: a student, or null for the page. */
+interface Over {
+  readonly studentId: StudentId | null;
+  readonly isMove: boolean;
+}
+
+function overAt(event: DragEvent): Over | null {
+  const types = event.dataTransfer?.types ?? [];
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-student]') : null;
+  const studentId = row?.dataset['student'] ? toStudentId(row.dataset['student']) : null;
+  if (types.includes('Files')) return { studentId, isMove: false };
+  const isMove = types.includes(PLACED);
+  return studentId && (isMove || types.includes(WAITING)) ? { studentId, isMove } : null;
+}
+
+export const foundFrom = (files: readonly File[]): readonly Dropped[] =>
+  files.map(file => ({ file, path: file.webkitRelativePath || file.name }));
+
+/** Listens to the whole window, so no file dropped anywhere opens in place of the page. */
+export function useDrops(
+  onFiles: (files: readonly Dropped[], studentId: StudentId | null) => void,
+  onFile: (fileId: string, studentId: StudentId) => void,
+): Over | null {
+  const [over, setOver] = useState<Over | null>(null);
+  const drop = useEffectEvent((event: DragEvent) => {
+    const at = overAt(event);
+    const data = event.dataTransfer;
+    setOver(null);
+    if (!at || !data) return;
+    const own = data.types.includes('Files') ? '' : data.getData(PLACED) || data.getData(WAITING);
+    if (own && at.studentId) return onFile(own, at.studentId);
+    // Asked for now: a browser gives up a folder only during the drop itself.
+    const entries = [...data.items].flatMap(item => item.webkitGetAsEntry() ?? []);
+    if (!entries.some(entry => entry.isDirectory)) return onFiles(foundFrom([...data.files]), at.studentId);
+    // A folder is never one student's, wherever it lands.
+    filesIn(entries)
+      .then(files => onFiles(files, null))
+      .catch(reportError);
+  });
+  useEffect(() => {
+    const move = (event: DragEvent) => {
+      event.preventDefault();
+      const now = overAt(event);
+      if (event.dataTransfer && !now) event.dataTransfer.dropEffect = 'none';
+      setOver(was => (was && now && was.studentId === now.studentId && was.isMove === now.isMove ? was : now));
+    };
+    const land = (event: DragEvent) => {
+      event.preventDefault();
+      drop(event);
+    };
+    const leave = (event: DragEvent) => event.relatedTarget === null && setOver(null);
+    window.addEventListener('dragover', move);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', land);
+    return () => {
+      window.removeEventListener('dragover', move);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', land);
+    };
+  }, []);
+  return over;
+}
+
+/** One more than are read at a time, so the page knows there were more. */
+const ENOUGH = 301;
+const isFolder = (entry: FileSystemEntry): entry is FileSystemDirectoryEntry => entry.isDirectory;
+const isFile = (entry: FileSystemEntry): entry is FileSystemFileEntry => entry.isFile;
+
+/** Every file in the folders and the folders inside them. */
+async function filesIn(entries: readonly FileSystemEntry[]): Promise<readonly Dropped[]> {
+  const found: Dropped[] = [];
+  let read = 0;
+  const look = async (entry: FileSystemEntry): Promise<void> => {
+    if (read >= ENOUGH || isHidden(entry.name)) return;
+    if (isFolder(entry)) {
+      const reader = entry.createReader();
+      // A batch at a time, then an empty one.
+      for (let batch = await batchOf(reader); batch.length; batch = await batchOf(reader))
+        for (const inside of batch) await look(inside);
+    } else if (isFile(entry)) {
+      const file = await new Promise<File | null>(done => entry.file(done, () => done(null)));
+      if (!file) return;
+      found.push({ file, path: file.name });
+      if (isRead({ path: file.name, type: file.type })) read += 1;
+    }
+  };
+  for (const entry of entries) await look(entry);
+  return found;
+}
+
+const batchOf = (reader: FileSystemDirectoryReader) =>
+  new Promise<readonly FileSystemEntry[]>(done => reader.readEntries(done, () => done([])));

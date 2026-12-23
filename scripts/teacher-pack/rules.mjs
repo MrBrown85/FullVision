@@ -37,6 +37,18 @@ import {
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
+import { returnPressed, studentsFor } from '../../features/add-work/model/find.ts';
+import { matchIn } from '../../features/add-work/model/match.ts';
+import { readAddWork } from '../../features/add-work/model/page.ts';
+import {
+  fileMoved,
+  fileOff,
+  fileRead,
+  fileReadFor,
+  filesGiven,
+  studentNamed,
+} from '../../features/add-work/model/pile.ts';
+import { takeFiles } from '../../features/add-work/model/taken.ts';
 globalThis.FullVisionRules = {
   firstChoices,
   readSheet,
@@ -86,4 +98,15 @@ globalThis.FullVisionRules = {
   flaggedWords,
   reportTyped,
   report,
+  readAddWork,
+  takeFiles,
+  matchIn,
+  fileRead,
+  fileReadFor,
+  filesGiven,
+  fileMoved,
+  fileOff,
+  studentNamed,
+  studentsFor,
+  returnPressed,
 };

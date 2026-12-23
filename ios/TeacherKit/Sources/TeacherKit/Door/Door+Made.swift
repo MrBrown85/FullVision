@@ -296,6 +296,21 @@ extension Door {
     public let without: [StudentId]
   }
 
+  public struct FileMatch: Codable, Hashable, Sendable {
+    public var kind: MatchKind
+    public var studentIds: [StudentId]
+    public var word: String
+    public var doubt: MatchDoubt?
+    public var count: Double
+    public init(kind: MatchKind, studentIds: [StudentId], word: String, doubt: MatchDoubt?, count: Double) {
+      self.kind = kind
+      self.studentIds = studentIds
+      self.word = word
+      self.doubt = doubt
+      self.count = count
+    }
+  }
+
   public struct Folder: Codable, Hashable, Sendable, Identifiable {
     public var id: FolderId
     public var name: String
@@ -405,6 +420,22 @@ extension Door {
     public let status: Status?
     public let locked: Bool
     public let comment: String
+  }
+
+  public enum MatchDoubt: String, Codable, CaseIterable, Sendable {
+    case spelling
+    case part
+    case other
+    case noName = "no_name"
+    case unknown
+    case notListed = "not_listed"
+  }
+
+  public enum MatchKind: String, Codable, CaseIterable, Sendable {
+    case one
+    case close
+    case many
+    case none
   }
 
   public struct MissingPiece: Decodable, Hashable, Sendable {
@@ -884,6 +915,12 @@ extension Door {
       self.className = className
     }
   }
+
+  public enum WorkInState: String, Codable, CaseIterable, Sendable {
+    case coming
+    case here
+    case failed
+  }
 }
 
 /// Every read and save, by the door’s own name. What each does is said there.
@@ -908,6 +945,7 @@ extension Door {
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
+  public func lookForWorkIn(_ classId: ClassId) async throws { try await tell("lookForWorkIn", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
   public func markRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind], status: BlankStatus?) async throws -> Double { try await ask("markRowCells", classId, studentId, assessmentIds, kinds, status) }
@@ -980,6 +1018,7 @@ extension Door {
   public func readToReturn(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> ToReturn? { try await ask("readToReturn", classId, assessmentId, studentIds) }
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
+  public func readWorkInState(_ classId: ClassId) async throws -> WorkInState { try await ask("readWorkInState", classId) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }

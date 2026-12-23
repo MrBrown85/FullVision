@@ -19,9 +19,12 @@ extension Rules {
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias FileMatch = Door.FileMatch
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
+  public typealias MatchDoubt = Door.MatchDoubt
+  public typealias MatchKind = Door.MatchKind
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
   public typealias NewStarter = Door.NewStarter
@@ -52,6 +55,17 @@ extension Rules {
 }
 
 extension Rules {
+  public struct AddWorkPage: Decodable, Hashable, Sendable {
+    public let about: String
+    public let nobody: NobodyHere?
+    public let isWorkMissing: Bool
+    public let rows: [WorkRow]
+    public let waiting: [WaitingFile]
+    public let waitingCount: String
+    public let reading: String
+    public let counts: String
+  }
+
   public struct Attached: Codable, Hashable, Sendable {
     public var page: String
     public var version: String
@@ -82,6 +96,17 @@ extension Rules {
     public let count: Double
     public let words: String
     public let stack: [BarPart]
+  }
+
+  public struct BeingRead: Codable, Hashable, Sendable {
+    public var done: Double
+    public var all: Double
+    public var studentIds: [StudentId]
+    public init(done: Double, all: Double, studentIds: [StudentId]) {
+      self.done = done
+      self.all = all
+      self.studentIds = studentIds
+    }
   }
 
   public struct Beside: Decodable, Hashable, Sendable {
@@ -264,6 +289,11 @@ extension Rules {
     public let level: Double
   }
 
+  public struct FileOffer: Decodable, Hashable, Sendable {
+    public let studentId: StudentId
+    public let words: String
+  }
+
   public struct FilterLists: Codable, Hashable, Sendable {
     public var categories: [Category]
     public var modules: [Module]
@@ -286,6 +316,11 @@ extension Rules {
       self.modules = modules
       self.students = students
     }
+  }
+
+  public struct Found: Decodable, Hashable, Sendable {
+    public let studentId: StudentId?
+    public let said: String
   }
 
   public struct KeyEntry: Decodable, Hashable, Sendable {
@@ -413,6 +448,12 @@ extension Rules {
     public let students: [Student]
   }
 
+  public struct NobodyHere: Decodable, Hashable, Sendable {
+    public let title: String
+    public let hint: String
+    public let canTryAgain: Bool
+  }
+
   public struct Note: Codable, Hashable, Sendable {
     public var type: ObservationType?
     public var context: ObservationContext?
@@ -459,6 +500,15 @@ extension Rules {
     public let colour: String
   }
 
+  public struct Offered: Codable, Hashable, Sendable {
+    public var path: String
+    public var type: String
+    public init(path: String, type: String) {
+      self.path = path
+      self.type = type
+    }
+  }
+
   public struct Offers: Decodable, Hashable, Sendable {
     public let heading: String
     public let note: String
@@ -478,6 +528,34 @@ extension Rules {
     public let margin: Double
   }
 
+  public struct Pile: Codable, Hashable, Sendable {
+    public var files: [PileFile]
+    public var notes: [RowNote]
+    public init(files: [PileFile], notes: [RowNote]) {
+      self.files = files
+      self.notes = notes
+    }
+  }
+
+  public struct PileFile: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var pages: Double
+    public var refusal: String
+    public var studentId: StudentId?
+    public var match: FileMatch?
+    public var note: String
+    public init(id: String, name: String, pages: Double, refusal: String, studentId: StudentId?, match: FileMatch?, note: String) {
+      self.id = id
+      self.name = name
+      self.pages = pages
+      self.refusal = refusal
+      self.studentId = studentId
+      self.match = match
+      self.note = note
+    }
+  }
+
   public struct Place: Codable, Hashable, Sendable {
     public var row: Double
     public var column: Double
@@ -485,6 +563,12 @@ extension Rules {
       self.row = row
       self.column = column
     }
+  }
+
+  public struct PlacedFile: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let pages: String
   }
 
   public struct Pressed: Decodable, Hashable, Sendable {
@@ -612,6 +696,19 @@ extension Rules {
     public let isDanger: Bool
   }
 
+  public struct ReadFile: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var pages: Double
+    public var refusal: String
+    public init(id: String, name: String, pages: Double, refusal: String) {
+      self.id = id
+      self.name = name
+      self.pages = pages
+      self.refusal = refusal
+    }
+  }
+
   public struct ReadingPart: Decodable, Hashable, Sendable {
     public let key: String
     public let level: Double
@@ -666,6 +763,15 @@ extension Rules {
   public struct ResultsWay: Decodable, Hashable, Sendable, Identifiable {
     public let id: ResultsBy
     public let name: String
+  }
+
+  public struct RowNote: Codable, Hashable, Sendable {
+    public var studentId: StudentId
+    public var words: String
+    public init(studentId: StudentId, words: String) {
+      self.studentId = studentId
+      self.words = words
+    }
   }
 
   public struct RowOfCounts: Decodable, Hashable, Sendable, Identifiable {
@@ -834,6 +940,15 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public struct StudentChoice: Codable, Hashable, Sendable {
+    public var studentId: StudentId
+    public var name: String
+    public init(studentId: StudentId, name: String) {
+      self.studentId = studentId
+      self.name = name
+    }
+  }
+
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -864,6 +979,12 @@ extension Rules {
       self.workId = workId
       self.canChange = canChange
     }
+  }
+
+  public struct Taken: Decodable, Hashable, Sendable {
+    public let places: [Double]
+    public let said: String
+    public let isScan: Bool
   }
 
   public enum TitleAction: String, Codable, CaseIterable, Sendable {
@@ -949,6 +1070,17 @@ extension Rules {
     case competencies
   }
 
+  public struct WaitingFile: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let pages: String
+    public let isRefused: Bool
+    public let why: String
+    public let note: String
+    public let ask: String
+    public let offers: [FileOffer]
+  }
+
   public enum WayOut: String, Codable, CaseIterable, Sendable {
     case addStudents
     case clearFilters
@@ -977,9 +1109,53 @@ extension Rules {
     public let name: String
   }
 
+  public struct WorkRow: Decodable, Hashable, Sendable {
+    public let studentId: StudentId
+    public let name: String
+    public let shortName: String
+    public let files: [PlacedFile]
+    public let isReading: Bool
+    public let choose: String
+    public let spoken: String
+    public let note: String
+    public let alreadyIn: String
+  }
+
   public struct Written: Decodable, Hashable, Sendable {
     public let draft: Draft
     public let caret: Double?
+  }
+
+  public enum AddWorkLabels {
+    public static let addWork = "Add Work for the Class"
+    public static let back = "Back to Assignments"
+    public static let inToday = "Add Work in Today’s FullVision"
+    public static let notSaved = "This page can’t save work yet. Files placed here are only a trial, and are let go when you leave."
+    public static let students = "Students"
+    public static let student = "Student"
+    public static let workToAdd = "Work to Add"
+    public static let alreadyIn = "Already In"
+    public static let reading = "Reading…"
+    public static let moveTo = "Move to…"
+    public static let takeOff = "Take this file off"
+    public static let waiting = "Waiting for a Student"
+    public static let dropTitle = "Drop the Scan, a Folder or Files"
+    public static let dropHint = "Photos or PDFs. Files are matched to students by name."
+    public static let chooseFiles = "Choose Files…"
+    public static let chooseFolder = "Choose a Folder…"
+    public static let splitScan = "Split a Scan in Today’s FullVision"
+    public static let isScan = "That looks like a scan of the whole pile. This page can’t split one yet."
+    public static let dragHint = "Drag each onto a student, or choose one."
+    public static let noneWaiting = "Files that don’t match a student wait here."
+    public static let namesStay = "File names are read on this computer to find each student."
+    public static let dismiss = "Dismiss"
+    public static let chooseStudent = "Choose a Student"
+    public static let someoneElse = "Someone Else"
+    public static let typeName = "Type a name"
+    public static let find = "Type to find a student"
+    public static let noStudent = "No student by that name."
+    public static let workNotRead = "What’s already in didn’t load. Check your internet connection, then try again."
+    public static let tryAgain = "Try Again"
   }
 
   public enum ClassResultsLabels {
@@ -1109,7 +1285,6 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
-    public static let tryAgain = "Try Again"
     public static let checking = "Checking for updates…"
   }
 
@@ -1139,6 +1314,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }
@@ -1158,6 +1334,11 @@ extension Rules {
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
+  public func fileMoved(_ pile: Pile, fileId: String, studentId: StudentId) async throws -> Pile { try await ask("fileMoved", pile, fileId, studentId) }
+  public func fileOff(_ pile: Pile, fileId: String) async throws -> Pile { try await ask("fileOff", pile, fileId) }
+  public func fileRead(_ pile: Pile, file: ReadFile, match: FileMatch) async throws -> Pile { try await ask("fileRead", pile, file, match) }
+  public func fileReadFor(_ pile: Pile, file: ReadFile, studentId: StudentId) async throws -> Pile { try await ask("fileReadFor", pile, file, studentId) }
+  public func filesGiven(_ pile: Pile, studentId: StudentId) async throws -> Pile { try await ask("filesGiven", pile, studentId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
@@ -1165,6 +1346,7 @@ extension Rules {
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func matchIn(_ classId: ClassId, assessmentId: AssessmentId, fileName: String) async throws -> FileMatch { try await ask("matchIn", classId, assessmentId, fileName) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
@@ -1173,6 +1355,7 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func readAddWork(_ classId: ClassId, assessmentId: AssessmentId, pile: Pile, reading: BeingRead) async throws -> AddWorkPage { try await ask("readAddWork", classId, assessmentId, pile, reading) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
@@ -1181,12 +1364,16 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func returnPressed(_ students: [StudentChoice], typed: String) async throws -> Found { try await ask("returnPressed", students, typed) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func studentNamed(_ pile: Pile, from: String, to: String) async throws -> Pile { try await ask("studentNamed", pile, from, to) }
+  public func studentsFor(_ students: [StudentChoice], typed: String) async throws -> [StudentChoice] { try await ask("studentsFor", students, typed) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
+  public func takeFiles(_ classId: ClassId, assessmentId: AssessmentId, offered: [Offered], isBusy: Bool) async throws -> Taken { try await ask("takeFiles", classId, assessmentId, offered, isBusy) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }
   public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }

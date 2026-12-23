@@ -1,0 +1,109 @@
+// The rebuilt Add Work for the Class (features/add-work/): a pile dropped on the page finds its students. Nothing is
+// saved yet. Each test names the lines of the Add Work list it holds.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
+
+const PHOTO = 'assets/sample-work/cell-lab-cece-1.jpg';
+const photo = (name, type = 'image/jpeg') => ({ name, mimeType: type, buffer: readFileSync(PHOTO) });
+const rows = page => page.locator('[data-student]');
+const row = (page, name) => rows(page).filter({ has: page.getByRole('rowheader', { name, exact: true }) });
+const waiting = page => page.getByRole('region', { name: 'Waiting for a Student' });
+const waits = (page, name) => waiting(page).locator('[data-file]').filter({ hasText: name });
+const button = (within, name) => within.getByRole('button', { name, exact: true });
+
+async function choose(page, opener, files) {
+  const chooser = page.waitForEvent('filechooser');
+  await opener.click();
+  await (await chooser).setFiles(files);
+}
+/** Drops files made in the page, as a drag from the computer would. */
+async function drop(page, onto, names) {
+  const files = await page.evaluateHandle(
+    async ([bytes, all]) => {
+      const data = new DataTransfer();
+      const blob = await (await fetch(`data:image/jpeg;base64,${bytes}`)).blob();
+      for (const name of all) data.items.add(new File([blob], name, { type: 'image/jpeg' }));
+      return data;
+    },
+    [readFileSync(PHOTO).toString('base64'), names],
+  );
+  await onto.dispatchEvent('dragover', { dataTransfer: files });
+  await onto.dispatchEvent('drop', { dataTransfer: files });
+}
+
+test.beforeEach(async ({ page }) => {
+  await openDemo(page);
+  await page.goto(NEW_APP + '/add-work?class=sci8&assessment=sci8a1');
+  await expect(rows(page).first()).toBeVisible();
+});
+
+test('opens on the assessment’s students, with what each has in, and goes back to Assignments (A8 A9)', async ({
+  page,
+}) => {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add Work for the Class');
+  await expect(page.getByText(/ · \d+ students$/)).toBeVisible();
+  await expect(page.getByText(/\d+ photos?, \w+/).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to Assignments' })).toHaveAttribute('href', '/assignments');
+  await expect(page.getByText('This page can’t save work yet.')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id} ${nodes[0].target}`)).toEqual([]);
+});
+
+test('files find their students by name, and the rest wait to be placed by hand (F1 F3 H1)', async ({ page }) => {
+  const [first, second] = await page.getByRole('rowheader').allTextContents();
+  await choose(page, button(page, 'Choose Files…'), [photo(`${first}.jpg`), photo('IMG_4471.jpg')]);
+  await expect(row(page, first).getByText(`${first}.jpg`)).toBeVisible();
+  await expect(waits(page, 'IMG_4471.jpg')).toContainText('No name in the file name.');
+  await expect(waits(page, 'IMG_4471.jpg').locator('img')).toHaveJSProperty('complete', true);
+  await expect(page.getByText('1 ready to add · 1 file waiting')).toBeVisible();
+
+  await button(waits(page, 'IMG_4471.jpg'), 'Choose a Student').click();
+  const box = page.getByRole('textbox', { name: 'Type to find a student' });
+  await expect(box).toBeFocused();
+  await box.fill(second);
+  await box.press('Enter');
+  await expect(row(page, second).getByText('IMG_4471.jpg')).toBeVisible();
+  await expect(waits(page, 'IMG_4471.jpg')).toHaveCount(0);
+});
+
+test('a file dropped on a student is theirs, moves by the menu or a drag, and comes off (G1 G4 G6)', async ({
+  page,
+}) => {
+  const [first, second, third] = await page.getByRole('rowheader').allTextContents();
+  await drop(page, row(page, first), [`${second}.jpg`]);
+  const file = `${second}.jpg`;
+  await expect(row(page, first).getByText(file)).toBeVisible();
+  await button(row(page, first), `Move to… ${file}`).click();
+  await page.getByRole('menuitemradio', { name: third, exact: true }).click();
+  await expect(row(page, third).getByText(file)).toBeVisible();
+  await row(page, third).getByText(file).dragTo(row(page, second));
+  await expect(row(page, second).getByText(file)).toBeVisible();
+  await button(row(page, second), `Take this file off: ${file}`).click();
+  await expect(page.getByText(file)).toHaveCount(0);
+  await expect(button(row(page, second), /^Choose files for /)).toBeFocused();
+});
+
+test('files dropped off every student are matched, and none opens in the browser', async ({ page }) => {
+  const [first] = await page.getByRole('rowheader').allTextContents();
+  await drop(page, page.getByRole('heading', { level: 1 }), [`${first}.jpg`]);
+  await expect(row(page, first).getByText(`${first}.jpg`)).toBeVisible();
+  await expect(page).toHaveURL(/add-work/);
+});
+
+test('one PDF named for nobody is the scan: it isn’t read, and today’s app can split it', async ({ page }) => {
+  await choose(page, button(page, 'Choose Files…'), [photo('Period 2.pdf', 'application/pdf')]);
+  await expect(page.getByText('That looks like a scan of the whole pile.')).toBeVisible();
+  await expect(waiting(page).locator('[data-file]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Split a Scan in Today’s FullVision' })).toHaveAttribute(
+    'href',
+    /\/assignments\?course=sci8/,
+  );
+});
+
+test('an assessment that isn’t there says so, not that there are no students', async ({ page }) => {
+  await page.goto(NEW_APP + '/add-work?class=sci8&assessment=gone');
+  await expect(page.getByText('Work Can’t Be Added Here')).toBeVisible();
+});

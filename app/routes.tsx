@@ -1,12 +1,13 @@
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { AddWorkPage } from './AddWorkPage.tsx';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
 import { ObservationsPage } from './ObservationsPage.tsx';
-import { CLASS_SETTINGS_PAGE, PAGES, SETTINGS_PAGE, SIGN_IN_PAGE, todayAt } from './pages.ts';
+import { ADD_WORK_PAGE, CLASS_SETTINGS_PAGE, PAGES, SETTINGS_PAGE, SIGN_IN_PAGE, todayAt } from './pages.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
 import { HelpKeeper } from './useHelp.tsx';
@@ -30,6 +31,8 @@ const classSettings = createRoute({
   path: CLASS_SETTINGS_PAGE,
   component: ClassSettingsPage,
 });
+
+const addWork = createRoute({ getParentRoute: () => root, path: ADD_WORK_PAGE, component: AddWorkPage });
 
 /** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go to what isn't built here yet. */
 function followManage({ search }: { readonly search: Readonly<Record<string, unknown>> }): void {
@@ -68,7 +71,7 @@ const pages = PAGES.map(({ path, name }) =>
 );
 
 export const router = createRouter({
-  routeTree: root.addChildren([signIn, settings, classSettings, home, frame.addChildren(pages)]),
+  routeTree: root.addChildren([signIn, settings, classSettings, addWork, home, frame.addChildren(pages)]),
   // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
   // passed on here to be reported (shared/sentry-init.js).
   defaultErrorComponent: () => (

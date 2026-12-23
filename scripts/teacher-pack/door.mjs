@@ -11,6 +11,7 @@ import {
   signOut,
 } from '../../data-api/account.ts';
 import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
+import { lookForWorkIn, readWorkInState } from '../../data-api/addWork.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
@@ -133,6 +134,7 @@ globalThis.FullVisionDoor = {
   keepReturned,
   lastChange,
   lookForQuizzes,
+  lookForWorkIn,
   makeAllMyData,
   markBlankCells,
   markRowCells,
@@ -206,6 +208,7 @@ globalThis.FullVisionDoor = {
   readToReturn,
   readTrend,
   readWaiting,
+  readWorkInState,
   redoLast,
   resetDemo,
   restoreAccount,

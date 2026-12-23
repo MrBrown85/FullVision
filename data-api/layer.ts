@@ -135,6 +135,12 @@ import '../shared/rubric-scale.ts';
 /** Loaded when a teacher asks for the file (allMyData.ts), so no page carries it. */
 export const loadAllMyData = () => import('../shared/all-my-data.ts');
 
+// Add Work for the Class (addWork.ts). What makes pages of a file is loaded with the first one.
+export const loadAddWorkFiles = () => import('../shared/add-work-files.ts');
+export { NameMatch } from '../shared/name-match.ts';
+export { groupGradingUnits } from '../shared/data-scoring.ts';
+export { _workOnServer, _workRead, refreshStudentWork, STUDENT_WORK_MAX_PAGES } from '../shared/data-student-work.ts';
+
 export {
   assessmentCellValue,
   courseGradeMode,
