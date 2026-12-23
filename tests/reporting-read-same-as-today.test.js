@@ -18,6 +18,7 @@ import {
 } from '../data-api/reportComments.ts';
 import { cardOf, noteOf, readyOf } from '../features/reporting/model/comments.ts';
 import { LABELS } from '../features/reporting/model/labels.ts';
+import { pronounWords } from '../data-api/pronouns.ts';
 import { readRoster } from '../data-api/roster.ts';
 
 for (const file of ['teacher/report-one-head.ts', 'teacher/page-reports.ts'])
@@ -284,34 +285,99 @@ it('reads an emoji, and an old code for one, as today’s page does', () => {
   expect(textOf(read, 'studentId')).toEqual(['Great 🎉👩🏽‍🔬', 'Great 🎉', '— café ’', '\uF600', '\uF600']);
 });
 
+/** The first student's comment in report 2, by the door and then by today's page, which must say the same. */
+function shown(CID, narrative, ieDeadline, approvedAt = null) {
+  const [{ id }] = getStudents(CID);
+  saveTermRatings(CID, { [id]: { 'term-2': { narrative, ieDeadline, approvedAt } } });
+  const { text } = readComments(CID, 2).find(({ studentId }) => studentId === id);
+  PageReports.init({ course: CID, tab: 'questionnaire', student: id });
+  const row = drawToday(CID, 2).find(each => each.id === id);
+  PageReports.destroy();
+  expect(text).toBe(row.text);
+  return text;
+}
+
 it('leaves out a draft’s passed deadline, puts in a picked one, and changes no approved comment (N39)', () => {
   const CID = makeClass(11, 'own');
-  const [{ id }] = getStudents(CID);
-  const shown = (narrative, ieDeadline, approvedAt = null) => {
-    saveTermRatings(CID, { [id]: { 'term-2': { narrative, ieDeadline, approvedAt } } });
-    const { text } = readComments(CID, 2).find(({ studentId }) => studentId === id);
-    PageReports.init({ course: CID, tab: 'questionnaire', student: id });
-    const row = drawToday(CID, 2).find(each => each.id === id);
-    PageReports.destroy();
-    expect(text).toBe(row.text);
-    return text;
-  };
   const passed = 'Ana works hard. The IE stands until December 10. Keep going.';
-  expect(shown(passed, '2026-12-10')).toBe('Ana works hard. Keep going.');
-  expect(shown(passed, '2026-12-10', '2026-12-01T19:00:00Z')).toBe(passed);
-  expect(shown('Hand it in by [date]. Keep going.', null)).toBe('Keep going.');
-  expect(shown('Hand it in by [date]. Keep going.', '2027-01-15')).toBe('Hand it in by January 15. Keep going.');
-  expect(shown('Come December 10. An IE is open.', '2026-12-10')).toBe('Come December 10. An IE is open.');
-  expect(shown('The IE stands until [date].', null)).toBe('');
-  expect(shown('The IE of December 18.', '2026-12-01')).toBe('The IE of December 18.');
+  expect(shown(CID, passed, '2026-12-10')).toBe('Ana works hard. Keep going.');
+  expect(shown(CID, passed, '2026-12-10', '2026-12-01T19:00:00Z')).toBe(passed);
+  const unpicked = 'Hand it in by [date]. Keep going.';
+  expect(shown(CID, unpicked, null)).toBe('Keep going.');
+  expect(shown(CID, unpicked, '2027-01-15')).toBe('Hand it in by January 15. Keep going.');
+  expect(shown(CID, 'The IE stands until [date].', null)).toBe('');
+  // The date without "IE" beside it, "IE" in another word, and December 1, which is not in December 18.
+  for (const [kept, deadline] of [
+    ['Come December 10. An IE is open.', '2026-12-10'],
+    ['The DIET ends December 10.', '2026-12-10'],
+    ['The IE of December 18.', '2026-12-01'],
+  ]) {
+    expect(shown(CID, kept, deadline)).toBe(kept);
+  }
 });
 
-it('warns of every draft that today’s page would write again for new pronouns (F19)', () => {
+it('lets a deadline stand from today, by the class’s clock, to the last school day (N39)', () => {
+  const [own, none] = [makeClass(11, 'own'), makeClass(11, 'none')];
+  const at = (moment, CID, deadline) => {
+    vi.setSystemTime(new Date(moment));
+    return shown(CID, 'By [date].', deadline);
+  };
+  const noon = '2026-12-23T20:00:00Z';
+  try {
+    expect(at(noon, own, '2026-12-23')).toBe('By December 23.');
+    expect(at('2026-12-24T03:00:00Z', own, '2026-12-23')).toBe('By December 23.'); // still the 23rd in BC
+    expect(at('2026-12-24T20:00:00Z', own, '2026-12-23')).toBe('');
+    expect(at(noon, own, '2027-06-24')).toBe('By June 24.');
+    expect(at(noon, own, '2027-06-25')).toBe('');
+    // With no terms, September to June, on both sides of the new year.
+    for (const moment of [noon, '2027-02-01T20:00:00Z']) {
+      expect(at(moment, none, '2027-06-30')).toBe('By June 30.');
+      expect(at(moment, none, '2027-07-01')).toBe('');
+    }
+  } finally {
+    vi.setSystemTime(new Date('2026-12-23T19:00:00Z'));
+  }
+});
+
+it('reads the pronouns on file as today’s page does', () => {
+  const on = [
+    '',
+    'not set',
+    'she',
+    'He/Him',
+    ' she / her ',
+    'she/hers',
+    'they/theirs',
+    'she/they',
+    'he/they',
+    'they/she',
+  ];
+  on.push(
+    'xe/xem',
+    'xe/xem/xyr',
+    'xe/they',
+    'ze/hir/hir',
+    'ze/hir',
+    'ey/em',
+    'fae/faer',
+    'it/its',
+    'co/they',
+    'co/cos',
+  );
+  on.push('he/hym', 'she/she', 'a/b', 'he/him/his/x', 'they/him');
+  for (const each of on) {
+    const { subj, obj, poss, refl } = ReportBlocks.getPronouns({ pronouns: each });
+    expect([each, ...pronounWords(each)]).toEqual([each, subj, obj, poss, refl]);
+  }
+});
+
+it('warns of each bank-written draft of these that today’s page writes again, and of none with the same pronouns (F19)', () => {
   window.isDemoMode = () => true;
   runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   seedIfNeeded();
-  const SETS = ['he/him', 'she/her', 'they/them', 'xe/xem', ''];
-  const [students, scores] = [getStudents('sci8').slice(0, 5), _cache.scores.sci8];
+  const WAS = ['he/him', 'she/her', 'they/them', 'xe/xem', 'ey/em'];
+  const NOW = [...WAS, '', 'she/they', 'he/they', 'xe/they', 'ze/them'];
+  const [students, scores] = [getStudents('sci8').slice(0, 4), _cache.scores.sci8];
   let [changed, warned, kept] = [0, 0, 0];
   const change = (was, now) => {
     // New students each time: today's page remembers the pronouns it last drew.
@@ -324,10 +390,14 @@ it('warns of every draft that today’s page would write again for new pronouns 
     _cache.scores.sci8 = Object.fromEntries(Object.entries(scores).map(([id, all]) => [named(id), all]));
     clearProfCache();
     enrol(was);
-    const drafts = getStudents('sci8').map(student => {
+    const drafts = getStudents('sci8').map((student, i) => {
       const context = CommentBank.context(CommentBank.facts('sci8', student, 'term-2'), {});
       const rows = ReportQuestionnaire.rowsFromDraft(CommentBank.draft(context, { seed: 1 }));
-      return [student.id, { 'term-2': { narrative: rows.map(({ text }) => text).join(' '), approvedAt: null } }];
+      const narrative = rows.map(({ text }) => text).join(' ');
+      // Two in four keep the pronouns they were written with, one of those its sentences too, as an approval leaves it.
+      const sentences = i === 0 ? [{ text: narrative }] : [];
+      const draftMeta = i < 2 ? { v: 1, sentences, pronouns: ReportBlocks.getPronouns(student) } : null;
+      return [student.id, { 'term-2': { narrative, draftMeta, approvedAt: null } }];
     });
     saveTermRatings('sci8', Object.fromEntries(drafts));
     enrol(now);
@@ -339,10 +409,11 @@ it('warns of every draft that today’s page would write again for new pronouns 
         changed++;
         expect(comment, `${was} to ${now}: ${comment.text}`).toMatchObject({ mayHaveOldPronouns: true });
       } else comment.mayHaveOldPronouns ? warned++ : kept++;
+      if (was === now) expect(comment, comment.text).toMatchObject({ mayHaveOldPronouns: false });
     }
     PageReports.destroy();
   };
-  for (const was of SETS.slice(0, 3)) for (const now of SETS) change(was, now);
-  expect(changed).toBeGreaterThan(20);
+  for (const was of WAS) for (const now of NOW) change(was, now);
+  expect(changed).toBeGreaterThan(100);
   expect(kept).toBeGreaterThan(warned);
-});
+}, 60_000);

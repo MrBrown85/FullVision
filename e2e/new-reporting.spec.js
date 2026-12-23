@@ -38,7 +38,7 @@ const pick = async (page, name) => report(page).selectOption({ label: name });
 const reports = page => report(page).locator('option').allTextContents();
 
 test.describe('in Demo Mode', () => {
-  test('opens on the first student and keeps the class, tab and student in the address (A1 A2 A3 A4 A19 D16)', async ({
+  test('opens on the first student and now’s report, and keeps the class, tab and student in the address (A1 A2 A3 A4 A19 B5 D16)', async ({
     page,
   }) => {
     await openDemo(page);
@@ -67,6 +67,16 @@ test.describe('in Demo Mode', () => {
     await page.getByRole('navigation').getByRole('link', { name: 'Reporting', exact: true }).click();
     await expect(student(page)).toHaveText(name);
     await expect.poll(() => page.url()).toBe(fourth);
+    // And the report is now's again, not the one picked before.
+    const now = await report(page).locator('option:checked').textContent();
+    await pick(
+      page,
+      (await reports(page)).find(each => each !== now),
+    );
+    await page.getByRole('navigation').getByRole('link', { name: 'Gradebook', exact: true }).click();
+    await expect(page.getByRole('grid')).toBeVisible();
+    await page.getByRole('navigation').getByRole('link', { name: 'Reporting', exact: true }).click();
+    await expect(report(page).locator('option:checked')).toHaveText(now);
   });
 
   test('says where each comment stands, and how many are ready, with no grade (C2 C3 C4 D1 D2 D9)', async ({
@@ -109,12 +119,13 @@ test.describe('in Demo Mode', () => {
         1: { narrative: '<p>First <b>report</b>.</p><p>Its end.</p>' },
         2: { narrative: 'x'.repeat(1032), approvedAt: APPROVED },
       },
+      1: { 1: { narrative: 'Before.' } },
     });
-    const [one, two, three] = await reports(page);
+    const [one, two] = await reports(page);
     await expect(page.getByTitle(/^The report you are working on\. Each report keeps/)).toBeVisible();
     await pick(page, one);
     await expect(main(page).getByText('First report.')).toHaveJSProperty('innerText', 'First report.\nIts end.');
-    await expect(main(page)).toContainText('26 characters');
+    await expect(main(page)).toContainText('22 characters');
     await expect(tab(page, 'This Report')).toHaveCount(0);
 
     await pick(page, two);
@@ -126,10 +137,10 @@ test.describe('in Demo Mode', () => {
     await expect(main(page)).not.toContainText('Approved');
     await expect(copyButton(page)).toHaveCount(0);
 
-    await pick(page, three);
+    await rows(page).nth(1).getByRole('link').click();
     await expect(main(page)).toContainText('No comment yet');
     await expect(tab(page, 'This Report')).toHaveAttribute('aria-selected', 'true');
-    expect(await main(page).getByRole('tab').allTextContents()).toEqual(['This Report', two, one]);
+    expect(await main(page).getByRole('tab').allTextContents()).toEqual(['This Report', one]);
     await expect(copyButton(page)).toHaveCount(0);
     await expect(main(page)).not.toContainText('character');
   });
@@ -247,9 +258,9 @@ test.describe('signed in', () => {
     { id: `ben-${cid}`, firstName: 'Ben', lastName: 'Singh', designations: [] },
   ];
   /** Two classes. Each comment names its class, student and report. */
-  async function openSignedIn(page, address, failing = false) {
+  async function openSignedIn(page, address, failing = false, ids = [TEST_COURSE.id, OTHER]) {
     await mockAuth(page);
-    const classes = [TEST_COURSE.id, OTHER].map(id => {
+    const classes = ids.map(id => {
       const students = people(id);
       const said = s => Object.fromEntries([1, 2].map(n => [`term-${n}`, { narrative: `${s.id} in ${n}` }]));
       return { id, students, ratings: Object.fromEntries(students.map(s => [s.id, said(s)])) };
@@ -322,28 +333,23 @@ test.describe('signed in', () => {
   });
 
   test('says nothing of a comment the server has not told of yet, after the page unlocks too', async ({ page }) => {
-    await openSignedIn(page, '/reports');
-    await expect(main(page)).toContainText('ana-sci8 in 1');
+    // A class is kept on this device only under the server's kind of id.
+    const cid = 'c1a55e00-0000-4000-8000-0000000c0b1e';
+    await openSignedIn(page, '/reports', false, [cid]);
+    await expect(main(page)).toContainText(`ana-${cid} in 1`);
     await pick(page, 'Report 3');
     await expect(roster(page).getByText('No Comment')).toHaveCount(2);
+    await page.waitForFunction(id => localStorage.getItem(`gb-bundle-meta-${id}`), cid);
     // Opened again from this device's copy, with the server slow to answer.
     await page.addInitScript(() => {
-      let client;
-      Object.defineProperty(window, '_supabase', {
-        configurable: true,
-        get: () => client,
-        set: value => {
-          const { rpc } = value;
-          value.rpc = (name, params) =>
-            name === 'get_class_bundle'
-              ? new Promise(done => (window.__answer = done)).then(() => rpc(name, params))
-              : rpc(name, params);
-          client = value;
-        },
-      });
+      const { rpc } = window._supabase;
+      window._supabase.rpc = (name, params) =>
+        name === 'get_class_bundle'
+          ? new Promise(done => (window.__answer = done)).then(() => rpc(name, params))
+          : rpc(name, params);
     });
     await page.reload();
-    await expect(main(page)).toContainText('ana-sci8 in 1');
+    await expect(main(page)).toContainText(`ana-${cid} in 1`);
     await page.waitForFunction(() => window.__answer);
     await expect(page.locator('body')).not.toHaveClass(/fv-checking-class/, { timeout: 10_000 });
     await pick(page, 'Report 3');

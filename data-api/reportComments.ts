@@ -2,9 +2,10 @@
 // only this file knows how it is kept: nothing else says whose words these are, or whether the teacher has approved them.
 import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { mayHaveOldPronouns } from './pronouns.ts';
 import { readToday } from './classObservations.ts';
 import { readTerms } from './classes.ts';
-import { mayHaveOldPronouns, plainText, withDeadline } from './commentShown.ts';
+import { plainText, withDeadline } from './commentShown.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
   courseGradeMode,
@@ -109,7 +110,8 @@ const readKept = kept((classId: ClassId, report: string, state: ClassState, _tod
     const { row, words, isApproved } = readRow(own[`term-${report}`]);
     const isWritten = words.trim() !== '';
     const text = isApproved ? words : withDeadline(classId, words, textOf(row['ieDeadline']));
-    const written = Object.values(fieldsOf(fieldsOf(row['draftMeta'])['pronouns'])).map(textOf);
+    const set = fieldsOf(fieldsOf(row['draftMeta'])['pronouns']);
+    const keptWords = ['subj', 'obj', 'poss', 'refl'].map(key => textOf(set[key]));
     const isKnown = isWritten || state === 'here';
     const earlier = readEarlier(own, Number(report));
     return {
@@ -118,7 +120,7 @@ const readKept = kept((classId: ClassId, report: string, state: ClassState, _tod
       text: isKnown ? text : null,
       isApproved: isKnown ? isApproved : null,
       approvedOn: isKnown && isApproved ? dayOf(row['approvedAt']) : '',
-      mayHaveOldPronouns: !isApproved && mayHaveOldPronouns(text, pronouns, written),
+      mayHaveOldPronouns: !isApproved && mayHaveOldPronouns(text, pronouns, keptWords),
       earlier: earlier.length || state === 'here' ? earlier : null,
     };
   });
