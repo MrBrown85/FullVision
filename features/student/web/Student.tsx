@@ -8,7 +8,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Breadcrumb } from '../../../ui/Breadcrumb.tsx';
 import { neighbours } from '../model/header.ts';
-import type { TabId } from '../model/tabs.ts';
+import type { StudentTabId } from '../model/tabs.ts';
 import { openTab, tabsOf } from '../model/tabs.ts';
 import { Header } from './Header.tsx';
 import css from './Student.module.css';
@@ -20,9 +20,9 @@ interface Shown {
   readonly link: { readonly tab: string; readonly observation: string };
   readonly dashboard: string;
   readonly commentsPage: string;
-  readonly onTab: (tab: TabId) => void;
-  readonly onStudent: (studentId: StudentId, tab: TabId) => void;
-  readonly children: (tab: TabId) => ReactNode;
+  readonly onTab: (tab: StudentTabId) => void;
+  readonly onStudent: (studentId: StudentId, tab: StudentTabId) => void;
+  readonly children: (tab: StudentTabId) => ReactNode;
 }
 
 /** One student: who they are, how they are doing, and a tab for each part of their record. */

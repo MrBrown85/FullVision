@@ -16,7 +16,7 @@ import {
 } from './layer.ts';
 
 /** A Ministry designation or a support flag. */
-interface Designation {
+export interface Designation {
   readonly code: string;
   readonly name: string;
   /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */

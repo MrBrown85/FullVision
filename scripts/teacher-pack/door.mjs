@@ -97,6 +97,7 @@ import {
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
+import { keepLastTab, readLastTab, readStudentFigures } from '../../data-api/studentPage.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
@@ -130,6 +131,7 @@ globalThis.FullVisionDoor = {
   isOffline,
   isTakingBack,
   isTooOld,
+  keepLastTab,
   keepReturned,
   lastChange,
   lookForQuizzes,
@@ -170,6 +172,7 @@ globalThis.FullVisionDoor = {
   readLevelCounts,
   readMaking,
   readMap,
+  readLastTab,
   readMark,
   readModules,
   readNamesWidth,
@@ -197,6 +200,7 @@ globalThis.FullVisionDoor = {
   readStanding,
   readStarters,
   readStudentCard,
+  readStudentFigures,
   readStudents,
   readTags,
   readTeacherName,

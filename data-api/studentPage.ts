@@ -33,6 +33,27 @@ import {
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
 
+interface LevelNow {
+  readonly text: string;
+  readonly word: string;
+  readonly level: number;
+}
+
+interface LetterNow {
+  readonly text: string;
+  readonly percent: string;
+}
+
+interface WorkIn {
+  readonly pieces: number;
+  readonly toGrade: number;
+}
+
+interface Reflected {
+  readonly count: number;
+  readonly waiting: number;
+}
+
 export interface StudentFigures {
   /** "Mar 4, 2012", '' when not set. */
   readonly birthday: string;
@@ -41,9 +62,9 @@ export interface StudentFigures {
   readonly excused: readonly string[];
   readonly late: readonly string[];
   /** "2.8" and "Proficient", or "—" and "No Evidence". Null in a Letter class. */
-  readonly level: { readonly text: string; readonly word: string; readonly level: number } | null;
+  readonly level: LevelNow | null;
   /** "B" and "78%", or two dashes. Null in a Proficiency class, and in a Both class with no grade at all. */
-  readonly letter: { readonly text: string; readonly percent: string } | null;
+  readonly letter: LetterNow | null;
   /** How much of `missing` is in a category that counts. */
   readonly missingCounted: number;
   readonly competencies: number;
@@ -52,12 +73,12 @@ export interface StudentFigures {
   readonly proficient: number;
   readonly assessments: number;
   /** Work handed in, and what of it is to grade. Null when the class takes none and none is in. */
-  readonly work: { readonly pieces: number; readonly toGrade: number } | null;
+  readonly work: WorkIn | null;
   readonly notes: number;
   /** The student's own, and those set on a competency. */
   readonly goals: number;
   /** On feedback, and the questions waiting for an answer. Null while the class has it off. */
-  readonly reflections: { readonly count: number; readonly waiting: number } | null;
+  readonly reflections: Reflected | null;
 }
 
 function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, 'level' | 'letter'> {

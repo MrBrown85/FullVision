@@ -19,6 +19,7 @@ extension Rules {
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias Designation = Door.Designation
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -43,6 +44,7 @@ extension Rules {
   public typealias StarterId = Door.StarterId
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
+  public typealias StudentFigures = Door.StudentFigures
   public typealias StudentId = Door.StudentId
   public typealias TagGroup = Door.TagGroup
   public typealias TagId = Door.TagId
@@ -411,6 +413,11 @@ extension Rules {
     public let show: String
     public let hide: String
     public let students: [Student]
+  }
+
+  public struct Neighbours: Decodable, Hashable, Sendable {
+    public let before: Student?
+    public let after: Student?
   }
 
   public struct Note: Codable, Hashable, Sendable {
@@ -834,6 +841,21 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public struct StudentLink: Codable, Hashable, Sendable {
+    public var tab: String
+    public var observation: String
+    public var last: String
+    public var hasWork: Bool
+    public var hadWork: Bool
+    public init(tab: String, observation: String, last: String, hasWork: Bool, hadWork: Bool) {
+      self.tab = tab
+      self.observation = observation
+      self.last = last
+      self.hasWork = hasWork
+      self.hadWork = hadWork
+    }
+  }
+
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -841,6 +863,22 @@ extension Rules {
     public let levelName: String
     public let move: ReadingMove?
     public let student: Student
+  }
+
+  public struct StudentTab: Decodable, Hashable, Sendable, Identifiable {
+    public let id: StudentTabId
+    public let name: String
+    public let figure: String
+    public let needs: TabNeeds?
+  }
+
+  public enum StudentTabId: String, Codable, CaseIterable, Sendable {
+    case overview
+    case comps
+    case grades
+    case work
+    case evidence
+    case profile
   }
 
   public struct StudentsListed: Decodable, Hashable, Sendable {
@@ -864,6 +902,11 @@ extension Rules {
       self.workId = workId
       self.canChange = canChange
     }
+  }
+
+  public enum TabNeeds: String, Codable, CaseIterable, Sendable {
+    case missing
+    case todo
   }
 
   public enum TitleAction: String, Codable, CaseIterable, Sendable {
@@ -1155,6 +1198,7 @@ extension Rules {
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func designationTip(_ of: Designation) async throws -> String { try await ask("designationTip", of) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
@@ -1168,11 +1212,13 @@ extension Rules {
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func neighbours(_ students: [Student], id: StudentId) async throws -> Neighbours { try await ask("neighbours", students, id) }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func openTab(_ link: StudentLink) async throws -> StudentTabId { try await ask("openTab", link) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
@@ -1186,6 +1232,7 @@ extension Rules {
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func tabsOf(_ says: StudentFigures) async throws -> [StudentTab] { try await ask("tabsOf", says) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }

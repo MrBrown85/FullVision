@@ -366,6 +366,15 @@ extension Door {
     public let late: Bool
   }
 
+  public struct LetterNow: Codable, Hashable, Sendable {
+    public var text: String
+    public var percent: String
+    public init(text: String, percent: String) {
+      self.text = text
+      self.percent = percent
+    }
+  }
+
   public struct Level: Codable, Hashable, Sendable {
     public var level: Int
     public var plusMinus: Int
@@ -379,6 +388,17 @@ extension Door {
     public let level: Double
     public let name: String
     public let students: [StudentId]
+  }
+
+  public struct LevelNow: Codable, Hashable, Sendable {
+    public var text: String
+    public var word: String
+    public var level: Double
+    public init(text: String, word: String, level: Double) {
+      self.text = text
+      self.word = word
+      self.level = level
+    }
   }
 
   public struct LevelPart: Decodable, Hashable, Sendable {
@@ -565,6 +585,15 @@ extension Door {
     public let words: String
     public let accuracy: String
     public let levels: [ReadingCount]
+  }
+
+  public struct Reflected: Codable, Hashable, Sendable {
+    public var count: Double
+    public var waiting: Double
+    public init(count: Double, waiting: Double) {
+      self.count = count
+      self.waiting = waiting
+    }
   }
 
   public enum Refusal: String, Codable, CaseIterable, Sendable {
@@ -805,6 +834,41 @@ extension Door {
     public let withAll: HandedIn?
   }
 
+  public struct StudentFigures: Codable, Hashable, Sendable {
+    public var birthday: String
+    public var missing: [String]
+    public var excused: [String]
+    public var late: [String]
+    public var level: LevelNow?
+    public var letter: LetterNow?
+    public var missingCounted: Double
+    public var competencies: Double
+    public var scored: Double
+    public var proficient: Double
+    public var assessments: Double
+    public var work: WorkIn?
+    public var notes: Double
+    public var goals: Double
+    public var reflections: Reflected?
+    public init(birthday: String, missing: [String], excused: [String], late: [String], level: LevelNow?, letter: LetterNow?, missingCounted: Double, competencies: Double, scored: Double, proficient: Double, assessments: Double, work: WorkIn?, notes: Double, goals: Double, reflections: Reflected?) {
+      self.birthday = birthday
+      self.missing = missing
+      self.excused = excused
+      self.late = late
+      self.level = level
+      self.letter = letter
+      self.missingCounted = missingCounted
+      self.competencies = competencies
+      self.scored = scored
+      self.proficient = proficient
+      self.assessments = assessments
+      self.work = work
+      self.notes = notes
+      self.goals = goals
+      self.reflections = reflections
+    }
+  }
+
   public struct StudentId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {
@@ -892,6 +956,15 @@ extension Door {
       self.className = className
     }
   }
+
+  public struct WorkIn: Codable, Hashable, Sendable {
+    public var pieces: Double
+    public var toGrade: Double
+    public init(pieces: Double, toGrade: Double) {
+      self.pieces = pieces
+      self.toGrade = toGrade
+    }
+  }
 }
 
 /// Every read and save, by the door’s own name. What each does is said there.
@@ -913,6 +986,7 @@ extension Door {
   public func isOffline() async throws -> Bool { try await ask("isOffline") }
   public func isTakingBack(_ classId: ClassId, assessmentId: AssessmentId, studentId: StudentId) async throws -> Bool { try await ask("isTakingBack", classId, assessmentId, studentId) }
   public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
+  public func keepLastTab(_ tab: String) async throws { try await tell("keepLastTab", tab) }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
@@ -949,6 +1023,7 @@ extension Door {
   public func readEveryClass() async throws -> [ClassDetails] { try await ask("readEveryClass") }
   public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
+  public func readLastTab() async throws -> String { try await ask("readLastTab") }
   public func readLevelCounts(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [LevelCount] { try await ask("readLevelCounts", classId, assessmentId) }
   public func readMaking() async throws -> String { try await ask("readMaking") }
   public func readMap(_ classId: ClassId) async throws -> [MapSection] { try await ask("readMap", classId) }
@@ -979,6 +1054,7 @@ extension Door {
   public func readStanding(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Standing { try await ask("readStanding", classId, assessmentId) }
   public func readStarters() async throws -> [Starter] { try await ask("readStarters") }
   public func readStudentCard(_ classId: ClassId, studentId: StudentId) async throws -> StudentCard { try await ask("readStudentCard", classId, studentId) }
+  public func readStudentFigures(_ classId: ClassId, studentId: StudentId) async throws -> StudentFigures { try await ask("readStudentFigures", classId, studentId) }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
   public func readTags(_ classId: ClassId) async throws -> [TagGroup] { try await ask("readTags", classId) }
   public func readTeacherName() async throws -> String? { try await ask("readTeacherName") }

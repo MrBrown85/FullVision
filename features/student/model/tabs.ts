@@ -1,31 +1,35 @@
 // The page's tabs: which one is open, and the one figure under each name.
 import type { StudentFigures } from '../../../data-api/studentPage.ts';
 
-/** In order. `id` is in the address, and is the one today's FullVision uses. */
-const TABS = [
+/** The tab's name in the address, the one today's FullVision uses. */
+export type StudentTabId = 'overview' | 'comps' | 'grades' | 'work' | 'evidence' | 'profile';
+
+const TABS: readonly { readonly id: StudentTabId; readonly name: string }[] = [
   { id: 'overview', name: 'Overview' },
   { id: 'comps', name: 'Competencies' },
   { id: 'grades', name: 'Grades' },
   { id: 'work', name: 'Work' },
   { id: 'evidence', name: 'Observations' },
   { id: 'profile', name: 'Learner Profile' },
-] as const;
-export type TabId = (typeof TABS)[number]['id'];
+];
 
 /** The tabs of the page before Grades and Learner Profile took them in. */
-const OLD: Readonly<Record<string, TabId>> = { goals: 'profile', assess: 'grades', breakdown: 'grades' };
+const OLD: Readonly<Record<string, StudentTabId>> = { goals: 'profile', assess: 'grades', breakdown: 'grades' };
 
-/** The tab the link names. With none named: Observations for a link to one observation, then the tab last opened on this
- * device, then Overview. Work is passed over while it isn't shown, but goes to Overview if it was `hadWork`: it left while
- * the page was open. */
-export function openTab(link: {
+interface StudentLink {
   readonly tab: string;
   readonly observation: string;
+  /** The tab last opened on this device. */
   readonly last: string;
   readonly hasWork: boolean;
   readonly hadWork: boolean;
-}): TabId {
-  const toTab = (name: string): TabId | null => {
+}
+
+/** The tab the link names. With none named: Observations for a link to one observation, then the last one opened, then
+ * Overview. Work is passed over while it isn't shown, but goes to Overview if it was `hadWork`: it left while the page was
+ * open. */
+export function openTab(link: StudentLink): StudentTabId {
+  const toTab = (name: string): StudentTabId | null => {
     const id = OLD[name] ?? TABS.find(tab => tab.id === name)?.id ?? null;
     if (id !== 'work' || link.hasWork) return id;
     return link.hadWork ? 'overview' : null;
@@ -33,12 +37,14 @@ export function openTab(link: {
   return toTab(link.tab) ?? (link.observation ? 'evidence' : toTab(link.last)) ?? 'overview';
 }
 
-export interface Tab {
-  readonly id: TabId;
+type TabNeeds = 'missing' | 'todo';
+
+export interface StudentTab {
+  readonly id: StudentTabId;
   readonly name: string;
   readonly figure: string;
   /** What needs the teacher, as a badge: work missing, or something to grade or answer. */
-  readonly needs: 'missing' | 'todo' | null;
+  readonly needs: TabNeeds | null;
 }
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
@@ -56,7 +62,7 @@ function profile({ goals, reflections }: StudentFigures) {
 }
 
 /** Every tab but Work, which shows only where there is or can be some. */
-export function tabsOf(says: StudentFigures): readonly Tab[] {
+export function tabsOf(says: StudentFigures): readonly StudentTab[] {
   const { missingCounted: missing, work } = says;
   const figures = {
     overview: { figure: `${missing} Missing`, needs: missing ? ('missing' as const) : null },
