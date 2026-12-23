@@ -14,6 +14,18 @@ const heading = (page, name) => panel(page).getByRole('heading', { name });
 const button = (page, name) => panel(page).getByRole('button', { name, exact: true });
 const card = page => page.getByRole('tooltip');
 const menuLine = (page, name) => page.getByRole('menuitemradio', { name, exact: true });
+const printLink = page => panel(page).getByRole('link', { name: /^Print/ });
+
+/** Where the Print line of its title's menu leads. */
+async function titleMenuPrint(page, name) {
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).focus();
+  await page.keyboard.press('Enter');
+  const line = page.getByRole('menuitem', { name: /^Print/ });
+  const href = await line.getAttribute('href');
+  await line.press('Escape');
+  await expect(line).toHaveCount(0);
+  return href;
+}
 
 async function open(page, name) {
   await average(page, name).click();
@@ -215,11 +227,12 @@ test('the same work in other classes, and another class closes it (B9 C8)', asyn
   await expect(panel(page)).toHaveCount(0);
 });
 
-test('a reading benchmark: its latest window, each window, and who moved (A6 G1 G2 G3 G4)', async ({ page }) => {
+test('a reading benchmark: its latest window, each window, and who moved (A6 C3 G1 G2 G3 G4)', async ({ page }) => {
   await withMore(page);
   await average(page, 'Reading Check').hover();
   await expect(card(page)).toBeHidden();
   await open(page, 'Reading Check');
+  await expect(printLink(page)).toHaveCount(0);
   await expect(panel(page)).toContainText(/Median Words Correct\s*112\.5\s*Tested\s*4 of 27/);
   await expect(panel(page)).toContainText(/↑\s*\d\s*Moved Up\s*\d\s*Same\s*↓\s*1\s*Moved Down/);
   await expect(heading(page, 'Moved Down · 1')).toBeVisible();
@@ -233,7 +246,7 @@ test('a reading benchmark: its latest window, each window, and who moved (A6 G1 
   await expect(panel(page)).toContainText(/\d+ words/);
 });
 
-test('the top says what the work is and how it went (C1 C4 C5 C6 C7 C9)', async ({ page }) => {
+test('the top says what the work is and how it went (C1 C3 C4 C5 C6 C7 C9)', async ({ page }) => {
   await open(page, LEVELS);
   await expect(panel(page)).toContainText('Labs & Investigations · Due Aug 16');
   await expect(panel(page)).toContainText(
@@ -245,9 +258,14 @@ test('the top says what the work is and how it went (C1 C4 C5 C6 C7 C9)', async 
     'href',
     /\/assignments\?.*edit=sci8a4/,
   );
+  // The title menu's own line is followed to its print box in new-gradebook-titles.spec.js (G7).
+  await expect(printLink(page)).toHaveText('Print Rubrics');
+  await expect(printLink(page)).toHaveAttribute('href', await titleMenuPrint(page, LEVELS));
 
   await average(page, POINTS).click();
   await expect(panel(page)).toContainText('Quizzes & Checks · Out of 10 · Due Jun 28, 2026');
+  await expect(printLink(page)).toHaveText('Print Scores');
+  await expect(printLink(page)).toHaveAttribute('href', await titleMenuPrint(page, POINTS));
   await expect(panel(page)).toContainText(/7\.3\/10 · 73%\s*Median\s*8\/10\s*Lowest\s*0\/10\s*Highest\s*10\/10/);
 
   await average(page, DONE).click();
@@ -307,7 +325,8 @@ test('the lists: weakest first, and what is said of the work (F1 F2 F4 F5 F6)', 
   await open(page, POINTS);
   const names = () => panel(page).getByRole('link').allTextContents();
   await expect(heading(page, 'Missing · 1')).toBeVisible();
-  expect((await names()).slice(1, 3)).toEqual(['Raj Venkatesh', 'Ethan Dubois']);
+  // After the header's two.
+  expect((await names()).slice(2, 4)).toEqual(['Raj Venkatesh', 'Ethan Dubois']);
   const before = (await names()).length;
   await button(page, 'Show All 12').click();
   expect((await names()).length).toBe(before + 6);
