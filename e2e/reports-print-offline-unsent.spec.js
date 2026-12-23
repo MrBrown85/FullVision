@@ -4,24 +4,18 @@ import { appBooted } from './app-booted.js';
 import { CLASS, goOffline, seedClass, serveTo } from './newer-wins-server.js';
 import { PIECES, TAG, makeStep2Server, midMonthWeekday, seedPieces } from './step-2-server.js';
 
-/* Print Reports with the network gone, a mark still to send, and the class opened again since: it waits to be checked
-   with the server. Print waited too, until the mark was sent, so it did nothing, for good. It asks now, as it does
-   offline with nothing to send. */
+/* Print Reports with the network gone. Another device may have changed the class since, so it asks first, though the
+   class was up to date when it was opened. With a mark still to send it used to wait for that, and did nothing. */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const CID = CLASS.cid;
 const MAYA = CLASS.students[0].id;
-const OTHER = 'c1a55e00-0000-4000-8000-0000005e17e2';
 const DAY = midMonthWeekday().date;
 
 test('offline with a mark unsent, Print Reports asks, then prints what this device has', async ({ page, context }) => {
   await mockAuth(page);
   await seedClass(page);
   await seedPieces(page, DAY);
-  await page.addInitScript(id => {
-    const courses = JSON.parse(localStorage.getItem('gb-courses'));
-    if (!courses[id]) localStorage.setItem('gb-courses', JSON.stringify({ ...courses, [id]: { id, name: 'Art 8' } }));
-  }, OTHER);
   await serveTo(page, makeStep2Server(DAY));
   await page.goto('/dashboard');
   await appBooted(page);
@@ -41,12 +35,6 @@ test('offline with a mark unsent, Print Reports asks, then prints what this devi
   );
   await expect.poll(() => page.evaluate(() => window.v2Queue.stats().queued)).toBeGreaterThan(0);
   const report = page.locator('#rb-preview');
-  await expect(report).toContainText('Lab Report');
-  const classes = page.getByRole('combobox', { name: 'Select course' });
-  for (const id of [OTHER, CID]) {
-    await classes.selectOption(id);
-    await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(id);
-  }
   await expect(report).toContainText('Lab Report');
 
   const did = () => page.evaluate(() => window.__did);

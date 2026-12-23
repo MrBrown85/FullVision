@@ -547,6 +547,17 @@ describe('the teacher: push', () => {
     expect(localStorage.getItem(AppBadgeTeacher.SENT_KEY)).toBe(null);
   });
 
+  it('switched off, but not yet unsubscribed when the app closed: sign-out ends it', async () => {
+    server.fake.on('save_push_subscription', () => ({ data: { ok: true }, error: null }));
+    const input = await turnOnBySwitch();
+    const asked = vi.spyOn(AppBadge, 'pushUnsubscribe').mockReturnValueOnce(new Promise(() => {}));
+    input.checked = false;
+    void AppBadgeTeacher.flipped(input);
+    await AppBadgeTeacher.signingOut();
+    expect(push.unsubscribed).toEqual(['https://fcm.googleapis.com/fcm/send/device-1']);
+    asked.mockRestore();
+  });
+
   it('sign-out takes this device off push and clears the icon', async () => {
     await turnOnBySwitch();
     AppBadge.set(3);

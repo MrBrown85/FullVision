@@ -192,9 +192,9 @@ export const AppBadgeTeacher = (function () {
      (queued like any write; a phone it never hears about stops on its own,
      the push service answers 410 and the server deletes the row). */
   function disconnect() {
-    remember(SENT_KEY, null);
     return w.AppBadge.pushUnsubscribe()
       .then(function (sub: PushSubscription | null) {
+        remember(SENT_KEY, null); // only now: until then sign-out has one to end
         var s = w.AppBadge.subscriptionOf(sub);
         if (!s || !live()) return;
         return _rpcOrNoop('delete_push_subscription', { p_endpoint: s.endpoint }, { key: 'app-badge-push' });

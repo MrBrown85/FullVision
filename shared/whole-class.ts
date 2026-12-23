@@ -7,7 +7,7 @@ import { ensureClassFresh } from './data-class-bundle.ts';
 import { courseLoadFailed, loadClass } from './data-class-loading.ts';
 import { _olderObservationsLoading } from './data-observations.ts';
 
-/* With marks still to send, the check waits until they are sent: offline, for good. */
+/* With marks still to send, the check waits until they are sent. */
 const LONGEST_CHECK_MS = 15000;
 
 export class ClassNotLoaded extends Error {
@@ -18,11 +18,11 @@ export class ClassNotLoaded extends Error {
   }
 }
 
-/** What `asked` answers, or false: at once offline, and online after LONGEST_CHECK_MS. */
+/** What `asked` answers, or false after LONGEST_CHECK_MS. */
 export async function inTime(asked: Promise<boolean>): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLong = new Promise<boolean>(resolve => {
-    timer = setTimeout(() => resolve(false), navigator.onLine === false ? 0 : LONGEST_CHECK_MS);
+    timer = setTimeout(() => resolve(false), LONGEST_CHECK_MS);
   });
   const answer = await Promise.race([asked, tooLong]);
   clearTimeout(timer);
