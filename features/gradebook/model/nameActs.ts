@@ -8,7 +8,7 @@ import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../
 import { readStudents } from '../../../data-api/students.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { Told } from './act.ts';
-import { toldOf } from './act.ts';
+import { nameOf, toldOf } from './act.ts';
 import type { NameAction } from './nameMenu.ts';
 import { markedWords, missingList, nameMenu } from './nameMenu.ts';
 
@@ -107,9 +107,6 @@ export interface NameChose {
 }
 
 const CHOSE: NameChose = { opensPage: false, observes: false, only: null, copies: null, told: null };
-
-const nameOf = ({ classId, studentId }: NameRow, door: NameActs): string =>
-  door.readStudents(classId, 'lastName').find(({ id }) => id === studentId)?.name ?? '';
 
 /** Their missing work on screen, oldest first, under who and which class. */
 function missingOf(row: NameRow, door: NameActs): Copies {

@@ -6,7 +6,7 @@ import type { Cell } from '../../../data-api/marks.ts';
 import { pointsTyped } from '../../../data-api/rowGrades.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Way } from '../model/moves.ts';
-import { boxDone } from '../model/act.ts';
+import { boxDone, boxWay } from '../model/act.ts';
 import { boxStart } from '../model/typing.ts';
 import { useGrid } from './gridContext.ts';
 import css from './ScoreBox.module.css';
@@ -24,12 +24,6 @@ interface Props {
 function save(cell: Cell, box: HTMLInputElement, start: string, scoring: 'points' | 'levels'): string {
   // A number box reads a typo ("8..5") as blank. It isn't one, so the score stays.
   return box.validity.badInput ? '' : boxDone(cell, box.value, start, scoring);
-}
-
-/** Where a key that saves goes on to. */
-function wayOn({ key, shiftKey }: KeyboardEvent): Way | null {
-  if (key === 'Tab') return shiftKey ? 'left' : 'right';
-  return key === 'Enter' ? 'down' : null;
 }
 
 /** Takes the keyboard as it opens, with the score selected when it opened on one. */
@@ -60,7 +54,7 @@ export function ScoreBox(props: Props) {
     if (words) grid.refuse(words);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    const way = wayOn(event);
+    const way = boxWay(event.key, event.shiftKey);
     if (way) {
       event.preventDefault();
       end(way);

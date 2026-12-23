@@ -1,6 +1,5 @@
 // The menus on a score and on a title, asked whole: their lines for the cell or the work as it is now, and what a line
-// does. For a screen in another engine: the Mac's. The web's own menus do the same from their hooks (web/useCellMenu.ts,
-// web/useTitleMenu.ts).
+// does. The web's hooks (web/useCellMenu.ts, web/useTitleMenu.ts) and the Mac both ask here.
 import type { BlankStatus } from '../../../data-api/blanks.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../../data-api/blanks.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -13,7 +12,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { Told } from './act.ts';
-import { toldOf } from './act.ts';
+import { nameOf, toldOf } from './act.ts';
 import type { CellAction } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
 import type { TitleAction } from './titleMenu.ts';
@@ -51,14 +50,16 @@ interface MenuLine {
 const whole = (cell: Cell) => ({ ...cell, rowId: null });
 
 /** The lines of the menu on a score, in the groups a thin line parts. */
-export function cellMenuAt(cell: Cell, door: MenuActs = DOOR): readonly (readonly MenuLine[])[] {
-  const about = {
+export const cellLines = (cell: Cell, door: MenuActs = DOOR) =>
+  cellMenu({
     status: door.readMark(cell).status,
     hasScore: door.hasScore(whole(cell)),
     isReturned: door.readReturned(cell.classId, cell.assessmentId, [cell.studentId]).students.length > 0,
-  };
-  return cellMenu(about).map(group => group.map(({ id, name, off }) => ({ id, name, off: off ?? '' })));
-}
+  });
+
+/** The same, as they cross to the Mac. */
+export const cellMenuAt = (cell: Cell, door: MenuActs = DOOR): readonly (readonly MenuLine[])[] =>
+  cellLines(cell, door).map(group => group.map(({ id, name, off }) => ({ id, name, off: off ?? '' })));
 
 /** What choosing a line of a score's menu did. */
 export interface CellChose {
@@ -90,8 +91,8 @@ export function cellChose(cell: Cell, action: CellAction, door: MenuActs = DOOR)
     return { ...CHOSE, words: refusedWords(door.setStatus(whole(cell), action === status ? null : action)) };
   }
   const saved = door.clearScore(cell);
-  const name = door.readStudents(cell.classId, 'lastName').find(({ id }) => id === cell.studentId)?.name ?? '';
-  return { ...CHOSE, words: refusedWords(saved), told: saved.saved ? toldOf(cell, clearedWords(name), door) : null };
+  const told = saved.saved ? toldOf(cell, clearedWords(nameOf(cell, door)), door) : null;
+  return { ...CHOSE, words: refusedWords(saved), told };
 }
 
 /** The work a title's menu acts on, and the students on screen. */
@@ -110,7 +111,8 @@ export interface TitleMenu {
   readonly note: string;
 }
 
-export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
+/** The menu on a title, for the work as it is now. */
+export function titleLines(work: Work, door: MenuActs = DOOR) {
   const { classId, assessmentId, shown } = work;
   const waiting = door.readToReturn(classId, assessmentId, shown);
   const about = {
@@ -120,10 +122,16 @@ export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
   };
   const isDibels = door.readAssessment(classId, assessmentId)?.scoring === 'dibels';
   return {
-    groups: titleMenu(about).map(group => group.map(line => ({ ...line, off: '' }))),
+    groups: titleMenu(about),
     average: isDibels ? '' : door.readClassFigure(classId, assessmentId).text,
     note: waiting?.who ?? '',
   };
+}
+
+/** The same, as it crosses to the Mac. */
+export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
+  const menu = titleLines(work, door);
+  return { ...menu, groups: menu.groups.map(group => group.map(line => ({ ...line, off: '' }))) };
 }
 
 /** What a screen asks before it goes on. */
