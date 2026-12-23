@@ -45,12 +45,12 @@ struct ClassResultsProofTests {
   func hasNone() async throws {
     let page = try await GridInWindow(OneMac())
     let column = try page.column(Self.lab)
-    #expect(await page.model.averageCard(column, page.desk) != nil)
-    page.model.pressAverage(column, page.desk)
+    #expect(await page.model.averageCard(column) != nil)
+    page.model.pressAverage(column)
     try await page.settle()
-    #expect(await page.model.averageCard(column, page.desk) == nil)
+    #expect(await page.model.averageCard(column) == nil)
     try await page.run(Self.reading)
-    #expect(await page.model.averageCard(try page.column(Self.quiz), page.desk) == nil)
+    #expect(await page.model.averageCard(try page.column(Self.quiz)) == nil)
   }
 
   private static let reading = """
@@ -97,7 +97,7 @@ struct ClassResultsProofTests {
     #expect(results.openOn == nil && window.firstResponder === grid.cells)
     // Opened from the title's menu, any average of the work puts them away too.
     let work = try #require(grid.shown.work(under: column))
-    _ = await page.model.choose(.results, on: work, page.desk)
+    _ = await page.model.choose(.results, on: work)
     #expect(results.openOn == work.assessmentId)
     try await page.press("Enter")
     #expect(results.openOn == nil)
@@ -136,10 +136,10 @@ struct ClassResultsProofTests {
     let page = try await GridInWindow(OneMac())
     let column = try page.column(Self.lab)
     let work = try #require(page.model.shown?.work(under: column))
-    let asked = await page.model.titleMenu(work, page.desk)
+    let asked = await page.model.titleMenu(work)
     let line = try #require(asked.groups.first?.first)
     #expect(line.name == "View Class Results" && line.hint == "Avg 3.0")
-    _ = await page.model.choose(.results, on: work, page.desk)
+    _ = await page.model.choose(.results, on: work)
     #expect(page.model.results.openOn?.rawValue == Self.lab)
   }
 
@@ -188,7 +188,7 @@ struct ClassResultsProofTests {
   func saysHowItWent() async throws {
     let page = try await GridInWindow(OneMac())
     func open(_ id: String) async throws -> Rules.ResultsShown {
-      page.model.pressAverage(try page.column(id), page.desk)
+      page.model.pressAverage(try page.column(id))
       try await page.settle()
       return try #require(page.model.results.shown)
     }
@@ -212,19 +212,19 @@ struct ClassResultsProofTests {
   func listsThem() async throws {
     let page = try await GridInWindow(OneMac())
     let results = page.model.results
-    page.model.pressAverage(try page.column(Self.lab), page.desk)
+    page.model.pressAverage(try page.column(Self.lab))
     try await page.settle()
     #expect(results.shown?.lists.map(\.title) == ["Below Proficient", "Missing"])
     let cell = try #require(results.shown?.rows?.rows.last?.cells.first { $0.words == "5 Developing on Communication" })
-    results.pick(cell.key, page.desk)
+    results.pick(cell.key)
     try await until { results.shown?.lists.first?.title == "Developing on Communication" }
     #expect(results.shown?.lists.first?.students.count == 5)
-    results.pick(cell.key, page.desk)
+    results.pick(cell.key)
     try await until { results.shown?.lists.first?.title == "Below Proficient" }
-    results.look(Rules.ResultsLook(by: .competency, chart: .bars), page.desk)
+    results.look(Rules.ResultsLook(by: .competency, chart: .bars))
     try await until { results.shown?.rows?.name == "by Competency" }
     results.close()
-    page.model.pressAverage(try page.column(Self.lab), page.desk)
+    page.model.pressAverage(try page.column(Self.lab))
     try await page.settle()
     #expect(results.shown?.look.by == .competency)
   }
@@ -233,14 +233,14 @@ struct ClassResultsProofTests {
   func keepsUp() async throws {
     let page = try await GridInWindow(OneMac())
     let (results, column) = (page.model.results, try page.column(Self.quiz))
-    page.model.pressAverage(column, page.desk)
+    page.model.pressAverage(column)
     try await page.settle()
     let spread = try #require(results.shown?.spread)
     #expect(
       spread.median.words == "Median 8" && spread.dots.count == 27 && spread.slices.map(\.count) == [1, 11, 11, 4])
     #expect(results.shown?.lists.first?.students.first?.student.name == "Raj Venkatesh")
     let bar = try #require(spread.bars.first { $0.words == "11 students scored 8" })
-    results.pick(bar.key, page.desk)
+    results.pick(bar.key)
     try await until { results.shown?.lists.first?.students.count == 11 }
     try await page.click(try page.row("Raj"), column)
     try await page.press("8", "Enter")

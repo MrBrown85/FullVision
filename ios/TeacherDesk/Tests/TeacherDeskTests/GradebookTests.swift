@@ -25,12 +25,12 @@ struct GradebookTests {
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     #expect(desk.phase == .open)
-    let model = GradebookModel()
+    let model = GradebookModel(desk)
     model.room = 1200
-    await model.read(desk)
+    await model.read()
     if view != .scores {
       model.view = view
-      await model.read(desk)
+      await model.read()
     }
     return Opened(desk: desk, model: model, shown: try #require(model.shown))
   }
@@ -43,9 +43,9 @@ struct GradebookTests {
     // A1, A7: every visit has a model of its own, which opens on Scores with no search, Show or sort left over.
     model.view = .competencies
     model.search = "a"
-    let next = GradebookModel()
+    let next = GradebookModel(desk)
     next.room = 1200
-    await next.read(desk)
+    await next.read()
     #expect(next.choices == (try await desk.door.rules.firstChoices()))
     #expect(next.view == .scores && next.search.isEmpty)
     #expect(shown.sheet.rows.count == 27)
@@ -66,7 +66,7 @@ struct GradebookTests {
 
   @Test func laysTheGridOutFromTheRulesSizes() async throws {
     let page = try await opened()
-    let (desk, model, shown) = (page.desk, page.model, page.shown)
+    let (model, shown) = (page.model, page.shown)
     let layout = shown.layout
     #expect(layout.row == 40)
     #expect((200...320).contains(layout.names))
@@ -79,7 +79,7 @@ struct GradebookTests {
     #expect(layout.row(at: 28 * 40 + 1) == nil)
     // A short window has shorter rows.
     model.isShort = true
-    await model.fit(desk)
+    await model.fit()
     #expect(model.shown?.layout.row == 32)
   }
 
@@ -100,18 +100,18 @@ struct GradebookTests {
 
   @Test func searchesSortsAndSaysWhenNobodyMatches() async throws {
     let page = try await opened()
-    let (desk, model, all) = (page.desk, page.model, page.shown)
+    let (model, all) = (page.model, page.shown)
     let someone = all.sheet.rows[3].student
     model.search = someone.lastName
-    await model.read(desk)
+    await model.read()
     #expect(model.sheet?.rows.contains { $0.student == someone } == true)
     #expect((model.sheet?.rows.count ?? 27) < 27)
     model.search = "zzzz"
-    await model.read(desk)
+    await model.read()
     #expect(model.empty?.wayOut == .clearSearch)
     model.search = ""
     model.sort(all.sheet.sorts.nextOverall)
-    await model.read(desk)
+    await model.read()
     #expect(model.empty == nil)
     let grades = try #require(model.sheet).rows.compactMap(\.overall.sortsBy)
     #expect(grades == grades.sorted())
@@ -119,11 +119,11 @@ struct GradebookTests {
 
   @Test func movesWithTheArrowsAndLeavesAtTheEndOfARowOfScores() async throws {
     let page = try await opened()
-    let (desk, model, shown) = (page.desk, page.model, page.shown)
+    let (model, shown) = (page.model, page.shown)
     var left: [Bool] = []
     func press(_ key: String, shift: Bool = false) async throws {
       let before = model.place
-      model.press(key, shift: shift, desk) { left.append($0) }
+      model.press(key, shift: shift) { left.append($0) }
       try await until { model.place != before || !left.isEmpty }
     }
     try await press("ArrowDown")
@@ -139,7 +139,7 @@ struct GradebookTests {
     model.chosen = shown.chosen(at: Rules.Place(row: 1, column: Double(shown.layout.columns.count - 1)))
     try await press("Tab")
     #expect(left == [false])
-    #expect(await model.title(at: 48 * 2 + 30, up: 20, desk) == 2)
+    #expect(await model.title(at: 48 * 2 + 30, up: 20) == 2)
   }
 
   @Test func describesEveryRowAndCellForVoiceOver() async throws {

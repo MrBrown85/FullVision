@@ -51,26 +51,26 @@ extension GradebookModel {
   }
 
   /// A key that is not for moving, on the chosen cell. Escape lets go of what is said, then of the cell.
-  func type(_ key: String, _ desk: Desk) {
+  func type(_ key: String) {
     inTurn { [self] in
       guard let shown, let place, box == nil else { return }
       if key == "Escape" {
         isTypingDown = false
         return said != nil ? (said = nil) : (chosen = nil)
       }
-      if isTypingDown, key == "Enter" || key == " ", let next = await below(place, on: shown, desk) {
-        return await goDown(to: next, desk)
+      if isTypingDown, key == "Enter" || key == " ", let next = await below(place, on: shown) {
+        return await goDown(to: next)
       }
       guard case .score(let at)? = chosen, let view = choices?.view,
         let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: key)
       else { return }
-      await took(pressed, at, on: shown, desk)
+      await took(pressed, at, on: shown)
     }
   }
 
   /// Carries what a key did to the screen: the box, the words beside the cell, the cell below, and what to offer back.
   /// Below is as the key found the sheet: what it saved may since have taken this student off the page.
-  func took(_ pressed: Rules.Pressed, _ at: ScoreAt, on shown: GridShown, _ desk: Desk) async {
+  func took(_ pressed: Rules.Pressed, _ at: ScoreAt, on shown: GridShown) async {
     guard pressed.isTaken else { return }
     if !pressed.words.isEmpty { say(pressed.words, at: at, isRefusal: pressed.isRefusal) }
     if let box = pressed.box { self.box = OpenBox(at: at, box: box) }
@@ -84,7 +84,7 @@ extension GradebookModel {
   }
 
   /// The box is done with: `key` is Enter, Tab or Escape, or "" when the teacher clicked somewhere else.
-  func endBox(_ text: String, isTyped: Bool, key: String, shift: Bool, _ desk: Desk) {
+  func endBox(_ text: String, isTyped: Bool, key: String, shift: Bool) {
     inTurn { [self] in
       guard let open = box, let shown else { return }
       box = nil
@@ -103,7 +103,7 @@ extension GradebookModel {
           (try? await rules.boxDone(open.at.cell, text: text, isTyped: isTyped, scoring: open.box.scoring)) ?? ""
       }
       if let left, let next = left.place.flatMap(shown.chosen(at:)) {
-        isTypingDown ? await goDown(to: next, desk) : await went(on: next, opens: left.opensNext, desk)
+        isTypingDown ? await goDown(to: next) : await went(on: next, opens: left.opensNext)
       } else {
         isTypingDown = false
       }
@@ -114,7 +114,7 @@ extension GradebookModel {
   }
 
   /// Going on from a box in Scores opens the next one, where it takes a typed score.
-  private func went(on next: Chosen, opens: Bool, _ desk: Desk) async {
+  private func went(on next: Chosen, opens: Bool) async {
     go(to: next)
     guard opens, case .score(let at) = next, let view = choices?.view,
       let box = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil).box
@@ -123,24 +123,24 @@ extension GradebookModel {
   }
 
   /// A double-click on a title: its column is typed from the top, and each score goes on to the next student's.
-  func typeDown(_ column: Int, _ desk: Desk) {
+  func typeDown(_ column: Int) {
     guard let top = shown?.chosen(at: Rules.Place(row: 0, column: Double(column))) else { return }
     inTurn { [self] in
       isTypingDown = true
-      await goDown(to: top, desk)
+      await goDown(to: top)
     }
   }
 
   /// Opens the box there, or says why there is none: Missing, Excused, or work the grader marks. Return goes on past it.
-  private func goDown(to next: Chosen, _ desk: Desk) async {
-    await went(on: next, opens: true, desk)
+  private func goDown(to next: Chosen) async {
+    await went(on: next, opens: true)
     guard box == nil, let shown, case .score(let at) = next, let view = choices?.view,
       let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: "Enter")
     else { return }
-    await took(pressed, at, on: shown, desk)
+    await took(pressed, at, on: shown)
   }
 
-  private func below(_ place: Rules.Place, on shown: GridShown, _ desk: Desk) async -> Chosen? {
+  private func below(_ place: Rules.Place, on shown: GridShown) async -> Chosen? {
     let layout = shown.layout
     let left = try? await desk.door.rules.boxLeft(
       layout.view, at: place, key: "Enter", hasShift: false, rows: Double(layout.rows),
@@ -149,14 +149,14 @@ extension GradebookModel {
   }
 
   /// What points being typed would come to, for the % beside the box.
-  func percent(_ text: String, _ desk: Desk) async -> Door.PointsShown? {
+  func percent(_ text: String) async -> Door.PointsShown? {
     guard let cell = box?.at.cell else { return nil }
     return (try? await desk.door.pointsTyped(cell, text: text)).flatMap { $0 }
   }
 
   /// Export: the whole class as a spreadsheet, whatever is filtered (model/exportFile.ts), with the score still being
   /// typed. The page goes on while the panel is open.
-  func export(_ desk: Desk, in panel: SavePanel) {
+  func export(in panel: SavePanel) {
     leaveBox()
     inTurn { [self] in
       guard let classId = desk.classId, let file = try? await desk.door.rules.exportFile(classId) else { return }
@@ -165,7 +165,7 @@ extension GradebookModel {
   }
 
   /// Print Grades, with the score still being typed.
-  func openPrint(_ desk: Desk) {
+  func openPrint() {
     leaveBox()
     inTurn { [self] in
       if let classId = desk.classId { printing = PrintGradesModel(classId, shown: sheet?.filtered) }
@@ -174,7 +174,7 @@ extension GradebookModel {
 
   /// Add Observation about these students, with the score still being typed. `isList` when they are a list to start from.
   func observe(
-    _ classId: Door.ClassId, _ students: [Door.StudentId], _ workId: Door.AssessmentId?, isList: Bool, _ desk: Desk
+    _ classId: Door.ClassId, _ students: [Door.StudentId], _ workId: Door.AssessmentId?, isList: Bool
   ) {
     leaveBox()
     inTurn { [self] in
@@ -184,12 +184,12 @@ extension GradebookModel {
   }
 
   /// Add Observation has closed: who was flagged from it is said, with an Undo.
-  func observed(_ note: Observing, _ desk: Desk) {
+  func observed(_ note: Observing) {
     let (flagged, classId) = (note.flagged, note.draft.about.classId)
     guard !flagged.isEmpty else { return }
     inTurn { [self] in
       guard let words = try? await desk.door.rules.flaggedWords(flagged) else { return }
-      tell(Rules.Told(words: words, change: nil, takingBack: nil)) {
+      tell(Rules.Told(words: words, change: nil, takingBack: nil)) { [desk] in
         for student in flagged { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) }
       }
     }
@@ -208,7 +208,7 @@ extension GradebookModel {
   }
 
   /// Undo on the message.
-  func takeBack(_ desk: Desk) {
+  func takeBack() {
     guard let told else { return }
     self.told = nil
     inTurn { [self] in
@@ -218,7 +218,7 @@ extension GradebookModel {
   }
 
   /// ⌘Z: the last change to this class's scores.
-  func undo(_ desk: Desk) {
+  func undo() {
     inTurn { [self] in
       guard let classId = desk.classId, box == nil else { return }
       if let undone = try? await desk.door.undoLast(classId) { show(undone) }
@@ -226,7 +226,7 @@ extension GradebookModel {
   }
 
   /// ⌘⇧Z: does again what the last ⌘Z took back.
-  func redo(_ desk: Desk) {
+  func redo() {
     inTurn { [self] in
       guard let classId = desk.classId, box == nil else { return }
       if let redone = try? await desk.door.redoLast(classId) { show(redone) }

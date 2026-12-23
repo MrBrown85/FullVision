@@ -122,33 +122,33 @@ extension GradebookModel {
   enum Edge { case names, titles }
 
   /// The grid follows the pointer.
-  func drag(_ edge: Edge, to size: Double, _ desk: Desk) {
+  func drag(_ edge: Edge, to size: Double) {
     isDragging = true
-    inTurn { [self] in await put(edge, at: size, desk) }
+    inTurn { [self] in await put(edge, at: size) }
   }
 
   /// Nil fits it to the class again.
-  func keep(_ edge: Edge, at size: Double?, _ desk: Desk) {
-    inTurn { [self] in await settle(edge, at: size, desk) }
+  func keep(_ edge: Edge, at size: Double?) {
+    inTurn { [self] in await settle(edge, at: size) }
   }
 
-  func step(_ edge: Edge, by step: Double, _ desk: Desk) {
+  func step(_ edge: Edge, by step: Double) {
     inTurn { [self] in
-      if let layout = shown?.layout { await settle(edge, at: layout.size(edge) + step, desk) }
+      if let layout = shown?.layout { await settle(edge, at: layout.size(edge) + step) }
     }
   }
 
-  private func put(_ edge: Edge, at size: Double?, _ desk: Desk) async {
+  private func put(_ edge: Edge, at size: Double?) async {
     leaveBox()
     // To the page rules 0 is no size.
     let size = size.map { max(1, $0) }
     if edge == .names { kept.names = size } else { kept.titles = size }
-    await fit(desk)
+    await fit()
   }
 
-  private func settle(_ edge: Edge, at size: Double?, _ desk: Desk) async {
+  private func settle(_ edge: Edge, at size: Double?) async {
     isDragging = false
-    await put(edge, at: size, desk)
+    await put(edge, at: size)
     guard let layout = shown?.layout else { return }
     let size = size == nil ? nil : Double(layout.size(edge))
     if edge == .names {

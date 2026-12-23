@@ -178,10 +178,10 @@ struct GradebookGridProofTests {
     students[0]["last_name"] = "Haddad-Okonkwo-Reyes-Montgomery-Featherstone"
     work[0]["title"] = "Lab Report on Plant Cells, Chloroplasts and the Light They Take In"
     (one.book["students"], one.book["assessments"]) = (students, work)
-    let (desk, long) = try await OneClassChanged.read(one)
+    let (_, long) = try await OneClassChanged.read(one)
     #expect(long.shown?.layout.names == 320 && long.shown?.layout.head == 170 + 2)
     (long.room, long.isShort) = (750, true)
-    await long.fit(desk)
+    await long.fit()
     #expect(long.shown?.layout.names == 250 && long.shown?.layout.head == 120 + 2)
   }
 
@@ -243,7 +243,7 @@ struct GradebookGridProofTests {
     for status in [Door.Status.missing, .excused, .late] {
       let old = try own()
       #expect(try await page.desk.door.setStatus(page.cell(0, column), status: status).saved)
-      await page.model.read(page.desk)
+      await page.model.read()
       grid.show(page.shown, over: GridOver())
       #expect(page.shown.layout.columns == before.columns)
       #expect(try own() != old && beside() == was)
@@ -284,7 +284,7 @@ struct GradebookGridProofTests {
     grid.layoutSubtreeIfNeeded()
     try Redraws.watch(grid.cells)
     #expect(try await page.desk.door.typePoints(page.cell(4, column), points: 1).saved)
-    await page.model.read(page.desk)
+    await page.model.read()
     grid.show(page.shown, over: GridOver())
     #expect(
       Set(Redraws.asked.map(\.debugDescription)) == Set([4, 27].map { grid.cells.box($0, column).debugDescription }))
@@ -315,10 +315,10 @@ struct GradebookAverageProofTests {
       classId: try #require(desk.classId), studentId: row.student.id,
       assessmentId: try #require(model.sheet).pieces[column].assessment.id)
     #expect(try await desk.door.setStatus(cell, status: .excused).saved)
-    await model.read(desk)
+    await model.read()
     #expect(average() == (isLetter ? "63%" : "2.5"))
     #expect(try await desk.door.setStatus(cell, status: .missing).saved)
-    await model.read(desk)
+    await model.read()
     #expect(average() == (isLetter ? "50%" : "2.5"))
   }
 

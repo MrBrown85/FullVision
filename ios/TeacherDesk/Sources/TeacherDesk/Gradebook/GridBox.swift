@@ -5,17 +5,16 @@ import TeacherKit
 struct GridBox: NSViewRepresentable {
   let shown: GridShown
   let model: GradebookModel
-  let desk: Desk
 
   func makeNSView(context: Context) -> GridScroll {
-    let corner = NSHostingView(rootView: GridCorner(model: model).environment(desk))
+    let corner = NSHostingView(rootView: GridCorner(model: model))
     let grid = GridScroll(shown, corner: corner)
-    Self.wire(grid, to: model, desk)
+    Self.wire(grid, to: model)
     return grid
   }
 
   /// Gives the grid's presses to the page, and the page's answers to the grid.
-  static func wire(_ grid: GridScroll, to model: GradebookModel, _ desk: Desk) {
+  static func wire(_ grid: GridScroll, to model: GradebookModel) {
     // The page answers in its own time. Once it has, the grid shows what changed and the next key has its turn.
     let after = { [weak grid] in
       model.inTurn {
@@ -26,75 +25,75 @@ struct GridBox: NSViewRepresentable {
     grid.onChoose = { [weak grid] place in
       if let cell = grid?.shown.chosen(at: place) { model.choose(cell) }
     }
-    grid.onOpen = { id in desk.place = .student(id) }
-    grid.titleAt = { x, up in await model.title(at: x, up: up, desk) }
-    grid.percentOf = { text in await model.percent(text, desk) }
-    grid.onUndo = { model.undo(desk) }
-    grid.onRedo = { model.redo(desk) }
-    grid.cards.card = { student in await model.nameCard(student, desk) }
-    grid.averages.card = { column in await model.averageCard(column, desk) }
-    grid.onAverage = { column in model.pressAverage(column, desk) }
+    grid.onOpen = { id in model.desk.place = .student(id) }
+    grid.titleAt = { x, up in await model.title(at: x, up: up) }
+    grid.percentOf = { text in await model.percent(text) }
+    grid.onUndo = { model.undo() }
+    grid.onRedo = { model.redo() }
+    grid.cards.card = { student in await model.nameCard(student) }
+    grid.averages.card = { column in await model.averageCard(column) }
+    grid.onAverage = { column in model.pressAverage(column) }
     grid.onEscape = { model.results.close() }
     model.results.giveBack = { [weak grid] in grid?.window?.makeFirstResponder(grid?.opener) }
     model.leaveBox = { [weak grid] in grid?.field?.leave() }
-    desk.finish = { await model.finish() }
+    model.desk.finish = { await model.finish() }
     grid.canUndo = { model.hasUndo }
-    grid.onHeadingKey = { [weak grid] key in model.inTurn { await grid?.goAlong(key, desk.door.rules) } }
+    grid.onHeadingKey = { [weak grid] key in model.inTurn { await grid?.goAlong(key, model.desk.door.rules) } }
     for handle in grid.edges {
       let edge = handle.edge
-      handle.onMove = { size in model.drag(edge, to: size, desk) }
-      handle.onKeep = { size in model.keep(edge, at: size, desk) }
-      handle.onStep = { step in model.step(edge, by: step, desk) }
+      handle.onMove = { size in model.drag(edge, to: size) }
+      handle.onKeep = { size in model.keep(edge, at: size) }
+      handle.onStep = { step in model.step(edge, by: step) }
     }
     grid.onKey = { [weak grid] key, shift in
-      model.press(key, shift: shift, desk) { back in grid?.leave(back: back) }
+      model.press(key, shift: shift) { back in grid?.leave(back: back) }
       after()
     }
     grid.onType = { key in
-      model.type(key, desk)
+      model.type(key)
       after()
     }
     grid.onBoxEnd = { text, isTyped, key in
-      model.endBox(text, isTyped: isTyped, key: key.name, shift: key.shift, desk)
+      model.endBox(text, isTyped: isTyped, key: key.name, shift: key.shift)
       after()
     }
     grid.onTypeDown = { [weak grid] column in
       grid?.isBusy = true
-      model.typeDown(column, desk)
+      model.typeDown(column)
       after()
     }
-    grid.menus = menus(model, desk) { [weak grid] in
+    grid.menus = menus(model) { [weak grid] in
       // Edit Score opens the box: a key pressed before it has waits for it.
       grid?.isBusy = true
       after()
     }
   }
 
-  private static func menus(_ model: GradebookModel, _ desk: Desk, after: @escaping () -> Void) -> GridMenus {
+  private static func menus(_ model: GradebookModel, after: @escaping () -> Void) -> GridMenus {
     GridMenus(
-      cell: { score in await model.cellMenu(at: score, desk) },
+      cell: { score in await model.cellMenu(at: score) },
       cellChose: { action, score in
-        model.choose(action, at: score, desk)
+        model.choose(action, at: score)
         after()
       },
-      title: { work in await model.titleMenu(work, desk) },
+      title: { work in await model.titleMenu(work) },
       titleChose: { action, work in
         Task {
-          if let page = await model.choose(action, on: work, desk) { NSWorkspace.shared.open(page) }
+          if let page = await model.choose(action, on: work) { NSWorkspace.shared.open(page) }
         }
       },
       page: { column in
         if let work = model.shown?.work(under: column) { NSWorkspace.shared.open(work.page) }
       },
       returns: { column in
-        if let work = model.shown?.work(under: column) { model.askReturn(work, desk) }
+        if let work = model.shown?.work(under: column) { model.askReturn(work) }
       },
       name: { student in
-        guard let row = model.nameRow(student, desk) else { return MenuAsked() }
-        return await model.nameMenu(row, desk)
+        guard let row = model.nameRow(student) else { return MenuAsked() }
+        return await model.nameMenu(row)
       },
       nameChose: { id, student in
-        if let row = model.nameRow(student, desk) { model.choose(name: id, on: row, desk) }
+        if let row = model.nameRow(student) { model.choose(name: id, on: row) }
       })
   }
 
@@ -108,7 +107,6 @@ struct GridBox: NSViewRepresentable {
 
 /// Over the names: Newest First, the choice of rubric columns in Competencies, and the two ways to sort the rows.
 struct GridCorner: View {
-  @Environment(Desk.self) private var desk
   let model: GradebookModel
 
   private typealias Labels = Rules.GradebookLabels
@@ -121,7 +119,7 @@ struct GridCorner: View {
           isOn: Binding {
             sheet.newestFirst
           } set: { newest in
-            Task { try? await desk.door.setNewestFirst(newest) }
+            Task { try? await model.desk.door.setNewestFirst(newest) }
           }
         )
         .toggleStyle(.button)
@@ -158,8 +156,8 @@ struct GridCorner: View {
       selection: Binding {
         chosen
       } set: { columns in
-        guard let classId = desk.classId else { return }
-        Task { try? await desk.door.setRubricColumns(classId, columns: columns) }
+        guard let classId = model.desk.classId else { return }
+        Task { try? await model.desk.door.setRubricColumns(classId, columns: columns) }
       }
     ) {
       Text(Labels.rubricsByCompetency).tag(Door.RubricColumns.competencies)

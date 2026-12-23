@@ -21,14 +21,14 @@ final class GridInWindow {
   init(_ mac: OneMac, _ view: Rules.View = .scores, setUp: String = "0") async throws {
     page = try await .open(mac, view)
     _ = try await page.desk.door.engine.call(setUp)
-    await page.model.read(page.desk)
+    await page.model.read()
     grid = GridScroll(page.shown, corner: NSView())
     grid.appearance = NSAppearance(named: .aqua)
     window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1200, height: 700), styleMask: .titled, backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.contentView = grid
-    GridBox.wire(grid, to: page.model, page.desk)
+    GridBox.wire(grid, to: page.model)
     window.layoutIfNeeded()
     window.makeFirstResponder(grid)
   }
@@ -42,7 +42,7 @@ final class GridInWindow {
   /// Waits for the page to finish, reads the class again as the app does at each change, and shows it.
   func settle() async throws {
     repeat { await withCheckedContinuation { done in model.inTurn { done.resume() } } } while grid.isBusy
-    await model.read(desk)
+    await model.read()
     grid.show(page.shown, over: model.over)
   }
 

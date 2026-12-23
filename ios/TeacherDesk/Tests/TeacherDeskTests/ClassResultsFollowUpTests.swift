@@ -13,7 +13,7 @@ struct ClassResultsFollowUpTests {
 
   private func open(_ id: String, setUp: String = "0") async throws -> GridInWindow {
     let page = try await GridInWindow(OneMac(), setUp: setUp)
-    page.model.pressAverage(try page.column(id), page.desk)
+    page.model.pressAverage(try page.column(id))
     try await page.settle()
     return page
   }
@@ -100,13 +100,13 @@ struct ClassResultsFollowUpTests {
     let (blank, gone, column) = (students("unmarked"), students("gone"), try page.column(Self.contract))
     #expect(Set(blank).isSuperset(of: ["st1", "st2", "st3", "st4"]))
     let was = page.sheet.rows.map { $0.marks[column].shown }
-    page.model.markUnmarked(.missing, page.desk)
+    page.model.markUnmarked(.missing)
     try await page.settle()
     #expect(page.model.told?.words == "\(blank.count - 1) blank cells marked Missing")
     #expect(students("unmarked") == ["st2"] && students("gone").count == gone.count + blank.count - 1)
     let commented = try #require(page.sheet.rows.firstIndex { $0.student.id.rawValue == "st2" })
     #expect(try await page.saved(commented, column).comment == "See me")
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await page.settle()
     #expect(students("unmarked") == blank && students("gone") == gone)
     #expect(page.sheet.rows.map { $0.marks[column].shown } == was)
@@ -128,7 +128,7 @@ struct ClassResultsFollowUpTests {
     #expect(shown.lists.map(\.title) == ["Intensive", "Moved Down"])
     #expect(shown.lists.last?.students.first?.move != nil)
     let part = try #require(windows[1].parts.last)
-    results.pick(part.key, page.desk)
+    results.pick(part.key)
     try await until { results.shown?.picked == part.key }
     let list = try #require(results.shown?.lists.first)
     #expect(list.title.hasSuffix(" at Middle of Year") && Double(list.students.count) == part.count)

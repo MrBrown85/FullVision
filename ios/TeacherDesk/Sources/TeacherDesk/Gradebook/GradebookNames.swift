@@ -5,7 +5,7 @@ import TeacherKit
 /// this carries the answer to the screen.
 extension GradebookModel {
   /// A student's row and the work on screen: what the menu on their name counts and marks.
-  func nameRow(_ student: Door.StudentId, _ desk: Desk) -> Rules.NameRow? {
+  func nameRow(_ student: Door.StudentId) -> Rules.NameRow? {
     guard let shown, let classId = desk.classId, shown.sheet.rows.contains(where: { $0.student.id == student })
     else { return nil }
     return Rules.NameRow(
@@ -14,16 +14,16 @@ extension GradebookModel {
   }
 
   /// The menu on a name, as the row is now.
-  func nameMenu(_ row: Rules.NameRow, _ desk: Desk) async -> MenuAsked {
+  func nameMenu(_ row: Rules.NameRow) async -> MenuAsked {
     guard let groups = try? await desk.door.rules.nameMenuAt(row) else { return MenuAsked() }
     return MenuAsked(groups)
   }
 
   /// Does a line of a name's menu, or of a list it opens.
-  func choose(name id: String, on row: Rules.NameRow, _ desk: Desk) {
+  func choose(name id: String, on row: Rules.NameRow) {
     inTurn { [self] in
       guard let chose = try? await desk.door.rules.nameChose(row, id: id) else { return }
-      if chose.observes { observe(row.classId, [row.studentId], nil, isList: false, desk) }
+      if chose.observes { observe(row.classId, [row.studentId], nil, isList: false) }
       if chose.opensPage { desk.place = .student(row.studentId) }
       if let only = chose.only { narrow(to: only) }
       if let copies = chose.copies {
@@ -37,7 +37,7 @@ extension GradebookModel {
 
 /// The card on a student's name. What it says is the page rules' (model/nameCard.ts).
 extension GradebookModel {
-  func nameCard(_ student: Door.StudentId, _ desk: Desk) async -> Rules.NameCardShown? {
+  func nameCard(_ student: Door.StudentId) async -> Rules.NameCardShown? {
     guard let classId = desk.classId else { return nil }
     return try? await desk.door.rules.nameCardAt(classId, studentId: student)
   }

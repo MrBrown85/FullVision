@@ -61,19 +61,19 @@ struct GradebookUndoProofTests {
     let desk = page.desk
     let other = try #require(try await desk.door.engine.value(String.self, "createCourse({ name: 'Other' }).id"))
     await desk.openClass(Door.ClassId(rawValue: other))
-    let there = GradebookModel()
+    let there = GradebookModel(desk)
     there.room = 1200
-    await there.read(desk)
+    await there.read()
     #expect(desk.classId?.rawValue == other && !there.hasUndo)
-    there.undo(desk)
+    there.undo()
     await withCheckedContinuation { done in there.inTurn { done.resume() } }
     #expect(try await page.saved(0, points).points == 9)
     await desk.openClass(page.page.classId)
-    let back = GradebookModel()
+    let back = GradebookModel(desk)
     back.room = 1200
-    await back.read(desk)
+    await back.read()
     #expect(back.hasUndo)
-    back.undo(desk)
+    back.undo()
     try await until { try await page.saved(0, points).points == 8 }
     #expect(back.place == place(0, points))
   }

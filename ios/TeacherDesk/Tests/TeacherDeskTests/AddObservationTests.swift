@@ -126,7 +126,7 @@ struct AddObservationTests {
   @Test("F3: from a list in Class Results, one note is added to each, less those taken off")
   func fromAList() async throws {
     let page = try await GridInWindow(mac)
-    page.model.pressAverage(try page.column(Self.quiz.rawValue), page.desk)
+    page.model.pressAverage(try page.column(Self.quiz.rawValue))
     try await page.settle()
     let list = try #require(page.model.results.shown?.lists.first)
     let students = list.students.map(\.student)
@@ -155,8 +155,8 @@ struct AddObservationTests {
   func flags() async throws {
     let page = try await GridInWindow(mac)
     let student = try #require(page.sheet.rows.first { !$0.student.flagged }?.student)
-    let row = try #require(page.model.nameRow(student.id, page.desk))
-    page.model.choose(name: "observe", on: row, page.desk)
+    let row = try #require(page.model.nameRow(student.id))
+    page.model.choose(name: "observe", on: row)
     try await until { page.model.observing != nil }
     let note = try #require(page.model.observing)
     await note.add()
@@ -174,9 +174,9 @@ struct AddObservationTests {
       }
     }
     #expect(try await isFlagged())
-    page.model.observed(note, page.desk)
+    page.model.observed(note)
     try await until { page.model.told?.words == "\(student.shortName) flagged" }
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await until { try await !isFlagged() }
   }
 }

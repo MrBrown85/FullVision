@@ -10,81 +10,81 @@ struct MenuQuestion {
 /// The menus on a score and on a title. Their lines, and what a line does, are the page rules' (model/menuActs.ts).
 extension GradebookModel {
   /// The menu on a score, as the cell is now.
-  func cellMenu(at score: ScoreAt, _ desk: Desk) async -> MenuAsked {
+  func cellMenu(at score: ScoreAt) async -> MenuAsked {
     guard let groups = try? await desk.door.rules.cellMenuAt(score.cell) else { return MenuAsked() }
     return MenuAsked(groups)
   }
 
-  func choose(_ action: Rules.CellAction, at score: ScoreAt, _ desk: Desk) {
+  func choose(_ action: Rules.CellAction, at score: ScoreAt) {
     inTurn { [self] in
       guard let shown, let chose = try? await desk.door.rules.cellChose(score.cell, action: action) else { return }
       if !chose.words.isEmpty { say(chose.words, at: score, isRefusal: true) }
       if let told = chose.told { tell(told) }
       if chose.observes {
-        observe(score.cell.classId, [score.cell.studentId], score.cell.assessmentId, isList: false, desk)
+        observe(score.cell.classId, [score.cell.studentId], score.cell.assessmentId, isList: false)
       }
       guard chose.opensBox, let view = choices?.view,
         let pressed = try? await desk.door.rules.keyPressed(view, cell: score.cell, rowId: score.rowId, key: nil)
       else { return }
-      await took(pressed, score, on: shown, desk)
+      await took(pressed, score, on: shown)
     }
   }
 
   /// A Class Average was pressed: its Class Results open, or close again.
-  func pressAverage(_ column: Int, _ desk: Desk) {
+  func pressAverage(_ column: Int) {
     guard let work = shown?.work(under: column) else { return }
-    inTurn { [self] in await results.toggle(work, desk) }
+    inTurn { [self] in await results.toggle(work) }
   }
 
   /// Mark Missing or Mark Excused in Class Results, on everyone listed as Unmarked: the title menu's own marking, for
   /// those students. A score still being typed is saved first, so it is left alone.
-  func markUnmarked(_ action: Rules.TitleAction, _ desk: Desk) {
+  func markUnmarked(_ action: Rules.TitleAction) {
     leaveBox()
     inTurn { [self] in
       guard let work = results.work, let list = results.shown?.lists.first(where: \.hasMarking) else { return }
       let unmarked = Rules.Work(
         classId: work.classId, assessmentId: work.assessmentId, shown: list.students.map(\.student.id))
-      _ = await choose(action, on: unmarked, desk)
+      _ = await choose(action, on: unmarked)
     }
   }
 
   /// Record an Observation for These, under a list in Class Results.
-  func observeListed(_ students: [Door.StudentId], _ desk: Desk) {
+  func observeListed(_ students: [Door.StudentId]) {
     guard let work = results.work else { return }
-    observe(work.classId, students, work.assessmentId, isList: true, desk)
+    observe(work.classId, students, work.assessmentId, isList: true)
   }
 
   /// The card on the average under a column. None where the results are open.
-  func averageCard(_ column: Int, _ desk: Desk) async -> Rules.AverageCardShown? {
+  func averageCard(_ column: Int) async -> Rules.AverageCardShown? {
     guard let work = shown?.work(under: column), work.assessmentId != results.openOn else { return nil }
     return try? await desk.door.rules.averageCardAt(work.classId, assessmentId: work.assessmentId)
   }
 
   /// The menu on a title, with the class's average by View Class Results.
-  func titleMenu(_ work: Rules.Work, _ desk: Desk) async -> MenuAsked {
+  func titleMenu(_ work: Rules.Work) async -> MenuAsked {
     guard let menu = try? await desk.door.rules.titleMenuAt(work) else { return MenuAsked() }
     let average = menu.average.isEmpty ? "" : "\(Rules.GradebookLabels.averageShort) \(menu.average)"
     return MenuAsked(menu.groups, note: menu.note).with(average, beside: Rules.TitleAction.results.rawValue)
   }
 
   /// Return 3 Graded, under a title in Competencies. Its words name no one, so it asks first and says who.
-  func askReturn(_ work: Rules.Work, _ desk: Desk) {
+  func askReturn(_ work: Rules.Work) {
     inTurn { [self] in
       guard let question = try? await desk.door.rules.returnAsked(work) else { return }
-      asked = MenuQuestion(question: question) { _ = try? await desk.door.rules.returnConfirmed(work) }
+      asked = MenuQuestion(question: question) { [desk] in _ = try? await desk.door.rules.returnConfirmed(work) }
     }
   }
 
   /// Does a line of a title's menu. Answers the page of today's FullVision it opens: Edit Assessment Details
   /// and Print.
-  func choose(_ action: Rules.TitleAction, on work: Rules.Work, _ desk: Desk) async -> URL? {
+  func choose(_ action: Rules.TitleAction, on work: Rules.Work) async -> URL? {
     guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return nil }
     if let told = chose.told { tell(told) }
     if let question = chose.question {
-      asked = MenuQuestion(question: question) { try? await desk.door.rules.takeBackConfirmed(work) }
+      asked = MenuQuestion(question: question) { [desk] in try? await desk.door.rules.takeBackConfirmed(work) }
     }
     if chose.opens == .results {
-      await results.open(work, desk)
+      await results.open(work)
       return nil
     }
     return chose.opens.map { work.inAssignments($0.rawValue) }

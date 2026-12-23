@@ -62,7 +62,7 @@ struct GradebookKeysProofTests {
     #expect(page.model.said?.words == "Type a level from 1 to 4." && page.model.box == nil)
     try await choose(.clear, at: at)
     #expect(page.mark(2, column).shown.kind == .none)
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await page.settle()
     #expect(text() == "3")
     let points = place(0, try page.column("sci8q12"))
@@ -103,7 +103,7 @@ struct GradebookKeysProofTests {
     try await until { page.model.told != nil }
     try await page.settle()
     #expect(blanks > 0 && page.sheet.rows.allSatisfy { $0.marks[layout.columns[code].piece].shown.kind != .none })
-    page.model.takeBack(page.desk)
+    page.model.takeBack()
     try await page.settle()
     #expect(page.sheet.rows.count { $0.marks[layout.columns[code].piece].shown.kind == .none } == blanks)
     let waiting = try #require(page.sheet.pieces.firstIndex { !$0.returns.isEmpty })

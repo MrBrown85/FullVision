@@ -9,7 +9,6 @@ struct ResultsPanel: View {
   let mark: (Rules.TitleAction) -> Void
   /// Record an Observation, about everyone in a list.
   let observe: ([Door.StudentId]) -> Void
-  @Environment(Desk.self) private var desk
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
   @State private var isWide = false
@@ -27,7 +26,7 @@ struct ResultsPanel: View {
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
           ForEach(shown.lists, id: \.key) { list in
             ResultsList(
-              list: list, clear: list.key == shown.picked ? { results.pick(nil, desk) } : nil, mark: mark,
+              list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil, mark: mark,
               observe: observe)
           }
           if let names = shown.names { FoldedNames(names: names) }

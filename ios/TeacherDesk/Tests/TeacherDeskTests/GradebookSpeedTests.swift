@@ -92,7 +92,7 @@ struct GradebookSpeedTests {
 
   /// The page put in the window, once its grid is drawn.
   private func gradebook(_ desk: Desk) async throws -> GridScroll {
-    let page = NSHostingView(rootView: GradebookPage().environment(desk))
+    let page = NSHostingView(rootView: GradebookPage(desk: desk).environment(desk))
     window.contentView = page
     window.orderBack(nil)
     try await soon { firstGrid(in: page) != nil }

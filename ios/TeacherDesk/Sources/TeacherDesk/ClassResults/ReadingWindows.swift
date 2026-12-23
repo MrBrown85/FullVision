@@ -7,7 +7,6 @@ struct ReadingWindows: View {
   let reading: Rules.ReadingShown
   let results: ClassResults
   let isWide: Bool
-  @Environment(Desk.self) private var desk
 
   private typealias Labels = Rules.ClassResultsLabels
   private static let least: CGFloat = 28
@@ -53,7 +52,7 @@ struct ReadingWindows: View {
 
   private func button(_ part: Rules.ReadingPart) -> some View {
     Button {
-      results.pick(part.key, desk)
+      results.pick(part.key)
     } label: {
       Text("\(Int(part.count))")
         .fontWeight(.bold)
