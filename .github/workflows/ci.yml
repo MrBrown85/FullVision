@@ -409,6 +409,11 @@ jobs:
     runs-on: ubuntu-latest
     # Thirty-two shards (Dec 10, 2026, Colin: "Yes, 24 shards", then "split
     # the sweep so we can go past 24"): twelve took about 13 minutes each.
+    # Sixteen shards since Dec 22, 2026 (Colin: "cut the browser tests to 16 machines"): with 32, one run
+    # filled the limit of 40 jobs and overlapping pull requests queued. Of 71 runs on Dec 21-22, 50 had a
+    # shard wait over 2 minutes to start and 13 over 5; the browser tests took 8 minutes at the median and
+    # over 12 for one run in ten, against 5 with no queue. Sixteen take about 8 minutes alone and two runs
+    # fit side by side. The reasoning for 32, kept for the record:
     # Dealt by measured time, 32 take about 5 minutes of tests each and a run
     # is about 40 jobs, which is GitHub Pro's limit of jobs at once (Dec 3-10,
     # 2026: CI sat at 40 more than at any other count, and the jobs that
@@ -445,41 +450,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard:
-          [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18,
-            19,
-            20,
-            21,
-            22,
-            23,
-            24,
-            25,
-            26,
-            27,
-            28,
-            29,
-            30,
-            31,
-            32,
-          ]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 
     steps:
       - name: Check out repository
