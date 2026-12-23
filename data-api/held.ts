@@ -5,6 +5,7 @@ import { readGradeUnits } from './groups.ts';
 import type { StudentId } from './ids.ts';
 import {
   _groupWrite,
+  _syncGroupFrom,
   cellEntries,
   DIBELS_PERIODS,
   getAssessments,
@@ -15,6 +16,7 @@ import {
   getScoreComment,
   getTagById,
   Grader,
+  isGroupWithheld,
   isScoreEntered,
   putCellBack,
   saveAssessments,
@@ -71,6 +73,10 @@ const partFor = (studentId: StudentId, part: string) => `${studentId} ${part}`;
 const reachedFrom = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
 
+/** Those of them who have the group's grade: Missing and Excused members have none until the status is off. */
+const sharesIn = (cell: Cell): readonly StudentId[] =>
+  reachedFrom(cell).filter(id => !isGroupWithheld(cell.classId, id, cell.assessmentId));
+
 /** What a save for this cell can change, as it is now. Ask again with the same students: one may have left the group. */
 export function holdNow(cell: Cell, students = reachedFrom(cell)) {
   const apart = apartOf(cell);
@@ -82,7 +88,7 @@ export function holdNow(cell: Cell, students = reachedFrom(cell)) {
     Object.entries(member.parts).map(([part, says]) => [partFor(member.cell.studentId, part), says] as const),
   );
   const all: Readonly<Record<string, string>> = Object.fromEntries([...parts, [APART, JSON.stringify(apart)]]);
-  return { students, members, apart, parts: all };
+  return { students, members, apart, shares: sharesIn(cell), parts: all };
 }
 export type Held = ReturnType<typeof holdNow>;
 type Member = Held['members'][number];
@@ -152,8 +158,25 @@ function putEach({ classId, assessmentId }: Cell, was: Held, changed: readonly s
   }
 }
 
+/** Of what a save changed, all but what is on a member who has left the group's grade since. That is theirs now. */
+function stillShared(cell: Cell, left: Held, changed: readonly string[]): readonly string[] {
+  const shares = sharesIn(cell);
+  const gone = left.shares.filter(id => id !== cell.studentId && !shares.includes(id)).map(id => partFor(id, ''));
+  return changed.filter(part => !gone.some(theirs => part.startsWith(theirs)));
+}
+
+/** Whether what a save changed is still as `left`. */
+export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolean {
+  const since = changedIn(left, holdNow(cell, left.students));
+  return !stillShared(cell, left, changed).some(part => since.includes(part));
+}
+
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
-    one of them is copied to the others. */
-export function putBack(cell: Cell, was: Held, changed: readonly string[]): void {
-  _groupWrite(cell.classId, '', cell.assessmentId, () => putEach(cell, was, changed), arguments);
+    one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now. */
+export function putBack(cell: Cell, was: Held, left: Held, changed: readonly string[]): void {
+  const { classId, studentId, assessmentId } = cell;
+  const before = cellEntries(classId, studentId, assessmentId);
+  const [parts, joined] = [stillShared(cell, left, changed), sharesIn(cell).filter(id => !left.shares.includes(id))];
+  _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts), arguments);
+  for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, before, id);
 }

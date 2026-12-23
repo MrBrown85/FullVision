@@ -13,6 +13,7 @@ import { readCellShown } from '../data-api/grades.ts';
 import { hasScore } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
 import { boxDone, keyPressed } from '../features/gradebook/model/act.ts';
+import { hasStatus } from '../features/gradebook/model/cellWords.ts';
 import { cellChose, cellMenuAt, titleChose, titleMenuAt } from '../features/gradebook/model/menuActs.ts';
 import { boxStart } from '../features/gradebook/model/typing.ts';
 import { nameChose, nameMenuAt } from '../features/gradebook/model/nameActs.ts';
@@ -149,6 +150,8 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
       }),
     ]),
   );
+  // A class that was opened is saved on the device too, and a group's copy is told from that what a save changed.
+  for (const field of ['scores', 'statuses', 'assessments']) _saveCourseField(field, cid, _cache[field][cid]);
 }
 
 /* What a browser's number box answers with: a typo reads as blank, and says so. */
@@ -305,6 +308,17 @@ function inBoth(made, work) {
     [old, rebuilt].forEach(_clearCourseLocalState); // or thousands of classes fill the memory
   }
 }
+/** Every cell of today's Scores against what the new page draws there. Missing and Excused stand alone. */
+function sameWords(rebuilt) {
+  show('scores');
+  for (const el of document.querySelectorAll('.gb-scores-cell')) {
+    const { sid, aid } = el.dataset;
+    const shown = readCellShown(rebuilt, sid, aid);
+    const hasScore = shown.kind !== 'none' && !hasStatus(shown);
+    const marks = hasScore ? (shown.late ? 'L' : '') + (shown.separate ? 'S' : '') : '';
+    expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
+  }
+}
 const same = fc.property(madeUp, made =>
   inBoth(made, (old, rebuilt) => {
     expect(saved(rebuilt)).toEqual(saved(old));
@@ -322,14 +336,7 @@ const same = fc.property(madeUp, made =>
       expect(saved(rebuilt), does).toEqual(saved(old));
       steps[i].isIdle = JSON.stringify(saved(old)) === was;
     }
-    show('scores');
-    for (const el of document.querySelectorAll('.gb-scores-cell')) {
-      const { sid, aid } = el.dataset;
-      const shown = readCellShown(rebuilt, sid, aid);
-      const hasScore = shown.kind !== 'none' && shown.kind !== 'status';
-      const marks = hasScore ? (shown.late ? 'L' : '') + (shown.separate ? 'S' : '') : '';
-      expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
-    }
+    sameWords(rebuilt);
   }),
 );
 
@@ -391,6 +398,46 @@ it('⌘Z takes back one competency’s level though another on the work has chan
     [old, rebuilt].forEach(cid => giveElsewhere(cid, { ...FIRST, row: 0, level: 1 }));
     step('undo');
     expect(both()).toEqual(Array(2).fill({ T1: 1, T2: 4 }));
+  });
+});
+
+/* Pairs: s0 and s1 share the grade. */
+const pair = (...statuses) =>
+  work({ isPair: true, marks: [0, 1, 2].map(i => ({ ...TWO, status: statuses[i] ?? null })) });
+const both = cid =>
+  ['s0', 's1'].map(sid =>
+    getScores(cid)
+      [sid].map(({ score }) => score)
+      .filter(Boolean),
+  );
+
+it('Clear Score on one of a pair clears both, so the next key can’t part them', () => {
+  const said = { ...pair(), marks: [{ ...TWO, note: 'Say more.' }, TWO, TWO] };
+  expect(afterBoth([said], [{ does: 'cell', line: 'clear' }], both)).toEqual([
+    [[], []],
+    [[], []],
+  ]);
+});
+
+it('⌘Z gives the pair’s grade to a partner who was Missing when it was cleared, and no longer is', () => {
+  const steps = [{ does: 'cell', line: 'clear' }, { does: 'cell', sid: 's1', line: 'late' }, { does: 'undo' }];
+  const found = afterBoth([pair(null, 'NS')], steps, both);
+  expect(found.map(each => each.map(scores => scores.sort()))).toEqual(Array(2).fill([[2, 2], [2, 2]])); // prettier-ignore
+});
+
+it.each(['missing', 'excused'])('⌘Z still works once the partner is %s, and gives them no score', line => {
+  const steps = [{ does: 'cell', line: 'clear' }, { does: 'cell', sid: 's1', line }, { does: 'undo' }];
+  expect(afterBoth([pair()], steps, both)).toEqual(Array(2).fill([[2, 2], []]));
+  const typedFirst = [{ does: 'key', key: '4' }, ...steps.slice(1)];
+  expect(afterBoth([pair()], typedFirst, both)).toEqual(Array(2).fill([[2, 2], []]));
+});
+
+it('Excused stands alone for one graded separately, with no S', () => {
+  inBoth({ gradingSystem: 'proficiency', pieces: [pair(null, 'EXC')] }, (old, rebuilt) => {
+    [old, rebuilt].forEach(cid => Grader.gradeSeparately(cid, 'a0', 's1'));
+    expect(readCellShown(rebuilt, 's1', 'a0')).toMatchObject({ separate: true, text: 'EXC' });
+    show('detailed');
+    sameWords(rebuilt);
   });
 });
 

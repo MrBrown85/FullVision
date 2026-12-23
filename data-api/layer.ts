@@ -278,6 +278,7 @@ export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   _groupWrite,
+  _syncGroupFrom,
   collabGroupLabel,
   getAssignmentStatus,
   getAssignmentStatuses,
@@ -285,6 +286,7 @@ export {
   getPointsScore,
   groupGradingUnits,
   isGradedSeparately,
+  isGroupWithheld,
   isLinkedGroupMember,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
