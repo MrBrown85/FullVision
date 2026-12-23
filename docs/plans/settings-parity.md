@@ -13,9 +13,9 @@ What a teacher can reach today that is about their account or all of FullVision,
 | #   | What it does                                                                                                                          | Today's proof                                | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | -------------------------------- |
 | A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
-| A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   |     | ✓   | `ui` `_populateDockUser`         |
-| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` |     | ✓   | `ui` `renderDock`                |
-| A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   |     |     | `ui` (after `_populateDockUser`) |
+| A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
+| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` | ✓   | ✓   | `ui` `renderDock`                |
+| A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   | ✓   |     | `ui` (after `_populateDockUser`) |
 | A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   |     | `ui` `openHelpFromMenu`          |
 
 ## Sign Out
@@ -26,10 +26,10 @@ What a teacher can reach today that is about their account or all of FullVision,
 | B2  | The classes kept on this device, and the sign-in, are removed                                 | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `_clearDeviceData`      |
 | B3  | So are printed report copies and photos of student work still waiting                         | `u/signout-offline-queue` |     |     | `supabase` `signOut`               |
 | B4  | Changes not yet saved stop it: it says how many would be lost, with Sign Out Anyway or Cancel | `u/signout-offline-queue` | ✓   | ✓   | `ui` `signOut`                     |
-| B5  | Only this device is signed out; the phone and other computers stay signed in                  | `u/signout-offline-queue` |     | ✓   | `supabase` `signOut`               |
-| B6  | Other FullVision tabs in the same browser sign out too                                        | `u/signout-offline-queue` |     |     | `supabase` `_onSignedOutElsewhere` |
-| B7  | A delete that could still be undone is sent first                                             | `u/signout-offline-queue` |     |     | `supabase` `signOut`               |
-| B8  | A teacher is never signed out for being idle                                                  | `u/signout-offline-queue` |     |     | `supabase`                         |
+| B5  | Only this device is signed out; the phone and other computers stay signed in                  | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `signOut`               |
+| B6  | Other FullVision tabs in the same browser sign out too                                        | `u/signout-offline-queue` | ✓   |     | `supabase` `_onSignedOutElsewhere` |
+| B7  | A delete that could still be undone is sent first                                             | `u/signout-offline-queue` | ✓   |     | `supabase` `signOut`               |
+| B8  | A teacher is never signed out for being idle                                                  | `u/signout-offline-queue` | ✓   |     | `supabase`                         |
 
 ## Signing In and Making an Account
 
@@ -38,25 +38,25 @@ What a teacher can reach today that is about their account or all of FullVision,
 | C1  | Sign In with an email and a password; a wrong one says so                                              | `e/regression-smoke` (the sign-in only) | ✓   | ✓   | `login` `handleSignIn`           |
 | C2  | Someone already signed in goes straight to their classes                                               | None found                              | ✓   | ✓   | `login` (on opening)             |
 | C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   |     | `login` `handleGoogle`           |
-| C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  |     |     | `sign-in` `ensureDisplayName`    |
+| C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  | ✓   |     | `sign-in` `ensureDisplayName`    |
 | C5  | A cancelled Google sign-in says it didn't finish                                                       | `e/google-sign-in`                      | ✓   |     | `login` `confirmLinkFailed`      |
-| C6  | Sign Up asks for Display Name, Email, and a password of at least 6 characters, twice                   | `e/signup-confirmation`                 |     | ✓   | `login` `handleSignUp`           |
+| C6  | Sign Up asks for Display Name, Email, and a password of at least 6 characters, twice                   | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
 | C7  | Two passwords that differ are refused                                                                  | None found                              | ✓   | ✓   | `login` `handleSignUp`           |
 | C8  | An email that already has an account goes to Sign In and says so                                       | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
 | C9  | Check Your Inbox follows, with Resend Email (once a minute), Use a Different Email and Back to Sign In | `e/signup-confirmation`                 | ✓   |     | `sign-in` `startCheckInbox`      |
-| C10 | The link in the email opens FullVision signed in                                                       | `e/signup-confirmation`                 |     |     | `login` `isConfirmLink`          |
+| C10 | The link in the email opens FullVision signed in                                                       | `e/signup-confirmation`                 | ✓   |     | `login` `isConfirmLink`          |
 | C11 | A used or expired link says so                                                                         | `e/signup-confirmation`                 | ✓   |     | `login` `confirmLinkFailed`      |
-| C12 | Signing in before confirming the email goes to Check Your Inbox                                        | None found                              |     | ✓   | `login` `handleSignIn`           |
-| C13 | Forgot password? emails a link, and asks for the email first if it is blank                            | `u/password-reset` (the link only)      |     | ✓   | `login` `handleForgot`           |
+| C12 | Signing in before confirming the email goes to Check Your Inbox                                        | None found                              | ✓   | ✓   | `login` `handleSignIn`           |
+| C13 | Forgot password? emails a link, and asks for the email first if it is blank                            | `u/password-reset` (the link only)      | ✓   | ✓   | `login` `handleForgot`           |
 | C14 | That link opens Choose a New Password, then FullVision; a used link says so                            | `u/password-reset`                      | ✓   |     | `login` `startPasswordReset`     |
 | C15 | An account that won't open says so, and gives Colin's email                                            | `e/account-open-failed`                 | ✓   | ✓   | `sign-in` `promptRestoreAccount` |
-| C16 | The sign-in page links to the Privacy Policy                                                           | None found                              |     |     | `login.html`                     |
+| C16 | The sign-in page links to the Privacy Policy                                                           | None found                              | ✓   |     | `login.html`                     |
 
 ## The Account Itself
 
 | #   | What it does                                                                                                                      | Today's proof          | Web | Mac | Where                                |
 | --- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- | ------------------------------------ |
-| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     |     |     | `ui` `renderDock`, `privacy.html`    |
+| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     | ✓   |     | `ui` `renderDock`, `privacy.html`    |
 | D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
 
 Today's app can't change a name, an email or a password for someone who is signed in. The rebuilt app's Settings page does (`docs/decisions/2026-12-22-settings-and-the-account.md`), and is held to these:
@@ -90,13 +90,13 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                                    | Today's proof                  | Web | Mac | Where                                      |
 | --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------ | --- | --- | ------------------------------------------ |
-| F1  | Opens from the account menu, the Help panel and the help site                                                   | `e/report-problem`             |     |     | `ui` `openReportProblem`, `_reportFromUrl` |
-| F2  | One box, Describe the Problem, with "Do not include student names."                                             | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
-| F3  | Shows what goes with it: the page, the FullVision version and the browser, never student data                   | `e/report-problem`, `u/report` |     |     | `ui` `_reportAttachedText`                 |
-| F4  | Send waits for some words, then says the report has been sent                                                   | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
-| F5  | With no internet it says the report is kept on this device, and sends it later                                  | None found                     |     |     | `ui`, `shared/data-server-calls.ts`        |
-| F6  | In Demo Mode, Copy Text takes the place of Send                                                                 | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
-| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
+| F1  | Opens from the account menu, the Help panel and the help site                                                   | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`, `_reportFromUrl` |
+| F2  | One box, Describe the Problem, with "Do not include student names."                                             | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
+| F3  | Shows what goes with it: the page, the FullVision version and the browser, never student data                   | `e/report-problem`, `u/report` | ✓   |     | `ui` `_reportAttachedText`                 |
+| F4  | Send waits for some words, then says the report has been sent                                                   | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
+| F5  | With no internet it says the report is kept on this device, and sends it later                                  | None found                     | ✓   |     | `ui`, `shared/data-server-calls.ts`        |
+| F6  | In Demo Mode, Copy Text takes the place of Send                                                                 | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
+| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
 
 ## Help
 
@@ -118,14 +118,14 @@ Today's app can't change a name, an email or a password for someone who is signe
 | #   | What it does                                                                                                  | Today's proof                          | Web | Mac | Where                                         |
 | --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- | --------------------------------------------- |
 | H1  | Try Demo Mode on the sign-in page opens the sample Science 8 class                                            | `e/pin-gradebook-sort-filter`          | ✓   | ✓   | `login` `enterDemoMode`                       |
-| H2  | If that would erase classes on this device, it asks first                                                     | None found                             |     |     | `sign-in` `startDemoMode`                     |
-| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back | `e/cm-first-run`, `u/cm`               |     |     | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
-| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it                  | `e/demo-mode-pill`                     |     |     | `ui` `demoPillHTML`                           |
-| H5  | It offers Create an Account and Sign In, which leave Demo Mode and remove its data                            | `e/demo-mode-pill`                     |     | ✓   | `shared/data-demo.ts` `leaveDemoMode`         |
-| H6  | Leaving with changes not yet saved asks first                                                                 | `e/demo-mode-pill`                     |     |     | `ui` `leaveDemoMode`                          |
+| H2  | If that would erase classes on this device, it asks first                                                     | None found                             | ✓   |     | `sign-in` `startDemoMode`                     |
+| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back | `e/cm-first-run`, `u/cm`               | ✓   |     | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
+| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it                  | `e/demo-mode-pill`                     | ✓   |     | `ui` `demoPillHTML`                           |
+| H5  | It offers Create an Account and Sign In, which leave Demo Mode and remove its data                            | `e/demo-mode-pill`                     | ✓   | ✓   | `shared/data-demo.ts` `leaveDemoMode`         |
+| H6  | Leaving with changes not yet saved asks first                                                                 | `e/demo-mode-pill`                     | ✓   |     | `ui` `leaveDemoMode`                          |
 | H7  | Reset Demo Data, there and in the account menu, asks first                                                    | `e/demo-mode-pill`, `u/demo-mode-pill` | ✓   |     | `ui` `resetDemoData`                          |
-| H8  | Reset removes every class and brings the sample class back                                                    | `e/demo-mode-pill` (phone)             |     | ✓   | `shared/data-demo.ts` `resetDemoData`         |
-| H9  | Demo Mode sends nothing to an account                                                                         | `u/demo-mode-no-server-calls`          |     |     | `supabase` `isDemoMode`                       |
+| H8  | Reset removes every class and brings the sample class back                                                    | `e/demo-mode-pill` (phone)             | ✓   | ✓   | `shared/data-demo.ts` `resetDemoData`         |
+| H9  | Demo Mode sends nothing to an account                                                                         | `u/demo-mode-no-server-calls`          | ✓   |     | `supabase` `isDemoMode`                       |
 
 ## App Icon Count
 
@@ -141,7 +141,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                                                   | Today's proof                 | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
-| J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  |     |     | `shared/tokens.css`              |
+| J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  | ✓   |     | `shared/tokens.css`              |
 | J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` |     |     | `shared/data-config-settings.ts` |
 | J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     |     | `shared/device.js`               |
 | J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        |     |     | `ui` `refreshSyncStatusUI`       |
@@ -195,7 +195,7 @@ Only these are ticked above. `w/` is the web's `e2e/new-sign-in.spec.js`, and `m
 
 **Built, but its test holds only part of the line, so not ticked:** A1 on the Mac (the name, not the menu showing it); C6 on the web (not the length of the password); C9 on the Mac (not its two links); C13 on the web (not the blank email); H5 on the web (Create an Account only); H8 on the web (it resets a class nobody had changed).
 
-**Built, with no test found:** the Privacy Policy link, the Demo Mode button's words and the question before leaving it with unsaved changes (both); the question before Reset Demo Data (Mac). Report a Problem and Help are in both menus as links to today's app and the help site, not as the form and the panel listed above.
+**Built on the Mac, with no test found:** the Privacy Policy link, the Demo Mode button's words, the question before leaving it with unsaved changes and the one before Reset Demo Data. Report a Problem is still a link to today's app there.
 
 ## Download All My Data: Does Today's App Have It?
 

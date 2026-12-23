@@ -28,6 +28,7 @@
 | `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); who is signed in, and signing out                                         |
 | `accountChanges.ts`                                          | Changing the teacher's own name, email and password, and hearing of a change made in another tab (the web only)            |
 | `allMyData.ts`                                               | Download All My Data: the Excel file of every class, made by `shared/all-my-data.ts` (the web only; loaded when asked for) |
+| `report.ts`                                                  | Report a Problem: a report, sent as a save is, and whether the server has it                                               |
 | `layer.ts`                                                   | The one file that imports `shared/`                                                                                        |
 
 ## How It Works
