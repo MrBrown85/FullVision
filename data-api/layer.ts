@@ -239,7 +239,13 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
-export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
+export {
+  getGroupedSections,
+  getSectionForTag,
+  getSections,
+  getSubjects,
+  getTagById,
+} from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
   _olderObservationsLoading,
@@ -262,7 +268,7 @@ export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
-export { _saveScoresOnce } from '../shared/data-local-copies.ts';
+export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
@@ -304,7 +310,7 @@ export { GraderQuiz } from '../shared/grader-quiz.ts';
 export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
-export { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
+export { reportingTermReportNames, reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 export { session } from '../shared/session-calls.ts';
 export {
   ACCOUNT_OPEN_FAILED,
