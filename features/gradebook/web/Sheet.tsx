@@ -13,9 +13,10 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
 import { kindsWaiting } from '../model/waiting.ts';
+import { AverageCell } from './AverageCell.tsx';
 import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
-import type { AverageProps, CellProps, Results } from './gridContext.ts';
+import type { CellProps, Results } from './gridContext.ts';
 import { GridContext } from './gridContext.ts';
 import { NameCard } from './NameCard.tsx';
 import { NameMenu } from './NameMenu.tsx';
@@ -33,9 +34,8 @@ interface Props extends GridSheet {
   readonly studentPage: (studentId: StudentId) => string;
   readonly box: RefObject<HTMLDivElement | null>;
   readonly keys: ReturnType<typeof useGridKeys>;
-  /** The view's own score, and its Class Average. */
+  /** The view's own score. */
   readonly Cell: ComponentType<CellProps>;
-  readonly Average: ComponentType<AverageProps>;
   /** The headings, given the columns to draw and the one the pointer is on. */
   readonly head: (columns: readonly number[], lit: number | null) => ReactNode;
   /** The column of a heading the pointer is on, where that isn't the one it is drawn over. */
@@ -163,7 +163,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
       </GridContext>
       <AverageRow
         {...drawn}
-        Average={props.Average}
+        Average={AverageCell}
         row={students.length}
         top={head + students.length * row}
         results={props.results}

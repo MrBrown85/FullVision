@@ -11,7 +11,6 @@ import { EDGE, TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
-import { AverageCell } from './AverageCell.tsx';
 import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
@@ -100,7 +99,6 @@ export function ScoresGrid(props: Props) {
         box={box}
         keys={keys}
         Cell={ScoreCell}
-        Average={AverageCell}
         head={(drawn, lit) => (
           <Titles
             columns={sheet.columns}
