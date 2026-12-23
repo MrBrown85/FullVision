@@ -42,7 +42,7 @@ enum Pack {
   static let folder = URL(filePath: #filePath).appending(path: "../../../../build/door-pack").standardizedFileURL
 
   static func freshStore() -> Store {
-    Store(url: URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
+    Store(url: URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"), locksWithScreen: false)!
   }
 
   static func open(

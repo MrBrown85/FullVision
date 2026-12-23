@@ -10,8 +10,8 @@ struct StoreTests {
   @Test func aFileThatIsNotAStoreIsPutAsideAndANewOneKeeps() throws {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data(repeating: 65, count: 9000).write(to: url)
-    try #require(Store(url: url)).set("mark", "4")
-    let again = try #require(Store(url: url))
+    try #require(Store(url: url, locksWithScreen: false)).set("mark", "4")
+    let again = try #require(Store(url: url, locksWithScreen: false))
     #expect(again.get("mark") == "4")
     let aside = url.deletingLastPathComponent().appending(path: "damaged.sqlite")
     #expect(try Data(contentsOf: aside).count == 9000)
@@ -20,7 +20,7 @@ struct StoreTests {
   }
 
   @Test func whatCanBeReadOfADamagedStoreIsKept() throws {
-    var store = Store(url: url)
+    var store = Store(url: url, locksWithScreen: false)
     for index in 0..<200 { store?.set("key\(index)", String(repeating: "x", count: 2000)) }
     store = nil  // closing it puts everything in the one file
     let file = try FileHandle(forWritingTo: url)
@@ -28,17 +28,17 @@ struct StoreTests {
     try file.seek(toOffset: size / 2 / 4096 * 4096)
     try file.write(contentsOf: Data(repeating: 255, count: 4096 * 4))
     try file.close()
-    let mended = try #require(Store(url: url))
+    let mended = try #require(Store(url: url, locksWithScreen: false))
     #expect(mended.get("key0") != nil)
     let kept = mended.count
     mended.set("new", "1")
-    let again = try #require(Store(url: url))
+    let again = try #require(Store(url: url, locksWithScreen: false))
     #expect(again.count == kept + 1)
     #expect(again.get("new") == "1")
   }
 
   @Test func aFullDiskIsToldToTheDataLayer() async throws {
-    let store = try #require(Store(url: url))
+    let store = try #require(Store(url: url, locksWithScreen: false))
     store.set("mark", "3")
     store.run("PRAGMA max_page_count = 1")
     #expect(!store.set("mark", String(repeating: "4", count: 100_000)))
@@ -54,7 +54,7 @@ struct StoreTests {
 
   /// JavaScript keeps its own copy of what it has read. Whoever changes the store, the two say the same.
   @Test func javaScriptAndTheStoreAgreeWhoeverChangesIt() async throws {
-    let store = try #require(Store(url: url))
+    let store = try #require(Store(url: url, locksWithScreen: false))
     let engine = Engine(
       store: store, host: nil, resources: try #require(Bundle(path: Pack.folder.path)), pack: "door-pack")
     try? await engine.start()

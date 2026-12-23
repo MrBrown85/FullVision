@@ -8,6 +8,7 @@ import SQLite3
 public final class Store: @unchecked Sendable {
   private var db: OpaquePointer?
   private let url: URL
+  private let locksWithScreen: Bool
   /// Files not yet kept (Store+Files.swift).
   var loose: [String: File] = [:]
   private var values: [String: String] = [:]
@@ -16,9 +17,11 @@ public final class Store: @unchecked Sendable {
   let lock = NSLock()
 
   /// The store at `url`, made the first time. Nil if the file can't be opened. A damaged file keeps nothing written to
-  /// it, so it is put aside, and what could be read of it goes into a new one.
-  public init?(url: URL) {
+  /// it, so it is put aside, and what could be read of it goes into a new one. A file that locks with the screen can't be
+  /// opened behind it: only the tests, which run on a locked Mac too, open one that doesn't.
+  public init?(url: URL, locksWithScreen: Bool = true) {
     self.url = url
+    self.locksWithScreen = locksWithScreen
     guard open() else { return nil }
     guard [SQLITE_CORRUPT, SQLITE_NOTADB].contains(load() & 0xff) else { return }
     putAside()
@@ -29,7 +32,8 @@ public final class Store: @unchecked Sendable {
   private func open() -> Bool {
     let folder = url.deletingLastPathComponent()
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
+    let lock = locksWithScreen ? SQLITE_OPEN_FILEPROTECTION_COMPLETE : 0
+    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | lock
     guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK else { return false }
     exec("PRAGMA journal_mode = WAL")
     exec("CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
