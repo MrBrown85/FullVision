@@ -14,6 +14,7 @@
  * Usage: node scripts/build-comment-bank.mjs */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import './student-math/window.mjs'; // the format reads the level words from a file that needs a window
 import { CLAIMS, GROUPS, HABITS, NEEDS, ROLE_SLOTS, STORIES, SUBJECTS, WHEN } from '../shared/comment-bank-format.ts';
 
 const DATA = fileURLToPath(new URL('../data/comment-bank/', import.meta.url));

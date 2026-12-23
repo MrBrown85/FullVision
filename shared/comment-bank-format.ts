@@ -2,6 +2,8 @@
    each against these lists and writes shared/comment-bank.js. A new condition, slot or claim is added here and in
    teacher/comment-bank.ts, which gives it its meaning. */
 
+import { PROF_LABELS } from './constants.ts';
+
 /** Each group of sentences, and BC's part of a comment it belongs to. */
 export const GROUPS = {
   'Habits in Class': 'habits',
@@ -110,7 +112,8 @@ export const SKILLS = [
   'writing',
 ] as const;
 
-const WORDS = ['Emerging', 'Developing', 'Proficient', 'Extending'] as const;
+/** Emerging to Extending. */
+const WORDS = Object.values(PROF_LABELS).slice(1);
 
 /** A habit's rating: 1 Rarely, 2 Sometimes, 3 Usually, 4 Consistently. */
 const RATINGS = [1, 2, 3, 4] as const;
