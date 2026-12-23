@@ -7,6 +7,7 @@
 import { ClassCopies } from './class-copies.ts';
 import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.ts';
 import { Grader } from './grader.ts';
+import { QUESTIONNAIRE_TEMPLATES } from './questionnaire-templates.ts';
 import { QuizModel } from './quiz-model.ts';
 import { QuizPiece } from './quiz-piece.ts';
 import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.ts';
@@ -3792,7 +3793,7 @@ export function seedIfNeeded() {
   // once per device, separately from the class, so a demo seeded before
   // these existed gets them too.
   (function seedStudentVoice() {
-    if (!COURSES.sci8 || typeof QUESTIONNAIRE_TEMPLATES === 'undefined') return;
+    if (!COURSES.sci8) return;
     if (localStorage.getItem('gb-questionnaires-sci8') != null) return;
     var tpl = function (id) {
       return QUESTIONNAIRE_TEMPLATES.find(function (t) {
