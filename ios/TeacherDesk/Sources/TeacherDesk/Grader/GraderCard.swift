@@ -1,24 +1,31 @@
 import SwiftUI
 import TeacherKit
 
-/// One criterion or one competency: its name, its levels, and what each level says.
+/// One criterion or one competency: its name, its levels, and what each level says or asks for.
 struct GraderCard: View {
   let card: Rules.GraderCard
   let grader: Grader
   let focus: FocusState<Grader.Focus?>.Binding
 
+  private var shown: Rules.GraderShown { grader.shown }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
-      LevelPicker(card: card, grader: grader)
-      if grader.shown.levelWords != .never { words }
+      heading
+      if !card.words.isEmpty {
+        if shown.kind == .singlePoint {
+          Text(Rules.GraderLabels.standard).font(.system(size: Look.textSm, weight: .semibold))
+        }
+        Text(card.words).font(.system(size: Look.textBase)).foregroundStyle(Look.text2)
+      }
+      Group {
+        LevelPicker(card: card, grader: grader)
+        if shown.levelWords != .never { words }
+        if card.checklist != nil, grader.isOpen(card) { checks }
+      }
+      .modifier(Locks(isLocked: shown.isLocked))
     }
-    .padding(Look.space4)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Look.surface, in: .rect(cornerRadius: Look.radiusLg))
-    .overlay { RoundedRectangle(cornerRadius: Look.radiusLg).strokeBorder(Look.dividerMedium) }
-    .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
-    .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusLg))
+    .modifier(OnCard())
     .focusable()
     .focused(focus, equals: .card(card.rowId))
     .id(card.rowId)
@@ -26,22 +33,75 @@ struct GraderCard: View {
     .accessibilityLabel(card.name)
   }
 
+  private var heading: some View {
+    HStack(spacing: Look.space2) {
+      Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+      ForEach(card.codes, id: \.self) { Chip(words: $0) }
+      if let checklist = card.checklist {
+        Toggle(
+          checklist.text, systemImage: "checkmark.square",
+          isOn: Binding {
+            grader.isOpen(card)
+          } set: { _ in
+            grader.fold(card)
+          }
+        )
+        .toggleStyle(.button)
+        .help(Rules.GraderLabels.checklist)
+        .accessibilityLabel(checklist.spoken)
+      }
+      Spacer(minLength: 0)
+      if card.isNotScored {
+        Text(Rules.GraderLabels.notScored).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+      }
+    }
+    .frame(minHeight: 24)
+  }
+
   /// The chosen level's are darker, and no bolder: heavier words would wrap anew and move what is under them.
   private var words: some View {
-    HStack(alignment: .top, spacing: 0) {
-      ForEach(card.levels, id: \.key) { level in
-        Text(level.words)
-          .font(.system(size: Look.textSm))
-          .foregroundStyle(level.isChosen ? Look.text : Look.text2)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .topLeading)
-          .padding(.horizontal, Look.space3)
-      }
+    columns { level in
+      Text(level.words)
+        .font(.system(size: Look.textSm))
+        .foregroundStyle(level.isChosen ? Look.text : Look.text2)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.vertical, Look.space2)
     .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
     // Each is said on its own level already.
     .accessibilityHidden(true)
+  }
+
+  private var checks: some View {
+    columns { level in
+      VStack(alignment: .leading, spacing: Look.space2) {
+        ForEach(level.checks) { check in
+          Toggle(
+            check.words,
+            isOn: Binding {
+              check.isTicked
+            } set: { [cell = shown.cell] _ in
+              grader.tick(check, on: card.rowId, for: cell)
+            }
+          )
+          .toggleStyle(.checkbox)
+          .focused(focus, equals: .check(check.id))
+        }
+      }
+      .font(.system(size: Look.textSm))
+      .tint(Look.level(level.level))
+    }
+    .padding(.top, Look.space1)
+  }
+
+  /// Something under each level of the bar, as wide as it.
+  private func columns(@ViewBuilder _ under: @escaping (Rules.CardLevel) -> some View) -> some View {
+    HStack(alignment: .top, spacing: 2) {
+      ForEach(card.levels, id: \.key) { level in
+        under(level).padding(.horizontal, Look.space2).frame(maxWidth: .infinity, alignment: .topLeading)
+      }
+    }
+    .padding(.horizontal, 2)
   }
 }
 
@@ -64,10 +124,11 @@ private struct LevelPicker: View {
   }
 
   private func bar(_ names: Names) -> some View {
-    HStack(spacing: 2) {
+    let cell = grader.shown.cell
+    return HStack(spacing: 2) {
       ForEach(card.levels, id: \.key) { level in
         Button {
-          grader.pick(level, on: card)
+          grader.pick(level.key, on: card.rowId, for: cell)
         } label: {
           segment(level, names)
         }
@@ -127,8 +188,9 @@ private struct SignButtons: View {
   }
 
   private func button(_ sign: Rules.CardSign, _ mark: String, _ way: Int) -> some View {
-    Button {
-      grader.pick(sign: way, on: card)
+    let cell = grader.shown.cell
+    return Button {
+      grader.pick(sign: way, on: card.rowId, for: cell)
     } label: {
       Text(mark)
         .font(.system(size: Look.textLg, weight: .bold))

@@ -56,6 +56,7 @@ final class GraderInWindow {
           modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
           clickCount: 1, pressure: 1)))
     try await until { sheet?.isVisible == true && grader != nil }
+    try await until { grader?.focus != nil }
     try await settle()
     return try #require(grader)
   }
@@ -86,6 +87,20 @@ final class GraderInWindow {
       NSApplication.shared.sendEvent(try #require(event))
     }
   }
+
+  /// The Grader as VoiceOver reads it and presses it.
+  var spoken: SpokenWindow { SpokenWindow(reading: window) }
+
+  /// The line in the Edit menu, sent to whatever has the keyboard as the menu does.
+  func edit(_ command: String) throws {
+    let front = try #require(sheet)
+    front.firstResponder?.tryToPerform(Selector((command + ":")), with: nil)
+  }
+
+  /// Changes the class another way, as another device's change arrives.
+  func run(_ script: String) async throws { _ = try await desk.door.engine.call(script) }
+
+  func isClosed() async throws { try await until { sheet == nil && grader == nil } }
 
   func saved(_ row: Int, _ work: String) async throws -> Door.Mark {
     try await desk.door.readMark(at(row, work).cell)

@@ -38,6 +38,8 @@ final class GradebookModel {
   var observing: Observing?
   /// The Grader, while it is open.
   var grading: Grader?
+  /// The keys pressed since it was asked for, until it is open.
+  @ObservationIgnored var early: [GridKey]?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.

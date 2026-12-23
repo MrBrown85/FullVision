@@ -1,0 +1,40 @@
+import TeacherKit
+
+/// The Gradebook opens the Grader on a score, and has the student it ended on when it closes.
+extension GradebookModel {
+  /// Opens it to step through the students on screen, once the score still being typed is saved.
+  func grade(_ at: ScoreAt) {
+    guard early == nil, grading == nil else { return }
+    early = []
+    leaveBox()
+    inTurn { [self] in
+      defer { early = nil }
+      guard let rows = shown?.sheet.rows else { return }
+      let place = Rules.GraderPlace(
+        classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
+        order: rows.map(\.student.id), byGroup: false)
+      let grader = await Grader.open(place, desk)
+      grader?.early = early ?? []
+      grading = grader
+    }
+  }
+
+  /// A key pressed after the score was, and before the Grader is up, is for the Grader: typed in the grid it would be
+  /// saved as a score of its own.
+  func isForGrader(_ key: GridKey) -> Bool {
+    if let grading { grading.early.append(key) } else { early?.append(key) }
+    return grading != nil || early != nil
+  }
+
+  /// It has closed: the score of the student it ended on is chosen, in the column it opened from.
+  func graded(_ grader: Grader) {
+    // Another page may have taken this one's place: the box is saved all the same.
+    grader.leave()
+    let place = grader.place
+    guard case .score(let from)? = chosen, from.cell.assessmentId == place.assessmentId else { return }
+    let cell = Door.Cell(classId: place.classId, studentId: place.studentId, assessmentId: place.assessmentId)
+    let at = ScoreAt(cell: cell, rowId: from.rowId)
+    go(to: .score(at))
+    if let told = grader.told, told.change == nil { say(told.words, at: at, isRefusal: true) }
+  }
+}

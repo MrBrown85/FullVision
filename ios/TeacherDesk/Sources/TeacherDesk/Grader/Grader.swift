@@ -32,21 +32,26 @@ final class Grader: Identifiable {
   private(set) var shown: Rules.GraderShown
   private(set) var typed: Typed?
   /// Said over the foot for a while, whoever is on the page by then.
-  private(set) var told: Rules.GraderTold?
+  var told: Rules.GraderTold?
   /// Steps asked for and not finished: a key pressed meanwhile is for the student who is coming.
-  private(set) var stepping = 0
+  var stepping = 0
   /// There is a change made here to take back. ⌘Z stops there: one from before is not on this page.
   private(set) var hasUndo = false
-  private(set) var isDone = false
+  var isDone = false
+  /// Nil until the Grader is on screen: SwiftUI gives the keyboard to nothing before.
   var focus: Focus?
+  /// The criteria whose checklists are not as the teacher has them by default.
+  private var flipped: Set<Door.RowId> = []
+  /// Keys pressed before it was on screen.
+  @ObservationIgnored var early: [GridKey] = []
 
   let desk: Desk
   @ObservationIgnored private let changeBefore: Door.ChangeId?
   @ObservationIgnored private var turn: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
-  @ObservationIgnored private var forgetting: Task<Void, Never>?
+  @ObservationIgnored var forgetting: Task<Void, Never>?
 
-  private var rules: Rules { desk.door.rules }
+  var rules: Rules { desk.door.rules }
 
   static func open(_ place: Rules.GraderPlace, _ desk: Desk) async -> Grader? {
     guard let shown = try? await desk.door.rules.readGrader(place) else { return nil }
@@ -59,7 +64,6 @@ final class Grader: Identifiable {
     _ place: Rules.GraderPlace, _ shown: Rules.GraderShown, changeBefore: Door.ChangeId?, _ desk: Desk
   ) {
     (self.place, self.shown, self.changeBefore, self.desk) = (place, shown, changeBefore, desk)
-    focus = shown.startsOnScore ? .box(.score) : shown.cards.first.map { .card($0.rowId) } ?? .page
   }
 
   // MARK: Reading
@@ -70,7 +74,7 @@ final class Grader: Identifiable {
     await turnsTaken()
   }
 
-  private func load(_ next: Rules.GraderPlace) async {
+  func load(_ next: Rules.GraderPlace) async {
     do {
       guard let page = try await rules.readGrader(next) else { return isDone = true }
       (place, shown) = (next, page)
@@ -78,7 +82,7 @@ final class Grader: Identifiable {
     } catch {}  // The engine has stopped: the page is going.
   }
 
-  private func inTurn(_ work: @escaping @MainActor () async -> Void) {
+  func inTurn(_ work: @escaping @MainActor () async -> Void) {
     let last = turn
     turn = Task {
       await last?.value
@@ -111,11 +115,14 @@ final class Grader: Identifiable {
     }
   }
 
-  func type(_ text: String, in box: Box) {
-    guard text != self.text(in: box) else { return }
-    if let typed, typed.box != box || typed.cell != shown.cell { leave() }
-    typed = Typed(box: box, cell: shown.cell, text: text)
+  /// What a box now holds. `was` is what it held when it was drawn, for the student it was drawn for.
+  func type(_ text: String, was: String, in box: Box, for cell: Door.Cell) {
+    guard text != (cell == shown.cell ? self.text(in: box) : was) else { return }
+    if let typed, typed.box != box || typed.cell != cell { leave() }
+    typed = Typed(box: box, cell: cell, text: text)
     resting?.cancel()
+    // The page has gone on to the next student since: nothing will leave this box again.
+    if cell != shown.cell { return leave() }
     guard box == .comment, let rest = shown.comment?.savesAfter else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
@@ -159,48 +166,6 @@ final class Grader: Identifiable {
     if let typed, now != .box(typed.box) { leave() }
   }
 
-  // MARK: Pressing
-
-  /// Does what a press asks, for the student it was pressed on. The box being typed in is saved first: Missing would
-  /// lock it.
-  func act(_ rule: @escaping (Rules, Door.Cell) async throws -> Rules.GraderTold?) {
-    let cell = shown.cell
-    leave()
-    inTurn { [self] in
-      tell(try? await rule(rules, cell))
-      await load(place)
-    }
-  }
-
-  func pick(_ level: Rules.CardLevel, on card: Rules.GraderCard) {
-    focus = .card(card.rowId)
-    act { try await $0.levelPicked($1, rowId: card.rowId, key: level.key) }
-  }
-
-  func pick(sign: Int, on card: Rules.GraderCard) {
-    focus = .card(card.rowId)
-    act { try await $0.plusMinusPicked($1, rowId: card.rowId, sign: sign) }
-  }
-
-  /// Goes to the student before or after, once the box is saved.
-  func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
-    leave()
-    stepping += 1
-    inTurn { [self] in
-      defer { stepping -= 1 }
-      guard let student = shown.bar[keyPath: way].studentId else { return }
-      var next = place
-      next.studentId = student
-      await load(next)
-      if shown.startsOnScore { focus = .box(.score) }
-    }
-  }
-
-  func close() {
-    leave()
-    inTurn { [self] in isDone = true }
-  }
-
   /// Saves the box still being typed in, and waits for all that was asked: the app is quitting, or the teacher is
   /// signing out.
   func finish() async {
@@ -208,40 +173,8 @@ final class Grader: Identifiable {
     await turnsTaken()
   }
 
-  // MARK: Telling and undo
+  // MARK: Checklists
 
-  /// Takes back the last change made here, and shows whose it was. A box being typed in has its own Undo.
-  func undo() {
-    guard hasUndo else { return }
-    inTurn { [self] in await show(try? await desk.door.undoLast(place.classId)) }
-  }
-
-  /// Does again what the last Undo took back.
-  func redo() {
-    inTurn { [self] in await show(try? await desk.door.redoLast(place.classId)) }
-  }
-
-  /// Undo on what is said.
-  func takeBack(_ change: Door.ChangeId) {
-    told = nil
-    inTurn { [self] in await show(try? await desk.door.undoChange(change)) }
-  }
-
-  private func show(_ undone: Door.Undone??) async {
-    var next = place
-    if let cell = undone??.cell, cell.assessmentId == place.assessmentId, cell.studentId != shown.cell.studentId {
-      next.studentId = cell.studentId
-    }
-    await load(next)
-  }
-
-  private func tell(_ said: Rules.GraderTold?) {
-    guard let said else { return }
-    told = said
-    forgetting?.cancel()
-    forgetting = Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(said.lasts))
-      if !Task.isCancelled { self?.told = nil }
-    }
-  }
+  func isOpen(_ card: Rules.GraderCard) -> Bool { shown.checklistsOpen != flipped.contains(card.rowId) }
+  func fold(_ card: Rules.GraderCard) { flipped.formSymmetricDifference([card.rowId]) }
 }

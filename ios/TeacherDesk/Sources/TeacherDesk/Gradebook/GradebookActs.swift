@@ -173,28 +173,6 @@ extension GradebookModel {
     }
   }
 
-  /// Opens the Grader on a score, to step through the students on screen, with the score still being typed.
-  func grade(_ at: ScoreAt) {
-    leaveBox()
-    inTurn { [self] in
-      guard let rows = shown?.sheet.rows else { return }
-      let place = Rules.GraderPlace(
-        classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
-        order: rows.map(\.student.id), byGroup: false)
-      grading = await Grader.open(place, desk)
-    }
-  }
-
-  /// The Grader has closed: the score of the student it ended on is chosen, in the column it opened from.
-  func graded(_ grader: Grader) {
-    // Another page has taken this one's place: the box is saved all the same.
-    grader.leave()
-    let place = grader.place
-    guard case .score(let from)? = chosen, from.cell.assessmentId == place.assessmentId else { return }
-    let cell = Door.Cell(classId: place.classId, studentId: place.studentId, assessmentId: place.assessmentId)
-    go(to: .score(ScoreAt(cell: cell, rowId: from.rowId)))
-  }
-
   /// Add Observation about these students, with the score still being typed. `isList` when they are a list to start from.
   func observe(
     _ classId: Door.ClassId, _ students: [Door.StudentId], _ workId: Door.AssessmentId?, isList: Bool

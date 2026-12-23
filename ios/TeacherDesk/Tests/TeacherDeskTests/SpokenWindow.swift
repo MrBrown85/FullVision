@@ -24,6 +24,12 @@ final class SpokenWindow {
     NSApplication.shared.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
   }
 
+  /// Reads a window that is open already.
+  init(reading window: NSWindow) {
+    self.window = window
+    NSApplication.shared.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+  }
+
   func close() { window.close() }
 
   /// The sheet or the question over it, or itself.
@@ -69,9 +75,18 @@ final class SpokenWindow {
   private func button(_ name: String) -> NSObject? {
     parts(of: front).first {
       let names = [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityTitle")]
-      return ["AXButton", "AXLink"].contains(Self.asked($0, "accessibilityRole") as? String)
+      return ["AXButton", "AXLink", "AXCheckBox"].contains(Self.asked($0, "accessibilityRole") as? String)
         && names.contains { $0 as? String == name }
     }
+  }
+
+  /// Where everything with words is, on the screen.
+  var places: [String: NSRect] {
+    let named = parts(of: front).compactMap { part -> (String, NSRect)? in
+      guard let name = Self.asked(part, "accessibilityLabel") as? String, !name.isEmpty else { return nil }
+      return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+    }
+    return Dictionary(named) { first, _ in first }
   }
 
   private func parts(of one: NSObject) -> [NSObject] {

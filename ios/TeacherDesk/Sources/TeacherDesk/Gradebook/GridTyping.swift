@@ -33,7 +33,7 @@ extension GridKey {
 /// Typing in the grid: one key at a time, the box over a cell, the words beside it, and the menus.
 extension GridScroll {
   func send(_ key: GridKey) {
-    if opensNameMenu(key) { return }
+    if model.isForGrader(key) || opensNameMenu(key) { return }
     // Escape puts the card away, whatever else it lets go of.
     if key.name == "Escape" { cards.close() }
     (isBusy, cards.byKey) = (true, key.isMove)
