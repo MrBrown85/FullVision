@@ -29,6 +29,7 @@ struct GridBox: NSViewRepresentable {
     grid.percentOf = { text in await model.percent(text, desk) }
     grid.onUndo = { model.undo(desk) }
     grid.cards.card = { student in await model.nameCard(student, desk) }
+    model.leaveBox = { [weak grid] in grid?.field?.leave() }
     grid.canUndo = { model.hasUndo }
     grid.onKey = { [weak grid] key, shift in
       model.press(key, shift: shift, desk) { back in grid?.leave(back: back) }
