@@ -18,6 +18,7 @@ import { Menus } from './Menus.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
 import { Sheet } from './Sheet.tsx';
 import type { GridSheet } from './useChosen.ts';
+import type { Newest } from './useStaysInView.ts';
 import { useShowsNew } from './useStaysInView.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import type { Edge } from './useGridSizes.ts';
@@ -33,8 +34,7 @@ export interface ViewProps {
   readonly waiting: Waiting;
   /** The kind of work Show's pointer rests on: everything else dims. */
   readonly preview: Show;
-  /** Just made: it is scrolled into view as the page opens. */
-  readonly newest: AssessmentId | null;
+  readonly newest: Newest;
   readonly order: RowOrder;
   readonly onOrder: (order: RowOrder) => void;
   readonly studentPage: (studentId: StudentId) => string;

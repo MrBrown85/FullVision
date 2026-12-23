@@ -6,8 +6,9 @@ import { readModules } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import { toCategoryId, toClassId, toCompetencyId, toModuleId, toRubricId } from '../../../data-api/ids.ts';
 import { readChoosable, readRubrics } from '../../../data-api/newAssessment.ts';
-import type { AssessmentDraft } from './draft.ts';
-import { firstDraft } from './draft.ts';
+import type { AssessmentDraft, Stop } from './draft.ts';
+import { draftCreated, firstDraft, stopOf } from './draft.ts';
+import { readinessOf } from './ready.ts';
 
 interface ClassOffer {
   readonly id: string;
@@ -26,6 +27,8 @@ export interface AssessmentForm {
   readonly offers: readonly ClassOffer[];
   /** The names of what was chosen and has left the class. */
   readonly gone: readonly string[];
+  /** Its rubric was deleted elsewhere, no other is chosen, and Create has not stopped for it yet. */
+  readonly isRubricLost: boolean;
 }
 
 const offersOf = (classId: ClassId): readonly ClassOffer[] => [
@@ -37,7 +40,7 @@ const offersOf = (classId: ClassId): readonly ClassOffer[] => [
 
 export function openForm(classId: ClassId, linked: readonly CompetencyId[]): AssessmentForm {
   const first = firstDraft(classId, linked);
-  return { classId, linked, first, draft: first, offers: offersOf(classId), gone: [] };
+  return { classId, linked, first, draft: first, offers: offersOf(classId), gone: [], isRubricLost: false };
 }
 
 /** Without what the class doesn't have. How it is scored stays: with nothing left to score, Create stops and says so. */
@@ -60,7 +63,11 @@ export function withDraft(form: AssessmentForm, changed: AssessmentDraft): Asses
   const draft = onClass(form.classId, changed);
   const isChosen = draft.rubricId !== form.draft.rubricId;
   const own = isChosen && readRubrics(form.classId).find(({ id }) => id === draft.rubricId)?.competencyIds;
-  return { ...form, draft: own ? { ...draft, competencyIds: own } : draft };
+  return {
+    ...form,
+    draft: own ? { ...draft, competencyIds: own } : draft,
+    isRubricLost: form.isRubricLost && !draft.rubricId,
+  };
 }
 
 /** With the server's ids in place of the local ones it has just named. */
@@ -87,6 +94,8 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
       form.linked.map(id => toCompetencyId(now(id))),
     );
   const draft = withMoved(form.draft, now);
+  // A load that failed leaves the class empty: nothing has left it.
+  if (readinessOf(classId) !== 'ready') return { ...form, classId, first: withMoved(form.first, now), draft };
   const offers = offersOf(classId);
   const left = [draft.categoryId, draft.moduleId, draft.rubricId, ...draft.competencyIds].filter(
     id => id && !offers.some(offer => offer.id === id),
@@ -99,9 +108,26 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
     draft: onClass(classId, draft),
     offers,
     gone: [...form.gone, ...names],
+    isRubricLost: form.isRubricLost || left.some(id => id === draft.rubricId),
   };
 }
 
 /** What was taken off, '' for nothing. */
 export const goneWords = (gone: readonly string[]): string =>
   gone.length ? `No longer in this class, so taken off here: ${gone.join(', ')}.` : '';
+
+export interface Asked {
+  readonly form: AssessmentForm;
+  /** Null once it is created. */
+  readonly stop: Stop | null;
+}
+
+/** Creates it, or says what stopped it. A rubric deleted meanwhile stops it once: the teacher chooses another, or goes on
+    without one (docs/decisions/2026-12-23-new-assessment-form.md). */
+export function formCreated(form: AssessmentForm): Asked {
+  const { classId, draft } = form;
+  const stop = stopOf(classId, draft);
+  if (stop || !form.isRubricLost || draft.scoring !== 'rubric')
+    return { form, stop: stop ?? draftCreated(classId, draft) };
+  return { form: { ...form, isRubricLost: false }, stop: { at: 'rubric', words: goneWords(form.gone) } };
+}

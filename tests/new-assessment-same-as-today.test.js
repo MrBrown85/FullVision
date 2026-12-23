@@ -24,7 +24,7 @@ import { noteChoice } from '../data-api/changes.ts';
 import { readGrade } from '../data-api/grades.ts';
 import { createAssessment, readFormStart } from '../data-api/newAssessment.ts';
 import { draftCreated, withAssigned } from '../features/new-assessment/model/draft.ts';
-import { goneWords, openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
+import { formCreated, goneWords, openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 
 // The box that asks before what is typed is lost: it needs a real browser's window.
@@ -415,7 +415,7 @@ it('counts, or stops, when the competencies it is scored by leave the class and 
   expect(now.grades[0].map(([, , , overall]) => overall)).toEqual([3.25, 2.75, 2.25]);
 });
 
-it('keeps the scoring and the ticks when its rubric is deleted elsewhere, says so, and counts without it', async () => {
+it('stops once when its rubric is deleted elsewhere, with all else kept, then makes it without one', async () => {
   const choices = { ...base, scoring: 'competencies', competencyIds: [SEC_P, SEC_L] };
   const today = await outcome('proficiency', undefined, undefined, () => byToday(choices));
   const now = await outcome('proficiency', undefined, undefined, () => {
@@ -427,7 +427,12 @@ it('keeps the scoring and the ticks when its rubric is deleted elsewhere, says s
     form = withNews(form, []);
     expect(form.draft).toMatchObject({ rubricId: null, scoring: 'rubric', competencyIds: [SEC_P, SEC_L] });
     expect(goneWords(form.gone)).toBe('No longer in this class, so taken off here: Lab Report.');
-    expect(draftCreated(CID, form.draft)).toBeNull();
+    const had = getAssessments(CID).length;
+    const first = formCreated(form);
+    expect(first.stop).toEqual({ at: 'rubric', words: goneWords(form.gone) });
+    expect(getAssessments(CID)).toHaveLength(had);
+    expect(first.form.draft).toEqual(form.draft);
+    expect(formCreated(first.form).stop).toBeNull();
   });
   expect(now.made).toHaveLength(1);
   expect(now.made[0]).toMatchObject({ tagIds: [P1, L1] });
@@ -436,6 +441,19 @@ it('keeps the scoring and the ticks when its rubric is deleted elsewhere, says s
     ['create_assessment', expect.objectContaining({ p_rubric_id: null, p_tag_ids: [P1, L1] })],
   ]);
   expect(now).toEqual(today); // the same as levels on those competencies, grades too
+});
+
+it('uses the rubric chosen in place of one deleted elsewhere, with no stop left over', async () => {
+  const made = await outcome('proficiency', undefined, undefined, () => {
+    let form = openForm(CID, []);
+    form = withDraft(form, { ...form.draft, ...base, scoring: 'rubric', rubricId: SCORED });
+    _cache.rubrics[CID] = getRubrics(CID).filter(({ id }) => id !== SCORED);
+    noteChoice();
+    form = formCreated(withNews(form, [])).form;
+    form = withDraft(form, { ...form.draft, rubricId: PLAIN });
+    expect(formCreated(form).stop).toBeNull();
+  });
+  expect(made.made).toEqual([expect.objectContaining({ rubricId: PLAIN, tagIds: [P1, L1] })]);
 });
 
 it('names what left the class, though the teacher typed before the page had drawn the news', async () => {

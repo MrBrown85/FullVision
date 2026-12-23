@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { may } from '../../../data-api/access.ts';
 import { onChange } from '../../../data-api/changes.ts';
-import { readClassProblem } from '../../../data-api/classes.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { AssessmentDraft, Stop } from '../model/draft.ts';
-import { discardMessage, draftCreated, isFilledIn, stopOf } from '../model/draft.ts';
+import { discardMessage, isFilledIn, stopOf } from '../model/draft.ts';
 import type { AssessmentForm } from '../model/form.ts';
-import { openForm, withDraft, withNews } from '../model/form.ts';
+import { formCreated, openForm, withDraft, withNews } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
+import { isWhole, readinessOf } from '../model/ready.ts';
 
 type Change = Partial<AssessmentDraft>;
 
@@ -21,7 +21,7 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
   const { box, ask } = useQuestion();
   const { classId, draft, gone } = form;
   const isTyped = isFilledIn(draft, form.first);
-  const shut = useDoor(() => (may(classId, 'edit') ? readClassProblem(classId) : LABELS.notAllowed));
+  const readiness = useDoor(() => (may(classId, 'edit') ? readinessOf(classId) : 'not allowed'));
   useUnsaved(`new assessment|${classId}`, isTyped);
   useEffect(() => onChange(({ data, moved }) => data && setForm(now => withNews(now, moved))), []);
   useEffect(() => {
@@ -31,8 +31,10 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     classId,
     draft,
     gone,
-    /** Why nothing can be added to this class, '' when it can. Typed words stay, and Create says it. */
-    shut: isTyped ? '' : shut,
+    /** Whether work can be added to this class. What is typed stays on screen, and Create says why not. */
+    readiness: isTyped ? 'ready' : readiness,
+    /** `isWhole` */
+    isWhole: useDoor(() => isWhole(classId)),
     box,
     /** Asks before what was typed is lost, wherever the teacher is going. */
     mayLeave: async () =>
@@ -55,7 +57,8 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     },
     /** Whether it was created. Pressed twice, it makes one (data-api/newAssessment.ts). */
     create: () => {
-      const stop = draftCreated(classId, draft);
+      const { form: asked, stop } = formCreated(form);
+      if (asked !== form) setForm(now => ({ ...now, isRubricLost: false }));
       setStopped(stop);
       return !stop;
     },

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { readCategories } from '../../../data-api/assessments.ts';
-import { readClass } from '../../../data-api/classes.ts';
+import { readClass, readClassState } from '../../../data-api/classes.ts';
 import { toCategoryId, toClassId, toCompetencyId, toRubricId } from '../../../data-api/ids.ts';
 import type { FormStart, Rubric } from '../../../data-api/newAssessment.ts';
 import { createAssessment, readChoosable, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
@@ -12,13 +12,14 @@ import {
   isDueEarly,
   isFilledIn,
   isFromRubric,
+  needsCategory,
   seenFrom,
   stopOf,
   withAssigned,
 } from '../model/draft.ts';
 
 vi.mock('../../../data-api/assessments.ts', () => ({ readCategories: vi.fn() }));
-vi.mock('../../../data-api/classes.ts', () => ({ readClass: vi.fn() }));
+vi.mock('../../../data-api/classes.ts', () => ({ readClass: vi.fn(), readClassState: vi.fn() }));
 vi.mock('../../../data-api/newAssessment.ts', () => ({
   createAssessment: vi.fn(),
   newAssessmentId: () => 'new',
@@ -37,6 +38,7 @@ const start = () => firstDraft(CLASS, []);
 
 beforeEach(() => {
   vi.mocked(createAssessment).mockReset().mockReturnValue('created');
+  vi.mocked(readClassState).mockReturnValue('here');
   vi.mocked(readFormStart).mockReturnValue(START);
   vi.mocked(readToday).mockReturnValue('2026-10-28');
   vi.mocked(readCategories).mockReturnValue([
@@ -100,8 +102,10 @@ it('stops Create at the first thing missing, from the top (K4, K6, K22, K23)', (
   expect(stopOf(CLASS, { ...placed, scoring: 'points', points: '0' })?.at).toBe('points');
   expect(stopOf(CLASS, { ...placed, points: '0' })).toBeNull();
   expect(stopOf(CLASS, { ...placed, scoring: 'competencies' })?.at).toBe('competencies');
+  expect([titled, placed].map(draft => needsCategory(CLASS, draft))).toEqual([true, false]);
   vi.mocked(readCategories).mockReturnValue([]);
   expect(stopOf(CLASS, titled)).toBeNull();
+  expect(needsCategory(CLASS, titled)).toBe(false);
   expect(createAssessment).not.toHaveBeenCalled();
 });
 

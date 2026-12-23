@@ -54,7 +54,11 @@ function RubricChoice({ form }: { readonly form: Form }) {
   );
   return (
     <div className={own['settings']}>
-      <Labelled label={LABELS.rubric} hint={!rubrics.length && LABELS.noRubrics}>
+      <Labelled
+        label={LABELS.rubric}
+        problem={form.problemAt('rubric')}
+        hint={form.isWhole && !rubrics.length && LABELS.noRubrics}
+      >
         {said => (
           <Picker<RubricId | ''>
             {...said}

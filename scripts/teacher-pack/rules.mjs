@@ -43,11 +43,13 @@ import {
   isDueEarly,
   isFilledIn,
   isFromRubric,
+  needsCategory,
   seenFrom,
   withAssigned,
 } from '../../features/new-assessment/model/draft.ts';
-import { goneWords, openForm, withDraft, withNews } from '../../features/new-assessment/model/form.ts';
+import { formCreated, goneWords, openForm, withDraft, withNews } from '../../features/new-assessment/model/form.ts';
 import { pointsFrom } from '../../features/new-assessment/model/points.ts';
+import { isWhole, readinessOf } from '../../features/new-assessment/model/ready.ts';
 import { hasCompetencies, rubricName, scoringWays } from '../../features/new-assessment/model/scoring.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
@@ -108,14 +110,18 @@ globalThis.FullVisionRules = {
   isDueEarly,
   isFilledIn,
   isFromRubric,
+  needsCategory,
   seenFrom,
   withAssigned,
   pointsFrom,
+  isWhole,
+  readinessOf,
   hasCompetencies,
   rubricName,
   scoringWays,
   goneWords,
   openForm,
+  formCreated,
   withDraft,
   withNews,
 };

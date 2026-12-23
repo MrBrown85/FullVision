@@ -9,7 +9,7 @@ import { useOffer } from '../features/gradebook/web/useOffer.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { noteMade, wasJustMade } from './justMade.ts';
+import { justMade, noteMade } from './justMade.ts';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
@@ -26,7 +26,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
-  const [hasNew] = useState(() => wasJustMade(classId));
+  const [newId, setNewId] = useState(justMade);
   useEffect(() => noteMade(null), []);
   const help = useHelp();
   const hasSide = help.at === null;
@@ -54,7 +54,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
         classId={classId}
         todayAt={todayAt}
         newAssessment={`${NEW_ASSESSMENT_PAGE}?course=${classId}`}
-        hasNew={hasNew}
+        newest={{ id: newId, onShown: () => setNewId(null) }}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
         results={hasSide ? results : behindHelp}

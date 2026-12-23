@@ -33,9 +33,10 @@ async function openForm(page) {
   await expect(heading(page)).toBeVisible();
 }
 
-test('+ opens the form, Create makes it, and the Gradebook has its column (B16 K1 K5 K13)', async ({ page }) => {
+test('+ opens the form, Create makes it, and the Gradebook has its column (K5 K13)', async ({ page }) => {
   await openForm(page);
   await expect(title(page)).toBeFocused();
+  await expect(page.getByRole('main').getByRole('heading')).toHaveText(['New Assessment', 'Scoring', 'Competencies']);
   await expect(page.getByText('Block A · Science 8')).toBeVisible();
   await expect(page.getByText('Students see this on their page.')).toBeVisible();
   await expect(page.getByText('Students see it as soon as you create it.')).toBeVisible();
@@ -60,9 +61,11 @@ test('+ opens the form, Create makes it, and the Gradebook has its column (B16 K
   await expect(column(page, 'Pond Life Study')).toBeVisible();
 });
 
-test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K23)', async ({ page }) => {
+test('says what is missing, one at a time, with the keyboard on it (K4 K6 K23)', async ({ page }) => {
   await openForm(page);
   const before = (await works(page)).length;
+  const loose = page.getByText('Needs a category to count toward the grade.');
+  await expect(loose).toBeInViewport();
   const stop = async (words, field) => {
     await create(page).click();
     await expect(page.getByText(words)).toBeVisible();
@@ -75,6 +78,7 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K2
   await stop(/^This class has categories/, part(page, 'Category'));
   await part(page, 'Category').selectOption('Quizzes & Checks');
   await expect(page.getByText(/^This class has categories/)).toHaveCount(0);
+  await expect(loose).toHaveCount(0);
   await scoring(page, 'Points').click();
   await part(page, 'Max Points').fill('0');
   await stop(/^Max Points is a number above 0/, part(page, 'Max Points'));
@@ -88,7 +92,7 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K2
   expect(await works(page)).toHaveLength(before);
 });
 
-test('the dates start today and a week on, and say when students first see it (K14 K15 K16)', async ({ page }) => {
+test('the dates start today and a week on, and say when students first see it (K16)', async ({ page }) => {
   await openForm(page);
   const [assigned, due] = [part(page, 'Date Assigned'), part(page, 'Due Date (Optional)')];
   const today = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
@@ -109,7 +113,7 @@ test('the dates start today and a week on, and say when students first see it (K
   expect(await madeNow(page)).toMatchObject({ dateAssigned: '2031-01-20', dueDate: '2031-01-19' });
 });
 
-test('each scoring shows only what it needs, and keeps it for a return (K17 K18 K19 K20 K21 T20)', async ({ page }) => {
+test('each scoring shows only what it needs, and keeps it for a return (K18 K19 K20 K21 T20)', async ({ page }) => {
   await openForm(page);
   const last = page.getByText('The same as your last assessment.');
   await expect(last).toBeVisible();
@@ -152,7 +156,7 @@ test('a rubric brings its own competencies, which only it can change (K37 T6 T19
   await expect(chips(page)).not.toHaveCount(0);
 });
 
-test('competencies are chosen in a window, by folder, search or key (K31 K32 K35 K38)', async ({ page }) => {
+test('competencies are chosen in a window, by folder, search or key (K31 K32 K38)', async ({ page }) => {
   await openForm(page);
   const open = button(page, '+ Choose Competencies');
   const box = name => picker(page).getByRole('checkbox', { name });
@@ -187,7 +191,7 @@ test('competencies are chosen in a window, by folder, search or key (K31 K32 K35
   await expect(heading(page)).toBeVisible();
 });
 
-test('nothing typed leaves at once; otherwise every way out asks first (M1 M8 M10)', async ({ page, browserName }) => {
+test('nothing typed leaves at once; otherwise every way out asks first', async ({ page, browserName }) => {
   await openDemo(page);
   // The link to today's FullVision is on the new app's own site alone.
   await page.addInitScript(() => Object.defineProperty(window, '__ENV', { value: { TRIAL: true }, writable: false }));
@@ -258,6 +262,24 @@ test('what leaves the class is taken off the form, by name, and the form still m
   expect((await madeNow(page)).tagIds).toHaveLength(1);
 });
 
+test('Create stops once at a rubric deleted elsewhere, then goes on without one', async ({ page }) => {
+  await openForm(page);
+  const before = (await works(page)).length;
+  await title(page).fill('Pond Life Study');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await button(page, 'Use It Again').click();
+  await page.evaluate(() => window.saveRubrics('sci8', []));
+  await create(page).dblclick();
+  const words = /^No longer in this class, so taken off here: Experimental Design Rubric/;
+  await expect(part(page, 'Rubric')).toHaveAccessibleDescription(words);
+  await expect(part(page, 'Rubric')).toBeFocused();
+  await expect(title(page)).toHaveValue('Pond Life Study');
+  expect(await works(page)).toHaveLength(before);
+  await create(page).click();
+  await expect(column(page, 'Pond Life Study')).toBeVisible();
+  expect(await madeNow(page)).not.toHaveProperty('rubricId');
+});
+
 test('stays on Competencies when the last of them leaves the class, and Create stops', async ({ page }) => {
   await openForm(page);
   await title(page).fill('Pond Life Study');
@@ -274,9 +296,7 @@ test('stays on Competencies when the last of them leaves the class, and Create s
   await expect(button(page, '+ Choose Competencies')).toBeFocused();
 });
 
-test('the Gradebook it goes back to starts fresh, with the new column in view wherever it is (A7)', async ({
-  page,
-}) => {
+test('the Gradebook it goes back to starts fresh, with the new column in view wherever it is', async ({ page }) => {
   await openDemo(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(NEW_APP + '/gradebook');
@@ -288,8 +308,25 @@ test('the Gradebook it goes back to starts fresh, with the new column in view wh
   await plus(page).click();
   await title(page).fill('Unit Quiz');
   await part(page, 'Category').selectOption('Quizzes & Checks');
-  await create(page).click();
+  // Another arrives before the Gradebook has drawn: it is the last in the list, not the one just made.
+  await create(page).evaluate(press => {
+    press.click();
+    const works = window.getAssessments('sci8');
+    const other = {
+      ...works.at(-1),
+      id: 'other',
+      title: 'From Another Tab',
+      dateAssigned: '2020-01-01',
+      date: '2020-01-01',
+    };
+    window.saveAssessments('sci8', [...works, other]);
+  });
   await expect(column(page, 'Unit Quiz')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  await page.getByRole('tab', { name: 'Scores' }).click();
+  await expect(page.getByRole('columnheader').nth(1)).toBeInViewport();
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(column(page, 'Unit Quiz')).not.toBeInViewport();
   await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('');
   await expect(button(page, 'Remove Filter: Labs & Investigations')).toHaveCount(0);
   // Only the first time: after a Cancel it opens at its start.
@@ -351,7 +388,7 @@ test('a link to a class made on another device waits for the server’s list', a
 test('when that list can’t be read it says so, and opens the class once it is', async ({ page }) => {
   await openMadeElsewhere(page);
   await page.evaluate(() => window.__list('fail'));
-  await expect(page.getByRole('heading', { name: 'This Class Didn’t Open' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'This Class Didn’t Load' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/^Your classes couldn’t be read/)).toBeVisible();
   await page.evaluate(() => {
     window.__list('all');
@@ -372,7 +409,7 @@ test('a class that fails on its way is not said to be deleted, nor the internet 
   await expect(button(page, 'Try Again')).toBeVisible();
 });
 
-test('a class that can’t be read shows why, with a way to the Gradebook, and no form', async ({ page }) => {
+test('a class that didn’t load says so, with Try Again and no form', async ({ page }) => {
   await openMadeElsewhere(page);
   await page.evaluate(theirs => {
     const { rpc } = window._supabase;
@@ -382,10 +419,10 @@ test('a class that can’t be read shows why, with a way to the Gradebook, and n
         : rpc(name, params);
     window.__list('all');
   }, theirs);
-  await expect(page.getByRole('alert').getByText(/^This class could not be loaded/)).toBeVisible({ timeout: 15_000 });
-  await expect(heading(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This Class Didn’t Load' })).toBeVisible({ timeout: 15_000 });
   await expect(title(page)).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Open the Gradebook' })).toBeVisible();
+  await expect(page.getByText('This class has no grading categories yet.')).toHaveCount(0);
+  await expect(button(page, 'Try Again')).toBeVisible();
 });
 
 test('says another class was opened, when one is while this one is on its way', async ({ page }) => {
@@ -413,11 +450,17 @@ test('a link to a class that can’t be opened says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'This Class Didn’t Open' })).toBeVisible();
   await expect(page.getByText('It was deleted, or it isn’t one of your classes.')).toBeVisible();
   await expect(title(page)).toHaveCount(0);
-  await page.getByRole('link', { name: 'Open the Gradebook' }).click();
+  await page.evaluate(() =>
+    window.saveCourses({ ...window.COURSES, old: { ...window.COURSES.sci8, id: 'old', archived: true } }),
+  );
+  await page.goto(NEW_APP + '/assignments/new?course=old');
+  await expect(page.getByText(/^This class is archived/)).toBeVisible();
+  await expect(title(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Open Gradebook' }).click();
   await expect(plus(page)).toBeVisible();
 });
 
-test('a link can open it with competencies ticked, and Create then goes to the Gradebook (A4 M2)', async ({ page }) => {
+test('a link can open it with competencies ticked, and Create then goes to the Gradebook (A4)', async ({ page }) => {
   await openDemo(page);
   const ids = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('gb-learningmap-sci8'))
@@ -434,7 +477,7 @@ test('a link can open it with competencies ticked, and Create then goes to the G
   expect((await madeNow(page)).tagIds).toHaveLength(2);
 });
 
-test('pressed twice with no internet it makes one, sent once and before its first score (K8 M18)', async ({
+test('pressed twice with no internet it makes one, sent once and before its first score (K8)', async ({
   page,
   context,
 }) => {

@@ -15,7 +15,7 @@ export function Failed(props: {
       <p>{props.children}</p>
       {props.isLasting ? (
         <Link to="/gradebook" className={css['way']}>
-          Open the Gradebook
+          Open Gradebook
         </Link>
       ) : (
         <button type="button" className={css['way']} onClick={() => location.reload()}>

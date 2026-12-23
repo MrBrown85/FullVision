@@ -13,6 +13,7 @@ import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
+import type { Newest } from './useStaysInView.ts';
 import { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
@@ -24,8 +25,8 @@ interface Props {
   readonly todayAt: TodayAt;
   /** The page that makes an assessment. */
   readonly newAssessment: string;
-  /** One was just made there: its column is in view as the page opens. */
-  readonly hasNew: boolean;
+  /** The one just made there: its column is in view as the page opens. */
+  readonly newest: Newest;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;
@@ -46,7 +47,7 @@ export function Gradebook(props: Props) {
     assessments: page.assessments,
     waiting: page.waiting,
     preview: view === 'scores' ? preview : 'all',
-    newest: props.hasNew ? (page.everything.at(-1)?.id ?? null) : null,
+    newest: props.newest,
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,

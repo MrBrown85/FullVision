@@ -8,6 +8,7 @@ export const LABELS = {
   category: 'Category',
   chooseCategory: 'Choose a Category',
   noCategory: 'No Category',
+  needsCategory: 'Needs a category to count toward the grade.',
   noCategories: 'This class has no grading categories yet.',
   addCategories: 'Add Categories',
   module: 'Module',
@@ -35,6 +36,8 @@ export const LABELS = {
   commonPoints: 'Common Maximums',
   eachCompetency: 'Each competency you choose is scored Emerging to Extending, with + and −.',
   notFound: 'Something chosen here is no longer in this class. Choose again.',
+  notWhole:
+    'This class didn’t load, so nothing can be added to it yet. Check your internet connection, then try again.',
   notAllowed: 'You can’t add assessments to this class.',
   moreOptions: 'More Options in Today’s FullVision',
   startsAgain: 'What you typed here doesn’t go with it.',

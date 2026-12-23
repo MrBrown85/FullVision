@@ -2,6 +2,7 @@ import { useBlocker, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import type { ClassId, CompetencyId } from '../data-api/ids.ts';
 import { toCompetencyId } from '../data-api/ids.ts';
+import { readClassProblem } from '../data-api/classes.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
 import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
@@ -14,9 +15,11 @@ import type { NotOpen } from './useClassFor.ts';
 import { useClassFor } from './useClassFor.ts';
 import { useTitle } from './useTitle.ts';
 
+const NOT_LOADED = 'This Class Didn’t Load';
 const WHY: Readonly<Record<NotOpen, string>> = {
   'not read': 'Your classes couldn’t be read. Check your internet connection, then try again.',
   'not theirs': 'It was deleted, or it isn’t one of your classes.',
+  archived: 'This class is archived. Archived classes aren’t in the new FullVision yet.',
   'another opened': 'Another class was opened while this one was on its way.',
   failed: 'Something went wrong. Nothing you saved is lost.',
 };
@@ -29,7 +32,10 @@ export function NewAssessmentPage() {
   if (answer === 'opening') return <Opening />;
   if (typeof answer === 'string')
     return (
-      <Failed title="This Class Didn’t Open" isLasting={answer === 'not theirs'}>
+      <Failed
+        title={answer === 'not read' || answer === 'failed' ? NOT_LOADED : 'This Class Didn’t Open'}
+        isLasting={answer === 'not theirs' || answer === 'archived'}
+      >
         {WHY[answer]}
       </Failed>
     );
@@ -58,14 +64,21 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
   const leave = (isMade: boolean) => {
     if (isCreated.current) return; // it is going already
     isCreated.current = isMade;
-    if (isMade) noteMade(form.classId);
+    if (isMade) noteMade(form.draft.id);
     if (router.history.canGoBack()) router.history.back();
     else router.navigate({ to: '/gradebook', replace: true }).catch(reportError);
   };
-  if (form.shut)
+  if (form.readiness === 'coming') return <Opening />;
+  if (form.readiness === 'not allowed')
     return (
       <Failed title={LABELS.newAssessment} isLasting>
-        {form.shut}
+        {LABELS.notAllowed}
+      </Failed>
+    );
+  if (form.readiness === 'failed')
+    return (
+      <Failed title={NOT_LOADED}>
+        {readClassProblem(classId) || 'Check your internet connection. Nothing you saved is lost.'}
       </Failed>
     );
   return (

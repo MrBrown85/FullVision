@@ -58,6 +58,11 @@ extension Rules {
 }
 
 extension Rules {
+  public struct Asked: Decodable, Hashable, Sendable {
+    public let form: AssessmentForm
+    public let stop: Stop?
+  }
+
   public struct AssessmentDraft: Codable, Hashable, Sendable, Identifiable {
     public var id: AssessmentId
     public var title: String
@@ -96,13 +101,15 @@ extension Rules {
     public var draft: AssessmentDraft
     public var offers: [ClassOffer]
     public var gone: [String]
-    public init(classId: ClassId, linked: [CompetencyId], first: AssessmentDraft, draft: AssessmentDraft, offers: [ClassOffer], gone: [String]) {
+    public var isRubricLost: Bool
+    public init(classId: ClassId, linked: [CompetencyId], first: AssessmentDraft, draft: AssessmentDraft, offers: [ClassOffer], gone: [String], isRubricLost: Bool) {
       self.classId = classId
       self.linked = linked
       self.first = first
       self.draft = draft
       self.offers = offers
       self.gone = gone
+      self.isRubricLost = isRubricLost
     }
   }
 
@@ -681,6 +688,12 @@ extension Rules {
     public let isDanger: Bool
   }
 
+  public enum Readiness: String, Codable, CaseIterable, Sendable {
+    case ready
+    case coming
+    case failed
+  }
+
   public struct ReadingPart: Decodable, Hashable, Sendable {
     public let key: String
     public let level: Double
@@ -912,6 +925,7 @@ extension Rules {
     public enum At: String, Codable, CaseIterable, Sendable {
       case title
       case category
+      case rubric
       case points
       case competencies
       case form
@@ -1172,6 +1186,7 @@ extension Rules {
     public static let category = "Category"
     public static let chooseCategory = "Choose a Category"
     public static let noCategory = "No Category"
+    public static let needsCategory = "Needs a category to count toward the grade."
     public static let noCategories = "This class has no grading categories yet."
     public static let addCategories = "Add Categories"
     public static let module = "Module"
@@ -1199,6 +1214,7 @@ extension Rules {
     public static let commonPoints = "Common Maximums"
     public static let eachCompetency = "Each competency you choose is scored Emerging to Extending, with + and −."
     public static let notFound = "Something chosen here is no longer in this class. Choose again."
+    public static let notWhole = "This class didn’t load, so nothing can be added to it yet. Check your internet connection, then try again."
     public static let notAllowed = "You can’t add assessments to this class."
     public static let moreOptions = "More Options in Today’s FullVision"
     public static let startsAgain = "What you typed here doesn’t go with it."
@@ -1297,6 +1313,7 @@ extension Rules {
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func foldersShown(_ inClass: ClassCompetencies, choosable: [Choosable], search: String) async throws -> [ChoosingFolder] { try await ask("foldersShown", inClass, choosable, search) }
+  public func formCreated(_ form: AssessmentForm) async throws -> Asked { try await ask("formCreated", form) }
   public func goneWords(_ gone: [String]) async throws -> String { try await ask("goneWords", gone) }
   public func hasCompetencies(_ classId: ClassId, scoring: NewScoring) async throws -> Bool { try await ask("hasCompetencies", classId, scoring) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
@@ -1304,12 +1321,14 @@ extension Rules {
   public func isDueEarly(_ draft: AssessmentDraft) async throws -> Bool { try await ask("isDueEarly", draft) }
   public func isFilledIn(_ draft: AssessmentDraft, first: AssessmentDraft) async throws -> Bool { try await ask("isFilledIn", draft, first) }
   public func isFromRubric(_ draft: AssessmentDraft, rubrics: [Rubric]) async throws -> Bool { try await ask("isFromRubric", draft, rubrics) }
+  public func isWhole(_ classId: ClassId) async throws -> Bool { try await ask("isWhole", classId) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func needsCategory(_ classId: ClassId, draft: AssessmentDraft) async throws -> Bool { try await ask("needsCategory", classId, draft) }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
@@ -1319,6 +1338,7 @@ extension Rules {
   public func pointsFrom(_ text: String) async throws -> Double? { try await ask("pointsFrom", text) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func readinessOf(_ classId: ClassId) async throws -> Readiness { try await ask("readinessOf", classId) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }

@@ -91,7 +91,11 @@ function Category({ form, addCategories }: { readonly form: Form; readonly addCa
     </>
   );
   return (
-    <Labelled label={LABELS.category} problem={form.problemAt('category')} hint={!categories.length && add}>
+    <Labelled
+      label={LABELS.category}
+      problem={form.problemAt('category')}
+      hint={form.isWhole && !categories.length && add}
+    >
       {said => (
         <Picker<CategoryId | ''>
           {...said}

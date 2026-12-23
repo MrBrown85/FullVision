@@ -5,6 +5,7 @@ const SMALL = new Set(['by', 'the', 'on', 'a', 'to', 'of', 'in']);
 const SENTENCES = new Set([
   'titleExample',
   'studentsRead',
+  'needsCategory',
   'noCategories',
   'dueEarly',
   'findExample',
@@ -16,6 +17,7 @@ const SENTENCES = new Set([
   'lastUsed',
   'eachCompetency',
   'startsAgain',
+  'notWhole',
   'notAllowed',
   'notFound',
 ]);

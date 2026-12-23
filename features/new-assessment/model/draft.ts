@@ -13,6 +13,7 @@ import {
 import { isSame } from '../../../data-api/same.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
+import { readinessOf } from './ready.ts';
 
 export interface AssessmentDraft {
   /** What it is made with, so that one form makes one assessment. */
@@ -96,15 +97,18 @@ export function seenFrom(classId: ClassId, draft: AssessmentDraft): string {
 export const countsTowardNone = (classId: ClassId, draft: AssessmentDraft): boolean =>
   !draft.competencyIds.length && readChoosable(classId).length > 0 && readClass(classId)?.gradingStyle !== 'letter';
 
+export const needsCategory = (classId: ClassId, draft: AssessmentDraft): boolean =>
+  !draft.categoryId && readCategories(classId).length > 0;
+
 /** What stops Create, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'category' | 'points' | 'competencies' | 'form';
+  readonly at: 'title' | 'category' | 'rubric' | 'points' | 'competencies' | 'form';
   readonly words: string;
 }
 
 export function stopOf(classId: ClassId, draft: AssessmentDraft): Stop | null {
   if (!draft.title.trim()) return { at: 'title', words: 'Title is required' };
-  if (!draft.categoryId && readCategories(classId).length)
+  if (needsCategory(classId, draft))
     return {
       at: 'category',
       words: 'This class has categories, so each assignment needs one to count toward the grade.',
@@ -113,6 +117,7 @@ export function stopOf(classId: ClassId, draft: AssessmentDraft): Stop | null {
     return { at: 'points', words: 'Max Points is a number above 0, up to 9,999.' };
   if (draft.scoring === 'competencies' && !draft.competencyIds.length)
     return { at: 'competencies', words: 'Choose at least one competency. Each one is what students are scored on.' };
+  if (readinessOf(classId) !== 'ready') return { at: 'form', words: LABELS.notWhole };
   return null;
 }
 

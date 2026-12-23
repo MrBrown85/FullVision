@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { may } from '../../../data-api/access.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import {
   toAssessmentId,
@@ -18,6 +19,7 @@ import { goneWords, openForm, withDraft, withNews } from '../model/form.ts';
 
 vi.mock('../../../data-api/access.ts', () => ({ may: vi.fn() }));
 vi.mock('../../../data-api/assessments.ts', () => ({ readCategories: vi.fn() }));
+vi.mock('../../../data-api/classes.ts', () => ({ readClassState: vi.fn() }));
 vi.mock('../../../data-api/competencies.ts', () => ({ readModules: vi.fn() }));
 vi.mock('../../../data-api/newAssessment.ts', () => ({
   newAssessmentId: vi.fn(),
@@ -79,6 +81,7 @@ const change = (form: AssessmentForm, changes: Partial<AssessmentForm['draft']>)
 let ids = 0;
 beforeEach(() => {
   vi.mocked(may).mockReturnValue(true);
+  vi.mocked(readClassState).mockReturnValue('here');
   vi.mocked(newAssessmentId).mockImplementation(() => toAssessmentId(`new${(ids += 1)}`));
   has({});
 });
@@ -155,6 +158,21 @@ it('keeps a linked competency the server renames before the form is touched (A4)
   const opened = openForm(CLASS, [plan]);
   has({ competencies: ['plan2'] });
   expect(withNews(opened, [{ from: 'plan', to: 'plan2' }]).draft.competencyIds).toEqual(['plan2']);
+});
+
+it('takes nothing off when the class is empty because it failed to load', () => {
+  const typed = change(openForm(CLASS, []), {
+    categoryId: toCategoryId('tests'),
+    rubricId: lab.id,
+    competencyIds: [ask],
+  });
+  vi.mocked(readClassState).mockReturnValue('failed');
+  has({ competencies: [], rubrics: [], others: false });
+  const empty = withNews(typed, []);
+  expect(empty).toEqual(typed);
+  vi.mocked(readClassState).mockReturnValue('here');
+  has({});
+  expect(withNews(empty, [])).toMatchObject({ draft: typed.draft, gone: [] });
 });
 
 it('keeps what is typed when the class itself is gone', () => {

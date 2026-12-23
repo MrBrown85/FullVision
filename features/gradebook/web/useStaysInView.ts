@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import type { AssessmentId } from '../../../data-api/ids.ts';
+import { assessmentIdNow } from '../../../data-api/ids.ts';
 import { EDGE, scrolledTo } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
 import type { GridSheet } from './useChosen.ts';
@@ -30,27 +31,29 @@ export function useStaysInView(box: RefObject<HTMLElement | null>, sheet: GridSh
   }, [box]);
 }
 
-/** An assessment just made is in view once it has a column, wherever the sort puts it, with its title, which leans `lean`
-    past its column. */
-export function useShowsNew(
-  box: RefObject<HTMLElement | null>,
-  sheet: GridSheet,
-  newest: AssessmentId | null,
-  lean: number,
-): void {
-  const show = useEffectEvent(() => {
-    const column = sheet.columns.find(({ assessment }) => assessment.id === newest);
+/** The assessment just made, until it has been shown. */
+export interface Newest {
+  readonly id: AssessmentId | null;
+  readonly onShown: () => void;
+}
+
+/** An assessment just made is scrolled into view once, wherever the sort puts it, with its title, which leans `lean` past
+    its column. */
+export function useShowsNew(box: RefObject<HTMLElement | null>, sheet: GridSheet, newest: Newest, lean: number): void {
+  const { id } = newest;
+  const show = useEffectEvent((made: AssessmentId) => {
+    newest.onShown();
+    const column = sheet.columns.find(({ assessment }) => assessment.id === assessmentIdNow(made));
     const element = box.current;
     if (!column || !element) return;
     const { left, width } = column;
     const across = scrolledTo({ left, width: width + lean }, element.scrollLeft, element.clientWidth - sheet.names);
     element.scrollTo({ left: across, behavior: 'instant' });
   });
-  const isHere = newest !== null;
   useEffect(() => {
-    if (!isHere) return undefined;
+    if (!id) return undefined;
     // The next frame has the sizes as measured.
-    const frame = requestAnimationFrame(show);
+    const frame = requestAnimationFrame(() => show(id));
     return () => cancelAnimationFrame(frame);
-  }, [isHere]);
+  }, [id]);
 }

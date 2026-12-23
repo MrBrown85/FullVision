@@ -3,6 +3,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  background: var(--bg);
 }
 
 .scroll {
@@ -102,6 +103,10 @@
 
 .more > .link {
   justify-self: start;
+}
+
+.needs {
+  font-size: var(--text-sm);
 }
 
 .gone,

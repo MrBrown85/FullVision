@@ -1,10 +1,10 @@
-// The class New Assessment just made one in, until its Gradebook has opened with the new column in view.
-import type { ClassId } from '../data-api/ids.ts';
+// What New Assessment just made, until its Gradebook has opened with the new column in view.
+import type { AssessmentId } from '../data-api/ids.ts';
 
-let madeIn: ClassId | null = null;
+let made: AssessmentId | null = null;
 
-export const noteMade = (classId: ClassId | null): void => {
-  madeIn = classId;
+export const noteMade = (id: AssessmentId | null): void => {
+  made = id;
 };
 
-export const wasJustMade = (classId: ClassId): boolean => madeIn === classId;
+export const justMade = (): AssessmentId | null => made;

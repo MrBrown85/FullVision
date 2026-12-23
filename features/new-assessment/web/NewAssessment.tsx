@@ -5,6 +5,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import button from '../../../ui/Button.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
+import { needsCategory } from '../model/draft.ts';
 import { goneWords } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
 import { Competencies } from './Competencies.tsx';
@@ -42,8 +43,8 @@ export function NewAssessment(props: {
         <div className={css['form']}>
           <Head classId={form.classId} />
           <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
-          <Competencies form={form} />
           <Scoring form={form} />
+          <Competencies form={form} />
         </div>
       </div>
       <Foot form={form} fullForm={out(props.fullForm, LABELS.moreOptions)} onLeave={leave} onCreate={create} />
@@ -73,6 +74,7 @@ function Foot(props: {
 }) {
   const { form } = props;
   const problem = form.problemAt('form');
+  const isLoose = useDoor(() => needsCategory(form.classId, form.draft));
   return (
     <footer className={css['foot']}>
       <div className={css['form']}>
@@ -88,10 +90,16 @@ function Foot(props: {
           {props.fullForm}
           <span>{LABELS.startsAgain}</span>
         </p>
+        {isLoose && <p className={css['needs']}>{LABELS.needsCategory}</p>}
         <button type="button" className={button['outline']} onClick={props.onLeave}>
           {SHARED.cancel}
         </button>
-        <button type="button" className={button['main']} onClick={props.onCreate}>
+        <button
+          type="button"
+          className={button['main']}
+          // A double click is one press: it must not go past what the first click stopped to say.
+          onClick={event => event.detail < 2 && props.onCreate()}
+        >
           {LABELS.create}
         </button>
       </div>
