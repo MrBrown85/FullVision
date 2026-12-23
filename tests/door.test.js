@@ -845,11 +845,12 @@ describe('observations and flags', () => {
       use_count: 4,
     },
   ];
-  let host, door, classId, studentId, blank;
+  let host, door, rules, classId, studentId, blank;
 
   beforeEach(async () => {
     host = serverWith({ ...syntheticClass(), observation_templates: STARTERS });
-    door = (await run({ host })).FullVisionDoor;
+    const ctx = await run({ host });
+    [door, rules] = [ctx.FullVisionDoor, ctx.FullVisionRules];
     classId = await door.openFullVision();
     studentId = door.readStudents(classId, 'lastName')[0].id;
     blank = {
@@ -956,10 +957,12 @@ describe('observations and flags', () => {
     expect(sent('upsert_observation_template')).toHaveLength(1);
   });
 
+  const mine = () => plain(rules.readStartersPage(classId));
+
   it('lists the teacher’s starters in their own order, and moves, changes and deletes one', async () => {
-    const texts = () => plain(door.readMyStarters()).map(s => s.text);
+    const texts = () => mine().starters.map(s => s.text);
     const [first, second] = STARTERS;
-    expect(plain(door.readMyStarters())).toMatchObject([
+    expect(mine().starters).toMatchObject([
       { id: first.id, key: first.id, text: 'Asked for help', uses: 3 },
       { id: second.id, key: second.id, text: 'Helped a classmate', uses: 4 },
     ]);
@@ -979,24 +982,25 @@ describe('observations and flags', () => {
     expect(sent('delete_observation_template')).toEqual([expect.objectContaining({ p_id: second.id })]);
 
     door.removeStarter(first.id);
-    expect(plain(door.readSuggestedStarters())).toHaveLength(6);
+    expect(mine().suggested).toHaveLength(6);
     expect(door.addSuggestedStarters()).toBe(true);
     expect(texts()[0]).toBe('Strong collaboration with peers');
   });
 
   it('keeps a new starter’s row when the server names it, and changes it by the id it had', async () => {
+    host.answers.upsert_observation_template = body => body.p_id ?? 'f1000000-0000-4000-8000-000000000003';
     const starter = { text: 'Kept trying', type: null, context: null, tagIds: [] };
     const id = door.addStarter(starter);
-    const mine = () => plain(door.readMyStarters()).find(s => s.key === id);
-    expect(mine().id).toBe(id);
+    const made = () => mine().starters.find(s => s.key === id);
+    expect(made().id).toBe(id);
     await saved();
-    expect(mine().id).not.toBe(id);
+    expect(made().id).not.toBe(id);
     expect(door.changeStarter(id, { ...starter, text: 'Kept trying longer' })).toBe(true);
     expect(door.moveStarter(id, -1)).toBe(true);
-    expect(mine().text).toBe('Kept trying longer');
-    expect(plain(door.readMyStarters())[1].key).toBe(id);
+    expect(made().text).toBe('Kept trying longer');
+    expect(mine().starters[1].key).toBe(id);
     expect(door.removeStarter(id)).toBe(true);
-    expect(mine()).toBe(undefined);
+    expect(made()).toBe(undefined);
   });
 
   it('flags a student and takes the flag off, and sends only a change', async () => {
