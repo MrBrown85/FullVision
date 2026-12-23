@@ -1,0 +1,74 @@
+import Observation
+import TeacherKit
+
+/// One class's Student page as it is on screen. Who it shows, every number and word, and the tab that is open are the
+/// page rules' (features/student/model/page.ts), read in one answer.
+@MainActor @Observable
+final class StudentModel {
+  /// What the page is read for. Any of it changing reads it again.
+  struct Asked: Equatable {
+    let student: Door.StudentId
+    let tab: String
+    let version: Int
+  }
+
+  let desk: Desk
+  let classId: Door.ClassId
+  /// The tab the teacher is on, from one student to the next. '' until one is chosen: the last one opened then opens.
+  private(set) var tab = ""
+  private var answer: Rules.StudentPageRead?
+  private var answeredFor: Door.StudentId?
+  @ObservationIgnored private var hadWork = false
+  @ObservationIgnored private var isYear = false
+
+  init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
+
+  /// Nil until this student's own answer is here, so nothing of the last one shows as theirs.
+  func page(of student: Door.StudentId) -> Rules.StudentPageRead? { answeredFor == student ? answer : nil }
+
+  /// The student on screen.
+  var shown: Rules.StudentPageShown? {
+    if case .student(let id) = desk.place { page(of: id)?.shown } else { nil }
+  }
+
+  func read(_ asked: Asked) async {
+    let link = Rules.StudentPageLink(tab: asked.tab, observation: "", hadWork: hadWork)
+    func ask() async -> Rules.StudentPageRead? {
+      try? await desk.door.rules.readStudentPage(classId, studentId: asked.student, link: link)
+    }
+    var now = await ask()
+    // Only as the page opens: a class picked while it is up is on its way to its own page.
+    if answer == nil, now?.state == .closed {
+      _ = try? await desk.door.openClass(classId)
+      now = await ask()
+    }
+    // Before it is drawn, so no term's figures show first.
+    if !isYear, now?.shown != nil {
+      try? await desk.door.showYear(classId)
+      isYear = true
+      now = await ask()
+    }
+    guard let now, !Task.isCancelled, desk.place == .student(asked.student) else { return }
+    if now.shown?.figures.work != nil { hadWork = true }
+    let id = now.shown?.student.id ?? asked.student
+    if answer != now { answer = now }
+    if answeredFor != id { answeredFor = id }
+    // One made a moment ago, by the id the server has given them: the student list follows.
+    if id != asked.student { desk.place = .student(id) }
+  }
+
+  /// Asks the server for what students sent since.
+  func look() async { try? await desk.door.lookForSent(classId) }
+
+  func choose(_ chosen: Rules.StudentTabId) {
+    guard chosen != shown?.tab else { return }
+    tab = chosen.rawValue
+    Task { try? await desk.door.keepLastTab(chosen.rawValue) }
+  }
+
+  func go(to student: Door.Student?) {
+    guard let student, let shown else { return }
+    tab = shown.tab.rawValue
+    desk.place = .student(student.id)
+  }
+}
