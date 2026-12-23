@@ -78,7 +78,25 @@ function declared(path) {
   return found;
 }
 
-class Swift {
+/** What a pack file hands the app (`globalThis.FullVisionRules = {...}`), each with the file it is from. Swift calls it by
+ * its name there, and is given the arguments of the function of that name, so the two have to be one. */
+export function given(text, pack) {
+  const { body } = parseAst(text, { lang: 'js' });
+  const from = new Map(
+    body
+      .filter(s => s.type === 'ImportDeclaration')
+      .flatMap(s => s.specifiers.map(p => [p.local.name, { name: p.imported?.name, path: s.source.value }])),
+  );
+  const { properties } = body.map(s => s.expression?.right).find(value => value?.type === 'ObjectExpression');
+  return properties.map(({ key, value }) => {
+    const source = from.get(value?.name);
+    if (!key || source?.name !== key.name)
+      throw new Error(`${pack} gives ${key?.name ?? 'a list'}: it has to be the imported function of that name`);
+    return { name: key.name, path: source.path.replace('../../', '') };
+  });
+}
+
+export class Swift {
   constructor() {
     this.files = new Map();
     this.made = new Map();
@@ -233,12 +251,18 @@ class Swift {
     const node = from.functions.get(name);
     if (!node) this.stop(`The pack gives ${name}, which is not a function in ${path}`);
     if (!node.returnType) this.stop(`${name} does not say what it gives`);
-    if (node.params.some(p => p.type === 'ObjectPattern'))
+    if (node.params.some(p => p.type !== 'Identifier' && p.type !== 'AssignmentPattern'))
       this.stop(`Give each argument of ${name} a name: Swift calls it by that`);
     // One that may be left out is for the browser (openFullVision's sign-in check), or for a test (readSheet's door).
-    const takes = node.params
-      .filter(p => !p.optional && p.type !== 'AssignmentPattern')
-      .map(p => ({ name: p.name, type: this.type(p.typeAnnotation.typeAnnotation, `${name}(${p.name})`, from) }));
+    // Swift hands over the rest by their places, so it has to be last.
+    const isLeftOut = p => p.optional || p.type === 'AssignmentPattern';
+    const taken = node.params.filter(p => !isLeftOut(p));
+    if (node.params.slice(0, taken.length).some(isLeftOut))
+      this.stop(`Put what ${name} can do without after what it needs: Swift hands over its arguments by place`);
+    const takes = taken.map(p => ({
+      name: p.name,
+      type: this.type(p.typeAnnotation.typeAnnotation, `${name}(${p.name})`, from),
+    }));
     takes.forEach(t => this.markTaken(t.type));
     const back = node.returnType.typeAnnotation;
     const isNothing = /"TSVoidKeyword"/.test(JSON.stringify(back));
@@ -249,10 +273,8 @@ class Swift {
   }
 
   /** Every call a pack file gives, in order of name. */
-  calls(pack, folder) {
-    const from = parse(pack, 'js').filter(s => s.type === 'ImportDeclaration' && s.source.value.includes(folder));
-    return from
-      .flatMap(s => s.specifiers.map(p => ({ name: p.imported.name, path: s.source.value.replace('../../', '') })))
+  calls(pack) {
+    return given(readFileSync(resolve(ROOT, pack), 'utf8'), pack)
       .filter(({ name }) => !ENGINE_ONLY.has(name))
       .sort((a, b) => (a.name < b.name ? -1 : 1))
       .map(({ name, path }) => this.call(name, path));
@@ -301,9 +323,9 @@ function stored(fields, isMade, word = isMade ? 'var' : 'let') {
 /** Both files, each whole. The door is read first, so a type a rule borrows from it is written there. */
 export function madeSwift() {
   const swift = new Swift();
-  const doorCalls = swift.calls(DOOR, '/data-api/');
+  const doorCalls = swift.calls(DOOR);
   swift.isRules = true;
-  const ruleCalls = swift.calls(RULES, '/features/');
+  const ruleCalls = swift.calls(RULES);
   const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
   const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
