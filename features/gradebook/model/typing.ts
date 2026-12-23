@@ -2,6 +2,7 @@
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Saved } from '../../../data-api/marks.ts';
+import { benchmarkWords, completeWords, rubricWords } from './grader.ts';
 
 /** A digit opens the cell's box with it, or the cell says what to do. */
 export type Typed = { readonly opensWith: string } | { readonly tip: string };
@@ -10,10 +11,9 @@ export const statusWords = ({ text }: CellShown): string => (text === 'M' ? 'Mar
 
 export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cell: CellShown): Typed {
   if (cell.kind === 'status') return { tip: `${statusWords(cell)}. Take it off in the cell menu to score this work.` };
-  if (scoring === 'complete')
-    return { tip: 'Complete or Incomplete work is marked in the grader. Press Return to open it.' };
-  if (scoring === 'dibels') return { tip: 'Press Return to enter the scores.' };
-  if (onRubric) return { tip: 'Scored on the rubric. Press Return to open it.' };
+  if (scoring === 'complete') return { tip: completeWords() };
+  if (scoring === 'dibels') return { tip: benchmarkWords() };
+  if (onRubric) return { tip: rubricWords() };
   if (scoring === 'points' || /[1-4]/.test(digit)) return { opensWith: digit };
   return { tip: 'Type a level from 1 to 4.' };
 }
