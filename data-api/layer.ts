@@ -212,6 +212,9 @@ export {
   rubricCriterionColumns,
   scoreLevelText,
 } from '../shared/constants.ts';
+export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
+export { courseLoadFailed } from '../shared/data-class-loading.ts';
+export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
@@ -221,7 +224,10 @@ export {
   getPickerCourses,
   getGradingScale,
   getReportingTerms,
+  normalizeCourseBlock,
+  sortCoursesByBlock,
   switchActiveCourse,
+  updateCourse,
 } from '../shared/data-courses-terms.ts';
 export { _pageLocks } from '../shared/data-class-bundle.ts';
 export { submitSupportReport } from '../shared/data-server-calls.ts';
@@ -236,6 +242,7 @@ export {
 export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
+  _olderObservationsLoading,
   addObservationTemplate,
   addQuickOb,
   getAllQuickObs,
@@ -249,7 +256,7 @@ export { AppLevel } from '../shared/app-level.ts';
 export { AppBadge } from '../shared/app-badge.ts';
 export { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
-export { _classStateText } from '../shared/class-state.ts';
+export { _classStateText, _classUnavailable } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
@@ -283,7 +290,7 @@ export {
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
-export { initData, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
+export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';

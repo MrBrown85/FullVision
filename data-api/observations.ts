@@ -16,6 +16,7 @@ import {
   getCustomTags,
   getObservationTemplatesByUse,
   getSections,
+  isReflectionObservation,
   LEARNING_DIMS,
   obsTagColor,
   RELATIONAL_DIMS,
@@ -24,8 +25,8 @@ import {
 import { readStudents } from './students.ts';
 
 /** Concerns and notes are private: they never print or go home. */
-const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
-const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
+export const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
+export const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
 export type ObservationType = (typeof TYPES)[number];
 export type ObservationContext = (typeof CONTEXTS)[number];
 
@@ -60,7 +61,7 @@ export interface MapSection {
   readonly lines: readonly MapLine[];
 }
 
-const toTag = (key: string): Tag => ({
+export const toTag = (key: string): Tag => ({
   id: toTagId(key),
   name: textOf(fieldsOf(resolveTag(key))['label']),
   colour: textOf(cssColor(obsTagColor(key))),
@@ -113,6 +114,7 @@ export interface Observation {
   readonly studentId: StudentId;
   readonly text: string;
   readonly type: ObservationType | null;
+  readonly isFromReflection: boolean;
 }
 
 /** Those about a piece of work, the newest first. */
@@ -125,6 +127,7 @@ export const readObservationsOn = kept((classId: ClassId, assessmentId: Assessme
       studentId: toStudentId(row['studentId']),
       text: textOf(row['text']),
       type: oneOf(row['sentiment'], TYPES),
+      isFromReflection: isReflectionObservation({ context: textOf(row['context']) }),
     })),
 );
 

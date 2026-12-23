@@ -19,13 +19,11 @@
 }
 
 .card {
+  composes: card from '../../../ui/Card.module.css';
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 .card strong {
@@ -34,8 +32,7 @@
 }
 
 .name {
-  font-size: var(--text-lg);
-  font-weight: 600;
+  composes: title from '../../../ui/Card.module.css';
 }
 
 .problem,

@@ -14,6 +14,7 @@ extension Rules {
   public typealias CellWaiting = Door.CellWaiting
   public typealias ChangeId = Door.ChangeId
   public typealias ClassCompetencies = Door.ClassCompetencies
+  public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
@@ -443,6 +444,8 @@ extension Rules {
   public struct ObservationSeen: Decodable, Hashable, Sendable, Identifiable {
     public let id: String
     public let student: Student
+    public let isPrivate: Bool
+    public let isCovered: Bool
     public let text: String
     public let mark: String
     public let type: String
@@ -1101,6 +1104,12 @@ extension Rules {
     public static let flag = "Flag"
     public static let notNow = "Not Now"
     public static let close = "Close"
+    public static let observations = "Observations"
+    public static let searchAndEdit = "Search and Edit in Today’s FullVision"
+    public static let linkedCompetency = "Linked competency"
+    public static let privateTip = "Private: never printed or sent home"
+    public static let showMore = "Show More"
+    public static let tryAgain = "Try Again"
   }
 
   public enum ReportLabels {
@@ -1125,6 +1134,9 @@ extension Rules {
     public static let excusedMark = "EXC"
     public static let lateMark = "L"
     public static let separateMark = "S"
+    public static let hidden = "Hidden on screen."
+    public static let show = "Show"
+    public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
     public static let updated = "FullVision Was Updated"
   }
@@ -1139,6 +1151,9 @@ extension Rules {
   public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
+  public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
+  public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
+  public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
