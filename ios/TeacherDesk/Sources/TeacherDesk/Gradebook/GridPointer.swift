@@ -7,7 +7,6 @@ extension GridScroll {
   enum Hit: Equatable {
     case score(row: Int, column: Int)
     case name(row: Int, isOnName: Bool)
-    case heading(column: Int)
     /// On the Return button under an assessment's title, in Competencies.
     case returns(piece: Int, column: Int)
     /// On the slanted titles, which lean over the columns to their right.
@@ -29,7 +28,7 @@ extension GridScroll {
       guard let column = layout.column(at: onHeads.x) else { return .nothing }
       let piece = layout.columns[column].piece
       let isOnReturn = GridHeadings.returnBox(shown, at: piece)?.contains(onHeads) == true
-      return isOnReturn ? .returns(piece: piece, column: column) : .heading(column: column)
+      return isOnReturn ? .returns(piece: piece, column: column) : .nothing
     }
     let onCells = cells.convert(inWindow, from: nil)
     guard cells.visibleRect.contains(onCells), let row = layout.row(at: onCells.y - layout.head),
@@ -42,17 +41,16 @@ extension GridScroll {
   func hover(_ inWindow: NSPoint?) {
     guard !isMenuOpen else { return }
     var marked = marks
-    marked.onReturn = nil
+    (marked.hoverRow, marked.hoverColumn, marked.onName, marked.onReturn) = (nil, nil, nil, nil)
     let on = inWindow.map(hit) ?? .nothing
     if case .name(let row, true) = on { cards.rest(on: name(in: row)) } else { cards.rest(on: nil) }
     switch on {
-    case .returns(let piece, let column): (marked.hoverRow, marked.hoverColumn, marked.onReturn) = (nil, column, piece)
+    case .returns(let piece, _): marked.onReturn = piece
     case .score(let row, let column):
       (marked.hoverRow, marked.hoverColumn) = (row < shown.layout.rows ? row : nil, column)
-    case .name(let row, _): (marked.hoverRow, marked.hoverColumn) = (row, nil)
-    case .heading(let column): (marked.hoverRow, marked.hoverColumn) = (nil, column)
+    case .name(let row, let isOnName): (marked.hoverRow, marked.onName) = (row, isOnName ? .words : .cell)
     case .slanted(let x, let up): return lightTitle(x, up)
-    case .nothing: (marked.hoverRow, marked.hoverColumn) = (nil, nil)
+    case .nothing: break
     }
     moves += 1
     mark(marked)
@@ -66,13 +64,23 @@ extension GridScroll {
       guard let self else { return }
       let column = await titleAt(x, up)
       guard asked == moves else { return }
-      light(column)
+      light(column: column)
     }
   }
 
-  func light(_ column: Int?) {
+  private func light(row: Int? = nil, column: Int?, onName: GridMarks.OnName? = nil) {
     var marked = marks
-    (marked.hoverRow, marked.hoverColumn) = (nil, column)
+    (marked.hoverRow, marked.hoverColumn, marked.onName) = (row, column, onName)
     mark(marked)
+  }
+
+  /// Keeps what a menu is on lit until it closes, wherever the pointer goes.
+  func hold(row: Int? = nil, column: Int? = nil, onName: GridMarks.OnName? = nil, _ open: () async -> Void) async {
+    moves += 1
+    isMenuOpen = true
+    light(row: row, column: column, onName: onName)
+    await open()
+    isMenuOpen = false
+    hover(window?.mouseLocationOutsideOfEventStream)
   }
 }

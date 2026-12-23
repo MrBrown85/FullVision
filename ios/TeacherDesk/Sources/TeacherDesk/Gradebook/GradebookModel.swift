@@ -104,7 +104,7 @@ final class GradebookModel {
     let measured = GridMeasure.of(
       read.sheet, read.view, gridWidth: room, isShort: isShort, kept: kept)
     guard let sizes = try? await desk.door.rules.sizesOf(measured), read.sheet == self.read?.sheet else { return }
-    let layout = GridLayout(read.sheet, read.view, sizes, hasPicker: read.hasPicker)
+    let layout = GridLayout(read.sheet, read.view, sizes, hasPicker: read.hasPicker, isShort: isShort)
     shown = GridShown(sheet: read.sheet, layout: layout)
     // A cell that is no longer there is not chosen.
     if let place, Int(place.row) >= layout.rows || Int(place.column) >= layout.columns.count { self.place = nil }
