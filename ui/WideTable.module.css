@@ -2,16 +2,16 @@
 .table {
   position: relative;
   overflow: hidden;
+  border: 1px solid var(--divider-subtle);
   border-radius: var(--radius-xl);
   background: var(--surface);
   color-scheme: light dark;
   box-shadow: var(--shadow-sm);
 }
 
-/* The fade stops above the scrollbar. */
 .table::after {
   position: absolute;
-  inset: 0 0 12px auto;
+  inset: 0 0 0 auto;
   z-index: 2;
   width: 48px;
   background: linear-gradient(to right, transparent, var(--surface));
@@ -27,21 +27,6 @@
 
 .scroll {
   overflow-x: auto;
-}
-
-/* It shows all the time, not only while scrolling. */
-.scroll::-webkit-scrollbar {
-  height: 12px;
-}
-
-.scroll::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-
-.scroll::-webkit-scrollbar-thumb {
-  border: 3px solid var(--bg);
-  border-radius: 6px;
-  background: var(--text-3);
 }
 
 .head,
@@ -72,8 +57,9 @@
   border: 0;
 }
 
+/* Taller only for words on a line of their own under its boxes. */
 .row {
-  height: 44px;
+  grid-template-rows: 43px auto;
   background: var(--surface);
 }
 

@@ -1,5 +1,7 @@
 // The Students tab's words and rules: its boxes, who the table shows and where, and the note beside the search.
+import type { ClassState } from '../../../data-api/classes.ts';
 import type { StudentDetail, StudentRow } from '../../../data-api/classStudents.ts';
+import { NOT_READ } from './words.ts';
 
 /** `says` is what a screen reader hears before the student's name. */
 export interface StudentBox {
@@ -38,12 +40,21 @@ export interface StudentTable {
   readonly places: Places;
   /** "3 with designations · 2 ELL", leaving out a count of none. */
   readonly note: string;
+  /** The class is known to have no students: the page says how to add them. */
+  readonly isEmpty: boolean;
+  /** What it says in place of rows. '' when it has some. */
+  readonly says: string;
 }
 
 /** The table, from every student in order and what is typed in Find a Student. Rows hold their `places`, so one whose
     name is being changed stays under the cursor and in the search. Null places, for a new search or order, or a student
     who joined or left, puts them afresh. */
-export function studentTable(students: readonly StudentRow[], find: string, places: Places | null): StudentTable {
+export function studentTable(
+  students: readonly StudentRow[],
+  find: string,
+  places: Places | null,
+  state: ClassState,
+): StudentTable {
   const isSame = places?.all.length === students.length && students.every(({ key }) => places.all.includes(key));
   const now = isSame ? places : { all: students.map(keyOf), shown: students.filter(row => has(row, find)).map(keyOf) };
   const count = (is: (row: StudentRow) => boolean, words: string) => {
@@ -53,11 +64,22 @@ export function studentTable(students: readonly StudentRow[], find: string, plac
   return {
     rows: now.shown.flatMap(key => students.find(row => row.key === key) ?? []),
     places: now,
+    isEmpty: !students.length && (state === 'here' || state === 'offline'),
+    says: now.shown.length ? '' : students.length ? `No students match “${find.trim()}”.` : NONE[state],
     note: [...count(row => row.designations.length > 0, 'with designations'), ...count(row => row.ell, 'ELL')].join(
       ' · ',
     ),
   };
 }
+
+/** Only a class that has loaded is said to have none. */
+const NONE: Readonly<Record<ClassState, string>> = {
+  here: 'No students in this class yet.',
+  offline: 'No students in this class yet.',
+  coming: 'Loading this class…',
+  unchecked: 'Loading this class…',
+  failed: NOT_READ.failed,
+};
 
 const keyOf = (row: StudentRow): string => row.key;
 

@@ -17,6 +17,7 @@ extension Rules {
   public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
+  public typealias ClassState = Door.ClassState
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias KeptPrinting = Door.KeptPrinting
@@ -864,6 +865,8 @@ extension Rules {
     public let rows: [StudentRow]
     public let places: Places
     public let note: String
+    public let isEmpty: Bool
+    public let says: String
   }
 
   public struct StudentsListed: Decodable, Hashable, Sendable {
@@ -1133,6 +1136,7 @@ extension Rules {
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
     public static let tryAgain = "Try Again"
+    public static let checking = "Checking for updates…"
   }
 
   public enum ReportLabels {
@@ -1210,7 +1214,7 @@ extension Rules {
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
   public func studentBoxes() async throws -> [StudentBox] { try await ask("studentBoxes") }
-  public func studentTable(_ students: [StudentRow], find: String, places: Places?) async throws -> StudentTable { try await ask("studentTable", students, find, places) }
+  public func studentTable(_ students: [StudentRow], find: String, places: Places?, state: ClassState) async throws -> StudentTable { try await ask("studentTable", students, find, places, state) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }

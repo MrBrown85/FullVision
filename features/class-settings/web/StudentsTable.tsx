@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
+import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readStudentChoices, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
@@ -24,13 +24,13 @@ const COLUMNS: readonly Column<StudentSort>[] = [
 const PRONOUN_LIST = 'class-settings-pronouns';
 /** How long a refused box keeps its red edge, in milliseconds. */
 const REFUSED_FOR = 1600;
-const NOT_SAVED = 'This wasn’t saved. Reload the page and try again.';
+const NOT_SAVED = 'The change was not saved. Try again.';
 
 interface Props {
   readonly classId: ClassId;
   readonly rows: readonly StudentRow[];
-  /** What is typed in Find a Student. */
-  readonly find: string;
+  /** What stands in place of rows. */
+  readonly says: string;
   readonly order: StudentSort;
   readonly onSort: (order: StudentSort) => void;
   readonly sideways: ReturnType<typeof useSideways>;
@@ -38,23 +38,13 @@ interface Props {
 }
 
 /** The class list. Every box saves as it is left. */
-export function StudentsTable({ classId, rows, find, canChange, ...table }: Props) {
+export function StudentsTable({ classId, rows, says: words, canChange, ...table }: Props) {
   return (
     <WideTable columns={COLUMNS} isReadOnly={!canChange} {...table}>
       {rows.map(row => (
-        <WideRow key={row.key}>
-          {studentBoxes().map(box => (
-            <span key={box.id}>
-              <Box classId={classId} row={row} of={box} />
-            </span>
-          ))}
-          <DesignationChips classId={classId} row={row} />
-          <Ell classId={classId} row={row} />
-        </WideRow>
+        <Row key={row.key} classId={classId} row={row} />
       ))}
-      {!rows.length && (
-        <p className={css['none']}>{find ? `No students match “${find}”.` : 'No students in this class yet.'}</p>
-      )}
+      {words && <p className={css['none']}>{words}</p>}
       <datalist id={PRONOUN_LIST}>
         {readStudentChoices().pronouns.map(pronouns => (
           <option key={pronouns}>{pronouns}</option>
@@ -64,53 +54,76 @@ export function StudentsTable({ classId, rows, find, canChange, ...table }: Prop
   );
 }
 
-function Ell({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
+/** A student. When a change is refused, the row says so until one is saved, and typed words stay in their box. */
+function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
+  const [isUnsaved, setIsUnsaved] = useState(false);
+  const save = (why: StudentRefusal | null) => {
+    setIsUnsaved(why !== null && why !== 'blank first name');
+    return why;
+  };
+  const give = (code: string, has: boolean) => void save(setDesignation(classId, row.id, code, has));
   return (
-    <span className={css['tick']}>
-      <input
-        type="checkbox"
-        aria-label={says('English language learner', row)}
-        checked={row.ell}
-        onChange={event => setDesignation(classId, row.id, 'ELL', event.target.checked)}
-        onKeyDown={event => {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          setDesignation(classId, row.id, 'ELL', !row.ell);
-        }}
-      />
-    </span>
+    <WideRow>
+      {studentBoxes().map(box => (
+        <span key={box.id}>
+          <Box row={row} of={box} save={typed => save(saveStudentDetail(classId, row.id, box.id, typed))} />
+        </span>
+      ))}
+      <DesignationChips row={row} onGive={give} />
+      <span className={css['tick']}>
+        <input
+          type="checkbox"
+          aria-label={says('English language learner', row)}
+          checked={row.ell}
+          onChange={event => give('ELL', event.target.checked)}
+          onKeyDown={event => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            give('ELL', !row.ell);
+          }}
+        />
+      </span>
+      {isUnsaved && (
+        <p role="alert" className={css['unsaved']}>
+          {NOT_SAVED}
+        </p>
+      )}
+    </WideRow>
   );
 }
 
 /** One thing typed about a student. Escape puts back what was saved. A blank first name is refused: the saved one
-    returns, with a red edge for a moment. Words that could not be saved stay, with the edge. */
-function Box({ classId, row, of }: { readonly classId: ClassId; readonly row: StudentRow; readonly of: StudentBox }) {
-  const { id } = of;
+    returns, with a red edge for a moment. */
+function Box(props: {
+  readonly row: StudentRow;
+  readonly of: StudentBox;
+  readonly save: (typed: string) => StudentRefusal | null;
+}) {
+  const { row, of } = props;
   const [isRefused, setIsRefused] = useState(false);
   const save = (typed: string) => {
-    const why = saveStudentDetail(classId, row.id, id, typed);
+    const why = props.save(typed);
     if (why !== 'blank first name') return why ? NOT_SAVED : undefined;
     setIsRefused(true);
     setTimeout(() => setIsRefused(false), REFUSED_FOR);
     return undefined;
   };
-  const { text, problem, onType, onLeave } = useSavedOnLeaving(`class-settings|${row.key}|${id}`, row[id], save);
+  const { text, problem, onType, onLeave } = useSavedOnLeaving(`class-settings|${row.key}|${of.id}`, row[of.id], save);
   return (
     <input
-      type={id === 'born' ? 'date' : 'text'}
+      type={of.id === 'born' ? 'date' : 'text'}
       className={css['box']}
       aria-invalid={isRefused || !!problem}
-      title={problem}
-      list={id === 'pronouns' ? PRONOUN_LIST : undefined}
-      placeholder={id === 'preferred' ? '—' : undefined}
-      required={id === 'firstName'}
+      list={of.id === 'pronouns' ? PRONOUN_LIST : undefined}
+      placeholder={of.id === 'preferred' ? '—' : undefined}
+      required={of.id === 'firstName'}
       aria-label={says(of.says, row)}
       value={text}
       onChange={event => onType?.(event.target.value)}
       onBlur={event => onLeave(event.currentTarget)}
       onKeyDown={event => {
         if (event.key !== 'Escape') return;
-        flushSync(() => onType?.(row[id]));
+        flushSync(() => onType?.(row[of.id]));
         event.currentTarget.blur();
       }}
     />

@@ -94,6 +94,7 @@ function change(
   if (!may(classId, 'manage')) return 'not allowed';
   const all = listOf(getStudents(classId));
   const students = all.filter(isKept);
+  // When studentIdNow is on main (pull request 2977), it takes rowKeyOf's place here.
   const was = students.find(({ id }) => id === studentId || rowKeyOf(id) === studentId);
   // A student left out of the list that is saved is withdrawn.
   if (!was || students.length < all.length) return 'not saved';

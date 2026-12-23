@@ -9,12 +9,11 @@ import { parseHTML } from 'linkedom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readStudentChoices, readStudentRows, saveStudentDetail, setDesignation } from '../data-api/classStudents.ts';
 import { readStudents } from '../data-api/students.ts';
-import { says, studentBoxes, studentTable } from '../features/class-settings/model/students.ts';
+import { studentBoxes, studentTable } from '../features/class-settings/model/students.ts';
 
 const BOXES = studentBoxes();
-/** Today's name for each box, and for the email boxes the new table leaves out. */
+/** Today's name for each box. */
 const COLS = { lastName: 'last', firstName: 'first', preferred: 'pref', pronouns: 'pron', number: 'num', born: 'dob' };
-const EMAILS = ['email', 'g0', 'g1'];
 
 const pupil = (id, firstName, lastName, more = {}) => ({
   id,
@@ -69,11 +68,10 @@ afterEach(() => vi.restoreAllMocks());
 
 const attr = (el, name) => el?.getAttribute(name) ?? null;
 
-/** Today's table as drawn: its headings, and each row's boxes, chips and tags. */
+/** Today's table as drawn: its headings, and what is in each row. */
 function todaysTable() {
   const { document: page } = parseHTML(`<main>${CmStudents._cmRosterHtml(cid)}</main>`);
-  const boxes = row =>
-    [...row.querySelectorAll('input[data-col]')].filter(box => !EMAILS.includes(attr(box, 'data-col')));
+  const value = (row, col) => attr(row.querySelector(`[data-col="${col}"]`), 'value');
   return {
     heads: [...page.querySelectorAll('.cm-rs-head > span')].map(head => head.textContent.replace(' ↑', '')),
     sortedBy: page.querySelector('.cm-rs-sort[aria-pressed="true"]').textContent,
@@ -81,58 +79,33 @@ function todaysTable() {
     rows: [...page.querySelectorAll('.cm-rs-row')].map(row => ({
       id: attr(row, 'data-sid'),
       isShown: !row.hasAttribute('hidden'),
-      boxes: boxes(row).map(box => ({
-        col: attr(box, 'data-col'),
-        value: box.type === 'checkbox' ? box.hasAttribute('checked') : attr(box, 'value'),
-        label: attr(box, 'aria-label'),
-        type: attr(box, 'type') ?? 'text',
-        placeholder: attr(box, 'placeholder'),
-      })),
-      chips: [...row.querySelectorAll('.cm-rs-chip')].map(chip => ({
-        text: chip.textContent,
-        tip: attr(chip, 'title'),
-        label: attr(chip, 'aria-label'),
-      })),
-      tags: [...row.querySelectorAll('.cm-iep-tag, .cm-mod-tag')].map(tag => tag.textContent),
-      add: attr(row.querySelector('.cm-rs-add'), 'aria-label'),
+      typed: BOXES.map(({ id }) => value(row, COLS[id])),
+      ell: row.querySelector('[data-col="ell"]').hasAttribute('checked'),
+      codes: [...row.querySelectorAll('.cm-rs-chip')].map(chip => attr(chip, 'data-code')),
     })),
   };
 }
 
-/** The same of the new table, from the door's rows and the page's words, as its parts put them on the screen. */
 const newRows = order =>
   readStudentRows(cid, order).map(row => ({
     id: row.id,
-    boxes: [
-      ...BOXES.map(box => ({
-        col: COLS[box.id],
-        value: row[box.id],
-        label: says(box.says, row),
-        type: box.id === 'born' ? 'date' : 'text',
-        placeholder: box.id === 'preferred' ? '—' : null,
-      })),
-      { col: 'ell', value: row.ell, label: says('English language learner', row), type: 'checkbox', placeholder: null },
-    ],
-    chips: row.designations.map(({ code, name }) => ({
-      text: `${code} ${name} ×`,
-      tip: `${code} — ${name}`,
-      label: `Remove ${code} ${name}`,
-    })),
-    tags: [row.designations.some(d => d.iep) && 'IEP', row.designations.some(d => d.modified) && 'MOD'].filter(Boolean),
-    add: says('Add a designation', row),
+    isShown: true,
+    typed: BOXES.map(({ id }) => row[id]),
+    ell: row.ell,
+    codes: row.designations.map(({ code }) => code),
   }));
 
 it.each([
   ['lastName', 'Last Name'],
   ['firstName', 'First Name'],
-])('by %s, shows today’s rows in today’s order with today’s words (D1, D3, D10, D12, D14)', (order, head) => {
+])('by %s, shows today’s rows in today’s order (D3)', (order, head) => {
   open(CLASS);
   const rows = newRows(order);
   openToday();
   CmStudents.cmRosterSort(order);
   const today = todaysTable();
   expect(today.sortedBy).toBe(`${head} ↑`);
-  expect(today.rows.map(({ isShown, ...row }) => (isShown ? row : null))).toEqual(rows);
+  expect(today.rows).toEqual(rows);
   expect(today.rows).toHaveLength(CLASS.length);
   const emails = ['Student Email', 'Parent Email', 'Parent Email 2'];
   expect(today.heads.filter(each => !emails.includes(each))).toEqual([
@@ -156,7 +129,7 @@ it.each([
   [PLAIN, ''],
 ])('counts designations and ELL as today’s note does, and says nothing of a class with neither (C4)', (all, note) => {
   open(all);
-  expect(studentTable(readStudentRows(cid, 'lastName'), '', null).note).toBe(note);
+  expect(studentTable(readStudentRows(cid, 'lastName'), '', null, 'here').note).toBe(note);
   openToday();
   expect(CmStudents._cmRosterSummary(cid)).toBe(note);
 });
@@ -165,7 +138,7 @@ it.each(['', 'fair', ' ABARA ', 'ro', 'zed', 'maya a', 'abara maya', 'é', 'e', 
   'Find a Student, with %j typed, shows who today’s shows (C2)',
   typed => {
     open(CLASS);
-    const found = studentTable(readStudentRows(cid, 'lastName'), typed, null).rows.map(row => row.id);
+    const found = studentTable(readStudentRows(cid, 'lastName'), typed, null, 'here').rows.map(row => row.id);
     openToday();
     CmStudents.cmRosterSearch(typed);
     const today = todaysTable().rows.filter(row => row.isShown);

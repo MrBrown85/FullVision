@@ -53,3 +53,14 @@
   padding: var(--space-5) var(--space-3);
   color: var(--text-2);
 }
+
+/* On a line of its own, in sight however far the table is scrolled. */
+.unsaved {
+  position: sticky;
+  left: var(--space-3);
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-bottom: var(--space-2);
+  color: var(--priority);
+  font-size: var(--text-sm);
+}

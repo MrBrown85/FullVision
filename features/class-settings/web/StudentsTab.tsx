@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { may } from '../../../data-api/access.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import { readStudentRows } from '../../../data-api/classStudents.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
@@ -16,8 +17,9 @@ const FIND = { label: 'Find a Student', placeholder: 'Find a Student', clearLabe
 /** Students: the class list, with each student's details typed in place. */
 export function StudentsTab({ of, today, looking, onLook }: TabProps) {
   const students = useDoor(() => readStudentRows(of.id, looking.order));
+  const state = useDoor(() => readClassState(of.id));
   const [places, setPlaces] = useState<Places | null>(null);
-  const table = studentTable(students, looking.find, places);
+  const table = studentTable(students, looking.find, places, state);
   if (table.places !== places) setPlaces(table.places);
   const sideways = useSideways();
   const canChange = may(of.id, 'manage');
@@ -25,7 +27,7 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
     onLook({ ...looking, ...to });
     setPlaces(null);
   };
-  if (!students.length && canChange) return <AddStudents today={today} />;
+  if (table.isEmpty && canChange) return <AddStudents today={today} />;
   return (
     <div className={css['tab']}>
       <div className={css['bar']}>
@@ -37,8 +39,7 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
         {canChange && <AddButtons today={today} />}
       </div>
       <StudentsTable
-        {...{ classId: of.id, rows: table.rows, sideways, canChange }}
-        find={looking.find.trim()}
+        {...{ classId: of.id, rows: table.rows, says: table.says, sideways, canChange }}
         order={looking.order}
         onSort={order => look({ order })}
       />
