@@ -3,7 +3,6 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { CameIn, CellWaiting } from '../../../data-api/waiting.ts';
-import { opensWords } from './grader.ts';
 
 function cameInWords({ how, day, what }: CameIn): string {
   if (how === 'paper') return 'Handed in on paper.';
@@ -11,13 +10,12 @@ function cameInWords({ how, day, what }: CameIn): string {
   return `${day ? `${sent} ${day}` : sent} · ${what}.`;
 }
 
-/** "Sent Oct 30 · 2 photos. Click to open in the grader." '' when nothing came in and nothing was asked. */
+/** "Sent Oct 30 · 2 photos." '' when nothing came in and nothing was asked. */
 export function cellTip({ asked, cameIn }: CellWaiting): string {
-  const parts = [
+  return [
     ...(asked === null ? [] : [asked ? `Asked you a question ${asked}.` : 'Asked you a question.']),
     ...(cameIn ? [cameInWords(cameIn)] : []),
-  ];
-  return parts.length ? [...parts, opensWords()].join(' ').trim() : '';
+  ].join(' ');
 }
 
 function scoreWords(cell: CellShown, assessment: Assessment): string {
