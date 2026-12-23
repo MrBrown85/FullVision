@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
+import { studentIdNow, toStudentId } from '../data-api/ids.ts';
 import { openClass } from '../data-api/open.ts';
 import {
   readRoster,
@@ -15,6 +16,7 @@ import {
 import type { RosterOrder, RosterShow } from '../data-api/roster.ts';
 import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
+import { tabLinked } from '../features/student/model/tabs.ts';
 import { ChoiceMenu } from '../ui/ChoiceMenu.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { LevelBadge } from '../ui/LevelBadge.tsx';
@@ -47,8 +49,9 @@ function useShownStudent() {
   const link = new URLSearchParams(
     useLocation({ select: ({ pathname, searchStr }) => (pathname === STUDENT_PAGE ? searchStr : '') }),
   );
-  // A link to one observation opens that tab without naming it.
-  return { id: link.get('id'), tab: link.get('tab') ?? (link.has('ob') ? 'evidence' : '') };
+  const id = link.get('id');
+  const shown = useDoor(() => (id ? studentIdNow(toStudentId(id)) : null));
+  return { id: shown, tab: tabLinked(link.get('tab') ?? '', link.get('ob') ?? '') ?? '' };
 }
 
 /** The class, its students and the grade beside each. */

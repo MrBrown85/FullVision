@@ -16,6 +16,12 @@ const TABS: readonly { readonly id: StudentTabId; readonly name: string }[] = [
 /** The tabs of the page before Grades and Learner Profile took them in. */
 const OLD: Readonly<Record<string, StudentTabId>> = { goals: 'profile', assess: 'grades', breakdown: 'grades' };
 
+const tabCalled = (name: string): StudentTabId | null => OLD[name] ?? TABS.find(tab => tab.id === name)?.id ?? null;
+
+/** The tab a link asks for: the one it names, or Observations when it is to one observation. */
+export const tabLinked = (tab: string, observation: string, toTab = tabCalled): StudentTabId | null =>
+  toTab(tab) ?? (observation ? 'evidence' : null);
+
 interface StudentLink {
   readonly tab: string;
   readonly observation: string;
@@ -30,11 +36,11 @@ interface StudentLink {
  * open. */
 export function openTab(link: StudentLink): StudentTabId {
   const toTab = (name: string): StudentTabId | null => {
-    const id = OLD[name] ?? TABS.find(tab => tab.id === name)?.id ?? null;
+    const id = tabCalled(name);
     if (id !== 'work' || link.hasWork) return id;
     return link.hadWork ? 'overview' : null;
   };
-  return toTab(link.tab) ?? (link.observation ? 'evidence' : toTab(link.last)) ?? 'overview';
+  return tabLinked(link.tab, link.observation, toTab) ?? toTab(link.last) ?? 'overview';
 }
 
 type TabNeeds = 'missing' | 'todo';
