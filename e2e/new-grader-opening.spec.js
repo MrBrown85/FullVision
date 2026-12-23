@@ -138,7 +138,10 @@ test('the bar says what the work counts as and that it needs a category, and the
     const course = { id: 'sci8', name: 'Science 8', gradeLevel: '8', gradingSystem: 'both' };
     localStorage.setItem('gb-courses', JSON.stringify({ sci8: course }));
     const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
-    delete works.find(each => each.title === 'Data Reading Quiz').categoryId;
+    Object.assign(
+      works.find(each => each.title === 'Data Reading Quiz'),
+      { categoryId: null, category_id: null },
+    );
     localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
   });
   await openGrader(page, NOOR, RUBRIC);
@@ -148,4 +151,41 @@ test('the bar says what the work counts as and that it needs a category, and the
   await page.keyboard.press('Escape');
   await openGrader(page, NOOR, POINTS);
   await expect(grader(page).getByText('Needs a Category')).toBeVisible();
+});
+
+test('Grade This Assessment opens on the first student shown, and comes back to its column (Gradebook G4)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await page.getByLabel('Search students').fill('no');
+  await page.getByRole('button', { name: new RegExp(`^${RUBRIC}`) }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Grade This Assessment' }).click();
+  await expect(nameShown(page)).toHaveText(NOOR);
+  await page.keyboard.press('Escape');
+  await expect(await cell(page, NOOR, RUBRIC)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('Edit Score opens it on work with no box in Scores, and so does Return while a column is typed down (F1 E15)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  const edit = async work => {
+    await (await cell(page, NOOR, work)).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Edit Score' }).click();
+  };
+  await edit(RUBRIC);
+  await expect(nameShown(page)).toHaveText(NOOR);
+  await page.keyboard.press('Escape');
+  await expect(grader(page)).toHaveCount(0);
+  await edit(POINTS);
+  await expect((await cell(page, NOOR, POINTS)).getByRole('spinbutton')).toBeFocused();
+  await expect(grader(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // At its foot: the titles slant, so the middle of one is over the next.
+  const { x, y, height } = await page.getByRole('button', { name: new RegExp(`^${RUBRIC}`) }).boundingBox();
+  await page.mouse.dblclick(x + 12, y + height - 12);
+  await expect(grid(page).getByRole('status')).toContainText('Press Return to open it');
+  await page.keyboard.press('Enter');
+  await expect(nameShown(page)).toHaveText(CECE);
 });

@@ -33,11 +33,12 @@ function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: V
     const cell = { classId: sheet.classId, studentId: student.id, assessmentId: column.assessment.id };
     return keyPressed(view.view, cell, column.row?.rowId ?? null, key);
   };
-  /** Types a key in a cell, or opens its box on the score for Edit Score. */
+  /** Types a key in a cell. No key is Edit Score: its box opens on the score, or the Grader on work it has no box for. */
   const type = (at: Place, key: string | null): boolean => {
     const pressed = pressedAt(at, key);
     if (!pressed?.isTaken) return false;
     if (pressed.box) setTyping(pressed.box);
+    if (pressed.opensGrader) grade(at);
     if (pressed.goesDown) choose(moved(at, 'down', sheet.students.length, sheet.columns.length));
     if (pressed.words) say({ words: pressed.words, place: at, isRefusal: pressed.isRefusal });
     if (pressed.told) view.offer.give(pressed.told);
@@ -51,7 +52,8 @@ function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: V
     else refocus();
     return Boolean(next);
   };
-  return { ...chosen, typing, type, grade, goTo, stopTyping: () => setTyping(null) };
+  const isForGrader = (at: Place) => pressedAt(at, null)?.opensGrader === true;
+  return { ...chosen, typing, type, grade, isForGrader, goTo, stopTyping: () => setTyping(null) };
 }
 
 /** What the keys do on the grid. It is one Tab stop: the box itself keeps the keyboard, and names the chosen cell to a
@@ -63,7 +65,7 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
   const [isDown, setDown] = useState(false);
   const after = (at: Place, way: Way) => boxNext(at, way, sheet.students.length, sheet.columns.length);
   const goDown = (at: Place) => {
-    // No box in Scores: Missing, Excused, or work the grader marks. It says so, and Return goes on.
+    // No box in Scores. It says why, and Return goes on, or opens the Grader where the work is the Grader's.
     if (!goTo(at) && view.view === 'scores') type(at, 'Enter');
   };
   const typeDown = (column: number) => {
@@ -81,7 +83,7 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
   };
   const refuse = (words: string) => place && say({ words, place, isRefusal: true });
   const open = (at: Place) => {
-    const next = isDown ? after(at, 'down') : null;
+    const next = isDown && !grid.isForGrader(at) ? after(at, 'down') : null;
     if (next) goDown(next);
     // On a name, Return opens its menu (useNameMenu.ts).
     else grid.grade(at);
