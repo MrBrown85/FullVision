@@ -1,0 +1,137 @@
+// The rebuilt Grader's keys, Undo and Redo, and work graded by group, in Demo Mode.
+// Each test names the lines of docs/plans/grader-parity.md it holds.
+import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
+import {
+  CECE,
+  CHECKLISTS,
+  GROUP,
+  NOOR,
+  POINTS,
+  RUBRIC,
+  card,
+  cell,
+  comment,
+  grader,
+  grid,
+  level,
+  nameShown,
+  openGrader,
+  openGradebook,
+  saved,
+  status,
+  step,
+} from './new-grader.js';
+
+const FIRST = 'Variable Identification';
+const scores = async (page, who) => (await saved(page, who, RUBRIC)).scores;
+
+test.beforeEach(({ page }) => openDemo(page));
+
+test('⌘Z, ⇧⌘Z and Ctrl+Y take back and do again one change, wherever the keyboard is, and never one behind the Grader (U3, U5)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, RUBRIC);
+  await level(page, FIRST, 'Emerging').click();
+  await level(page, FIRST, 'Extending').click();
+  await page.keyboard.press('Escape');
+  await openGrader(page, NOOR, RUBRIC);
+  await level(page, FIRST, 'Emerging').click();
+  await level(page, FIRST, 'Developing').click();
+  // Nothing in the Grader has the keyboard: the Gradebook behind must not answer too.
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => scores(page, NOOR)).toEqual([1, 4, 4]);
+  expect(await scores(page, CECE)).toEqual([4, 3, 3]);
+  await page.keyboard.press('Control+y');
+  await expect.poll(() => scores(page, NOOR)).toEqual([2, 4, 4]);
+  for (let i = 0; i < 4; i++) {
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('ControlOrMeta+z');
+  }
+  await expect.poll(() => scores(page, NOOR)).toEqual([4, 4, 4]);
+  expect(await scores(page, CECE)).toEqual([4, 3, 3]);
+});
+
+test('after it closes, ⌘Z on the Gradebook reaches what was done in it and before it (U5)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, RUBRIC);
+  await level(page, FIRST, 'Emerging').click();
+  await page.keyboard.press('Escape');
+  await openGrader(page, NOOR, RUBRIC);
+  await level(page, FIRST, 'Developing').click();
+  await page.keyboard.press('Escape');
+  await expect(grid(page)).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => scores(page, NOOR)).toEqual([4, 4, 4]);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => scores(page, CECE)).toEqual([3, 3, 3]);
+  await expect(await cell(page, CECE, RUBRIC)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('⌘Z puts back points, a status and a comment, and shows whose it was (U5)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, POINTS);
+  const kept = async who => {
+    const { scores: points, status: is, note } = await saved(page, who, POINTS);
+    return [points[0], is, note];
+  };
+  await page.keyboard.type('5');
+  await comment(page).fill('Check question 4');
+  await status(page, 'Late').click();
+  await step(page, 'Next').click();
+  await expect(nameShown(page)).toHaveText(NOOR);
+  expect(await kept(CECE)).toEqual([5, 'LATE', 'Check question 4']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(nameShown(page)).toHaveText(CECE);
+  await expect.poll(() => kept(CECE)).toEqual([5, null, 'Check question 4']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => kept(CECE)).toEqual([5, null, '']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => kept(CECE)).toEqual([8, null, '']);
+});
+
+test('the arrows go to the next student and the next criterion, but not from a checklist box (T1 T7 C13)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, CHECKLISTS);
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await expect(card(page, 'Scientific Inquiry')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(card(page, 'Communication')).toBeFocused();
+  await expect(card(page, 'Communication')).toBeInViewport({ ratio: 0.9 });
+  await page.keyboard.press('ArrowRight');
+  await expect(nameShown(page)).toHaveText(NOOR);
+  // The next student opens at the top, and the same criterion keeps the keyboard.
+  await expect(card(page, 'Scientific Inquiry')).toBeInViewport({ ratio: 0.9 });
+  await expect(card(page, 'Communication')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(card(page, 'Data & Analysis')).toBeFocused();
+  await card(page, 'Data & Analysis').getByRole('checkbox').first().focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(nameShown(page)).toHaveText(NOOR);
+});
+
+test('a student still with a group opens the group, and a level goes to every member (P1 P2 P3 C16)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await (await cell(page, NOOR, GROUP)).click();
+  await expect(nameShown(page)).toHaveText(/Group|Noor/);
+  await expect(nameShown(page)).not.toHaveText(NOOR);
+  await expect(grader(page).getByRole('button', { name: /^(Previous|Next)$/ })).toHaveCount(2);
+  await expect(grader(page).getByRole('group', { name: 'Status' })).toHaveCount(0);
+  await card(page, 'Research Quality').focus();
+  await page.keyboard.press('2');
+  await comment(page).fill('Shared the reading well');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  for (const who of [NOOR, 'Mateo Cruz']) {
+    const { scores: levels, note } = await saved(page, who, GROUP);
+    expect([levels[0], note]).toEqual([2, 'Shared the reading well']);
+  }
+  await expect(await cell(page, NOOR, GROUP)).toHaveAttribute('aria-selected', 'true');
+});

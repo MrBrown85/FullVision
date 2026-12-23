@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState } from 'react';
+import { scoreLeft } from '../model/act.ts';
+import type { GraderShown } from '../model/grader.ts';
+import { LABELS } from '../model/labels.ts';
+import css from './Score.module.css';
+import type { Grading } from './useGrader.ts';
+
+/** The Score box, and what it comes to. */
+export function Score(props: {
+  readonly grading: Grading;
+  readonly shown: GraderShown;
+  readonly score: NonNullable<GraderShown['score']>;
+}) {
+  const { shown, score } = props;
+  const { cell, isLocked, startsOnScore } = shown;
+  const box = useRef<HTMLInputElement>(null);
+  const [first] = useState(startsOnScore);
+  useEffect(() => {
+    if (!first) return;
+    box.current?.focus({ preventScroll: true });
+    box.current?.select();
+  }, [first]);
+  return (
+    <div className={css['card']}>
+      <div className={css['about']}>
+        <h3 className={css['name']}>{LABELS.score}</h3>
+        <p className={css['hint']}>{LABELS.scoreHint}</p>
+      </div>
+      <div className={css['score']}>
+        <input
+          ref={box}
+          {...props.grading.typed.boxOf('score', score.text, text => scoreLeft(cell, text))}
+          className={css['box']}
+          data-keys="score"
+          inputMode="decimal"
+          autoComplete="off"
+          aria-label={score.spoken}
+          disabled={isLocked}
+        />
+        <span className={css['outOf']}>/ {score.outOf}</span>
+        <span className={css['percent']}>{score.percent}</span>
+        {score.factored && <span className={css['hint']}>{score.factored}</span>}
+      </div>
+    </div>
+  );
+}

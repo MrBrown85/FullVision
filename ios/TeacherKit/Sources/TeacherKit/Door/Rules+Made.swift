@@ -1205,6 +1205,7 @@ extension Rules {
 
   public enum ClassResultsLabels {
     public static let close = "Close Class Results"
+    public static let grade = "Grade This Assessment"
     public static let edit = "Edit Assessment Details"
     public static let classAverage = "Class Average"
     public static let results = "Results"
