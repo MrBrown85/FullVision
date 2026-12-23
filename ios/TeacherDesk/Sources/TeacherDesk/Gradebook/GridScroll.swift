@@ -30,6 +30,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// ⌘Z, and whether there is anything for it to take back.
   var onUndo: () -> Void = {}
   var canUndo: () -> Bool = { false }
+  /// ⌘⇧Z.
+  var onRedo: () -> Void = {}
   /// Goes up with every move of the pointer, so an answer about where it was is dropped.
   var moves = 0
   /// A menu is open: what it is on stays lit, wherever the pointer goes.
@@ -248,9 +250,19 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     if let field { field.text.currentEditor()?.undoManager?.undo() } else { onUndo() }
   }
 
+  /// ⌘⇧Z does again what the last ⌘Z took back. In the box it is the box's own redo.
+  @objc func redo(_ sender: Any?) {
+    if let field { field.text.currentEditor()?.undoManager?.redo() } else { onRedo() }
+  }
+
+  /// Redo is always on outside the box: the door does not say whether there is anything to do again.
   func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
-    guard item.action == #selector(undo(_:)) else { return true }
-    return field.map { $0.text.currentEditor()?.undoManager?.canUndo == true } ?? canUndo()
+    let boxs = field?.text.currentEditor()?.undoManager
+    switch item.action {
+    case #selector(undo(_:)): return field == nil ? canUndo() : boxs?.canUndo == true
+    case #selector(redo(_:)): return field == nil || boxs?.canRedo == true
+    default: return true
+    }
   }
 
   /// Tab has gone past the end of a row: the keyboard goes on to what is after the grid, or before it.
