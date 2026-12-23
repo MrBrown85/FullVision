@@ -58,7 +58,12 @@ function Dates({ given, choices, choose }: Props) {
   const day = (name: string, end: 'from' | 'to') => (
     <label className={css['row']}>
       {name}
-      <input type="date" value={choices[end]} onChange={({ target }) => choose({ [end]: target.value })} />
+      <input
+        type="date"
+        className={css['date']}
+        value={choices[end]}
+        onChange={({ target }) => choose({ [end]: target.value })}
+      />
     </label>
   );
   return (

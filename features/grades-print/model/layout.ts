@@ -56,7 +56,6 @@ export function measure({ paper, size, students, sheet }: Choices) {
   const { width, height } = PAPER[paper];
   return {
     ...rest,
-    paperHeight: height,
     width: inches(width - 2 * MARGIN),
     height: inches(height - 2 * MARGIN),
     titles: sheet === 'attendance' ? days : titles,

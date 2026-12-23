@@ -32,7 +32,7 @@ export const madeWork = (id: string, more: Partial<PrintedWork> = {}): PrintedWo
   ...more,
 });
 
-export const madeStudent = (firstName: string, lastName: string, more: Partial<PrintedStudent> = {}) => ({
+const madeStudent = (firstName: string, lastName: string, more: Partial<PrintedStudent> = {}) => ({
   id: toStudentId(firstName),
   name: `${firstName} ${lastName}`,
   shortName: firstName,

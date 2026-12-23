@@ -6,6 +6,7 @@
   min-width: 0;
   padding: var(--space-3) var(--space-6);
   overflow-y: auto;
+  color-scheme: light dark;
 }
 
 .name {
@@ -18,10 +19,6 @@
 .rows {
   border: 1px solid var(--divider-medium);
   border-radius: var(--radius);
-}
-
-.rows > * + * {
-  border-top: 1px solid var(--divider-subtle);
 }
 
 .row {
@@ -39,7 +36,7 @@
   opacity: 0.45;
 }
 
-.row input[type='date'] {
+.date {
   composes: edge from '../../../ui/TextBox.module.css';
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -84,6 +81,10 @@
   padding: var(--space-2) var(--space-6);
   overflow-y: auto;
   font-size: var(--text-sm);
+}
+
+.picks input {
+  margin-right: var(--space-2);
 }
 
 .picks small {
