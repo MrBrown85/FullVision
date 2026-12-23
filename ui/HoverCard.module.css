@@ -8,7 +8,7 @@
 .card {
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--behind-box) 30%, transparent);
   font-size: var(--text-base);
 }
 
@@ -18,7 +18,7 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--text);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--behind-box) 40%, transparent);
   color: var(--surface);
   font-size: var(--text-sm);
   line-height: 1.35;
