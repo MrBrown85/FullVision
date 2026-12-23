@@ -125,3 +125,10 @@
     border-bottom: 1px solid var(--divider-subtle);
   }
 }
+
+/* Forced colours take the chosen class's fill away. A line down its side: the outline is the keyboard's. */
+@media (forced-colors: active) {
+  .row[aria-current] {
+    border-left: 2px solid Highlight;
+  }
+}
