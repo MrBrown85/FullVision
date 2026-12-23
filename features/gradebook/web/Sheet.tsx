@@ -41,7 +41,7 @@ interface Props extends GridSheet {
     on a name. */
 function useHands({ keys, students, menus, headingAt }: Props) {
   const [lit, setLit] = useState<number | null>(null);
-  const { place, choose, onKeyDown } = keys;
+  const { place, choose, press, onKeyDown } = keys;
   const card = useNameCard(students, place);
   const [isReached, setReached] = useState(false);
   // Asked once what came with the focus is drawn: an undo chooses its own cell as it brings the keyboard here.
@@ -80,11 +80,18 @@ function useHands({ keys, students, menus, headingAt }: Props) {
     onClick: event => {
       card.close();
       menus.name.open(event);
-      const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
-      if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
+      const cell = cellUnder(event.target);
+      if (cell) press(cell);
     },
   };
   return { lit, card, on };
+}
+
+/** The score that is pressed. A press in the box being typed in is the box's own. */
+function cellUnder(target: EventTarget): Place | null {
+  const on = target instanceof Element && !(target instanceof HTMLInputElement) && target.closest('[role="gridcell"]');
+  if (!(on instanceof HTMLElement) || !on.dataset['row']) return null;
+  return { row: Number(on.dataset['row']), column: Number(on.dataset['column']) };
 }
 
 /** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */

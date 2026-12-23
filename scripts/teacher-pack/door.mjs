@@ -57,6 +57,7 @@ import {
   setRubricColumns,
   setTitlesHeight,
 } from '../../data-api/gradebook.ts';
+import { setLevelWords } from '../../data-api/grading.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import {
   pointsProblem,
@@ -88,6 +89,7 @@ import {
   takeBackNow,
   takeBackSoon,
 } from '../../data-api/returns.ts';
+import { pickWindow } from '../../data-api/readings.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -114,7 +116,17 @@ import {
   typeRowLevel,
 } from '../../data-api/typed.ts';
 import { isTooOld } from '../../data-api/updated.ts';
-import { canUndo, lastChange, redoLast, undoChange, undoLast } from '../../data-api/undo.ts';
+import {
+  beginUndo,
+  canUndo,
+  canUndoSince,
+  lastChange,
+  redoLast,
+  redoSince,
+  undoChange,
+  undoLast,
+  undoSince,
+} from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
@@ -122,7 +134,9 @@ globalThis.FullVisionDoor = {
   addObservation,
   addStarter,
   addTag,
+  beginUndo,
   canUndo,
+  canUndoSince,
   clearScore,
   countToGrade,
   dataVersion,
@@ -149,6 +163,7 @@ globalThis.FullVisionDoor = {
   openDemo,
   openFullVision,
   openSignedIn,
+  pickWindow,
   pointsProblem,
   pointsTyped,
   readAccount,
@@ -217,6 +232,7 @@ globalThis.FullVisionDoor = {
   readTrend,
   readWaiting,
   redoLast,
+  redoSince,
   resetDemo,
   restoreAccount,
   returnGrades,
@@ -225,6 +241,7 @@ globalThis.FullVisionDoor = {
   setComplete,
   setFlagged,
   setLevel,
+  setLevelWords,
   setNamesWidth,
   setNewestFirst,
   setPoints,
@@ -247,6 +264,7 @@ globalThis.FullVisionDoor = {
   typeRowLevel,
   undoChange,
   undoLast,
+  undoSince,
   unmarkBlankCells,
   unmarkRowCells,
 };

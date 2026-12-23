@@ -5,6 +5,10 @@ import TeacherKit
 struct GridKey: Equatable {
   let name: String
   var shift = false
+  /// It is repeating under a finger, which makes it no other key.
+  var isHeld = false
+
+  static func == (one: GridKey, other: GridKey) -> Bool { one.name == other.name && one.shift == other.shift }
 }
 
 /// Where a score is typed, over its cell. Return saves and goes down, Tab goes across, Escape leaves the score as it

@@ -14,6 +14,7 @@ extension Rules {
   public typealias CellShown = Door.CellShown
   public typealias CellWaiting = Door.CellWaiting
   public typealias ChangeId = Door.ChangeId
+  public typealias CheckId = Door.CheckId
   public typealias ClassCompetencies = Door.ClassCompetencies
   public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
@@ -21,6 +22,7 @@ extension Rules {
   public typealias ClassState = Door.ClassState
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias GradeUnit = Door.GradeUnit
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -31,11 +33,14 @@ extension Rules {
   public typealias ObservationType = Door.ObservationType
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
+  public typealias ReadingField = Door.ReadingField
   public typealias ReadingMove = Door.ReadingMove
+  public typealias ReadingWindowName = Door.ReadingWindowName
   public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
   public typealias RubricColumns = Door.RubricColumns
+  public typealias ScoreBox = Door.ScoreBox
   public typealias ScoresAs = Door.ScoresAs
   public typealias Shown = Door.Shown
   public typealias SpreadDot = Door.SpreadDot
@@ -43,6 +48,7 @@ extension Rules {
   public typealias Standing = Door.Standing
   public typealias Starter = Door.Starter
   public typealias StarterId = Door.StarterId
+  public typealias Status = Door.Status
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
   public typealias StudentId = Door.StudentId
@@ -50,6 +56,7 @@ extension Rules {
   public typealias TagId = Door.TagId
   public typealias TrendPoint = Door.TrendPoint
   public typealias Undone = Door.Undone
+  public typealias WindowKey = Door.WindowKey
   public typealias WorkCopy = Door.WorkCopy
 }
 
@@ -113,9 +120,45 @@ extension Rules {
     case levels
   }
 
+  public struct CardCheck: Decodable, Hashable, Sendable, Identifiable {
+    public let id: CheckId
+    public let words: String
+    public let isTicked: Bool
+  }
+
+  public struct CardChecklist: Decodable, Hashable, Sendable {
+    public let text: String
+    public let spoken: String
+  }
+
   public struct CardFigure: Decodable, Hashable, Sendable {
     public let name: String
     public let value: String
+  }
+
+  public struct CardLevel: Decodable, Hashable, Sendable {
+    public let key: Double
+    public let name: String
+    public let short: String
+    public let number: String
+    public let level: Double
+    public let isChosen: Bool
+    public let tip: String
+    public let spoken: String
+    public let words: String
+    public let checks: [CardCheck]
+  }
+
+  public struct CardSign: Decodable, Hashable, Sendable {
+    public let label: String
+    public let isOn: Bool
+    public let isOff: Bool
+  }
+
+  public struct CardSigns: Decodable, Hashable, Sendable {
+    public let label: String
+    public let minus: CardSign
+    public let plus: CardSign
   }
 
   public enum CellAction: String, Codable, CaseIterable, Sendable {
@@ -290,6 +333,157 @@ extension Rules {
     }
   }
 
+  public struct GraderBar: Decodable, Hashable, Sendable {
+    public let name: String
+    public let title: String
+    public let countsAs: String
+    public let needsCategory: Bool
+    public let previous: GraderStep
+    public let next: GraderStep
+  }
+
+  public struct GraderBenchmark: Decodable, Hashable, Sendable {
+    public let window: WindowKey
+    public let windows: [ReadingWindowName]
+    public let measures: [Measure]
+    public let foot: [MeasureFigure]
+  }
+
+  public struct GraderCard: Decodable, Hashable, Sendable {
+    public let rowId: RowId
+    public let name: String
+    public let codes: [String]
+    public let words: String
+    public let barLabel: String
+    public let levels: [CardLevel]
+    public let signs: CardSigns?
+    public let isNotScored: Bool
+    public let checklist: CardChecklist?
+  }
+
+  public struct GraderComment: Decodable, Hashable, Sendable {
+    public let placeholder: String
+    public let text: String
+    public let savesAfter: Double
+  }
+
+  public enum GraderFocus: String, Codable, CaseIterable, Sendable {
+    case card
+    case score
+    case comment
+    case number
+    case check
+    case question
+    case page
+  }
+
+  public struct GraderGrade: Decodable, Hashable, Sendable {
+    public enum Tone: String, Codable, CaseIterable, Sendable {
+      case level
+      case ink
+      case muted
+    }
+    public let words: String
+    public let tone: Tone
+    public let level: Double
+  }
+
+  public struct GraderKey: Decodable, Hashable, Sendable {
+    public enum Does: String, Codable, CaseIterable, Sendable {
+      case nothing
+      case taken
+      case previous
+      case next
+      case cardAbove
+      case cardBelow
+      case level
+      case plusMinus
+      case saveNext
+      case putBack
+      case leave
+      case close
+      case undo
+      case redo
+    }
+    public let does: Does
+    public let level: Double
+    public let sign: Int
+  }
+
+  public struct GraderPlace: Codable, Hashable, Sendable {
+    public var classId: ClassId
+    public var assessmentId: AssessmentId
+    public var studentId: StudentId
+    public var order: [StudentId]
+    public var byGroup: Bool
+    public var opened: GradeUnit?
+    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool, opened: GradeUnit?) {
+      self.classId = classId
+      self.assessmentId = assessmentId
+      self.studentId = studentId
+      self.order = order
+      self.byGroup = byGroup
+      self.opened = opened
+    }
+  }
+
+  public struct GraderScore: Decodable, Hashable, Sendable {
+    public let text: String
+    public let outOf: String
+    public let percent: String
+    public let factored: String
+    public let spoken: String
+  }
+
+  public struct GraderShown: Decodable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case standard
+      case advanced
+      case singlePoint
+      case competencies
+      case points
+      case complete
+      case dibels
+    }
+    public enum LevelWords: String, Codable, CaseIterable, Sendable {
+      case always
+      case whenWide
+      case never
+    }
+    public let cell: Cell
+    public let endsOn: StudentId
+    public let kind: Kind
+    public let bar: GraderBar
+    public let heading: String
+    public let notHere: String
+    public let note: String
+    public let statuses: [StatusButton]
+    public let isLocked: Bool
+    public let cards: [GraderCard]
+    public let checklistsOpen: Bool
+    public let checklistWidth: Double
+    public let levelWords: LevelWords
+    public let levelWordsWidth: Double
+    public let offersLevelWords: Bool
+    public let score: GraderScore?
+    public let startsOnScore: Bool
+    public let complete: MarkOn?
+    public let benchmark: GraderBenchmark?
+    public let comment: GraderComment?
+    public let grade: GraderGrade?
+  }
+
+  public struct GraderStep: Decodable, Hashable, Sendable {
+    public let label: String
+    public let studentId: StudentId?
+  }
+
+  public struct GraderTold: Decodable, Hashable, Sendable {
+    public let words: String
+    public let lasts: Double
+    public let change: ChangeId?
+  }
+
   public struct KeyEntry: Decodable, Hashable, Sendable {
     public enum Mark: String, Codable, CaseIterable, Sendable {
       case level1
@@ -325,6 +519,32 @@ extension Rules {
     public let id: String
     public let name: String
     public let count: Double
+  }
+
+  public enum MarkOn: String, Codable, CaseIterable, Sendable {
+    case complete
+    case incomplete
+    case neither
+  }
+
+  public struct Measure: Decodable, Hashable, Sendable {
+    public let name: String
+    public let hint: String
+    public let boxes: [MeasureBox]
+    public let figures: [MeasureFigure]
+  }
+
+  public struct MeasureBox: Decodable, Hashable, Sendable {
+    public let field: ReadingField
+    public let label: String
+    public let spoken: String
+    public let text: String
+  }
+
+  public struct MeasureFigure: Decodable, Hashable, Sendable {
+    public let label: String
+    public let text: String
+    public let level: Double
   }
 
   public struct Measured: Codable, Hashable, Sendable {
@@ -475,6 +695,7 @@ extension Rules {
   }
 
   public enum Opens: String, Codable, CaseIterable, Sendable {
+    case grade
     case results
     case edit
     case print
@@ -498,6 +719,7 @@ extension Rules {
   public struct Pressed: Decodable, Hashable, Sendable {
     public let isTaken: Bool
     public let box: Box?
+    public let opensGrader: Bool
     public let words: String
     public let isRefusal: Bool
     public let goesDown: Bool
@@ -837,6 +1059,12 @@ extension Rules {
     public let ticks: [SpreadMark]
   }
 
+  public struct StatusButton: Decodable, Hashable, Sendable {
+    public let status: Status
+    public let label: String
+    public let isOn: Bool
+  }
+
   public struct Stepped: Decodable, Hashable, Sendable {
     public let place: Place?
     public let leaves: Bool
@@ -876,6 +1104,7 @@ extension Rules {
 
   public enum TitleAction: String, Codable, CaseIterable, Sendable {
     case `return`
+    case grade
     case results
     case edit
     case print
@@ -1124,6 +1353,7 @@ extension Rules {
 
   public enum ClassResultsLabels {
     public static let close = "Close Class Results"
+    public static let grade = "Grade This Assessment"
     public static let edit = "Edit Assessment Details"
     public static let classAverage = "Class Average"
     public static let results = "Results"
@@ -1189,6 +1419,51 @@ extension Rules {
     public static let titlesHeight = "Titles Row Height"
     public static let key = "Key"
     public static let bonusUnit = "bonus"
+  }
+
+  public enum GraderLabels {
+    public static let done = "Done"
+    public static let previousStudent = "Previous Student"
+    public static let nextStudent = "Next Student"
+    public static let previous = "Previous"
+    public static let next = "Next"
+    public static let needsCategory = "Needs a Category"
+    public static let needsCategoryTip = "This class has categories, so this work needs one. Edit the assignment to choose one."
+    public static let untitled = "Assessment"
+    public static let rubric = "Rubric"
+    public static let competencies = "Competencies"
+    public static let missing = "Missing"
+    public static let excused = "Excused"
+    public static let late = "Late"
+    public static let status = "Status"
+    public static let more = "More"
+    public static let grade = "Grade"
+    public static let level = "Level"
+    public static let score = "Score"
+    public static let scoreHint = "Type the points earned. Up to twice the total counts as extra credit."
+    public static let notScored = "Not Scored"
+    public static let notGraded = "Not Graded"
+    public static let checklist = "Checklist"
+    public static let lower = "−"
+    public static let higher = "+"
+    public static let workOn = "Work On"
+    public static let standard = "Proficient Standard"
+    public static let wentBeyond = "Went Beyond"
+    public static let levelWords = "Level Words"
+    public static let mark = "Mark"
+    public static let markHint = "Click again to clear the mark."
+    public static let complete = "Complete"
+    public static let incomplete = "Incomplete"
+    public static let overallComment = "Overall Comment"
+    public static let scoreCleared = "Score cleared"
+    public static let benchmarkWindow = "Benchmark window"
+    public static let noGrade = "Doesn’t count toward grades"
+    public static let fluency = "Oral Reading Fluency"
+    public static let fluencyShort = "ORF"
+    public static let maze = "Maze"
+    public static let notSaved = "What you typed wasn’t saved. This grade changed on another device."
+    public static let rowsApart = "Part of this is graded for each student. Grade it in today’s FullVision."
+    public static let quizAnswers = "Its quiz answers aren’t here yet. Assess them in today’s FullVision."
   }
 
   public enum GradesPrintLabels {
@@ -1288,34 +1563,45 @@ extension Rules {
   public func averageCardAt(_ classId: ClassId, assessmentId: AssessmentId) async throws -> AverageCardShown? { try await ask("averageCardAt", classId, assessmentId) }
   public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
+  public func boxTicked(_ cell: Cell, rowId: RowId, checkId: CheckId, isOn: Bool) async throws -> GraderTold? { try await ask("boxTicked", cell, rowId, checkId, isOn) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
+  public func cellNow(_ place: GraderPlace) async throws -> Cell? { try await ask("cellNow", place) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func commentLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("commentLeft", cell, text) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
+  public func graderKeyDoes(_ key: String, focus: GraderFocus, isTyped: Bool, hasShift: Bool, hasModifier: Bool, isHeld: Bool) async throws -> GraderKey { try await ask("graderKeyDoes", key, focus, isTyped, hasShift, hasModifier, isHeld) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func levelPicked(_ cell: Cell, rowId: RowId, key: Double) async throws -> GraderTold? { try await ask("levelPicked", cell, rowId, key) }
   public func listOf(_ listed: WorkListed, asked: WorkAsked) async throws -> WorkList { try await ask("listOf", listed, asked) }
+  public func markPicked(_ cell: Cell, isComplete: Bool) async throws -> GraderTold? { try await ask("markPicked", cell, isComplete) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func notSaved() async throws -> GraderTold { try await ask("notSaved") }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
+  public func numberLeft(_ cell: Cell, window: WindowKey, field: ReadingField, text: String) async throws -> GraderTold? { try await ask("numberLeft", cell, window, field, text) }
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
+  public func openOn(_ place: GraderPlace, studentId: StudentId) async throws -> GraderPlace { try await ask("openOn", place, studentId) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func plusMinusPicked(_ cell: Cell, rowId: RowId, sign: Int) async throws -> GraderTold? { try await ask("plusMinusPicked", cell, rowId, sign) }
   public func pressCard(_ asked: WorkAsked, id: AssessmentId) async throws -> WorkAsked { try await ask("pressCard", asked, id) }
   public func pressFolder(_ asked: WorkAsked, folder: WorkFolder) async throws -> WorkAsked { try await ask("pressFolder", asked, folder) }
+  public func readGrader(_ place: GraderPlace) async throws -> GraderShown? { try await ask("readGrader", place) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func readWorkList(_ classId: ClassId, asked: WorkAsked) async throws -> WorkList { try await ask("readWorkList", classId, asked) }
@@ -1325,10 +1611,13 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func scoreLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("scoreLeft", cell, text) }
+  public func shownAfter(_ place: GraderPlace, undone: Undone?) async throws -> StudentId? { try await ask("shownAfter", place, undone) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
+  public func statusPicked(_ cell: Cell, status: Status) async throws -> GraderTold? { try await ask("statusPicked", cell, status) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }

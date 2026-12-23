@@ -36,6 +36,22 @@ import {
 } from '../../features/observations/model/draft.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
 import { listOf, pressCard, pressFolder, readWorkList } from '../../features/assignments/model/list.ts';
+import {
+  boxTicked,
+  cellNow,
+  commentLeft,
+  levelPicked,
+  markPicked,
+  notSaved,
+  numberLeft,
+  plusMinusPicked,
+  scoreLeft,
+  shownAfter,
+  statusPicked,
+} from '../../features/grader/model/act.ts';
+import { readGrader } from '../../features/grader/model/grader.ts';
+import { openOn } from '../../features/grader/model/queue.ts';
+import { graderKeyDoes } from '../../features/grader/model/keys.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -91,4 +107,18 @@ globalThis.FullVisionRules = {
   pressCard,
   pressFolder,
   readWorkList,
+  openOn,
+  readGrader,
+  levelPicked,
+  plusMinusPicked,
+  boxTicked,
+  markPicked,
+  statusPicked,
+  scoreLeft,
+  numberLeft,
+  commentLeft,
+  cellNow,
+  notSaved,
+  shownAfter,
+  graderKeyDoes,
 };

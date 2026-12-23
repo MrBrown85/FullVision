@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const cell = (page, who, work) => page.getByRole('gridcell', { name: `${who}, ${work}:` });
@@ -204,7 +205,7 @@ test('a click on a filter, another class or another page saves the score being t
   await openWith(page, TWINS);
   const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
   const type = async digit => {
-    await score.click();
+    await chooseCell(score);
     await page.keyboard.press(digit);
     await expect(score.getByRole('spinbutton')).toHaveValue(digit);
   };
@@ -232,7 +233,7 @@ test('a click on a filter, another class or another page saves the score being t
 
 /** Types in a cell and leaves its box open. */
 async function typeInto(score, keys) {
-  await score.click();
+  await chooseCell(score);
   await score.page().keyboard.type(keys);
   await expect(score.getByRole('spinbutton')).toBeFocused();
 }
@@ -398,7 +399,7 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
         .map(({ params }) => [params.p_enrollment_id, params.p_value]),
     );
   const type = async (who, digit) => {
-    await cell(page, who, 'Quiz').click();
+    await chooseCell(cell(page, who, 'Quiz'));
     await page.keyboard.press(digit);
     await page.keyboard.press('Tab');
     await expect(cell(page, who, 'Quiz')).toHaveText(digit);

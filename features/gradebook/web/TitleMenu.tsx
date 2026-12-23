@@ -6,6 +6,7 @@ import type { useTitleMenu } from './useTitleMenu.ts';
 
 const ICONS = {
   return: 'send',
+  grade: 'grade',
   results: 'results',
   edit: 'edit',
   print: 'print',

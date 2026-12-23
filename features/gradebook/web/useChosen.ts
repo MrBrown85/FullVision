@@ -70,6 +70,12 @@ export function useChosen(box: RefObject<HTMLElement | null>, sheet: GridSheet) 
     if (at) choose(at);
     refocus();
   };
+  /** The Grader has closed: the student it ended on is chosen, in the column it was opened from. */
+  const comeBack = (studentId: StudentId) => {
+    const at = placeOf(sheet, { studentId, key: chosen?.key ?? null });
+    if (at) choose(at);
+    refocus();
+  };
   const letGo = () => (tip ? say(null) : setChosen(null));
-  return { place, tip, say, choose, refocus, show, letGo };
+  return { place, tip, say, choose, refocus, show, comeBack, letGo };
 }

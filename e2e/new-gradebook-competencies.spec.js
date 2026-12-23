@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores by competency' });
 const chosen = page => page.getByRole('gridcell', { selected: true });
@@ -19,7 +20,7 @@ const columnOf = (page, words) =>
 /** Brings a column on screen, and chooses its cell on a row. */
 async function choose(page, row, at) {
   await codes(page).nth(at).focus();
-  await cellAt(page, row, at).click();
+  await chooseCell(cellAt(page, row, at));
   return cellAt(page, row, at);
 }
 
@@ -110,11 +111,11 @@ test('a level saves at once and moves down, and the averages follow (H9 H10 H13 
     ['7', '2'],
     ['4', '4'],
   ]) {
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.press(key);
     await expect(cell).toHaveText(text);
   }
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.press('+');
   await expect(cell).toHaveText('4');
 
@@ -161,7 +162,7 @@ test('a rubric’s competency is not typed on, and → goes on to the next row (
   const cell = await choose(page, 0, 0);
   const shown = await cell.innerText();
   await page.keyboard.press('1');
-  await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
+  await expect(page.getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
   await expect(cell).toHaveText(shown);
   await choose(page, 0, (await codes(page).count()) - 1);
   await page.keyboard.press('ArrowRight');

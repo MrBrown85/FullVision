@@ -132,8 +132,9 @@ describe('a signed-in teacher, offline so the queue can be read', () => {
     expect(disk.writes).toHaveLength(4);
     door.undoLast(cid);
     expect(saved(group)).toEqual(before);
-    const back = members.flatMap(id => group.tag_ids.map(tag => row(tag, 3, id, group)));
-    expect(rows().slice(6)).toEqual([...back, ...back]);
+    // One member at a time, each of their rows twice.
+    const back = members.flatMap(id => [...group.tag_ids, ...group.tag_ids].map(tag => row(tag, 3, id, group)));
+    expect(rows().slice(6)).toEqual(back);
   });
 
   it('keeps what it can when the disk is full, says so, and still sends both rows', () => {
