@@ -75,6 +75,8 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K2
   await scoring(page, 'Competencies').click();
   await stop(/^Choose at least one competency/, button(page, '+ Choose Competencies'));
   await page.emulateMedia({ colorScheme: 'dark' });
+  // Colours half changed would be read as they are.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map(each => each.finished)));
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
   expect(await works(page)).toHaveLength(before);

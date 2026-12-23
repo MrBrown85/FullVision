@@ -16,16 +16,18 @@ import type { Form } from './useNewAssessment.tsx';
 export function Competencies({ form }: { readonly form: Form }) {
   const { classId, draft, change } = form;
   const all = useDoor(() => readChoosable(classId));
-  const isFixed = isFromRubric(
-    draft,
-    useDoor(() => readRubrics(classId)),
-  );
+  const rubrics = useDoor(() => readRubrics(classId));
+  const isFixed = isFromRubric(draft, rubrics);
   const [isChoosing, setIsChoosing] = useState(false);
   const choose = useRef<HTMLButtonElement>(null);
   const isNone = useDoor(() => countsTowardNone(classId, draft));
   const remove = (id: CompetencyId) => {
     change({ competencyIds: draft.competencyIds.filter(chosen => chosen !== id) });
     choose.current?.focus();
+  };
+  const open = () => {
+    choose.current?.focus(); // Safari's click doesn't, and the window gives the keyboard back to what had it
+    setIsChoosing(true);
   };
   if (!all.length) return null;
   return (
@@ -38,7 +40,7 @@ export function Competencies({ form }: { readonly form: Form }) {
             <Chip key={competency.id} competency={competency} onRemove={isFixed ? null : remove} />
           ))}
         {!isFixed && (
-          <button ref={choose} type="button" className={own['choose']} onClick={() => setIsChoosing(true)}>
+          <button ref={choose} type="button" className={own['choose']} onClick={open}>
             {LABELS.chooseCompetencies}
           </button>
         )}
