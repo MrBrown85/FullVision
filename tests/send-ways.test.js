@@ -1,5 +1,5 @@
 /**
- * The ways in follow the teacher's five ticks (s/send-ways.ts; docs/plans/student-work-card-plan.md, slice P1),
+ * The ways in follow the teacher's five ticks (s/send-ways.ts; docs/status/student-work-card.md, slice P1),
  * and what the page does when they change while it is open (s/send-ways-held.ts): each tick's way in, the Word
  * flow on Text Editor, where a page came from, pages held back, files left out as chosen, kind_off said and the
  * piece read again. That a piece with the defaults draws every screen as released is e2e/student-send-kinds.spec.js

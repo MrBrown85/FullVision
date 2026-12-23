@@ -1186,7 +1186,7 @@ export const FV_IDEMPOTENT_RPCS = {
 };
 
 /* Open a class from this device's saved copy and check the server in the
-   background (docs/class-loading-plan.md, Phase 4). false loads every class
+   background (docs/ARCHITECTURE.md, "Desktop boot"). false loads every class
    from the server first, as before. */
 export const FV_CACHE_FIRST = true;
 

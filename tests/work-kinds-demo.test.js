@@ -1,6 +1,6 @@
 /**
- * The five kinds of work a piece takes, on the client (shared/data-work-kinds.ts; docs/plans/
- * student-work-card-plan.md, "Data"), in Demo Mode.
+ * The five kinds of work a piece takes, on the client (shared/data-work-kinds.ts; docs/status/
+ * student-work-card.md), in Demo Mode.
  *
  * - WorkKinds.of reads a piece's answers as the server's public._work_takes reads its row, for every one of the 48
  *   ways the five can be held; WorkKinds.anyOn says whether one is on.

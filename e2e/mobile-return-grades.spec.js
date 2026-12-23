@@ -146,7 +146,7 @@ test.describe('the grading screen', () => {
     expect(await stateOf(page, info.ids[0], CHECK)).toBe('returned');
     expect(await waiting(page)).toBe(0);
     await expect(bar(page)).toHaveText('Returned');
-    // Back on the first card: Returned, with today's date, and Take Back (docs/plans/take-back-return-plan.md).
+    // Back on the first card: Returned, with today's date, and Take Back (docs/decisions/2026-12-16-take-back-a-return.md).
     await slideDone(page);
     await jumpTo(page, 0);
     await expect(page.locator('#m-grade-return-state')).toHaveText(/^Returned [A-Z][a-z]{2} \d{1,2}$/);

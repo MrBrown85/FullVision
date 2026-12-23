@@ -4,7 +4,7 @@ import { makeCard, setupStudentClass } from '../helpers/student.js';
 /**
  * A quiz, against the live server: the teacher saves a two-question quiz (saveQuiz → save_quiz); the student starts
  * it on the real page, answers both and sends (quiz, quiz-save, quiz-send); the teacher's quiz card has the try
- * (QuizTries.load → list_quiz_tries). The teacher grades and returns it; the student opens See Your Quiz
+ * (QuizTries.load → list_quiz_tries). The teacher grades and returns it; the student opens View Quiz
  * (quiz-result) and sees each answer marked.
  */
 
@@ -65,7 +65,7 @@ test('a quiz: answered and sent on the page, the teacher has the try, the studen
   const { page: s, errors } = await openStudent(await makeCard(page, ctx.courseId, ctx.enrollmentId), ctx.first);
 
   const card = await pieceCard(s, TITLE);
-  await card.getByRole('button', { name: 'Start the Quiz' }).click();
+  await card.getByRole('button', { name: 'Start Quiz' }).click();
   await expect(s.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
   const asked = s.locator('.sp-quiz-q');
   await expect(asked).toHaveCount(2);
@@ -74,8 +74,8 @@ test('a quiz: answered and sent on the page, the teacher has the try, the studen
   }
   await expect(s.locator('#sp-quiz-count')).toHaveText('2 of 2 answered');
   await s.locator('[data-act="quiz-send-ask"]').click();
-  await expect(s.getByRole('heading', { level: 1, name: 'Ready to Send' })).toBeVisible();
-  await s.getByRole('button', { name: 'Send Answers' }).click();
+  await expect(s.getByRole('heading', { level: 1, name: 'Ready to Submit' })).toBeVisible();
+  await s.getByRole('button', { name: 'Submit Answers' }).click();
   await expect(s.locator('#sp-quiz-sent')).toBeVisible();
 
   // The teacher's quiz card: one try, with the choices picked.
@@ -109,14 +109,14 @@ test('a quiz: answered and sent on the page, the teacher has the try, the studen
     { cid: ctx.courseId, aid, sid: ctx.enrollmentId },
   );
   expect(returned.returned, 'one student returned').toBe(1);
-  // Assignments asks quiz-result for a returned quiz as it draws; See Your Quiz is offered once it answers.
+  // Assignments asks quiz-result for a returned quiz as it draws; View Quiz is offered once it answers.
   const result = s.waitForResponse(r => (r.request().postData() || '').includes('"route":"quiz-result"'));
   await s.reload();
   const back = await (await result).json();
   expect(back, 'quiz-result: ' + JSON.stringify(back)).toMatchObject({ ok: true, returned: true });
   await openTab(s, 'learning');
   await s.locator('.sp-ml-row', { hasText: TITLE }).click();
-  await s.getByRole('button', { name: 'See Your Quiz' }).first().click();
+  await s.getByRole('button', { name: 'View Quiz' }).first().click();
   await expect(s.locator('.sp-quiz-ra-yours')).toHaveText(['You chose: The ocean', 'You chose: Oxygen']);
   await expect(s.locator('.sp-quiz-ra-key')).toHaveText(['Right Answer: Carbon dioxide']);
   expect(errors).toEqual([]);

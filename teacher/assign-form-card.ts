@@ -1,6 +1,6 @@
 // @ts-check
 /* assign-form-card.js: the Student Work card's rows and its "<First Name> Sees" buttons on New Assessment and Edit
-   Assessment (docs/plans/student-work-card-plan.md, slice F1; board "Student Work on the Assessment Form", Main).
+   Assessment (docs/status/student-work-card.md, slice F1; board "Student Work on the Assessment Form", Main).
 
    At rest one row, "Do Students Send You Their Work?" No / Yes. On Yes: What Can They Send? (five ticks: Photos,
    Files, Text Editor, Recording, Link; the last one on cannot be turned off), Maximum Length under a recording, Can

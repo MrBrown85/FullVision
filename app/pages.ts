@@ -8,6 +8,9 @@ export const PAGES = [
   { path: '/reports', name: 'Reporting' },
 ] as const;
 
+/** Reached from the account menu, not a tab. */
+export const SETTINGS_PAGE = '/settings';
+
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
 

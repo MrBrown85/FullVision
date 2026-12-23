@@ -1,5 +1,5 @@
 // @ts-check
-/* data-teacher-writing.js — a teacher hands in writing for a student (docs/plans/word-files-plan.md, slice 2).
+/* data-teacher-writing.js — a teacher hands in writing for a student (docs/status/word-files.md).
 
    Add Work with a Word file: shared/add-work-files.js turns the file into Write Your Work writing in the browser
    (shared/word-writing.js), and this records it as the student's work, as addStudentWorkPages records pages

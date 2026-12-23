@@ -1,6 +1,6 @@
 /**
  * Plainer missing-work sentences and year-to-date attendance (Nov 26, slice 3
- * of docs/plans/term-questionnaire-redesign-plan.md).
+ * of docs/plans/write-comments-plan.md).
  *
  * - The new missing-work sentences (m22-m28) and attendance frames
  *   (h79-h90) read as Colin approved them, agree with they/them, and never

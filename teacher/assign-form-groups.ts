@@ -1,6 +1,6 @@
 // @ts-check
 /* assign-form-groups.js: students make their own groups, in the top card's Students row beside Individual / Pair /
-   Group (docs/plans/student-work-card-plan.md, slice F2; board "Student Work on the Assessment Form", Students).
+   Group (docs/status/student-work-card.md, slice F2; board "Student Work on the Assessment Form", Students).
 
    A switch "Students Make Their Own Groups" ("…Own Pairs" for Pair); when on, "With My Permission" and, for Group
    only, "How Many in a Group?", a stepper reading Any Number until set, then Up To N. Stored as the piece's

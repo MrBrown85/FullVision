@@ -13,7 +13,7 @@ export function useMenus(sheet: GridSheet, keys: ReturnType<typeof useGridKeys>,
   return {
     question,
     cell: useCellMenu(sheet, keys, offer, onObserve),
-    title: useTitleMenu(sheet, offer, ask, results),
+    title: useTitleMenu(sheet, offer, ask, results, keys.typeDown),
     name: useNameMenu(sheet, keys, offer, only, onObserve),
   };
 }

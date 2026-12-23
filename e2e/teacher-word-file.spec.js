@@ -1,5 +1,5 @@
 /**
- * A teacher's Add Work with a Word file (docs/plans/word-files-plan.md, slice 2; Colin, Dec 1 2026: "keep the
+ * A teacher's Add Work with a Word file (docs/status/word-files.md; Colin, Dec 1 2026: "keep the
  * original word file as a download for teachers"). Demo Mode, Science 8's Cell Microscope Lab, at 1366 x 900, with
  * the live site's CSP: the grader's Add Work for a student with nothing in takes a real Mac Word file, turns it
  * into writing in the browser (mammoth.js, fetched only then), hands it in with its picture as a photo, and offers

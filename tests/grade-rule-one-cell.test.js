@@ -1,6 +1,6 @@
 /**
  * The Draft and Returned rule looks at the cell a score write changed, not
- * at the whole class (docs/plans/one-mark-save-design.md, step 9).
+ * at the whole class.
  *
  * Before, every one-cell score writer (_upsertScoreOne, the three comment
  * writers) read the class's whole saved copy back from localStorage and

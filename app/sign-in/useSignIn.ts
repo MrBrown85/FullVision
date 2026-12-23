@@ -5,7 +5,12 @@ import { useQuestion } from '../../ui/useQuestion.tsx';
 import { forgetLink, LINK, WANTS_SIGN_UP } from './link.ts';
 
 export type View = 'signIn' | 'signUp' | 'inbox' | 'opening' | 'newPassword';
-const FIRST_VIEW: Readonly<Record<SignInLink, View>> = { reset: 'newPassword', confirm: 'opening', google: 'opening' };
+const FIRST_VIEW: Readonly<Record<SignInLink, View>> = {
+  reset: 'newPassword',
+  confirm: 'opening',
+  google: 'opening',
+  half: 'signIn',
+};
 
 const READING_MS = 1200;
 

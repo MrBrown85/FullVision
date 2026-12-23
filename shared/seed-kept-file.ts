@@ -1,5 +1,5 @@
 // @ts-check
-/* Demo Mode's sample kept file (docs/plans/word-files-plan.md, "Keep .pages and .doc"; shared/kept-file.js).
+/* Demo Mode's sample kept file (docs/status/word-files.md; shared/kept-file.js).
    Behind the build flag keepFile: one student in the sample class handed in an older Word file (.doc) as it is,
    on the KMT & States of Matter Lab (sci8a4), with no pages and no writing. The teacher downloads it from the
    grader; the file is assets/sample-files/home-front-letter.doc, written by the Mac's own text converter (no real

@@ -2,7 +2,7 @@
 /* shared/offline-queue.js — the outbox every write goes through
  *
  * shared/data.js hands each write RPC to push(); nothing writes to Supabase
- * any other way (docs/write-path-plan.md, Phase 1). An entry stays here until
+ * any other way (docs/ARCHITECTURE.md, "Writes"). An entry stays here until
  * the server accepts it, so a write that fails on a network blip, while
  * offline, or while cloud sync is paused is sent later instead of lost.
  *

@@ -5,7 +5,7 @@ import { WORK } from '../tests/helpers/fake-student-submit.js';
 import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js';
 import { appBooted } from './app-booted.js';
 
-/* The ways in on Check and Send follow the teacher's five ticks (docs/plans/student-work-card-plan.md, slice
+/* The ways in on Check and Send follow the teacher's five ticks (docs/status/student-work-card.md, slice
    P1; s/send-ways.ts, s/send-ways-held.ts): a real card against the student-submit function's own handler,
    whose `work` carries each piece's `takes` (migration 2026120205), and Preview as Student in Demo Mode, which
    draws the same screen through the same code from the ticks saved in the form.

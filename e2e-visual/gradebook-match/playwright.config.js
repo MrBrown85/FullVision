@@ -1,7 +1,8 @@
 import path from 'node:path';
 import base from '../../playwright.config.js';
 
-/* Today's Gradebook beside the rebuilt one, measured part by part and pixel by pixel. By hand, never on a pull request:
+/* Today's Gradebook beside the rebuilt one, measured part by part and pixel by pixel. Nightly, and by hand before a change to the
+   rebuilt page merges; never on a pull request:
 
      PORT=8451 npx playwright test --config=e2e-visual/gradebook-match/playwright.config.js
 
@@ -18,7 +19,7 @@ export default {
   timeout: 1_800_000,
   workers: 1,
   retries: 0,
-  use: { ...base.use, actionTimeout: 15_000 },
+  use: { ...base.use, actionTimeout: 60_000 },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: base.webServer.map(server => ({ ...server, cwd: ROOT, timeout: 240_000 })),
 };

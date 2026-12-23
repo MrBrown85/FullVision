@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator's Text question (docs/plans/quiz-board-build-plan.md, Stage 4, slice T8; board Types2): Long
+/* The Quiz Creator's Text question (docs/plans/quizzes-plan.md, Stage 4, slice T8; board Types2): Long
    Answer, and Assessed By Points or Level. By Level hides the Points stepper (the question is worth no points,
    shared/calc.js QUIZ_LEVEL_RULES) and shows the four Descriptors, filled from the competency's own wording
    (shared/competency-wording.js: the teacher's descriptor bank, else the BC curriculum bank's, else the BC scale's

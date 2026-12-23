@@ -70,7 +70,7 @@ export const ERRORS = {
     'one_at_a_time',
     'student_full',
     // The piece does not take a Word file (Text Editor off). Passed on by name for when the database says it: not
-    // yet (2026120205 takes a file sent as it is whatever the ticks say; docs/plans/student-work-card-plan.md, D2).
+    // yet (2026120205 takes a file sent as it is whatever the ticks say; docs/status/student-work-card.md, D2).
     'kind_off',
   ],
   finish: [

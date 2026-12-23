@@ -81,5 +81,8 @@
   },
   "dependencies": {
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0"
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
   }
 }

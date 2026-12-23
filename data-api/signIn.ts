@@ -27,10 +27,17 @@ export interface SignInStep {
 /** Asks whether to restore an account set to be deleted on this date. */
 export type AskRestore = (deletionDate: string) => Promise<boolean>;
 
-/** The link that opened the page: a password reset's, a confirmation email's, or the way back from Google. */
-export type SignInLink = 'reset' | 'confirm' | 'google';
+/** The link that opened the page: a password reset's, a confirmation email's, the way back from Google, or the first of
+    the two an email change can need. */
+export type SignInLink = 'reset' | 'confirm' | 'google' | 'half';
 
-const LINK_FAILED: Readonly<Record<SignInLink, string>> = {
+/** Said to someone signed in too, who stays to read it. */
+const HALF_DONE: SignInStep = {
+  to: 'signIn',
+  news: 'This address is confirmed. Now open the link we sent to the other one. Your email changes once you do.',
+};
+
+const LINK_FAILED: Readonly<Record<Exclude<SignInLink, 'half'>, string>> = {
   reset:
     'This reset link has expired or was already used. Enter your email and choose Forgot password? to get a new one.',
   confirm:
@@ -156,6 +163,7 @@ export function whenConfirmed(ask: AskRestore, then: (step: SignInStep) => void)
 /** The sign-in page opened: whoever is signed in already goes on in, and a link does its job or says why it can't. After
     a reset link that works the teacher stays, to choose a password. */
 export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: AskRestore): Promise<SignInStep> {
+  if (link === 'half') return HALF_DONE;
   const failed: SignInStep = link ? { to: 'signIn', problem: LINK_FAILED[link] } : { to: 'here' };
   if (hasFailed) return failed;
   const user = await signedInUser();

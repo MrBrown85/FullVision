@@ -14,3 +14,6 @@ export const First: Story = { args: { text: 'teacher@school.ca', type: 'text', i
 export const Password: Story = {
   args: { label: 'Password', type: 'password', fills: 'current-password', placeholder: 'Password', text: 'example' },
 };
+export const Problem: Story = {
+  args: { text: 'teacher@school', problem: 'This email can’t be used. Check how it is typed.' },
+};

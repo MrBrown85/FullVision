@@ -1,6 +1,6 @@
 // @ts-check
 /* term-ratings-load-send.js — a class load sends up each term rating this device has and the server does not
-   (docs/plans/device-only-to-server-plan.md, A2). Moved out of _applyBundleTermRatings (shared/data-class-bundle.js)
+   (docs/status/device-only-to-server.md, A2). Moved out of _applyBundleTermRatings (shared/data-class-bundle.js)
    as it was, with a count added (shared/device-only-count.js), so slice 12 can delete it whole. */
 import { noteDeviceOnlyLoad } from './device-only-count.ts';
 

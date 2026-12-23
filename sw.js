@@ -75,7 +75,7 @@ const PRECACHE_URLS = [
   '/vendor/sentry/bundle.min.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
-  // The Word converter's library, fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one
+  // The Word converter's library, fetched the first time a Word file is chosen (docs/status/word-files.md), so one
   // chosen offline still becomes writing.
   '/vendor/mammoth/mammoth.browser.min.js',
   // Teacher desktop

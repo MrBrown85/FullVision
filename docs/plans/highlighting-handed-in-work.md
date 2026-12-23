@@ -14,7 +14,7 @@ Every way a student hands in work lands as exactly one of three things, so each 
 
 Links and recordings have no words on a page and are left out. A Word file is highlighted as writing only; its kept .docx is for downloading, so it is never highlighted twice.
 
-## 1. Pages: the highlighter snaps to the line (built, this PR)
+## 1. Pages: the highlighter snaps to the line (built, #2853)
 
 The teacher picks the highlighter in Mark Up (desktop and phone) and swipes roughly along a line. When the stroke is let go it settles onto that line: as tall as the writing, from the first word it touched to the last, following the line's tilt on a slanted photo. `shared/markup-snap.ts` finds the ink on the page (dark against the paper around it) rather than reading the words, so it works on handwriting, on any page however it was handed in, and in Demo Mode, with nothing on the server. A stroke that isn't along one line (a circle, a slant across lines, a mark over a drawing) stays as drawn; Undo takes back a snap like any stroke. Photos are squared up to the page as they are handed in (the iPhone's document camera and, from PR 2851, photos chosen from the library), so lines are nearly level by the time the teacher marks.
 

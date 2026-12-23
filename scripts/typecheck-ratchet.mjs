@@ -1,5 +1,5 @@
 // scripts/typecheck-ratchet.mjs: every app file is type-checked (Phase 1 of
-// docs/plans/typecheck-rest-plan.md is done).
+// docs/status/type-check-the-rest.md is done).
 //
 // tsconfig.json reads every .js file under shared/, teacher/, teacher-mobile/
 // and s/ (folder globs, no file list), and TypeScript checks the ones whose

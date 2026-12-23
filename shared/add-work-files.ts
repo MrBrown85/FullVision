@@ -15,7 +15,7 @@
                                 Add Work and the row's +), a Word file becomes
                                 writing (shared/word-writing.js, fetched with
                                 the paste cleaner the first time one is
-                                chosen; docs/plans/word-files-plan.md): its
+                                chosen; docs/status/word-files.md): its
                                 pictures join the pages, and `writing` is the
                                 document. Without it, "Save it as a PDF first."
    AddWorkFiles.hand(cid, sid, aid, got)   new work for one student from what
