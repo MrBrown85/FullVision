@@ -9,6 +9,7 @@ export const SAMPLE = {
   'data-api/ids.ts': `declare const kind: unique symbol;\nexport type StudentId = string & { readonly [kind]: 'student' };\n`,
   'data-api/marks.ts': `import { level } from '../shared/marks.ts';\nimport type { StudentId } from './ids.ts';\n\nexport interface Mark {\n  studentId: StudentId;\n  mark: number;\n}\nexport const showMark = (m: Mark): string => level(m.mark);\nexport const saveMark = async (m: Mark): Promise<void> => {\n  await Promise.resolve(m);\n};\n`,
   'ui/Button.tsx': `import styles from './Button.module.css';\n\nexport function Button({ label, onPress }: { label: string; onPress: () => void }) {\n  return (\n    <button type="button" className={styles['button']} onClick={onPress}>\n      {label}\n    </button>\n  );\n}\n`,
+  'ui/Button.stories.tsx': `import { Button } from './Button.tsx';\n\nexport default { component: Button };\n`,
   'ui/Button.module.css': `.button {\n  color: var(--text);\n  padding: 10px 12px;\n}\n`,
   'ui/css.d.ts': `declare module '*.module.css' {\n  const classes: Record<string, string>;\n  export default classes;\n}\n`,
   'features/sample/model/rows.ts': `import type { Mark } from '../../../data-api/marks.ts';\n\nexport const passing = (marks: readonly Mark[]): Mark[] => marks.filter(m => m.mark >= 2);\n`,
@@ -238,6 +239,7 @@ export const PLANTS = [
   ),
 
   // Tests
+  plant('a shared part with no story', 'ui/NoStory.tsx', component('  return null;'), 'A shared part needs its story'),
   plant(
     'a page rule with no test',
     'features/sample/model/untested.ts',

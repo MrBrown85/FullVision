@@ -29,6 +29,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
 - **Tests.** Every file in `model/` has one. No test reads source as text.
+- **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.
 - **Switching a rule off** is for one line, with a reason: `// oxlint-disable-next-line rule-name -- why`.
 - **A temporary switch** says when it ends: `// TEMPORARY until 2027-02-28: what it is for`. The check fails after that day.

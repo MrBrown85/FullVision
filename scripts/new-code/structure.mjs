@@ -1,4 +1,4 @@
-// The rules about a file rather than a line of code (docs/new-code.md): its name, its test, and what its comments may
+// The rules about a file rather than a line of code (docs/new-code.md): its name, its test or story, and what its comments may
 // say. Read as text, because a switched-off lint rule cannot report on itself.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +28,9 @@ function temporaryProblem(rest, today) {
 /** The test a page rule must have: features/x/model/rows.ts is tested by features/x/tests/rows.test.ts. */
 const testFor = file => file.replace(/\/model\/(.*)\.ts$/, '/tests/$1.test.ts');
 
+/** The catalogue story a shared part must have: ui/Box.tsx is shown by ui/Box.stories.tsx. */
+const storyFor = file => file.replace(/\.tsx$/, '.stories.tsx');
+
 export function structureProblems(root, files, today = new Date().toLocaleDateString('en-CA')) {
   const out = [];
   for (const file of files) {
@@ -45,6 +48,8 @@ export function structureProblems(root, files, today = new Date().toLocaleDateSt
       if (!file.endsWith('.ts')) out.push(`${file}: A model/ holds page rules only, in .ts files.`);
       else if (!files.includes(testFor(file))) out.push(`${file}: A page rule needs its test, ${testFor(file)}.`);
     }
+    if (/^ui\/.*(?<!\.stories)\.tsx$/.test(file) && !files.includes(storyFor(file)))
+      out.push(`${file}: A shared part needs its story in the catalogue, ${storyFor(file)}.`);
     if (!/\.(ts|tsx|css)$/.test(file)) continue;
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     for (const m of text.matchAll(SILENCER)) {
