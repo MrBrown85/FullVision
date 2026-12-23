@@ -11,6 +11,7 @@
    as summative; otherwise the assessment's own type, formative when it has
    none. Desktop and phone both save through this, so a score saved on one
    reads the same on the other and after a reload. */
+import { _heldScores } from './data-local-copies.ts';
 import { _addScoreParams } from './score-own-total.ts';
 
 export function scoreTypeFor(assessment: Partial<FvAssessment> | null | undefined) {
@@ -76,16 +77,19 @@ export function _upsertScoreOne(
   // A realtime refresh that started before this edit must not overwrite it.
   _markLocalWrite('scores', cid, only);
 
-  var refusals = _writeRefusals;
-  if (_writesEnabled()) {
-    _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
-    // The outbox had no room: the server won't get this score, so the
-    // baseline mustn't say it has, and the caller hears it didn't save.
-    if (_writeRefusals !== refusals) return false;
-    _rememberScoreCell(cid, sid, aid, tid, scores);
-  }
-  _broadcastChange(cid, 'scores');
-  return lsOk;
+  const send = () => {
+    var refusals = _writeRefusals;
+    if (_writesEnabled()) {
+      _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
+      // The outbox had no room: the server won't get this score, so the
+      // baseline mustn't say it has, and the caller hears it didn't save.
+      if (_writeRefusals !== refusals) return false;
+      _rememberScoreCell(cid, sid, aid, tid, scores);
+    }
+    _broadcastChange(cid, 'scores');
+    return lsOk;
+  };
+  return _heldScores ? _heldScores.sends.push(send) > 0 : send();
 }
 
 /* Advance the scores baseline for one cell only. Taking the whole cache

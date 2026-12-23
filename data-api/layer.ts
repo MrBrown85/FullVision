@@ -233,12 +233,14 @@ export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
+export { _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
   getCompletionMark,
   getPointsScore,
   isGradedSeparately,
+  isLinkedGroupMember,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
 export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';

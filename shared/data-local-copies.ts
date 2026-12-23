@@ -8,7 +8,7 @@ import { tellData } from './data-heard.ts';
 import { _evictOldestSavedCopy } from './saved-copy-cleanup.ts';
 import { _builtInLearningMap } from './data-map-helpers.ts';
 import { _plainObject } from './data-utilities.ts';
-import { _gradeScoresLoaded } from './data-server-rows.ts';
+import { _gradeScoresLoaded, _savedScoresAreMine } from './data-server-rows.ts';
 import { ClassCopies } from './class-copies.ts';
 import { migrateStudent } from './data-shape-upgrades.ts';
 import {
@@ -182,7 +182,33 @@ export function _readCopy<F>(part: string, cid: string | null, fallback: F, keep
 export function _saveCopy(part: string, cid: string | null, text: string, kind?: string, onlyStudent?: string) {
   if (_GRADE_PARTS.has(part)) bumpGradeData(onlyStudent);
   tellData('data', onlyStudent);
+  if (_heldScores && part === 'scores') return _heldScores.texts.push(text) > 0;
   return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
+}
+
+/* Saves a class's scores once for all that `write` changes, then sends each change (_upsertScoreOne). With no room for the
+   last text, which has them all, each is saved in turn as without this, so a full disk keeps what it always kept. */
+export let _heldScores: { texts: string[]; sends: (() => boolean)[] } | null = null;
+export function _saveScoresOnce(cid: string, write: () => boolean): boolean {
+  if (_heldScores || !_savedScoresAreMine(cid)) return write();
+  const { texts, sends } = (_heldScores = { texts: [] as string[], sends: [] as (() => boolean)[] });
+  let saved = false;
+  try {
+    saved = write();
+  } finally {
+    _heldScores = null;
+    try {
+      texts.slice(-1).forEach(text => {
+        ClassCopies.set('scores', cid, text);
+        _storageSaved(ClassCopies.key('scores', cid));
+        _keepText(ClassCopies.key('scores', cid), text);
+      });
+    } catch (e) {
+      saved = texts.map(text => _saveCopy('scores', cid, text)).every(Boolean) && saved;
+    }
+    saved = sends.map(send => send()).every(Boolean) && saved;
+  }
+  return saved;
 }
 
 export function _storageSaved(key: string) {
