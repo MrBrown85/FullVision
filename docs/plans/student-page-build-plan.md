@@ -1,6 +1,6 @@
 # Student Page Build Plan (2026-11-09)
 
-The build of the "Photo Submissions" artboard (https://claude.ai/artifact/GhXQnhDhoxsdfbvVq8QfjF) and the server behind it: Draft and Returned grades, student cards, the student page, Send Work, grading a submission on desktop and phone, Mark Up, Reflect on Feedback, revisions, group work, My Learning and the Work Wall. Behind the per-class build switch. Colin's 25 answers of Nov 9 are in `docs/DECISIONS.md`, "Student page build answers (2026-11-09)", and the rulings after them in the entries that follow it. Status: `docs/status/student-page-build.md`.
+The build of the "Photo Submissions" artboard (https://claude.ai/artifact/GhXQnhDhoxsdfbvVq8QfjF) and the server behind it: Draft and Returned grades, student cards, the student page, Send Work, grading a submission on desktop and phone, Mark Up, Reflect on Feedback, revisions, group work, My Learning and the Work Wall. Behind the per-class build switch. Colin's 25 answers of Nov 9 are in `docs/DECISIONS.md`, "Student page build answers (2026-11-09)", and the rulings after them in the entries that follow it.
 
 **Built and released:** S0 to S14, S18-T1 (PR 962) and S18-F1 (PR 1034), S16-T1 (PR 963). The shape they rest on: one grader (`shared/grader.js`); Draft and Returned kept by triggers on the score tables, with one file of worked cases run by `shared/grade-state.js` and the SQL; `calc.js` with a returned-only score set for anything a student or family reads; Preview as Student and the real page both built by `shared/student-view.js`; card codes the database cannot read (DECISIONS, "Card codes the database cannot read (2026-11-10)"); a session belongs to a device, not a card, and a card stays signed in until Log Out (`docs/decisions/2026-12-07-card-stays-signed-in.md`).
 
@@ -29,6 +29,15 @@ Not in this build (Colin, Nov 9, Q25). The three extension boards stay on the ar
 ## S18-F2. From the Student Page Report Blocks
 
 Not built, on purpose. The board's In Their Words block quotes a reflection plan in a family report, but the Reflect screen promises "Only Mr. Brown sees this." on every reflection, and a test forbids any report file reading reflections. **Waits on Colin:** change that line, add a per-reflection "My teacher can share this", or drop the block. Their Goal is left out: it would repeat the Self-Assessment and Goal blocks.
+
+## Also not built
+
+- The quiz list is asked once per class open, so a quiz posted mid-class shows its buttons only after the student opens the class again (`docs/decisions/2026-12-04-student-page-reads-again.md`).
+- "What's new" does not list feedback with no grade, and nothing checks before printing reports for pieces with a comment and no grade (`docs/decisions/2026-12-03-comment-only-feedback.md`).
+- Your Feedback: Go Through the Notes (one note at a time). The help article's pictures of Your Feedback are not retaken.
+- Group rows ("You", "Your Group"): Preview as Student shows no labels, and The Whole Rubric shows none.
+- The Chromebook's pinned Hand In bar (`Chromebook.dc.html`). The front page's picture of the student page may still show Send My Work.
+- Unsure: built since? Motion between the student page's tabs and screens.
 
 ## Loose ends listed as not built on Nov 11
 

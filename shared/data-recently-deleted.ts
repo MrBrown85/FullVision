@@ -1,5 +1,5 @@
 // @ts-check
-/* Recently Deleted (docs/plans/recently-deleted-plan.md): a deleted assessment is hidden for 30 days, with everything
+/* Recently Deleted (docs/decisions/2026-12-17-recently-deleted.md): a deleted assessment is hidden for 30 days, with everything
    under it, and can be restored. Signed in, the server keeps it (migrations 2026121710 to 16): delete_assessment hides
    it, restore_assessment shows it again, delete_assessment_forever and the nightly purge delete it. Signed in, this page
    also holds what it took out of the class in memory, so Undo puts the piece back at once, scores and all, without

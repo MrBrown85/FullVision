@@ -1,6 +1,6 @@
 // @ts-check
 /* Quizzes: the teacher's overrides (migration 2026120501; G2 of
-   docs/plans/quiz-board-build-plan.md; migrations/local-test/
+   docs/plans/quizzes-plan.md; migrations/local-test/
    quizzes-contract.md, "G1, the overrides").
 
    On one answer, of any kind and blank or not: review_quiz_answer (Change

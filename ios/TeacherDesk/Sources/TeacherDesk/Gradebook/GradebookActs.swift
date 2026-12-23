@@ -38,7 +38,7 @@ extension GradebookModel {
   }
 
   /// What lies over the sheet.
-  var over: GridOver { GridOver(place: place, box: box, said: said) }
+  var over: GridOver { GridOver(place: place, box: box, said: said, preview: view == .scores ? preview : .all) }
 
   /// A cell was clicked.
   func choose(_ place: Rules.Place) {

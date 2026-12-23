@@ -1,7 +1,7 @@
 // @ts-check
 /* assign-form-rec.js: New Assessment and Edit Assessment, the Student Work answers behind the five ticks, the
    recording's Maximum Length and the group switches (slice A7 of docs/plans/audio-submissions-plan.md, redrawn in
-   docs/plans/student-work-card-plan.md). The rows are drawn by teacher/assign-form-card.js and
+   docs/status/student-work-card.md). The rows are drawn by teacher/assign-form-card.js and
    teacher/assign-form-groups.js; this file seeds the answers from what a piece holds and says what a save sends.
 
    The recording keys are behind `recordings`, the group keys behind `workTogether`. With both flags off nothing here

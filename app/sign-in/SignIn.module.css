@@ -112,6 +112,7 @@
 
 .problem,
 .news {
+  margin-bottom: var(--space-4);
   padding: 10px 14px;
   border-radius: 8px;
   font-size: var(--text-sm);

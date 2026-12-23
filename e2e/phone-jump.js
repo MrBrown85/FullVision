@@ -1,6 +1,6 @@
 /**
  * The phone grader's ways round the class, as a teacher has them with the
- * new look (docs/plans/phone-look-plan.md): the strip of students is a
+ * new look (docs/status/phone-new-look.md): the strip of students is a
  * progress line now, not buttons, so a test goes to a student through the
  * class list behind the name in the top bar, and to Competencies or Rubric
  * through ⋯.

@@ -2,7 +2,7 @@
 
 Build plan for the Audio Submissions Board (Colin, Nov 30 – Dec 1 2026). Students record or upload a recording in named parts, alone or as a group; the teacher plays it in the grader and pins comments to a moment; students form their own groups with a code; Write It Here gains highlight, superscript, subscript and Symbols.
 
-**Built and released:** every slice, A0 to A12, G1 to G3 and W1, on by default behind the build flags `recordings`, `workTogether`, `writingMarks` and `keepFile` (Colin, Dec 1: "flip those switches on"; a device turns one off with `?fv-build-off=<name>`). Migrations `2026120101` to `2026120108` are applied. The contracts are the code: `tests/helpers/rec-contract.js` (the recording seam), `tests/helpers/take-contract.js` (the safety copy, `s/take-sync.ts`), and the teams seam in `s/team-data.ts`. Unsent pieces on a device are kept 24 hours (`docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md`). Status: `docs/status/audio-submissions.md`.
+**Built and released:** every slice, A0 to A12, G1 to G3 and W1, on by default behind the build flags `recordings`, `workTogether`, `writingMarks` and `keepFile` (Colin, Dec 1: "flip those switches on"; a device turns one off with `?fv-build-off=<name>`). Migrations `2026120101` to `2026120108` are applied. The contracts are the code: `tests/helpers/rec-contract.js` (the recording seam), `tests/helpers/take-contract.js` (the safety copy, `s/take-sync.ts`), and the teams seam in `s/team-data.ts`. Unsent pieces on a device are kept 24 hours (`docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md`).
 
 Board: https://claude.ai/artifact/WjKmyqrpsx794VAiHLJsHS (74 artboards). The latest artboard for a screen is the one to build; artboard 15 (tokens and components) and the redlines 16 and 17 win over earlier ones.
 
@@ -27,7 +27,8 @@ Board: https://claude.ai/artifact/WjKmyqrpsx794VAiHLJsHS (74 artboards). The lat
 - **More SQL:** an exact per-part New when a revision comes back, the last device, bars for a first sending's changed parts, a part count on Groups Asking.
 - **Copying shared work to every member** when a teacher says No to a student-made group (today each student keeps only what they added). Unsure: built since?
 - **The help article** (`help/articles/recordings.md`, slice A11), now that teachers see the feature.
-- **Split Here on the server:** migration `2026120203_split_recording_part.sql` and the `rec-part-split` route are written; unsure whether applied and deployed.
+- **Split Here on the server:** migration `2026120203_split_recording_part.sql` is applied and the `rec-part-split` route is written; unsure whether the route has been seen working live.
+- Unsure: does the live `rec-part-update` route let any member set `speakers`?
 
 ## Risks
 

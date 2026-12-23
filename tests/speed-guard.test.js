@@ -9,7 +9,7 @@
  * of History 12 that day and counts what each draw and each click costs.
  *
  * It counts; it does not time. A count is the same on every machine, so a
- * limit can be exact (docs/plans/alignment-plan.md, item 49: no limit on a
+ * limit can be exact (docs/plans/speed-assessment.md, the rules: no limit on a
  * time until the recorder's spread between runs is known). What is counted,
  * for each step:
  *

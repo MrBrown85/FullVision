@@ -2,7 +2,7 @@
  * Returning grades on the phone: Return and Next in the grader (held seven
  * seconds for Undo), the Grade tab's To Return list with Return N, and the
  * student card's To Return list (S1-F3, docs/plans/student-page-build-plan.md
- * S1; the grader's new look, docs/plans/phone-look-plan.md).
+ * S1; the grader's new look, docs/status/phone-new-look.md).
  *
  * 1. In a class that returns nothing (neither setting on, the student page
  *    off, As Soon As I Save, or a signed-in teacher whose two settings on
@@ -529,7 +529,7 @@ describe('with the switch on and When I Return Them', () => {
       expect(returned).toHaveBeenCalledWith(CID, ESSAY, [BEN]);
       expect(state(BEN, ESSAY)).toBe('returned');
       expect(isDraft(DEV, ESSAY)).toBe(true);
-      // Back on Ben: Returned, with the day, and Take Back (docs/plans/take-back-return-plan.md) its one button.
+      // Back on Ben: Returned, with the day, and Take Back (docs/decisions/2026-12-16-take-back-a-return.md) its one button.
       slideDone();
       MGrade.jumpToStudent(1, true);
       expect(barState()).toBe('Returned Nov 10');

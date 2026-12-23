@@ -40,11 +40,11 @@ Writers that keep no memory of their own read the copy, change it and write it b
 
 **Read upgrades inside a merge.** Not every read upgrade can run there. `_migrateRubricScoreKeys` depends on this tab's memory of assessments and rubrics (`_rubricLegacyKeyIndex`) and sets `_scoresApart`; the `units` to `modules` rename writes and removes copies as it reads; and `shared/class-copies-idb.js` cannot import the data layer. So slice 1 lists every read upgrade and what it depends on, and gives each a pure form with no side effects, which the data layer hands to the doorway with the write. An upgrade that cannot have one, such as the `units` rename, runs once at the class's load, before any merge, never inside one.
 
-Because `baseValue` is `baseText` put through the same upgrades the load used, it is in the same shape as `mine`, this tab's memory, so an upgrade done on read is never counted as this tab's edit. The change is worked out from two values of this tab's own, so it can never contain another tab's data. This is `stale-tab-plan.md`'s option B, moved down into the doorway.
+Because `baseValue` is `baseText` put through the same upgrades the load used, it is in the same shape as `mine`, this tab's memory, so an upgrade done on read is never counted as this tab's edit. The change is worked out from two values of this tab's own, so it can never contain another tab's data.
 
 **When base moves.** Only after a write succeeds, and only to the text written, the merged text when it merged. `ClassCache.set` already keeps the queued text, so an IndexedDB flush that completes in a later task adopts the text it wrote, not memory as it is by then. An edit typed between the flush and its completion is not in that text, so it is still this tab's change in the next `diff`. A write that fails (storage full, a refused transaction) leaves base where it was.
 
-`base` generalises what the app already keeps for scores and statuses (`_keptText`, `_keepText`, `shared/data.js`; `docs/plans/one-mark-save-design.md`, step 4). In slice 2, `_keptText` becomes a reader of `baseText`. Today `_safeLSSet` keeps the text it was handed before any merge (`shared/data.js`, `_safeLSSet`); after slice 2 it keeps the merged one, so a save with no server baseline never sends the other tab's rows again.
+`base` generalises what the app already keeps for scores and statuses (`_keptText`, `_keepText`, `shared/data-server-baseline.ts`). In slice 2, `_keptText` becomes a reader of `baseText`. Today `_safeLSSet` keeps the text it was handed before any merge (`shared/data.js`, `_safeLSSet`); after slice 2 it keeps the merged one, so a save with no server baseline never sends the other tab's rows again.
 
 ## 4. What counts as one record, part by part
 
@@ -176,3 +176,11 @@ Each slice is one pull request, with the checks in `docs/testing.md`.
 - **An upgrade on read that the merge does not repeat** would show as an edit. The merge reads `stored` through the load's own upgrade functions, and slice 1 has a test for each.
 - **A merge rule that is wrong for a part** could join two records that should stay apart. Slice 1's round-trip tests, and the per-part review of section 4's table, are the check.
 - **Cost on large classes.** A merge parses three values. It runs only when another tab wrote the part since this tab last did.
+
+## 17. Parked beside this
+
+From the design of Nov 13 for one mark saving one mark; its first part is built. None is approved; a step that changes behaviour needs Colin.
+
+- Points, Complete and Incomplete save as one cell (`_setPointsScoreOne`, `_setCompletionMarkOne` send as `_upsertScoreOne` does), so a single mark is never blocked in a tab that is behind.
+- One function writes the scores copy; on-save hooks replace `_saveCourseField`'s named calls.
+- Undo skips a cell another tab has scored since.

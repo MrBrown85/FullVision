@@ -1,7 +1,7 @@
 // @ts-check
 /* kept-file.js — a .doc, Pages, PowerPoint, Excel, Keynote or Numbers file a student handed in as it is, kept for the teacher to download (Colin,
    Dec 1 2026: "Pages and .doc files are kept for you as downloads too, so a student can Send Just the File; you
-   can't comment on those in FullVision"; docs/plans/word-files-plan.md, migrations/2026120106_keep_pages_doc.sql).
+   can't comment on those in FullVision"; docs/status/word-files.md, migrations/2026120106_keep_pages_doc.sql).
 
    The class's list says it on the submission: `kept: { kind, bytes }` (a key of KINDS) (public._submission_json),
    with no pages and no writing. Never behind a flag: the build flag keepFile gates only what a student is offered

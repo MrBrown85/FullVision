@@ -1,6 +1,6 @@
 // What the checking scripts need to treat an app file the same whether it is .js or .ts.
 //
-// The app files are being renamed from .js to .ts (docs/plans/ts-rename-plan.md). Every script that lists app
+// The app files were renamed from .js to .ts in Dec 2026; a few stay .js. Every script that lists app
 // files or parses their text asks this file, so a renamed file is neither skipped nor a parse error.
 //
 // Node's stripTypeScriptTypes blanks the type syntax with spaces and keeps every line and column, so acorn and

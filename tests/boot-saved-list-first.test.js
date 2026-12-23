@@ -1,7 +1,6 @@
 /**
  * Start-up draws the saved class list first (docs/DECISIONS.md, "Start-up
- * draws the saved class list first"; Colin's ruling of 2026-11-13 on
- * decision 23 of docs/plans/handoff-review-plan.md).
+ * draws the saved class list first"; Colin's ruling of 2026-11-13).
  *
  * Before, three requests ran one after another before anything drew on a
  * repeat visit: the sign-in re-check (getUser), bootstrap_teacher, then

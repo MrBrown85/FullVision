@@ -1,5 +1,5 @@
 // @ts-check
-/* What the Quiz Creator does (docs/plans/quiz-board-build-plan.md, Stage 2,
+/* What the Quiz Creator does (docs/plans/quizzes-plan.md, Stage 2,
    slice C1; board Creator2), behind the quizCreator2 build switch: one open
    question at a time, its menus, the right-answer marks, Single Answer /
    Multiple Answers, the Points stepper, Done, Add Question, Copy, Move and

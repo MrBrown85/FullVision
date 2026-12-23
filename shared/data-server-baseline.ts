@@ -2,7 +2,7 @@
 /* data-server-baseline.ts — What the server last sent for each field, so a save sends only what changed.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 
-/* ── Server-state baseline (docs/write-path-plan.md, Phase 2) ──────────────
+/* ── Server-state baseline (docs/ARCHITECTURE.md, "Writes") ──────────────
    What the server is believed to hold for a course field, in client shape.
    Saves diff the current cache against this, not against the localStorage
    copy taken when save() was called. That copy goes stale as soon as an
@@ -81,7 +81,7 @@ export function _forgetServerState(cid: string) {
 
 /* This tab's own copy of a class's scores and of its statuses: the text of
    this tab's memory of each when it last read it from storage or wrote it
-   there (docs/plans/one-mark-save-design.md, step 4). With no baseline, a
+   there. With no baseline, a
    whole-list save works out what this tab changed against it, not against
    the saved copy as another tab may have left it; the group check starts
    from it too. The save guard still reads the saved copy. Forgotten with

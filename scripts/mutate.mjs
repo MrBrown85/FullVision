@@ -52,7 +52,7 @@ const TARGET = 'shared/calc.ts';
  * The test files a mutant is run against: the ones written to check the grade math, read through calc.js's own
  * functions (course %, letters, levels, Missing and Excused, points, year to date, returned-only, overrides, the
  * golden classes). Every other test file loads calc.js too but tests screens built on it; they add run time, not
- * a fairer answer (docs/status/mutation-testing.md has the comparison).
+ * a fairer answer.
  */
 export const TESTS = [
   'tests/calc.test.js',

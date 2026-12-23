@@ -1,4 +1,4 @@
-// ESLint's parser for the app's .ts files (docs/plans/ts-rename-plan.md). TypeScript 7 has no JavaScript API, so
+// ESLint's parser for the app's .ts files. TypeScript 7 has no JavaScript API, so
 // typescript-eslint cannot run here. Node blanks a .ts file's type syntax with spaces and keeps every line and
 // column (scripts/source-code.mjs), and ESLint's own parser, espree, reads what is left: the rules see the code
 // that runs, and report it at the right place. Type-only names are checked by tsc, not here.

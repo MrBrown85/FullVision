@@ -1,4 +1,4 @@
-// scripts/types/prove-ts.mjs: proves a file renamed from .js to .ts runs the same code (docs/plans/ts-rename-plan.md).
+// scripts/types/prove-ts.mjs: proves a file renamed from .js to .ts runs the same code.
 //
 //   node scripts/types/prove-ts.mjs [--base REF] [FILE.ts]…
 //

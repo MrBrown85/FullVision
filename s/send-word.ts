@@ -1,5 +1,5 @@
 // @ts-check
-/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/plans/word-files-plan.md; the
+/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/status/word-files.md; the
    audio board's row "Word Files Become Writing", artboards 63 to 65).
 
    Wherever writing is taken (SendWriting.on), Choose File and Add Page or File also take a Word file.
