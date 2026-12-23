@@ -17,9 +17,7 @@ const bulletin = (more: Partial<Bulletin> = {}): Bulletin => ({
   pinnedUntil: '',
   posted: at(TODAY),
   state: 'posted',
-  seen: 0,
-  canSee: 26,
-  seenWords: 'Not Seen Yet',
+  seen: null,
   reactions: '',
   work: null,
   ...more,
@@ -50,17 +48,17 @@ it('names the days as a list does, and says the day with the time (S2 T2)', () =
 
 it('says none are posted only when it knows (M9 M10 M11)', () => {
   const words = (['here', 'coming', 'failed', 'missing'] as const).map(state => feedOf(state, [], TODAY).empty);
-  expect(words.map(each => each && [`${each.title} ${each.hint}`.trim(), each.canTryAgain])).toEqual([
-    ['Nothing posted yet. Write the first bulletin above.', false],
+  expect(words.map(each => each && `${each.title} ${each.hint}`.trim())).toEqual([
+    'Nothing posted yet. Write the first bulletin above.',
     null,
-    ['Bulletins could not be read. Try again in a moment.', true],
-    ['Bulletins are not available yet.', false],
+    'Bulletins could not be read. Try again in a moment.',
+    'Bulletins are not available yet.',
   ]);
 });
 
-it('says nobody has seen one that no student has', () => {
-  expect(only({ state: 'waiting' })).toMatchObject({ problem: 'Not Sent Yet', seen: null });
-  expect(only({ state: 'stalled', reactions: '👍 2' })).toMatchObject({ seen: null, reactions: '' });
+it('says why no student has one', () => {
+  const problems = (['posted', 'waiting', 'stalled'] as const).map(state => only({ state }).problem);
+  expect(problems).toEqual(['', 'Not Sent Yet', 'Its file didn’t finish uploading. Delete it and post again.']);
 });
 
 it('names one or two paused students, and counts more, or ones it has no names for (N2 N3)', () => {

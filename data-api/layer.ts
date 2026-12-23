@@ -266,6 +266,7 @@ export {
   loadStudentPageOptions,
 } from '../shared/data-reflect.ts';
 export {
+  _bltOnServer,
   BULLETIN_REFRESH_MS,
   bulletinLinkShown,
   bulletinReactionText,

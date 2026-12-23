@@ -4,7 +4,7 @@ export const LABELS = {
   pageOff: 'Students cannot see Bulletins until the Student Page is turned on.',
   classSettings: 'Class Settings →',
   write: 'Write a Bulletin in Today’s FullVision',
-  viewAsStudent: 'View as Student in Today’s FullVision',
+  viewAsStudent: 'Find View as Student in Today’s FullVision',
   change: 'Edit or See Who in Today’s FullVision',
   delete: 'Delete in Today’s FullVision',
   openFile: 'Opens in Today’s FullVision',

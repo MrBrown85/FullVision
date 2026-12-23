@@ -32,7 +32,7 @@ export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; rea
           </a>
         )}
         {feed.empty && (
-          <Nothing {...feed.empty} onTryAgain={feed.empty.canTryAgain ? () => refreshBulletins(classId) : null} />
+          <Nothing {...feed.empty} onTryAgain={state === 'failed' ? () => refreshBulletins(classId) : null} />
         )}
         {feed.sections.map(({ name, isPinned, cards }) => (
           <DaySection key={name} name={name} icon={isPinned && <Icon name="pin" />}>

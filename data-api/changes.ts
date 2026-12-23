@@ -120,7 +120,6 @@ export const keptForStudent = <A extends readonly [ClassId, StudentId, ...string
 
 hearData((what, onlyStudent) => note(what === 'data' ? { data: true, onlyStudent } : { saving: true }));
 v2Queue.subscribe(() => note({ saving: true }));
-document.addEventListener('fv:bulletins-changed', () => note({ data: true }));
 document.addEventListener('fv:id-rekeyed', event => {
   const { from, to } = fieldsOf('detail' in event ? event.detail : null);
   note({ data: true, moved: { from: textOf(from), to: textOf(to) } });

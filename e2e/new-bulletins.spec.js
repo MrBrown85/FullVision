@@ -36,7 +36,7 @@ test.describe('in Demo Mode', () => {
       localStorage.setItem('gb-bulletins-sci8', JSON.stringify(store));
     }, words);
 
-  test('opens under the third tab, with the class list beside it and the pinned first (M1 M2 N6 S1 T1 T7 T9 X8)', async ({
+  test('opens under the third tab, with the class list beside it and the pinned first (M1 N6 S1 T1 T7 T9 X8)', async ({
     page,
   }) => {
     await expect(page).toHaveTitle('FullVision — Bulletins');
@@ -47,7 +47,7 @@ test.describe('in Demo Mode', () => {
     await expect(list.getByRole('link').first()).toHaveAttribute('href', /\/student\?id=/);
 
     await expect(main(page).getByRole('banner').or(main(page).locator('header').first())).toHaveText(
-      'BulletinsView as Student in Today’s FullVision',
+      'BulletinsFind View as Student in Today’s FullVision',
     );
     await expect(days(page).first()).toHaveText('Pinned');
     await expect(cards(page)).toHaveCount(3);
@@ -76,7 +76,7 @@ test.describe('in Demo Mode', () => {
     await expect(video).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  test('a new one glides in, and the keyboard stays where it was (M8 S3 X1)', async ({ page }) => {
+  test('a new one glides in, and the keyboard stays where it was (M8 S3)', async ({ page }) => {
     const gliding = () =>
       cards(page).evaluateAll(all => all.filter(each => getComputedStyle(each).animationName !== 'none').length);
     expect(await gliding()).toBe(0);
@@ -89,11 +89,23 @@ test.describe('in Demo Mode', () => {
     await expect(cards(page).nth(1)).toContainText('Bring a calculator.');
     expect(await gliding()).toBe(1);
     await expect(held).toBeFocused();
-    // Under Reduce Motion the distance is none, so it only fades.
+  });
+
+  test('under Reduce Motion a new one fades in where it is (S3)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(
-      await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--move').trim()),
-    ).toBe('0');
+    await post(page, 'Bring a calculator.');
+    await comeBack(page);
+    const start = await card(page, 'Bring a calculator.').evaluate(each => {
+      each.style.animation = 'none';
+      each.getBoundingClientRect();
+      each.style.animation = ''; // plays it again, to be held at its first moment
+      const [glide] = each.getAnimations();
+      glide.pause();
+      glide.currentTime = 0;
+      const { opacity, transform } = getComputedStyle(each);
+      return { opacity, y: new DOMMatrix(transform).m42 };
+    });
+    expect(start).toEqual({ opacity: '0', y: 0 });
   });
 
   test('keeps to 680 px, and to a narrow window, whatever is written (S4 X6)', async ({ page }) => {
@@ -104,13 +116,15 @@ test.describe('in Demo Mode', () => {
       await page.setViewportSize({ width, height: 900 });
       const wide = await cards(page).evaluateAll(all => Math.max(...all.map(each => each.offsetWidth)));
       expect(wide).toBeLessThanOrEqual(680);
-      const over = await cards(page)
+      const [over, ...sides] = await cards(page)
         .first()
         .evaluate(each => {
           const scroller = each.closest('main').firstElementChild;
-          return scroller.scrollWidth - scroller.clientWidth;
+          const [mine, all] = [each.getBoundingClientRect(), scroller.getBoundingClientRect()];
+          return [scroller.scrollWidth - scroller.clientWidth, mine.left - all.left, all.right - mine.right];
         });
       expect(over).toBe(0);
+      if (width < 700) expect(sides).toEqual([12, 12]);
     }
   });
 
@@ -124,6 +138,13 @@ test.describe('in Demo Mode', () => {
     await expect(main(page)).toContainText('Students cannot see Bulletins until the Student Page is turned on.');
     const settings = today('/dashboard', { manage: 'student-page' });
     await expect(link(main(page), 'Class Settings →')).toHaveAttribute('href', settings);
+    await expect(link(main(page), 'View as Student')).toHaveCount(0);
+  });
+
+  test('offers no View as Student in a class with no students (N4)', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('gb-students-sci8', '[]'));
+    await page.reload();
+    await expect(cards(page)).toHaveCount(3);
     await expect(link(main(page), 'View as Student')).toHaveCount(0);
   });
 
@@ -174,15 +195,15 @@ test.describe('signed in', () => {
       window._supabase.rpc = (name, params) =>
         name === 'list_bulletins'
           ? new Promise(resolve => {
-              window.__answer[params.p_course_id] = data => resolve({ data, error: null });
+              window.__answer[params.p_course_id] = (data, error = null) => resolve({ data, error });
             })
           : rpc(name, params);
     });
   });
 
-  const answer = async (page, cid, data) => {
+  const answer = async (page, cid, ...reply) => {
     await page.waitForFunction(id => window.__answer[id], cid);
-    await page.evaluate(([id, reply]) => window.__answer[id](reply), [cid, data]);
+    await page.evaluate(([id, all]) => window.__answer[id](...all), [cid, reply]);
   };
 
   test('never calls bulletins that did not load none, and Try Again brings them (M9)', async ({ page }) => {
@@ -194,7 +215,18 @@ test.describe('signed in', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
-  test('never shows one class’s bulletin on another’s page, though its answer comes late (P9)', async ({ page }) => {
+  test('offers nothing to write with where the server has no bulletins (M10)', async ({ page }) => {
+    await expect(link(main(page), 'Write a Bulletin')).toBeVisible();
+    await page.getByRole('button', { name: 'Try Again' }).click();
+    await answer(page, ONE, null, { message: 'Could not find the function', code: 'PGRST202' });
+    await expect(main(page)).toContainText('Bulletins are not available yet.');
+    await expect(link(main(page), 'Write a Bulletin')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
+  });
+
+  test('reading only: never shows one class’s bulletin on another’s page, though its answer comes late', async ({
+    page,
+  }) => {
     await page.getByRole('button', { name: 'Try Again' }).click();
     await page.waitForFunction(id => window.__answer[id], ONE);
     await page.getByLabel('Select course').selectOption({ label: 'Math 9' });

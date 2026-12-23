@@ -4,6 +4,7 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, BulletinId, ClassId } from './ids.ts';
 import { toAssessmentId, toBulletinId } from './ids.ts';
 import {
+  _bltOnServer,
   BULLETIN_REFRESH_MS,
   bulletinLinkShown,
   bulletinReactionText,
@@ -17,6 +18,7 @@ import {
   loadStudentPageOptions,
   refreshBulletins as askServer,
 } from './layer.ts';
+import { isSame } from './same.ts';
 import { readStudents } from './students.ts';
 
 interface BulletinFile {
@@ -40,11 +42,9 @@ export interface Bulletin {
   readonly posted: string;
   /** waiting: not sent yet. stalled: its file never finished, so no student has it. */
   readonly state: 'posted' | 'waiting' | 'stalled';
-  /** Of the students who can open their page, how many have seen it. */
-  readonly seen: number;
-  readonly canSee: number;
-  /** "Seen by 18 of 26 · 8 Not Seen" */
-  readonly seenWords: string;
+  /** Of the students who can open their page: "Seen by 18 of 26", "8 Not Seen" ('' for none), and the share who have.
+   * Null, with no reactions or work, for one no student has. */
+  readonly seen: { readonly words: string; readonly notSeen: string; readonly percent: number } | null;
   /** "❤️ 4 · 👍 2". '' for none, and with reactions off. */
   readonly reactions: string;
   readonly work: { readonly id: AssessmentId; readonly title: string } | null;
@@ -60,7 +60,8 @@ export interface Readers {
   readonly pausedNames: readonly string[];
 }
 
-/** here: read. coming: not answered yet. failed: they could not be read. missing: this server has no bulletins. */
+/** here: read. coming: not answered yet, or a class the server doesn't have yet. failed: they could not be read.
+ * missing: this server has no bulletins. */
 export type BulletinsState = 'here' | 'coming' | 'failed' | 'missing';
 
 function linkOf(row: ReturnType<typeof fieldsOf>): Bulletin['link'] {
@@ -88,11 +89,18 @@ function stateOf({ stalled, waiting }: ReturnType<typeof fieldsOf>): Bulletin['s
   return waiting ? 'waiting' : 'posted';
 }
 
+function seenOf(row: ReturnType<typeof fieldsOf>): Bulletin['seen'] {
+  const [seen, canSee] = [numberOf(row['seen']) ?? 0, numberOf(row['can_see']) ?? 0];
+  const [words = '', notSeen = ''] = bulletinSeenText(seen, canSee).split(' · ');
+  return { words, notSeen, percent: canSee ? Math.round((100 * seen) / canSee) : 0 };
+}
+
 /** The pinned ones first, then the newest first. */
 export const readBulletins = kept((classId: ClassId): readonly Bulletin[] =>
   getBulletins(classId).map(bulletin => {
     const row = fieldsOf(bulletin);
-    const [seen, canSee] = [numberOf(row['seen']) ?? 0, numberOf(row['can_see']) ?? 0];
+    const state = stateOf(row);
+    const isPosted = state === 'posted';
     return {
       id: toBulletinId(row['id']),
       kind: row['kind'] === 'reminder' ? 'reminder' : 'announcement',
@@ -102,12 +110,10 @@ export const readBulletins = kept((classId: ClassId): readonly Bulletin[] =>
       isPinned: row['pinned'] === true,
       pinnedUntil: textOf(row['pinned_until']),
       posted: textOf(row['posted_at']) || textOf(row['created_at']),
-      state: stateOf(row),
-      seen,
-      canSee,
-      seenWords: bulletinSeenText(seen, canSee),
-      reactions: bulletinReactionText(bulletin),
-      work: workOf(classId, row['assessment_id']),
+      state,
+      seen: isPosted ? seenOf(row) : null,
+      reactions: isPosted ? bulletinReactionText(bulletin) : '',
+      work: isPosted ? workOf(classId, row['assessment_id']) : null,
     };
   }),
 );
@@ -126,7 +132,8 @@ export const readReaders = kept((classId: ClassId): Readers => {
 /** Today by this device's clock, as the times on a bulletin are: "2026-11-17". */
 export const readDeviceDay = (): string => getTodayStr();
 
-const answered = new Set<ClassId>(); // the classes asked about since the app started, whatever came back
+const answered = new Set<ClassId>(); // the classes the server was asked about, whatever came back
+const told = new Map<ClassId, unknown>(); // what each class's screens last heard
 const STATES = new Map<string, BulletinsState>([
   ['ok', 'here'],
   ['missing', 'missing'],
@@ -137,12 +144,27 @@ export function readBulletinsState(classId: ClassId): BulletinsState {
   return STATES.get(bulletinsState(classId)) ?? 'failed'; // the data layer says nothing of a call that broke
 }
 
+/** Says something changed only when it did, the day included: the data layer's own event comes with every read. Step 8's
+ * posts must come through here too, not by hearing that event (fv:bulletins-changed) in changes.ts. */
+function tellNews(classId: ClassId): void {
+  const now = [
+    readBulletinsState(classId),
+    getBulletins(classId),
+    getBulletinsMeta(classId),
+    getStudentPageOptions(classId),
+    readDeviceDay(),
+  ];
+  if (isSame(told.get(classId), now)) return;
+  told.set(classId, now);
+  noteChoice();
+}
+
 /** Asks the server for them now. The answer is kept for the class it was asked for, whichever is open when it comes. */
 export function refreshBulletins(classId: ClassId): void {
   askServer(classId, { force: true })
-    .then(() => {
-      answered.add(classId);
-      noteChoice();
+    .then(isRead => {
+      if (isRead || _bltOnServer(classId)) answered.add(classId); // a class only on this device was never asked about
+      tellNews(classId);
     })
     .catch(reportError);
 }
@@ -154,7 +176,9 @@ export function followBulletins(classId: ClassId): () => void {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
   };
   ask();
-  Promise.resolve(loadStudentPageOptions(classId)).then(noteChoice).catch(reportError); // who is paused
+  Promise.resolve(loadStudentPageOptions(classId))
+    .then(() => tellNews(classId))
+    .catch(reportError); // who is paused
   const timer = setInterval(ask, BULLETIN_REFRESH_MS);
   document.addEventListener('visibilitychange', ask);
   return () => {

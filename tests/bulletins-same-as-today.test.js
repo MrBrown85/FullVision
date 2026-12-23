@@ -21,6 +21,7 @@ await import('../teacher/bulletin-edit-files.ts');
 const { PageBulletins } = await import('../teacher/page-bulletins.ts');
 const { followBulletins, readBulletins, readBulletinsState, readDeviceDay, readReaders, refreshBulletins } =
   await import('../data-api/bulletins.ts');
+const { onChange } = await import('../data-api/changes.ts');
 const { feedOf, readersWords } = await import('../features/bulletins/model/feed.ts');
 
 const NOW = new Date(2026, 10, 17, 12); // a Tuesday
@@ -132,7 +133,7 @@ function rebuilt() {
 }
 
 function cardRebuilt({ id, label, time, words, link, files, problem, seen, reactions, work }) {
-  const linked = seen && work ? `Linked to ${work.title}` : '';
+  const linked = work ? `Linked to ${work.title}` : '';
   const seenWords = seen && [seen.words, seen.notSeen].filter(Boolean).join(' · ');
   return {
     ...{ id, label, time, words },
@@ -144,7 +145,7 @@ function cardRebuilt({ id, label, time, words, link, files, problem, seen, react
 }
 
 describe('the same bulletins, in the same places, with the same words and counts', () => {
-  it('pinned first, then by day, the newest first (S1 S2 T1 T2 T7 T8 T9 T10 T11)', async () => {
+  it('pinned first, then by day, the newest first (S1 S2 T1 T2 T7 T8 T9 T10)', async () => {
     const tie = ago(3);
     serverHas([
       row(ago(400), { body: 'Last year' }),
@@ -152,7 +153,8 @@ describe('the same bulletins, in the same places, with the same words and counts
       row(ago(0, 5), { body: 'Just now', seen: 1, reactions_on: true, reactions: { heart: 1, got_it: 2, done: 1 } }),
       row(tie, { body: 'One of two at once', can_see: 0 }),
       row(tie, { body: 'The other', seen: 2, reactions: { heart: 2 } }),
-      row(ago(1), { body: 'Changed since', edited_at: ago(0, 1), assessment_id: LAB }),
+      row(ago(1), { body: 'Posted long after it was made', created_at: ago(5), idempotency_key: 'late' }),
+      row(ago(1, 1), { body: 'Changed since', edited_at: ago(0, 1), assessment_id: LAB }),
       row(ago(7), { body: 'A week ago', assessment_id: DRAFT, reactions_on: true }),
       row(ago(6), { body: 'Its work is deleted', assessment_id: GONE }),
       row(ago(2), { kind: 'reminder', body: 'Forms', pinned: true, pinned_until: '2026-11-19', seen: 1 }),
@@ -164,7 +166,7 @@ describe('the same bulletins, in the same places, with the same words and counts
     expect(shown.sections.map(({ name, cards }) => [name, cards.length])).toEqual([
       ['Pinned', 2],
       ['Today', 2],
-      ['Yesterday', 1],
+      ['Yesterday', 2],
       ['Sunday', 1],
       ['Saturday', 2],
       ['Wednesday', 1],
@@ -196,11 +198,12 @@ describe('the same bulletins, in the same places, with the same words and counts
       row(ago(0, 3), { link_url: 'javascript:alert(1)' }),
       row(ago(0, 4), { body: '', files: [file('photo', '', 1)] }),
       row(ago(0, 5), { files: [file('photo', 'Board', 1)], link_url: 'https://example.com' }),
+      row(ago(0, 7), { body: '', files: [file('photo', 'Board', 1), file('photo', 'Desk', 1)] }),
       row(ago(0, 6), { files: [file('pdf', 'Reading', 12), file('pdf', '', 1)] }),
     ]);
     const shown = await today();
     const cards = shown.sections.flatMap(section => section.cards);
-    expect(cards.map(({ label }) => label)).toEqual(['Announcement', 'Announcement', 'Announcement', 'Photo', 'Announcement', 'Announcement']); // prettier-ignore
+    expect(cards.map(({ label }) => label)).toEqual(['Announcement', 'Announcement', 'Announcement', 'Photo', 'Announcement', 'Announcement', 'Announcement']); // prettier-ignore
     expect(cards[0].link.slice(0, 3)).toEqual(['https://evil.example/pay', 'The Bank', 'evil.example']);
     expect(cards[2].link).toBeNull();
     expect(cards[5].files).toEqual(['PDF · Reading12 pages', 'PDF · PDF1 page']);
@@ -212,7 +215,7 @@ describe('the same bulletins, in the same places, with the same words and counts
     const heads = [];
     for (const [more, options] of [
       [{ page_on: false, no_card: 2 }, []],
-      [{ no_card: 4, paused: 2 }, paused([U(1), U(2)])],
+      [{ no_card: 4, paused: 2 }, [...paused([U(1), U(2)]), { enrollment_id: U(3), show_overall_grade: 'hide' }]],
       [{ paused: 3 }, paused([U(1), U(2), U(3)])],
       [{}, []],
     ]) {
@@ -231,26 +234,35 @@ describe('the same bulletins, in the same places, with the same words and counts
     ]);
   });
 
-  it('in Demo Mode, where the counts are made on the device (T8 X8)', async () => {
+  it('in Demo Mode, where the counts are made on the device and a paused or cardless student is in none of them (T8 X8)', async () => {
     const { isDemoMode } = window;
     window.isDemoMode = () => true;
+    server.signOut();
     reset.push(() => (window.isDemoMode = isDemoMode));
     const [one, two] = [
       row(ago(0, 9), { reactions_on: true }),
       row(ago(4), { pinned: true, pinned_until: '2026-11-16' }),
     ];
-    const [ana, ben] = STUDENTS.map(({ id }) => id);
+    const [ana, ben, cy] = STUDENTS.map(({ id }) => id);
+    const dee = { id: U(4), firstName: 'Dee', lastName: 'Test' };
+    saveStudents(cid, [...STUDENTS, dee]);
+    localStorage.setItem(`gb-student-page-options-${cid}`, JSON.stringify({ [cy]: { paused_at: ago(1) } }));
+    localStorage.setItem(
+      `gb-student-cards-${cid}`,
+      JSON.stringify([ana, ben, cy].map(enrollment_id => ({ enrollment_id }))),
+    );
     localStorage.setItem(
       `gb-bulletins-${cid}`,
       JSON.stringify({
         bulletins: [two, one],
-        seen: { [one.id]: [ana, ben, 'someone who left'] },
-        reactions: { [one.id]: { heart: [ana] } },
+        seen: { [one.id]: [ana, cy, dee.id, 'someone who left'] },
+        reactions: { [one.id]: { heart: [ana, cy, dee.id] } },
       }),
     );
     const shown = await today();
     expect(shown.sections.map(({ name }) => name)).toEqual(['Today', 'Friday']); // its last day as pinned has gone by
-    expect(shown.sections[0].cards[0].foot).toEqual(['Seen by 2 of 3 · 1 Not Seen', '❤️ 1']);
+    expect(shown.sections[0].cards[0].foot).toEqual(['Seen by 1 of 2 · 1 Not Seen', '❤️ 1']);
+    expect(shown.head).toBe('1 Have No Card Yet · Cy Test Not Counted (Page Paused)');
     expect(rebuilt()).toEqual(shown);
   });
 });
@@ -297,7 +309,7 @@ describe('the door', () => {
     expect(await says(third, () => ({ data: null, error: none }))).toBe('missing');
   });
 
-  it('asks at once, every 15 seconds while the page is in view, and on coming back to it (M7 S5)', async () => {
+  it('asks at once, every 15 seconds while the page is in view, and on coming back to it', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW });
     let asked = 0;
     server.fake.on('list_bulletins', () => answer([], { no_card: (asked += 1) }));
@@ -327,6 +339,38 @@ describe('the door', () => {
     await wait(60);
     await show('visible');
     expect([...counts, asked]).toEqual([1, 2, 3, 3, 3, 4, 4]);
+  });
+
+  it('says something changed only when it did: a bulletin, a count or the day', async () => {
+    let changes = 0;
+    reset.push(onChange(({ data }) => (changes += Number(data))));
+    const changesAfter = async ready => {
+      ready();
+      changes = 0;
+      refreshBulletins(cid);
+      await settle();
+      return changes;
+    };
+    const one = row(ago(0));
+    const counts = [];
+    for (const ready of [
+      () => serverHas([one]),
+      () => {},
+      () => serverHas([{ ...one, seen: 1 }]),
+      () => serverHas([{ ...one, seen: 1 }], { no_card: 1 }),
+      () => vi.setSystemTime(ago(-1)),
+      () => {},
+    ])
+      counts.push(await changesAfter(ready));
+    expect(counts).toEqual([1, 0, 1, 1, 1, 0]);
+  });
+
+  it('never says a class the server doesn’t have yet could not be read: it was not asked', async () => {
+    const made = newClass('cmade1');
+    refreshBulletins(made);
+    await settle();
+    expect(readBulletinsState(made)).toBe('coming');
+    expect(server.sent()).toEqual([]);
   });
 
   it('gives the same list back when an answer says the same thing, so nothing is drawn again (M8)', async () => {

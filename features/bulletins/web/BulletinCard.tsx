@@ -39,6 +39,7 @@ export function BulletinCard({ card, todayAt }: { readonly card: Card; readonly 
 /** Who has seen it, the reactions and the linked work, or why no student has it. */
 function Foot({ card, todayAt }: { readonly card: Card; readonly todayAt: TodayAt }) {
   const { id, state, problem, seen, reactions, work } = card;
+  const [label, asks] = state === 'stalled' ? [LABELS.delete, { open: id }] : [LABELS.change, { seen: id }];
   return (
     <footer className={css['foot']}>
       {problem && <span data-state={state}>{problem}</span>}
@@ -57,19 +58,14 @@ function Foot({ card, todayAt }: { readonly card: Card; readonly todayAt: TodayA
         </span>
       )}
       {reactions && <span>{reactions}</span>}
-      {seen && work && (
+      {work && (
         <span className={css['work']}>
           {LABELS.linkedTo} <a href={todayAt('/assignments', { open: work.id })}>{work.title}</a>
         </span>
       )}
-      {state === 'posted' && (
-        <a className={css['change']} href={todayAt('/bulletins', { seen: id })}>
-          {LABELS.change}
-        </a>
-      )}
-      {state === 'stalled' && (
-        <a className={css['change']} href={todayAt('/bulletins', { open: id })}>
-          {LABELS.delete}
+      {state !== 'waiting' && (
+        <a className={css['change']} href={todayAt('/bulletins', asks)}>
+          {label}
         </a>
       )}
     </footer>

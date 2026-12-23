@@ -987,7 +987,7 @@ extension Rules {
     public static let pageOff = "Students cannot see Bulletins until the Student Page is turned on."
     public static let classSettings = "Class Settings →"
     public static let write = "Write a Bulletin in Today’s FullVision"
-    public static let viewAsStudent = "View as Student in Today’s FullVision"
+    public static let viewAsStudent = "Find View as Student in Today’s FullVision"
     public static let change = "Edit or See Who in Today’s FullVision"
     public static let delete = "Delete in Today’s FullVision"
     public static let openFile = "Opens in Today’s FullVision"
