@@ -87,6 +87,30 @@ test('a problem with the saves is spoken once, and again only to answer a press;
   await spokenAfter(['Syncing...', 'All changes saved'], []);
 });
 
+test('with forced colours the dot keeps its own, and a problem’s is not the one for saved', async ({ page }) => {
+  await openDemo(page);
+  const colour = name =>
+    page.getByRole('button', { name, exact: true }).evaluate(button => {
+      const dots = [...button.querySelectorAll('*')].filter(part => getComputedStyle(part).borderRadius === '50%');
+      return dots.map(dot => getComputedStyle(dot).backgroundColor).join();
+    });
+  const both = async () => {
+    await outbox(page, {});
+    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
+    await page.waitForTimeout(400); // its colour takes 0.3 s to change
+    const saved = await colour('All changes saved');
+    await outbox(page, { deadLettered: 1 });
+    await expect(page.getByRole('button', { name: "Some changes couldn't be saved" })).toBeVisible();
+    await page.waitForTimeout(400);
+    return { saved, problem: await colour("Some changes couldn't be saved") };
+  };
+  const own = await both();
+  expect(own.problem).toMatch(/^rgb/);
+  expect(own.problem).not.toBe(own.saved);
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await both()).toEqual(own);
+});
+
 test('the keyboard stays on the dot as it tries again, and it is no Tab stop when all is well', async ({ page }) => {
   await openDemo(page);
   const dot = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /saved|Syncing/ });

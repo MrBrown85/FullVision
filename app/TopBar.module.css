@@ -221,10 +221,24 @@
   }
 }
 
-/* The tabs no longer fit in the middle: they sit between the two ends and scroll on their own. */
+/* The tabs no longer fit in the middle: they sit between the two ends, which close up so all six fit on an upright iPad,
+   and scroll on their own where they still don't. */
 @media (max-width: 880px) {
   .bar {
     gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
+  .tab {
+    padding-inline: 6px;
+  }
+
+  .account {
+    margin-left: 0;
+  }
+
+  .accountName {
+    display: none;
   }
 
   .tabs {
@@ -241,7 +255,7 @@
   }
 
   .sync {
-    margin-left: 0;
+    margin: 0;
   }
 }
 
