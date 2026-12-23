@@ -179,6 +179,16 @@ export {
   pointsBands,
   studentPointsReading,
 } from '../shared/calc.ts';
+export {
+  formatCoursePercent,
+  formatLevel,
+  formatLevelAs,
+  getCourseLetterData,
+  getGroupProficiency,
+  getSectionProficiency,
+  levelToPercent,
+  wholePercent,
+} from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
 export {
