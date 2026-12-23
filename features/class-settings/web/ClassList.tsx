@@ -1,0 +1,55 @@
+import type { ClassDetails } from '../../../data-api/classDetails.ts';
+import { readEveryClass } from '../../../data-api/classDetails.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import { StudentPicture } from '../../../ui/StudentPicture.tsx';
+import { classBadge, classLine } from '../model/words.ts';
+import css from './ClassList.module.css';
+
+/** Every class, in block order, with the archived ones under their own heading. */
+export function ClassList(props: {
+  readonly chosen: ClassId;
+  readonly onChoose: (classId: ClassId) => void;
+  readonly todayAt: (path: string, asks: Readonly<Record<string, string>>) => string;
+}) {
+  const classes = useDoor(readEveryClass);
+  const archived = classes.filter(each => each.archived);
+  const row = (of: ClassDetails) => (
+    <li key={of.id}>
+      <button
+        type="button"
+        className={css['row']}
+        aria-current={of.id === props.chosen || undefined}
+        onClick={() => props.onChoose(of.id)}
+      >
+        <StudentPicture initials={classBadge(of)} colour={of.colour} />
+        <span className={css['words']}>
+          <span className={css['name']}>{of.name}</span>
+          <span className={css['line']}>{classLine(of)}</span>
+        </span>
+      </button>
+    </li>
+  );
+  return (
+    <aside className={css['side']} aria-label="Classes">
+      <header className={css['top']}>
+        <h2 className={css['title']}>Classes</h2>
+        <a className={css['new']} href={props.todayAt('/dashboard', { manage: 'new' })}>
+          + New Class
+        </a>
+      </header>
+      <div className={css['lists']}>
+        <ul>{classes.filter(each => !each.archived).map(row)}</ul>
+        {archived.length > 0 && (
+          <>
+            <h3 className={css['group']}>Archived</h3>
+            <ul>{archived.map(row)}</ul>
+          </>
+        )}
+      </div>
+      <a className={css['restore']} href={props.todayAt('/dashboard', { manage: 'details' })}>
+        Restore from Backup
+      </a>
+    </aside>
+  );
+}

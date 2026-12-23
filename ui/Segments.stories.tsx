@@ -30,3 +30,4 @@ export const TogglesWithCounts: Story = {
     ],
   },
 };
+export const Off: Story = { args: { kind: 'toggles', isOff: true } };
