@@ -1,0 +1,247 @@
+import AppKit
+import Foundation
+import TeacherKitTesting
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.DashboardLabels
+
+/// The Dashboard on the Mac, its first step: the cards at the top (docs/plans/dashboard-parity.md).
+@MainActor
+struct DashboardTests {
+  private let mac: OneMac
+  init() throws { mac = try OneMac() }
+
+  private static let unanswered = #"{"message":"Failed to fetch"}"#
+
+  // C2: the class's grade with its word, and it opens the Gradebook. What VoiceOver says is the rules' own.
+  @Test func theCardsSayWhatTheRulesGive() async throws {
+    let page = try await DashboardInWindow.demo(mac)
+    defer { page.close() }
+    let says = try await page.rules()
+    let work = try #require(says.toGrade)
+    let average = "\(Labels.classAverage), \(says.average.value), \(says.average.word)"
+    for words in [average, work.spoken, says.missingLate.spoken] {
+      try await page.shows(words)
+      #expect(page.spoken.canPress(words))
+    }
+    #expect(!says.average.word.isEmpty && work.spoken.hasSuffix("start grading"))
+    #expect(page.has(Labels.elsewhere) && page.has(Labels.glance))
+    try page.spoken.press(average)
+    #expect(page.desk.place == .page(.gradebook))
+  }
+
+  // C13: only the students and the assessments that are marked so, each on a chip of its own.
+  @Test func missingAndLateOpensTheGradebookOnOnlyThose() async throws {
+    let page = try await DashboardInWindow.demo(mac)
+    let card = try await page.rules().missingLate
+    try await page.shows(card.spoken)
+    try page.spoken.press(card.spoken)
+    #expect(page.desk.place == .page(.gradebook))
+    page.close()
+    let model = GradebookModel(page.desk)
+    let asked = try #require(page.desk.narrowing).filters
+    #expect(asked.students == card.students && asked.assessments == card.assessments && !card.students.isEmpty)
+    model.room = 1200
+    await model.read()
+    func shown() -> [Set<String>] {
+      let sheet = model.sheet
+      return [
+        Set(sheet?.rows.map(\.student.id.rawValue) ?? []), Set(sheet?.pieces.map(\.assessment.id.rawValue) ?? []),
+      ]
+    }
+    #expect(shown() == [Set(card.students.map(\.rawValue)), Set(card.assessments.map(\.rawValue))])
+    #expect(model.chips.count == 2)
+    // The students' chip taken off leaves the assessments', which still says why some are not there.
+    model.remove(try #require(model.chips.first))
+    await model.read()
+    #expect(model.sheet?.rows.count == 27 && shown()[1] == Set(card.assessments.map(\.rawValue)))
+    #expect(model.chips.count == 1)
+    // Once: the Gradebook opened another way has everything.
+    let again = GradebookModel(page.desk)
+    await again.read()
+    #expect(again.chips.isEmpty && again.choices?.filters.students.isEmpty == true)
+  }
+
+  // C13, at zero: the whole Gradebook. A class with no scores says so.
+  @Test func nothingMissingOpensTheWholeGradebook() async throws {
+    var one = try OneClassChanged()
+    for name in ["score_rows", "tag_rows"] { one.book[name] = [Any]() }
+    one.serve(mac)
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    let says = try await page.rules()
+    #expect(says.missingLate.students.isEmpty && says.toGrade == nil)
+    try await page.shows("\(Labels.classAverage), \(says.average.value), \(says.average.notes[0].words)")
+    try page.spoken.press(says.missingLate.spoken)
+    #expect(page.desk.place == .page(.gradebook) && page.desk.narrowing == nil)
+    #expect(!page.has(Labels.toGrade))
+  }
+
+  // Part of C10: To Grade opens the Grader on the first work waiting, and there is one less to grade when it closes.
+  @Test func toGradeOpensTheGraderWhereTheWorkIs() async throws {
+    let page = try await DashboardInWindow.demo(mac)
+    defer { page.close() }
+    let work = try #require(try await page.rules().toGrade)
+    let start = try #require(work.start)
+    try await page.shows(work.spoken)
+    // The second press of a double opens no second one.
+    try page.spoken.press(work.spoken)
+    try page.spoken.press(work.spoken)
+    try await until { page.spoken.window.attachedSheet?.isVisible == true }
+    let classId = try #require(page.desk.classId)
+    let pieces = try await page.desk.door.readAssessments(classId)
+    try await page.shows(try #require(pieces.first { $0.id == start.assessmentId }).title)
+    let cell = Door.Cell(classId: classId, studentId: start.studentIds[0], assessmentId: start.assessmentId)
+    #expect(try await page.desk.door.setComment(cell, comment: "Seen.").saved)
+    try page.spoken.press("Done")
+    try await until { page.spoken.window.attachedSheet == nil }
+    let left = try #require(try await page.rules().toGrade)
+    #expect(try #require(Int(left.value)) == #require(Int(work.value)) - 1)
+    try await page.shows(left.spoken)
+  }
+
+  // C9: nothing waiting says so. With nothing to start on, the number opens today's Assignments.
+  @Test func allCaughtUpOpensAssignments() async throws {
+    var one = try OneClassChanged()
+    try one.takeWork(mac, isSent: false)
+    one.serve(mac)
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    let words = "0 to grade, all caught up, 0 returned this week: open Assignments"
+    try await page.shows(words)
+    try page.spoken.press(words)
+    let course = try #require(page.desk.classId).rawValue
+    #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&show=tograde"])
+  }
+
+  // The work didn't load: it says so, never that all is caught up, and Try Again reads it.
+  @Test func theWorkThatDidNotLoadCanBeTriedAgain() async throws {
+    var one = try OneClassChanged()
+    try one.takeWork(mac)
+    one.serve(mac)
+    mac.server.refuse("list_course_submissions_since", 500, Self.unanswered)
+    mac.server.hold("list_course_submissions_since")
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    try await page.shows(Labels.loading)
+    #expect(!page.spoken.canPress(Labels.tryAgain))
+    mac.server.letGo("list_course_submissions_since")
+    try await page.shows(Labels.notLoaded)
+    #expect(!page.has("caught up"))
+    mac.server.allow("list_course_submissions_since")
+    mac.server.hold("list_course_submissions_since")
+    try page.spoken.press(Labels.tryAgain)
+    // The button stays while it reads.
+    try await page.shows(Labels.loading)
+    #expect(page.has(Labels.tryAgain))
+    mac.server.letGo("list_course_submissions_since")
+    try await page.shows("1 to grade, ")
+    #expect(!page.has(Labels.tryAgain) && !page.has(Labels.notLoaded))
+  }
+
+  // Some quiz answers didn't load: the count so far, saying so, until Try Again brings the rest.
+  @Test func aQuizThatDidNotLoadLeavesTheCountSoFar() async throws {
+    var one = try OneClassChanged()
+    try one.takeWork(mac)
+    one.serve(mac)
+    mac.server.refuse("list_quiz", 500, Self.unanswered)
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    try await page.shows("1 to grade so far, ")
+    #expect(page.has(Labels.someNotLoaded))
+    mac.server.allow("list_quiz")
+    try page.spoken.press(Labels.tryAgain)
+    try await page.shows("1 to grade, ")
+    #expect(!page.has(Labels.someNotLoaded) && !page.has(Labels.tryAgain))
+  }
+
+  // It comes by itself when the internet is back.
+  @Test func theWorkLoadsWhenTheInternetIsBack() async throws {
+    var one = try OneClassChanged()
+    try one.takeWork(mac)
+    one.serve(mac)
+    mac.server.refuse("list_course_submissions_since", 500, Self.unanswered)
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    try await page.shows(Labels.notLoaded)
+    mac.goOffline()
+    try await page.shows(Shared.offline)
+    mac.server.allow("list_course_submissions_since")
+    mac.goOffline(false)
+    try await page.shows("1 to grade, ")
+  }
+
+  // While another class loads, nothing of the last one is on the page, nor anything said of the new one.
+  @Test func anotherClassShowsNothingOfTheLast() async throws {
+    var one = try OneClassChanged()
+    let other = one.another(2, "Another Class")
+    one.serve(mac, others: [other])
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    let old = try await page.rules()
+    try await page.shows(old.average.value)
+    for name in ["score_rows", "tag_rows"] { one.book[name] = [Any]() }
+    one.serve(mac, others: [other])
+    mac.server.hold("get_class_bundle")
+    let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
+    let opening = Task { await page.desk.openClass(next) }
+    try await until { page.desk.classId == next && page.desk.isLocked }
+    // The app lets go of the page itself after 3 seconds, and may then show the new class as this Mac last had it.
+    var looks = 0
+    while looks < 20, page.desk.isLocked {
+      looks += 1
+      #expect(!page.has(old.average.value) && !page.has(Labels.classAverage) && !page.has(Labels.noStudents))
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    #expect(looks > 1)
+    mac.server.letGo("get_class_bundle")
+    await opening.value
+    try await page.shows("No scores yet.")
+  }
+
+  // A6: the term another page left on does not carry over.
+  @Test func everyFigureIsTheYearSoFar() async throws {
+    let desk = try await mac.signedIn()
+    let classId = try #require(desk.classId)
+    try await desk.door.showTerm(classId, term: 1)
+    #expect(try await desk.door.readTermShown(classId) == 1)
+    let page = DashboardInWindow(desk)
+    defer { page.close() }
+    try await page.shows(Labels.classAverage)
+    #expect(try await desk.door.readTermShown(classId) == nil)
+  }
+
+  // Part of A7: the class menu is there only while the student list is shut.
+  @Test(arguments: [true, false]) func theClassMenuStandsInForTheList(_ isListOpen: Bool) async throws {
+    let desk = try await mac.signedIn()
+    await desk.keepList(open: isListOpen)
+    let page = DashboardInWindow(desk)
+    defer { page.close() }
+    try await page.shows(Labels.classAverage)
+    let (menu, settings) = (page.spoken.places["Class"], page.spoken.places[Labels.classSettings])
+    let isBeside = abs(try #require(menu).midY - #require(settings).midY) < 2
+    #expect(isBeside == !isListOpen)
+    #expect(page.spoken.words.count { $0 == "Class" } == 1)
+  }
+
+  // A new class says how to add students. Every link opens today's page, on this class.
+  @Test func aNewClassSaysHowToAddStudents() async throws {
+    var one = try OneClassChanged()
+    for name in ["score_rows", "tag_rows", "students"] { one.book[name] = [Any]() }
+    one.serve(mac)
+    let page = DashboardInWindow(try await mac.signedIn())
+    defer { page.close() }
+    try await page.shows(Labels.noStudents)
+    for name in [Labels.classSettings, Labels.addStudents, Labels.openToday] { try page.spoken.press(name) }
+    let course = try #require(page.desk.classId).rawValue
+    let today = "https://fullvision.ca/dashboard?"
+    #expect(
+      page.opened == [
+        "\(today)manage=details&class=\(course)", "\(today)course=\(course)&manage=students",
+        "\(today)course=\(course)",
+      ])
+  }
+}

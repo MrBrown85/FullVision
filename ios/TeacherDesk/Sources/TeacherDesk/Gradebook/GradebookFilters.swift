@@ -19,7 +19,8 @@ extension GradebookModel {
 
   /// A chip for each filter that is on (model/filters.ts, `chips`). With none on there is nothing to ask.
   func chips(for filters: Rules.Filters) async -> [Rules.Chip] {
-    guard hasFilters || !filters.students.isEmpty, let has = await filterLists() else { return [] }
+    let hasOnly = !(filters.students.isEmpty && filters.assessments.isEmpty)
+    guard hasFilters || hasOnly, let has = await filterLists() else { return [] }
     return (try? await desk.door.rules.chips(filters, has: has)) ?? []
   }
 

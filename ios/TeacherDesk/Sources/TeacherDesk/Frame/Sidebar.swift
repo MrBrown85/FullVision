@@ -57,18 +57,7 @@ struct Sidebar: View {
 
   private func top(_ classId: Door.ClassId) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      Picker(
-        "Class",
-        selection: Binding {
-          classId
-        } set: { id in
-          Task { await desk.openClass(id) }
-        }
-      ) {
-        ForEach(desk.classes) { Text($0.name).tag($0.id) }
-      }
-      .labelsHidden()
-      .buttonSizing(.flexible)
+      ClassMenu(classId: classId).buttonSizing(.flexible)
       TextField("Search Students", text: $typed).textFieldStyle(.roundedBorder)
       HStack {
         OrderMenu(classId: classId, order: roster.order)
@@ -82,6 +71,26 @@ struct Sidebar: View {
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)
+  }
+}
+
+/// Opens another class.
+struct ClassMenu: View {
+  @Environment(Desk.self) private var desk
+  let classId: Door.ClassId
+
+  var body: some View {
+    Picker(
+      "Class",
+      selection: Binding {
+        classId
+      } set: { id in
+        Task { await desk.openClass(id) }
+      }
+    ) {
+      ForEach(desk.classes) { Text($0.name).tag($0.id) }
+    }
+    .labelsHidden()
   }
 }
 

@@ -31,6 +31,8 @@ public final class Desk {
   private(set) var teacherName: String?
   /// The page on screen, or the student opened from the list.
   var place = Place.page(.dashboard)
+  /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
+  @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
   /// Report a Problem is open.
