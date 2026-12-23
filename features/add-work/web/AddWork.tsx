@@ -93,9 +93,7 @@ function Rows(props: {
           row={row}
           students={page.rows}
           pictures={files.pictures}
-          dropWords={
-            over?.studentId === row.studentId ? `Drop to ${over.isMove ? 'Move to' : 'Add for'} ${row.shortName}` : null
-          }
+          dropWords={over?.studentId !== row.studentId ? null : over.isMove ? row.moveHere : row.addHere}
           onFiles={found => files.give(found, row.studentId)}
           onMove={files.move}
           onTakeOff={files.takeOff}
@@ -141,6 +139,7 @@ function Tray(props: {
       <Waiting
         files={page.waiting}
         count={page.waitingCount}
+        hint={page.waitingHint}
         students={page.rows}
         pictures={files.pictures}
         onPlace={files.move}

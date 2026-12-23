@@ -21,7 +21,7 @@ it('places a file only on a certain match', () => {
   ]);
 });
 
-it('keeps a file that can’t be used off every student, with its reason', () => {
+it('keeps a file that can’t be used off every student, with its reason (C11 F12)', () => {
   const refused = file('a', { pages: 0, refusal: 'Save it as a PDF first.' });
   const pile = fileRead(NO_FILES, refused, certain(maple));
   expect(at(pile)).toEqual(['a waits']);
@@ -31,7 +31,7 @@ it('keeps a file that can’t be used off every student, with its reason', () =>
   expect(words(filesGiven(given, maple))).toEqual([]);
 });
 
-it('holds 30 pages for a student: a certain file waits, a dropped one is said not to fit', () => {
+it('holds 30 pages for a student: a certain file waits, a dropped one is said not to fit (C5 F16)', () => {
   const waits = fileRead(full, file('b'), certain(maple));
   expect(at(waits)).toEqual(['big maple', 'b waits']);
   expect(waits.files[1]?.note).toBe(FULL);
@@ -39,7 +39,7 @@ it('holds 30 pages for a student: a certain file waits, a dropped one is said no
   expect([at(dropped), words(dropped)]).toEqual([['big maple'], [`maple: ${FULL}`]]);
 });
 
-it('moves a file after what the student has, and leaves it where there is no room', () => {
+it('moves a file after what the student has, and leaves it where there is no room (C8 C10)', () => {
   const two = fileReadFor(fileReadFor(NO_FILES, file('a'), maple), file('b'), ash);
   expect(at(fileMoved(two, 'a', ash))).toEqual(['b ash', 'a ash']);
   expect(fileMoved(two, 'a', maple)).toBe(two);

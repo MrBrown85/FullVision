@@ -33,7 +33,7 @@ it('names the assessment, the class and how many students (A8)', () => {
   expect(page().about).toBe('Cell Lab · Science 8 · 3 students');
 });
 
-it('says what each student has in', () => {
+it('says what each student has in (B6)', () => {
   const had = { isOnPaper: false, photos: 0, links: 0, day: 'Oct 30' };
   const works = [
     { ...had, photos: 2 },
@@ -85,7 +85,7 @@ it('says work can’t be added to an assessment that takes none', () => {
   expect(page().nobody?.title).toBe('Work Can’t Be Added Here');
 });
 
-it('offers a button for each student who fits, or asks about one, and never offers one with no room again', () => {
+it('offers a button for each student who fits, or asks about one, and never offers one with no room again (G5 G7)', () => {
   let pile = fileRead(NO_FILES, file('a'), match({ kind: 'many', studentIds: [ash, maple], word: 'Stone', count: 2 }));
   pile = fileRead(pile, file('b'), match({ kind: 'close', studentIds: [maple], doubt: 'spelling', count: 1 }));
   pile = fileReadFor(pile, file('big', { pages: 30 }), river);
@@ -102,15 +102,17 @@ it('offers a button for each student who fits, or asks about one, and never offe
   expect(waitingCount).toBe('3 files');
 });
 
-it('counts who is ready, what waits, and who stays Not In', () => {
+it('counts who is ready, what waits, and who stays Not In (B8 C2 F17)', () => {
   const pile = fileRead(fileReadFor(NO_FILES, file('a', { pages: 2 }), maple), file('b'), match());
   expect(page(pile).counts).toBe('1 ready to add · 1 file waiting · 2 students with nothing to add stay Not In');
+  expect(page(pile).waitingHint).toBe('Drag each onto a student, or choose one.');
+  expect(page().waitingHint).toBe('Files that don’t match a student wait here.');
   expect(page(pile).rows[2]).toMatchObject({ files: [{ pages: '2 pages' }], choose: 'Add More…' });
   vi.mocked(readReceivers).mockReturnValue(EVERYONE.slice(1));
   expect(page(pile).counts).toMatch(/· 1 student with nothing to add stays Not In$/);
 });
 
-it('says how far the reading is, and which student’s own files are being read', () => {
+it('says how far the reading is, and which student’s own files are being read (C6 F9)', () => {
   expect(page(NO_FILES, { done: 2, all: 28, studentIds: [] }).reading).toBe('Reading 3 of 28…');
   const { reading, rows } = page(NO_FILES, { ...STILL, studentIds: [ash] });
   expect([reading, ...rows.map(({ isReading }) => isReading)]).toEqual(['', false, true, false]);

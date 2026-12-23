@@ -12,11 +12,11 @@ const jpg = (path: string): Offered => ({ path, type: 'image/jpeg' });
 const pdf = (path: string): Offered => ({ path, type: 'application/pdf' });
 const take = (offered: readonly Offered[], isBusy = false) => takeFiles(CLASS, LAB, offered, isBusy);
 
-it('reads files in the order of their names, by number and not by letter', () => {
+it('reads files in the order of their names, by number and not by letter (F8)', () => {
   expect(take(['Maple 10.jpg', 'Maple 2.jpg', 'Maple 1.jpg'].map(jpg)).places).toEqual([2, 1, 0]);
 });
 
-it('passes over what isn’t a photo or PDF and says so, and the system’s own without a word', () => {
+it('passes over what isn’t a photo or PDF and says so, and the system’s own without a word (F6)', () => {
   const taken = take([jpg('a.jpg'), { path: 'b.txt', type: 'text/plain' }, jpg('.b.jpg'), jpg('__MACOSX/c.jpg')]);
   expect(taken).toEqual({ places: [0], said: '1 file that isn’t a photo or PDF was passed over.', isScan: false });
   expect(take([jpg('.git/a.jpg'), { path: 'b', type: '' }, { path: 'c.csv', type: '' }]).said).toBe(
@@ -28,7 +28,7 @@ it('takes a file by its ending when the system names no type, and an Office file
   expect(take(['a.HEIC', 'b.docx', 'c.tif'].map(path => ({ path, type: '' }))).places).toEqual([0, 1, 2]);
 });
 
-it('takes the first 300 as they came, and says there were more', () => {
+it('takes the first 300 as they came, and says there were more (F7)', () => {
   const many = Array.from({ length: 302 }, (_, at) => jpg(`${1000 - at}.jpg`));
   const { places, said } = take(many);
   expect([places.length, places[0], places.at(-1)]).toEqual([300, 299, 0]);

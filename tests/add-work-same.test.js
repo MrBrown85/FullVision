@@ -152,7 +152,7 @@ async function todays(names, piece) {
   };
 }
 
-it('puts each file where today’s page does, says why the rest wait, and counts them the same', async () => {
+it('puts each file where today’s page does, says why the rest wait, and counts them the same (B4 B6 B8 F6 F11 F12)', async () => {
   const mine = await rebuilt([...PILE, 'list.csv'], MINE.piece);
   // Enough of each to be worth comparing.
   expect(mine.rows.filter(row => row.length > 2).length).toBeGreaterThan(4);
@@ -160,7 +160,7 @@ it('puts each file where today’s page does, says why the rest wait, and counts
   expect(mine).toEqual(await todays([...PILE, 'list.csv'], TODAYS.piece));
 });
 
-it('leaves out a student graded with a group, and never gives their file to a classmate', async () => {
+it('leaves out a student graded with a group, and never gives their file to a classmate (B5 G10)', async () => {
   const mine = await rebuilt(PILE, MINE.grouped);
   expect(mine.rows).toHaveLength(6);
   expect(mine).toEqual(await todays(PILE, TODAYS.grouped));

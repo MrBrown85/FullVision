@@ -6,6 +6,7 @@ import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import { LABELS } from './labels.ts';
 import { whyWords } from './match.ts';
 import type { Pile, PileFile } from './pile.ts';
 
@@ -35,6 +36,9 @@ export interface WorkRow {
   readonly choose: string;
   /** The same, to a screen reader. */
   readonly spoken: string;
+  /** The button's words while files, or a file from another row, are held over it. */
+  readonly addHere: string;
+  readonly moveHere: string;
   readonly note: string;
   /** "2 photos, Oct 30" */
   readonly alreadyIn: string;
@@ -72,6 +76,7 @@ export interface AddWorkPage {
   readonly waiting: readonly WaitingFile[];
   /** "3 files", '' for none. */
   readonly waitingCount: string;
+  readonly waitingHint: string;
   /** "Reading 3 of 28…" */
   readonly reading: string;
   /** "3 ready to add · 2 files waiting · 12 students with nothing to add stay Not In" */
@@ -146,6 +151,8 @@ function rowOf(receiver: Receiver, pile: Pile, isReading: boolean, isWorkKnown: 
     isReading,
     choose: isEmpty ? 'Drop here, or click to choose' : 'Add More…',
     spoken: `${isEmpty ? 'Choose files' : 'Add more files'} for ${shortName}`,
+    addHere: `Drop to Add for ${shortName}`,
+    moveHere: `Drop to Move to ${shortName}`,
     note: pile.notes.find(note => note.studentId === studentId)?.words ?? '',
     alreadyIn: isWorkKnown || work ? alreadyIn(work) : '',
   };
@@ -178,6 +185,7 @@ export function readAddWork(classId: ClassId, assessmentId: AssessmentId, pile: 
     rows,
     waiting: waiting.map(file => waitingFile(file, byId)),
     waitingCount: usable ? plural(usable, 'file') : '',
+    waitingHint: waiting.length ? LABELS.dragHint : LABELS.noneWaiting,
     reading: reading.all ? `Reading ${Math.min(reading.done + 1, reading.all)} of ${reading.all}…` : '',
     counts: countsOf(rows.filter(({ files }) => files.length).length, usable, notIn),
   };

@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
   await expect(rows(page).first()).toBeVisible();
 });
 
-test('opens on the assessment’s students, with what each has in, and goes back to Assignments (A8 A9)', async ({
+test('opens on the assessment’s students, with what each has in, and goes back to Assignments (A8 A9 B6)', async ({
   page,
 }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add Work for the Class');
@@ -52,7 +52,7 @@ test('opens on the assessment’s students, with what each has in, and goes back
   expect(violations.map(({ id, nodes }) => `${id} ${nodes[0].target}`)).toEqual([]);
 });
 
-test('files find their students by name, and the rest wait to be placed by hand (F1 F3 H1)', async ({ page }) => {
+test('files find their students by name, and the rest wait to be placed by hand (F11 H1 H3)', async ({ page }) => {
   const [first, second] = await page.getByRole('rowheader').allTextContents();
   await choose(page, button(page, 'Choose Files…'), [photo(`${first}.jpg`), photo('IMG_4471.jpg')]);
   await expect(row(page, first).getByText(`${first}.jpg`)).toBeVisible();
@@ -69,7 +69,7 @@ test('files find their students by name, and the rest wait to be placed by hand 
   await expect(waits(page, 'IMG_4471.jpg')).toHaveCount(0);
 });
 
-test('a file dropped on a student is theirs, moves by the menu or a drag, and comes off (G1 G4 G6)', async ({
+test('a file dropped on a student is theirs, moves by the menu or a drag, and comes off (C6 C7 C8)', async ({
   page,
 }) => {
   const [first, second, third] = await page.getByRole('rowheader').allTextContents();
@@ -86,7 +86,7 @@ test('a file dropped on a student is theirs, moves by the menu or a drag, and co
   await expect(button(row(page, second), /^Choose files for /)).toBeFocused();
 });
 
-test('files dropped off every student are matched, and none opens in the browser', async ({ page }) => {
+test('files dropped off every student are matched, and none opens in the browser (F3 F4)', async ({ page }) => {
   const [first] = await page.getByRole('rowheader').allTextContents();
   await drop(page, page.getByRole('heading', { level: 1 }), [`${first}.jpg`]);
   await expect(row(page, first).getByText(`${first}.jpg`)).toBeVisible();

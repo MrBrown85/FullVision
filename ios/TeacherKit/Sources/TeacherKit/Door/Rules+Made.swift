@@ -62,6 +62,7 @@ extension Rules {
     public let rows: [WorkRow]
     public let waiting: [WaitingFile]
     public let waitingCount: String
+    public let waitingHint: String
     public let reading: String
     public let counts: String
   }
@@ -1117,6 +1118,8 @@ extension Rules {
     public let isReading: Bool
     public let choose: String
     public let spoken: String
+    public let addHere: String
+    public let moveHere: String
     public let note: String
     public let alreadyIn: String
   }

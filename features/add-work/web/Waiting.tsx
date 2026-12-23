@@ -13,6 +13,7 @@ import css from './Waiting.module.css';
 interface Props {
   readonly files: readonly WaitingFile[];
   readonly count: string;
+  readonly hint: string;
   readonly students: readonly StudentChoice[];
   readonly pictures: ReadonlyMap<string, Blob>;
   readonly onPlace: (fileId: string, studentId: StudentId) => void;
@@ -20,7 +21,7 @@ interface Props {
 }
 
 /** The files no student could be found for with certainty, and those that can't be used. */
-export function Waiting({ files, count, students, pictures, onPlace, onTakeOff }: Props) {
+export function Waiting({ files, count, hint, students, pictures, onPlace, onTakeOff }: Props) {
   const [finding, setFinding] = useState<string | null>(null);
   const part = useRef<HTMLElement>(null);
   /** Does it, then the keyboard goes to the same place in the list. */
@@ -39,7 +40,7 @@ export function Waiting({ files, count, students, pictures, onPlace, onTakeOff }
         {LABELS.waiting}
         <span className={css['count']}>{count}</span>
       </h2>
-      <p className={css['hint']}>{files.length ? LABELS.dragHint : LABELS.noneWaiting}</p>
+      <p className={css['hint']}>{hint}</p>
       <ul className={css['list']}>
         {files.map((file, place) => (
           <Item
