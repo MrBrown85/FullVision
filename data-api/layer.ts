@@ -244,6 +244,7 @@ export {
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
+export { _classStateText } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';

@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { readClassProblem } from '../../../data-api/classes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Show } from '../model/waiting.ts';
 import { NO_FILTERS } from '../model/filters.ts';
 import { leaveOutGrader } from '../model/grader.ts';
@@ -38,6 +40,7 @@ interface Props {
 export function Gradebook(props: Props) {
   const { classId, todayAt } = props;
   const page = useGradebook(classId);
+  const problem = useDoor(() => readClassProblem(classId));
   const [view, setView] = useState<View>(FIRST_CHOICES.view);
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
@@ -56,7 +59,9 @@ export function Gradebook(props: Props) {
     <div className={css['page']}>
       <h1 className={css['title']}>Gradebook</h1>
       <Toolbar {...props} page={page} view={view} onView={setView} onPreview={setPreview} />
-      {page.empty ? (
+      {problem ? (
+        <EmptyPage text={problem} />
+      ) : page.empty ? (
         <EmptyPage text={page.empty.text}>
           <WayOut classId={classId} page={page} todayAt={todayAt} />
         </EmptyPage>

@@ -445,7 +445,7 @@ export async function initAllCourses(
   const sb = !_demoMode && typeof getSupabase === 'function' ? getSupabase() : null;
   if (sb) {
     const read = await _withTimeout(sb.auth.getSession(), navigator.onLine === false ? 1000 : 4000, 'getSession');
-    uid = (read.error ? window.v2Queue?.savedUser?.() : read.data.session?.user)?.id;
+    uid = (read.error ? window.v2Queue?.savedUser?.() : read.data?.session?.user)?.id;
   }
   // With this teacher's class list saved here, it is drawn while the
   // re-check and the server's list answer. With none, nothing is read or

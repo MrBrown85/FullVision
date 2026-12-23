@@ -6,7 +6,7 @@ import { mockAuth, TEACHER, TEST_ASSESSMENT, TEST_COURSE, TEST_LEARNING_MAP, TES
 import { newAppServer } from './new-app-server.mjs';
 
 // Server ids: only those open from a saved copy, and are sent.
-const [CID, SID, AID] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+const [CID, SID, AID, NEVER_OPENED] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
 const ROSTER = [{ ...TEST_STUDENTS[0], id: SID }];
 const WORK = [{ ...TEST_ASSESSMENT, id: AID }];
 const USER = { id: TEACHER.id, email: TEACHER.email, user_metadata: { display_name: TEACHER.display_name } };
@@ -29,13 +29,14 @@ test.beforeEach(async ({ context }) => {
   const page = await context.newPage();
   await mockAuth(page);
   await page.addInitScript(
-    ([cid, course, roster, work, map]) => {
+    ([cid, course, roster, work, map, never]) => {
       const seeds = { students: roster, assessments: work, learningMaps: map };
-      localStorage.setItem('gb-courses', JSON.stringify({ [cid]: { ...course, id: cid } }));
+      const other = { ...course, id: never, name: 'Never Opened Here' };
+      localStorage.setItem('gb-courses', JSON.stringify({ [cid]: { ...course, id: cid }, [never]: other }));
       localStorage.setItem('gb-config', JSON.stringify({ activeCourse: cid }));
       for (const [part, seed] of Object.entries(seeds)) localStorage.setItem(`gb-${part}-${cid}`, JSON.stringify(seed));
     },
-    [CID, TEST_COURSE, ROSTER, WORK, TEST_LEARNING_MAP],
+    [CID, TEST_COURSE, ROSTER, WORK, TEST_LEARNING_MAP, NEVER_OPENED],
   );
   await page.goto(server.site + '/gradebook');
   await expect(student(page)).toBeVisible();
@@ -119,4 +120,24 @@ test('never another teacher’s class', async ({ context }) => {
   await page.addInitScript(() => localStorage.setItem('gb-owner', 'another-teacher'));
   await page.goto(server.site + '/gradebook');
   await expect(page.getByRole('heading', { name: 'FullVision Didn’t Open' })).toBeVisible({ timeout: 8000 });
+});
+
+test('a class never opened here says it needs a connection, not that it has no students', async ({ context }) => {
+  network = 'none';
+  await context.setOffline(true);
+  const page = await context.newPage();
+  await page.goto(server.site + '/gradebook');
+  const classes = page.getByRole('combobox', { name: 'Select course' });
+  await expect(student(page)).toBeVisible({ timeout: 8000 });
+  await classes.selectOption(NEVER_OPENED);
+  await expect(page.getByText('This class needs a connection to open the first time')).toBeVisible();
+  await expect(page.getByText('no students')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Add Students' })).toBeHidden();
+  await classes.selectOption(CID);
+  await expect(student(page)).toBeVisible();
+
+  await classes.selectOption(NEVER_OPENED);
+  network = 'up';
+  await context.setOffline(false);
+  await expect(student(page)).toBeVisible({ timeout: 15_000 });
 });
