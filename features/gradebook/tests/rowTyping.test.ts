@@ -42,3 +42,18 @@ it('says what to do where nothing can be typed (H14 I4)', () => {
   });
   expect(typed('a', 'levels', missing)).toBeNull();
 });
+
+it('takes no score from any key on Missing or Excused work, however it is scored (I4)', () => {
+  const keys = ['0', '1', '2', '3', '4', '9', '+', '=', '-', '_', 'c', 'C', 'i', 'x', 'Backspace', 'Delete'];
+  for (const [text, words] of [
+    ['M', 'Marked Missing'],
+    ['EXC', 'Excused'],
+  ] as const)
+    for (const scoring of ['levels', 'points', 'complete', 'dibels'] as const)
+      for (const key of keys) {
+        const tip = scoring === 'dibels' ? /^Press Return/ : new RegExp(`^${words}\\. Take it off`);
+        const onIt = typed(key, scoring, { kind: 'status', text });
+        if (typed(key, scoring)) expect(onIt, `${key} on ${scoring}`).toHaveProperty('tip', expect.stringMatching(tip));
+        else expect(onIt, `${key} on ${scoring}`).toBeNull();
+      }
+});
