@@ -124,11 +124,26 @@ const allOut = fc
       ...rest,
     ];
   });
+// The whole work cleared, or given one level, which leaves a row it was blank on, or at that level, as it was. That row is
+// scored elsewhere, then ⌘Z.
+const newerRow = fc
+  .record({
+    ...at,
+    level: fc.integer({ min: 1, max: 4 }),
+    newer: fc.integer({ min: 1, max: 4 }),
+    clears: fc.boolean(),
+  })
+  .map(({ level, newer, clears, ...work }) => [
+    { does: 'elsewhere', ...work, row: 0, level },
+    clears ? { does: 'cell', ...work, line: 'clear' } : { does: 'type', ...work, digit: `${level}`, text: null },
+    { does: 'elsewhere', ...work, row: clears ? 1 : 0, level: newer },
+    { does: 'undo', again: false },
+  ]);
 const madeUp = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
   pieces: fc.array(piece, { minLength: 1, maxLength: 2 }),
   steps: fc
-    .array(fc.oneof({ weight: 19, arbitrary: step }, allOut), { minLength: 3, maxLength: 10, size: 'max' })
+    .array(fc.oneof({ weight: 18, arbitrary: step }, allOut, newerRow), { minLength: 3, maxLength: 10, size: 'max' })
     .map(steps => steps.flat()),
 });
 
@@ -360,6 +375,24 @@ function leaveUndosOut({ does, aid, line }, rebuilt, { undos, change, isIdle, is
   // the pair's: today's page gives them the pair's grade, and ours what they had.
   else if (isOld && isNew && isTheirs) dropChange((oldUndos.pop(), lastChange(rebuilt)));
 }
+/** Item 4 of docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md: a newer score stops ⌘Z only on a row the edit
+    altered. Today's page differs for an edit of the whole work (Clear Score, or one level for every competency), where one
+    on any row stops it. So a row the edit left as it was, and that has changed since, comes off today's own list. */
+function leaveNewerRowsOut(undo) {
+  if (!(undo?.tagIds?.length > 1)) return;
+  const { cid, sid, aid, tagIds, prevEntries } = undo;
+  const says = e =>
+    JSON.stringify(e && (isScoreEntered(pieceOf(cid, aid), e) || e.note) ? [e.score, e.mod || 0, e.note || ''] : null);
+  const after = JSON.parse(undo.after);
+  const isNewer = (tagId, i) => {
+    const left = JSON.stringify(after[i] && after[i].slice(0, 3));
+    const now = getScores(cid)[sid].find(e => e.assessmentId === aid && e.tagId === tagId);
+    return says(prevEntries[i]) === left && says(now) !== left;
+  };
+  const kept = tagIds.map((tagId, i) => !isNewer(tagId, i));
+  const [ids, entries, states] = [tagIds, prevEntries, after].map(list => list.filter((_, i) => kept[i]));
+  Object.assign(undo, { tagIds: ids, prevEntries: entries, after: JSON.stringify(states) });
+}
 /** Steps the two sides are known to take differently. Each is for the owner to settle, then comes out of here. */
 function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, classId) {
   // Clear Score on Missing or Excused work: today's page clears the score kept under it (Colin, Dec 22: refused).
@@ -428,25 +461,15 @@ const same = fc.property(madeUp, made =>
   inBoth(made, (old, rebuilt) => {
     expect(saved(rebuilt)).toEqual(saved(old));
     const steps = made.steps.map(({ piece: p, ...each }) => ({ ...each, aid: 'a' + (p % made.pieces.length) }));
-    const scoredElsewhere = new Set();
     for (const { does, student, again, ...more } of steps) {
-      if (does === 'elsewhere') scoredElsewhere.add(more.aid);
       const where = { sid: STUDENTS[student], row: 0, ...more };
       if (leftOut(does, where, rebuilt)) continue;
       const was = JSON.stringify(saved(old));
       const shared = sharedIn(rebuilt);
       const at = { undos: oldUndos.length, change: lastChange(rebuilt) };
       const before = saved(rebuilt);
-      const isWhole = oldUndos.at(-1)?.tagIds?.length > 1;
+      if (does === 'undo' || does === 'row') leaveNewerRowsOut(oldUndos.at(-1));
       const isTaken = bothDo(does, where, old, rebuilt);
-      // ⌘Z of a whole work's score once one of its rows was scored elsewhere: today's does nothing, and ours puts back
-      // the other rows (docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md, line 10). Today's then goes on
-      // from there.
-      if (isTaken && isWhole && scoredElsewhere.has(isTaken.cell?.assessmentId) && JSON.stringify(saved(old)) === was) {
-        saved(old).scores.forEach((kept, s) => expect(saved(rebuilt).scores[s]).toEqual(expect.arrayContaining(kept)));
-        saveScores(old, structuredClone(getScores(rebuilt)));
-        redraw();
-      }
       expect(saved(rebuilt), does).toEqual(saved(old));
       const redone = isTaken && again && redoLast(rebuilt);
       if (redone) {
