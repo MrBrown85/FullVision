@@ -288,7 +288,8 @@ async function main() {
   const wiring = git(['diff', '-U0', base, ours, '--', ...MAINS]).split('\n').filter(l => /^\+[^+]/.test(l)); // prettier-ignore
   if (wiring.length) console.log(`\nThese are main's now (each page is wired there already). What you had added:\n${wiring.join('\n')}`); // prettier-ignore
   if (left.length) return console.log(`\nSettle these, then git add and git commit:\n  ${left.join('\n  ')}`);
-  git(['commit', '--no-verify', '-m', 'Merge main: the shared lists, split by page']);
+  const { status } = spawnSync('git', ['commit', '-q', '-m', 'Merge main: the shared lists, split by page'], { stdio: 'inherit' }); // prettier-ignore
+  if (status) return console.log('\nThe move is staged, and the commit was stopped. Fix what is above, git add it, then git commit.'); // prettier-ignore
   console.log(
     '\nMoved. Next: git merge origin/main, node scripts/door-swift.mjs, npm run typecheck, npm run check:new.',
   );
