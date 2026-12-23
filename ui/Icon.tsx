@@ -99,6 +99,18 @@ const DRAWINGS = {
       </>
     ),
   },
+  more: {
+    size: 16,
+    on: 24,
+    line: 0,
+    shape: (
+      <g fill="currentColor">
+        <circle cx="5" cy="12" r="1.8" />
+        <circle cx="12" cy="12" r="1.8" />
+        <circle cx="19" cy="12" r="1.8" />
+      </g>
+    ),
+  },
   opensList: { size: 14, on: 16, line: 2, shape: <path d="M6 3l5 5-5 5" /> },
   close: { size: 11, on: 24, line: 3, shape: <path d="M6 6l12 12M18 6L6 18" /> },
   next: { size: 12, on: 24, line: 2.8, shape: <path d="M9 18l6-6-6-6" /> },
