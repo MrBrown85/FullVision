@@ -253,9 +253,10 @@ export const CmClassActions = (function () {
     (fileInput as HTMLElement).focus();
   }
 
-  /* Opened offline, a new class is not made: the page would go on under an id the server never gets. */
+  /* With no connection a new class is not made: one not sent yet is easily lost, and opened offline the page would
+     go on under an id the server never gets. */
   function needsConnection() {
-    if (!isSupabaseDegraded()) return false;
+    if (!isSupabaseDegraded() && !(_useSupabase && navigator.onLine === false)) return false;
     showSyncToast('A new class needs a connection. Connect, then try again.', 'info');
     return true;
   }
@@ -304,6 +305,7 @@ export const CmClassActions = (function () {
         return;
       }
       if ((e.target as Element).id === 'cm-dup-ok') {
+        if (needsConnection()) return;
         var block = readBlockPicker('cm-dup-block');
         close();
         _cmDuplicateCourse(sourceCid, block);
@@ -313,8 +315,7 @@ export const CmClassActions = (function () {
       if ((e.target as Element).classList.contains('cm-block-other'))
         blockOtherInput(e.target as HTMLInputElement & { dataset: { picker: string } });
     });
-    var first = overlay.querySelector('.cm-block-picker .seg-btn');
-    if (first) (first as HTMLElement).focus();
+    overlay.querySelector<HTMLElement>('.cm-block-picker .seg-btn')?.focus();
   }
 
   function _cmDuplicateCourse(sourceCid: string, block: string) {

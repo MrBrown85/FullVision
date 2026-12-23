@@ -175,16 +175,27 @@ describe('Name Your Class: Competencies', () => {
     expect(COURSES[cid].description || '').toBe('');
   });
 
-  describe('when FullVision was opened offline', () => {
+  const setOnline = value => Object.defineProperty(navigator, 'onLine', { configurable: true, value });
+  describe.each([
+    ['FullVision was opened offline', () => (_supabaseDegraded = true)],
+    [
+      'the connection dropped since',
+      () => {
+        _useSupabase = true;
+        setOnline(false);
+      },
+    ],
+  ])('when %s', (_when, goOffline) => {
     var said, realToast;
     beforeEach(() => {
       said = [];
       realToast = globalThis.showSyncToast;
       globalThis.showSyncToast = m => said.push(m);
-      _supabaseDegraded = true;
+      goOffline();
     });
     afterEach(() => {
-      _supabaseDegraded = false;
+      _supabaseDegraded = _useSupabase = false;
+      setOnline(true);
       globalThis.showSyncToast = realToast;
     });
     const NEEDS = 'A new class needs a connection. Connect, then try again.';
@@ -205,6 +216,13 @@ describe('Name Your Class: Competencies', () => {
       expect(said).toEqual([NEEDS, NEEDS]);
       expect(document.querySelector('.cm-dup-card')).toBeNull();
     });
+  });
+
+  it('Demo Mode makes a class with no connection', async () => {
+    setOnline(false);
+    await act('cwFinishCreate');
+    setOnline(true);
+    expect(Object.values(COURSES).map(c => c.name)).toEqual(['Drafting 10']);
   });
 
   it('says nothing failed when the class is only waiting to be sent', async () => {
