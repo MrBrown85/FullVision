@@ -73,6 +73,17 @@ describe('Delete Subject', () => {
     expect(asked[1].message).toContain('Socials and its 1 competency, and every score on them.');
   });
 
+  it('counts withdrawn students’ scores, and gives no number when theirs are only on the server', async () => {
+    const gone = records => (_cache.withdrawn[CID] = [{ student: { id: 's3' }, records }]);
+    gone({ scores: [score('a1', 't-Map', 2)] });
+    await remove('Socials');
+    expect(asked[0].message).toContain('its 1 competency, with 2 scores for 2 students.');
+    gone(undefined);
+    await remove('Socials');
+    expect(asked[1].message).toContain('its 1 competency, and every score on them.');
+    delete _cache.withdrawn[CID];
+  });
+
   it('asks nothing about a subject that holds nothing', async () => {
     await remove('Empty');
     expect(asked).toEqual([]);

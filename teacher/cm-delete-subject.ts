@@ -12,6 +12,7 @@ import {
   resolveLearningMapId,
   saveLearningMap,
 } from '../shared/data-learning-map.ts';
+import { getWithdrawnStudents } from '../shared/data-withdrawn.ts';
 
 const count = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 
@@ -19,7 +20,9 @@ const count = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ?
 function scoresOn(cid: string, sections: FvSection[]) {
   const tags = new Set(sections.flatMap(s => s.tags.map(t => t.id)));
   const points = new Set(getAssessments(cid).flatMap((a: FvAssessment) => (isPointsScored(a) ? a.id : [])));
+  const withdrawn = getWithdrawnStudents(cid).map(w => (w.records?.scores || []) as FvScoreEntry[]);
   const perStudent = Object.values(getScores(cid) as Record<string, FvScoreEntry[]>)
+    .concat(withdrawn)
     .map(own => own.filter(e => tags.has(e.tagId) && Number(e.score) > 0 && !points.has(e.assessmentId)).length)
     .filter(Boolean);
   return { scores: perStudent.reduce((sum, n) => sum + n, 0), students: perStudent.length };
@@ -48,6 +51,8 @@ export async function deleteSubject(cid: string, subId: string, render: () => vo
   // Not all here (offline, or a load that failed): said without a number.
   const whole = !asked.error && !courseLoadFailed(cid) && (!_useSupabase || _classFresh[cid]);
   if (whole && !all.length) return remove();
+  // A withdrawn student's scores go too; after a reload only the server has them.
+  const counted = whole && getWithdrawnStudents(cid).every(w => w.records);
   const { scores, students } = scoresOn(cid, all);
   const name = getLearningMap(cid).subjects.find(
     (s: FvSubject) => s.id === resolveLearningMapId(cid, 'subject', subId),
@@ -57,7 +62,7 @@ export async function deleteSubject(cid: string, subId: string, render: () => vo
       count(all.length, 'competency', 'competencies') +
       (removed.length ? ' (' + removed.length + ' removed from the class earlier)' : '')
     : ' and any competencies removed from it earlier';
-  const marks = !whole
+  const marks = !counted
     ? ', and every score on them'
     : scores
       ? ', with ' + count(scores, 'score') + ' for ' + count(students, 'student')
