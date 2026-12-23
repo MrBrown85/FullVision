@@ -17,3 +17,13 @@ export const Password: Story = {
 export const Problem: Story = {
   args: { text: 'teacher@school', problem: 'This email can’t be used. Check how it is typed.' },
 };
+export const SeveralLines: Story = {
+  args: {
+    label: 'Late Work Policy',
+    type: 'text',
+    lines: 2,
+    isOptional: true,
+    hint: 'Optional. Printed reports show it.',
+  },
+};
+export const OnlyToRead: Story = { render: () => <Field label="Grade Level" text="8" /> };
