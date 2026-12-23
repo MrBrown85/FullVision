@@ -132,6 +132,9 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     onEnd(text.stringValue, key)
   }
 
+  /// Something else on the page was used, which on the Mac does not take the keyboard from the box.
+  func leave() { end(GridKey(name: "")) }
+
   // MARK: The field's own keys
 
   func controlTextDidChange(_ notice: Notification) {
