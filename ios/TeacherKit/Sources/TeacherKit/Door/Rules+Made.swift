@@ -1242,8 +1242,8 @@ extension Rules {
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
-  public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
-  public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func classHeader(_ of: ClassDetails, state: ClassState, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, state, assessments, competencies) }
+  public func classLine(_ of: ClassDetails, state: ClassState) async throws -> String { try await ask("classLine", of, state) }
   public func classTabs() async throws -> [ClassTab] { try await ask("classTabs") }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
@@ -1252,6 +1252,7 @@ extension Rules {
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
+  public func isNotLoaded(_ of: ClassDetails, state: ClassState) async throws -> Bool { try await ask("isNotLoaded", of, state) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }

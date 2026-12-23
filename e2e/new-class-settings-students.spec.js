@@ -108,7 +108,10 @@ test('Find a Student matches as it is typed, stays through another tab, and says
   expect(await values(page, 'First name')).toEqual(['Rowan']);
   await find(page).fill(' nobody ');
   await expect(column(page, 'First name')).toHaveCount(0);
-  await expect(bar(page).getByText('No students match “nobody”.')).toBeVisible();
+  // In sight however far the columns are scrolled.
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.locator('[class*="_scroll_"]').evaluate(el => (el.scrollLeft = el.scrollWidth));
+  await expect(bar(page).getByText('No students match “nobody”.')).toBeInViewport({ ratio: 1 });
   await expect(sortBy(page, 'First Name')).toBeVisible();
 });
 
@@ -165,8 +168,16 @@ test('a class that did not load never says it has no students', async ({ page })
   await expect(page.getByText('Add Your Students')).toBeVisible();
   await page.addInitScript(() => (window.__e2eFailReads = true));
   await page.reload();
-  await expect(page.getByText('This Class Didn’t Load')).toBeVisible();
+  // This device holds a copy of it, with nobody in it.
+  await expect(bar(page).getByText('This Class Didn’t Load')).toBeVisible();
   await expect(page.getByText('Add Your Students')).toHaveCount(0);
+  await expect(page.getByText(/\d+ (Student|Assessment)s/)).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Details' }).click();
+  await expect(page.getByRole('textbox', { name: 'Class Name' })).toHaveValue('Science 8');
+  await page.getByRole('tab', { name: 'Students' }).click();
+  await page.evaluate(() => (window.__e2eFailReads = false));
+  await bar(page).getByRole('button', { name: 'Try Again' }).click();
+  await expect(bar(page).getByText('Add Your Students')).toBeVisible();
 });
 
 test('a change that is refused says so in its row, and the words stay until they are saved', async ({ page }) => {
@@ -183,9 +194,23 @@ test('a change that is refused says so in its row, and the words stay until they
   expect((await stored(page, SOL.id)).firstName).toBe('Sol');
   await box(page, 'English language learner', 'Maya Okonkwo').click();
   await expect(said).toHaveCount(2);
+  await plus(page, 'Aiden Fairweather').click();
+  await page.getByRole('menuitem', { name: 'G Autism Spectrum Disorder' }).click();
+  await expect(said).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Remove G Autism Spectrum Disorder' })).toHaveCount(0);
+  // With the saved words back, by typing or by Escape, nothing is left to save.
+  await first.fill('Sol');
+  await expect(said).toHaveCount(2);
+  await first.fill('Solomon');
+  await page.keyboard.press('Tab');
+  await expect(said).toHaveCount(3);
+  await first.press('Escape');
+  await expect(said).toHaveCount(2);
+  await first.fill('Solomon');
+  await page.keyboard.press('Tab');
   await page.evaluate(cid => window.getStudents(cid).pop(), CID);
   await first.press('Tab');
-  await expect(said).toHaveCount(1);
+  await expect(said).toHaveCount(2);
   expect((await stored(page, SOL.id)).firstName).toBe('Solomon');
 });
 
@@ -253,6 +278,7 @@ test('a box saves when it is left; Enter and the arrows go down and up its colum
     p_id: AIDEN.personId,
     p_patch: { first_name: 'Aidan' },
   });
+  await expect(box(page, 'Preferred name', 'Sol Zimmer')).toHaveAttribute('placeholder', '—');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
@@ -360,7 +386,11 @@ test.describe('in Demo Mode', () => {
     await expect(addLink(page)).toBeVisible();
   });
 
-  test('what is typed in a row and a designation given stay on this device (A12)', async ({ page }) => {
+  test('what is typed in a row and a designation given stay on this device, with nothing sent (A12)', async ({
+    page,
+  }) => {
+    const sent = [];
+    page.on('request', request => /^http(?!:..localhost)/.test(request.url()) && sent.push(request.url()));
     await expect(column(page, 'First name')).toHaveCount(27);
     await column(page, 'Preferred name').first().fill('Cee');
     await column(page, 'English language learner').first().check();
@@ -368,6 +398,7 @@ test.describe('in Demo Mode', () => {
     await expect(column(page, 'First name')).toHaveCount(27);
     await expect(column(page, 'Preferred name').first()).toHaveValue('Cee');
     await expect(column(page, 'English language learner').first()).toBeChecked();
+    expect(sent).toEqual([]);
   });
 
   test('from a phone to a wide screen the bar wraps, and only the table scrolls sideways (A15, D2)', async ({

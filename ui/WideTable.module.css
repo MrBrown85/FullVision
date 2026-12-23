@@ -25,7 +25,9 @@
   opacity: 1;
 }
 
+/* A grid, so what is under the headings is as wide as they are, rows or none. */
 .scroll {
+  display: grid;
   overflow-x: auto;
 }
 

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { readAssessmentCount } from '../../../data-api/assessments.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
-import { readClassAgain, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
+import { readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -16,6 +17,7 @@ import { classHeader } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
+import { NotRead } from './NotRead.tsx';
 import { StudentsTab } from './StudentsTab.tsx';
 import type { Looking, TabProps } from './TabProps.ts';
 
@@ -48,21 +50,23 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
             <h1 id="class-settings-name" className={css['name']}>
               {of.name}
             </h1>
-            {of.students === null ? <NotRead key={of.id} of={of} /> : <Line of={of} />}
+            {of.students === null ? <NotRead key={of.id} classId={of.id} problem={of.problem} /> : <Line of={of} />}
           </div>
-          {of.archived ? (
-            <a className={css['button']} href={todayAt('/gradebook', { course: of.id })}>
-              {LABELS.openGradebook}
+          <div className={css['actions']}>
+            {of.archived ? (
+              <a className={css['button']} href={todayAt('/gradebook', { course: of.id })}>
+                {LABELS.openGradebook}
+              </a>
+            ) : (
+              <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
+                {LABELS.openGradebook}
+              </button>
+            )}
+            {/* TEMPORARY until 2027-06-30: Class Actions' own menu takes the link's place. */}
+            <a className={css['more']} href={today} aria-label={LABELS.classActions} title={LABELS.classActionsTip}>
+              <Icon name="more" />
             </a>
-          ) : (
-            <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
-              {LABELS.openGradebook}
-            </button>
-          )}
-          {/* TEMPORARY until 2027-06-30: Class Actions' own menu takes the link's place. */}
-          <a className={css['more']} href={today} aria-label={LABELS.classActions} title={LABELS.classActionsTip}>
-            <Icon name="more" />
-          </a>
+          </div>
         </header>
         {of.students !== null && (
           <ClassTabs key={of.firstId} {...{ of, tab, today, looking, onLook }} onTab={next => onGo(of.id, next)} />
@@ -73,42 +77,15 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
 }
 
 function Line({ of }: { readonly of: ClassDetails }) {
+  const state = useDoor(() => readClassState(of.id));
   const assessments = useDoor(() => readAssessmentCount(of.id));
   const { folders, loose } = useDoor(() => readCompetencies(of.id));
   const competencies = folders.reduce((sum, folder) => sum + folder.competencies.length, loose.length);
   return (
     <p className={css['line']}>
-      {classHeader(of, assessments, competencies)}
+      {classHeader(of, state, assessments, competencies)}
       {of.archived && <span className={css['archived']}>{LABELS.archived}</span>}
     </p>
-  );
-}
-
-function NotRead({ of }: { readonly of: ClassDetails }) {
-  const [isTrying, setIsTrying] = useState(false);
-  const readAgain = async () => {
-    if (isTrying) return;
-    setIsTrying(true);
-    await readClassAgain(of.id).finally(() => setIsTrying(false));
-  };
-  if (!of.problem)
-    return (
-      <p role="status" className={css['line']}>
-        {LABELS.loading}
-      </p>
-    );
-  return (
-    <div role="alert" className={css['problem']}>
-      <p>{LABELS[of.problem]}</p>
-      <button
-        type="button"
-        className={css['button']}
-        aria-disabled={isTrying}
-        onClick={() => void readAgain().catch(reportError)}
-      >
-        {isTrying ? LABELS.tryingAgain : LABELS.tryAgain}
-      </button>
-    </div>
   );
 }
 

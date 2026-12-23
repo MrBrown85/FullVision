@@ -369,11 +369,14 @@ test.describe('in Demo Mode', () => {
     await expect(description(page)).toBeVisible();
   });
 
-  test('keeps a change on this device (A12, AB10)', async ({ page }) => {
+  test('keeps a change on this device, with nothing sent (A12, AB10)', async ({ page }) => {
+    const sent = [];
+    page.on('request', request => /^http(?!:..localhost)/.test(request.url()) && sent.push(request.url()));
     await description(page).fill('Room 204');
     await description(page).blur();
     await page.reload();
     await expect(description(page)).toHaveValue('Room 204');
+    expect(sent).toEqual([]);
   });
 
   for (const colorScheme of ['light', 'dark'])

@@ -1,5 +1,6 @@
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { readEveryClass } from '../../../data-api/classDetails.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
@@ -26,7 +27,7 @@ export function ClassList(props: {
         <StudentPicture initials={classBadge(of)} colour={of.colour} />
         <span className={css['words']}>
           <span className={css['name']}>{of.name}</span>
-          <span className={css['line']}>{classLine(of)}</span>
+          <Line of={of} />
         </span>
       </button>
     </li>
@@ -53,4 +54,9 @@ export function ClassList(props: {
       </a>
     </aside>
   );
+}
+
+function Line({ of }: { readonly of: ClassDetails }) {
+  const state = useDoor(() => readClassState(of.id));
+  return <span className={css['line']}>{classLine(of, state)}</span>;
 }

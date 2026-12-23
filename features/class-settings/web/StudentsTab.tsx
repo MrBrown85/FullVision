@@ -9,6 +9,8 @@ import { LABELS } from '../model/labels.ts';
 import type { Places } from '../model/students.ts';
 import { studentTable } from '../model/students.ts';
 import { AddButtons, AddStudents } from './AddStudents.tsx';
+import { isNotLoaded } from '../model/words.ts';
+import { NotRead } from './NotRead.tsx';
 import css from './StudentsTab.module.css';
 import { StudentsTable } from './StudentsTable.tsx';
 import type { Looking, TabProps } from './TabProps.ts';
@@ -26,6 +28,7 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
     onLook({ ...looking, ...to });
     setPlaces(null);
   };
+  if (isNotLoaded(of, state)) return <NotRead classId={of.id} problem="failed" />;
   if (table.isEmpty && canChange) return <AddStudents today={today} />;
   return (
     <div className={css['tab']}>

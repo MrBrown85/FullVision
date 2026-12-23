@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
+import type { StudentDetail, StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
@@ -54,16 +54,18 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
   );
 }
 
-/** A student. When a change is refused, the row says so until one is saved, and typed words stay in their box. A blank
-    first name's words go when its box is next entered. */
+/** A student. When a change is refused, the row says so until it is saved or taken back, and typed words stay in their
+    box. A blank first name's words go when its box is next entered. */
 function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
-  const [refused, setRefused] = useState<StudentRefusal | null>(null);
+  const [refused, setRefused] = useState<Partial<Record<StudentDetail | 'given', StudentRefusal | null>>>({});
   const why = useId();
-  const heard = (answer: StudentRefusal | null) => {
-    setRefused(answer);
+  const heard = (what: StudentDetail | 'given', answer: StudentRefusal | null) => {
+    setRefused(was => ({ ...was, given: null, [what]: answer }));
     return answer;
   };
-  const give = (code: string, has: boolean) => heard(setDesignation(classId, row.id, code, has));
+  const give = (code: string, has: boolean) => heard('given', setDesignation(classId, row.id, code, has));
+  const reasons = Object.values(refused).filter(Boolean);
+  const isOnlyBlank = reasons.every(reason => reason === 'blank first name');
   return (
     <WideRow>
       {studentBoxes().map(box => (
@@ -72,9 +74,9 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
             row={row}
             of={box}
             why={why}
-            isBlank={refused === 'blank first name' && box.id === 'firstName'}
-            onReadIt={() => setRefused(null)}
-            save={typed => heard(saveStudentDetail(classId, row.id, box.id, typed))}
+            isBlank={refused[box.id] === 'blank first name'}
+            onSettled={() => heard(box.id, null)}
+            save={typed => heard(box.id, saveStudentDetail(classId, row.id, box.id, typed))}
           />
         </span>
       ))}
@@ -92,9 +94,9 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
           }}
         />
       </span>
-      {refused && (
+      {reasons.length > 0 && (
         <p id={why} role="alert" className={css['unsaved']}>
-          {refused === 'blank first name' ? LABELS.needsFirstName : LABELS.notSaved}
+          {isOnlyBlank ? LABELS.needsFirstName : LABELS.notSaved}
         </p>
       )}
     </WideRow>
@@ -109,7 +111,8 @@ function Box(props: {
   /** The id of the row's words for why it was refused. */
   readonly why: string;
   readonly isBlank: boolean;
-  readonly onReadIt: () => void;
+  /** Nothing in the box is left to save, or its words were read. */
+  readonly onSettled: () => void;
   readonly save: (typed: string) => StudentRefusal | null;
 }) {
   const { row, of } = props;
@@ -122,23 +125,27 @@ function Box(props: {
     return undefined;
   };
   const { text, problem, onType, onLeave } = useSavedOnLeaving(`class-settings|${row.key}|${of.id}`, row[of.id], save);
+  const type = (typed: string) => {
+    onType?.(typed);
+    if (typed === row[of.id]) props.onSettled();
+  };
   return (
     <input
       type={of.id === 'born' ? 'date' : 'text'}
       className={css['box']}
       aria-invalid={isRefused || !!problem}
       aria-describedby={props.isBlank || problem ? props.why : undefined}
-      onFocus={() => props.isBlank && props.onReadIt()}
+      onFocus={() => props.isBlank && props.onSettled()}
       list={of.id === 'pronouns' ? PRONOUN_LIST : undefined}
       placeholder={of.id === 'preferred' ? '—' : undefined}
       required={of.id === 'firstName'}
       aria-label={says(of.says, row)}
       value={text}
-      onChange={event => onType?.(event.target.value)}
+      onChange={event => type(event.target.value)}
       onBlur={event => onLeave(event.currentTarget)}
       onKeyDown={event => {
         if (event.key !== 'Escape') return;
-        flushSync(() => onType?.(row[of.id]));
+        flushSync(() => type(row[of.id]));
         event.currentTarget.blur();
       }}
     />
