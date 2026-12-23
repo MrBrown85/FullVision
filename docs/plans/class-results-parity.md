@@ -44,9 +44,9 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` | ✓   | ✓   |
 | C6  | Complete/Incomplete: a ring of the five kinds round the average, and a count for each                     | `e/class-results`                              | ✓   | ✓   |
 | C7  | Missing, Excused and Late counts, each only if there are any                                              | `u/class-results-calc`                         | ✓   | ✓   |
-| C8  | Other Classes: the same work's average in each class it was copied to; a class's name opens its Gradebook | None found                                     | ✓   |     |
+| C8  | Other Classes: the same work's average in each class it was copied to; a class's name opens its Gradebook | None found                                     | ✓   | ✓   |
 | C9  | Earlier in the category: up to three averages before this one, on a line                                  | `u/class-results-calc`                         | ✓   | ✓   |
-| C10 | Colour means a level and nothing else. No group of students is compared with the class                    | None found                                     |     |     |
+| C10 | Colour means a level and nothing else. No group of students is compared with the class                    | None found                                     |     | ✓   |
 
 ## Results by Rubric or Competency
 
@@ -70,22 +70,22 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | #   | What it does                                                                                          | Today's proof                      | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------- | --- | --- |
 | F1  | Below Proficient, weakest first, with each score and level: six, then Show All                        | `e/class-results`                  | ✓   | ✓   |
-| F2  | A name opens the student's page, with designations beside it as tags                                  | None found                         | ✓   |     |
+| F2  | A name opens the student's page, with designations beside it as tags                                  | None found                         | ✓   | ✓   |
 | F3  | Record an Observation for These N: one note, added to each of them, with the work filled in           | None found                         | ✓   |     |
 | F4  | Missing                                                                                               | None found                         | ✓   | ✓   |
-| F5  | Feedback Written: how many scored students have a comment, and Show the N Without Comments            | `u/class-results-calc`             | ✓   |     |
-| F6  | Observations about the work: the newest three, and See All                                            | `u/class-results-calc`             | ✓   |     |
-| F7  | Complete/Incomplete: Incomplete, Unmarked, Missing or Excused, and Complete with Show Names           | `e/class-results`                  | ✓   |     |
-| F8  | Mark Missing or Mark Excused on every unmarked student, with Undo; a cell with anything in it is left | `u/pin-class-results-mark-missing` | ✓   |     |
+| F5  | Feedback Written: how many scored students have a comment, and Show the N Without Comments            | `u/class-results-calc`             | ✓   | ✓   |
+| F6  | Observations about the work: the newest three, and See All                                            | `u/class-results-calc`             | ✓   | ✓   |
+| F7  | Complete/Incomplete: Incomplete, Unmarked, Missing or Excused, and Complete with Show Names           | `e/class-results`                  | ✓   | ✓   |
+| F8  | Mark Missing or Mark Excused on every unmarked student, with Undo; a cell with anything in it is left | `u/pin-class-results-mark-missing` | ✓   | ✓   |
 
 ## Reading Benchmarks
 
 | #   | What it does                                                                                         | Today's proof          | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- |
-| G1  | The latest window's median words, median accuracy if errors were entered, tested, and reading levels | `u/class-results-calc` | ✓   |     |
-| G2  | By Window: each window's levels; one lists its students with their words                             | None found             | ✓   |     |
-| G3  | How many Moved Up, stayed the Same and Moved Down since the window before                            | `u/class-results-calc` | ✓   |     |
-| G4  | Lists: Intensive, fewest words first, and Moved Down                                                 | None found             | ✓   |     |
+| G1  | The latest window's median words, median accuracy if errors were entered, tested, and reading levels | `u/class-results-calc` | ✓   | ✓   |
+| G2  | By Window: each window's levels; one lists its students with their words                             | None found             | ✓   | ✓   |
+| G3  | How many Moved Up, stayed the Same and Moved Down since the window before                            | `u/class-results-calc` | ✓   | ✓   |
+| G4  | Lists: Intensive, fewest words first, and Moved Down                                                 | None found             | ✓   | ✓   |
 
 ## Quizzes
 
