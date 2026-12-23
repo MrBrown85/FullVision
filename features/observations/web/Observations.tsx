@@ -2,15 +2,13 @@ import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
+import { DaySection } from '../../../ui/DaySection.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import { Page } from '../../../ui/Page.tsx';
-import type { Day } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
 import { ObservationCard } from './ObservationCard.tsx';
 import css from './Observations.module.css';
 import { useFeed } from './useFeed.ts';
-
-const TRY_AGAIN = { name: LABELS.tryAgain, onPress: trySavingAgain };
 
 /** Everything noticed in the class, the newest first, under the day it was written. */
 export function Observations(props: {
@@ -27,7 +25,7 @@ export function Observations(props: {
     cards.current?.querySelectorAll('article')[limit]?.focus();
   };
   return (
-    <Page title={LABELS.observations} ref={cards}>
+    <Page ref={cards} title={LABELS.observations}>
       <div className={css['bar']}>
         <button type="button" className={css['add']} onClick={event => props.onAdd(event.currentTarget)}>
           + {LABELS.addObservation}
@@ -36,9 +34,13 @@ export function Observations(props: {
           {LABELS.searchAndEdit}
         </a>
       </div>
-      {feed.empty && <Nothing {...feed.empty} tryAgain={feed.empty.canTryAgain ? TRY_AGAIN : undefined} />}
-      {feed.days.map(day => (
-        <DayOf key={day.day} day={day} onToggle={toggle} />
+      {feed.empty && <Nothing {...feed.empty} onTryAgain={feed.empty.canTryAgain ? trySavingAgain : null} />}
+      {feed.days.map(({ day, name, count, cards: some }) => (
+        <DaySection key={day} name={name} count={count}>
+          {some.map(card => (
+            <ObservationCard key={card.key} card={card} onToggle={() => toggle(card.key)} />
+          ))}
+        </DaySection>
       ))}
       {feed.more && (
         <p className={css['more']}>
@@ -49,19 +51,5 @@ export function Observations(props: {
         </p>
       )}
     </Page>
-  );
-}
-
-function DayOf({ day, onToggle }: { readonly day: Day; readonly onToggle: (key: string) => void }) {
-  return (
-    <section className={css['day']}>
-      <header className={css['heading']}>
-        <h2 className={css['name']}>{day.name}</h2>
-        <span className={css['count']}>{day.count}</span>
-      </header>
-      {day.cards.map(card => (
-        <ObservationCard key={card.key} card={card} onToggle={() => onToggle(card.key)} />
-      ))}
-    </section>
   );
 }

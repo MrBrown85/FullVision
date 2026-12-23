@@ -11,8 +11,6 @@ import { AssignmentCard } from './AssignmentCard.tsx';
 import css from './Assignments.module.css';
 import { useList } from './useList.ts';
 
-const TRY_AGAIN = { name: LABELS.tryAgain, onPress: trySavingAgain };
-
 /** The class's assessments in the teacher's order, in their module folders. To look at: today's FullVision changes them. */
 export function Assignments(props: {
   readonly classId: ClassId;
@@ -41,7 +39,7 @@ export function Assignments(props: {
   return (
     <Page title={LABELS.assignments}>
       {!hasNone && <div className={css['bar']}>{newAssessment}</div>}
-      {list.empty && <Nothing {...list.empty} tryAgain={list.empty.canTryAgain ? TRY_AGAIN : undefined} />}
+      {list.empty && <Nothing {...list.empty} onTryAgain={list.empty.canTryAgain ? trySavingAgain : null} />}
       {hasNone && (
         <div className={css['start']}>
           {mayMakeQuiz && (

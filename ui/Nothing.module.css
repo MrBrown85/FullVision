@@ -15,7 +15,7 @@
   font-weight: 600;
 }
 
-.button {
+.again {
   composes: outline from './Button.module.css';
   margin-top: var(--space-3);
 }

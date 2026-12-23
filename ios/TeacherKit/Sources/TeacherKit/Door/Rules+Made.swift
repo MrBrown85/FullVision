@@ -985,9 +985,11 @@ extension Rules {
   public enum AssignmentsLabels {
     public static let assignments = "Assignments"
     public static let newAssessment = "New Assessment in Today’s FullVision"
+    public static let newQuiz = "New Quiz in Today’s FullVision"
     public static let openInTodays = "Open in Today’s FullVision"
     public static let ungrouped = "Ungrouped Assignments"
     public static let emptyModule = "No assignments in this module yet."
+    public static let noUngrouped = "No assignments outside a module."
     public static let draft = "Draft"
     public static let draftTip = "Only you see it until you assign it"
     public static let draftBody = "Students can’t see this yet, and it isn’t in the gradebook."
@@ -1003,7 +1005,6 @@ extension Rules {
     public static let noCategoryTip = "This work has no category."
     public static let goneCategoryTip = "This work’s category can’t be found."
     public static let noWeightTip = "Category worth 0%, so this work doesn’t count toward the course grade."
-    public static let tryAgain = "Try Again"
   }
 
   public enum ClassResultsLabels {
@@ -1133,7 +1134,6 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
-    public static let tryAgain = "Try Again"
   }
 
   public enum ReportLabels {
@@ -1162,6 +1162,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }

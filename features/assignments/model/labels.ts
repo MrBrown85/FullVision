@@ -22,5 +22,4 @@ export const LABELS = {
   noCategoryTip: 'This work has no category.',
   goneCategoryTip: 'This work’s category can’t be found.',
   noWeightTip: 'Category worth 0%, so this work doesn’t count toward the course grade.',
-  tryAgain: 'Try Again',
 } as const;

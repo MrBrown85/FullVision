@@ -3,15 +3,12 @@ import { Nothing } from './Nothing.tsx';
 
 const meta = {
   component: Nothing,
-  args: { title: 'No Assessments Yet', hint: 'Create your first assessment to start grading.' },
+  args: { title: 'No Observations Yet', hint: 'Select a student and capture what you notice.', onTryAgain: null },
 } satisfies Meta<typeof Nothing>;
 export default meta;
+type Story = StoryObj<typeof meta>;
 
-export const NoneYet: StoryObj<typeof meta> = {};
-export const CouldNotBeRead: StoryObj<typeof meta> = {
-  args: {
-    title: 'Assignments Didn’t Load',
-    hint: 'Check your internet connection, then try again. Nothing you saved is lost.',
-    tryAgain: { name: 'Try Again', onPress: () => undefined },
-  },
+export const NoneYet: Story = {};
+export const DidNotLoad: Story = {
+  args: { title: 'Observations Didn’t Load', hint: 'Check your internet connection.', onTryAgain: () => {} },
 };

@@ -1,14 +1,10 @@
-/* The page scrolls inside itself, so each visit starts at the top. */
 .page {
-  flex: 1;
-  min-width: 0;
-  overflow: auto;
-  background: var(--bg);
+  composes: page from './FeedPage.module.css';
 }
 
 .column {
+  composes: column from './FeedPage.module.css';
   max-width: calc(860px + 2 * var(--space-3));
-  padding: var(--space-3) var(--space-3) var(--space-8);
 }
 
 .title {

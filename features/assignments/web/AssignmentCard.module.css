@@ -85,6 +85,6 @@
 }
 
 .today {
-  composes: away from '../../../ui/Button.module.css';
+  composes: today from '../../../ui/FeedPage.module.css';
   margin-left: auto;
 }

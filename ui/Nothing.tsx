@@ -1,20 +1,20 @@
+import { LABELS } from './labels.ts';
 import css from './Nothing.module.css';
 
-/** What a page says in place of its list: that there is none yet, or that it could not be read, with a way to try. */
+/** In place of a feed with nothing to show: that there is none yet, or that it didn't load, with a way to try again. */
 export function Nothing(props: {
   readonly title: string;
   readonly hint: string;
-  /** Only when the list could not be read: the button's words, and what it does. */
-  readonly tryAgain?: { readonly name: string; readonly onPress: () => void } | undefined;
+  /** Null when it did load. */
+  readonly onTryAgain: (() => void) | null;
 }) {
-  const { title, hint, tryAgain } = props;
   return (
-    <div className={css['nothing']} role={tryAgain ? 'alert' : undefined}>
-      <p className={css['why']}>{title}</p>
-      <p>{hint}</p>
-      {tryAgain && (
-        <button type="button" className={css['button']} onClick={tryAgain.onPress}>
-          {tryAgain.name}
+    <div className={css['nothing']} role={props.onTryAgain ? 'alert' : undefined}>
+      <p className={css['why']}>{props.title}</p>
+      <p>{props.hint}</p>
+      {props.onTryAgain && (
+        <button type="button" className={css['again']} onClick={props.onTryAgain}>
+          {LABELS.tryAgain}
         </button>
       )}
     </div>
