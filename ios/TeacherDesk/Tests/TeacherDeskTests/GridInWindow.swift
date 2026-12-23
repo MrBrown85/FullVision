@@ -82,9 +82,24 @@ final class GridInWindow {
     try await click(at: NSPoint(x: box.midX, y: box.midY), in: grid.cells)
   }
 
+  /// A right-click, or a click with Control held, on whatever is there: a window off the screen passes on no clicks.
+  func menuClick(at point: NSPoint, in part: NSView, control: Bool = false) throws {
+    let location = part.convert(point, to: nil)
+    let event = try #require(
+      NSEvent.mouseEvent(
+        with: control ? .leftMouseDown : .rightMouseDown, location: location,
+        modifierFlags: control ? .control : [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+        eventNumber: 0, clickCount: 1, pressure: 1))
+    let under = try #require(window.contentView?.superview?.hitTest(location))
+    if control { under.mouseDown(with: event) } else { under.rightMouseDown(with: event) }
+  }
+
   /// Sends a menu's action where the keyboard is, as ⌘Z does.
-  func menuUndo() async throws {
-    #expect(window.firstResponder?.tryToPerform(#selector(GridScroll.undo(_:)), with: nil) == true)
+  func menuUndo() async throws { try await edit(#selector(GridScroll.undo(_:))) }
+  func menuRedo() async throws { try await edit(#selector(GridScroll.redo(_:))) }
+
+  private func edit(_ action: Selector) async throws {
+    #expect(window.firstResponder?.tryToPerform(action, with: nil) == true)
     try await settle()
   }
 

@@ -114,7 +114,7 @@ struct GradebookUndoProofTests {
     #expect(left.levels.isEmpty && left.status == .missing && page.mark(row, column).shown.text == "M")
   }
 
-  // J7: while the box is open ⌘Z is the box's own, and the class's scores stay.
+  // J7: while the box is open ⌘Z and ⌘⇧Z are the box's own, and the class's scores stay.
   @Test func undoInTheBoxIsTheBoxsOwn() async throws {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
@@ -126,9 +126,48 @@ struct GradebookUndoProofTests {
     #expect(page.grid.field?.text.stringValue == "1")
     try await page.menuUndo()
     #expect(page.grid.field?.text.stringValue == "10")
+    let redo = NSMenuItem(title: "Redo", action: #selector(GridScroll.redo(_:)), keyEquivalent: "")
+    #expect(page.grid.validateUserInterfaceItem(redo))
+    try await page.menuRedo()
+    #expect(page.grid.field?.text.stringValue == "1")
+    #expect(!page.grid.validateUserInterfaceItem(redo))
     #expect(try await page.saved(0, points).points == 9)
     try await page.press("Escape")
     try await page.menuUndo()
     #expect(try await page.saved(0, points).points == 8)
+  }
+
+  // J8: ⌘⇧Z puts back what ⌘Z took, one at a time, and shows where, until something new is typed. Never over newer work.
+  @Test func redoPutsBackWhatUndoTook() async throws {
+    let page = try await GridInWindow(mac)
+    let points = try page.column("sci8q12")
+    func score() async throws -> Double? { try await page.saved(0, points).points }
+    try await page.click(0, points)
+    try await page.press("9", "Enter", "Escape")
+    page.grid.menus.cellChose(.clear, place(0, points))
+    try await page.settle()
+    try await page.menuUndo()
+    try await page.menuUndo()
+    #expect(try await score() == 8)
+    try await page.click(2, points)
+    try await page.menuRedo()
+    #expect(try await score() == 9 && page.mark(0, points).shown.text == "9" && page.model.place == place(0, points))
+    try await page.menuRedo()
+    #expect(try await score() == nil)
+    // Nothing is left to do again.
+    try await page.menuRedo()
+    #expect(try await score() == nil)
+    // Something new is typed.
+    try await page.menuUndo()
+    try await page.click(1, points)
+    try await page.press("7", "Enter", "Escape")
+    try await page.menuRedo()
+    #expect(try await score() == 9)
+    #expect(try await page.saved(1, points).points == 7)
+    // The same score has changed since, somewhere else.
+    try await page.menuUndo()
+    try await page.run("setPointsScore('sci8', '\(page.sheet.rows[1].student.id.rawValue)', 'sci8q12', 3)")
+    try await page.menuRedo()
+    #expect(try await page.saved(1, points).points == 3)
   }
 }

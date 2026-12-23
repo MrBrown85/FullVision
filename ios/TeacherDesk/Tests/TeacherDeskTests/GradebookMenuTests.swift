@@ -26,7 +26,7 @@ struct GradebookMenuTests {
     model.choose(at)
     model.type("3", desk)
     try await until { model.box != nil }
-    model.endBox("3", key: "", shift: false, desk)
+    model.endBox("3", isTyped: true, key: "", shift: false, desk)
     try await until { model.box == nil }
     // F1: the lines, less Add Observation, which the Mac does not have yet.
     var menu = await model.cellMenu(at: at, desk)
@@ -44,7 +44,7 @@ struct GradebookMenuTests {
     model.choose(.edit, at: at, desk)
     try await until { model.box != nil }
     #expect(model.box?.box.selects == true && model.box?.box.text == "3")
-    model.endBox("3", key: "Escape", shift: false, desk)
+    model.endBox("3", isTyped: true, key: "Escape", shift: false, desk)
     model.choose(.clear, at: at, desk)
     try await until { model.told != nil }
     #expect(try await page.score(0, column).kind == Door.CellShown.Kind.none)

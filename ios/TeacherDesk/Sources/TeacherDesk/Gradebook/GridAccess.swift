@@ -120,7 +120,7 @@ final class GridAccess {
       let place = Rules.Place(row: Double(at), column: Double(column))
       cell.setAccessibilityLabel(score.spoken)
       cell.press = { [weak table] in table?.onPress(place) }
-      if table.shown.layout.isScores { cell.menu = { [weak table] in table?.onMenu(place) } }
+      cell.menu = { [weak table] in table?.onMenu(place) }
       return cell
     }
   }

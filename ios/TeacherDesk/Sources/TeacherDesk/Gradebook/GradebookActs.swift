@@ -90,7 +90,7 @@ extension GradebookModel {
   }
 
   /// The box is done with: `key` is Enter, Tab or Escape, or "" when the teacher clicked somewhere else.
-  func endBox(_ text: String, key: String, shift: Bool, _ desk: Desk) {
+  func endBox(_ text: String, isTyped: Bool, key: String, shift: Bool, _ desk: Desk) {
     inTurn { [self] in
       guard let open = box, let shown else { return }
       box = nil
@@ -103,7 +103,7 @@ extension GradebookModel {
       var words = ""
       if left.saves {
         words =
-          (try? await rules.boxDone(open.cell, text: text, start: open.box.start, scoring: open.box.scoring)) ?? ""
+          (try? await rules.boxDone(open.cell, text: text, isTyped: isTyped, scoring: open.box.scoring)) ?? ""
       }
       if let next = left.place { await went(on: next, opens: left.opensNext, desk) }
       // Over the cell it was typed in, clear of the box that has opened after it. Named, because Return has moved on
@@ -156,8 +156,16 @@ extension GradebookModel {
     }
   }
 
-  /// Chooses the cell an undo put back, if it was one and is on screen: its own column, or its assessment's first when
-  /// it was typed in the other view (as web/useChosen.ts does).
+  /// ⌘⇧Z: does again what the last ⌘Z took back.
+  func redo(_ desk: Desk) {
+    inTurn { [self] in
+      guard let classId = desk.classId, box == nil else { return }
+      if let redone = try? await desk.door.redoLast(classId) { show(redone) }
+    }
+  }
+
+  /// Chooses the cell an undo or a redo changed, if it was one and is on screen: its own column, or its assessment's
+  /// first when it was typed in the other view (as web/useChosen.ts does).
   private func show(_ undone: Door.Undone) {
     guard let cell = undone.cell, let shown,
       let row = shown.sheet.rows.firstIndex(where: { $0.student.id == cell.studentId })

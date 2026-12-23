@@ -15,8 +15,8 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   let text = NSTextField()
   /// "41.7%", under the line.
   private var percent: NSAttributedString?
-  /// The text, the key that ended it ("" for a click somewhere else), and whether Shift was down.
-  var onEnd: (String, GridKey) -> Void = { _, _ in }
+  /// The text, whether anyone typed it, and the key that ended it ("" for a click somewhere else).
+  var onEnd: (String, Bool, GridKey) -> Void = { _, _, _ in }
   /// What points being typed would come to.
   var percentOf: (String) async -> Door.PointsShown? = { _ in nil }
   private var isDone = false
@@ -129,7 +129,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     guard !isDone else { return }
     isDone = true
     text.isEditable = false
-    onEnd(text.stringValue, key)
+    onEnd(text.stringValue, !isUntouched, key)
   }
 
   /// Something else on the page was used, which on the Mac does not take the keyboard from the box.

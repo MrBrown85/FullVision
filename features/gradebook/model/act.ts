@@ -27,7 +27,7 @@ import type { View } from './gridColumns.ts';
 import type { Place, Way } from './moves.ts';
 import { moved, NAME, wayOf } from './moves.ts';
 import type { RowTyped } from './rowTyping.ts';
-import { rowTyped } from './rowTyping.ts';
+import { rowEdited, rowTyped } from './rowTyping.ts';
 import { boxStart, clearedWords, digitTyped, NO_GRADER, numberTyped, refusedWords, scoreTyped } from './typing.ts';
 
 const DOOR = {
@@ -58,10 +58,8 @@ type BoxScoring = 'points' | 'levels';
 interface Box {
   /** What it holds as it opens: the digit typed, or the score. */
   readonly text: string;
-  /** The score it opened on. An edit is measured by it. */
-  readonly start: string;
   readonly scoring: BoxScoring;
-  /** It opened on the score, which is selected. */
+  /** It opened on the score, which is selected. Otherwise the digit that opened it is typed in it. */
   readonly selects: boolean;
   /** The % shows beside points as they are typed. */
   readonly hasPercent: boolean;
@@ -107,10 +105,8 @@ export const nameOf = (
 ): string => door.readStudents(classId, 'lastName').find(({ id }) => id === studentId)?.name ?? '';
 
 function boxOf(assessment: Assessment, shown: CellShown, key: string | null, hasPercent: boolean): Box {
-  const start = boxStart(shown);
   return {
-    text: key ?? start,
-    start,
+    text: key ?? boxStart(shown),
     scoring: assessment.scoring === 'points' ? 'points' : 'levels',
     selects: key === null,
     hasPercent,
@@ -156,9 +152,9 @@ function saved(
   return after(door.typePlusMinus(at, row.rowId, typed.sign), false);
 }
 
-function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: string, door: Acts): Pressed {
+function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: string | null, door: Acts): Pressed {
   const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
-  const typed = rowTyped(key, assessment, row, shown);
+  const typed = key === null ? rowEdited(assessment, row, shown) : rowTyped(key, assessment, row, shown);
   if (!typed) return NOTHING;
   if ('tip' in typed) return { ...TAKEN, words: typed.tip };
   if ('opensWith' in typed) return { ...TAKEN, box: boxOf(assessment, shown, key, true) };
@@ -169,7 +165,7 @@ function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: st
 /** Return, until there is a grader to open: what to do here instead. '1' is a score on any work that can be typed. */
 function onReturn(cell: Cell, assessment: Assessment, row: Column | undefined, door: Acts): Pressed {
   const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
-  const typed = row ? rowTyped('1', assessment, row, shown, false) : digitTyped('1', assessment, shown, false);
+  const typed = row ? rowTyped('1', assessment, row, shown) : digitTyped('1', assessment, shown);
   return { ...TAKEN, words: typed && 'tip' in typed ? typed.tip : NO_GRADER };
 }
 
@@ -190,14 +186,15 @@ export function keyPressed(
   const [columns = []] = door.readColumns(cell.classId, [cell.assessmentId], door.readRubricColumns(cell.classId), []);
   const row = columns.find(column => column.rowId === rowId);
   if (isReturn) return onReturn(cell, assessment, row, door);
-  return row && key !== null ? inCompetencies(cell, assessment, row, key, door) : NOTHING;
+  return row ? inCompetencies(cell, assessment, row, key, door) : NOTHING;
 }
 
-/** Saves what the box holds. Answers with what to tell the teacher, named, since Return has gone on to the next student
-    by the time it is read. '' when there is nothing to say: it saved, was left as it was, or holds a typo. */
-export function boxDone(cell: Cell, text: string, start: string, scoring: BoxScoring, door: Acts = DOOR): string {
-  const score = scoreTyped(text, start, scoring);
-  if (!score) return '';
+/** Saves what was typed in the box, even the score it opened on. Answers with what to tell the teacher, named, since Return has gone on to the next student
+    by the time it is read. '' when there is nothing to say: it saved, was not typed in, holds a typo, or is blank with no
+    score to clear. */
+export function boxDone(cell: Cell, text: string, isTyped: boolean, scoring: BoxScoring, door: Acts = DOOR): string {
+  const score = scoreTyped(text, isTyped, scoring);
+  if (!score || (!text.trim() && !door.hasScore({ ...cell, rowId: null }))) return '';
   const words =
     score.scoring === 'levels'
       ? refusedWords(door.typeLevel(cell, score.level))

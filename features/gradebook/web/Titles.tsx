@@ -15,7 +15,8 @@ export function titleUnder({ target, clientX, clientY }: PointerEvent | MouseEve
   return titleAt(clientX - head.left - sheet.names, head.top + sheet.titles - clientY, ends);
 }
 
-const isMenuKey = ({ key, shiftKey }: KeyboardEvent): boolean => shiftKey && key === 'F10';
+/** Shift+F10. The Menu key is a right-click to the browser. */
+export const isMenuKey = ({ key, shiftKey }: KeyboardEvent): boolean => shiftKey && key === 'F10';
 
 /** The slanted titles over the columns that are drawn. They are one Tab stop, and the arrows go along them. */
 export const Titles = memo(function Titles(props: {

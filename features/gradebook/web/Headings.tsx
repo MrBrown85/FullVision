@@ -1,4 +1,4 @@
-import type { KeyboardEvent, RefObject } from 'react';
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Category } from '../../../data-api/assessments.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
@@ -13,6 +13,7 @@ import type { About } from './HeadingTip.tsx';
 import { HeadingTip } from './HeadingTip.tsx';
 import css from './Headings.module.css';
 import { ReturnButton } from './ReturnButton.tsx';
+import { isMenuKey } from './Titles.tsx';
 
 /** Shows what a heading stands for in full, under it. Null puts it away. */
 type OnAbout = (on: HTMLElement | null, about?: About) => void;
@@ -30,6 +31,20 @@ function useHeight(of: RefObject<HTMLElement | null>, onHeight: (height: number)
   }, [of, onHeight]);
 }
 
+/** The codes are one Tab stop: the arrows go on along them. */
+function useCodeStop(head: RefObject<HTMLElement | null>, count: number) {
+  const [stop, setStop] = useState(0);
+  const onArrow = (event: KeyboardEvent) => {
+    const isCode = event.target instanceof HTMLElement && event.target.dataset['column'] !== undefined;
+    const next = isCode ? headingAfter(stop, event.key, count) : null;
+    if (next === null) return;
+    event.preventDefault();
+    setStop(next);
+    head.current?.querySelector<HTMLElement>(`[data-column='${next}']`)?.focus();
+  };
+  return { stop, setStop, onArrow };
+}
+
 interface Props {
   readonly classId: ClassId;
   /** The students shown, whose grades a heading returns. */
@@ -41,6 +56,7 @@ interface Props {
   readonly hasPicker: boolean;
   readonly assessmentPage: (assessmentId: AssessmentId) => string;
   readonly onHeight: (height: number) => void;
+  readonly onMenu: (event: MouseEvent | KeyboardEvent) => void;
 }
 
 /** The assessments across the top, and under each the competencies or criteria it is marked on. Every one is drawn: they
@@ -50,18 +66,18 @@ export function Headings(props: Props) {
   const head = useRef<HTMLDivElement>(null);
   const categories = useDoor(() => readCategories(props.classId));
   const [tip, setTip] = useState<{ readonly on: HTMLElement; readonly about: About } | null>(null);
-  const [stop, setStop] = useState(0);
   useHeight(head, props.onHeight);
   const columns = groups.flatMap(group => group.columns);
+  const { stop, setStop, onArrow } = useCodeStop(head, columns.length);
   const onAbout: OnAbout = (on, about) => setTip(on && about ? { on, about } : null);
+  const openMenu = (event: MouseEvent | KeyboardEvent) => {
+    setTip(null);
+    props.onMenu(event);
+  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') return setTip(null);
-    const isCode = event.target instanceof HTMLElement && event.target.dataset['column'] !== undefined;
-    const next = isCode ? headingAfter(stop, event.key, columns.length) : null;
-    if (next === null) return;
-    event.preventDefault();
-    setStop(next);
-    head.current?.querySelector<HTMLElement>(`[data-column='${next}']`)?.focus();
+    if (isMenuKey(event)) return openMenu(event);
+    if (event.key === 'Escape') setTip(null);
+    else onArrow(event);
   };
   return (
     <div
@@ -71,6 +87,7 @@ export function Headings(props: Props) {
       className={css['headings']}
       style={{ paddingLeft: names }}
       data-picker={props.hasPicker || undefined}
+      onContextMenu={openMenu}
       onKeyDown={onKeyDown}
     >
       {groups.map(group => (
@@ -120,12 +137,14 @@ const GroupHeading = memo(function GroupHeading(props: GroupProps) {
       aria-colspan={columns.length}
       className={css['group']}
       style={{ width }}
+      data-title={first}
     >
       <div className={css['title']}>
         <a
           ref={link}
           href={props.href}
           className={css['link']}
+          data-title={first}
           onPointerEnter={event => showTitle(event.currentTarget)}
           onPointerLeave={() => onAbout(null)}
           onFocus={event => showTitle(event.currentTarget)}
@@ -200,6 +219,7 @@ function Code(props: GroupProps & { readonly column: GridColumn; readonly at: nu
       tabIndex={at === props.stop ? 0 : -1}
       aria-label={row.isCode && row.about !== row.name ? `${row.name}: ${row.about}` : row.about}
       data-column={at}
+      data-title={at}
       data-named={!row.isCode || undefined}
       data-long={row.name.length > 5 || undefined}
       data-lit={at === props.lit || undefined}

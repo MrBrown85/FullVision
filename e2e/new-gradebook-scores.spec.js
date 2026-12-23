@@ -350,13 +350,12 @@ test('marks say what waits in a cell, and a hover line says more (E8)', async ({
     return score;
   };
   const LAB = 'Cell Microscope Lab';
-  const opens = 'Click to open in the grader\\.$';
   // The tray stands in for the dash, and the camera is beside it.
   const sent = await waits('Sofia Petrov', 'Light Refraction Lab', {
     shows: '',
     icons: 2,
     name: /no score, sent, not graded, has photos$/,
-    line: new RegExp(`^Sent \\w+ \\d+.* · 2 photos\\. ${opens}`),
+    line: /^Sent \w+ \d+.* · 2 photos\.$/,
   });
   const key = name => page.getByText(name, { exact: true }).last().locator('svg');
   const picture = async icon => (await icon.innerHTML()).replace(/\s/g, '');
@@ -366,26 +365,26 @@ test('marks say what waits in a cell, and a hover line says more (E8)', async ({
     shows: '3.0',
     icons: 1,
     name: /, has photos$/,
-    line: new RegExp(`^Sent .* 1 photo\\. ${opens}`),
+    line: /^Sent .* 1 photo\.$/,
   });
   await waits('Jas Gill', LAB, {
     shows: '3.0',
     icons: 2,
     name: /, has photos, returned for revision$/,
-    line: new RegExp(`^Sent .* 1 photo\\. ${opens}`),
+    line: /^Sent .* 1 photo\.$/,
   });
   const asked = await waits('Jordan Kim', LAB, {
     shows: '3.3',
     icons: 1,
     name: /, has photos, question waiting$/,
-    line: new RegExp(`^Asked you a question \\w+ \\d+.*\\. Sent .* 1 photo\\. ${opens}`),
+    line: /^Asked you a question \w+ \d+.*\. Sent .* 1 photo\.$/,
   });
   await expect(asked.locator('span:empty')).toBeVisible();
   await waits('Ethan Dubois', LAB, {
     shows: '2.0',
     icons: 0,
     name: /Developing$/,
-    line: `Handed in on paper. Click to open in the grader.`,
+    line: 'Handed in on paper.',
   });
 });
 
@@ -516,7 +515,9 @@ test('a double-click on a title types down its column, past Missing, to the last
   await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
 });
 
-test('a typed level goes to every competency, and an unchanged one writes nothing (E14)', async ({ page }) => {
+test('a typed level goes to every competency, even the one the box held, and Return alone writes nothing (E14)', async ({
+  page,
+}) => {
   const WORK = 'Immune System Quick Check';
   await withSaved(page, () => {
     const read = key => JSON.parse(localStorage.getItem(key));
@@ -537,9 +538,6 @@ test('a typed level goes to every competency, and an unchanged one writes nothin
   await page.keyboard.press('Enter');
   await expect(box(page)).toHaveValue('4');
   await page.getByLabel('Search students').click();
-  await score.click();
-  await page.keyboard.press('3');
-  await page.keyboard.press('Tab');
   await expect(score).toHaveText(text);
   // A later save on the same class would carry any stray write with it.
   await (await cell(page, CECE, POINTS)).click();
@@ -548,11 +546,30 @@ test('a typed level goes to every competency, and an unchanged one writes nothin
   await expect.poll(() => savedScores(page, CECE, POINTS)).toEqual([5]);
   expect(await saved(page, CECE, WORK)).toEqual(before);
 
+  // A 3 typed over the 3 that is selected, then, once Undo has put the two levels back, a 3 that opens the box.
+  const every = value => before.scores.map(() => value);
+  const undo = async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => saved(page, CECE, WORK)).toEqual(before);
+  };
+  await pick(page, score, 'Edit Score');
+  await expect(box(page)).toHaveValue('3');
+  await page.keyboard.press('3');
+  await page.keyboard.press('Enter');
+  await expect(score).toHaveText('3.0');
+  await expect.poll(() => saved(page, CECE, WORK)).toEqual({ scores: every(3), signs: every(0), status: null });
+  await undo();
+  await score.click();
+  await page.keyboard.press('3');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => saved(page, CECE, WORK)).toEqual({ scores: every(3), signs: every(0), status: null });
+  await undo();
+
   await score.click();
   await page.keyboard.press('1');
   await page.keyboard.press('Enter');
   await expect(score).toHaveText('1.0');
-  const every = value => before.scores.map(() => value);
   await expect.poll(() => saved(page, CECE, WORK)).toEqual({ scores: every(1), signs: every(0), status: null });
   expect(await saved(page, NOOR, WORK)).toEqual(next);
 });

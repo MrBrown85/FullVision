@@ -43,14 +43,14 @@ struct GradebookTypingTests {
     model.type("3", desk)
     try await until { model.box != nil }
     #expect(model.box?.box.text == "3" && model.box?.box.selects == false)
-    model.endBox("3", key: "Enter", shift: false, desk)
+    model.endBox("3", isTyped: true, key: "Enter", shift: false, desk)
     let below = Rules.Place(row: 1, column: Double(column))
     try await until { model.box?.place == below }
     #expect(model.place == below && model.box?.box.selects == true)
     #expect(try await page.score(0, column).level == 3)
     // Escape leaves the score as it was.
     let was = try await page.score(1, column)
-    model.endBox("1", key: "Escape", shift: false, desk)
+    model.endBox("1", isTyped: true, key: "Escape", shift: false, desk)
     try await until { model.box == nil }
     #expect(try await page.score(1, column) == was)
     #expect(model.place == below)
@@ -65,7 +65,7 @@ struct GradebookTypingTests {
     model.type("9", desk)
     try await until { model.box != nil }
     #expect(model.box?.box.scoring == .points)
-    model.endBox("99999", key: "Enter", shift: false, desk)
+    model.endBox("99999", isTyped: true, key: "Enter", shift: false, desk)
     try await until { model.said != nil }
     // I4: said over the cell, named, since Return has gone on to the next student.
     let name = page.shown.sheet.rows[0].student.name
@@ -162,7 +162,7 @@ struct GradebookTypingTests {
     #expect(await model.percent("5", desk)?.percent.hasSuffix("%") == true)
     let field = ScoreField(open, over: NSRect(x: 0, y: 0, width: 60, height: 48))
     var ended: [String] = []
-    field.onEnd = { text, key in ended.append("\(text) \(key.name)") }
+    field.onEnd = { text, isTyped, key in ended.append("\(text) \(isTyped) \(key.name)") }
     field.take(GridKey(name: "."))
     field.take(GridKey(name: "5"))
     field.take(GridKey(name: "x"))
@@ -170,7 +170,7 @@ struct GradebookTypingTests {
     field.take(GridKey(name: "Backspace"))
     field.take(GridKey(name: "Tab", shift: true))
     field.take(GridKey(name: "Enter"))
-    #expect(ended == ["5. Tab"])
+    #expect(ended == ["5. true Tab"])
     // The words go under their cell when there is room, and over it when they are a refusal.
     let cell = NSRect(x: 300, y: 100, width: 48, height: 40)
     let view = NSRect(x: 0, y: 0, width: 800, height: 600)

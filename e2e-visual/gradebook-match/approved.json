@@ -217,19 +217,27 @@
     "why": "The ring round a box being typed in is the app’s blue at 15%, in dark mode too (one button for both: Colin, Dec 22 2026)."
   },
   {
-    "kind": "Waits on Colin",
-    "part": "Tried Cell",
-    "what": "focus ring",
+    "kind": "Better Than Today’s",
     "view": "Competencies",
     "state": "Menu on a Score",
-    "why": "A right-click on a score in Competencies selects it today and does nothing in the rebuilt page: question 1 of the parity list, menus in Competencies."
+    "part": "Menu*",
+    "what": "is there",
+    "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
   },
   {
-    "kind": "Waits on Colin",
+    "kind": "Better Than Today’s",
+    "view": "Competencies",
+    "state": "Menu on a Score",
+    "part": "Cell Beside It",
+    "what": "background",
+    "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
+  },
+  {
+    "kind": "Better Than Today’s",
     "part": "Picture of the Grid",
     "view": "Competencies",
     "state": "Menu on a Score",
-    "atMost": 700,
-    "why": "A right-click on a score in Competencies selects it today and does nothing in the rebuilt page: question 1 of the parity list, menus in Competencies."
+    "atMost": 20000,
+    "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
   }
 ]

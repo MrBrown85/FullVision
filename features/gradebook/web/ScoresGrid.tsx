@@ -5,29 +5,25 @@ import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts'
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
-import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { longReadings, scoreColumns } from '../model/gridColumns.ts';
 import { TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
-import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
 import type { Results } from './gridContext.ts';
 import { GridFrame } from './GridFrame.tsx';
+import { Menus } from './Menus.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
 import { ScoreCell } from './ScoreCell.tsx';
 import { Sheet } from './Sheet.tsx';
-import { TitleMenu } from './TitleMenu.tsx';
 import { Titles, titleUnder } from './Titles.tsx';
-import { useCellMenu } from './useCellMenu.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import { useGridSizes, useRowHeight } from './useGridSizes.ts';
+import { useMenus } from './useMenus.ts';
 import type { Only, OnObserve } from './useNameMenu.ts';
-import { useNameMenu } from './useNameMenu.ts';
 import type { useOffer } from './useOffer.ts';
-import { useTitleMenu } from './useTitleMenu.ts';
 
 /** What either view is given. */
 export interface ViewProps {
@@ -43,14 +39,12 @@ export interface ViewProps {
   readonly onObserve: OnObserve;
   readonly offer: ReturnType<typeof useOffer>;
   readonly results: Results;
-}
-
-interface Props extends ViewProps {
   readonly editPage: (assessmentId: AssessmentId) => string;
 }
 
 /** The sheet's sizes and columns, its keys, and the menus on its scores and titles. */
-function useScores({ classId, students, assessments, only, onObserve, offer, results }: Props) {
+function useScores(props: ViewProps) {
+  const { classId, students, assessments, offer } = props;
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const { names, titles, reading } = useGridSizes(frame, classId, students, assessments);
@@ -61,11 +55,7 @@ function useScores({ classId, students, assessments, only, onObserve, offer, res
   const columns = useMemo(() => scoreColumns(assessments, long.split('|'), reading), [assessments, long, reading]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
   const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
-  const { box: question, ask } = useQuestion();
-  const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
-  const titleMenu = useTitleMenu(sheet, offer, ask, results, keys.typeDown);
-  const nameMenu = useNameMenu(sheet, keys, offer, only, onObserve);
-  return { frame, box, names, titles, sheet, keys, question, cellMenu, titleMenu, nameMenu };
+  return { frame, box, names, titles, sheet, keys, menus: useMenus(sheet, keys, props) };
 }
 
 /** Dragged, it makes the slanted titles longer or shorter. */
@@ -81,8 +71,8 @@ const TitlesEdge = (props: { readonly titles: ReturnType<typeof useGridSizes>['t
 );
 
 /** Every student down the side, every assessment across the top, and the scores between. */
-export function ScoresGrid(props: Props) {
-  const { frame, box, names, titles, sheet, keys, question, cellMenu, titleMenu, nameMenu } = useScores(props);
+export function ScoresGrid(props: ViewProps) {
+  const { frame, box, names, titles, sheet, keys, menus } = useScores(props);
   return (
     <GridFrame
       frame={frame}
@@ -106,19 +96,15 @@ export function ScoresGrid(props: Props) {
             names={names.size}
             height={titles.size}
             lit={lit}
-            open={titleMenu.opened?.column}
-            onMenu={titleMenu.open}
+            open={menus.title.opened?.column}
+            onMenu={menus.title.open}
           />
         )}
         headingAt={event => titleUnder(event, sheet)}
-        held={cellMenu.opened?.place ?? titleMenu.opened}
-        onMenu={cellMenu.open}
-        nameMenu={nameMenu}
+        menus={menus}
         results={props.results}
       />
-      <CellMenu menu={cellMenu} />
-      <TitleMenu menu={titleMenu} editPage={props.editPage} />
-      {question}
+      <Menus menus={menus} editPage={props.editPage} />
       <OfferMessage offer={props.offer} onBack={keys.show} />
       <TitlesEdge titles={titles} from={names.size} />
     </GridFrame>

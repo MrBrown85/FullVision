@@ -390,3 +390,59 @@ test('⌘Z puts back the comments and rubric ticks, and no score under Missing (
   await expect(cell).toHaveText('M');
   expect((await saved('sci8a17')).scores.filter(([, score]) => score > 0)).toEqual([]);
 });
+
+const QUICK = 'Forces & Motion Quick Check';
+/** A student's cells on the Quick Check's two competencies, in Competencies. */
+async function quickCheckCells(page) {
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  const first = await competencyScoreOf(page, 'Cece Adeyemi', QUICK);
+  const at = Number(await first.getAttribute('data-column'));
+  return [first, rowOf(page, 'Cece Adeyemi').locator(`[data-column="${at + 1}"]`)];
+}
+async function press(page, cell, key) {
+  await cell.click();
+  await page.keyboard.press(key);
+}
+
+test('Undo puts back one competency though another on the work has changed since (J3)', async ({ page }) => {
+  await open(page);
+  const [one, two] = await quickCheckCells(page);
+  await press(page, one, '3');
+  await press(page, two, '2');
+  await press(page, one, 'Backspace');
+  await expect(one).toHaveText('—');
+  await press(page, two, '4');
+  await message(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(one).toHaveText('3');
+  await expect(two).toHaveText('4');
+});
+
+test('⌘⇧Z and Ctrl+Y put back what Undo took away, until something new is typed (J8)', async ({ page }) => {
+  await open(page);
+  const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');
+  const other = await scoreOf(page, 'Noor Al-Rashid', 'Cell Structure Quiz');
+  const redo = () => page.keyboard.press('ControlOrMeta+Shift+z');
+  await type(page, cell, '1');
+  await type(page, cell, '2');
+  await pick(page, cell, 'Clear Score');
+  await expect(cell).toHaveText('—');
+  for (const text of ['2', '1']) {
+    await undo(page);
+    await expect(cell).toHaveText(text);
+  }
+  await other.click();
+  await redo();
+  await expect(cell).toHaveText('2');
+  await expect(cell).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Control+y');
+  await expect(cell).toHaveText('—');
+  await redo();
+  await expect(cell).toHaveText('—');
+
+  await undo(page);
+  await expect(cell).toHaveText('2');
+  await type(page, other, '7');
+  await redo();
+  await expect(other).toHaveText('7');
+  await expect(cell).toHaveText('2');
+});

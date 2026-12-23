@@ -27,13 +27,14 @@ it('starts the box with the points, or the whole level', () => {
   expect(boxStart(madeShown())).toBe('');
 });
 
-it('saves what was typed, clears on blank, and leaves a typo or an unchanged box alone', () => {
-  expect(scoreTyped('8,255', '', 'points')).toEqual({ scoring: 'points', points: 8.26 });
-  expect(scoreTyped('0', '', 'points')).toEqual({ scoring: 'points', points: 0 });
-  expect(scoreTyped(' ', '8', 'points')).toEqual({ scoring: 'points', points: null });
-  expect(scoreTyped('4', '3', 'levels')).toEqual({ scoring: 'levels', level: 4 });
-  expect(scoreTyped('', '3', 'levels')).toEqual({ scoring: 'levels', level: null });
-  for (const typo of ['3', '3.5', '9', '3x']) expect(scoreTyped(typo, '3', 'levels')).toBeNull();
+it('saves what was typed, clears on blank, and leaves alone a typo or a box nobody typed in (E14)', () => {
+  expect(scoreTyped('8,255', true, 'points')).toEqual({ scoring: 'points', points: 8.26 });
+  expect(scoreTyped('0', true, 'points')).toEqual({ scoring: 'points', points: 0 });
+  expect(scoreTyped(' ', true, 'points')).toEqual({ scoring: 'points', points: null });
+  expect(scoreTyped('4', true, 'levels')).toEqual({ scoring: 'levels', level: 4 });
+  expect(scoreTyped('3', false, 'levels')).toBeNull();
+  expect(scoreTyped('', true, 'levels')).toEqual({ scoring: 'levels', level: null });
+  for (const typo of ['3.5', '9', '3x']) expect(scoreTyped(typo, true, 'levels')).toBeNull();
 });
 
 it('says why a score was not saved, and leaves a full device to the sync dot', () => {
@@ -55,8 +56,8 @@ it('opens no box on Missing or Excused work, however it is scored (I4)', () => {
 
 it('reads a typo as nothing to save, never as a blank box (I1)', () => {
   for (const typo of ['8..5', '7-', '1e', 'eight']) {
-    expect(scoreTyped(typo, '7', 'points'), typo).toBeNull();
-    expect(scoreTyped(typo, '3', 'levels'), typo).toBeNull();
+    expect(scoreTyped(typo, true, 'points'), typo).toBeNull();
+    expect(scoreTyped(typo, true, 'levels'), typo).toBeNull();
   }
-  for (const level of ['0', '5', '-1']) expect(scoreTyped(level, '3', 'levels'), level).toBeNull();
+  for (const level of ['0', '5', '-1']) expect(scoreTyped(level, true, 'levels'), level).toBeNull();
 });

@@ -419,6 +419,66 @@ describe('typing in the Gradebook', () => {
     expect(door.readMark(cell).points).toBe(null);
   });
 
+  it('takes back a level on one competency though another on the work has changed since (J3)', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric && a.rows.length > 1);
+    const [first, second] = door
+      .readAssessments(classId)
+      .find(a => a.id === cell.assessmentId)
+      .rows.map(r => r.id);
+    const levels = () => [first, second].map(row => door.readMark(cell).levels[row]?.level);
+    door.setStatus(cell, null);
+    door.typeLevel(cell, 2);
+    door.typeRowLevel(cell, first, 3);
+    door.setLevel(cell, second, { level: 4, plusMinus: 0 });
+    expect(plain(door.undoLast(classId))).toEqual({ cell: { ...cell, rowId: first } });
+    expect(levels()).toEqual([2, 4]);
+    // The edit to the whole piece is held to all of it.
+    expect(door.undoLast(classId)).toBe(null);
+    expect(levels()).toEqual([2, 4]);
+  });
+
+  it('does again what undo took back, one at a time, until something new is done (J8)', () => {
+    const cell = on(a => a.scoring === 'points');
+    const points = () => door.readMark(cell).points;
+    door.setStatus(cell, null);
+    door.setPoints(cell, 3);
+    expect(door.redoLast(classId)).toBe(null);
+    door.typePoints(cell, 4);
+    door.typePoints(cell, 5);
+    door.undoLast(classId);
+    door.undoLast(classId);
+    expect(points()).toBe(3);
+    expect(plain(door.redoLast(classId))).toEqual({ cell });
+    expect(points()).toBe(4);
+    expect(door.redoLast('another-class')).toBe(null);
+    door.redoLast(classId);
+    expect(points()).toBe(5);
+    expect(door.redoLast(classId)).toBe(null);
+    // What was done again can be taken back again.
+    door.undoLast(classId);
+    expect(points()).toBe(4);
+    door.typePoints(cell, 6);
+    expect(door.redoLast(classId)).toBe(null);
+    expect(points()).toBe(6);
+  });
+
+  it('does nothing again over newer work, or under Missing (J8)', () => {
+    const cell = on(a => a.scoring === 'points');
+    door.setStatus(cell, null);
+    door.setPoints(cell, 3);
+    door.typePoints(cell, 4);
+    door.undoLast(classId);
+    door.setPoints(cell, 5);
+    expect(door.redoLast(classId)).toBe(null);
+    expect(door.readMark(cell).points).toBe(5);
+    door.typePoints(cell, 4);
+    door.undoLast(classId);
+    door.setStatus(cell, 'missing');
+    expect(door.redoLast(classId)).toBe(null);
+    door.setStatus(cell, null);
+    expect(door.readMark(cell).points).toBe(5);
+  });
+
   it('gives a level to every competency of the work, and refuses one on a rubric', () => {
     const cell = on(a => a.scoring === 'levels' && !a.onRubric);
     door.setStatus(cell, null);
@@ -463,6 +523,9 @@ describe('typing in the Gradebook', () => {
     door.undoLast(classId);
     expect(door.readMark(cell).levels).toEqual(levels);
     expect(kept()[key].toSorted()).toEqual(ticks.toSorted());
+    door.redoLast(classId);
+    expect(door.hasScore(cell)).toBe(false);
+    expect(kept()[key] ?? []).toEqual([]);
   });
 
   it('clears a kept score under Missing, and leaves the status on', () => {
@@ -520,6 +583,12 @@ describe('typing in the Gradebook', () => {
     expect([scored, late, first, second, unasked].map(status)).toEqual([null, 'late', 'missing', 'missing', null]);
     expect(plain(door.undoLast(classId))).toEqual({ cell: null });
     expect([first, second].map(status)).toEqual([null, null]);
+    // Done again on the same cells, where they are still blank, and on no other.
+    door.setStatus(cell(second), 'late');
+    expect(plain(door.redoLast(classId))).toEqual({ cell: null });
+    expect([first, second, unasked].map(status)).toEqual(['missing', 'late', null]);
+    door.undoLast(classId);
+    door.setStatus(cell(second), null);
 
     door.markBlankCells(classId, assessmentId, asked, 'excused');
     const marked = door.lastChange(classId);
@@ -562,6 +631,9 @@ describe('typing in the Gradebook', () => {
     expect(all()).toEqual(['excused', 'excused', 'late', null, null]);
     expect(plain(door.undoLast(classId))).toEqual({ cell: null });
     expect(all()).toEqual([null, 'missing', 'late', null, null]);
+    expect(plain(door.redoLast(classId))).toEqual({ cell: null });
+    expect(all()).toEqual(['excused', 'excused', 'late', null, null]);
+    door.undoLast(classId);
     expect(door.hasMarkedRow(classId, studentId)).toBe(false);
 
     door.markRowCells(classId, studentId, asked, ['missing'], null);

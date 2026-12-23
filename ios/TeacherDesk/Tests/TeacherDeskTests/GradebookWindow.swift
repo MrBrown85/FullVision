@@ -67,9 +67,10 @@ final class GradebookWindow {
   var isSearching: Bool { search?.currentEditor().map { $0 === window.firstResponder } ?? false }
 
   /// A key as the keyboard sends it, to whatever the keyboard is in.
-  func press(_ typed: String, code: UInt16 = 0) throws {
+  func press(_ typed: String, code: UInt16 = 0, shift: Bool = false) throws {
     let event = NSEvent.keyEvent(
-      with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+      with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [],
+      timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: window.windowNumber, context: nil, characters: typed, charactersIgnoringModifiers: typed,
       isARepeat: false, keyCode: code)
     window.sendEvent(try #require(event))
