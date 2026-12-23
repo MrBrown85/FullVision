@@ -815,7 +815,6 @@ Read these again before the new page replaces today's.
 - Cancel on the Late Work Line loses the keyboard's place. The closing sentence's Cancel doesn't.
 - With Needs a Look on, the arrows skip the hidden students only after a click on a name. Pressed from anywhere else on the page, they open students the list is hiding.
 - An address with a tab name that doesn't exist lights Write Comments but draws Print Reports.
-- Return in the box for the teacher's own language goal line saves the Late Work Policy instead, as empty. The class's policy is wiped, it comes out of every comment not yet approved, and the goal line isn't saved. The menu's own button works.
 - Sentences written for a course's own skills are never checked against the marks: not before approval, not after, not in the list. One can go home saying a level the gradebook no longer shows. Only the bank's own sentences are checked.
 - After a reload, those same sentences in a comment not yet approved are taken for an earlier comment's, so Generate replaces them. Read from the code, not seen.
 - Generate Again keeps only the first changed sentence of each part. Change two habit sentences and the second is lost, though the button says "Sentences you typed or edited and your order stay."

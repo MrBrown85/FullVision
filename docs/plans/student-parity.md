@@ -475,7 +475,6 @@ Nothing a teacher can reach is in this first list.
 - An override set in the evening on a report's last day drops out of that report once the class is read again, because its date is kept in another time zone.
 - Setting an override again moves its date to today, so an earlier report opened again loses it.
 - When two devices set the same override, the last to arrive stands, even if it is the older.
-- In a Letter class, a report built with the old Learning Outcomes part prints the reason for a hand-set level: "Teacher override (calculated: 87%): reason". Colin ruled on 2026-11-12 that no reason prints.
 - "4 of 6 handed in" counts work not marked yet, or not due yet, as handed in.
 - Pointing at Since the Start always says "First four weeks" and "last four weeks", even when it compared the two halves. The open row's facts say the same.
 - Saving an override with no level gives the browser's own alert. The panel's × has no spoken name, and a screen reader isn't told which level is picked.
