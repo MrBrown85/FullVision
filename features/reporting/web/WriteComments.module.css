@@ -1,0 +1,77 @@
+/* The page scrolls inside itself, so the bar stays. */
+.page {
+  flex: 1;
+  max-width: calc(860px + 2 * var(--space-6));
+  min-height: 0;
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.today {
+  margin-left: auto;
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ready progress {
+  width: 64px;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--seg-track);
+  color: var(--active-fill);
+  appearance: none;
+}
+
+/* Chrome and Safari draw a track over that one. Firefox has its own name for the fill. */
+.ready progress::-webkit-progress-bar {
+  background: none;
+}
+
+.ready progress::-webkit-progress-value {
+  background: currentcolor;
+}
+
+.ready progress::-moz-progress-bar {
+  background: currentcolor;
+}
+
+.ready[data-all] {
+  color: var(--score-3-text);
+}
+
+.ready[data-all] progress {
+  color: var(--score-3);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.head a {
+  color: var(--link);
+}
+
+.name {
+  color: var(--text);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}

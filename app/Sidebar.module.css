@@ -51,6 +51,15 @@
   background: var(--overlay-hover);
 }
 
+.row[aria-current] {
+  background: var(--active-light);
+}
+
+.row[aria-current] .name {
+  color: var(--link);
+  font-weight: 600;
+}
+
 .row:focus-visible {
   outline-offset: -1px;
 }
@@ -68,4 +77,17 @@
 .flag {
   margin-right: 3px;
   color: var(--priority);
+}
+
+.note {
+  display: block;
+  color: var(--score-2-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.ready {
+  color: var(--score-3-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
 }

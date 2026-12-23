@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { openClass } from '../data-api/open.ts';
 import {
   readRoster,
@@ -22,6 +23,7 @@ import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { todayAt } from './pages.ts';
 import css from './Sidebar.module.css';
+import { useCommentRoster } from './useCommentRoster.ts';
 
 const ORDER_NAMES: Readonly<Record<RosterOrder, string>> = {
   firstName: 'First Name',
@@ -48,6 +50,7 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
   const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
+  const comments = useCommentRoster(classId);
   const open = (id: ClassId) => {
     setTyped('');
     openClass(id).catch(reportError);
@@ -68,12 +71,45 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
           <ShowMenu classId={classId} />
         </div>
       </div>
-      <ul className={css['list']}>
-        {found.map(student => (
-          <StudentRow key={student.id} classId={classId} student={student} />
-        ))}
-      </ul>
+      <Names classId={classId} students={found} comments={comments} />
     </aside>
+  );
+}
+
+function Names(props: {
+  readonly classId: ClassId;
+  readonly students: readonly Student[];
+  readonly comments: ReturnType<typeof useCommentRoster>;
+}) {
+  const { classId, comments } = props;
+  const list = useRef<HTMLUListElement>(null);
+  const shown = comments?.shown;
+  // The arrow keys move through the list from anywhere on the page. The name keeps the keyboard if the list had it.
+  useEffect(() => {
+    const row = shown && list.current?.querySelector<HTMLElement>('[aria-current]');
+    if (!row) return;
+    row.scrollIntoView({ block: 'nearest' });
+    if (list.current?.contains(document.activeElement)) row.focus({ preventScroll: true });
+  }, [shown]);
+  return (
+    <ul ref={list} className={css['list']}>
+      {props.students.map(student => (
+        <StudentRow
+          key={student.id}
+          student={student}
+          href={comments?.at(student.id) ?? todayAt('/student', { id: student.id, course: classId })}
+          isShown={student.id === shown}
+          note={comments?.notes.get(student.id)?.words ?? ''}
+        >
+          {!comments && <Badges classId={classId} of={student.id} />}
+          {comments?.notes.get(student.id)?.isReady && (
+            <span className={css['ready']} role="img" aria-label="Ready">
+              ✓
+            </span>
+          )}
+        </StudentRow>
+      ))}
+    </ul>
   );
 }
 
@@ -115,11 +151,19 @@ function ShowMenu({ classId }: { readonly classId: ClassId }) {
   );
 }
 
-function StudentRow({ classId, student }: { readonly classId: ClassId; readonly student: Student }) {
-  const badges = useDoor(() => readRosterBadges(classId, student.id));
+function StudentRow(props: {
+  readonly student: Student;
+  readonly href: string;
+  readonly isShown: boolean;
+  /** What stands under the name. */
+  readonly note: string;
+  /** What stands beside it. */
+  readonly children: ReactNode;
+}) {
+  const { student } = props;
   return (
     <li>
-      <a className={css['row']} href={todayAt('/student', { id: student.id, course: classId })}>
+      <a className={css['row']} href={props.href} aria-current={props.isShown ? 'page' : undefined}>
         <StudentPicture initials={student.initials} colour={student.colour} />
         <span className={css['name']}>
           {student.flagged && (
@@ -128,11 +172,15 @@ function StudentRow({ classId, student }: { readonly classId: ClassId; readonly 
             </span>
           )}
           {student.name}
+          {props.note && <span className={css['note']}>{props.note}</span>}
         </span>
-        {badges.map(badge => (
-          <LevelBadge key={badge.text} {...badge} />
-        ))}
+        {props.children}
       </a>
     </li>
   );
+}
+
+function Badges({ classId, of }: { readonly classId: ClassId; readonly of: StudentId }) {
+  const badges = useDoor(() => readRosterBadges(classId, of));
+  return badges.map(badge => <LevelBadge key={badge.text} {...badge} />);
 }

@@ -1,5 +1,5 @@
 /**
- * The new Write Comments (data-api/reportComments.ts) against today's page, really drawn
+ * The new Write Comments (data-api/reportComments.ts, features/reporting/model/) against today's page, really drawn
  * (teacher/page-reports.ts): made-up classes, every student in every report. The same comments, states and order, and
  * nobody else's words. It goes when the old page does.
  */
@@ -16,6 +16,8 @@ import {
   readReportShown,
   readSupports,
 } from '../data-api/reportComments.ts';
+import { cardOf, noteOf, readyOf } from '../features/reporting/model/comments.ts';
+import { LABELS } from '../features/reporting/model/labels.ts';
 import { readRoster } from '../data-api/roster.ts';
 
 for (const file of ['teacher/report-one-head.ts', 'teacher/page-reports.ts'])
@@ -163,6 +165,7 @@ function drawToday(CID, report) {
       facts: wordsIn('.qn-head-sub'),
       text: typedIn(box),
       approved: wordsIn('#tq-approved-chip'),
+      count: isShown('#tq-comment-foot') ? wordsIn('#tq-count') : '',
       canCopy: isShown('#tq-copy-btn'),
       tabs: tabs.map(each => each.textContent),
     };
@@ -171,35 +174,34 @@ function drawToday(CID, report) {
       return {
         label: wordsIn('.qn-hint').replace('Went home in ', ''),
         paragraphs: [...document.querySelectorAll('.qn-earlier p')].map(p => p.textContent),
+        canCopy: find('#tq-copy-btn') !== null,
       };
     });
     return { ...own, earlier };
   });
 }
 
-/** The same, from what the door says. */
-function readNew(CID, report) {
+/** The same, through the door and the page's rules. */
+function drawNew(CID, report) {
   const comments = readComments(CID, report);
-  const nameOf = number => readReports(CID).find(each => each.number === number)?.name ?? `Report ${number}`;
+  const reports = readReports(CID);
   return readRoster(CID).map(({ id, pronouns }) => {
-    const comment = comments.find(({ studentId }) => studentId === id);
-    const { isWritten } = comment;
-    const names = comment.earlier.map(each => nameOf(each.report));
+    // Old pronouns take the copy away, and that is tested by itself below.
+    const comment = { ...comments.find(({ studentId }) => studentId === id), mayHaveOldPronouns: false };
+    const card = cardOf(comment, reports, '');
     return {
       id,
-      note: {
-        words: isWritten ? (comment.isApproved ? '' : 'Needs Approval') : 'No Comment',
-        isReady: comment.isApproved,
-      },
-      facts: [pronouns, ...readSupports(CID, id), 'Student Dashboard ›'].filter(Boolean).join(' · '),
+      note: noteOf(comment),
+      facts: [pronouns, ...readSupports(CID, id), LABELS.studentDashboard].filter(Boolean).join(' · '),
       text: comment.text,
-      approved: comment.isApproved ? `Approved ${comment.approvedOn}` : '',
-      canCopy: comment.text.trim() !== '',
-      tabs: names.length ? ['This Report', ...names] : [],
-      earlier: comment.earlier.map(({ text }, i) => ({
-        label: `${names[i]} · read only`,
-        paragraphs: text.split(/\n\s*\n/).map(each => each.trim()),
-      })),
+      approved: card.approved,
+      count: card.copies && card.count,
+      canCopy: card.copies !== '',
+      tabs: card.tabs.map(({ name }) => name),
+      earlier: card.tabs.slice(1).map(tab => {
+        const each = cardOf(comment, reports, tab.id);
+        return { label: each.earlier, paragraphs: each.paragraphs, canCopy: each.copies !== '' };
+      }),
     };
   });
 }
@@ -209,11 +211,14 @@ beforeEach(() => localStorage.clear());
 const CLASSES = Object.keys(TERMS).flatMap(terms => [11, 22, 33, 44].map(seed => [terms, seed]));
 
 it.each(CLASSES)(
-  'terms %s, class %i: the same comments, states and order (A16 B1-B4 D1 D2 D9 D14 K26 K28)',
+  'terms %s, class %i: the same comments, states and order (A16 B1-B5 C2 D1 D2 D9 D14 K23 K26 K28)',
   (terms, seed) => {
     const CID = makeClass(seed, terms);
     // First, and all of it: today's page saves some of what it draws.
-    const read = readReports(CID).map(({ number }) => readNew(CID, number));
+    const read = readReports(CID).map(({ number }) => ({
+      students: drawNew(CID, number),
+      ready: readyOf(readComments(CID, number)),
+    }));
     PageReports.init({ course: CID, tab: 'questionnaire' });
     try {
       const picker = find('#report-period');
@@ -221,7 +226,11 @@ it.each(CLASSES)(
         [...picker.options].map(option => [option.value, option.textContent]),
       );
       expect(`Report ${readReportShown(CID)}`).toBe(picker.value);
-      expect(read).toEqual(readReports(CID).map(({ number }) => drawToday(CID, number)));
+      const today = readReports(CID).map(({ number }) => drawToday(CID, number));
+      expect(read.map(({ students }) => students)).toEqual(today);
+      expect(read.map(({ ready }) => [ready.ready, ready.all])).toEqual(
+        today.map(students => [students.filter(({ note }) => note.isReady).length, students.length]),
+      );
     } finally {
       PageReports.destroy();
     }

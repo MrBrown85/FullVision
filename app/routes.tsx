@@ -1,5 +1,13 @@
-import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Navigate,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router';
+import type { RouteComponent } from '@tanstack/react-router';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
@@ -53,9 +61,11 @@ const home = createRoute({
 
 const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
 
-const BUILT: Readonly<Record<string, () => ReactNode>> = {
+const BUILT: Readonly<Record<string, RouteComponent>> = {
   '/gradebook': GradebookPage,
   '/observations': ObservationsPage,
+  // The largest page: its files wait until it is first opened.
+  '/reports': lazyRouteComponent(() => import('./ReportingPage.tsx'), 'ReportingPage'),
 };
 
 const pages = PAGES.map(({ path, name }) =>

@@ -1124,6 +1124,36 @@ extension Rules {
     public static let done = "Done"
   }
 
+  public enum ReportingLabels {
+    public static let tabs = "Report type"
+    public static let writeComments = "Write Comments"
+    public static let writeCommentsTip = "Write and approve each student’s report comment."
+    public static let printReports = "Print Reports"
+    public static let printReportsTip = "Build and print the class’s report cards."
+    public static let severalCourses = "Reporting for a Class with Two or More Courses"
+    public static let report = "Report"
+    public static let reportTip = "The report you are working on. Each report keeps its own comments and attendance."
+    public static let studentsReady = "Students Ready"
+    public static let ready = "Ready"
+    public static let writeAndApprove = "Write and Approve in Today’s FullVision"
+    public static let noStudents = "No students"
+    public static let studentDashboard = "Student Dashboard ›"
+    public static let teacherComment = "Teacher Comment"
+    public static let thisReport = "This Report"
+    public static let thisReportTip = "The comment for this report."
+    public static let approvedTip = "You approved this comment. Changing it takes the approval off until you approve it again."
+    public static let copy = "Copy"
+    public static let copied = "Copied"
+    public static let copyTip = "Copies the comment as plain text, ready to paste. ⌘⇧C"
+    public static let noComment = "No comment yet"
+    public static let noCommentHint = "Write it in Today’s FullVision."
+    public static let loading = "Loading the Comment"
+    public static let oldPronouns = "The student’s pronouns may have changed since this was written."
+    public static let updateIt = "Update It in Today’s FullVision"
+    public static let notLoaded = "Comments Didn’t Load"
+    public static let notLoadedHint = "Check your internet connection, then try again. Nothing you saved is lost."
+  }
+
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
@@ -1138,6 +1168,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }
