@@ -25,9 +25,9 @@ struct GraderCard: View {
       }
       .modifier(Locks(isLocked: shown.isLocked))
     }
-    .modifier(OnCard())
-    .focusable()
-    .focused(focus, equals: .card(card.rowId))
+    .modifier(OnCard(isIn: focus.wrappedValue == .card(card.rowId)))
+    // Beside what is on the card and not around it, or its first box draws itself as having the keyboard too.
+    .background { Color.clear.focusable().focusEffectDisabled().focused(focus, equals: .card(card.rowId)) }
     .id(card.rowId)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(card.name)
@@ -38,17 +38,24 @@ struct GraderCard: View {
       Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
       ForEach(card.codes, id: \.self) { Chip(words: $0) }
       if let checklist = card.checklist {
-        Toggle(
-          checklist.text, systemImage: "checkmark.square",
-          isOn: Binding {
-            grader.isOpen(card)
-          } set: { _ in
-            grader.fold(card)
+        Button {
+          grader.fold(card)
+        } label: {
+          HStack(spacing: Look.space1) {
+            Image(systemName: "checkmark.square")
+            Text(checklist.text)
+            Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(grader.isOpen(card) ? 0 : -90))
           }
-        )
-        .toggleStyle(.button)
+          .font(.system(size: Look.textSm, weight: .medium))
+          .foregroundStyle(Look.text2)
+          .padding(.horizontal, Look.space2)
+          .frame(minHeight: 24)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
         .help(Rules.GraderLabels.checklist)
         .accessibilityLabel(checklist.spoken)
+        .accessibilityAddTraits(grader.isOpen(card) ? .isSelected : [])
       }
       Spacer(minLength: 0)
       if card.isNotScored {

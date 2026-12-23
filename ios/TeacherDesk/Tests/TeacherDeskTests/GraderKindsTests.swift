@@ -5,11 +5,7 @@ import Testing
 @testable import TeacherKit
 
 /// The Grader on each kind of work but a Standard rubric and points, which GraderTests.swift has.
-@Suite(.serialized) @MainActor
-struct GraderKindsTests {
-  let mac: OneMac
-  init() throws { mac = try OneMac() }
-
+extension GraderTests {
   @Test("L9 L10 L12 L13 L27 L28 L32 T16: ticks, levels and − + by name, and nothing moves when one is picked")
   func worksAnAdvancedRubric() async throws {
     let page = try await GraderInWindow(mac)
@@ -83,6 +79,42 @@ struct GraderKindsTests {
     try page.press("Escape")
     try await page.isClosed()
     try await until { page.grid.model.chosen == .score(try page.at(row, "sci8a21")) }
+  }
+
+  @Test("L15 T5 B14: a rubric's own six levels are drawn and picked by 1 to 6, on work that needs a category")
+  func gradesOnSixLevels() async throws {
+    let page = try await GraderInWindow(
+      mac,
+      setUp: """
+        saveRubrics('sci8', getRubrics('sci8').map(r => r.id === 'rub_sci8_research'
+          ? { ...r, style: 'advanced', scale: RubricScale.BC_SIX } : r)),
+        saveAssessments('sci8', getAssessments('sci8').map(a => a.id === 'sci8a3' ? { ...a, categoryId: null } : a))
+        """)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    #expect(page.spoken.words.contains(Rules.GraderLabels.needsCategory))
+    let card = try #require(grader.shown.cards.first)
+    try #require(card.levels.count == 6 && card.signs == nil)
+    for level in card.levels { #expect(page.spoken.canPress(level.spoken), "\(level.spoken)") }
+    try page.press("6")
+    try await until { try await page.saved(0, Self.rubric).levels[card.rowId]?.level == 4 }
+  }
+
+  @Test("Work partly graded for each student says so, and takes nothing here")
+  func saysWhatIsNotHere() async throws {
+    let page = try await GraderInWindow(
+      mac,
+      setUp: """
+        saveAssessments('sci8', getAssessments('sci8').map(a =>
+          a.id === 'sci8a21' ? { ...a, eachStudent: ['crit_sci8_lab_inquiry'] } : a))
+        """)
+    defer { page.close() }
+    let grader = try await page.open(0, "sci8a21")
+    let was = try await page.saved(0, "sci8a21")
+    #expect(page.spoken.words.contains(Rules.GraderLabels.rowsApart) && grader.shown.cards.isEmpty)
+    try page.press("3", "1", "Escape")
+    try await page.isClosed()
+    #expect(try await page.saved(0, "sci8a21") == was)
   }
 
   static let benchmark = """

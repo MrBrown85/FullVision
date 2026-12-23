@@ -138,7 +138,7 @@ struct GradebookScoresProofTests {
   @Test func statusesReplaceTheScoreAndLateAndSeparateFollowIt() async throws {
     let page = try await GridInWindow(mac)
     let column = try page.column("sci8a10")
-    try await page.click(0, column)
+    try await page.choose(0, column)
     #expect(try page.drawn(0, column).count(Look.mark3) > 0)
     for (status, colour, said) in [
       (Rules.CellAction.missing, Look.score1Dark, "Missing"), (.excused, Look.accentPurple, "Excused"),

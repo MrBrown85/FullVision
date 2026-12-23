@@ -13,7 +13,7 @@ final class GraderInWindow {
   let page: GradebookWindow
   let window: NSWindow
   /// The grid on screen now: SwiftUI can put another in its place as the window opens.
-  var grid: GridScroll { page.grid! }  // swiftlint:disable:this force_unwrapping
+  var grid: GridScroll { page.grid! }
   var desk: Desk { page.desk }
   var grader: Grader? { grid.model.grading }
 
@@ -91,10 +91,25 @@ final class GraderInWindow {
   /// The Grader as VoiceOver reads it and presses it.
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
 
-  /// The line in the Edit menu, sent to whatever has the keyboard as the menu does.
-  func edit(_ command: String) throws {
-    let front = try #require(sheet)
-    front.firstResponder?.tryToPerform(Selector((command + ":")), with: nil)
+  /// Undo or Redo in the Edit menu. It goes where AppKit sends it: to the first that takes it from the keyboard up, in
+  /// the Grader and then in the window under it. False when it is grey.
+  @discardableResult
+  func edit(_ command: String) throws -> Bool {
+    let action = Selector((command + ":"))
+    let line = NSMenuItem(title: "", action: action, keyEquivalent: "")
+    for window in [try #require(sheet), window] {
+      var next: NSResponder? = window.firstResponder
+      while let one = next {
+        let helper = one.supplementalTarget(forAction: action, sender: line) as? NSObject
+        if let taker = one.responds(to: action) ? one : helper {
+          let isOn = (taker as? NSUserInterfaceValidations)?.validateUserInterfaceItem(line) ?? true
+          if isOn { taker.perform(action, with: line) }
+          return isOn
+        }
+        next = one.nextResponder
+      }
+    }
+    return false
   }
 
   /// Changes the class another way, as another device's change arrives.

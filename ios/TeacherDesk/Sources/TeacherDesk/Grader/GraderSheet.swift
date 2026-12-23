@@ -28,6 +28,7 @@ struct GraderSheet: View {
       Divider()
       GraderFoot(grader: grader, focus: $focus)
     }
+    .focusEffectDisabled(false)
     .frame(width: min(960, max(room.width - 48, 704)))
     .foregroundStyle(Look.text)
     .background(Look.surface)
@@ -176,7 +177,10 @@ private struct GraderFoot: View {
     foot(isAtRest: true)
       .hidden()
       .frame(maxWidth: .infinity)
-      .overlay(alignment: .bottom) { foot(isAtRest: false).background(Look.surface) }
+      .overlay(alignment: .bottom) {
+        foot(isAtRest: false).background(Look.surface).fixedSize(horizontal: false, vertical: true)
+          .overlay(alignment: .top) { Divider().offset(y: -1) }
+      }
   }
 
   private func foot(isAtRest: Bool) -> some View {

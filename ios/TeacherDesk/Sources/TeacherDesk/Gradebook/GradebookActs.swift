@@ -58,11 +58,15 @@ extension GradebookModel {
         isTypingDown = false
         return said != nil ? (said = nil) : (chosen = nil)
       }
+      guard case .score(let at)? = chosen, let view = choices?.view else { return }
       if key == "Enter" || key == " " {
-        if isTypingDown, let next = await below(place, on: shown) { return await goDown(to: next) }
-        if case .score(let at)? = chosen { return grade(at) }
+        // Typing down a column goes on past a score that can't be typed, unless its work is the Grader's.
+        let edit = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil)
+        guard isTypingDown, edit?.opensGrader != true else { return grade(at) }
+        guard let next = await below(place, on: shown) else { return isTypingDown = false }
+        return await goDown(to: next)
       }
-      guard case .score(let at)? = chosen, let view = choices?.view,
+      guard
         let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: key)
       else { return }
       await took(pressed, at, on: shown)
@@ -73,6 +77,7 @@ extension GradebookModel {
   /// Below is as the key found the sheet: what it saved may since have taken this student off the page.
   func took(_ pressed: Rules.Pressed, _ at: ScoreAt, on shown: GridShown) async {
     guard pressed.isTaken else { return }
+    if pressed.opensGrader { grade(at) }
     if !pressed.words.isEmpty { say(pressed.words, at: at, isRefusal: pressed.isRefusal) }
     if let box = pressed.box { self.box = OpenBox(at: at, box: box) }
     if pressed.goesDown {

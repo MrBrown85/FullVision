@@ -5,7 +5,7 @@ extension GradebookModel {
   /// Opens it to step through the students on screen, once the score still being typed is saved.
   func grade(_ at: ScoreAt) {
     guard early == nil, grading == nil else { return }
-    early = []
+    (early, isTypingDown) = ([], false)
     leaveBox()
     inTurn { [self] in
       defer { early = nil }
@@ -17,6 +17,16 @@ extension GradebookModel {
       grader?.early = early ?? []
       grading = grader
     }
+  }
+
+  /// Grade This Assessment, on its title: the first student on screen.
+  func gradeFromTop(_ work: Rules.Work) {
+    guard let first = work.shown.first else { return }
+    let columns = shown?.sheet.pieces.first { $0.assessment.id == work.assessmentId }?.columns
+    let cell = Door.Cell(classId: work.classId, studentId: first, assessmentId: work.assessmentId)
+    let at = ScoreAt(cell: cell, rowId: columns?.first?.row?.rowId)
+    go(to: .score(at))
+    grade(at)
   }
 
   /// A key pressed after the score was, and before the Grader is up, is for the Grader: typed in the grid it would be

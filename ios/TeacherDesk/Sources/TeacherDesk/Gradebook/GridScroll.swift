@@ -225,19 +225,24 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     if isBusy { waiting.append(key) } else { send(key) }
   }
 
-  /// ⌘Z takes back the last change to this class's scores. In the box it is the box's own undo.
+  /// ⌘Z takes back the last change to this class's scores. In the box it is the box's own undo. Under the Grader it does
+  /// nothing: AppKit asks this window too, once the sheet over it has no use for the key.
   @objc func undo(_ sender: Any?) {
+    if model.grading != nil { return }
     if let field { field.text.currentEditor()?.undoManager?.undo() } else { model.undo() }
   }
 
   /// ⌘⇧Z does again what the last ⌘Z took back. In the box it is the box's own redo.
   @objc func redo(_ sender: Any?) {
+    if model.grading != nil { return }
     if let field { field.text.currentEditor()?.undoManager?.redo() } else { model.redo() }
   }
 
   /// Redo is always on outside the box: the door does not say whether there is anything to do again.
   func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
     let boxs = field?.text.currentEditor()?.undoManager
+    let isUndo = [#selector(undo(_:)), #selector(redo(_:))].contains(item.action)
+    if isUndo, model.grading != nil { return false }
     switch item.action {
     case #selector(undo(_:)): return field == nil ? model.hasUndo : boxs?.canUndo == true
     case #selector(redo(_:)): return field == nil || boxs?.canRedo == true

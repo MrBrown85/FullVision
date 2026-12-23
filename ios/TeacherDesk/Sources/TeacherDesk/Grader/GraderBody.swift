@@ -28,20 +28,21 @@ struct GraderBody: View {
   }
 
   private var statuses: some View {
-    HStack(spacing: Look.space1) {
+    QuietBar(name: Labels.status) { [cell = shown.cell] in
       ForEach(shown.statuses, id: \.status) { each in
-        Toggle(
-          each.label,
-          isOn: Binding {
-            each.isOn
-          } set: { [cell = shown.cell] _ in
-            grader.pick(each.status, for: cell)
-          })
+        QuietButton(name: each.label, isOn: each.isOn, colour: colour(each.status)) {
+          grader.pick(each.status, for: cell)
+        }
       }
     }
-    .toggleStyle(.button)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Labels.status)
+  }
+
+  private func colour(_ status: Door.Status) -> Color {
+    switch status {
+    case .missing: Look.score1Dark
+    case .excused: Look.accentPurple
+    case .late: Look.markLate
+    }
   }
 
   @ViewBuilder private var grading: some View {
@@ -90,14 +91,65 @@ private struct GraderNote: View {
 }
 
 struct OnCard: ViewModifier {
+  /// The keys 1 to 4 are this card's.
+  var isIn = false
+
   func body(content: Content) -> some View {
     content
       .padding(Look.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(Look.surface, in: .rect(cornerRadius: Look.radiusLg))
-      .overlay { RoundedRectangle(cornerRadius: Look.radiusLg).strokeBorder(Look.dividerMedium) }
+      .overlay {
+        RoundedRectangle(cornerRadius: Look.radiusLg).strokeBorder(
+          isIn ? Look.active : Look.dividerMedium, lineWidth: isIn ? 2 : 1)
+      }
       .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
-      .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusLg))
+  }
+}
+
+/// A few choices in one quiet group, as the levels are: only the one that is on has weight and colour.
+private struct QuietBar<Buttons: View>: View {
+  let name: String
+  @ViewBuilder let buttons: () -> Buttons
+
+  var body: some View {
+    HStack(spacing: 2) { buttons() }
+      .padding(2)
+      .background(Look.segTrack, in: .rect(cornerRadius: Look.radiusSm))
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(name)
+  }
+}
+
+private struct QuietButton: View {
+  let name: String
+  var icon: String?
+  let isOn: Bool
+  let colour: Color
+  let press: () -> Void
+
+  var body: some View {
+    Button(action: press) {
+      // As wide in bold as not, so nothing beside it moves.
+      words.fontWeight(.bold).hidden()
+        .overlay { words.fontWeight(isOn ? .bold : .medium).fixedSize() }
+        .font(.system(size: Look.textBase))
+        .foregroundStyle(isOn ? Look.onMark : Look.text)
+        .padding(.horizontal, Look.space3)
+        .frame(minHeight: 26)
+        .background { if isOn { RoundedRectangle(cornerRadius: 6).fill(colour) } }
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(name)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+  }
+
+  private var words: some View {
+    HStack(spacing: Look.space1) {
+      if let icon { Image(systemName: icon) }
+      Text(name)
+    }
   }
 }
 
@@ -150,22 +202,16 @@ private struct CompleteCard: View {
   var body: some View {
     HStack(spacing: Look.space4) {
       Asks(name: Labels.mark, hint: Labels.markHint)
-      button(Labels.complete, "checkmark", .complete)
-      button(Labels.incomplete, "xmark", .incomplete)
+      QuietBar(name: Labels.mark) { [cell = grader.shown.cell] in
+        QuietButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.level(3)) {
+          grader.mark(isComplete: true, for: cell)
+        }
+        QuietButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.level(1)) {
+          grader.mark(isComplete: false, for: cell)
+        }
+      }
     }
-    .toggleStyle(.button)
-    .controlSize(.extraLarge)
     .modifier(OnCard())
-  }
-
-  private func button(_ label: String, _ icon: String, _ mark: Rules.MarkOn) -> some View {
-    Toggle(
-      label, systemImage: icon,
-      isOn: Binding {
-        complete == mark
-      } set: { [cell = grader.shown.cell] _ in
-        grader.mark(isComplete: mark == .complete, for: cell)
-      })
   }
 }
 

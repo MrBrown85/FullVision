@@ -76,8 +76,10 @@ extension Grader {
 
   /// Takes back the last change made here, and shows whose it was.
   func undo() {
-    guard hasUndo else { return }
-    inTurn { [self] in await show(try? await desk.door.undoLast(place.classId)) }
+    inTurn { [self] in
+      // As the undo before this one left it, however fast they came.
+      if hasUndo { await show(try? await desk.door.undoLast(place.classId)) }
+    }
   }
 
   /// Does again what the last Undo took back.

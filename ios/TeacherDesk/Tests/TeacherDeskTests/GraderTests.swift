@@ -5,7 +5,8 @@ import Testing
 @testable import TeacherKit
 
 /// The Grader on the Mac, opened from a score and worked by the keyboard and by what VoiceOver presses. What was saved is
-/// read back each time. Lines of docs/plans/grader-parity.md.
+/// read back each time. Lines of docs/plans/grader-parity.md. One at a time: with two Graders up, SwiftUI takes the
+/// keyboard out of a box in the one when a box in the other has it, which no teacher can do.
 @Suite(.serialized) @MainActor
 struct GraderTests {
   let mac: OneMac
@@ -13,7 +14,7 @@ struct GraderTests {
 
   /// Points out of 10. Its first three scores are 8, 10 and 9.
   private static let points = "sci8q12"
-  private static let rubric = "sci8a3"
+  static let rubric = "sci8a3"
 
   @Test("A1 A11 A12 A16 C14 T1 T5 T7: a score opens it, 1 to 4 pick, → goes on, and it closes on that student's cell")
   func gradesOneAfterAnother() async throws {
@@ -155,6 +156,7 @@ struct GraderTests {
     defer { page.close() }
     let grader = try await page.open(1, Self.rubric)
     grader.focus = .box(.comment)
+    try await page.settle()
     try page.press("H", "i")
     try await until { try await page.saved(1, Self.rubric).comment.hasSuffix("Hi") }
     #expect(grader.focus == .box(.comment) && grader.typed != nil)
@@ -172,6 +174,7 @@ struct GraderTests {
     let next = try await page.saved(2, Self.points).comment
     let grader = try await page.open(1, Self.points)
     grader.focus = .box(.comment)
+    try await page.settle()
     try page.press("O", "h", "Enter", "a")
     try await until { grader.typed?.text.hasSuffix("Oh\na") == true }
     // What › does. Pressing it here would stop the tests: AppKit waits for a mouse on a button in two halves.
@@ -184,6 +187,26 @@ struct GraderTests {
     try await page.settle()
     #expect(try await page.saved(1, Self.points).comment.hasSuffix("Oh\na"))
     #expect(try await page.saved(2, Self.points).comment == next && grader.text(in: .comment) == next)
+  }
+
+  @Test("T17 N11: Tab goes from a score to the comment, which grows over the page and moves nothing on it")
+  func growsTheComment() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.points)
+    try page.press("9", "Tab")
+    try await until { grader.focus == .box(.comment) }
+    try await until { try await page.saved(0, Self.points).points == 9 }
+    try await page.settle()
+    let (before, height) = (page.spoken.places, page.sheet?.frame.height)
+    try page.press("a", "Enter", "b", "Enter", "c", "Enter", "d")
+    try await until { try await page.saved(0, Self.points).comment.hasSuffix("a\nb\nc\nd") }
+    try await page.settle()
+    let after = page.spoken.places
+    let name = Rules.GraderLabels.overallComment
+    let grown = try #require(after[name]).maxY - (try #require(before[name])).maxY
+    #expect(grown > 20 && grown < 72 && page.sheet?.frame.height == height, "\(grown)")
+    for name in [Rules.GraderLabels.late, Rules.GraderLabels.done] { #expect(before[name] == after[name], "\(name)") }
   }
 
   @Test("U6 A17: another device's change waits while a box is typed in, and a student who is gone closes it")
@@ -228,5 +251,29 @@ struct GraderTests {
     try await page.settle()
     #expect(try await page.saved(0, Self.rubric).levels == was)
     #expect(try await page.desk.door.readMark(cell).status == .late)
+  }
+
+  @Test("U5: with the Grader open one ⌘Z takes back one change, and the Gradebook under it answers none")
+  func undoesOnce() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let before = try page.at(3, Self.points).cell
+    _ = try await page.desk.door.rules.scoreLeft(before, text: "1")
+    let grader = try await page.open(0, Self.points)
+    try await until { page.grid.model.hasUndo }
+    for focus in [Grader.Focus.box(.score), .box(.comment), .page] {
+      grader.focus = focus
+      try await page.settle()
+      try page.edit("undo")
+      try await page.settle()
+      #expect(try await page.desk.door.readMark(before).points == 1, "\(focus)")
+    }
+    try page.spoken.press(Rules.GraderLabels.late)
+    try await until { grader.shown.statuses.contains(where: \.isOn) }
+    try page.spoken.press(Rules.GraderLabels.excused)
+    try await until { grader.shown.isLocked }
+    try page.edit("undo")
+    try await page.settle()
+    #expect(try await page.saved(0, Self.points).status == .late)
   }
 }
