@@ -99,6 +99,7 @@ describe("the rebuild's code", () => {
       'features/gradebook/web/Grid.tsx',
       'ui/a.css',
       '.oxlintrc.json',
+      'docs/plans/gradebook-parity.md',
     ])
       expect([watchedNew(f), watched(f)], f).toEqual([true, false]);
     expect(watchedNew('teacher/ui.ts')).toBe(false);
