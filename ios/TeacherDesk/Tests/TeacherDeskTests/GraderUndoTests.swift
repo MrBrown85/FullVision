@@ -114,4 +114,19 @@ extension GraderTests {
     try #require(page.window.firstResponder as? NSTextView).undoManager?.undo()
     try await until { page.grid.model.search.isEmpty && page.grid.shown.sheet.rows.count == 27 }
   }
+
+  @Test("U3: undoing a change to other work leaves the Grader on its student")
+  func staysAfterOtherWork() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let (door, other) = (page.desk.door, try page.at(4, Self.rubric).cell)
+    let grader = try await page.open(0, Self.points)
+    let cell = grader.shown.cell
+    _ = try await door.rules.statusPicked(other, status: .late)
+    let change = try #require(try await door.lastChange(cell.classId))
+    grader.takeBack(change)
+    await grader.finish()
+    #expect(try await door.readMark(other).status == nil)
+    #expect(grader.shown.cell == cell)
+  }
 }

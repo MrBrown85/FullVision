@@ -247,13 +247,13 @@ private struct GraderFoot: View {
 }
 
 extension Grader {
-  /// What a box shows and takes, for the student it is drawn for.
+  /// What a box shows and takes, on the page it is drawn for.
   func binding(to box: Box) -> Binding<String> {
-    let (cell, was) = (shown.cell, text(in: box))
+    let (place, was) = (place, text(in: box))
     return Binding {
       was
     } set: {
-      self.type($0, was: was, in: box, for: cell)
+      self.type($0, was: was, in: box, on: place)
     }
   }
 }

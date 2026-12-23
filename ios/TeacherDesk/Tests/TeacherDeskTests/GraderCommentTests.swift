@@ -140,17 +140,45 @@ extension GraderTests {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.points)
-    let cell = grader.shown.cell
-    grader.type("5", was: "8", in: .score, for: cell)
+    let place = grader.place
+    grader.type("5", was: "8", in: .score, on: place)
     // Before the score has been saved. It was 8.
-    grader.type("8", was: "", in: .comment, for: cell)
+    grader.type("8", was: "", in: .comment, on: place)
     await grader.finish()
     let (points, comment) = (try await page.saved(0, Self.points).points, try await page.saved(0, Self.points).comment)
     #expect(points == 5 && comment == "8")
-    grader.type("6", was: "5", in: .score, for: cell)
+    grader.type("6", was: "5", in: .score, on: place)
     grader.leave()
-    grader.type("5", was: "6", in: .score, for: cell)
+    grader.type("5", was: "6", in: .score, on: place)
     await grader.finish()
     #expect(try await page.saved(0, Self.points).points == 5)
+  }
+
+  @Test("P1: a comment typed for a pair is no one's once someone new is in it, and that is said")
+  func savesNothingToANewPair() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let students = page.grid.shown.sheet.rows.map(\.student.id.rawValue)
+    let rows = try ["st16", "st17", "st18"].map { try #require(students.firstIndex(of: $0)) }
+    let comments = {
+      var all: [String] = []
+      for row in rows { all.append(try await page.saved(row, "sci8a21").comment) }
+      return all
+    }
+    let was = try await comments()
+    let grader = try await page.open(rows[1], "sci8a21")
+    grader.focus = .box(.comment)
+    try await page.settle()
+    try page.press("H", "i")
+    try await until { grader.typed?.text.hasSuffix("Hi") == true }
+    try await page.run(
+      """
+      saveAssessments('sci8', getAssessments('sci8').map(a =>
+        a.id === 'sci8a21' ? { ...a, collaboration: 'pair', pairs: [['st16', 'st17', 'st18']] } : a))
+      """)
+    grader.focus = .page
+    try await page.isClosed()
+    try await until { page.grid.model.said?.words == Rules.GraderLabels.notSaved }
+    #expect(try await comments() == was)
   }
 }

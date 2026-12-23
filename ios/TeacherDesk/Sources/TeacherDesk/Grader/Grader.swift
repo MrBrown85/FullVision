@@ -21,10 +21,10 @@ final class Grader: Identifiable {
     case number(Door.WindowKey, Door.ReadingField)
   }
 
-  /// A box with words in it that may not be saved yet, and whose they are.
+  /// A box with words in it that may not be saved yet, and the page they were typed on.
   struct Typed: Equatable {
     let box: Box
-    let cell: Door.Cell
+    let place: Rules.GraderPlace
     var text: String
     /// What is saved, or on its way. Only other words are saved, or they would write over another device's newer ones.
     var was: String
@@ -114,7 +114,7 @@ final class Grader: Identifiable {
 
   /// What a box holds: the words being typed for this student, or those saved.
   func text(in box: Box) -> String {
-    if let typed, typed.box == box, typed.cell == shown.cell { return typed.text }
+    if let typed, typed.box == box, typed.place == place { return typed.text }
     return saved(in: box)
   }
 
@@ -130,17 +130,17 @@ final class Grader: Identifiable {
   /// The box no longer holds what is saved.
   var isTyped: Bool { typed.map { $0.text != saved(in: $0.box) } ?? false }
 
-  /// What a box now holds. `was` is what it held when it was drawn, for the student it was drawn for.
-  func type(_ text: String, was: String, in box: Box, for cell: Door.Cell) {
-    guard text != (cell == shown.cell ? self.text(in: box) : was) else { return }
-    if let typed, typed.box != box || typed.cell != cell {
+  /// What a box now holds. `was` is what it held when it was drawn, on the page it was drawn for.
+  func type(_ text: String, was: String, in box: Box, on drawn: Rules.GraderPlace) {
+    guard text != (drawn == place ? self.text(in: box) : was) else { return }
+    if let typed, typed.box != box || typed.place != drawn {
       leave()
       self.typed = nil
     }
-    typed = Typed(box: box, cell: cell, text: text, was: typed?.was ?? was)
+    typed = Typed(box: box, place: drawn, text: text, was: typed?.was ?? was)
     resting?.cancel()
     // The page has gone on to the next student since: nothing will leave this box again.
-    if cell != shown.cell { return leave() }
+    if drawn != place { return leave() }
     guard box == .comment, let rest = shown.comment?.savesAfter else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
@@ -163,10 +163,12 @@ final class Grader: Identifiable {
   private func save() {
     guard let typed, typed.text != typed.was else { return }
     self.typed?.was = typed.text
-    inTurn { [self] in await save(typed.text, in: typed.box, for: typed.cell) }
+    inTurn { [self] in await save(typed.text, in: typed.box, on: typed.place) }
   }
 
-  private func save(_ text: String, in box: Box, for cell: Door.Cell) async {
+  /// To the grade that page is on by now: a group's goes to those still in it, and one that is gone takes nothing.
+  private func save(_ text: String, in box: Box, on place: Rules.GraderPlace) async {
+    guard let cell = try? await rules.cellNow(place) else { return tell(try? await rules.notSaved()) }
     switch box {
     case .score: tell(try? await rules.scoreLeft(cell, text: text))
     case .comment: tell(try? await rules.commentLeft(cell, text: text))

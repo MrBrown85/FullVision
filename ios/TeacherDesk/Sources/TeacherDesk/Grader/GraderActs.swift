@@ -81,14 +81,18 @@ extension Grader {
 
   /// Undo on what is said.
   func takeBack(_ change: Door.ChangeId) {
+    leave()
     inTurn { [self] in await show(try? await desk.door.undoChange(change)) }
   }
 
   private func show(_ undone: Door.Undone??) async {
-    // There may have been nothing left to take back: then only the page is read again.
-    guard let undone = undone ?? nil else { return await load(place) }
-    told = nil
-    await open(on: undone.cell?.studentId ?? place.studentId)
+    let undone = undone ?? nil
+    if undone != nil { told = nil }
+    if let student = try? await rules.shownAfter(place, undone: undone) {
+      await open(on: student)
+    } else {
+      await load(place)
+    }
   }
 
   func tell(_ said: Rules.GraderTold?) {
