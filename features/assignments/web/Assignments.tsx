@@ -5,7 +5,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import { Page } from '../../../ui/Page.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { Card, Folder } from '../model/list.ts';
+import type { WorkCard, WorkFolder } from '../model/list.ts';
 import { UNGROUPED } from '../model/list.ts';
 import { AssignmentCard } from './AssignmentCard.tsx';
 import css from './Assignments.module.css';
@@ -21,8 +21,8 @@ export function Assignments(props: {
   /** A piece of work, open, in today's FullVision. */
   readonly todayPageOf: (id: AssessmentId) => string;
 }) {
-  const { list, hasNone, mayMakeQuiz, onCard, onFolder } = useList(props.classId);
-  const cardOf = (card: Card, Title: 'h2' | 'h3') => (
+  const { list, onCard, onFolder } = useList(props.classId);
+  const cardOf = (card: WorkCard, Title: 'h2' | 'h3') => (
     <AssignmentCard
       key={card.id}
       card={card}
@@ -38,11 +38,11 @@ export function Assignments(props: {
   );
   return (
     <Page title={LABELS.assignments}>
-      {!hasNone && <div className={css['bar']}>{newAssessment}</div>}
+      {!list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
       {list.empty && <Nothing {...list.empty} onTryAgain={list.empty.canTryAgain ? trySavingAgain : null} />}
-      {hasNone && (
+      {list.hasNone && (
         <div className={css['start']}>
-          {mayMakeQuiz && (
+          {list.mayMakeQuiz && (
             <a className={css['quiz']} href={props.quizPage}>
               + {LABELS.newQuiz}
             </a>
@@ -62,7 +62,7 @@ export function Assignments(props: {
 
 /** A module's work under its name, tinted its colour, which the styles take as the folder's own text colour. Work in no
     module is under a plain heading. */
-function FolderOf(props: { readonly folder: Folder; readonly onPress: () => void; readonly children: ReactNode }) {
+function FolderOf(props: { readonly folder: WorkFolder; readonly onPress: () => void; readonly children: ReactNode }) {
   const { key, name, colour, count, isOpen, cards, hint } = props.folder;
   const look = key === UNGROUPED ? (cards.length ? 'plain' : 'none') : 'tinted';
   return (

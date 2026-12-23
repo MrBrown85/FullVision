@@ -1,5 +1,9 @@
-.chip {
+/* One with a tip takes the pointer. A press on any other goes through to the card's title, which opens it. */
+button.chip {
   position: relative;
+}
+
+.chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);

@@ -6,6 +6,7 @@ extension Rules {
   public typealias Added = Door.Added
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
+  public typealias Assignment = Door.Assignment
   public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
@@ -17,6 +18,7 @@ extension Rules {
   public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
+  public typealias ClassState = Door.ClassState
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias KeptPrinting = Door.KeptPrinting
@@ -411,6 +413,12 @@ extension Rules {
     public let show: String
     public let hide: String
     public let students: [Student]
+  }
+
+  public struct NoWork: Decodable, Hashable, Sendable {
+    public let title: String
+    public let hint: String
+    public let canTryAgain: Bool
   }
 
   public struct Note: Codable, Hashable, Sendable {
@@ -972,6 +980,112 @@ extension Rules {
     }
   }
 
+  public struct WorkAsked: Codable, Hashable, Sendable {
+    public var open: [AssessmentId]
+    public var isUngroupedShown: Bool
+    public init(open: [AssessmentId], isUngroupedShown: Bool) {
+      self.open = open
+      self.isUngroupedShown = isUngroupedShown
+    }
+  }
+
+  public struct WorkCard: Codable, Hashable, Sendable, Identifiable {
+    public var id: AssessmentId
+    public var title: String
+    public var isDraft: Bool
+    public var isOpen: Bool
+    public var chips: [WorkChip]
+    public var dates: String
+    public var counts: [WorkChip]
+    public var body: String
+    public init(id: AssessmentId, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String) {
+      self.id = id
+      self.title = title
+      self.isDraft = isDraft
+      self.isOpen = isOpen
+      self.chips = chips
+      self.dates = dates
+      self.counts = counts
+      self.body = body
+    }
+  }
+
+  public struct WorkChip: Codable, Hashable, Sendable {
+    public enum Look: String, Codable, CaseIterable, Sendable {
+      case category
+      case needs
+      case outline
+      case rubric
+      case core
+      case blue
+      case draft
+      case missing
+      case toGrade
+      case toReturn
+      case plain
+    }
+    public var look: Look
+    public var name: String
+    public var about: String
+    public var tip: String
+    public var fill: String
+    public var words: String
+    public var edge: String
+    public init(look: Look, name: String, about: String, tip: String, fill: String, words: String, edge: String) {
+      self.look = look
+      self.name = name
+      self.about = about
+      self.tip = tip
+      self.fill = fill
+      self.words = words
+      self.edge = edge
+    }
+  }
+
+  public struct WorkFolder: Codable, Hashable, Sendable {
+    public var key: String
+    public var name: String
+    public var colour: String
+    public var count: String
+    public var isOpen: Bool
+    public var cards: [WorkCard]
+    public var hint: String
+    public init(key: String, name: String, colour: String, count: String, isOpen: Bool, cards: [WorkCard], hint: String) {
+      self.key = key
+      self.name = name
+      self.colour = colour
+      self.count = count
+      self.isOpen = isOpen
+      self.cards = cards
+      self.hint = hint
+    }
+  }
+
+  public struct WorkList: Decodable, Hashable, Sendable {
+    public let empty: NoWork?
+    public let folders: [WorkFolder]
+    public let loose: [WorkCard]
+    public let hasNone: Bool
+    public let mayMakeQuiz: Bool
+  }
+
+  public struct WorkListed: Codable, Hashable, Sendable {
+    public var state: ClassState
+    public var assignments: [Assignment]
+    public var modules: [Module]
+    public var closed: [String]
+    public var today: String
+    public var studentsHavePage: Bool
+    public init(state: ClassState, assignments: [Assignment], modules: [Module], closed: [String], today: String, studentsHavePage: Bool) {
+      self.state = state
+      self.assignments = assignments
+      self.modules = modules
+      self.closed = closed
+      self.today = today
+      self.studentsHavePage = studentsHavePage
+    }
+  }
+
   public struct WorkNamed: Decodable, Hashable, Sendable, Identifiable {
     public let id: AssessmentId
     public let name: String
@@ -990,6 +1104,7 @@ extension Rules {
     public static let ungrouped = "Ungrouped Assignments"
     public static let emptyModule = "No assignments in this module yet."
     public static let noUngrouped = "No assignments outside a module."
+    public static let checking = "Checking for updates…"
     public static let draft = "Draft"
     public static let draftTip = "Only you see it until you assign it"
     public static let draftBody = "Students can’t see this yet, and it isn’t in the gradebook."
@@ -1134,6 +1249,7 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
+    public static let checking = "Checking for updates…"
   }
 
   public enum ReportLabels {
@@ -1189,6 +1305,7 @@ extension Rules {
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func listOf(_ listed: WorkListed, asked: WorkAsked) async throws -> WorkList { try await ask("listOf", listed, asked) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
@@ -1197,8 +1314,11 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func pressCard(_ asked: WorkAsked, id: AssessmentId) async throws -> WorkAsked { try await ask("pressCard", asked, id) }
+  public func pressFolder(_ asked: WorkAsked, folder: WorkFolder) async throws -> WorkAsked { try await ask("pressFolder", asked, folder) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func readWorkList(_ classId: ClassId, asked: WorkAsked) async throws -> WorkList { try await ask("readWorkList", classId, asked) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }

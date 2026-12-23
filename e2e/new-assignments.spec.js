@@ -9,6 +9,8 @@ import { openDemo } from './new-app-demo.js';
 const TODAYS = 'https://fullvision.ca/assignments?course=';
 const cards = page => page.getByRole('article');
 const card = (page, title) => page.getByRole('article', { name: title, exact: true });
+/** A chip with a tip: its name to a screen reader ends with the tip. */
+const tipped = (within, tip) => within.getByRole('button', { name: tip });
 const opener = (page, title) => card(page, title).getByRole('button', { name: title, exact: true });
 const folder = (page, name) => page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name }) });
 const folderButton = (page, name) => page.getByRole('heading', { level: 2 }).getByRole('button', { name });
@@ -24,7 +26,7 @@ test.describe('in Demo Mode', () => {
     await expect(cards(page).first()).toBeVisible();
   });
 
-  test('lists the class’s work in its module folders, with what each card says (A15 D3 D4 D7 D9 D13 D14 D16 F1 F7)', async ({
+  test('lists the class’s work in its module folders, with what each card says (A15 D3 D4 D7 D13 D14 D16 F1 F7)', async ({
     page,
   }) => {
     await expect(page).toHaveTitle('FullVision — Assignments');
@@ -36,13 +38,13 @@ test.describe('in Demo Mode', () => {
 
     const quiz = card(page, 'Cell Structure Quiz');
     await expect(quiz.getByRole('heading', { level: 3 })).toHaveText('Cell Structure Quiz');
-    await expect(quiz).toContainText(new RegExp(`Quizzes & Checks10 PointsCRT${DAY}1 missing25 returned`));
-    await expect(quiz.getByTitle('Scored in points.')).toHaveText('10 Points');
-    await expect(quiz.getByTitle('1 student labelled Missing')).toHaveText('1 missing');
+    await expect(quiz).toContainText(new RegExp(`Quizzes & Checks10 PointsCRT${DAY}1 Missing25 Returned`));
+    await expect(tipped(quiz, 'Scored in points.')).toHaveText('10 Points');
+    await expect(tipped(quiz, '1 student labelled Missing')).toHaveText('1 Missing');
     await expect(card(page, 'Light Refraction Lab')).toContainText(
-      new RegExp(`Pair${DAY} → ${DAY}4 to grade2 to return`),
+      new RegExp(`Pair${DAY} → ${DAY}4 To Grade2 To Return`),
     );
-    await expect(card(page, 'Light Refraction Lab').getByTitle('The rubric used to grade this work.')).toBeVisible();
+    await expect(tipped(card(page, 'Light Refraction Lab'), 'The rubric used to grade this work.')).toBeVisible();
 
     const add = page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' });
     await expect(add).toHaveAttribute('href', TODAYS + 'sci8&new=1');
@@ -63,10 +65,32 @@ test.describe('in Demo Mode', () => {
     await expect(link).toHaveCount(0);
 
     const draft = card(page, 'Data Patterns Quick Check');
-    await expect(draft.getByTitle('Only you see it until you assign it')).toHaveText('Draft');
+    await expect(tipped(draft, 'Only you see it until you assign it')).toHaveText('Draft');
     await opener(page, 'Data Patterns Quick Check').press('Space');
     await expect(draft).toContainText('Students can’t see this yet, and it isn’t in the gradebook.');
     await expect(draft.getByRole('link', { name: 'Open in Today’s FullVision' })).toBeVisible();
+  });
+
+  test('a chip’s tip shows by pointer and by keyboard, and Escape hides it (D22)', async ({ page }) => {
+    const quiz = card(page, 'Cell Structure Quiz');
+    const tip = page.getByRole('tooltip');
+    const points = tipped(quiz, 'Scored in points.');
+    await points.hover();
+    await expect(tip).toHaveText('10 PointsScored in points.');
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await opener(page, 'Cell Structure Quiz').focus();
+    await page.keyboard.press('Tab');
+    await expect(tip).toContainText('Category worth');
+    await page.keyboard.press('Tab');
+    await expect(points).toBeFocused();
+    await expect(tip).toHaveText('10 PointsScored in points.');
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    // One with no tip is only words: a press on it opens the card.
+    await quiz.getByText('25 Returned').click();
+    await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('closes and opens a folder, closing the cards in it, and keeps it closed on the next visit (F9 F10)', async ({

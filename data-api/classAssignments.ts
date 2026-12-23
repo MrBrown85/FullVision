@@ -1,7 +1,7 @@
 // A class's assessments as the Assignments page lists them: Drafts too, in the teacher's own order, with what each card
-// counts (the web only, so far). The Gradebook's are in assessments.ts, which leaves Drafts out.
-import type { Scoring } from './assessments.ts';
-import { scoringOf } from './assessments.ts';
+// counts. The Gradebook's are in assessments.ts, which leaves Drafts out.
+import type { Scoring, Together } from './assessments.ts';
+import { scoringOf, togetherOf } from './assessments.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, ModuleId, StudentId } from './ids.ts';
@@ -84,7 +84,7 @@ export interface Assignment {
   readonly factor: string;
   readonly factorTimes: string;
   readonly coreCompetencies: readonly CoreCompetency[];
-  readonly together: '' | 'Pair' | 'Group';
+  readonly together: Together | null;
   readonly counts: CardCounts;
 }
 
@@ -121,7 +121,6 @@ function countsOf(classId: ClassId, piece: Fields, studentIds: StudentId[], hold
 
 function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], holds: boolean): Assignment {
   const factor = isDibelsScored(piece) ? 1 : getAssessmentWeight(piece);
-  const together = textOf(piece['collaboration']);
   const rubric: unknown = piece['rubricId'] ? getRubricById(classId, textOf(piece['rubricId'])) : null;
   return {
     id: toAssessmentId(piece['id']),
@@ -141,7 +140,7 @@ function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], 
       const found = CORE_COMPETENCIES.find(each => each.id === code);
       return found ? [{ code: found.id, name: found.label, colour: found.color, words: tintText(found.color) }] : [];
     }),
-    together: together === 'pair' ? 'Pair' : together === 'group' ? 'Group' : '',
+    together: togetherOf(piece),
     counts: countsOf(classId, piece, studentIds, holds),
   };
 }

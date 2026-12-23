@@ -1,14 +1,24 @@
 // The Assignments page's list: the class's assessments in the teacher's order, in their module folders, and what each
 // card says. The words are today's (teacher/assign-dibels.ts, assign-form-tips.ts, assign-draft.ts).
 import type { Assignment } from '../../../data-api/classAssignments.ts';
-import { NEEDS_CATEGORY, shortDay } from '../../../data-api/classAssignments.ts';
+import {
+  NEEDS_CATEGORY,
+  readAssignments,
+  readClosedModules,
+  readStudentsHavePage,
+  shortDay,
+} from '../../../data-api/classAssignments.ts';
+import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
+import { readClassState } from '../../../data-api/classes.ts';
+import { readToday } from '../../../data-api/classObservations.ts';
 import type { Module } from '../../../data-api/competencies.ts';
-import type { AssessmentId } from '../../../data-api/ids.ts';
+import { readModules } from '../../../data-api/competencies.ts';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from './labels.ts';
 
 /** The class as it is now. */
-export interface Listed {
+export interface WorkListed {
   readonly state: ClassState;
   readonly assignments: readonly Assignment[];
   readonly modules: readonly Module[];
@@ -20,16 +30,16 @@ export interface Listed {
 }
 
 /** What the teacher has opened on this visit. */
-export interface Asked {
+export interface WorkAsked {
   readonly open: readonly AssessmentId[];
   /** Ungrouped Assignments, pressed with nothing in it. */
   readonly isUngroupedShown: boolean;
 }
 
-export const NOTHING_ASKED: Asked = { open: [], isUngroupedShown: false };
+export const NOTHING_ASKED: WorkAsked = { open: [], isUngroupedShown: false };
 
 /** Something a card says of its work in a word or two, with what that means for a tip. */
-export interface Chip {
+export interface WorkChip {
   readonly look:
     | 'category'
     | 'needs'
@@ -52,15 +62,15 @@ export interface Chip {
   readonly edge: string;
 }
 
-export interface Card {
+export interface WorkCard {
   readonly id: AssessmentId;
   readonly title: string;
   readonly isDraft: boolean;
   readonly isOpen: boolean;
-  readonly chips: readonly Chip[];
+  readonly chips: readonly WorkChip[];
   /** "Oct 10 → Oct 17": assigned, then due, with the year in another school year. */
   readonly dates: string;
-  readonly counts: readonly Chip[];
+  readonly counts: readonly WorkChip[];
   /** What an open card says: its description, or what a Draft is. */
   readonly body: string;
 }
@@ -68,7 +78,7 @@ export interface Card {
 /** The key of the folder for work in no module. */
 export const UNGROUPED = '__none__';
 
-export interface Folder {
+export interface WorkFolder {
   readonly key: string;
   readonly name: string;
   /** '' for Ungrouped Assignments, which is a plain heading. */
@@ -76,38 +86,43 @@ export interface Folder {
   /** "3 Assignments" */
   readonly count: string;
   readonly isOpen: boolean;
-  readonly cards: readonly Card[];
+  readonly cards: readonly WorkCard[];
   /** What an open folder with no work says. '' until the class is known to have none. */
   readonly hint: string;
 }
 
-interface Empty {
+interface NoWork {
   readonly title: string;
   readonly hint: string;
   readonly canTryAgain: boolean;
 }
 
-export interface List {
+export interface WorkList {
   /** Above everything else. Null when there are assessments, and while they are on their way. */
-  readonly empty: Empty | null;
+  readonly empty: NoWork | null;
   /** None in a class with no modules: its cards are `loose`. */
-  readonly folders: readonly Folder[];
-  readonly loose: readonly Card[];
+  readonly folders: readonly WorkFolder[];
+  readonly loose: readonly WorkCard[];
+  /** The class is known to have none, so the page offers to make the first. */
+  readonly hasNone: boolean;
+  /** A quiz is for students with a page to take it on. */
+  readonly mayMakeQuiz: boolean;
 }
 
-const FAILED: Empty = {
+const FAILED: NoWork = {
   title: 'Assignments Didn’t Load',
   hint: 'Check your internet connection, then try again. Nothing you saved is lost.',
   canTryAgain: true,
 };
-const NONE: Empty = {
+const NONE: NoWork = {
   title: 'No Assessments Yet',
   hint: 'Create your first assessment to start grading.',
   canTryAgain: false,
 };
-const EMPTY = { failed: FAILED, here: NONE, coming: null };
+const CHECKING: NoWork = { title: LABELS.checking, hint: '', canTryAgain: false };
+const EMPTY = { failed: FAILED, offline: NONE, here: NONE, unchecked: CHECKING, coming: null };
 
-const chip = (look: Chip['look'], name: string, tip = '', more: Partial<Chip> = {}): Chip => ({
+const chip = (look: WorkChip['look'], name: string, tip = '', more: Partial<WorkChip> = {}): WorkChip => ({
   look,
   name,
   about: name,
@@ -120,7 +135,7 @@ const chip = (look: Chip['look'], name: string, tip = '', more: Partial<Chip> = 
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
-function categoryChip({ category }: Assignment): Chip {
+function categoryChip({ category }: Assignment): WorkChip {
   if (!category) return chip('needs', NEEDS_CATEGORY.name, NEEDS_CATEGORY.tip);
   const { name, weight, fill, words } = category;
   const worth = weight ? `Category worth ${weight}% of the course grade.` : LABELS.noWeightTip;
@@ -129,7 +144,7 @@ function categoryChip({ category }: Assignment): Chip {
 }
 
 /** How it is scored, unless its rubric's chip already says so. */
-function scoringChip({ scoring, points, rubric }: Assignment): readonly Chip[] {
+function scoringChip({ scoring, points, rubric }: Assignment): readonly WorkChip[] {
   if (scoring === 'points') return [chip('outline', `${points} Points`, LABELS.pointsTip)];
   if (scoring === 'complete') return [chip('outline', LABELS.complete, LABELS.completeTip)];
   if (scoring === 'dibels') return [chip('outline', LABELS.dibels, LABELS.dibelsTip)];
@@ -137,12 +152,12 @@ function scoringChip({ scoring, points, rubric }: Assignment): readonly Chip[] {
 }
 
 /** Draft, or on assigned work whose day hasn't come, "Students See It Nov 20". */
-function seenChip({ isDraft, assigned }: Assignment, { today, studentsHavePage }: Listed): readonly Chip[] {
+function seenChip({ isDraft, assigned }: Assignment, { today, studentsHavePage }: WorkListed): readonly WorkChip[] {
   if (isDraft) return [chip('draft', LABELS.draft, LABELS.draftTip)];
   return assigned > today && studentsHavePage ? [chip('blue', `Students See It ${shortDay(assigned, today)}`)] : [];
 }
 
-function chipsOf(work: Assignment, listed: Listed): readonly Chip[] {
+function chipsOf(work: Assignment, listed: WorkListed): readonly WorkChip[] {
   const { rubric, factor, factorTimes } = work;
   return [
     categoryChip(work),
@@ -154,18 +169,18 @@ function chipsOf(work: Assignment, listed: Listed): readonly Chip[] {
     ...work.coreCompetencies.map(({ code, name, colour, words }) =>
       chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words }),
     ),
-    ...(work.together ? [chip('blue', work.together)] : []),
+    ...(work.together ? [chip('blue', work.together === 'pair' ? 'Pair' : 'Group')] : []),
     ...seenChip(work, listed),
   ];
 }
 
-function countsOf({ counts }: Assignment): readonly Chip[] {
+function countsOf({ counts }: Assignment): readonly WorkChip[] {
   const { missing, toGrade, toReturn, returned } = counts;
   return [
-    missing && chip('missing', `${missing} missing`, `${plural(missing, 'student', 'students')} labelled Missing`),
-    toGrade && chip('toGrade', `${toGrade} to grade`),
-    toReturn && chip('toReturn', `${toReturn} to return`),
-    returned && chip('plain', `${returned} returned`),
+    missing && chip('missing', `${missing} Missing`, `${plural(missing, 'student', 'students')} labelled Missing`),
+    toGrade && chip('toGrade', `${toGrade} To Grade`),
+    toReturn && chip('toReturn', `${toReturn} To Return`),
+    returned && chip('plain', `${returned} Returned`),
   ].filter(each => each !== 0);
 }
 
@@ -176,7 +191,7 @@ function bodyOf({ isDraft, description, assigned }: Assignment, today: string): 
   return LABELS.draftBody + when;
 }
 
-function toCard(work: Assignment, listed: Listed, asked: Asked): Card {
+function toCard(work: Assignment, listed: WorkListed, asked: WorkAsked): WorkCard {
   const isOpen = asked.open.includes(work.id);
   return {
     id: work.id,
@@ -196,10 +211,10 @@ function toCard(work: Assignment, listed: Listed, asked: Asked): Card {
 /** A folder shows itself open while a card in it is open. Ungrouped with no work is a heading until it is pressed. */
 function toFolder(
   { id: key, name, colour }: { readonly id: string; readonly name: string; readonly colour: string },
-  cards: readonly Card[],
-  { closed, state }: Listed,
-  { isUngroupedShown }: Asked,
-): Folder {
+  cards: readonly WorkCard[],
+  { closed, state }: WorkListed,
+  { isUngroupedShown }: WorkAsked,
+): WorkFolder {
   const none = key === UNGROUPED ? LABELS.noUngrouped : LABELS.emptyModule;
   const isOpenAsLeft = key === UNGROUPED && !cards.length ? isUngroupedShown : !closed.includes(key);
   return {
@@ -209,15 +224,16 @@ function toFolder(
     count: plural(cards.length, 'Assignment', 'Assignments'),
     isOpen: isOpenAsLeft || cards.some(card => card.isOpen),
     cards,
-    hint: cards.length || state !== 'here' ? '' : none,
+    hint: cards.length || EMPTY[state] !== NONE ? '' : none,
   };
 }
 
-export function listOf(listed: Listed, asked: Asked): List {
-  const { assignments, modules } = listed;
+export function listOf(listed: WorkListed, asked: WorkAsked): WorkList {
+  const { assignments, modules, studentsHavePage: mayMakeQuiz } = listed;
   const cards = assignments.map(work => ({ in: work.moduleId, card: toCard(work, listed, asked) }));
   const empty = assignments.length ? null : EMPTY[listed.state];
-  if (!modules.length) return { empty, folders: [], loose: cards.map(({ card }) => card) };
+  const offers = { hasNone: empty === NONE, mayMakeQuiz };
+  if (!modules.length) return { empty, folders: [], loose: cards.map(({ card }) => card), ...offers };
   const known = new Set<string>(modules.map(({ id }) => id));
   const inFolder = (key: string) =>
     cards
@@ -229,18 +245,40 @@ export function listOf(listed: Listed, asked: Asked): List {
       toFolder(module, inFolder(module.id), listed, asked),
     ),
     loose: [],
+    ...offers,
   };
 }
 
 /** A card's header pressed: it opens, or closes. */
-export function pressCard(asked: Asked, id: AssessmentId): Asked {
+export function pressCard(asked: WorkAsked, id: AssessmentId): WorkAsked {
   const others = asked.open.filter(each => each !== id);
   return { ...asked, open: others.length < asked.open.length ? others : [...others, id] };
 }
 
 /** A folder's header pressed: one showing open is kept closed (`keepFolderClosed`), and the cards open in it close too,
     so none holds it open. One showing closed is let open. */
-export function pressFolder(asked: Asked, { key, isOpen, cards }: Folder): Asked {
+export function pressFolder(asked: WorkAsked, folder: WorkFolder): WorkAsked {
+  const { key, isOpen, cards } = folder;
   const isUngroupedShown = key === UNGROUPED ? !isOpen : asked.isUngroupedShown;
   return { open: asked.open.filter(id => !isOpen || !cards.some(card => card.id === id)), isUngroupedShown };
+}
+
+const listNow = kept(
+  (classId: ClassId, state: ClassState, today: string, open: readonly AssessmentId[], ungrouped: string): WorkList => {
+    const listed = {
+      state,
+      assignments: readAssignments(classId),
+      modules: readModules(classId),
+      closed: readClosedModules(classId),
+      today,
+      studentsHavePage: readStudentsHavePage(classId),
+    };
+    return listOf(listed, { open, isUngroupedShown: ungrouped !== '' });
+  },
+);
+
+/** The whole page, for what the teacher has opened: one rule answers for it, on the web and on the Mac. */
+export function readWorkList(classId: ClassId, asked: WorkAsked): WorkList {
+  const ungrouped = asked.isUngroupedShown ? UNGROUPED : '';
+  return listNow(classId, readClassState(classId), readToday(classId), asked.open, ungrouped);
 }

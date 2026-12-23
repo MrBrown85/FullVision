@@ -20,7 +20,7 @@ export const madeWork = (title: string, more: Partial<Assignment> = {}): Assignm
   factor: '',
   factorTimes: '1',
   coreCompetencies: [],
-  together: '',
+  together: null,
   counts: { missing: 0, toGrade: 0, toReturn: 0, returned: 0 },
   ...more,
 });

@@ -1,21 +1,30 @@
 // The teacher's classes and their reporting terms.
-import { kept, noteChoice } from './changes.ts';
+import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
+  _classBundleEnabled,
+  _classFresh,
   _classStateText,
+  _isUuid,
+  _refreshState,
+  _useSupabase,
+  ClassCopies,
+  courseLoadFailed,
   COURSES,
   courseDisplayName,
   courseGradeMode,
-  courseLoadFailed,
   getActiveTerm,
   getPickerCourses,
   getReportingTerms,
+  isClassLoaded,
   isCourseArchived,
+  isSupabaseDegraded,
   setActiveTerm,
 } from './layer.ts';
 import { isLocked } from './open.ts';
+import { isOffline } from './saving.ts';
 
 /** How the class shows a grade. */
 type GradingStyle = 'proficiency' | 'letter' | 'both';
@@ -50,13 +59,73 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
 /** Why the class could not be opened, which is not the same as empty. '' when it could. */
 export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
 
-/** here: all that is known of. coming: a class is opening. failed: it could not be loaded. */
-export type ClassState = 'here' | 'coming' | 'failed';
+/** What is known of a class. A page shows what it has in every one of these, and only `here` and
+ * `offline` may say there is none.
+ * coming: on its way, or its saved copy is being checked and the page is locked (3 seconds at most).
+ * here: the server has said so, or there is no server to ask.
+ * unchecked: the copy saved on this device, and a check is running that the server is slow to answer.
+ * offline: that copy, with no internet to check it. As today, the page shows it as it is, none included: the offline bar
+ *   and the sync dot say the rest.
+ * failed: the last load failed, or its check ended with no answer. `hasSavedCopy` says if there is anything to show.
+ *   `trySavingAgain` asks again. */
+export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 
-/** Whether what the class holds is here. Until it is, having none says nothing. `trySavingAgain` asks for it again. */
+/** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
+export const firstIdOf = (classId: ClassId): string =>
+  textOf(fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId']) || classId;
+
+/** Whether a load of it has ended, however it went. What was read of a class just made still stands once it is named. */
+export const isClassRead = (classId: ClassId): boolean => isClassLoaded(classId) || isClassLoaded(firstIdOf(classId));
+
+/** As `ensureClassFresh` has it (shared/data-class-bundle.ts), without asking the server. */
+function isChecked(classId: ClassId): boolean {
+  if (isSupabaseDegraded()) return _classFresh[classId] === true;
+  if (!_useSupabase || !_classBundleEnabled()) return true;
+  // One made here has nothing on the server to check, until it is opened again.
+  return _classFresh[classId] ?? (!_isUuid(classId) || firstIdOf(classId) !== classId);
+}
+
+/** Whether this device holds a copy of it. A failed load leaves an empty class in memory when there is none. */
+export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
+
+function stateOf(classId: ClassId): ClassState {
+  // The server can't load a class it hasn't named yet, which says nothing of the class.
+  const isUnnamed = fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId'] === classId;
+  const isLost = !isUnnamed && (_classStateText(classId) !== '' || courseLoadFailed(classId));
+  if (!isLost && (isLocked() || !isClassRead(classId))) return 'coming';
+  if (!isLost && isChecked(classId)) return 'here';
+  if (isOffline() && hasSavedCopy(classId)) return 'offline';
+  return !isLost && _refreshState[classId]?.running ? 'unchecked' : 'failed';
+}
+
+const answered = new Map<ClassId, ClassState>();
+const awaited = new WeakSet<Promise<void>>();
+
+// Losing the internet, or a retry that works, is told as `saving`. For a page it is a change to the data.
+onChange(({ data }) => {
+  if (data || [...answered].every(([classId, was]) => stateOf(classId) === was)) return;
+  answered.clear();
+  noteChoice();
+});
+
+// Being back online starts a check without saying so. Its own listener has run by then, whichever was added first.
+window.addEventListener('online', () =>
+  setTimeout(() => {
+    if ([...answered.values()].some(was => was !== 'here')) noteChoice();
+  }),
+);
+
+/** Unlike the other reads, it notes who asked and listens to the running check: an answer that nothing changed is told by
+ * nothing else, and the page would wait for good. */
 export function readClassState(classId: ClassId): ClassState {
-  if (_classStateText(classId) || courseLoadFailed(classId)) return 'failed';
-  return isLocked() ? 'coming' : 'here';
+  const state = stateOf(classId);
+  answered.set(classId, state);
+  const check = _refreshState[classId]?.running;
+  if (state !== 'here' && check && !awaited.has(check)) {
+    awaited.add(check);
+    check.then(noteChoice, noteChoice);
+  }
+  return state;
 }
 
 interface ClassChoice {

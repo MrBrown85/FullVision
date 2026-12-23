@@ -6,7 +6,7 @@
  *   A15       the order: teacher/assign-cards.ts sortAssessmentsForList, over getAssessments (assign-form-tips.ts render)
  *   D4 to D6  the category pill and Needs a Category: assign-dibels.ts renderAssessCard; assign-form-tips.ts _categoryChipTip
  *   D7, D8    scoring and Factor: assign-form-tips.ts _cardScoringBadges; the rubric's chip: assign-dibels.ts
- *   D9        Core Competencies, and Pair or Group: assign-dibels.ts renderAssessCard
+ *   (not yet all of D9)  Core Competencies, and Pair or Group: assign-dibels.ts renderAssessCard
  *   D11, D12  Draft, and Students See It: assign-draft.ts chipHtml
  *   D13       the dates: assign-dibels.ts renderAssessCard writes the year on each (formatDate). The new page leaves
  *             it off in this school year, as the card's own Students See It chip does (formatShortDate): `shortDates`
@@ -18,19 +18,12 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import {
-  keepFolderClosed,
-  readAssignments,
-  readClosedModules,
-  readStudentsHavePage,
-} from '../data-api/classAssignments.ts';
-import { readToday } from '../data-api/classObservations.ts';
-import { readClassState } from '../data-api/classes.ts';
-import { readModules } from '../data-api/competencies.ts';
-import { listOf, NOTHING_ASKED, pressCard, pressFolder } from '../features/assignments/model/list.ts';
+import { keepFolderClosed, readAssignments, readClosedModules } from '../data-api/classAssignments.ts';
+import { NOTHING_ASKED, pressCard, pressFolder, readWorkList } from '../features/assignments/model/list.ts';
 import { U, seedClass, clearClass, click, openAssignments, closePages } from './helpers/pin-save-paths.js';
 
-const CID = U(1);
+let classes = 200;
+let CID; // each test's own, so nothing is kept from the one before
 const IDS = Array.from({ length: 8 }, (_, i) => U(100 + i));
 const [Q, PLAN] = [U(41), U(42)];
 const [UNIT1, UNIT2, UNIT3] = [U(61), U(62), U(63)];
@@ -145,6 +138,7 @@ function seedFull({ prefs = {}, onlyFiled = false } = {}) {
     assessments: [
       { id: WORK.LAB, students_send: 'photos' },
       { id: WORK.TALK, students_send: 'photos', group_work: 'group' },
+      { id: WORK.EXIT, students_send: 'nothing' }, // as a quiz is
     ],
     submissions: [...IDS.slice(0, 5).map(sid => sent(sid, WORK.LAB)), sent(IDS[0], WORK.TALK), sent(IDS[5], WORK.TALK)],
   });
@@ -239,20 +233,12 @@ const colours = ({ fill, words, edge }) => [fill, words, edge];
 const newCard = card => ({
   ...card,
   chips: card.chips.map(each => [each.name, each.about, each.tip, ...colours(each)]),
-  counts: card.counts.map(({ name, tip }) => [name, tip]),
+  counts: card.counts.map(({ name, tip }) => [name.toLowerCase(), tip]), // "3 To Grade": the owner's change
 });
 
 /** The same page through the door and the new page's rules. */
 function rebuilt(asked = NOTHING_ASKED) {
-  const listed = {
-    state: readClassState(CID),
-    assignments: readAssignments(CID),
-    modules: readModules(CID),
-    closed: readClosedModules(CID),
-    today: readToday(CID),
-    studentsHavePage: readStudentsHavePage(CID),
-  };
-  const list = listOf(listed, asked);
+  const list = readWorkList(CID, asked);
   return {
     list,
     asked,
@@ -270,11 +256,20 @@ const todayShown = () => {
   const page = today();
   return { ...page, empty: [page.empty[0].toLowerCase(), page.empty[1]] };
 };
+/** What the door and the new page's rules say, and then what today's page says: the door is read before that page is
+ * drawn, so it leans on nothing the page does. */
+function both(seed, params) {
+  seed();
+  const { shown } = rebuilt(params ? pressCard(NOTHING_ASKED, params.open) : NOTHING_ASKED);
+  openAssignments(seed, CID, params); // which empties the page's storage first
+  return { shown, old: todayShown() };
+}
 const everyCard = page => [...page.folders.flatMap(({ cards }) => cards), ...page.loose];
 const saidOn = page => everyCard(page).flatMap(({ chips, counts }) => [...chips, ...counts].map(([name]) => name));
 const header = id => document.querySelector('#ac-' + id + ' .assess-header');
 
 beforeEach(() => {
+  CID = U((classes += 1));
   wasDemo = window.isDemoMode;
   window.isDemoMode = () => true;
   localStorage.clear();
@@ -290,10 +285,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('lists a full class as today’s page does: order, folders, chips, dates and counts (A15, D3 to D9, D11 to D14, D16, F1, F7, F8)', () => {
-  openAssignments(seedFull, CID);
-  const old = todayShown();
-  expect(rebuilt().shown).toEqual(old);
+it('lists a full class as today’s page does: order, folders, chips, dates and counts (A15, D3-D8, D11-D14, D16, F1, F7, F8)', () => {
+  const { shown, old } = both(seedFull);
+  expect(shown).toEqual(old);
   // The made-up class holds what the lines are about, so an empty page can't pass.
   const said = everyCard(old).flatMap(({ chips, counts }) => [...chips, ...counts].map(([name]) => name));
   expect(said).toEqual(
@@ -328,10 +322,9 @@ it('lists a full class as today’s page does: order, folders, chips, dates and 
   ]);
 });
 
-it('lists a class with no modules, categories or student page as today’s page does (A15, D7, D8, D12 to D14, F7)', () => {
-  openAssignments(seedPlain, CID);
-  const old = todayShown();
-  expect(rebuilt().shown).toEqual(old);
+it('lists a class with no modules, categories or student page as today’s page does (A15, D7, D8, D12-D14, F7)', () => {
+  const { shown, old } = both(seedPlain);
+  expect(shown).toEqual(old);
   expect(old.folders).toEqual([]);
   expect(old.loose.map(({ title }) => title)).toEqual(['Science Fair', 'Quiz', 'Lab', 'Essay', 'Plan']);
   const said = old.loose.flatMap(({ chips, counts }) => [...chips, ...counts].map(([name]) => name));
@@ -339,6 +332,18 @@ it('lists a class with no modules, categories or student page as today’s page 
     expect.arrayContaining(['No Category', 'Unknown Category', '12.5 Points', 'Factor 3×', '1 missing']),
   );
   expect(said.join()).not.toMatch(/Students See It|to return|returned|to grade/);
+});
+
+it('leaves a quiz’s waiting answers to today’s page, which has a line of its own for them (D14)', () => {
+  const { GraderQuiz } = window;
+  window.GraderQuiz = { ...GraderQuiz, work: (_, id) => (id === WORK.EXIT ? { waiting: { [IDS[0]]: true } } : null) };
+  try {
+    const { shown, old } = both(seedFull);
+    expect(GraderWork.workCounts(CID, WORK.EXIT, IDS).tograde).toBe(1);
+    expect(shown).toEqual(old);
+  } finally {
+    window.GraderQuiz = GraderQuiz;
+  }
 });
 
 it('counts nothing to return or returned once grades are not held, and nothing to grade once students have no page (D12, D14, D16)', () => {
@@ -360,9 +365,8 @@ it('counts nothing to return or returned once grades are not held, and nothing t
 });
 
 it('shows Ungrouped Assignments as a closed heading when every piece is in a module (F8)', () => {
-  openAssignments(() => seedFull({ onlyFiled: true }), CID);
-  const old = todayShown();
-  expect(rebuilt().shown).toEqual(old);
+  const { shown, old } = both(() => seedFull({ onlyFiled: true }));
+  expect(shown).toEqual(old);
   expect(old.folders.map(({ key, isOpen, cards }) => [key, isOpen, cards.length])).toContainEqual([
     '__none__',
     false,
@@ -392,8 +396,8 @@ it('opens each card on the same words as today’s page: its description, or wha
 });
 
 it('keeps the folders the teacher left closed, and a press saves and shows what today’s page does (F9)', () => {
-  openAssignments(() => seedFull({ prefs: { [CID]: [UNIT2, '__none__'] } }), CID);
-  expect(rebuilt().shown).toEqual(todayShown());
+  const { shown, old } = both(() => seedFull({ prefs: { [CID]: [UNIT2, '__none__'] } }));
+  expect(shown).toEqual(old);
   expect(today().folders.map(({ isOpen }) => isOpen)).toEqual([true, false, true, false]);
   const kept = () => [...readClosedModules(CID)].sort();
 
@@ -434,24 +438,23 @@ it('keeps the folders the teacher left closed, and a press saves and shows what 
 });
 
 it('shows a closed folder open while a card in it is open, as today’s page does (F10)', () => {
-  openAssignments(() => seedFull({ prefs: { [CID]: [UNIT1] } }), CID, { open: WORK.LAB });
-  const old = todayShown();
-  expect(rebuilt(pressCard(NOTHING_ASKED, WORK.LAB)).shown).toEqual(old);
+  const { shown, old } = both(() => seedFull({ prefs: { [CID]: [UNIT1] } }), { open: WORK.LAB });
+  expect(shown).toEqual(old);
   expect(old.folders[0]).toMatchObject({ name: 'Unit 1', isOpen: true });
 });
 
 it('says a class with none has none, in today’s words (D26)', () => {
-  openAssignments(() => seedClass(CID, { students: [{ id: IDS[0], firstName: 'S', lastName: 'L' }] }), CID);
-  const old = todayShown();
-  expect(rebuilt().shown).toEqual(old);
+  const { shown, old } = both(() => seedClass(CID, { students: [{ id: IDS[0], firstName: 'S', lastName: 'L' }] }));
+  expect(shown).toEqual(old);
   expect(old.empty).toEqual(['no assessments yet', 'Create your first assessment to start grading.']);
 });
 
 it('says so above the modules of a class that has modules and no work (D26, F1, F8)', () => {
   const modules = [{ id: UNIT1, name: 'Unit 1', color: '#6366f1' }];
-  openAssignments(() => seedClass(CID, { students: [{ id: IDS[0], firstName: 'S', lastName: 'L' }], modules }), CID);
-  const old = todayShown();
-  expect(rebuilt().shown).toEqual(old);
+  const { shown, old } = both(() =>
+    seedClass(CID, { students: [{ id: IDS[0], firstName: 'S', lastName: 'L' }], modules }),
+  );
+  expect(shown).toEqual(old);
   expect(old.empty[0]).toBe('no assessments yet');
   expect(old.folders.map(({ name, count, isOpen }) => [name, count, isOpen])).toEqual([
     ['Unit 1', '0 Assignments', true],
@@ -461,5 +464,8 @@ it('says so above the modules of a class that has modules and no work (D26, F1, 
   expect(text(document.querySelector('.mod-folder.open .mod-folder-empty'))).toBe(
     'Drop assignments here or create a new one',
   );
-  expect(rebuilt().list.folders.map(({ hint }) => hint)).toEqual(['No assignments in this module yet.', '']);
+  expect(rebuilt().list.folders.map(({ hint }) => hint)).toEqual([
+    'No assignments in this module yet.',
+    'No assignments outside a module.', // said once it is pressed
+  ]);
 });

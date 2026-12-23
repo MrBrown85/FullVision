@@ -1,12 +1,12 @@
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { Card } from '../model/list.ts';
+import type { WorkCard } from '../model/list.ts';
 import css from './AssignmentCard.module.css';
 import { CardChip } from './CardChip.tsx';
 
 /** One piece of work: what it is, when, and how its marking stands. Its title opens it. */
 export function AssignmentCard(props: {
-  readonly card: Card;
+  readonly card: WorkCard;
   /** h3 in a module's folder, h2 in a class with none. */
   readonly Title: 'h2' | 'h3';
   /** This work in today's FullVision, where it is graded, edited and returned. */

@@ -31,13 +31,19 @@ import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
 import {
+  keepFolderClosed,
+  readAssignments,
+  readClosedModules,
+  readStudentsHavePage,
+} from '../../data-api/classAssignments.ts';
+import {
   readClassAgain,
   readClassDetails,
   readClassesIn,
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -130,6 +136,7 @@ globalThis.FullVisionDoor = {
   isOffline,
   isTakingBack,
   isTooOld,
+  keepFolderClosed,
   keepReturned,
   lastChange,
   lookForQuizzes,
@@ -146,6 +153,7 @@ globalThis.FullVisionDoor = {
   pointsTyped,
   readAccount,
   readAssessments,
+  readAssignments,
   readBelow,
   readBenchmark,
   readCategories,
@@ -158,6 +166,8 @@ globalThis.FullVisionDoor = {
   readClassesIn,
   readClassFigure,
   readClassOverall,
+  readClassState,
+  readClosedModules,
   readColumns,
   readCompetencies,
   readCompletion,
@@ -197,6 +207,7 @@ globalThis.FullVisionDoor = {
   readStarters,
   readStudentCard,
   readStudents,
+  readStudentsHavePage,
   readTags,
   readTeacherName,
   readTerms,

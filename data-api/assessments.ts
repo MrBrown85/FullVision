@@ -30,7 +30,7 @@ interface Row {
   readonly name: string;
 }
 
-type Together = 'pair' | 'group';
+export type Together = 'pair' | 'group';
 
 export interface Assessment {
   readonly id: AssessmentId;
@@ -95,7 +95,7 @@ function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): rea
   });
 }
 
-function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
+export function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
   const kind = oneOf(piece['collaboration'], ['pair', 'group']);
   const lists = { pair: piece['pairs'], group: piece['groups'] };
   return kind && listOf(lists[kind]).length ? kind : null;

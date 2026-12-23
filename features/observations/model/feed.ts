@@ -6,6 +6,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { contextName } from './kinds.ts';
+import { LABELS } from './labels.ts';
 
 /** How many show at first, and how many more each time. */
 export const STEP = 50;
@@ -83,7 +84,8 @@ const NONE: Empty = {
   hint: 'Select a student and capture what you notice.',
   canTryAgain: false,
 };
-const EMPTY = { failed: FAILED, here: NONE, coming: null };
+const CHECKING: Empty = { title: LABELS.checking, hint: '', canTryAgain: false };
+const EMPTY = { failed: FAILED, offline: NONE, here: NONE, unchecked: CHECKING, coming: null };
 
 const noonOf = (day: string): Date => new Date(`${day}T12:00:00Z`);
 const longDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
