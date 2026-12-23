@@ -135,7 +135,8 @@ final class GradebookModel {
   /// The column whose slanted title is at a point (model/gridSize.ts, `titleAt`).
   func title(at x: Double, up: Double, _ desk: Desk) async -> Int? {
     guard let shown else { return nil }
-    let column = try? await desk.door.rules.titleAt(x, up: up, columns: Double(shown.layout.columns.count))
+    let ends = shown.layout.columns.map { Double($0.left + $0.width) }
+    let column = try? await desk.door.rules.titleAt(x, up: up, ends: ends)
     return column.flatMap { $0 }.map { Int($0) }
   }
 }

@@ -250,7 +250,8 @@ struct GradebookGridProofTests {
     #expect(plain.sheet?.key.map(\.name) == usual)
     let demo = try await GradebookOpened.open(mac).shown.sheet
     let more = demo.key.map(\.name).filter { !usual.contains($0) }
-    #expect(more == ["Draft: graded, not returned", "To Grade", "Has photos", "Question waiting"])
+    #expect(
+      more == ["Draft: graded, not returned", "To Grade", "Has photos", "Returned for revision", "Question waiting"])
     // Drawn: every colour is in it, and it is under the grid.
     let key = NSHostingView(rootView: GradebookKey(entries: demo.key).frame(width: 1200))
     key.frame = NSRect(origin: .zero, size: key.fittingSize)
