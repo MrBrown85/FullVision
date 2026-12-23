@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import { readAssessmentCount } from '../../../data-api/assessments.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
-import { readClassState } from '../../../data-api/classes.ts';
-import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
@@ -13,7 +10,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { TabId } from '../model/tabs.ts';
 import { classTabs, tabOf } from '../model/tabs.ts';
-import { classHeader } from '../model/words.ts';
+import { readClassHeader } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
@@ -77,13 +74,10 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
 }
 
 function Line({ of }: { readonly of: ClassDetails }) {
-  const state = useDoor(() => readClassState(of.id));
-  const assessments = useDoor(() => readAssessmentCount(of.id));
-  const { folders, loose } = useDoor(() => readCompetencies(of.id));
-  const competencies = folders.reduce((sum, folder) => sum + folder.competencies.length, loose.length);
+  const line = useDoor(() => readClassHeader(of.id));
   return (
     <p className={css['line']}>
-      {classHeader(of, state, assessments, competencies)}
+      {line}
       {of.archived && <span className={css['archived']}>{LABELS.archived}</span>}
     </p>
   );

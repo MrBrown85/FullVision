@@ -15,7 +15,7 @@ import {
   setDesignation,
 } from '../data-api/classStudents.ts';
 import { readStudents } from '../data-api/students.ts';
-import { studentBoxes, studentTable } from '../features/class-settings/model/students.ts';
+import { readStudentTab, studentBoxes } from '../features/class-settings/model/students.ts';
 
 const BOXES = studentBoxes();
 /** Today's name for each box. */
@@ -137,9 +137,7 @@ it.each([
   'counts designations and ELL as today’s note does, in capitals, and says nothing of a class with neither (C4)',
   (all, note) => {
     open(all);
-    expect(studentTable(readStudentRows(cid, 'lastName'), '', null, 'here').note).toBe(
-      note.replace('with d', 'With D'),
-    );
+    expect(readStudentTab(cid, 'lastName', [], [], '').note).toBe(note.replace('with d', 'With D'));
     openToday();
     expect(CmStudents._cmRosterSummary(cid)).toBe(note);
   },
@@ -149,7 +147,7 @@ it.each(['', 'fair', ' ABARA ', 'ro', 'zed', 'maya a', 'abara maya', 'é', 'e', 
   'Find a Student, with %j typed, shows who today’s shows (C2)',
   typed => {
     open(CLASS);
-    const found = studentTable(readStudentRows(cid, 'lastName'), typed, null, 'here').rows.map(row => row.id);
+    const found = readStudentTab(cid, 'lastName', [], [], typed).rows.map(row => row.id);
     openToday();
     CmStudents.cmRosterSearch(typed);
     const today = todaysTable().rows.filter(row => row.isShown);
@@ -255,7 +253,7 @@ it.each([
 
 it('offers the Ministry’s twelve designations, in today’s order and words (D11)', () => {
   const designations = readDesignations();
-  expect(designations.map(({ code, name, iep, modified }) => [code, name, iep, modified])).toEqual(
+  expect(designations.map(({ code, name, needsIep, isModified }) => [code, name, needsIep, isModified])).toEqual(
     Object.entries(BC_DESIGNATIONS).map(([code, is]) => [code, is.name, is.iep, is.modified]),
   );
   expect(designations).toHaveLength(12);

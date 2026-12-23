@@ -7,7 +7,7 @@ import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { StudentBox } from '../model/students.ts';
-import { says, studentBoxes } from '../model/students.ts';
+import { refusalSays, says, studentBoxes } from '../model/students.ts';
 import { DesignationChips } from './DesignationChips.tsx';
 import css from './StudentsTable.module.css';
 import { useSavedOnLeaving } from './useSavedOnLeaving.ts';
@@ -54,18 +54,29 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
   );
 }
 
+/** A change to a student that was refused. */
+interface Refused {
+  readonly what: StudentDetail | 'given';
+  readonly reason: StudentRefusal;
+  /** What was saved then. */
+  readonly over: string;
+}
+
 /** A student. When a change is refused, the row says so until it is saved or taken back, and typed words stay in their
     box. A blank first name's words go when its box is next entered. */
 function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
-  const [refused, setRefused] = useState<Partial<Record<StudentDetail | 'given', StudentRefusal | null>>>({});
+  const [refusals, setRefusals] = useState<readonly Refused[]>([]);
   const why = useId();
-  const heard = (what: StudentDetail | 'given', answer: StudentRefusal | null) => {
-    setRefused(was => ({ ...was, given: null, [what]: answer }));
-    return answer;
+  const savedOf = (what: Refused['what']) => (what === 'given' ? '' : row[what]);
+  // Another device's change to a box takes the place of what was typed in it.
+  const refused = refusals.filter(({ what, over }) => over === savedOf(what));
+  const heard = (what: Refused['what'], reason: StudentRefusal | null) => {
+    const others = refused.filter(each => each.what !== what && each.what !== 'given');
+    setRefusals(reason ? [...others, { what, reason, over: savedOf(what) }] : others);
+    return reason;
   };
   const give = (code: string, has: boolean) => heard('given', setDesignation(classId, row.id, code, has));
-  const reasons = Object.values(refused).filter(Boolean);
-  const isOnlyBlank = reasons.every(reason => reason === 'blank first name');
+  const words = refusalSays(refused.map(({ reason }) => reason));
   return (
     <WideRow>
       {studentBoxes().map(box => (
@@ -74,7 +85,7 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
             row={row}
             of={box}
             why={why}
-            isBlank={refused[box.id] === 'blank first name'}
+            isBlank={refused.some(({ what, reason }) => what === box.id && reason === 'blank first name')}
             onSettled={() => heard(box.id, null)}
             save={typed => heard(box.id, saveStudentDetail(classId, row.id, box.id, typed))}
           />
@@ -94,9 +105,9 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
           }}
         />
       </span>
-      {reasons.length > 0 && (
+      {words && (
         <p id={why} role="alert" className={css['unsaved']}>
-          {isOnlyBlank ? LABELS.needsFirstName : LABELS.notSaved}
+          {words}
         </p>
       )}
     </WideRow>

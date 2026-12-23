@@ -281,14 +281,14 @@ extension Door {
     public var code: String
     public var name: String
     public var words: String
-    public var iep: Bool
-    public var modified: Bool
-    public init(code: String, name: String, words: String, iep: Bool, modified: Bool) {
+    public var needsIep: Bool
+    public var isModified: Bool
+    public init(code: String, name: String, words: String, needsIep: Bool, isModified: Bool) {
       self.code = code
       self.name = name
       self.words = words
-      self.iep = iep
-      self.modified = modified
+      self.needsIep = needsIep
+      self.isModified = isModified
     }
   }
 
@@ -972,7 +972,6 @@ extension Door {
   public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }
   public func readAccount() async throws -> Account? { try await ask("readAccount") }
-  public func readAssessmentCount(_ classId: ClassId) async throws -> Double { try await ask("readAssessmentCount", classId) }
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readBelow(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Below] { try await ask("readBelow", classId, assessmentId) }
   public func readBenchmark(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Benchmark { try await ask("readBenchmark", classId, assessmentId) }
@@ -992,7 +991,6 @@ extension Door {
   public func readCompletion(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Completion { try await ask("readCompletion", classId, assessmentId) }
   public func readCourseShare(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Double? { try await ask("readCourseShare", classId, assessmentId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
-  public func readDesignations() async throws -> [Designation] { try await ask("readDesignations") }
   public func readEveryClass() async throws -> [ClassDetails] { try await ask("readEveryClass") }
   public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
@@ -1027,7 +1025,6 @@ extension Door {
   public func readStanding(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Standing { try await ask("readStanding", classId, assessmentId) }
   public func readStarters() async throws -> [Starter] { try await ask("readStarters") }
   public func readStudentCard(_ classId: ClassId, studentId: StudentId) async throws -> StudentCard { try await ask("readStudentCard", classId, studentId) }
-  public func readStudentRows(_ classId: ClassId, order: StudentSort) async throws -> [StudentRow] { try await ask("readStudentRows", classId, order) }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
   public func readTags(_ classId: ClassId) async throws -> [TagGroup] { try await ask("readTags", classId) }
   public func readTeacherName() async throws -> String? { try await ask("readTeacherName") }

@@ -21,8 +21,8 @@ export interface Designation {
   readonly name: string;
   /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */
   readonly words: string;
-  readonly iep: boolean;
-  readonly modified: boolean;
+  readonly needsIep: boolean;
+  readonly isModified: boolean;
 }
 
 export interface Student {
@@ -56,9 +56,9 @@ export function toDesignations(codes: unknown): readonly Designation[] {
   return listOf(codes).flatMap(value => {
     const code = textOf(value);
     const is = fieldsOf(designationInfo(code));
-    const [name, iep, modified] = [textOf(is['name']), Boolean(is['iep']), Boolean(is['modified'])];
-    const words = [`${code} — ${name}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
-    return name ? [{ code, name, words, iep, modified }] : [];
+    const [name, needsIep, isModified] = [textOf(is['name']), Boolean(is['iep']), Boolean(is['modified'])];
+    const words = [`${code} — ${name}`, needsIep && 'IEP', isModified && 'Modified'].filter(Boolean).join(' · ');
+    return name ? [{ code, name, words, needsIep, isModified }] : [];
   });
 }
 

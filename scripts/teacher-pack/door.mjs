@@ -11,7 +11,7 @@ import {
   signOut,
 } from '../../data-api/account.ts';
 import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
-import { readAssessmentCount, readAssessments, readCategories } from '../../data-api/assessments.ts';
+import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
 import { findCopies } from '../../data-api/copies.ts';
@@ -37,13 +37,7 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import {
-  readDesignations,
-  readPronouns,
-  readStudentRows,
-  saveStudentDetail,
-  setDesignation,
-} from '../../data-api/classStudents.ts';
+import { readPronouns, saveStudentDetail, setDesignation } from '../../data-api/classStudents.ts';
 import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
@@ -152,7 +146,6 @@ globalThis.FullVisionDoor = {
   pointsProblem,
   pointsTyped,
   readAccount,
-  readAssessmentCount,
   readAssessments,
   readBelow,
   readBenchmark,
@@ -172,7 +165,6 @@ globalThis.FullVisionDoor = {
   readCompletion,
   readCourseShare,
   readDeletionDay,
-  readDesignations,
   readEveryClass,
   readFeedback,
   readGrade,
@@ -207,7 +199,6 @@ globalThis.FullVisionDoor = {
   readStanding,
   readStarters,
   readStudentCard,
-  readStudentRows,
   readStudents,
   readTags,
   readTeacherName,

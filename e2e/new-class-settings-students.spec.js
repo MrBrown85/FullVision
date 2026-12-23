@@ -230,6 +230,26 @@ test('a change that is refused says so in its row, and the words stay until they
   expect((await stored(page, SOL.id)).firstName).toBe('Solomon');
 });
 
+test('another device’s change takes the place of refused words, and the row says no more of them', async ({ page }) => {
+  await signIn(page);
+  await page.evaluate(cid => window.getStudents(cid).push({ id: 42 }), CID);
+  await box(page, 'First name', 'Sol Zimmer').fill('Solomon');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await page.evaluate(
+    ([cid, id]) => {
+      const kept = window.getStudents(cid).filter(each => each.id !== 42);
+      window.saveStudents(
+        cid,
+        kept.map(each => (each.id === id ? { ...each, firstName: 'Solveig' } : each)),
+      );
+    },
+    [CID, SOL.id],
+  );
+  await expect(box(page, 'First name', 'Solveig Zimmer')).toHaveValue('Solveig');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('a teacher who can only view the class changes nothing', async ({ page }) => {
   // Every teacher manages their classes today, so the built page is made to say otherwise (data-api/access.ts).
   let changed = 0;

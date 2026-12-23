@@ -1,13 +1,19 @@
 // What the class list and the header say of a class.
+import { readAssessmentCount } from '../../../data-api/assessments.ts';
+import { kept } from '../../../data-api/changes.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
+import { readClassDetails } from '../../../data-api/classDetails.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
+import { readClassState } from '../../../data-api/classes.ts';
+import { readCompetencies } from '../../../data-api/competencies.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from './labels.ts';
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const line = (...parts: readonly (string | false)[]): string => parts.filter(Boolean).join(' · ');
 
 /** It didn't load and this device holds no students of it, so there is nothing to count. */
-export function isNotLoaded(of: ClassDetails, state: ClassState): boolean {
+function isNotLoaded(of: ClassDetails, state: ClassState): boolean {
   return of.problem !== null || (state === 'failed' && !of.students);
 }
 
@@ -27,6 +33,14 @@ export function classLine(of: ClassDetails, state: ClassState): string {
   const said = students === null || isLost ? waits : count(students, 'Student');
   return archived ? line(said, LABELS.archived) : line(blockLabel, said);
 }
+
+/** "Block A · Grade 8 · 27 Students · 52 Assessments · 27 Competencies" */
+export const readClassHeader = kept((classId: ClassId): string => {
+  const of = readClassDetails(classId);
+  const { folders, loose } = readCompetencies(classId);
+  const competencies = folders.reduce((sum, folder) => sum + folder.competencies.length, loose.length);
+  return of ? classHeader(of, readClassState(classId), readAssessmentCount(classId), competencies) : '';
+});
 
 export function classHeader(of: ClassDetails, state: ClassState, assessments: number, competencies: number): string {
   const about = [of.blockLabel, of.grade && `Grade ${of.grade}`];

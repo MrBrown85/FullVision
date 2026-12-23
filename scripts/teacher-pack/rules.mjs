@@ -22,8 +22,14 @@ import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
 import { blockChoices, blockChosen, longestBlock, otherBlock } from '../../features/class-settings/model/blocks.ts';
 import { classTabs } from '../../features/class-settings/model/tabs.ts';
-import { says, studentBoxes, studentTable } from '../../features/class-settings/model/students.ts';
-import { classBadge, classHeader, classLine, isNotLoaded } from '../../features/class-settings/model/words.ts';
+import {
+  designationCell,
+  readStudentTab,
+  refusalSays,
+  says,
+  studentBoxes,
+} from '../../features/class-settings/model/students.ts';
+import { classBadge, classLine, readClassHeader } from '../../features/class-settings/model/words.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
 import { keepPrintChoices, openPrintBox, readPrintBox } from '../../features/grades-print/web/printBox.ts';
 import { noteShown, offersAt, offerTook, starterTook } from '../../features/observations/model/box.ts';
@@ -72,12 +78,13 @@ globalThis.FullVisionRules = {
   longestBlock,
   otherBlock,
   classBadge,
-  classHeader,
+  readClassHeader,
   classLine,
-  isNotLoaded,
   says,
   studentBoxes,
-  studentTable,
+  readStudentTab,
+  designationCell,
+  refusalSays,
   openPrintBox,
   keepPrintChoices,
   readPrintBox,

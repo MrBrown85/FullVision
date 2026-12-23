@@ -1,6 +1,12 @@
 // The Students tab's words and rules: its boxes, who the table shows and where, and the note beside the search.
+import { may } from '../../../data-api/access.ts';
+import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import type { StudentDetail, StudentRow } from '../../../data-api/classStudents.ts';
+import { readClassState } from '../../../data-api/classes.ts';
+import type { StudentDetail, StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
+import { readDesignations, readStudentRows } from '../../../data-api/classStudents.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
+import type { Designation } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
 
 /** `says` is what a screen reader hears before the student's name. */
@@ -35,27 +41,33 @@ export interface Places {
   readonly shown: readonly string[];
 }
 
-export interface StudentTable {
+export interface StudentTab {
+  readonly shows: 'not loaded' | 'add students' | 'table';
+  readonly canChange: boolean;
   readonly rows: readonly StudentRow[];
   readonly places: Places;
   /** "3 With Designations · 2 ELL", leaving out a count of none. */
   readonly note: string;
-  /** The class is known to have no students: the page says how to add them. */
-  readonly isEmpty: boolean;
   /** What it says in place of rows. '' when it has some. */
   readonly says: string;
 }
 
-/** The table, from every student in order and what is typed in Find a Student. Rows hold their `places`, so one being
-    typed in stays under the cursor and in the search; a student who joins goes in where the order has them. Null
-    places, for a new search or order, puts them afresh. */
-export function studentTable(
+/** All the tab shows, for what is typed in Find a Student. Rows hold their places (`all`, `shown`: the last answer's),
+    so one being typed in stays under the cursor and in the search; a student who joins goes in where the order has
+    them. Empty places, for a new search or order, puts them afresh. */
+export const readStudentTab = kept(
+  (classId: ClassId, order: StudentSort, all: readonly string[], shown: readonly string[], find: string): StudentTab =>
+    studentTab(readStudentRows(classId, order), find, { all, shown }, readClassState(classId), may(classId, 'manage')),
+);
+
+export function studentTab(
   students: readonly StudentRow[],
   find: string,
-  places: Places | null,
+  was: Places,
   state: ClassState,
-): StudentTable {
-  const now = placed(students, find, places);
+  canChange: boolean,
+): StudentTab {
+  const places = placed(students, find, was);
   // Only a class that has loaded is said to have none.
   const isEmpty = !students.length && (state === 'here' || state === 'offline');
   const [designated, ell] = [students.filter(row => row.designations.length), students.filter(row => row.ell)];
@@ -63,30 +75,50 @@ export function studentTable(
     designated.length && `${designated.length} With Designations`,
     ell.length && `${ell.length} ${LABELS.ell}`,
   ];
+  const instead = isEmpty && canChange ? 'add students' : 'table';
+  const isLost = !students.length && state === 'failed';
+  const none = isEmpty ? LABELS.noStudents : isLost ? LABELS.failed : LABELS.loading;
   return {
-    rows: now.shown.flatMap(key => students.find(row => row.key === key) ?? []),
-    places: now,
+    shows: isLost ? 'not loaded' : instead,
+    canChange,
+    rows: places.shown.flatMap(key => students.find(row => row.key === key) ?? []),
+    places,
     note: counts.filter(Boolean).join(' · '),
-    isEmpty,
-    says: now.shown.length ? '' : whyNone(isEmpty, students.length, find, state),
+    says: places.shown.length ? '' : students.length ? `No students match “${find.trim()}”.` : none,
   };
 }
 
-function placed(students: readonly StudentRow[], find: string, was: Places | null): Places {
+function placed(students: readonly StudentRow[], find: string, was: Places): Places {
   const order = students.map(keyOf);
-  const joined = students.filter(({ key }) => !was?.all.includes(key));
-  if (was && !joined.length && was.all.length === order.length) return was;
-  const shown = [...(was?.shown ?? []), ...joined.filter(row => has(row, find)).map(keyOf)];
-  const all = (was?.all ?? []).filter(key => order.includes(key));
+  const joined = students.filter(({ key }) => !was.all.includes(key));
+  const all = was.all.filter(key => order.includes(key));
+  if (!joined.length && all.length === was.all.length) return was;
+  const shown = [...was.shown, ...joined.filter(row => has(row, find)).map(keyOf)];
   // Each after the one before them in the order.
   for (const { key } of joined) all.splice(all.indexOf(order[order.indexOf(key) - 1] ?? '') + 1, 0, key);
   return { all, shown: all.filter(key => shown.includes(key)) };
 }
 
-function whyNone(isEmpty: boolean, students: number, find: string, state: ClassState): string {
-  if (students) return `No students match “${find.trim()}”.`;
-  if (isEmpty) return LABELS.noStudents;
-  return state === 'failed' ? LABELS.failed : LABELS.loading;
+export interface DesignationCell {
+  /** The ones + offers. */
+  readonly others: readonly Designation[];
+  readonly needsIep: boolean;
+  readonly isModified: boolean;
+}
+
+export function designationCell(of: StudentRow): DesignationCell {
+  const has = of.designations;
+  return {
+    others: readDesignations().filter(({ code }) => !has.some(each => each.code === code)),
+    needsIep: has.some(({ needsIep }) => needsIep),
+    isModified: has.some(({ isModified }) => isModified),
+  };
+}
+
+/** What a row says when changes to it were refused. '' when none was. */
+export function refusalSays(reasons: readonly StudentRefusal[]): string {
+  if (!reasons.length) return '';
+  return reasons.every(reason => reason === 'blank first name') ? LABELS.needsFirstName : LABELS.notSaved;
 }
 
 const keyOf = (row: StudentRow): string => row.key;
