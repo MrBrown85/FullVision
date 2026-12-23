@@ -127,9 +127,11 @@ extension GridScroll {
     onChoose(place)
     Task { [weak self] in
       guard let self else { return }
-      let asked = await menus.cell(place)
-      popUp(asked, at: inWindow) { [weak self] id in
-        if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, place) }
+      await hold(row: Int(place.row), column: Int(place.column)) {
+        let asked = await menus.cell(place)
+        popUp(asked, at: inWindow) { [weak self] id in
+          if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, place) }
+        }
       }
     }
   }
@@ -148,21 +150,16 @@ extension GridScroll {
   func askTitleMenu(_ x: CGFloat, _ up: CGFloat, at inWindow: NSPoint) {
     Task { [weak self] in
       guard let self, let column = await titleAt(x, up) else { return }
-      moves += 1
-      isMenuOpen = true
-      light(column)
-      // `popUp` comes back once the menu has closed.
-      defer {
-        isMenuOpen = false
-        hover(window?.mouseLocationOutsideOfEventStream)
-      }
-      let asked = await menus.title(column)
-      popUp(asked, at: inWindow) { [weak self] id in
-        if let action = Rules.TitleAction(rawValue: id) { self?.menus.titleChose(action, column) }
+      await hold(column: column) {
+        let asked = await menus.title(column)
+        popUp(asked, at: inWindow) { [weak self] id in
+          if let action = Rules.TitleAction(rawValue: id) { self?.menus.titleChose(action, column) }
+        }
       }
     }
   }
 
+  /// Comes back once the menu has closed.
   func popUp(_ asked: MenuAsked, at inWindow: NSPoint, chose: @escaping (String) -> Void) {
     guard !asked.groups.isEmpty else { return }
     let lines = LineMenu(chose: chose)

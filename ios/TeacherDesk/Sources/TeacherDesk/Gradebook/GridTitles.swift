@@ -9,6 +9,7 @@ enum GridTitles {
   private static let stripe: CGFloat = 4
   /// A line of a title: 12 px set solid.
   private static let line: CGFloat = 13.8
+  private static let arrow = Ink.Pen(size: Look.textMd, weight: .regular)
 
   static func draw(_ shown: GridShown, lit: Int?, in bounds: NSRect, dirty: NSRect) {
     Ink.fill(dirty, Ink.colour(Look.bg))
@@ -62,7 +63,7 @@ enum GridTitles {
     context.translateBy(x: from, y: foot)
     context.rotate(by: -.pi / 4)
     let name = Ink.words(piece.assessment.title, GridMeasure.title, Ink.colour(Look.text))
-    let arrow = Ink.words("▾", GridMeasure.title, Ink.colour(isLit ? Look.active : Look.text3))
+    let arrow = Ink.words("▾", Self.arrow, Ink.colour(isLit ? Look.active : Look.text3))
     let arrowWide = arrow.size().width
     let nameRoom = max(0, room - 4 - arrowWide)
     name.draw(
@@ -85,7 +86,7 @@ enum GridTitles {
       x = day.size().width
     }
     if !piece.needs.isEmpty, x < room {
-      Ink.words(piece.needs, GridMeasure.title, Ink.colour(Look.score2Text)).draw(
+      Ink.words(piece.needs, GridMeasure.title, Ink.colour(Look.mark2Words)).draw(
         with: NSRect(x: x, y: -line, width: room - x, height: line),
         options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }

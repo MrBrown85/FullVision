@@ -207,8 +207,18 @@ struct GradebookGridProofTests {
     #expect(grid.marks.hoverRow == 2 && grid.marks.hoverColumn == 5)
     let lit = zip(before, try parts()).map { $0 != $1 }
     #expect(lit == [true, true, true, false, true, false, true, false])
+    // On a name, its scores light and it does not.
+    grid.hover(grid.people.convert(NSPoint(x: layout.names - 20, y: 2.5 * layout.row), to: nil))
+    let onName = zip(before, try parts()).map { $0 != $1 }
+    #expect(onName == [true, false, true, false, false, false, false, false])
     grid.hover(nil)
     #expect(try parts() == before)
+    // The chosen score is filled only while the grid has the keyboard.
+    grid.show(page.shown, over: GridOver(place: Rules.Place(row: 2, column: 5)))
+    let inside = { try Drawn(grid.cells, box.insetBy(dx: 4, dy: 4)) }
+    let empty = try inside()
+    #expect(grid.becomeFirstResponder())
+    #expect(try inside() != empty)
   }
 
   // C12: a column is as wide as its title whatever its cells hold, and a cell's marks stay inside it.

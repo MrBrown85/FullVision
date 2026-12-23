@@ -5,7 +5,7 @@ import TeacherKit
 @MainActor
 enum GridNames {
   private static let lead: CGFloat = 12
-  private static let trail: CGFloat = 14
+  private static let trail: CGFloat = 12
   private static let average = Ink.Pen(size: Look.textSm, weight: .bold)
 
   static func draw(_ shown: GridShown, _ marks: GridMarks, in bounds: NSRect, dirty: NSRect) {
@@ -24,7 +24,9 @@ enum GridNames {
   }
 
   private static func draw(_ row: Rules.SheetRow, _ at: Int, _ marks: GridMarks, in box: NSRect, isTall: Bool) {
-    if marks.hoverRow == at {
+    // A name lights with its scores, but not under its own pointer.
+    let onName = marks.hoverRow == at ? marks.onName : nil
+    if marks.hoverRow == at, onName == nil || onName == .menu {
       Ink.fill(box, Ink.colour(Look.activeLight))
     } else if at % 2 == 1 {
       Ink.fill(box, Ink.colour(Look.rowAlt))
@@ -33,14 +35,16 @@ enum GridNames {
     let (name, tags) = placed(row.student, in: box)
     let room = box.maxX - trail - 8 - (tags.last ?? name).maxX
     drawGrade(row.overall.grades, word: row.overall.word, in: box, isTall: isTall, room: room)
-    Ink.lead(Ink.words(row.student.name, GridMeasure.name, Ink.colour(Look.text)), in: name)
+    let colour = Ink.colour(onName == .words || onName == .menu ? Look.link : Look.text)
+    Ink.lead(Ink.words(row.student.name, GridMeasure.name, colour), in: name)
     for (tag, at) in zip(row.student.designations, tags) {
       let look = Ink.Pill(
         pen: GridMeasure.tag, fill: Ink.colour(Look.overlayHover), words: Ink.colour(Look.text3), sides: 4,
         height: 14, radius: 3)
       Ink.pill(tag.code, at: at.origin, look)
     }
-    if marks.place.map({ Int($0.row) == at && Int($0.column) == GridLayout.name }) == true {
+    // While its menu is open, the name's words show whose it is.
+    if onName != .menu, marks.place.map({ Int($0.row) == at && Int($0.column) == GridLayout.name }) == true {
       Ink.outline(box, Ink.colour(Look.active))
     }
   }
