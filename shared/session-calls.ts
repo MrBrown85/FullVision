@@ -28,6 +28,9 @@ export interface SessionClient {
   };
 }
 
+// The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first.
+Reflect.deleteProperty(window, 'showSessionExpiredToast');
+
 export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,
   /** Resolves once the server has checked the session. Nobody is signed in: the browser goes to the sign-in page. */

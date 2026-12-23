@@ -46,7 +46,7 @@ const BY_HAND = {
   'shared/data-bank-review.ts: _bankReviewRekeyed': [2, 'gb-bank-suggest:<class>:'],
   'shared/device-only-held.ts: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
-  'shared/offline-queue.ts: currentOwner': [3, 'sb-…-auth-token'],
+  'shared/offline-queue.ts: savedUser': [3, 'sb-…-auth-token'],
   'shared/offline-queue.ts: read': [1, 'the outbox'],
   'shared/offline-queue.ts: save': [1, 'the outbox'],
   'shared/offline-queue.ts: clear': [2, 'the outbox'],

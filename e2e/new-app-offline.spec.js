@@ -1,9 +1,10 @@
 // The new web app opens with no internet, and never keeps an old release once a new one is out (app/worker.ts,
-// app/keepCopy.ts).
+// shared/auto-update.ts).
 import { expect, test } from '@playwright/test';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { mockAuth } from './helpers.js';
 import { makeSecondRelease, newAppServer } from './new-app-server.mjs';
 
 const roster = page => page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem');
@@ -60,6 +61,19 @@ for (const [how, is] of [
       else await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
     }
   });
+
+test('still opens with no internet after leaving, with nothing else kept', async ({ page }) => {
+  await opened(page);
+  await page.evaluate(async () => void (await (await caches.open('photos')).put('/photo', new Response('a student'))));
+  await page.getByRole('button', { name: 'Demo Mode' }).click();
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await expect(page).toHaveURL(server.site + '/login.html');
+  await expect.poll(() => page.evaluate(() => caches.has('photos'))).toBe(false);
+  server.is = 'down';
+  await page.goto(server.site + '/dashboard');
+  await expect(page).toHaveURL(server.site + '/login.html');
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
+});
 
 test('the first visit after a release is the new one, with none of the old files', async ({ page }) => {
   await opened(page);
@@ -124,6 +138,35 @@ test('words typed and still there keep a page as it is', async ({ page }) => {
   await expect(page.getByLabel('Email')).toHaveValue('me@school.ca');
   expect(await isNew(page)).toBe(false);
 });
+
+for (const [where, path, field, open] of [
+  ['Sign Up', '/login.html', 'Display Name', page => page.getByRole('tab', { name: 'Sign Up' }).click()],
+  ['a new name in Settings', '/settings', 'Display Name', page => mockAuth(page)],
+  ['a new email in Settings', '/settings', 'New Email', page => mockAuth(page)],
+  ['a new password in Settings', '/settings', 'New Password', page => mockAuth(page)],
+])
+  test(`${where}, half typed and left for another window, keeps a page as it is`, async ({ page }) => {
+    await opened(page);
+    await page.evaluate(() => localStorage.clear());
+    if (path === '/settings') await open(page);
+    await page.goto(server.site + path);
+    if (path !== '/settings') await open(page);
+    const box = page.getByLabel(field, { exact: true });
+    const before = await box.inputValue();
+    await box.fill('half');
+    await box.blur();
+    await release(page);
+    await show(page, 'hidden');
+    await page.waitForTimeout(500);
+    expect(await isNew(page)).toBe(false);
+    await expect(box).toHaveValue('half');
+
+    await show(page, 'visible');
+    await box.fill(before);
+    await box.blur();
+    await show(page, 'hidden');
+    await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
+  });
 
 test('a note left half written, in a box since closed, keeps a page as it is', async ({ page }) => {
   await opened(page);

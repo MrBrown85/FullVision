@@ -1,10 +1,16 @@
 import { expect, it } from 'vitest';
 import { emptyPage } from '../model/emptyPage.ts';
 
-const ALL = { students: 2, assessments: 3, shownStudents: 2, shownAssessments: 3 };
+const ALL = { problem: '', students: 2, assessments: 3, shownStudents: 2, shownAssessments: 3 };
 
 it('shows the grid when there is something in it', () => {
   expect(emptyPage(ALL, 'mia')).toBeNull();
+});
+
+it('never calls a class that could not be opened empty', () => {
+  const none = { students: 0, assessments: 0, shownStudents: 0, shownAssessments: 0 };
+  const problem = 'This class could not be loaded.';
+  expect(emptyPage({ ...none, problem }, '')).toEqual({ text: problem, wayOut: null });
 });
 
 it('says what the class is missing', () => {

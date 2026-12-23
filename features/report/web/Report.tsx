@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { isDemo } from '../../../data-api/open.ts';
-import { keepUnsaved } from '../../../data-api/saving.ts';
+import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { LABELS } from '../../../ui/labels.ts';
 import { browserWords } from '../model/browser.ts';
@@ -16,10 +16,7 @@ const version = (): string =>
 export function Report({ page, onClose }: { readonly page: string; readonly onClose: () => void }) {
   const [typed, setTyped] = useState('');
   const [outcome, setOutcome] = useState('');
-  useEffect(() => {
-    keepUnsaved('report', typed !== '');
-    return () => keepUnsaved('report', false);
-  }, [typed]);
+  useUnsaved('report', typed !== '');
   const finish = (words: string) => {
     setOutcome(words);
     setTyped('');

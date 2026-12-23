@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { AskRestore, SignInStep } from '../../data-api/signIn.ts';
 import { createAccount, saveNewPassword, sendResetLink, signInWithPassword } from '../../data-api/signIn.ts';
+import { useUnsaved } from '../../data-api/useDoor.ts';
 import { Field } from '../../ui/Field.tsx';
 import css from './SignIn.module.css';
 
@@ -112,6 +113,7 @@ export function SignInForm({ email, onEmail, isMoved, ...steps }: Steps & Typed)
 export function SignUpForm({ email, onEmail, name, onName, isMoved, ...steps }: Steps & Typed) {
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
+  useUnsaved('sign up', name + email + password + again !== '');
   const take = async () =>
     password === again
       ? createAccount({ name: name.trim(), email: email.trim(), password }, steps.askRestore)
@@ -135,6 +137,7 @@ export function SignUpForm({ email, onEmail, name, onName, isMoved, ...steps }: 
 export function NewPasswordForm(steps: Steps) {
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
+  useUnsaved('new password', password + again !== '');
   const take = async () => (password === again ? saveNewPassword(password) : MISMATCH);
   return (
     <StepForm steps={steps} button="Save New Password" busy="Saving..." take={take}>

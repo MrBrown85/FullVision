@@ -13,14 +13,20 @@ import { useRosterPanel } from './useRosterPanel.ts';
 export function Frame() {
   const classId = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
+  const [isLeaving, setIsLeaving] = useState(false);
   const list = useRosterPanel();
   const [helpButton, setHelpButton] = useState<HTMLElement | null>(null);
   // The Gradebook has every student's name in its own first column, and wants the room.
   const hasList = useLocation({ select: ({ pathname }) => pathname !== '/gradebook' });
   return (
     <>
-      <TopBar onToggleList={list.toggle} isListOpen={hasList ? list.isOpen : null} helpButton={setHelpButton} />
-      <div className={css['body']}>
+      <TopBar
+        onToggleList={list.toggle}
+        isListOpen={hasList ? list.isOpen : null}
+        helpButton={setHelpButton}
+        onLeaving={setIsLeaving}
+      />
+      <div className={css['body']} inert={isLeaving}>
         {classId && hasList && (
           <div className={css['list']} data-open={list.isOpen}>
             <Sidebar classId={classId} />

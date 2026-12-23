@@ -1,6 +1,6 @@
 // Where the saves are: what the sync dot shows. Problems show there and nowhere else (CLAUDE.md, rule 5).
 import { fieldsOf, textOf } from './check.ts';
-import { getSyncDotState, holdUpdate, retryFromSyncDot } from './layer.ts';
+import { _autoUpdate, getSyncDotState, holdUpdate, inDemoMode, retryFromSyncDot, v2Queue } from './layer.ts';
 
 export interface Saving {
   /** saved: the server has everything. saving: some is on its way. problem: `words` says what, and it is kept here. */
@@ -19,6 +19,10 @@ export function readSaving(): Saving {
   return last;
 }
 
+/** Whether the sign-in has ended, so trying again can't help. */
+export const isSignedOut = (): boolean =>
+  !inDemoMode() && (fieldsOf(v2Queue.stats())['signedOut'] === true || !v2Queue.savedUser());
+
 /** A click on the dot when there is a problem. */
 export const trySavingAgain = (): void => {
   retryFromSyncDot();
@@ -27,3 +31,6 @@ export const trySavingAgain = (): void => {
 /** Words typed and not saved yet, which a page keeps while FullVision is open. While any are kept, a new release waits:
     it would reload the page and lose them. `about` names them. */
 export const keepUnsaved = (about: string, isKept: boolean): void => holdUpdate(about, isKept);
+
+/** Whether any are kept now, so leaving asks first. */
+export const hasUnsaved = (): boolean => _autoUpdate.held.size > 0;

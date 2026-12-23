@@ -3,7 +3,7 @@
 // rest. The web page reads the same things a cell at a time (web/useGradebook.ts).
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
-import { readTermShown, showTerm } from '../../../data-api/classes.ts';
+import { readClassProblem, readTermShown, showTerm } from '../../../data-api/classes.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import { readColumns } from '../../../data-api/columns.ts';
 import type { RubricColumns } from '../../../data-api/gradebook.ts';
@@ -50,6 +50,7 @@ const DOOR = {
   readWaiting,
   takesRevisions,
   readOverall,
+  readClassProblem,
   readClassOverall,
   readClassAverage,
   readRowAverage,
@@ -307,6 +308,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
   const groups = groupsOf(classId, shown.assessments, students, choices, door);
   const beside = { categories: door.readCategories(classId), students: students.map(({ id }) => id) };
   const counts = {
+    problem: door.readClassProblem(classId),
     students: everyone.length,
     assessments: everything.length,
     shownStudents: found.length,

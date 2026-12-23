@@ -13,6 +13,7 @@ interface V2QueueApi {
   enqueue(endpoint: string, payload: QueuePayload | null, opts?: QueueOpts): QueueEnqueued;
   flush(): Promise<QueueFlushResult>;
   stats(): QueueStats;
+  savedUser(): { id: string } | null;
   has(id: string): boolean;
   queued(endpoint: string): QueuedCopy[];
   queuedEach(endpoints: string[]): Record<string, QueuedCopy[]>;

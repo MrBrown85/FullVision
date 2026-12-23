@@ -118,6 +118,22 @@ describe('signOut and unsent offline changes', () => {
     expect(window.location.href).toBe('/login.html');
   });
 
+  it('stops for a mark typed while the server signs out, and wipes it only when forced', async () => {
+    const stats = { queued: 0, deadLettered: 0 };
+    loadSupabase(stats);
+    window._supabase.auth.signOut = async () => {
+      stats.queued = 1;
+      return { error: null };
+    };
+    expect(await window.signOut()).toEqual({ unsent: 1 });
+    expect(localStorage.getItem('fv-sync-queue-v1')).not.toBeNull();
+    expect(localStorage.getItem('gb-students-c1')).not.toBeNull();
+    expect(window.location.href).toBe('');
+    await window.signOut({ force: true });
+    expect(localStorage.getItem('fv-sync-queue-v1')).toBeNull();
+    expect(window.location.href).toBe('/login.html');
+  });
+
   it('clears the queue when nothing is waiting', async () => {
     loadSupabase({ queued: 0, deadLettered: 0 });
     await window.signOut();

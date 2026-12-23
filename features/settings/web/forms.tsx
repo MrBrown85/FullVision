@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { sendResetLink } from '../../../data-api/signIn.ts';
+import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { Field } from '../../../ui/Field.tsx';
 import type { Answer } from '../model/changes.ts';
 import { changeEmail, changeName, changePassword } from '../model/changes.ts';
@@ -8,6 +9,7 @@ import css from './Settings.module.css';
 
 export function NameForm({ name: now }: { readonly name: string }) {
   const [name, setName] = useState(now);
+  useUnsaved('settings|name', name.trim() !== now);
   return (
     <ChangeForm title="Name" button="Change Name" take={() => changeName(name)}>
       {problemAt => (
@@ -27,6 +29,8 @@ export function NameForm({ name: now }: { readonly name: string }) {
 export function EmailForm({ email: now, newEmail }: { readonly email: string; readonly newEmail: string }) {
   const [email, setEmail] = useState('');
   const [current, setCurrent] = useState('');
+  // Not the current password alone, here or below: the browser fills that in by itself.
+  useUnsaved('settings|email', email !== '');
   const take = async () => {
     const answer = await changeEmail(email, current, now);
     if (answer.news) {
@@ -69,6 +73,7 @@ export function PasswordForm({ email }: { readonly email: string }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
+  useUnsaved('settings|password', next + again !== '');
   const take = async () => {
     const answer = await changePassword(next, again, current);
     if (answer.news) for (const clear of [setCurrent, setNext, setAgain]) clear('');
