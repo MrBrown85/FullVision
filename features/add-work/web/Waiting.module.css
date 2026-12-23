@@ -56,20 +56,9 @@
 }
 
 .picture {
-  flex: none;
+  composes: picture from './File.module.css';
   width: 56px;
   height: 74px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-}
-
-.picture img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
 }
 
 .body {
@@ -81,11 +70,8 @@
 }
 
 .file {
-  overflow: hidden;
+  composes: name from './File.module.css';
   color: var(--text-3);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .file b {
@@ -100,9 +86,7 @@
 }
 
 .note {
-  color: var(--danger);
-  font-size: var(--text-xs);
-  font-weight: 600;
+  composes: note from './File.module.css';
 }
 
 .ask {
@@ -138,20 +122,4 @@
   border-color: var(--active-fill);
   background: var(--active-fill);
   color: var(--on-fill);
-}
-
-.off {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  color: var(--text-3);
-}
-
-.off:hover {
-  background: var(--overlay-hover);
-  color: var(--text);
 }

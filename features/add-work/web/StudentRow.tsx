@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
 import { ChoiceMenu } from '../../../ui/ChoiceMenu.tsx';
-import { Icon } from '../../../ui/Icon.tsx';
 import type { StudentChoice } from '../model/find.ts';
 import { LABELS } from '../model/labels.ts';
 import type { WorkRow } from '../model/page.ts';
@@ -11,6 +10,7 @@ import type { Dropped } from './drops.ts';
 import { drag } from './drops.ts';
 import { Picture } from './Picture.tsx';
 import css from './StudentRow.module.css';
+import { TakeOff } from './TakeOff.tsx';
 
 interface RowProps {
   readonly row: WorkRow;
@@ -101,15 +101,7 @@ function Placed(props: {
       >
         {LABELS.moveTo}
       </ChoiceMenu>
-      <button
-        type="button"
-        className={css['off']}
-        aria-label={`${LABELS.takeOff}: ${name}`}
-        title={LABELS.takeOff}
-        onClick={props.onTakeOff}
-      >
-        <Icon name="close" />
-      </button>
+      <TakeOff name={name} onPress={props.onTakeOff} />
     </div>
   );
 }

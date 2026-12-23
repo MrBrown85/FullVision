@@ -93,6 +93,21 @@ test('files dropped off every student are matched, and none opens in the browser
   await expect(page).toHaveURL(/add-work/);
 });
 
+test('a PDF becomes pages in the built app, and its reader is not kept on every device', async ({ page, browser }) => {
+  const paper = await browser.newPage();
+  await paper.setContent('<p>One</p><p style="break-before: page">Two</p>');
+  const pdf = await paper.pdf();
+  await paper.close();
+  const [first] = await page.getByRole('rowheader').allTextContents();
+  await choose(page, button(page, 'Choose Files…'), [
+    { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: pdf },
+  ]);
+  await expect(row(page, first).getByText('2 pages')).toBeVisible();
+  const worker = await (await page.request.get(NEW_APP + '/sw.js')).text();
+  expect(worker).toContain('/vendor/exceljs.min.js');
+  expect(worker).not.toContain('pdfjs');
+});
+
 test('one PDF named for nobody is the scan: it isn’t read, and today’s app can split it', async ({ page }) => {
   await choose(page, button(page, 'Choose Files…'), [photo('Period 2.pdf', 'application/pdf')]);
   await expect(page.getByText('That looks like a scan of the whole pile.')).toBeVisible();

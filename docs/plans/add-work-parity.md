@@ -118,7 +118,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | F14 | A waiting file can be dragged onto a student, or taken off with ×                                                         | `u/add-work-tray`                                                                      |     |     |
 | F15 | A waiting file doesn't stop Add Work for the others, and is still here after                                              | `u/add-work-tray`                                                                      |     |     |
 | F16 | A file for a student with no room for it waits, saying "A piece of work can have 30 pages at most."                       | `u/add-work-tray`                                                                      |     |     |
-| F17 | Empty, it says "Files that don't match a student wait here." or, after some were placed, "Nothing is waiting."            | None found                                                                             |     |     |
+| F17 | Empty, it says "Files that don't match a student wait here." or, in Grid, "Nothing is waiting."                           | None found                                                                             |     |     |
 | F18 | "File names are read on this computer to find each student. Only the pages upload, made smaller; the names are not kept." | `u/add-work-tray`                                                                      |     |     |
 
 ## Matching by a File's Name

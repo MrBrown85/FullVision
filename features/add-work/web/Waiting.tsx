@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { Icon } from '../../../ui/Icon.tsx';
 import type { StudentChoice } from '../model/find.ts';
 import { LABELS } from '../model/labels.ts';
 import type { WaitingFile } from '../model/page.ts';
 import { drag } from './drops.ts';
 import { FindStudent } from './FindStudent.tsx';
 import { Picture } from './Picture.tsx';
+import { TakeOff } from './TakeOff.tsx';
 import css from './Waiting.module.css';
 
 interface Props {
@@ -101,20 +101,6 @@ function Item(props: {
         {!isRefused && <TakeOff name={name} onPress={onTakeOff} />}
       </div>
     </li>
-  );
-}
-
-function TakeOff({ name, onPress }: { readonly name: string; readonly onPress: () => void }) {
-  return (
-    <button
-      type="button"
-      className={css['off']}
-      aria-label={`${LABELS.takeOff}: ${name}`}
-      title={LABELS.takeOff}
-      onClick={onPress}
-    >
-      <Icon name="close" />
-    </button>
   );
 }
 
