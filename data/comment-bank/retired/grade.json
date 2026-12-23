@@ -1,0 +1,237 @@
+{
+  "group": "Grade",
+  "sets": {
+    "as-worded": {
+      "sentences": [
+        { "id": "gr01", "text": "{He} [is|are] earning {gradeLetter} this term, which is {gradeStanding} work." },
+        {
+          "id": "gr02",
+          "text": "{He} [is|are] earning {gradeLetter} this term, which is {gradeStanding} work and close to {gradeNext}."
+        },
+        { "id": "gr03", "text": "{He} [is|are] earning a C- this term, which is minimally acceptable work." },
+        {
+          "id": "gr04",
+          "text": "{He} [is|are] earning a C- this term, which is minimally acceptable work and close to a C."
+        },
+        { "id": "gr05", "text": "{He} [is|are] {gradeWord} on the BC proficiency scale this term." },
+        {
+          "id": "gr06",
+          "text": "{His} mark this term is IE, which means there is not yet enough evidence for a letter grade."
+        },
+        {
+          "id": "gr07",
+          "text": "This term, {he} [is|are] assessed in relation to {his} goals for English language proficiency."
+        },
+        { "id": "gr08", "text": "This term, {he} [is|are] assessed in relation to the goals in {his} IEP." },
+        { "id": "gr09", "text": "{gradeLetter} is {his} mark this term, and that is {gradeStanding} work." },
+        { "id": "gr10", "text": "{His} mark this term is {gradeLetter}, which is {gradeStanding} work." },
+        { "id": "gr11", "text": "{His} work this term is {gradeStanding}, and {he} [is|are] earning {gradeLetter}." },
+        {
+          "id": "gr12",
+          "text": "So far, {his} marks this term give {him} {gradeLetter}, which is {gradeStanding} work."
+        },
+        { "id": "gr13", "text": "{gradeStanding} work earns {gradeLetter}, and that is {his} mark this term." },
+        {
+          "id": "gr14",
+          "text": "The {course} work {he} [has|have] done this term is {gradeStanding}, and {his} mark is {gradeLetter}."
+        },
+        { "id": "gr15", "text": "In {course} this term, {gradeStanding} work has earned {him} {gradeLetter}." },
+        {
+          "id": "gr16",
+          "text": "{gradeLetter} is {his} mark this term, {gradeStanding} work that is close to {gradeNext}."
+        },
+        {
+          "id": "gr17",
+          "text": "{His} mark this term is {gradeLetter}, which is {gradeStanding} work and close to {gradeNext}."
+        },
+        {
+          "id": "gr18",
+          "text": "{His} work this term is {gradeStanding}: {he} [is|are] earning {gradeLetter} and [is|are] close to {gradeNext}."
+        },
+        {
+          "id": "gr19",
+          "text": "The {course} work {he} [has|have] done this term is {gradeStanding}: {gradeLetter}, close to {gradeNext}."
+        },
+        {
+          "id": "gr20",
+          "text": "So far this term, {his} marks give {him} {gradeLetter}, {gradeStanding} work close to {gradeNext}."
+        },
+        {
+          "id": "gr21",
+          "text": "{He} [is|are] close to {gradeNext}: {his} mark this term is {gradeLetter}, {gradeStanding} work."
+        },
+        { "id": "gr22", "text": "A C- is {his} mark this term, and that is minimally acceptable work." },
+        { "id": "gr23", "text": "{His} mark this term is a C-, which is minimally acceptable work." },
+        { "id": "gr24", "text": "{His} work this term is minimally acceptable, and {he} [is|are] earning a C-." },
+        {
+          "id": "gr25",
+          "text": "The {course} work {he} [has|have] done this term is minimally acceptable, and {his} mark is a C-."
+        },
+        { "id": "gr26", "text": "So far, {his} marks this term give {him} a C-, which is minimally acceptable work." },
+        { "id": "gr27", "text": "In {course} this term, minimally acceptable work has earned {him} a C-." },
+        { "id": "gr28", "text": "A C- is {his} mark this term, minimally acceptable work that is close to a C." },
+        { "id": "gr29", "text": "{His} mark this term is a C-, which is minimally acceptable work and close to a C." },
+        {
+          "id": "gr30",
+          "text": "{His} work this term is minimally acceptable: {he} [is|are] earning a C- and [is|are] close to a C."
+        },
+        {
+          "id": "gr31",
+          "text": "The {course} work {he} [has|have] done this term is minimally acceptable: a C-, close to a C."
+        },
+        {
+          "id": "gr32",
+          "text": "{He} [is|are] close to a C: {his} mark this term is a C-, minimally acceptable work."
+        },
+        { "id": "gr33", "text": "The work marked this term puts {him} at {gradeWord} on the BC proficiency scale." },
+        { "id": "gr34", "text": "{He} [is|are] {gradeWord} in {course} this term, on the BC proficiency scale." },
+        {
+          "id": "gr35",
+          "text": "{gradeWord} is where {his} work in {course} sits this term on the BC proficiency scale."
+        },
+        { "id": "gr36", "text": "{His} work in {course} this term is {gradeWord} on the BC proficiency scale." },
+        {
+          "id": "gr37",
+          "text": "Judged on the work marked so far, {he} [is|are] {gradeWord} on the BC proficiency scale."
+        },
+        {
+          "id": "gr38",
+          "text": "Across {his} {course} work this term, {he} [is|are] {gradeWord} on the BC proficiency scale."
+        },
+        {
+          "id": "gr39",
+          "text": "{He} [is|are] Extending on the BC proficiency scale: {his} work shows a sophisticated understanding of what the course asks."
+        },
+        {
+          "id": "gr40",
+          "text": "On the BC proficiency scale, {his} work is Extending, the word for a sophisticated understanding of the expected learning."
+        },
+        {
+          "id": "gr41",
+          "text": "This term, {his} marks in {course} show a sophisticated understanding, and {his} proficiency is Extending."
+        },
+        {
+          "id": "gr42",
+          "text": "The work marked so far this term places {him} at Extending on the BC proficiency scale."
+        },
+        {
+          "id": "gr43",
+          "text": "{His} {course} work is Extending on the proficiency scale: {he} [applies|apply] the course’s skills with a sophisticated understanding."
+        },
+        {
+          "id": "gr46",
+          "text": "At Extending on the BC proficiency scale, {he} [shows|show] a sophisticated understanding of the learning {course} expects."
+        },
+        {
+          "id": "gr47",
+          "text": "{His} work this term earns Extending on the proficiency scale for its sophisticated understanding of the course."
+        },
+        {
+          "id": "gr48",
+          "text": "The BC proficiency scale calls {his} work in {course} Extending, which means a sophisticated understanding."
+        },
+        {
+          "id": "gr49",
+          "text": "{He} [is|are] Proficient on the BC proficiency scale: {his} work shows a complete understanding of what the course asks."
+        },
+        {
+          "id": "gr50",
+          "text": "On the BC proficiency scale, {his} work is Proficient, the word for a complete understanding of the expected learning."
+        },
+        {
+          "id": "gr51",
+          "text": "This term, {his} marks in {course} show a complete understanding, and {his} proficiency is Proficient."
+        },
+        {
+          "id": "gr52",
+          "text": "The work marked so far this term places {him} at Proficient on the BC proficiency scale."
+        },
+        {
+          "id": "gr53",
+          "text": "{His} {course} work is Proficient on the proficiency scale: {he} [shows|show] the skills the course expects."
+        },
+        {
+          "id": "gr55",
+          "text": "{His} work meets what {course} expects, which is Proficient on the BC proficiency scale."
+        },
+        {
+          "id": "gr56",
+          "text": "At Proficient on the BC proficiency scale, {he} [shows|show] a complete understanding of the learning {course} expects."
+        },
+        {
+          "id": "gr57",
+          "text": "{His} work this term earns Proficient on the proficiency scale for its complete understanding of the course."
+        },
+        {
+          "id": "gr58",
+          "text": "The BC proficiency scale calls {his} work in {course} Proficient, which means a complete understanding."
+        },
+        {
+          "id": "gr59",
+          "text": "{He} [is|are] Developing on the BC proficiency scale: {his} work shows a partial understanding of what the course asks."
+        },
+        {
+          "id": "gr60",
+          "text": "On the BC proficiency scale, {his} work is Developing, the word for a partial understanding of the expected learning."
+        },
+        {
+          "id": "gr61",
+          "text": "This term, {his} marks in {course} show a partial understanding, and {his} proficiency is Developing."
+        },
+        {
+          "id": "gr62",
+          "text": "The work marked so far this term places {him} at Developing on the BC proficiency scale."
+        },
+        {
+          "id": "gr63",
+          "text": "{His} {course} work is Developing on the proficiency scale: {he} [shows|show] some of the skills the course expects."
+        },
+        {
+          "id": "gr66",
+          "text": "At Developing on the BC proficiency scale, {he} [shows|show] a partial understanding of the learning {course} expects."
+        },
+        {
+          "id": "gr67",
+          "text": "{His} work this term earns Developing on the proficiency scale for its partial understanding of the course."
+        },
+        {
+          "id": "gr68",
+          "text": "The BC proficiency scale calls {his} work in {course} Developing, which means a partial understanding."
+        },
+        {
+          "id": "gr69",
+          "text": "{He} [is|are] Emerging on the BC proficiency scale: {his} work shows an initial understanding of what the course asks."
+        },
+        {
+          "id": "gr70",
+          "text": "On the BC proficiency scale, {his} work is Emerging, the word for an initial understanding of the expected learning."
+        },
+        {
+          "id": "gr71",
+          "text": "This term, {his} marks in {course} show an initial understanding, and {his} proficiency is Emerging."
+        },
+        {
+          "id": "gr72",
+          "text": "The work marked so far this term places {him} at Emerging on the BC proficiency scale."
+        },
+        {
+          "id": "gr73",
+          "text": "{His} {course} work is Emerging on the proficiency scale: {he} [is|are] beginning to show the course’s skills."
+        },
+        {
+          "id": "gr76",
+          "text": "At Emerging on the BC proficiency scale, {he} [shows|show] an initial understanding of the learning {course} expects."
+        },
+        {
+          "id": "gr77",
+          "text": "{His} work this term earns Emerging on the proficiency scale for its initial understanding of the course."
+        },
+        {
+          "id": "gr78",
+          "text": "The BC proficiency scale calls {his} work in {course} Emerging, which means an initial understanding."
+        },
+        { "id": "scr06", "text": "{His} assessed work so far is {gradeStanding}, which earns {gradeLetter} this term." }
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "group": "Attendance",
+  "sets": {
+    "as-worded": {
+      "every": { "claims": ["attendance"] },
+      "sentences": [
+        { "id": "h60", "text": "{He} [has|have] {attendance} this term.", "needs": ["attendance"], "src": "1210" },
+        {
+          "id": "h62",
+          "text": "This term, {he} [has|have] been absent for {absentClasses}.",
+          "needs": ["absentClasses", "absentOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h64",
+          "text": "{He} [was|were] away for {absentClasses} this term.",
+          "needs": ["absentClasses", "absentOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h65",
+          "text": "The attendance record shows {absentClasses} missed this term.",
+          "needs": ["absentClasses", "absentOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h66",
+          "text": "So far this term, {he} [has|have] missed {absentClasses}.",
+          "needs": ["absentClasses", "absentOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h68",
+          "text": "This term, {he} [has|have] arrived late {lateTimes}.",
+          "needs": ["lateTimes", "lateOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h70",
+          "text": "{He} [was|were] late to class {lateTimes} this term.",
+          "needs": ["lateTimes", "lateOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h71",
+          "text": "The attendance record shows {him} late {lateTimes} this term.",
+          "needs": ["lateTimes", "lateOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h72",
+          "text": "{He} [has|have] come to class late {lateTimes} this term.",
+          "needs": ["lateTimes", "lateOnly"],
+          "src": "new"
+        },
+        {
+          "id": "h76",
+          "text": "{He} [was|were] away for {absentClasses} this term and late {lateTimes}.",
+          "needs": ["absentClasses", "lateTimes"],
+          "src": "new"
+        },
+        {
+          "id": "h77",
+          "text": "The attendance record shows {absentClasses} missed this term, with {him} late {lateTimes}.",
+          "needs": ["absentClasses", "lateTimes"],
+          "src": "new"
+        },
+        {
+          "id": "h78",
+          "text": "So far this term, {he} [has|have] been away for {absentClasses} and late {lateTimes}.",
+          "needs": ["absentClasses", "lateTimes"],
+          "src": "new"
+        }
+      ]
+    }
+  }
+}
