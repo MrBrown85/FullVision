@@ -82,8 +82,8 @@ enum GridNames {
       Ink.centre(dash, in: NSRect(x: box.maxX - trail - wide, y: box.minY, width: wide, height: box.height))
       return wide
     }
-    var lines = grades.map { Ink.words($0.text, pen, Ink.level($0.level)) }
-    if !word.isEmpty { lines.append(Ink.words(word, GridMeasure.word, Ink.level(grades[0].level))) }
+    var lines = grades.map { Ink.words($0.text, pen, Ink.levelWords($0.level)) }
+    if !word.isEmpty { lines.append(Ink.words(word, GridMeasure.word, Ink.levelWords(grades[0].level))) }
     let high = (pen.size * (isTall ? 1.5 : 1.2)).rounded(.up)
     let wide = min(room, lines.map { $0.size().width.rounded(.up) }.max() ?? 0)
     guard wide > 0 else { return 0 }

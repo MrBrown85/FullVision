@@ -139,20 +139,20 @@ struct GradebookScoresProofTests {
     let page = try await GridInWindow(mac)
     let column = try page.column("sci8a10")
     try await page.click(0, column)
-    #expect(try page.drawn(0, column).count(Look.mark3) > 0)
+    #expect(try page.drawn(0, column).count(Look.markWords(3)) > 0)
     for (status, colour, said) in [
       (Rules.CellAction.missing, Look.score1Dark, "Missing"), (.excused, Look.accentPurple, "Excused"),
     ] {
       page.grid.menus.cellChose(status, try page.score(Rules.Place(row: 0, column: Double(column))))
       try await page.settle()
       let cell = try page.drawn(0, column)
-      #expect(try cell.count(colour) > 40 && cell.count(Look.mark3) == 0)
+      #expect(try cell.count(colour) > 40 && cell.count(Look.markWords(3)) == 0)
       #expect(page.sheet.rows[0].scores[column].spoken.hasSuffix(": \(said)"))
     }
     page.grid.menus.cellChose(.late, try page.score(Rules.Place(row: 0, column: Double(column))))
     try await page.settle()
     #expect(page.mark(0, column).shown.text == "3.0" && page.mark(0, column).shown.late)
-    #expect(try page.drawn(0, column).count(Look.markLate) > 40 && page.drawn(0, column).count(Look.mark3) > 0)
+    #expect(try page.drawn(0, column).count(Look.markLate) > 40 && page.drawn(0, column).count(Look.markWords(3)) > 0)
     let (pair, aiden) = (try page.column("sci8a21"), try page.row("Aiden"))
     try await page.run(
       """
@@ -196,7 +196,7 @@ struct GradebookScoresProofTests {
           a.id === 'sci8q12' ? { ...a, scoreMode: 'dibels' } : a)))
       """)
     #expect(page.mark(0, points).shown.kind == .dibels && page.mark(0, points).shown.text == "Intensive")
-    #expect(try page.drawn(0, points).count(Look.mark1) > 5)
+    #expect(try page.drawn(0, points).count(Look.markWords(1)) > 5)
   }
 
   // E7 E8: a draft is dashes on plain paper, and each kind of waiting has its mark; what came in or was asked is said, with no word of the grader the Mac does not have.
@@ -231,7 +231,7 @@ struct GradebookScoresProofTests {
     try await page.settle()
     let given = try page.drawn(maya, lab)
     #expect(try draft.count(Look.surface) > given.count(Look.surface) + 500)
-    #expect(try draft.count(Look.mark3) > given.count(Look.mark3) + 40)
+    #expect(try draft.count(Look.markWords(3)) > given.count(Look.markWords(3)) + 40)
     let (first, jas, jordan) = (try page.column("sci8a1"), try page.row("Jas"), try page.row("Jordan"))
     page.grid.reveal(Rules.Place(row: Double(jordan), column: Double(first)))
     #expect(page.mark(jordan, first).waiting.asked != nil && page.mark(jas, first).waiting.revising)

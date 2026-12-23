@@ -105,7 +105,7 @@ enum RowCell {
       shape.fill()
       if level.mixed { stripes(in: at, shape) }
     }
-    let words = isDraft ? Ink.draftWords(level.level) : Ink.colour(Look.onMark)
+    let words = isDraft ? Ink.levelWords(level.level) : Ink.colour(Look.onMark)
     Ink.centre(Ink.words(level.text, score, words), in: at)
     guard isLate else { return }
     // Late sits on the tile's corner.
