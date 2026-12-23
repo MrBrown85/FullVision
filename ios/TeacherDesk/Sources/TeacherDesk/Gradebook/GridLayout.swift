@@ -124,7 +124,7 @@ enum GridMeasure {
   /// A tag's sides, and the gap before it.
   static let tagRoom: CGFloat = 8 + 4
   /// Round a name: its row's sides, the gap before the grade, and the line beside the names.
-  private static let roundName: CGFloat = 24 + 8 + 2
+  private static let roundName: CGFloat = 12 + 14 + 8 + 2
 
   static func grade(isTall: Bool) -> Ink.Pen { Ink.Pen(size: isTall ? 13 : 12, weight: .bold) }
 

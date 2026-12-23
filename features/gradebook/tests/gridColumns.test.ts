@@ -4,10 +4,12 @@ import { madeAssessment, madeColumn } from './made.ts';
 
 const [lab, quiz, talk] = [madeAssessment('Lab'), madeAssessment('Quiz'), madeAssessment('Talk')];
 
-it('gives every score column the same width', () => {
-  expect(scoreColumns([lab, quiz]).map(({ key, left, width }) => [key, left, width])).toEqual([
+it('gives every score column the same width, but a reading benchmark’s, which holds a word (E5)', () => {
+  const reading = madeAssessment('Reading', { scoring: 'dibels' });
+  expect(scoreColumns([lab, reading, quiz]).map(({ key, left, width }) => [key, left, width])).toEqual([
     ['Lab', 0, 48],
-    ['Quiz', 48, 48],
+    ['Reading', 48, 64],
+    ['Quiz', 112, 48],
   ]);
 });
 

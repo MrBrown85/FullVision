@@ -21,7 +21,7 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
   return (
     <div
       {...cellBox(props, waiting, css['cell'])}
-      style={{ left: props.left }}
+      style={{ left: props.left, width: props.column.width }}
       title={cellTip(waiting) || undefined}
       aria-label={cellSpoken(student, assessment, cell, waiting)}
       data-level={waiting.toGrade || cell.kind === 'status' ? 0 : cell.level}

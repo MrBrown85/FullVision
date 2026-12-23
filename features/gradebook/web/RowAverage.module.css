@@ -1,8 +1,0 @@
-.average {
-  border-top: 1px solid var(--border);
-  font-family: var(--font-mono);
-}
-
-.average[data-starts] {
-  border-left: 3px solid var(--border-2);
-}

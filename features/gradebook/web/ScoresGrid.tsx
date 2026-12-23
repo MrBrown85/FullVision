@@ -9,13 +9,13 @@ import { EDGE, TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
+import { AverageCell } from './AverageCell.tsx';
 import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
 import type { Results } from './gridContext.ts';
 import { GridFrame } from './GridFrame.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
-import { ScoreAverage } from './ScoreAverage.tsx';
 import { ScoreCell } from './ScoreCell.tsx';
 import { Sheet } from './Sheet.tsx';
 import { TitleMenu } from './TitleMenu.tsx';
@@ -56,7 +56,7 @@ function useScores({ classId, students, assessments, only, onObserve, offer, res
   const row = useRowHeight(false);
   const columns = useMemo(() => scoreColumns(assessments), [assessments]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
-  const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, opensNext: true, offer });
+  const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
   const { box: question, ask } = useQuestion();
   const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
   const titleMenu = useTitleMenu(sheet, offer, ask, results);
@@ -95,7 +95,7 @@ export function ScoresGrid(props: Props) {
         box={box}
         keys={keys}
         Cell={ScoreCell}
-        Average={ScoreAverage}
+        Average={AverageCell}
         head={(drawn, lit) => (
           <Titles
             columns={sheet.columns}

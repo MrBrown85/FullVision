@@ -48,6 +48,8 @@ struct GradebookKey: View {
         .background(Look.activeFill, in: .rect(cornerRadius: 4))
     case .photos:
       Image(systemName: "camera").font(.system(size: 9, weight: .bold)).foregroundStyle(Look.active)
+    case .revising:
+      Image(systemName: "arrow.counterclockwise").font(.system(size: 9, weight: .bold)).foregroundStyle(Look.text2)
     case .asked:
       Circle().fill(Look.markQuestion).frame(width: 7, height: 7)
     }

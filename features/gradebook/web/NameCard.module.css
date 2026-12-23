@@ -1,15 +1,8 @@
 .card {
-  position: fixed;
-  z-index: var(--z-popover);
   box-sizing: border-box;
   width: 296px;
   padding: var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
-  font-size: var(--text-base);
-  pointer-events: none;
 }
 
 /* A level's colour, for the grade, its line, a bar and a figure. */

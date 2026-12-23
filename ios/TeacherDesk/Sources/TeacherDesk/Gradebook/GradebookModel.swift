@@ -31,6 +31,9 @@ final class GradebookModel {
   /// Puts words on the clipboard, and answers whether they got there.
   @ObservationIgnored var copy: @MainActor (String) -> Bool = Clipboard.put
 
+  /// Saves the score still being typed: the rows and columns are about to change under its box.
+  @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
+
   @ObservationIgnored private var read: Read?
   @ObservationIgnored private var kept = GridMeasure.Kept()
 
@@ -51,6 +54,7 @@ final class GradebookModel {
     only: [Door.StudentId]? = nil
   ) {
     guard let now = choices else { return }
+    leaveBox()
     let filters = Rules.Filters(
       categories: now.filters.categories, competencies: now.filters.competencies, modules: now.filters.modules,
       students: only ?? now.filters.students)
@@ -131,7 +135,8 @@ final class GradebookModel {
   /// The column whose slanted title is at a point (model/gridSize.ts, `titleAt`).
   func title(at x: Double, up: Double, _ desk: Desk) async -> Int? {
     guard let shown else { return nil }
-    let column = try? await desk.door.rules.titleAt(x, up: up, columns: Double(shown.layout.columns.count))
+    let ends = shown.layout.columns.map { Double($0.left + $0.width) }
+    let column = try? await desk.door.rules.titleAt(x, up: up, ends: ends)
     return column.flatMap { $0 }.map { Int($0) }
   }
 }

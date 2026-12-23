@@ -28,7 +28,7 @@ import type { Place, Way } from './moves.ts';
 import { moved, NAME, wayOf } from './moves.ts';
 import type { RowTyped } from './rowTyping.ts';
 import { rowTyped } from './rowTyping.ts';
-import { boxStart, clearedWords, digitTyped, NO_GRADER, refusedWords, scoreTyped } from './typing.ts';
+import { boxStart, clearedWords, digitTyped, NO_GRADER, numberTyped, refusedWords, scoreTyped } from './typing.ts';
 
 const DOOR = {
   readAssessment,
@@ -192,7 +192,7 @@ export function boxDone(cell: Cell, text: string, start: string, scoring: BoxSco
   const words =
     score.scoring === 'levels'
       ? refusedWords(door.typeLevel(cell, score.level))
-      : (score.points !== null && door.pointsProblem(cell, score.points)) ||
+      : (score.points !== null && door.pointsProblem(cell, numberTyped(text))) ||
         refusedWords(door.typePoints(cell, score.points));
   return words && `${nameOf(cell, door)}: ${words}`;
 }
@@ -217,11 +217,14 @@ export interface BoxLeft {
   readonly opensNext: boolean;
 }
 
+/** Going on from a box opens the next one in Scores alone. */
+export const opensNext = (view: View): boolean => view === 'scores';
+
 /** Return saves and goes down, Tab goes across, Escape leaves the score, and '' is a click somewhere else, which saves. */
 export function boxLeft(view: View, at: Place, key: string, hasShift: boolean, rows: number, columns: number): BoxLeft {
   const way = boxWay(key, hasShift);
   const place = way && boxNext(at, way, rows, columns);
-  return { saves: key !== 'Escape', place, opensNext: place !== null && view === 'scores' };
+  return { saves: key !== 'Escape', place, opensNext: place !== null && opensNext(view) };
 }
 
 /** Whether what was told can still be taken back. */

@@ -5,6 +5,7 @@
  *
  *   npm run local-db -- build [teachers]   a fresh one (1000 teachers unless told), replacing the last
  *   npm run local-db -- load               teachers opening classes and entering marks, 10, 40 and 100 at once
+ *                                          (--max-open-ms N, --max-mark-ms N: fail if a middle time is over N)
  *   npm run local-db -- start | stop | status
  *
  * It lives in ~/FullVision-Database (FV_LOCAL_DB names another folder) and answers on 127.0.0.1:54417 only. Needs
@@ -15,7 +16,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const home = process.env.FV_LOCAL_DB || join(homedir(), 'FullVision-Database');
@@ -115,13 +116,14 @@ function tryEach() {
 }
 
 const LOAD = [
-  { name: 'open a class', file: 'load/open-class.sql', share: 1 },
-  { name: 'save a mark', file: 'load/save-mark.sql', share: 20 },
+  { name: 'open a class', file: 'load/open-class.sql', share: 1, limit: 'max-open-ms' },
+  { name: 'save a mark', file: 'load/save-mark.sql', share: 20, limit: 'max-mark-ms' },
 ];
 const LOAD_SECONDS = 10;
 
-/** `teachers` at once, each going straight on to the next thing. */
-function busy(teachers, classes) {
+/** `teachers` at once, each going straight on to the next thing. Answers what took too long. */
+function busy(teachers, classes, limits) {
+  const slow = [];
   const logs = mkdtempSync(join(tmpdir(), 'fv-load-'));
   const scripts = LOAD.flatMap(work => ['-f', `${file(work.file)}@${work.share}`]);
   const args = ['-n', '-c', teachers, '-j', 6, '-T', LOAD_SECONDS, '-D', `classes=${classes}`, '-l', ...scripts];
@@ -139,15 +141,19 @@ function busy(teachers, classes) {
     console.log(
       `${String(teachers).padStart(4)} at once, ${work.name}: middle${at(0.5)} ms, slowest 1 in 20${at(0.95)} ms, ${each} a second`,
     );
+    if (Number(at(0.5)) > limits[work.limit])
+      slow.push(`${teachers} at once, ${work.name}: over ${limits[work.limit]} ms`);
   }
+  return slow;
 }
 
-function load() {
+function load(limits) {
   start();
   tryEach();
   psql('fullvision', '-f', file('load/busy.sql'));
   const classes = psql('fullvision', '-c', 'select count(*) from local_db.busy');
-  for (const teachers of [10, 40, 100]) busy(teachers, classes);
+  const slow = [10, 40, 100].flatMap(teachers => busy(teachers, classes, limits));
+  if (slow.length) throw new Error('Too slow:\n' + slow.join('\n'));
 }
 
 function status() {
@@ -160,10 +166,14 @@ function status() {
   console.log(url('fullvision'));
 }
 
-const [command, count = '1000'] = process.argv.slice(2);
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { 'max-open-ms': { type: 'string' }, 'max-mark-ms': { type: 'string' } },
+});
+const [command, count = '1000'] = positionals;
 if (!bin) throw new Error('No PostgreSQL 17 found. Install Postgres.app, or name its folder in PG_BIN.');
 if (command === 'build' && Number(count) >= 1) await build(Math.floor(Number(count)));
-else if (command === 'load') load();
+else if (command === 'load') load(values);
 else if (command === 'start') (start(), status());
 else if (command === 'stop') run('pg_ctl', ['-D', data, '-m', 'fast', 'stop'], { stdio: 'inherit' });
 else if (command === 'status') status();

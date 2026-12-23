@@ -2,6 +2,7 @@
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores by competency' });
 const chosen = page => page.getByRole('gridcell', { selected: true });
@@ -23,7 +24,7 @@ async function choose(page, row, at) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await page.getByRole('tab', { name: 'Competencies' }).click();
   await expect(grid(page)).toBeVisible();

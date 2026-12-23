@@ -29,6 +29,10 @@ function webkitSpecs(project) {
   return new RegExp('(' + names.join('|') + ')\\.spec\\.js$');
 }
 
+const newAppSpecs = readdirSync(resolve('e2e')).filter(
+  f => f.endsWith('.spec.js') && readFileSync(resolve('e2e', f), 'utf8').includes("from './new-app"),
+);
+
 export default defineConfig({
   testDir: './e2e',
   // GitHub's machines are several times slower than a teacher's computer and
@@ -97,6 +101,16 @@ export default defineConfig({
             use: { browserName: 'webkit' },
           },
         ]
+      : []),
+    /* The new web app (app/) in Safari's and Firefox's engines: every spec that imports e2e/new-app*, nightly
+       (.github/workflows/new-app-nightly.yml).
+       Run: FV_NEW_APP=1 npx playwright test --project=webkit-new-app (or firefox-new-app) */
+    ...(process.env.FV_NEW_APP
+      ? ['webkit', 'firefox'].map(browserName => ({
+          name: browserName + '-new-app',
+          testMatch: newAppSpecs,
+          use: { browserName },
+        }))
       : []),
   ],
   webServer: [

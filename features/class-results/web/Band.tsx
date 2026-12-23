@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Standing } from '../../../data-api/results.ts';
-import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
+import { StatusCounts } from '../../../ui/StatusCounts.tsx';
 import css from './Band.module.css';
 
 /** The grey block at the top: how the class did, in figures. */
@@ -23,21 +23,11 @@ export const Stat = (props: { readonly name: string; readonly level?: number; re
 /** How many are Missing, Excused and Late, each only if there are any. */
 export function Chips({ standing, lead }: { readonly standing: Standing; readonly lead?: string }) {
   const { missing, excused, late } = standing;
-  const chips = [
-    { mark: <Missing />, count: missing.length, name: 'Missing' },
-    { mark: <Excused />, count: excused.length, name: 'Excused' },
-    { mark: <Late />, count: late.length, name: 'Late' },
-  ].filter(({ count }) => count);
-  if (!lead && !chips.length) return null;
+  if (!lead && !missing.length && !excused.length && !late.length) return null;
   return (
     <div className={css['chips']}>
       {lead && <b>{lead}</b>}
-      {chips.map(({ mark, count, name }) => (
-        <span key={name}>
-          {mark}
-          {count} {name}
-        </span>
-      ))}
+      <StatusCounts missing={missing} excused={excused} late={late} />
     </div>
   );
 }

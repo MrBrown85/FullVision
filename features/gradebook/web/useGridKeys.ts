@@ -1,7 +1,7 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { useState } from 'react';
 import type { Pressed } from '../model/act.ts';
-import { boxNext, keyPressed } from '../model/act.ts';
+import { boxNext, keyPressed, opensNext } from '../model/act.ts';
 import type { View } from '../model/gridColumns.ts';
 import type { Place, Step } from '../model/moves.ts';
 import { firstPlace, moved, NAME } from '../model/moves.ts';
@@ -16,8 +16,6 @@ import { useUndo } from './useUndo.ts';
 interface ViewKeys {
   readonly view: View;
   readonly step: Step;
-  /** Going on from a box opens the next one. */
-  readonly opensNext: boolean;
   readonly offer: ReturnType<typeof useOffer>;
 }
 
@@ -49,7 +47,7 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
     const next = went === 'stay' ? null : boxNext(place, went, sheet.students.length, sheet.columns.length);
     if (next) {
       choose(next);
-      if (view.opensNext && pressedAt(next, null)?.box) return setTyping({ digit: null });
+      if (opensNext(view.view) && pressedAt(next, null)?.box) return setTyping({ digit: null });
     }
     refocus();
   };

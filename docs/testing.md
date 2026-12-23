@@ -147,6 +147,8 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 `live-site.yml` checks fullvision.ca after each push to `production`; `live-student.yml` runs main's code against the live database nightly at 10:00 UTC (`docs/status/live-checks.md`). Neither gates. Read a red `live-site` run before anything else after a release.
 
+`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
+
 They and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
 
 ## Hooks

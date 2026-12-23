@@ -13,7 +13,6 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 48px;
 }
 
 /* Everything on a title leans with it, from its foot. */
@@ -61,7 +60,7 @@
   cursor: pointer;
   position: absolute;
   bottom: 4px;
-  left: 43px;
+  left: calc(50% + 19px);
   display: flex;
   flex-direction: column;
   font-size: 12px;
