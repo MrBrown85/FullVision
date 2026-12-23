@@ -30,6 +30,13 @@ it('gives the whole page as plain values, which reach the Mac unchanged', () => 
   expect(JSON.parse(JSON.stringify(page))).toEqual(page);
 });
 
+it('lets go of a picked student who has since been withdrawn', () => {
+  const picking = { ...NO_FILTERS, students: [ben.id] };
+  const gone = read({ readStudents: () => [ana], readClassObservations: () => [madeNote({})] }, picking);
+  expect(gone).toMatchObject({ chips: [], isFiltered: false });
+  expect(gone.feed.days[0]?.cards).toHaveLength(1);
+});
+
 it('hands over no private words until their card is asked for (F5)', () => {
   expect(JSON.stringify(read())).not.toContain(secret.text);
   expect(JSON.stringify(read({}, NO_FILTERS, [`${ana.id}|${secret.id}`]))).toContain(secret.text);

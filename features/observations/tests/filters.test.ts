@@ -292,7 +292,7 @@ describe('the chips', () => {
 });
 
 describe('the bar', () => {
-  it('Clear NoteFilters takes them all off, and keeps the search and Open Concerns (D26)', () => {
+  it('Clear Filters takes them all off, and keeps the search and Open Concerns (D26)', () => {
     expect(cleared({ ...ALL, from: '2026-11-02' })).toEqual({ ...NO_FILTERS, search: 'kit', openConcerns: true });
   });
 

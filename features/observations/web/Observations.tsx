@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import type { NoteDay, Feed } from '../model/feed.ts';
-import type { NoteFilters } from '../model/filters.ts';
 import { toggled } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import { FindBar } from './FindBar.tsx';
@@ -32,7 +31,7 @@ export function Observations(props: {
     flushSync(page.showMore);
     cards.current?.querySelectorAll('article')[limit]?.focus();
   };
-  const by = useFilterBy(page, filter);
+  const { by, toggle } = useCards(page, filter);
   /** Resting on Open Concerns: the cards it would hide fade (ObservationCard.module.css). */
   const [isPreviewing, setIsPreviewing] = useState(false);
   return (
@@ -48,9 +47,9 @@ export function Observations(props: {
           </a>
         </div>
         <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
-        {feed.empty && <Nothing {...feed.empty} />}
+        <div role={feed.empty?.canTryAgain ? 'alert' : 'status'}>{feed.empty && <Nothing {...feed.empty} />}</div>
         {feed.days.map(day => (
-          <DayOf key={day.day} day={day} by={by} onToggle={page.toggle} />
+          <DayOf key={day.day} day={day} by={by} onToggle={toggle} />
         ))}
         {feed.more && (
           <p className={css['more']}>
@@ -65,18 +64,21 @@ export function Observations(props: {
   );
 }
 
-/** A press on a card's type or tag puts that filter on, or takes it off. The keyboard stays on what was pressed, or goes
-    to Filter when its card has gone. */
-function useFilterBy(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButtonElement | null>): FilterBy {
+/** What the buttons on a card do: its type or a tag puts that filter on, or takes it off, and Show and Hide. The keyboard
+    stays on what was pressed, or goes to Filter when its card has gone. */
+function useCards(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButtonElement | null>) {
   const { filters } = page;
-  const set = (next: NoteFilters, from: HTMLElement) => {
-    flushSync(() => page.setFilters(next));
-    if (!from.isConnected) filter.current?.focus();
+  const act = (change: () => void, from: Element | null) => {
+    flushSync(change);
+    if (from && !from.isConnected) filter.current?.focus();
   };
-  return {
-    type: (type, from) => set({ ...filters, types: toggled(filters.types, type) }, from),
-    tag: (tag, from) => set({ ...filters, tags: toggled(filters.tags, tag) }, from),
+  const by: FilterBy = {
+    type: (type, from) => act(() => page.setFilters({ ...filters, types: toggled(filters.types, type) }), from),
+    tag: (tag, from) => act(() => page.setFilters({ ...filters, tags: toggled(filters.tags, tag) }), from),
   };
+  // Hidden again, words that a search found are no longer looked in.
+  const toggle = (key: string) => act(() => page.toggle(key), document.activeElement);
+  return { by, toggle };
 }
 
 function DayOf(props: { readonly day: NoteDay; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
@@ -96,9 +98,9 @@ function DayOf(props: { readonly day: NoteDay; readonly by: FilterBy; readonly o
 
 function Nothing({ title, hint, canTryAgain }: NonNullable<Feed['empty']>) {
   return (
-    <div className={css['nothing']} role={canTryAgain ? 'alert' : undefined}>
+    <div className={css['nothing']}>
       <p className={css['why']}>{title}</p>
-      <p>{hint}</p>
+      {hint && <p>{hint}</p>}
       {canTryAgain && (
         <button type="button" className={css['button']} onClick={trySavingAgain}>
           {LABELS.tryAgain}
