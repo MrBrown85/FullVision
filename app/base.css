@@ -95,7 +95,7 @@ a {
   }
 
   /* A see-through edge would be drawn, on every tab. */
-  :root [role='tab'] {
-    border-color: Canvas;
+  [role='tab'][aria-selected='false'] {
+    border-style: none;
   }
 }

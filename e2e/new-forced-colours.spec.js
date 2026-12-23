@@ -27,11 +27,23 @@ test.describe('with forced colours', () => {
     await page.goto(NEW_APP + '/class-settings');
     await page.getByRole('tab').nth(1).click();
     await onlyChosen(page.getByRole('tab'), await page.getByRole('tab').nth(1).innerText());
-    const canvas = await styleOf(page.locator('body'), 'backgroundColor');
-    expect(await styleOf(page.getByRole('tab').first(), 'borderBottomColor')).toBe(canvas);
+    expect(await styleOf(page.getByRole('tab').first(), 'borderBottomWidth')).toBe('0px');
+  });
+
+  test('a switch that can be let go has a line under its choice', async ({ page }) => {
+    await openDemo(page);
+    await page.goto(NEW_APP + '/gradebook');
+    const pressed = page.locator('[aria-pressed="true"]:has([data-name="All"])');
+    await expect(pressed).toBeVisible();
+    expect(await lineOf(pressed)).toBe('underline');
+    expect(await lineOf(page.locator('[aria-pressed="false"]:has([data-name="To Grade"])'))).toBe('none');
   });
 
   test('a main button and a card have an edge', async ({ page }) => {
+    await page.goto(NEW_APP + '/login.html');
+    const signIn = page.locator('form').getByRole('button', { name: 'Sign In', exact: true });
+    await expect(signIn).toBeVisible();
+    expect(await styleOf(signIn, 'borderTopWidth')).toBe('1px');
     await openDemo(page);
     await page.goto(NEW_APP + '/gradebook');
     const button = page.getByText('New Assessment');
