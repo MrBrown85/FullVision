@@ -520,8 +520,9 @@ describe('report-calc-callers', () => {
   const REPORT_FILE =
     /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|phone-reports|export-all)\.(js|ts)$/;
   const FILES = readdirSync(resolve(ROOT, 'teacher'))
-    .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts') && !/^report-scores\.(js|ts)$/.test(name))
+    .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts'))
     .map(name => 'teacher/' + name)
+    .concat('shared/all-my-data.ts')
     .sort();
 
   // calc.js functions that read no score (as tests/report-score-seam.test.js lists them).

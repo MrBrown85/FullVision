@@ -16,8 +16,8 @@ import { runInThisContext } from 'vm';
 import { dataFiles } from './helpers/data-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = appSource(resolve(root, 'teacher/export-all.ts'));
-runInThisContext(SOURCE, { filename: 'export-all.js' });
+const SOURCE = appSource(resolve(root, 'shared/all-my-data.ts'));
+runInThisContext(appSource(resolve(root, 'teacher/export-all.ts')), { filename: 'export-all.js' });
 
 const CID = 'course-xa';
 const TAG = 'T1';

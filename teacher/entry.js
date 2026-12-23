@@ -211,7 +211,7 @@ import './ui.ts';
 import './help-video.ts';
 // seed-data.js (113KB) lazy-loaded by loadSeedIfNeeded() — only fetched for new accounts
 // Submodules (loaded before their parent page modules)
-import './report-scores.ts';
+import '../shared/report-scores.ts';
 import './drafts-before-print.ts';
 import './print-legal.ts';
 import './print-box.ts';

@@ -160,7 +160,7 @@
     "shared/app-badge-teacher.ts",
     "teacher/ui.ts",
     "teacher/help-video.ts",
-    "teacher/report-scores.ts",
+    "shared/report-scores.ts",
     "teacher/drafts-before-print.ts",
     "teacher/print-legal.ts",
     "teacher/print-box.ts",

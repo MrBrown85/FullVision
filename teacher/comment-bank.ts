@@ -24,6 +24,7 @@ import {
   startAndNow,
   tagMarksByAssessment,
 } from '../shared/calc.ts';
+import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
 
 export interface CommentBankPageState {
   _setsLoading: boolean;
@@ -40,11 +41,10 @@ export const CommentBank = (function () {
   var state = {} as unknown as CommentBankPageState; // each field is set below, at load, before any use
 
   /* What the comment says about a student is read in the set of scores the
-     Term Questionnaire uses (teacher/report-scores.js): the three functions
-     that read grades run inside ReportScores.withReportScores every time
-     they are called, so the facts, Generate and every check made from
-     them leave out what that set leaves out. Called from a printed block,
-     they take the report's set. */
+     Term Questionnaire uses (shared/report-scores.ts): the three functions
+     that read grades always run inside ReportScores.withReportScores, so the
+     facts, Generate and every check made from them leave out what that set
+     leaves out. Called from a printed block, they take the report's set. */
   var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('questionnaire', fn);
   };
@@ -72,7 +72,7 @@ export const CommentBank = (function () {
   var HABITS: CbHabit[] = [
     {
       key: 'completes',
-      name: 'Completes Work',
+      name: WORK_HABIT_NAMES.completes,
       hint: 'Hands in assignments, complete and on time',
       desc: 'Hands in assignments complete and on time, and finishes class work.',
       build: 'completing work on time',
@@ -87,7 +87,7 @@ export const CommentBank = (function () {
     },
     {
       key: 'ready',
-      name: 'Comes Ready, Uses Class Time',
+      name: WORK_HABIT_NAMES.ready,
       hint: 'Brings materials, starts tasks, stays on task',
       desc: 'Brings materials, starts without a reminder, and stays on task.',
       build: 'using class time well',
@@ -102,7 +102,7 @@ export const CommentBank = (function () {
     },
     {
       key: 'others',
-      name: 'Works With Others',
+      name: WORK_HABIT_NAMES.others,
       hint: 'Listens, shares the work, helps classmates',
       desc: 'Listens, does a fair share in groups, and helps others who are stuck.',
       build: 'working well with others',
@@ -117,7 +117,7 @@ export const CommentBank = (function () {
     },
     {
       key: 'part',
-      name: 'Takes Part',
+      name: WORK_HABIT_NAMES.part,
       hint: 'Asks questions, adds to discussions',
       desc: 'Asks questions, adds to discussions, and joins in activities.',
       build: 'taking part in class',
@@ -132,7 +132,7 @@ export const CommentBank = (function () {
     },
     {
       key: 'feedback',
-      name: 'Uses Feedback',
+      name: WORK_HABIT_NAMES.feedback,
       hint: 'Revises work, keeps going, asks for help',
       desc: 'Revises work after feedback, keeps going, and asks for help.',
       build: 'using feedback',
@@ -147,7 +147,7 @@ export const CommentBank = (function () {
     },
     {
       key: 'devices',
-      name: 'Uses Devices Well',
+      name: WORK_HABIT_NAMES.devices,
       hint: 'Phone away when asked, devices for learning, not a distraction',
       desc: 'Phone away when asked; devices for learning, not distraction.',
       build: 'using devices well',
