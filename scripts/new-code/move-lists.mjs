@@ -28,6 +28,8 @@ const MADE = ['Door', 'Rules'].map(name => `ios/TeacherKit/Sources/TeacherKit/Do
 /* The page's own file wins in these, and main's in the lists that are now written once for every page. */
 const PAGE_FILE = /^app\/\w+Page\.tsx$/;
 const MAINS = ['app/routes.tsx', 'app/inAppLinks.ts'];
+const BY_NAME = ['data-api/ids.ts', 'ui/Icon.tsx', 'ui/labels.ts'];
+export const UNITED = ['app/pages.ts', ...BY_NAME];
 
 const git = (args, cwd = HERE) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -48,6 +50,35 @@ const grouped = (word, pairs) =>
     .sort(([a], [b]) => byName(a, b))
     .map(([from, some]) => statement(word, new Set(some.map(pair => pair.name)), from))
     .join('\n');
+
+/** What a list holds, each by its name: the properties of ui/'s two objects, or the statements of a file. */
+function entriesOf(file, text) {
+  const { body } = parseAst(text, { lang: file.endsWith('x') ? 'tsx' : 'ts' });
+  const kept = body.flatMap(s => (s.declaration ?? s).declarations ?? []).find(d => file.startsWith('ui/') && ['DRAWINGS', 'LABELS'].includes(d.id.name)); // prettier-ignore
+  const nodes = kept ? kept.init.expression.properties : body;
+  const lineAfter = at => text.indexOf('\n', at) + 1;
+  return nodes.map((node, i) => {
+    const { declaration } = node;
+    const from = i ? lineAfter(nodes[i - 1].end) : text.lastIndexOf('\n', node.start) + 1;
+    return {
+      node,
+      end: node.end,
+      isImport: node.type === 'ImportDeclaration',
+      name: node.key?.name ?? node.source?.value ?? (declaration ?? node).id?.name ?? (declaration ?? node).declarations?.[0].id.name, // prettier-ignore
+      code: text.slice(node.start, node.end),
+      text: text.slice(from, lineAfter(node.end)),
+    };
+  });
+}
+
+/** Those lists in order of name, so two pages' additions seldom land on the same line. */
+function inOrder(file, text) {
+  const entries = entriesOf(file, text);
+  const sort = (from, some) => sorted(from, some.map(e => e.node), node => some.find(e => e.node === node).name); // prettier-ignore
+  if (file !== 'data-api/ids.ts') return sort(text, entries);
+  const of = type => entries.filter(e => e.node.declaration?.type === type);
+  return sort(sort(text, of('VariableDeclaration')), of('TSTypeAliasDeclaration'));
+}
 
 /** Puts nodes of `text` in order of name, each with the comment above it. */
 function sorted(text, nodes, nameOf) {
@@ -123,24 +154,7 @@ export async function rewrite(root, before) {
   for (const [page, rules] of Map.groupBy(added(`${PACK}/rules.mjs`).all, ({ from }) => from.split('/')[3]))
     await giveMac(page, 'rules', rules);
 
-  // In order of name, so two pages' additions seldom land on the same line.
-  const sort = async (file, lang, pick) => {
-    let text = read(file);
-    for (const { nodes, nameOf } of pick(parseAst(text, { lang }).body).reverse()) text = sorted(text, nodes, nameOf);
-    await write(file, text);
-  };
-  const properties = name => body => {
-    const [{ init }] = body.flatMap(s => (s.declaration ?? s).declarations ?? []).filter(d => d.id.name === name);
-    return [{ nodes: init.expression.properties, nameOf: p => p.key.name }];
-  };
-  await sort('ui/Icon.tsx', 'tsx', properties('DRAWINGS'));
-  await sort('ui/labels.ts', 'ts', properties('LABELS'));
-  const exported = kind => body => body.filter(s => s.declaration?.type === kind);
-  await sort('data-api/ids.ts', 'ts', body => [
-    { nodes: exported('TSTypeAliasDeclaration')(body), nameOf: s => s.declaration.id.name },
-    { nodes: exported('VariableDeclaration')(body), nameOf: s => s.declaration.declarations[0].id.name },
-  ]);
-
+  for (const file of BY_NAME) await write(file, inOrder(file, read(file)));
   for (const file of MADE) rmSync(path.join(root, file), { force: true });
   await write('docs/data-api.md', read('docs/data-api.md').replace(/^\| File [^\n]*\n(\|[^\n]*\n)+\n?/m, ''));
 }
@@ -158,22 +172,24 @@ async function rewritten(commit, before) {
   }
 }
 
-/** The branch's own additions to app/pages.ts, put into main's: each after the last thing there that it names. */
-function pagesOf(mains, branchs) {
-  const parts = text => {
-    const body = parseAst(text, { lang: 'ts' }).body;
-    return body.map((s, i) => ({
-      text: text.slice(i ? body[i - 1].end : 0, s.end).trim(),
-      name: s.type === 'ImportDeclaration' ? s.source.value : (s.declaration?.id ?? s.declaration?.declarations[0].id).name, // prettier-ignore
-      isImport: s.type === 'ImportDeclaration',
-    }));
-  };
-  const out = parts(mains);
-  for (const part of parts(branchs).filter(p => !out.some(o => o.name === p.name))) {
-    const after = out.findLastIndex(o => !o.isImport && new RegExp(`\\b${o.name}\\b`).test(part.text));
-    out.splice(part.isImport ? 0 : after + 1, 0, part);
+/** Main's list with what the branch added to it, or null when the branch changed something main has too. */
+export function united(file, mains, mine, old) {
+  const [out, own, was] = [mains, mine, old].map(text => entriesOf(file, text));
+  if (own.some(e => was.some(o => o.name === e.name && o.code !== e.code))) return null;
+  let text = mains;
+  for (const entry of own.filter(e => !out.some(o => o.name === e.name)).reverse()) {
+    const now = entriesOf(file, text);
+    if (entry.isImport) {
+      const header = /^(\/\/[^\n]*\n)*\n?/.exec(text)[0].length;
+      text = text.slice(0, header) + entry.code + '\n' + text.slice(header);
+      continue;
+    }
+    // After the last thing it names: a const has to be there before what uses it.
+    const after = now.findLast(e => !e.isImport && new RegExp(`\\b${e.name}\\b`).test(entry.code)) ?? now.at(-1);
+    const end = text.indexOf('\n', after.end) + 1;
+    text = text.slice(0, end) + entry.text + text.slice(end);
   }
-  return out.map(p => p.text).join('\n\n') + '\n';
+  return BY_NAME.includes(file) ? inOrder(file, text) : text;
 }
 
 async function main() {
@@ -195,12 +211,17 @@ async function main() {
   spawnSync('git', ['merge', '--no-commit', '--no-ff', '-s', 'ours', split]);
   git(['read-tree', '-u', '--reset', tree]);
   const left = [];
-  for (const file of new Set([...conflicts, 'app/pages.ts', ...MAINS])) {
+  for (const file of new Set([...conflicts, ...UNITED, ...MAINS])) {
     const [main, mine, old] = [split, ours, base].map(commit => inTree(commit, file).stdout);
+    const both = UNITED.includes(file) && united(file, main, mine, old);
     if (PAGE_FILE.test(file) && !old) writeFileSync(file, mine);
-    else if (file === 'app/pages.ts') writeFileSync(file, pagesOf(main, mine));
+    else if (both)
+      writeFileSync(file, await prettier.format(both, { ...(await prettier.resolveConfig(file)), filepath: file })); // prettier-ignore
     else if (MAINS.includes(file)) writeFileSync(file, main);
-    else left.push(file);
+    else {
+      if (conflicts.includes(file)) left.push(file);
+      continue;
+    }
     git(['add', file]);
   }
   const wiring = git(['diff', '-U0', base, ours, '--', ...MAINS]).split('\n').filter(l => /^\+[^+]/.test(l)); // prettier-ignore

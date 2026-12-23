@@ -58,6 +58,7 @@ One file per entry, so two pull requests never edit the same lines (`docs/decisi
 - A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
 - A file's size limits: `tests/size-baseline/<its path>.json`.
+- What the new app's pages share (the Mac's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
 - A spec that runs in WebKit: `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name.
 
 ### Layout and fit tests run in a wide font too

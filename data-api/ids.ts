@@ -1,5 +1,5 @@
 // An id for each kind of thing, so a class's id can't be handed over as a student's. A new item has a local id until the
-// server names it; changes.ts says when an id moves. In order of name.
+// server names it; changes.ts says when an id moves.
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
 

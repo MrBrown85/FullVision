@@ -1,6 +1,6 @@
 # The Door
 
-`data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`).
+`data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`). Each file's first comment says what it holds.
 
 ## How It Works
 
@@ -15,9 +15,11 @@
 
 The door grows with each page, because the rules fail unused code. A page adds what it reads and saves, in the file for that subject:
 
-1. Export the `shared/` function from `layer.ts`.
+1. Import `./layer.ts`, which starts `shared/`, then the function from the `shared/` file it is in.
 2. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
-3. Add it to `scripts/teacher-pack/door.mjs` for the Mac, run `node scripts/door-swift.mjs`, and add it to `tests/door.test.js`.
+3. For the Mac, add it to the page's `features/<page>/mac/door.ts` (`export { readSpan } from '../../../data-api/results.ts';`; two pages may list the same one), and add it to `tests/door.test.js`.
+
+A new kind of id goes in the file for its subject; export `Id` and `idOf` from `ids.ts` for the first one.
 
 Every value must cross to Swift as JSON: no `Map`, `Set` or `Date`.
 
@@ -32,6 +34,6 @@ There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the da
 
 The app keeps the session, in the Keychain, and asks Supabase Auth itself (`TeacherKit`'s `Account` and `Auth`, which the iPhone app uses too). The door does the rest: `readDeletionDay` and `restoreAccount` after signing in, `openSignedIn`, and `signOut`, which first says what would be lost. When the server ends a session, `forgetClasses` removes the classes kept on the Mac, and unsent changes stay for that teacher's next sign-in. Every sign-in and sign-out gets a fresh engine. The old one is stopped first, so nothing still on its way is written. Demo Mode has a store of its own, so trying it never touches a teacher's classes or unsent changes.
 
-Swift asks the door through `Door` (`ios/TeacherKit/`). Its types and calls are made from `data-api/` by `node scripts/door-swift.mjs`, and a test fails when they are out of date. So a read or save given to the Mac must name the type of everything it takes and gives. `bash ios/test-mac.sh` runs the door in the Mac's own engine.
+Swift asks the door through `Door` (`ios/TeacherKit/`). Its types and calls are made from `data-api/` by `node scripts/door-swift.mjs`. That Swift is never committed: `npm ci`, `ios/test-mac.sh` and `ios/test.sh` make it. In Xcode, run the script after a pull or a change to the door. A read or save given to the Mac must name the type of everything it takes and gives, or the script stops and says where. `bash ios/test-mac.sh` runs the door in the Mac's own engine.
 
-**Page rules** cross the same way, so the Mac and the web can't drift apart. `scripts/teacher-pack/rules.mjs` packs the rules a Mac screen asks (`FullVisionRules`), and Swift asks them through `door.rules` (`Rules`, made into `Rules+Made.swift` by the same script). A page that draws many things at once gets one rule that answers the whole screen: the Gradebook's is `readSheet` (`features/gradebook/model/sheet.ts`), which gives every row, column, word and spoken label for the choices the teacher made. A page's labels and tips live in its `model/labels.ts`, which the web imports and the script makes into `Rules.<Page>Labels`. No Swift screen works out a grade, a count, an order or a word.
+**Page rules** cross the same way, so the Mac and the web can't drift apart. A page lists the rules its Mac screen asks in `features/<page>/mac/rules.ts`; `scripts/teacher-pack/rules.mjs` packs every page's (`FullVisionRules`), and Swift asks them through `door.rules` (`Rules`, made into `Rules+Made.swift` by the same script). A page that draws many things at once gets one rule that answers the whole screen: the Gradebook's is `readSheet` (`features/gradebook/model/sheet.ts`), which gives every row, column, word and spoken label for the choices the teacher made. A page's labels and tips live in its `model/labels.ts`, which the web imports and the script makes into `Rules.<Page>Labels`. No Swift screen works out a grade, a count, an order or a word.
