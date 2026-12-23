@@ -1,6 +1,6 @@
 // Where the saves are: what the sync dot shows. Problems show there and nowhere else (CLAUDE.md, rule 5).
 import { fieldsOf, textOf } from './check.ts';
-import { _autoUpdate, getSyncDotState, holdUpdate, retryFromSyncDot } from './layer.ts';
+import { _autoUpdate, getSyncDotState, holdUpdate, inDemoMode, retryFromSyncDot, v2Queue } from './layer.ts';
 
 export interface Saving {
   /** saved: the server has everything. saving: some is on its way. problem: `words` says what, and it is kept here. */
@@ -18,6 +18,10 @@ export function readSaving(): Saving {
   if (last.state !== state || last.words !== words) last = { state, words };
   return last;
 }
+
+/** Whether the sign-in has ended, so trying again can't help. */
+export const isSignedOut = (): boolean =>
+  !inDemoMode() && (fieldsOf(v2Queue.stats())['signedOut'] === true || !v2Queue.savedUser());
 
 /** A click on the dot when there is a problem. */
 export const trySavingAgain = (): void => {

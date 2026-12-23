@@ -20,8 +20,13 @@ const asked = [];
 
 let server;
 let answers;
-/** 'none', 'silent' (joined, and nothing answers) or 'up'. */
+/** 'none', 'silent' (joined, and nothing answers), 'up', or 'refused' (up, and the sign-in is no longer good). */
 let network;
+
+async function markMissing(page) {
+  await page.getByRole('gridcell').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Mark Missing' }).click();
+}
 
 /** A visit that saves the class on the device. Then the sign-in runs out. */
 test.beforeEach(async ({ context }) => {
@@ -65,6 +70,8 @@ test.beforeEach(async ({ context }) => {
   await context.route('https://e2e-test.supabase.co/**', async route => {
     if (network === 'none') return route.abort();
     if (network === 'silent') return;
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+    if (network === 'refused') return route.fulfill({ status: 401, json: { message: 'JWT expired' }, headers });
     const { pathname } = new URL(route.request().url());
     asked.push(pathname.split('/').pop());
     const now = Math.floor(Date.now() / 1000);
@@ -95,8 +102,7 @@ test('on a plane: their class, their name, and a mark that is sent once back', a
   await page.goto(server.site + '/gradebook');
   await expect(student(page)).toBeVisible({ timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Account menu' })).toContainText(TEACHER.display_name);
-  await page.getByRole('gridcell').first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Mark Missing' }).click();
+  await markMissing(page);
   await expect(page.getByRole('button', { name: 'Offline — changes are saved on this device' })).toBeVisible();
 
   network = 'up';
@@ -140,4 +146,19 @@ test('a class never opened here says it needs a connection, not that it has no s
   network = 'up';
   await context.setOffline(false);
   await expect(student(page)).toBeVisible({ timeout: 15_000 });
+});
+
+test('a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in', async ({ context }) => {
+  network = 'up';
+  const page = await context.newPage();
+  await page.goto(server.site + '/gradebook');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
+  await expect(student(page)).toBeVisible();
+  network = 'refused';
+  await markMissing(page);
+  const dot = page.getByRole('button', { name: 'Signed out — changes are waiting until you sign in' });
+  await expect(dot).toBeVisible();
+  await expect(page.getByText('Session expired')).toBeHidden();
+  await dot.click();
+  await expect(page).toHaveURL(server.site + '/login.html');
 });
