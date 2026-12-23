@@ -111,7 +111,7 @@ final class GradebookModel {
   }
 
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
-  /// the end of a row of Scores, with whether it was going back.
+  /// either end of a row, with whether it was going back.
   func press(_ key: String, shift: Bool, _ desk: Desk, leaves: @escaping @MainActor (Bool) -> Void) {
     inTurn { [self] in
       guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }

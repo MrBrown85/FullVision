@@ -103,15 +103,18 @@ extension GridScroll {
 
   // MARK: Menus
 
-  /// A right-click, or a click with Control: the menu on a score in Scores, on a title, or on a student's name. False
-  /// when there is none.
+  /// A right-click, or a click with Control: the menu on a score, on a title, or on a student's name. False when there
+  /// is none.
   func askMenu(at inWindow: NSPoint) -> Bool {
     switch hit(inWindow) {
-    case .score(let row, let column) where row < shown.layout.rows && shown.layout.isScores:
+    case .score(let row, let column) where row < shown.layout.rows:
       askCellMenu(Rules.Place(row: Double(row), column: Double(column)), at: inWindow)
       return true
     case .slanted(let x, let up):
       askTitleMenu(x, up, at: inWindow)
+      return true
+    case .heading(let column), .returns(_, let column):
+      askTitleMenu(on: column, at: inWindow)
       return true
     case .name(let row, _):
       askNameMenu(row, at: inWindow)
@@ -141,7 +144,7 @@ extension GridScroll {
     let (row, column) = (Int(place.row), Int(place.column))
     guard row < shown.layout.rows else { return }
     if column == GridLayout.name { return askNameMenu(row, at: nil) }
-    guard shown.layout.isScores, shown.layout.columns.indices.contains(column) else { return }
+    guard shown.layout.columns.indices.contains(column) else { return }
     let box = cells.box(row, column)
     askCellMenu(place, at: cells.convert(NSPoint(x: box.minX, y: box.maxY), to: nil))
   }
@@ -150,6 +153,13 @@ extension GridScroll {
   func askTitleMenu(_ x: CGFloat, _ up: CGFloat, at inWindow: NSPoint) {
     Task { [weak self] in
       guard let self, let column = await titleAt(x, up) else { return }
+      askTitleMenu(on: column, at: inWindow)
+    }
+  }
+
+  private func askTitleMenu(on column: Int, at inWindow: NSPoint) {
+    Task { [weak self] in
+      guard let self else { return }
       await hold(column: column) {
         let asked = await menus.title(column)
         popUp(asked, at: inWindow) { [weak self] id in

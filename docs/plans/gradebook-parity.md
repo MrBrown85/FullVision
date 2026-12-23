@@ -155,8 +155,8 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score                  | `u/pin-gb-writes`, `u/gradebook`             | ✓   | ✓   |
 | H14 | On work scored by a rubric's competency, typing says where to score it                             | `e/gb-keyboard`                              | ✓   | ✓   |
 | H15 | A score, its student's Overall and the Class Average change together                               | `e/gb-competencies-entry`                    | ✓   | ✓   |
-| H16 | A right-click, Shift+F10 or Menu key on a score: the menu of Scores. Edit Score says what to press | None: only in Scores                         | ✓   |     |
-| H17 | A right-click, Shift+F10 or Menu key on a heading: the menu a title has in Scores                  | None: only in Scores                         | ✓   |     |
+| H16 | A right-click, Shift+F10 or Menu key on a score: the menu of Scores. Edit Score says what to press | None: only in Scores                         | ✓   | ✓   |
+| H17 | A right-click, Shift+F10 or Menu key on a heading: the menu a title has in Scores                  | None: only in Scores                         | ✓   | ✓   |
 
 ## Rules for Every Score
 
@@ -183,7 +183,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | J5  | It puts back comments and rubric ticks with the score, but no score under Missing or Excused                  | `u/gb-clear-score-undo-ticks`          | ✓   | ✓   |
 | J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   | ✓   |
 | J7  | In a text box ⌘Z and ⌘⇧Z are the box's own                                                                    | None found                             | ✓   | ✓   |
-| J8  | ⌘⇧Z, Ctrl+Shift+Z or Ctrl+Y puts back what Undo took, one at a time, until a new edit. Never over newer work  | None: new                              | ✓   |     |
+| J8  | ⌘⇧Z, Ctrl+Shift+Z or Ctrl+Y puts back what Undo took, one at a time, until a new edit. Never over newer work  | None: new                              | ✓   | ✓   |
 
 ## Keyboard and Screen Reader
 
@@ -197,7 +197,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                | ✓   |     |
 | K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         | ✓   |     |
 | K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                | ✓   | ✓   |
-| K9  | Tab past a row's end, or Shift+Tab before its start, leaves the grid. In Competencies → goes to the next row           | None found                                  | ✓   |     |
+| K9  | Tab past a row's end, or Shift+Tab before its start, leaves the grid. In Competencies → goes to the next row           | None found                                  | ✓   | ✓   |
 
 ## Class Average
 
