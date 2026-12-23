@@ -16,11 +16,11 @@ The grader, Class Results, Add Observation and the student page open from here a
 | A2  | A link can name a class, a set of students and one competency (`course`, `students`, `section`) | `e/gb-toolbar`                       | ✓   |     |
 | A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` | ✓   | ✓   |
 | A4  | Draft assessments are left out                                                                  | None found                           | ✓   | ✓   |
-| A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   |     |
+| A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   | ✓   |
 | A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           | ✓   | ✓   |
 | A7  | Filters, search and sort start fresh on each visit                                              | None found                           | ✓   | ✓   |
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  | ✓   | ✓   |
-| A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   |     |
+| A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   | ✓   |
 | A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           | ✓   |     |
 | A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    |     |     |
 
@@ -33,16 +33,16 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
 | B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   | ✓   |
 | B5  | Class Average stays the whole class's during a search                                              | `u/gb-search-class-average`                      | ✓   | ✓   |
-| B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   |     |
-| B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it          | `e/gb-toolbar`                                   | ✓   |     |
-| B8  | The panel stays open while ticking, with the same row focused and the same scroll                  | `e/gb-toolbar`                                   | ✓   |     |
-| B9  | Panel keys: ↑ ↓ move, → opens a folder, ← closes it, Escape closes the panel and returns to Filter | `e/gb-toolbar`                                   | ✓   |     |
-| B10 | The panel never runs off the window                                                                | `e/gb-toolbar`                                   | ✓   |     |
-| B11 | A chip for each filter that is on, one for a whole folder, and "Showing N Students"; × removes it  | `e/gb-toolbar`                                   | ✓   |     |
-| B12 | A chip that doesn't fit is left off whole, never cut                                               | `e/gb-toolbar`                                   | ✓   |     |
-| B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   |     |
+| B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   | ✓   |
+| B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it          | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B8  | The panel stays open while ticking, with the same row focused and the same scroll                  | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B9  | Panel keys: ↑ ↓ move, → opens a folder, ← closes it, Escape closes the panel and returns to Filter | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B10 | The panel never runs off the window                                                                | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B11 | A chip for each filter that is on, one for a whole folder, and "Showing N Students"; × removes it  | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B12 | A chip that doesn't fit is left off whole, never cut                                               | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   | ✓   |
 | B14 | Show's counts follow a score at once and don't change as options are pressed                       | `e/gb-toolbar`, `u/gb-redraw-one-row`            | ✓   | ✓   |
-| B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   |     |
+| B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   | ✓   |
 | B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   |     |     |
 | B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
 | B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   | ✓   |
