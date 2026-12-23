@@ -1,0 +1,36 @@
+.cell {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.1s,
+    opacity 150ms ease;
+}
+
+/* A row lights up under the pointer (StudentRow.module.css), and so does the column, over any colour of the cell's. */
+.cell[role='gridcell'][data-lit] {
+  background: var(--active-light);
+  transition: none;
+}
+
+.cell[data-chosen] {
+  z-index: 1;
+  outline: 2px solid var(--active);
+  outline-offset: -1px;
+}
+
+/* Graded and not returned: a dashed line. */
+.cell[data-draft]::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed currentColor;
+  border-radius: 6px;
+  pointer-events: none;
+}

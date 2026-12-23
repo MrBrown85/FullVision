@@ -6,6 +6,7 @@ import type { CellWaiting } from '../../../data-api/waiting.ts';
 import { readCellWaiting } from '../../../data-api/waiting.ts';
 import { cellSpoken, cellTip } from '../model/cellWords.ts';
 import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
+import { cellBox } from './cellBox.ts';
 import type { CellProps } from './gridContext.ts';
 import { Asked, Photos, Revising, Separate, ToGrade } from './marks.tsx';
 import { ScoreBox } from './ScoreBox.tsx';
@@ -19,22 +20,11 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
   const waiting = useDoor(() => readCellWaiting(classId, student.id, assessment.id));
   return (
     <div
-      role="gridcell"
-      id={props.id}
-      className={css['cell']}
+      {...cellBox(props, waiting, css['cell'])}
       style={{ left: props.left }}
       title={cellTip(waiting) || undefined}
       aria-label={cellSpoken(student, assessment, cell, waiting)}
-      aria-colindex={props.at + 2}
-      aria-selected={props.isChosen}
-      data-row={props.row}
-      data-column={props.at}
       data-level={waiting.toGrade || cell.kind === 'status' ? 0 : cell.level}
-      data-chosen={props.isChosen || undefined}
-      data-lit={props.isLit || undefined}
-      data-draft={waiting.draft || undefined}
-      data-to-grade={waiting.toGrade || undefined}
-      data-asked={waiting.asked === null ? undefined : true}
       data-warning={cell.outOfRange || undefined}
       data-mark={cell.kind === 'complete' ? cell.text : undefined}
     >
