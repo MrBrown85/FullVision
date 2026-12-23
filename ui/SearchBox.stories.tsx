@@ -3,7 +3,7 @@ import { SearchBox } from './SearchBox.tsx';
 
 const meta = {
   component: SearchBox,
-  args: { label: 'Search students', text: '', onType: () => {} },
+  args: { label: 'Search students', placeholder: 'Search…', clearLabel: 'Clear Search', text: '', onType: () => {} },
   decorators: [Part => <div style={{ width: 220 }}>{Part()}</div>],
 } satisfies Meta<typeof SearchBox>;
 export default meta;

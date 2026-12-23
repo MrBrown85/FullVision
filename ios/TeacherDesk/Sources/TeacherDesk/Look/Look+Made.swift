@@ -94,6 +94,8 @@ extension Look {
   static let onMark = colour(0xFFFFFF, 1, dark: 0x1D1D1F, 1)
   static let rowAlt = colour(0x000000, 0.015, dark: 0x000000, 0.015)
   static let controlFill = colour(0x767680, 0.12, dark: 0x767680, 0.12)
+  static let controlFillHover = colour(0x767680, 0.16, dark: 0x767680, 0.16)
+  static let pressedFill = colour(0x0A6CFF, 0.1, dark: 0x0A6CFF, 0.1)
   static let focusBannerBg = colour(0xE8F0FE, 1, dark: 0x0A84FF, 0.12)
   static let focusBannerBorder = colour(0xC4D7F2, 1, dark: 0x0A84FF, 0.25)
   static let sectionHover = colour(0xF0EDE4, 1, dark: 0xFFFFFF, 0.06)

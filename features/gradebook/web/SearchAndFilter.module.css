@@ -17,7 +17,7 @@
 }
 
 .filter:hover {
-  background: var(--control-fill);
+  background: var(--control-fill-hover);
 }
 
 .filter[data-on] {

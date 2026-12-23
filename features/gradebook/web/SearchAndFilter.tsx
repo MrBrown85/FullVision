@@ -29,7 +29,14 @@ export function SearchAndFilter(props: {
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape, from any control inside it
     <div ref={whole} className={css['whole']} onKeyDown={closeOnEscape}>
-      <SearchBox label={LABELS.searchStudents} text={page.search} onType={page.setSearch} keepsOnEscape={isOpen}>
+      <SearchBox
+        label={LABELS.searchStudents}
+        placeholder={LABELS.search}
+        clearLabel={LABELS.clearSearch}
+        text={page.search}
+        onType={page.setSearch}
+        keepsOnEscape={isOpen}
+      >
         <button
           ref={button}
           type="button"

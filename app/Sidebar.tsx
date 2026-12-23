@@ -56,7 +56,13 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
     <aside className={css['sidebar']} aria-label="Student roster">
       <div className={css['top']}>
         <Picker label="Select course" choices={classes} chosen={classId} onChoose={open} />
-        <SearchBox label="Search students" text={typed} onType={setTyped} />
+        <SearchBox
+          label="Search students"
+          placeholder="Search…"
+          clearLabel="Clear Search"
+          text={typed}
+          onType={setTyped}
+        />
         <div className={css['choices']}>
           <OrderMenu classId={classId} />
           <ShowMenu classId={classId} />

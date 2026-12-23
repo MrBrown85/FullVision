@@ -6,6 +6,9 @@ import css from './SearchBox.module.css';
 /** A search box, with × at its end while there is something in it. Escape clears it too. */
 export function SearchBox(props: {
   readonly label: string;
+  readonly placeholder: string;
+  /** What × is called. */
+  readonly clearLabel: string;
   readonly text: string;
   readonly onType: (text: string) => void;
   /** Escape closes something else first. */
@@ -28,7 +31,7 @@ export function SearchBox(props: {
         ref={input}
         type="text"
         className={css['input']}
-        placeholder="Search…"
+        placeholder={props.placeholder}
         aria-label={props.label}
         value={text}
         onChange={event => onType(event.target.value)}
@@ -37,7 +40,13 @@ export function SearchBox(props: {
         }}
       />
       {text && (
-        <button type="button" className={css['clear']} aria-label="Clear Search" title="Clear Search" onClick={clear}>
+        <button
+          type="button"
+          className={css['clear']}
+          aria-label={props.clearLabel}
+          title={props.clearLabel}
+          onClick={clear}
+        >
           ×
         </button>
       )}

@@ -13,7 +13,7 @@
 
 .newest[aria-pressed='true'] {
   border-color: var(--active);
-  background: color-mix(in srgb, var(--active) 10%, transparent);
+  background: var(--pressed-fill);
   color: var(--active);
 }
 

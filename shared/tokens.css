@@ -133,8 +133,8 @@
   --score-4-dark: #0d47a1;
 
   /* The new Gradebook's grid (features/gradebook/): the quieter level colours a whole sheet of scores is read in, the
-     tint behind each, and its marks. The values teacher/gradebook.css sets on .gb-grid, which goes with that page, but
-     for --mark-2 and --mark-3: darker, so white on them is 4.5:1 (Colin, Dec 22 2026). */
+     tint behind each, and its marks. The same values teacher/gradebook.css sets on .gb-grid, which goes with that page.
+     White is 4.5:1 on each (Colin, Dec 22 2026). */
   --mark-1: #d32f2f;
   --mark-2: #96702f;
   --mark-3: #4e8254;
@@ -158,6 +158,9 @@
   --on-mark: #ffffff;
   --row-alt: rgba(0, 0, 0, 0.015);
   --control-fill: rgba(118, 118, 128, 0.12);
+  /* Filter under the pointer, and Newest First while it is on: today's page's values exactly (Colin, Dec 22 2026). */
+  --control-fill-hover: rgba(118, 118, 128, 0.16);
+  --pressed-fill: rgba(10, 108, 255, 0.1);
   --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 0 0.5px var(--divider-medium);
   --focus-banner-bg: #e8f0fe;
   --focus-banner-border: #c4d7f2;
