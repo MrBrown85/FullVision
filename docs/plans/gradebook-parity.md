@@ -28,26 +28,26 @@ The grader, Class Results, Add Observation and the student page open from here a
 
 ## The Toolbar
 
-| #   | What it does                                                                                       | Today's proof                                    | Web | Mac |
-| --- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
-| B1  | Class picker, without archived classes, unless the one open is archived                            | `u/picker-courses`                               | ✓   | ✓   |
-| B2  | Scores and Competencies switch; the sort and filters hold across it                                | `e/pin-gb-sort-filter`                           |     |     |
-| B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
-| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` |     | ✓   |
-| B5  | Class Average stays the whole class's during a search                                              | `u/gb-search-class-average`                      | ✓   | ✓   |
-| B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   | ✓   |
-| B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it          | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B8  | The panel stays open while ticking, with the same row focused and the same scroll                  | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B9  | Panel keys: ↑ ↓ move, → opens a folder, ← closes it, Escape closes the panel and returns to Filter | `e/gb-toolbar`                                   | ✓   |     |
-| B10 | The panel never runs off the window                                                                | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B11 | A chip for each filter that is on, one for a whole folder, and "Showing N Students"; × removes it  | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B12 | A chip that doesn't fit is left off whole, never cut                                               | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   |     | ✓   |
-| B14 | Show's counts follow a score at once and don't change as options are pressed                       | `e/gb-toolbar`, `u/gb-redraw-one-row`            | ✓   | ✓   |
-| B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
-| B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            |     |     |
+| #   | What it does                                                                                                            | Today's proof                                    | Web | Mac |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
+| B1  | Class picker, without archived classes, unless the one open is archived                                                 | `u/picker-courses`                               | ✓   | ✓   |
+| B2  | Scores and Competencies switch; the sort and filters hold across it                                                     | `e/pin-gb-sort-filter`                           |     |     |
+| B3  | Search by first name, last name, shown name or student number                                                           | `e/pin-gb-sort-filter`                           | ✓   | ✓   |
+| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                                     | `e/gb-search-focus`, `u/gb-search-class-average` |     | ✓   |
+| B5  | Class Average stays the whole class's during a search                                                                   | `u/gb-search-class-average`                      | ✓   | ✓   |
+| B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it                      | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   | ✓   |
+| B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it                               | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B8  | The panel stays open while ticking, with the same row focused and the same scroll                                       | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B9  | Panel keys: ↑ ↓ move, → opens a folder, ← closes it, Escape closes the panel and returns to Filter                      | `e/gb-toolbar`                                   | ✓   |     |
+| B10 | The panel never runs off the window                                                                                     | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B11 | A chip for each filter that is on, one for a whole folder, and "Showing N Students"; × removes it                       | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B12 | A chip that doesn't fit is left off whole, never cut                                                                    | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0                           | `e/gb-toolbar`, `u/gb-toolbar`                   |     | ✓   |
+| B14 | Show's counts follow a score at once and don't change as options are pressed                                            | `e/gb-toolbar`, `u/gb-redraw-one-row`            | ✓   | ✓   |
+| B15 | Resting on a Show option dims what it would hide (Scores view)                                                          | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B16 | ⋯ holds Print Grades and Export                                                                                         | `e/gb-toolbar`                                   | ✓   | ✓   |
+| B17 | + New Assessment opens the assessment form                                                                              | `u/gb-toolbar`                                   | ✓   | ✓   |
+| B18 | One row where it fits. In a small window Show may wrap to a second row. Nothing moves between views, in wide fonts too. | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   |     |
 
 ## The Grid
 
