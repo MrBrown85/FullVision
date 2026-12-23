@@ -1,7 +1,8 @@
 // What a cell says of work that is opened, or marked, in the grader. An app with no grader yet says what it can do.
 let hasGrader = true;
 
-/** For the Mac and iPad app, until its grader is built (scripts/teacher-pack/mac.mjs). */
+/** For an app until its grader is built: the web's (web/Gradebook.tsx), and the Mac and iPad's
+    (scripts/teacher-pack/mac.mjs). */
 export const leaveOutGrader = (): void => {
   hasGrader = false;
 };

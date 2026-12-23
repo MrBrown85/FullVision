@@ -37,11 +37,13 @@ const ticksOf = ({ classId, studentId, assessmentId }: Cell): readonly string[] 
 
 const WORDS = ['note', 'reportNote', 'critNote', 'critBeyond'] as const;
 
-/** The cell's marks and comments in words that can be compared. An entry with neither is the same as none. */
-function stateOf(cell: Cell): string {
+/** The cell's marks and comments, or one row's, in words that can be compared. An entry with neither is the same as
+    none. */
+function stateOf(cell: Cell, rowId: RowId | null): string {
   const piece = pieceOf(cell.classId, cell.assessmentId) ?? {};
   const marks = entriesOf(cell)
     .map(fieldsOf)
+    .filter(entry => rowId === null || entry['tagId'] === rowId)
     .filter(entry => isScoreEntered(piece, entry) || WORDS.some(word => entry[word]))
     .map(({ tagId, score, mod, ...rest }) => {
       return [textOf(tagId), numberOf(score), numberOf(mod) ?? 0, ...WORDS.map(word => textOf(rest[word]))];
@@ -49,18 +51,24 @@ function stateOf(cell: Cell): string {
   return JSON.stringify(marks.sort(([a], [b]) => String(a).localeCompare(String(b))));
 }
 
-/** Saves, and keeps what the cell held so it can be put back while nothing else has changed it. */
+/** Saves, and keeps what the cell held so it can be put back while nothing else has changed what was saved: on one row,
+    that row alone. */
 function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved {
   const { classId, studentId, assessmentId } = cell;
   const [before, ticks] = [entriesOf(cell), ticksOf(cell)];
   const saved = write();
   if (!saved.saved) return saved;
-  const left = stateOf(cell);
+  const left = stateOf(cell, rowId);
+  const ticksOff = ticks.filter(tick => !ticksOf(cell).includes(tick));
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
-    stands: () => !refusal(cell) && stateOf(cell) === left,
-    takeBack: () => putCellBack(classId, studentId, assessmentId, rowId, before, ticks),
+    stands: () => !refusal(cell) && stateOf(cell, rowId) === left,
+    takeBack: () => {
+      putCellBack(classId, studentId, assessmentId, rowId, before, ticksOff);
+      const back = stateOf(cell, rowId);
+      return () => stateOf(cell, rowId) === back && undoably(cell, write, rowId).saved;
+    },
   });
   return saved;
 }

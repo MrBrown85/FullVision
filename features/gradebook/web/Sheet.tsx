@@ -1,12 +1,4 @@
-import type {
-  ComponentType,
-  DOMAttributes,
-  KeyboardEvent,
-  MouseEvent,
-  PointerEvent,
-  ReactNode,
-  RefObject,
-} from 'react';
+import type { ComponentType, DOMAttributes, PointerEvent, ReactNode, RefObject } from 'react';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
@@ -25,8 +17,8 @@ import css from './Sheet.module.css';
 import { cellId, StudentRow } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
+import type { useMenus } from './useMenus.ts';
 import { useNameCard } from './useNameCard.ts';
-import type { useNameMenu } from './useNameMenu.ts';
 import { useOnScreen } from './useOnScreen.ts';
 
 interface Props extends GridSheet {
@@ -41,16 +33,13 @@ interface Props extends GridSheet {
   readonly head: (columns: readonly number[], lit: number | null) => ReactNode;
   /** The column of a heading the pointer is on, where that isn't the one it is drawn over. */
   readonly headingAt?: (event: PointerEvent) => number | null;
-  /** The score, or the title, whose menu is open: its row and its column stay lit. */
-  readonly held?: Partial<Place> | null | undefined;
-  readonly onMenu?: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
-  readonly nameMenu: ReturnType<typeof useNameMenu>;
+  readonly menus: ReturnType<typeof useMenus>;
   readonly results: Results;
 }
 
 /** What the pointer and the keys do on the sheet: the column they light, the cell they choose, and the card and the menu
     on a name. */
-function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
+function useHands({ keys, students, menus, headingAt }: Props) {
   const [lit, setLit] = useState<number | null>(null);
   const { place, choose, onKeyDown } = keys;
   const card = useNameCard(students, place);
@@ -62,10 +51,10 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
   useEffect(() => {
     if (isReached) chooseFirst();
   }, [isReached]);
-  const openMenu: typeof nameMenu.open = event => {
+  const openMenu: typeof menus.name.open = event => {
     card.close();
-    onMenu?.(event);
-    nameMenu.open(event);
+    menus.cell.open(event);
+    menus.name.open(event);
   };
   const on: DOMAttributes<HTMLElement> = {
     onKeyDown: event => {
@@ -90,7 +79,7 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
     },
     onClick: event => {
       card.close();
-      nameMenu.open(event);
+      menus.name.open(event);
       const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
       if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
     },
@@ -100,7 +89,7 @@ function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
 
 /** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */
 export function Sheet(props: Props) {
-  const { classId, students, columns, box, nameMenu } = props;
+  const { classId, students, columns, box, menus } = props;
   const { place } = props.keys;
   const { lit, card, on } = useHands(props);
   // Asked here, not in Drawn: a part inside the box is ready before the box is, and would measure nothing.
@@ -120,13 +109,16 @@ export function Sheet(props: Props) {
         aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
         {...on}
       >
-        <Drawn {...props} seen={seen} lit={props.held?.column ?? lit} />
+        <Drawn {...props} seen={seen} lit={heldBy(menus)?.column ?? lit} />
       </div>
       {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
-      <NameMenu menu={nameMenu} studentPage={props.studentPage} />
+      <NameMenu menu={menus.name} studentPage={props.studentPage} />
     </>
   );
 }
+
+/** The score, or the title, whose menu is open: its row and its column stay lit. */
+const heldBy = ({ cell, title }: Props['menus']): Partial<Place> | null => cell.opened?.place ?? title.opened;
 
 function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; readonly lit: number | null }) {
   const { classId, students, names, titles, row, seen, lit } = props;
@@ -155,7 +147,7 @@ function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; r
                 top={head + index * row}
                 chosen={isHere ? place.column : null}
                 typing={isHere ? typing : null}
-                isHeld={index === (props.nameMenu.opened ?? props.held)?.row}
+                isHeld={index === (props.menus.name.opened ?? heldBy(props.menus))?.row}
                 waits={kindsWaiting(props.waiting, student.id).join(' ')}
               />
             )

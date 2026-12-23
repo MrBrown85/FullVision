@@ -35,7 +35,7 @@ export function moved({ row, column }: Place, way: Way, rows: number, columns: n
 /** Where a key goes from a cell: a place, or out of the grid. Null when it is no key for moving. */
 export type Step = (at: Place, key: string, hasShift: boolean, rows: number, columns: number) => Place | 'out' | null;
 
-/** In Scores, every key stops at the edges, and Tab past a row's end, or Shift+Tab before its start, leaves the grid. */
+/** In Scores, every key stops at the edges. In both views, Tab past a row's end, or Shift+Tab before its start, leaves the grid. */
 export const stepInScores: Step = (at, key, hasShift, rows, columns) => {
   const way = wayOf(key, hasShift);
   const isPast = hasShift ? at.column <= 0 : at.column >= columns - 1;
@@ -43,14 +43,11 @@ export const stepInScores: Step = (at, key, hasShift, rows, columns) => {
   return way && moved(at, way, rows, columns);
 };
 
-/** In Competencies, → and Tab go on to the next row, and Shift+Tab back to the one before. */
-export const stepInCompetencies: Step = (at, key, hasShift, rows, columns) => {
-  const way = wayOf(key, hasShift);
-  if (way === 'right' && at.column === columns - 1) return at.row === rows - 1 ? at : { row: at.row + 1, column: 0 };
-  if (key === 'Tab' && way === 'left' && at.column <= 0)
-    return at.row === 0 ? at : { row: at.row - 1, column: columns - 1 };
-  return way && moved(at, way, rows, columns);
-};
+/** In Competencies, → goes on to the next row. */
+export const stepInCompetencies: Step = (at, key, hasShift, rows, columns) =>
+  key === 'ArrowRight' && at.column === columns - 1 && at.row < rows - 1
+    ? { row: at.row + 1, column: 0 }
+    : stepInScores(at, key, hasShift, rows, columns);
 
 /** With no cell chosen yet, ↓ or → takes the first score. Any other key is not the grid's. */
 export const firstPlace = (key: string): Place | null =>
@@ -60,7 +57,7 @@ export const firstPlace = (key: string): Place | null =>
 export interface Stepped {
   /** Where the key goes. Null when it is no key for moving, or it leaves the grid. */
   readonly place: Place | null;
-  /** Tab past the end of a row of Scores: the keyboard goes on to what is after the grid. */
+  /** Tab past the end of a row: the keyboard goes on to what is after the grid. */
   readonly leaves: boolean;
 }
 

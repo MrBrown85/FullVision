@@ -39,7 +39,7 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
     setOpened({ at: pointOf(event, title), column, assessment });
   };
   const showResults = ({ id }: Assessment) =>
-    results.toggle(id, document.querySelector<HTMLElement>(`[data-title='${opened?.column}']`));
+    results.toggle(id, document.querySelector<HTMLElement>(`:is(a, button)[data-title='${opened?.column}']`));
   /** The lines, and what each does, are the page rules' (model/menuActs.ts). Edit Assessment Details is a link. */
   const choose = (action: TitleAction) => {
     setOpened(null);
