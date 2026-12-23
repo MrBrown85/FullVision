@@ -31,6 +31,20 @@ extension GradebookPictures {
     try await take(DeskSettings(desk: demo), look, "settings-demo")
   }
 
+  /// The line over the page while all their data is gathered.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesMakingAllMyData(_ look: NSAppearance.Name) async throws {
+    let mac = try OneMac()
+    let one = try OneClassChanged()
+    one.serve(mac, others: [one.another(2, "Science 9")])
+    let desk = try await mac.signedIn()
+    mac.server.hold("get_class_bundle")
+    let making = Task { try await desk.door.makeAllMyData() }
+    try await take(DeskWindow(desk: desk).frame(width: 1100, height: 700), look, "making")
+    mac.server.letGo("get_class_bundle")
+    #expect(try await making.value != nil)
+  }
+
   private func take(_ view: some View, _ look: NSAppearance.Name, _ name: String) async throws {
     let window = NSWindow(
       contentRect: NSRect(x: -9000, y: 0, width: 500, height: 500), styleMask: .borderless, backing: .buffered,

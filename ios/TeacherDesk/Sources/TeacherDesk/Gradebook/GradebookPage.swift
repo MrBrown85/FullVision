@@ -168,9 +168,9 @@ struct GradebookPage: View {
 }
 
 /// What was just done, with a button that takes it back. It goes by itself after ten seconds (ui/UndoMessage.tsx).
-private struct UndoMessage: View {
+struct UndoMessage: View {
   let words: String
-  /// Nil when there is nothing to take back: a list was copied.
+  /// Nil when there is nothing to take back: a list was copied, or a file is being made.
   let undo: (() -> Void)?
 
   var body: some View {

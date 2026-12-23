@@ -174,7 +174,7 @@ extension GradebookModel {
     leaveBox()
     inTurn { [self] in
       guard let classId = desk.classId, let file = try? await desk.door.rules.exportFile(classId) else { return }
-      Task { await panel.save(file.name, file.text) }
+      Task { await panel.save(file.name, Data(file.text.utf8)) }
     }
   }
 

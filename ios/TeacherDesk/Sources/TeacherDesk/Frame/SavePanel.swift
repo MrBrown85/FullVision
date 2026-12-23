@@ -2,15 +2,17 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Saves a spreadsheet where the teacher says, through the Mac's own panel. If it can't be written, the Mac says why.
+/// Saves a file where the teacher says, through the Mac's own panel. If it can't be written, the Mac says why.
 struct SavePanel {
   /// Nil for Cancel.
   var ask: @MainActor (String) async -> URL? = { name in
-    guard let window = NSApp.mainWindow else { return nil }
     let panel = NSSavePanel()
     panel.nameFieldStringValue = name
-    panel.allowedContentTypes = [.commaSeparatedText]
-    return await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+    panel.allowedContentTypes = [UTType(filenameExtension: URL(filePath: name).pathExtension)].compactMap(\.self)
+    // There is no main window while the teacher is in another app, as they may be by the time a long file is made.
+    let window = NSApp.mainWindow
+    let answer = if let window { await panel.beginSheetModal(for: window) } else { await panel.begin() }
+    return answer == .OK ? panel.url : nil
   }
   var tell: @MainActor (any Error) async -> Void = { error in
     guard let window = NSApp.mainWindow else { return }
@@ -18,10 +20,10 @@ struct SavePanel {
   }
 
   @MainActor
-  func save(_ name: String, _ text: String) async {
+  func save(_ name: String, _ file: Data) async {
     guard let url = await ask(name) else { return }
     do {
-      try Data(text.utf8).write(to: url, options: .atomic)
+      try file.write(to: url, options: .atomic)
     } catch {
       await tell(error)
     }

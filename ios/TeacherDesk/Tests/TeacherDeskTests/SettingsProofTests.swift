@@ -24,7 +24,8 @@ struct SettingsProofTests {
   // D3: Settings is in it. Demo Mode's has Reset Demo Data as well.
   @Test func theAccountMenuIsHeadedByTheTeachersName() async throws {
     let desk = try await mac.signedIn()
-    #expect(try await lines(desk) == ["Ms. Test", "Settings…", "Report a Problem", "Sign Out"])
+    let all = ["Settings…", "Report a Problem", "Download All My Data", "Sign Out"]
+    #expect(try await lines(desk) == ["Ms. Test"] + all)
 
     mac.server.teacher(["user_metadata": [String: String]()])
     _ = await desk.account.refresh()
@@ -33,8 +34,7 @@ struct SettingsProofTests {
     let demo = try OneMac().desk()
     await demo.open()
     await demo.startDemo()
-    #expect(
-      try await lines(demo) == ["Demo Mode", "Settings…", "Report a Problem", "Reset Demo Data…", "Sign Out"])
+    #expect(try await lines(demo) == ["Demo Mode"] + all.dropLast() + ["Reset Demo Data…", "Sign Out"])
   }
 
   /// The lines of the menu at the right of the toolbar. SwiftUI writes them as it opens.

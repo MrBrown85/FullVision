@@ -335,6 +335,11 @@ extension Door {
     public let up: Double
   }
 
+  public struct MadeFile: Decodable, Hashable, Sendable {
+    public let name: String
+    public let address: String
+  }
+
   public struct MapLine: Decodable, Hashable, Sendable, Identifiable {
     public let id: RowId
     public let name: String
@@ -821,6 +826,7 @@ extension Door {
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
+  public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
   public func markRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind], status: BlankStatus?) async throws -> Double { try await ask("markRowCells", classId, studentId, assessmentIds, kinds, status) }
   public func openClass(_ classId: ClassId) async throws -> Bool { try await ask("openClass", classId) }
@@ -849,6 +855,7 @@ extension Door {
   public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
   public func readLevelCounts(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [LevelCount] { try await ask("readLevelCounts", classId, assessmentId) }
+  public func readMaking() async throws -> String { try await ask("readMaking") }
   public func readMap(_ classId: ClassId) async throws -> [MapSection] { try await ask("readMap", classId) }
   public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
   public func readModules(_ classId: ClassId) async throws -> [Module] { try await ask("readModules", classId) }

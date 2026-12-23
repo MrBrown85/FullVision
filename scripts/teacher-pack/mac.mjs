@@ -8,3 +8,10 @@ import { PhotoQueue } from '../../shared/photo-queue.ts';
 PhotoQueue.configure({ store: globalThis.FullVisionTeacher.photoStore });
 leaveOutGrader();
 watchAccount();
+// A browser has this. Without it ExcelJS takes the engine's promises for faulty ones and puts its own in their place, which
+// wait on queueMicrotask, which waits on them (window.mjs), for ever.
+globalThis.PromiseRejectionEvent = class extends Event {};
+// Where the web's download looks for ExcelJS (data-api/allMyData.ts), which runs only once it is looked for.
+Object.defineProperty(globalThis, 'ExcelJS', {
+  get: () => import('../../vendor/exceljs.min.js').then(library => library.default),
+});
