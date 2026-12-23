@@ -23,8 +23,10 @@ export function Benchmark(props: {
               <label key={field} className={css['number']}>
                 {label}
                 <input
-                  {...props.grading.typed.boxOf(`${window} ${field}`, text, typed =>
-                    numberLeft(shown.cell, window, field, typed),
+                  {...props.grading.typed.boxOf(
+                    `${window} ${field}`,
+                    text,
+                    props.grading.saveTo((cell, typed) => numberLeft(cell, window, field, typed)),
                   )}
                   className={css['box']}
                   data-keys="number"

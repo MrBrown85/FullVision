@@ -31,10 +31,10 @@ export function Foot(props: Props) {
 }
 
 function Comment({ grading, shown }: Props) {
-  const { cell, comment } = shown;
+  const { comment } = shown;
   const id = useId();
   if (!comment) return null;
-  const box = grading.typed.boxOf('comment', comment.text, text => commentLeft(cell, text), comment.savesAfter);
+  const box = grading.typed.boxOf('comment', comment.text, grading.saveTo(commentLeft), comment.savesAfter);
   return (
     <div>
       <label htmlFor={id} className={css['label']}>

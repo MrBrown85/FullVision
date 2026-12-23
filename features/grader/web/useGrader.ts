@@ -6,7 +6,9 @@ import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
+import type { Cell } from '../../../data-api/marks.ts';
 import type { GraderTold } from '../model/act.ts';
+import { cellNow, notSaved, shownAfter } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import type { GraderPlace } from '../model/queue.ts';
@@ -58,7 +60,13 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   const showUndone = (undone: Undone | null) => {
     if (!undone) return;
     tell(null);
-    if (undone.cell) goTo(undone.cell.studentId);
+    const to = shownAfter(place, undone);
+    if (to) goTo(to);
+  };
+  /** A box's save, to the grade the page is on by the time it is left. */
+  const saveTo = (act: (cell: Cell, text: string) => GraderTold | null) => (text: string) => {
+    const cell = cellNow(place);
+    return cell ? act(cell, text) : notSaved();
   };
   useImperativeHandle(ref, () => change => showUndone(undoChange(change)));
   const undo = () => showUndone(undoSince(opened.classId, since));
@@ -74,7 +82,7 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   useEffect(() => {
     if (isGone) closeGone();
   }, [isGone]);
-  return { shown, typed, tell, goTo, close, undo, redo };
+  return { shown, typed, saveTo, tell, goTo, close, undo, redo };
 }
 
 export type Grading = ReturnType<typeof useGrader>;

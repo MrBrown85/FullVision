@@ -12,7 +12,7 @@ export function Score(props: {
   readonly score: NonNullable<GraderShown['score']>;
 }) {
   const { shown, score } = props;
-  const { cell, isLocked, startsOnScore } = shown;
+  const { isLocked, startsOnScore } = shown;
   const box = useRef<HTMLInputElement>(null);
   const [first] = useState(startsOnScore);
   useEffect(() => {
@@ -29,7 +29,7 @@ export function Score(props: {
       <div className={css['score']}>
         <input
           ref={box}
-          {...props.grading.typed.boxOf('score', score.text, text => scoreLeft(cell, text))}
+          {...props.grading.typed.boxOf('score', score.text, props.grading.saveTo(scoreLeft))}
           className={css['box']}
           data-keys="score"
           inputMode="decimal"
