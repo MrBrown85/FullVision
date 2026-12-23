@@ -65,4 +65,21 @@ struct GradebookFaultTests {
     try await until { page.sheet?.rows.count == students.count }
     #expect(page.search?.stringValue.isEmpty == true && page.isSearching)
   }
+
+  // B18: in the narrowest window the toolbar takes another line, and every control is there to press.
+  @Test func theToolbarFitsTheNarrowestWindow() async throws {
+    let page = try await demo(width: DeskWindow.narrowest)
+    defer { page.close() }
+    let left = try #require(page.grid).convert(NSPoint.zero, to: nil).x
+    try await until { page.buttonsInBar.count == 5 }
+    let parts = page.viewsAndSearch + page.buttonsInBar
+    for part in parts { #expect(part.minX >= left && part.maxX <= DeskWindow.narrowest) }
+    for (at, part) in parts.enumerated() { #expect(!parts.dropFirst(at + 1).contains { $0.intersects(part) }) }
+    for (button, show) in [(1, Rules.Show.toGrade), (2, .toReturn), (3, .questions), (0, .all)] {
+      try page.pressInBar(button)
+      try await until { page.sheet?.show == show }
+    }
+    try page.pressInBar(4)
+    try await until { !page.opened.isEmpty }
+  }
 }

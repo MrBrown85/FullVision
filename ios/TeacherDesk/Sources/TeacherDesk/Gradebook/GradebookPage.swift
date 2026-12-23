@@ -67,30 +67,33 @@ struct GradebookPage: View {
 
   private var bar: some View {
     @Bindable var model = model
-    return HStack(spacing: Look.space2) {
-      Picker(Labels.viewMode, selection: $model.view) {
-        Text(Labels.scores).tag(Rules.View.scores)
-        Text(Labels.competencies).tag(Rules.View.competencies)
+    return Wrapping(across: Look.space2, down: Look.space2, endsAtRight: true) {
+      Group {
+        Picker(Labels.viewMode, selection: $model.view) {
+          Text(Labels.scores).tag(Rules.View.scores)
+          Text(Labels.competencies).tag(Rules.View.competencies)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        TextField(Labels.search, text: $model.search)
+          .textFieldStyle(.roundedBorder)
+          .frame(width: 200)
+          .focused($isSearching)
+          .onExitCommand { model.search = "" }
+          .accessibilityLabel(Labels.searchStudents)
+          .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
+        if let sheet = model.sheet, !sheet.shows.isEmpty {
+          ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
+        }
+        if let classId = desk.classId {
+          let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
+          Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
+            .buttonStyle(.borderedProminent)
+        }
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .fixedSize()
-      TextField(Labels.search, text: $model.search)
-        .textFieldStyle(.roundedBorder)
-        .frame(width: 200)
-        .focused($isSearching)
-        .onExitCommand { model.search = "" }
-        .accessibilityLabel(Labels.searchStudents)
-        .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
-      if let sheet = model.sheet, !sheet.shows.isEmpty {
-        ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
-      }
-      Spacer(minLength: 0)
-      if let classId = desk.classId {
-        let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
-        Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
-          .buttonStyle(.borderedProminent)
-      }
+      // As tall as the tallest, each in the middle of its line.
+      .frame(minHeight: 26)
     }
     .padding(.horizontal, Look.space3)
     .padding(.vertical, 10)

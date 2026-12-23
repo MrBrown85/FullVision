@@ -68,31 +68,3 @@ struct GradebookKey: View {
       .background(fill, in: .rect(cornerRadius: 4))
   }
 }
-
-/// Lays its parts side by side, and starts a new line when the next won't fit.
-private struct Wrapping: Layout {
-  let across: CGFloat
-  let down: CGFloat
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let lines = placed(subviews, in: proposal.width ?? .infinity)
-    return CGSize(width: lines.map(\.maxX).max() ?? 0, height: lines.map(\.maxY).max() ?? 0)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (part, box) in zip(subviews, placed(subviews, in: bounds.width)) {
-      part.place(at: CGPoint(x: bounds.minX + box.minX, y: bounds.minY + box.minY), proposal: .unspecified)
-    }
-  }
-
-  private func placed(_ parts: Subviews, in width: CGFloat) -> [CGRect] {
-    var at = CGPoint.zero
-    var tall: CGFloat = 0
-    return parts.map { part in
-      let size = part.sizeThatFits(.unspecified)
-      if at.x > 0, at.x + size.width > width { (at, tall) = (CGPoint(x: 0, y: at.y + tall + down), 0) }
-      defer { (at.x, tall) = (at.x + size.width + across, max(tall, size.height)) }
-      return CGRect(origin: at, size: size)
-    }
-  }
-}
