@@ -47,15 +47,15 @@ function result({ id, want }) {
     const step = title => steps.find(each => each.name === title)?.conclusion;
     const got = step('Check that a test ran') === 'success' ? step('Run the tests') : 'never ran';
     console.log(`\n${got === want ? 'As expected' : 'NOT AS EXPECTED'}: ${name} ${got}`);
+    if (got === 'never ran') {
+      console.log(`Stopped at: ${steps.find(each => /failure|cancelled/.test(each.conclusion))?.name ?? 'the start'}`);
+      return 2;
+    }
     const log = run('gh', 'run', 'view', '--job', databaseId, '--log').split('\n');
-    const lines = log.filter(line => line.includes('\tRun the tests\t') || got === 'never ran');
-    console.log(
-      lines
-        .slice(-25)
-        .map(line => line.replace(/^.*?Z /, ''))
-        .join('\n'),
-    );
-    return got === want ? 0 : got === 'never ran' ? 2 : 1;
+    const lines = log.map(line => line.replace(/^.*?Z /, '')).filter(line => !/^\S*(?:##|\[36;1m)/.test(line));
+    const telling = lines.filter(line => /\d (?:passed|failed)\b|^ FAIL |^ +\d+\) |Error: /.test(line));
+    console.log([...new Set(telling)].slice(-40).join('\n'));
+    return got === want ? 0 : 1;
   });
 }
 const commits = [[pushed(values.ref), 'success'], ...(values.red ? [[pushed(values.red), 'failure']] : [])];
