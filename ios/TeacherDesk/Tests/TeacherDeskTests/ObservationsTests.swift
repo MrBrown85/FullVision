@@ -1,0 +1,209 @@
+import AppKit
+import Foundation
+import SwiftUI
+import TeacherKitTesting
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.ObservationsLabels
+
+/// The Observations page on the Mac, its first step: the feed to read (docs/plans/observations-bulletins-parity.md).
+@MainActor
+struct ObservationsTests {
+  private let mac: OneMac
+  init() throws { mac = try OneMac() }
+
+  @Test func theFeedSaysWhatTheRulesGive() async throws {
+    let page = try await ObservationsInWindow.demo(mac)
+    defer { page.close() }
+    let feed = try await page.rules().feed
+    let day = try #require(feed.days.first { $0.cards.count > 1 })
+    try await page.shows(feed.more)
+    for words in feed.days.flatMap({ [$0.name, $0.count] }) { #expect(page.has(words)) }
+    for card in day.cards {
+      let about = [card.name, card.others, card.time, card.context, card.work, card.competency, card.quoted]
+      for words in about + card.tags.map(\.name) + [card.text] { #expect(words.isEmpty || page.has(words)) }
+    }
+    for type in ["Strength", "Growth", "Concern"] { #expect(page.has(type)) }
+    #expect(feed.days.flatMap(\.cards).count == 50)
+  }
+
+  @Test func showMoreAddsFiftyAndTheKeyboardGoesToTheFirstOfThem() async throws {
+    try serve((1...120).map { Note("Note \($0).", minute: 1000 - $0) })
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    try await page.shows("Showing the newest 50 of 120.")
+    #expect(page.has("Note 50.") && !page.has("Note 51."))
+    try page.spoken.press(Labels.showMore)
+    try await page.shows("Showing the newest 100 of 120.")
+    #expect(page.has("Note 100.") && !page.has("Note 101."))
+    let first = try await page.rules(limit: 100).feed.days.flatMap(\.cards)[50]
+    #expect(first.text == "Note 51.")
+    try await until { page.keyboardOn == first.name }
+    try page.spoken.press(Labels.showMore)
+    try await page.shows("Note 120.")
+    #expect(!page.has("Showing the newest"))
+  }
+
+  // Covered until pressed, and again on every way back to the page.
+  @Test func aPrivateNoteIsCoveredUntilItIsAskedForAndAfterLeaving() async throws {
+    try serve([Note("A secret.", type: "concern"), Note("Said aloud.", minute: 1)], hasOther: true)
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    let desk = page.desk
+    let first = try #require(desk.classId)
+    let name = try #require(try await page.rules().feed.days.first?.cards.first { $0.isCovered }).name
+    let (show, hide) = ("\(Shared.show) Note About \(name)", "\(Shared.hide) Note About \(name)")
+    func isCovered() async throws {
+      try await page.shows(Shared.hidden)
+      #expect(!page.has("secret") && page.spoken.canPress(show) && !page.spoken.canPress(hide))
+    }
+    func uncover() async throws {
+      try page.spoken.press(show)
+      try await page.shows("A secret.")
+      #expect(!page.has(Shared.hidden))
+    }
+    try await isCovered()
+    #expect(page.has("Said aloud."))
+    try await uncover()
+    try page.spoken.press(hide)
+    try await isCovered()
+
+    try await uncover()
+    desk.place = .page(.gradebook)
+    try await until { !page.has("secret") }
+    desk.place = .page(.observations)
+    try await isCovered()
+
+    try await uncover()
+    let other = try #require(desk.classes.map(\.id).first { $0 != first })
+    await desk.openClass(other)
+    try await until { !page.has("secret") }
+    await desk.openClass(first)
+    try await isCovered()
+  }
+
+  // The words go as Hide is pressed, not when the page has been read again.
+  @Test func hideDoesNotWaitForARead() async throws {
+    try serve([Note("A secret.", type: "concern")])
+    let desk = try await mac.signedIn()
+    let model = ObservationsModel(desk, try #require(desk.classId))
+    await model.read()
+    let covered = try #require(model.cards.first)
+    #expect(covered.text.isEmpty && model.isCovered(covered))
+    model.toggle(covered)
+    #expect(model.isCovered(covered))
+    await model.read()
+    let open = try #require(model.cards.first)
+    #expect(open.text == "A secret." && !model.isCovered(open))
+    model.toggle(open)
+    #expect(model.cards.first?.text == "A secret." && model.isCovered(open))
+  }
+
+  @Test func aClassWithNoneSaysSo() async throws {
+    try serve([])
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    let empty = try #require(try await page.rules().feed.empty)
+    try await page.shows(empty.title)
+    #expect(empty.title == "No Observations Yet" && page.has(empty.hint) && !page.spoken.canPress(Labels.tryAgain))
+  }
+
+  @Test func aClassThatDidNotLoadCanBeTriedAgain() async throws {
+    try serve([Note("Here at last.")])
+    mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    try await page.shows("Observations Didn’t Load")
+    #expect(!page.has("No Observations Yet"))
+    mac.server.allow("get_class_bundle")
+    try page.spoken.press(Labels.tryAgain)
+    try await page.shows("Here at last.")
+    #expect(!page.has("Didn’t Load"))
+  }
+
+  @Test func anotherClassShowsNothingOfTheLast() async throws {
+    try serve([Note("Only in the first.")], hasOther: true)
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    try await page.shows("Only in the first.")
+    try serve([Note("Only in the second.")], hasOther: true)
+    mac.server.hold("get_class_bundle")
+    let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
+    let opening = Task { await page.desk.openClass(next) }
+    try await until { page.desk.classId == next }
+    try await until { !page.has("Only in the first.") }
+    #expect(!page.has("No Observations Yet"))
+    mac.server.letGo("get_class_bundle")
+    await opening.value
+    try await page.shows("Only in the second.")
+    #expect(!page.has("Only in the first."))
+  }
+
+  @Test func addObservationOpensItsBoxAndTheNoteJoinsTheFeed() async throws {
+    let page = try await ObservationsInWindow.demo(mac)
+    defer { page.close() }
+    try await page.shows(Labels.showMore)
+    // The second press of a double opens no second one.
+    try page.spoken.press(Labels.addObservation)
+    try page.spoken.press(Labels.addObservation)
+    let window = page.spoken.window
+    try await until { window.attachedSheet?.firstResponder is NoteText }
+    let note = try #require(page.model?.observing)
+    #expect(note.draft.studentIds.isEmpty && note.draft.about.canChange)
+    let student = try #require(note.shown.everyone.first)
+    note.change { ($0.studentIds, $0.text, $0.note.type) = ([student.id], "Lent a hand.", .concern) }
+    await note.add()
+    note.flag(try #require(note.toFlag.first))
+    try await until { window.attachedSheet == nil }
+    #expect(try await page.rules().feed.days.first?.cards.first?.name == student.name)
+    // It is a concern, so its words wait too.
+    #expect(!page.has("Lent a hand."))
+    try await page.shows(try await page.desk.door.rules.flaggedWords([student]))
+    try page.spoken.press(Shared.undo)
+    let classId = try #require(page.desk.classId)
+    try await until {
+      try await page.desk.door.readStudents(classId, order: .lastName).first { $0.id == student.id }?.flagged == false
+    }
+  }
+
+  @Test func theLinkOpensTodaysPageOnThisClass() async throws {
+    try serve([])
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    try await page.shows(Labels.searchAndEdit)
+    try page.spoken.press(Labels.searchAndEdit)
+    #expect(page.opened == ["https://fullvision.ca/observations?course=\(try #require(page.desk.classId).rawValue)"])
+  }
+
+  private struct Note {
+    let text: String
+    let type: String
+    let minute: Int
+    init(_ text: String, type: String = "strength", minute: Int = 0) {
+      (self.text, self.type, self.minute) = (text, type, minute)
+    }
+  }
+
+  /// The stand-in server's class with these notes, each about the next of its students.
+  private func serve(_ notes: [Note], hasOther: Bool = false) throws {
+    let one = try OneClassChanged()
+    let students = one.list("students").compactMap { $0["enrollment_id"] }
+    let start = Date(timeIntervalSince1970: 1_796_148_000)
+    let rows: [[String: Any]] = notes.enumerated().map { index, note in
+      let time = start.addingTimeInterval(Double(note.minute) * 60).ISO8601Format()
+      return [
+        "id": String(format: "0b000000-0000-4000-8000-%012d", index), "body": note.text, "sentiment": note.type,
+        "created_at": time, "observed_at": time, "enrollment_ids": [students[index % students.count]],
+      ]
+    }
+    let kept = try Data(contentsOf: OneMac.pack.appending(path: "answers.json"))
+    let answers = try #require(JSONSerialization.jsonObject(with: kept) as? [String: Any])
+    var bundle = try #require(answers["get_class_bundle"] as? [String: Any])
+    bundle["observations"] = ["observations": rows, "follow_ups": [Any](), "total": rows.count] as [String: Any]
+    mac.server.answer("get_class_bundle", bundle)
+    mac.server.answer("list_teacher_courses", [one.course] + (hasOther ? [one.another(2, "Another Class")] : []))
+  }
+}

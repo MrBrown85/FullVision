@@ -1,0 +1,91 @@
+import Observation
+import TeacherKit
+
+/// One class's Observations as they are on screen. Every word is the page rules' (features/observations/model), read in
+/// one answer. Another visit or another class has a model of its own: it starts at the newest, every private note covered.
+@MainActor @Observable
+final class ObservationsModel {
+  /// What a read is asked for. A change in any of it reads again.
+  struct Asked: Hashable {
+    let version: Int
+    let limit: Double
+    let uncovered: Set<String>
+  }
+
+  /// How many show at first, and how many more each time (model/feed.ts, STEP).
+  static let step = 50.0
+
+  let desk: Desk
+  let classId: Door.ClassId
+  private(set) var shown: Rules.ObservationsPage?
+  private(set) var typeNames: [Rules.ObservationType: String] = [:]
+  private(set) var limit = step
+  /// The private notes the teacher is showing, by card.
+  private(set) var uncovered: Set<String> = []
+  /// Add Observation, while it is open.
+  var observing: Observing?
+  /// Who was flagged from it, said once it has closed.
+  private(set) var flagged: (students: [Door.Student], words: String)?
+  @ObservationIgnored private var isOpening = false
+
+  init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
+
+  var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered) }
+  var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
+
+  func read() async {
+    let rules = desk.door.rules
+    if typeNames.isEmpty { await readTypes(rules) }
+    let none = Rules.NoteFilters(
+      search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
+    let asked = Rules.FeedAsked(limit: limit, uncovered: Array(uncovered), filters: none)
+    guard let now = try? await rules.readObservations(classId, asked: asked), !Task.isCancelled else { return }
+    if shown != now { shown = now }
+  }
+
+  /// A card has its type's id. The names are Add Observation's.
+  private func readTypes(_ rules: Rules) async {
+    guard let blank = try? await rules.openDraft(about, kept: nil), let box = try? await rules.noteShown(blank) else {
+      return
+    }
+    typeNames = Dictionary(uniqueKeysWithValues: box.types.map { ($0.id, $0.name) })
+  }
+
+  /// Covered until the teacher asks, and from the moment they press Hide, whatever the last answer held.
+  func isCovered(_ card: Rules.NoteCard) -> Bool {
+    card.isCovered || !card.privacy.isEmpty && !uncovered.contains(card.key)
+  }
+
+  func toggle(_ card: Rules.NoteCard) { uncovered.formSymmetricDifference([card.key]) }
+
+  func showMore() { limit += Self.step }
+
+  /// Asks again for a class, or its older notes, that didn't load.
+  func tryAgain() async { try? await desk.door.trySavingAgain() }
+
+  // MARK: Add Observation
+
+  private var about: Rules.Subject { Rules.Subject(classId: classId, studentIds: [], workId: nil, canChange: true) }
+
+  /// The second click of a double can come before the box is up.
+  func add() async {
+    guard !isOpening, observing == nil else { return }
+    isOpening = true
+    defer { isOpening = false }
+    flagged = nil
+    observing = await Observing.open(about, desk)
+  }
+
+  func added(_ note: Observing) async {
+    guard !note.flagged.isEmpty, let words = try? await desk.door.rules.flaggedWords(note.flagged) else { return }
+    flagged = (note.flagged, words)
+  }
+
+  func unflag() async {
+    guard let students = flagged?.students else { return }
+    flagged = nil
+    for student in students { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) }
+  }
+
+  func forgetFlagged() { flagged = nil }
+}
