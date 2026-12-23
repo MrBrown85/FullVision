@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const canvas = document.createElement('canvas').getContext('2d');
 
@@ -9,11 +9,12 @@ export function textWidth(words: string, weight: number, size: number, family = 
   return canvas.measureText(words).width;
 }
 
-/** Whether the page's own fonts are in: words measured before that are measured again. */
-export function useFontsReady(): boolean {
-  const [isReady, setIsReady] = useState(document.fonts.status === 'loaded');
-  useEffect(() => {
-    if (!isReady) document.fonts.ready.then(() => setIsReady(true), reportError);
-  }, [isReady]);
-  return isReady;
-}
+const watchFonts = (tell: () => void) => {
+  document.fonts.addEventListener('loadingdone', tell);
+  return () => document.fonts.removeEventListener('loadingdone', tell);
+};
+const fontsIn = () => [...document.fonts].filter(({ status }) => status === 'loaded').length;
+
+/** How many of the page's own fonts are in: words measured before one came are measured again. Counted, since
+    `document.fonts` says it has loaded before the first is asked for. */
+export const useFontsIn = (): number => useSyncExternalStore(watchFonts, fontsIn);
