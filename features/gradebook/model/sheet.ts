@@ -27,7 +27,7 @@ import { emptyPage } from './emptyPage.ts';
 import type { Filters } from './filters.ts';
 import { NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
 import type { GridColumn, Group, View } from './gridColumns.ts';
-import { competencyGroups, scoreColumns } from './gridColumns.ts';
+import { competencyGroups, longReadings, scoreColumns } from './gridColumns.ts';
 import type { KeyEntry } from './key.ts';
 import { keyEntries } from './key.ts';
 import type { RowOrder, SortButton } from './rowOrder.ts';
@@ -259,15 +259,18 @@ function rowOf(
 function groupsOf(
   classId: ClassId,
   assessments: readonly Assessment[],
+  students: readonly Student[],
   choices: Choices,
   door: Reads,
 ): readonly Group[] {
-  if (choices.view === 'scores')
-    return scoreColumns(assessments).map(column => ({
+  if (choices.view === 'scores') {
+    const long = longReadings(assessments, students, (student, piece) => door.readCellShown(classId, student, piece));
+    return scoreColumns(assessments, long).map(column => ({
       assessment: column.assessment,
       columns: [column],
       width: column.width,
     }));
+  }
   const ids = assessments.map(({ id }) => id);
   const rows = door.readColumns(classId, ids, door.readRubricColumns(classId), choices.filters.competencies);
   return competencyGroups(assessments, rows);
@@ -289,7 +292,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
   const show = showNow(waiting, choices.show);
   const shown = onlyWaiting(waiting, show, found, dated);
   const students = inOrder(shown.students, order, ({ id }) => door.readOverall(classId, id));
-  const groups = groupsOf(classId, shown.assessments, choices, door);
+  const groups = groupsOf(classId, shown.assessments, students, choices, door);
   const beside = { categories: door.readCategories(classId), students: students.map(({ id }) => id) };
   const counts = {
     students: everyone.length,
