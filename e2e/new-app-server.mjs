@@ -19,8 +19,10 @@ const KINDS = {
 export const makeSecondRelease = folder => execFileSync('node', ['e2e/new-app-second-release.mjs', folder]);
 
 export async function newAppServer(secondRelease) {
-  /** release: 1 or 2. is: 'up', 'down', 'silent' or 'broken'. */
-  const state = { release: 1, is: 'up' };
+  /** release: 1 or 2. is: 'up', 'down', 'silent' or 'broken'. supabase: what stands in for it, given a request's last
+      part: { status, json }, null to cut it off, or a promise that never comes. A real server, as in Playwright's Safari
+      `route` hears nothing a page with a service worker asks for. */
+  const state = { release: 1, is: 'up', supabase: null };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (state.is === 'down') return void req.socket.destroy();
@@ -29,6 +31,11 @@ export async function newAppServer(secondRelease) {
       res.writeHead(status, { ...RULES, 'Content-Type': kind, 'Cache-Control': 'no-cache' });
       res.end(body);
     };
+    if (state.supabase && /^\/(auth|rest)\/v1\//.test(pathname)) {
+      const answer = await state.supabase(pathname.split('/').pop());
+      if (!answer) return void req.socket.destroy();
+      return void send(answer.status ?? 200, 'application/json', JSON.stringify(answer.json));
+    }
     if (state.is === 'broken') return void send(503, 'text/html', 'Site not available');
     const folder = state.release === 2 ? secondRelease : resolve('dist-app');
     const body = await readFile(join(folder, pathname)).catch(() => null);

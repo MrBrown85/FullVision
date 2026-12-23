@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEACHER, TEST_ASSESSMENT, TEST_COURSE, TEST_LEARNING_MAP, TEST_STUDENTS } from './helpers.js';
 import { newAppServer } from './new-app-server.mjs';
-import { canAnswerWithWorker, NO_PAGE_OFFLINE } from './new-app.js';
+import { NO_PAGE_OFFLINE } from './new-app.js';
 
 // Server ids: only those open from a saved copy, and are sent.
 const [CID, SID, AID, NEVER_OPENED] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
@@ -65,23 +65,23 @@ test.beforeEach(async ({ context }) => {
       expires_at: 1,
       user,
     };
-    localStorage.setItem('sb-e2e-test-auth-token', JSON.stringify(ended));
+    localStorage.setItem('sb-localhost-auth-token', JSON.stringify(ended));
   }, USER);
   await page.close();
 
+  // In place of the built settings, which the service worker checks against the build.
+  await context.addInitScript(url => {
+    Object.defineProperty(window, '__ENV', { value: { SUPABASE_URL: url, SUPABASE_KEY: 'k' }, writable: false });
+  }, server.site);
   asked.length = 0;
-  await context.route('https://e2e-test.supabase.co/**', async route => {
-    if (network === 'none') return route.abort();
-    if (network === 'silent') return;
-    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
-    if (network === 'refused') return route.fulfill({ status: 401, json: { message: 'JWT expired' }, headers });
-    const { pathname } = new URL(route.request().url());
+  server.supabase = async name => {
+    if (network === 'none') return null;
+    if (network === 'silent') return new Promise(() => {});
+    if (network === 'refused') return { status: 401, json: { message: 'JWT expired' } };
     // As PostgREST answers for fv_app_too_old (migrations/2026121720_app_too_old.sql).
     const tooOld = { code: 'PT503', message: 'FullVision was updated. (network)', details: '99', hint: 'fv_app_old' };
-    if (network === 'newer' && pathname.endsWith('/set_score_status'))
-      return route.fulfill({ status: 503, json: tooOld, headers });
-    asked.push(pathname.split('/').pop());
-    const now = Math.floor(Date.now() / 1000);
+    if (network === 'newer' && name === 'set_score_status') return { status: 503, json: tooOld };
+    asked.push(name);
     const session = {
       access_token: 'a.e30.b',
       refresh_token: 'r2',
@@ -89,16 +89,9 @@ test.beforeEach(async ({ context }) => {
       expires_in: 3600,
       user: USER,
     };
-    const json = pathname.endsWith('/token')
-      ? { ...session, expires_at: now + 3600 }
-      : pathname.endsWith('/user')
-        ? USER
-        : (answers[asked.at(-1)] ?? null);
-    return route.fulfill({
-      json,
-      headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
-    });
-  });
+    if (name === 'token') return { json: { ...session, expires_at: Math.floor(Date.now() / 1000) + 3600 } };
+    return { json: name === 'user' ? USER : (answers[name] ?? null) };
+  };
 });
 test.afterEach(() => server.close());
 
@@ -113,7 +106,6 @@ test('on a plane: their class, their name, and a mark that is sent once back', a
   await markMissing(page);
   await expect(page.getByRole('button', { name: 'Offline — changes are saved on this device' })).toBeVisible();
 
-  if (!canAnswerWithWorker(browserName)) return;
   network = 'up';
   await context.setOffline(false);
   await expect.poll(() => asked, { timeout: 15_000 }).toContain('set_score_status');
@@ -156,18 +148,13 @@ test('a class never opened here says it needs a connection, not that it has no s
   await classes.selectOption(CID);
   await expect(student(page)).toBeVisible();
 
-  if (!canAnswerWithWorker(browserName)) return;
   await classes.selectOption(NEVER_OPENED);
   network = 'up';
   await context.setOffline(false);
   await expect(student(page)).toBeVisible({ timeout: 15_000 });
 });
 
-test('a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in', async ({
-  context,
-  browserName,
-}) => {
-  test.skip(!canAnswerWithWorker(browserName), 'It is the server’s refusal that is tested.');
+test('a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in', async ({ context }) => {
   network = 'up';
   const page = await context.newPage();
   await page.goto(server.site + '/gradebook');
