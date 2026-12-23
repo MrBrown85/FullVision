@@ -5,6 +5,8 @@
  * grading styles. It goes when the old page does.
  */
 import './setup.js';
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearClass,
@@ -20,7 +22,11 @@ import {
 } from './helpers/pin-save-paths.js';
 import { readGrade } from '../data-api/grades.ts';
 import { draftCreated, withAssigned } from '../features/new-assessment/model/draft.ts';
-import { openForm, withDraft } from '../features/new-assessment/model/form.ts';
+import { openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
+import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
+
+// The box that asks before what is typed is lost: it needs a real browser's window.
+vi.mock('../ui/useQuestion.tsx', () => ({ useQuestion: () => ({ box: null, ask: () => Promise.resolve(true) }) }));
 
 const CID = U(1);
 const STUDENTS = ['Ava', 'Ben', 'Cy'].map((firstName, i) => ({ id: U(11 + i), firstName, lastName: 'Lee' }));
@@ -361,4 +367,49 @@ it('starts on the day it is opened, though nothing in the class has changed sinc
   vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
   expect(openForm(CID, []).draft).toMatchObject({ assigned: '2026-12-24', due: '2026-12-31' });
   vi.useRealTimers();
+});
+
+it('counts, or stops, when the competencies it is scored by leave the class and come back', async () => {
+  const choices = { ...base, scoring: 'competencies', competencyIds: [SEC_P, SEC_Q] };
+  const today = await outcome('proficiency', undefined, undefined, () => byToday(choices));
+  const now = await outcome('proficiency', undefined, undefined, () => {
+    const { competencyIds, ...rest } = choices;
+    let form = openForm(CID, []);
+    form = withDraft(form, { ...form.draft, ...rest, competencyIds });
+    for (const sections of [[], inFolders([null, null, null]).sections]) {
+      saveLearningMap(CID, { ...inFolders([null, null, null]), sections });
+      form = withNews(form, []);
+    }
+    expect(form.gone).toHaveLength(2);
+    expect(draftCreated(CID, form.draft)).toMatchObject({ at: 'competencies' });
+    expect(draftCreated(CID, withDraft(form, { ...form.draft, competencyIds }).draft)).toBeNull();
+  });
+  expect([now.made, now.grades]).toEqual([today.made, today.grades]);
+  // Shown as 3.3, 2.8 and 2.3. Saved with no competencies it counted for nothing, and Ava had 1.0 and Ben 2.0.
+  expect(now.grades[0].map(([, , , overall]) => overall)).toEqual([3.25, 2.75, 2.25]);
+});
+
+it('names what left the class, though the teacher typed before the page had drawn the news', async () => {
+  openToday('both');
+  await settle();
+  let form;
+  const Page = () => {
+    form = useNewAssessment(CID, []);
+    return null;
+  };
+  const root = createRoot(document.createElement('div'));
+  root.render(createElement(Page));
+  await vi.waitFor(() => expect(form).toBeDefined());
+  await settle();
+  form.change({ moduleId: UNIT });
+  await vi.waitFor(() => expect(form.draft.moduleId).toBe(UNIT));
+  const drawn = form;
+  saveModules(CID, []);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(form).toBe(drawn); // it has the news, and has not drawn it
+  form.change({ title: 'Lab' });
+  await vi.waitFor(() => expect(form.draft.title).toBe('Lab'));
+  expect(form).toMatchObject({ gone: ['Unit 1'], draft: { moduleId: null } });
+  root.unmount();
 });

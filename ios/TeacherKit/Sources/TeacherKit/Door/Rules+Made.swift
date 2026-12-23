@@ -6,6 +6,7 @@ extension Rules {
   public typealias Added = Door.Added
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
+  public typealias AssessmentWork = Door.AssessmentWork
   public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
@@ -39,7 +40,6 @@ extension Rules {
   public typealias RowShown = Door.RowShown
   public typealias Rubric = Door.Rubric
   public typealias RubricColumns = Door.RubricColumns
-  public typealias RubricId = Door.RubricId
   public typealias ScoresAs = Door.ScoresAs
   public typealias Shown = Door.Shown
   public typealias SpreadDot = Door.SpreadDot
@@ -66,13 +66,13 @@ extension Rules {
     public var moduleId: ModuleId?
     public var assigned: String
     public var due: String
-    public var followed: String
     public var scoring: NewScoring
-    public var isAsLast: Bool
-    public var points: String
     public var rubricId: RubricId?
     public var competencyIds: [CompetencyId]
-    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, followed: String, scoring: NewScoring, isAsLast: Bool, points: String, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+    public var followed: String
+    public var isAsLast: Bool
+    public var points: String
+    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, rubricId: RubricId?, competencyIds: [CompetencyId], followed: String, isAsLast: Bool, points: String) {
       self.id = id
       self.title = title
       self.description = description
@@ -80,12 +80,12 @@ extension Rules {
       self.moduleId = moduleId
       self.assigned = assigned
       self.due = due
-      self.followed = followed
       self.scoring = scoring
-      self.isAsLast = isAsLast
-      self.points = points
       self.rubricId = rubricId
       self.competencyIds = competencyIds
+      self.followed = followed
+      self.isAsLast = isAsLast
+      self.points = points
     }
   }
 
@@ -766,6 +766,11 @@ extension Rules {
     public let at: FieldName?
   }
 
+  public struct ScoringWay: Decodable, Hashable, Sendable, Identifiable {
+    public let id: NewScoring
+    public let name: String
+  }
+
   public struct Seen: Decodable, Hashable, Sendable {
     public let count: Double
     public let newest: [ObservationSeen]
@@ -1108,8 +1113,6 @@ extension Rules {
     public static let removeFilter = "Remove Filter"
     public static let show = "Show"
     public static let newAssessment = "+ New Assessment"
-    public static let newHidden = "New Assessment Hidden by Filters"
-    public static let showNew = "Show It"
     public static let more = "More"
     public static let export = "Export"
     public static let newestFirst = "Newest First"
@@ -1255,7 +1258,6 @@ extension Rules {
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
-    public static let back = "Back"
     public static let remove = "Remove"
     public static let missing = "Missing"
     public static let excused = "Excused"
@@ -1295,6 +1297,7 @@ extension Rules {
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func foldersShown(_ inClass: ClassCompetencies, choosable: [Choosable], search: String) async throws -> [ChoosingFolder] { try await ask("foldersShown", inClass, choosable, search) }
   public func goneWords(_ gone: [String]) async throws -> String { try await ask("goneWords", gone) }
+  public func hasCompetencies(_ classId: ClassId, scoring: NewScoring) async throws -> Bool { try await ask("hasCompetencies", classId, scoring) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func isDueEarly(_ draft: AssessmentDraft) async throws -> Bool { try await ask("isDueEarly", draft) }
@@ -1321,6 +1324,8 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func rubricName(_ rubric: Rubric) async throws -> String { try await ask("rubricName", rubric) }
+  public func scoringWays(_ classId: ClassId, scoring: NewScoring) async throws -> [ScoringWay] { try await ask("scoringWays", classId, scoring) }
   public func seenFrom(_ classId: ClassId, draft: AssessmentDraft) async throws -> String { try await ask("seenFrom", classId, draft) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }

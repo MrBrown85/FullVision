@@ -4,8 +4,7 @@ import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import { readChoosable } from '../../../data-api/newAssessment.ts';
 import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { Box, Foot } from '../../../ui/Box.tsx';
-import button from '../../../ui/Button.module.css';
+import { Answers, Box } from '../../../ui/Box.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import type { ChoosingFolder } from '../model/choosing.ts';
@@ -19,8 +18,8 @@ type Toggle = (folder: Parameters<typeof toggleFolder>[0]) => void;
 export function ChooseCompetencies(props: {
   readonly classId: ClassId;
   readonly chosen: readonly CompetencyId[];
-  readonly onDone: (chosen: readonly CompetencyId[]) => void;
-  readonly onCancel: () => void;
+  /** With what is ticked, or null to leave it as it was. */
+  readonly onClose: (chosen: readonly CompetencyId[] | null) => void;
 }) {
   const all = useDoor(() => readChoosable(props.classId));
   const inFolders = useDoor(() => readCompetencies(props.classId));
@@ -53,7 +52,7 @@ export function ChooseCompetencies(props: {
       keepsClicks
       mustAnswer={search !== ''} // Escape clears the search first
       head={head}
-      onClose={props.onCancel}
+      onClose={() => props.onClose(null)}
     >
       <div className={css['list']}>
         {folders.map(folder => (
@@ -61,21 +60,10 @@ export function ChooseCompetencies(props: {
         ))}
         {!folders.length && <p className={css['none']}>{LABELS.noMatch}</p>}
       </div>
-      <Buttons onCancel={props.onCancel} onDone={() => props.onDone(chosen)} />
+      <Answers yes={LABELS.done} no={SHARED.cancel} onAnswer={isDone => props.onClose(isDone ? chosen : null)} />
     </Box>
   );
 }
-
-const Buttons = (props: { readonly onCancel: () => void; readonly onDone: () => void }) => (
-  <Foot>
-    <button type="button" className={button['outline']} onClick={props.onCancel}>
-      {SHARED.cancel}
-    </button>
-    <button type="button" className={button['main']} onClick={props.onDone}>
-      {LABELS.done}
-    </button>
-  </Foot>
-);
 
 /** A folder's own tick is for those of it on screen: a search never ticks one it hides. */
 function Folder(props: {

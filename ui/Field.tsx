@@ -7,7 +7,7 @@ type Box = HTMLInputElement | HTMLTextAreaElement;
 
 interface Props {
   readonly label: string;
-  readonly type?: 'text' | 'email' | 'password';
+  readonly type?: 'text' | 'email' | 'password' | 'date';
   readonly placeholder?: string;
   /** What the browser may fill in, or a password manager save. */
   readonly fills?: 'name' | 'email' | 'current-password' | 'new-password';
@@ -37,6 +37,7 @@ export function Field(props: Props) {
     className: css['input'],
     ref: useCursor(isFirst, problem),
     placeholder: props.placeholder,
+    max: props.type === 'date' ? '9999-12-31' : undefined, // or a year may be typed six long
     autoComplete: props.fills,
     inputMode: props.keys,
     minLength: props.minLength,

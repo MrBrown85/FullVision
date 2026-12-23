@@ -7,6 +7,7 @@ import { Card } from '../../../ui/Card.tsx';
 import { PickedChip } from '../../../ui/PickedChip.tsx';
 import { countsTowardNone, isFromRubric } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
+import { hasCompetencies } from '../model/scoring.ts';
 import { ChooseCompetencies } from './ChooseCompetencies.tsx';
 import css from './NewAssessment.module.css';
 import type { Form } from './useNewAssessment.tsx';
@@ -14,7 +15,7 @@ import type { Form } from './useNewAssessment.tsx';
 /** The competencies it is linked to. A rubric that scores some decides them. */
 export function Competencies({ form }: { readonly form: Form }) {
   const { classId, draft, change } = form;
-  const all = useDoor(() => readChoosable(classId));
+  const isShown = useDoor(() => hasCompetencies(classId, draft.scoring));
   const rubrics = useDoor(() => readRubrics(classId));
   const isFixed = isFromRubric(draft, rubrics);
   const [isChoosing, setIsChoosing] = useState(false);
@@ -26,7 +27,7 @@ export function Competencies({ form }: { readonly form: Form }) {
     change(now => ({ competencyIds: now.competencyIds.filter(chosen => chosen !== id) }));
     row.current?.querySelector<HTMLElement>(':scope > button')?.focus();
   };
-  if (!all.length) return null;
+  if (!isShown) return null;
   return (
     <Card title={LABELS.competencies}>
       <div ref={row} className={css['chosen']} data-wrong={!!problem || undefined}>
@@ -51,11 +52,10 @@ export function Competencies({ form }: { readonly form: Form }) {
         <ChooseCompetencies
           classId={classId}
           chosen={draft.competencyIds}
-          onDone={competencyIds => {
-            change({ competencyIds });
+          onClose={competencyIds => {
+            if (competencyIds) change({ competencyIds });
             setIsChoosing(false);
           }}
-          onCancel={() => setIsChoosing(false)}
         />
       )}
     </Card>

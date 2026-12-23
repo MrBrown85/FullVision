@@ -2,8 +2,9 @@ import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
 import { cleared } from '../model/filters.ts';
+import type { View } from '../model/gridColumns.ts';
 import { LABELS } from '../model/labels.ts';
-import type { Choices } from '../model/sheet.ts';
+import { FIRST_CHOICES } from '../model/sheet.ts';
 import { CompetenciesGrid } from './CompetenciesGrid.tsx';
 import { EmptyPage } from './EmptyPage.tsx';
 import css from './Gradebook.module.css';
@@ -12,7 +13,6 @@ import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
-import type { Back } from './useGradebook.ts';
 import { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
@@ -24,8 +24,8 @@ interface Props {
   readonly todayAt: TodayAt;
   /** The page that makes an assessment. */
   readonly newAssessment: string;
-  readonly back: Back;
-  readonly onChoices: (choices: Choices) => void;
+  /** One was just made there: its column is in view as the page opens. */
+  readonly hasNew: boolean;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;
@@ -37,8 +37,8 @@ interface Props {
 /** The Gradebook, on one class. */
 export function Gradebook(props: Props) {
   const { classId, todayAt } = props;
-  const page = useGradebook(classId, props.back, props.onChoices);
-  const { view } = page;
+  const page = useGradebook(classId);
+  const [view, setView] = useState<View>(FIRST_CHOICES.view);
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
     ...props,
@@ -46,7 +46,7 @@ export function Gradebook(props: Props) {
     assessments: page.assessments,
     waiting: page.waiting,
     preview: view === 'scores' ? preview : 'all',
-    newest: page.newest,
+    newest: props.hasNew ? (page.everything.at(-1)?.id ?? null) : null,
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
@@ -56,7 +56,7 @@ export function Gradebook(props: Props) {
   return (
     <div className={css['page']}>
       <h1 className={css['title']}>Gradebook</h1>
-      <Toolbar {...props} page={page} onPreview={setPreview} />
+      <Toolbar {...props} page={page} view={view} onView={setView} onPreview={setPreview} />
       {page.empty ? (
         <EmptyPage text={page.empty.text}>
           <WayOut classId={classId} page={page} todayAt={todayAt} />

@@ -3,7 +3,9 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import type { CategoryId, ModuleId } from '../../../data-api/ids.ts';
 import { readFormStart } from '../../../data-api/newAssessment.ts';
+import { isLocked } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Card } from '../../../ui/Card.tsx';
 import { Field } from '../../../ui/Field.tsx';
 import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
@@ -16,12 +18,14 @@ import type { Form } from './useNewAssessment.tsx';
 export function Details({ form, addCategories }: { readonly form: Form; readonly addCategories: ReactNode }) {
   const { classId, draft, change } = form;
   const { studentsSee } = useDoor(() => readFormStart(classId));
+  const isWaiting = useDoor(isLocked);
   const modules = useDoor(() => readModules(classId));
   return (
-    <div className={css['card']}>
+    <Card>
       <Field
         label={LABELS.title}
         placeholder={LABELS.titleExample}
+        isFirst={!isWaiting && !draft.title} // the page takes no typing while it waits
         problem={form.problemAt('title')}
         text={draft.title}
         onType={title => change({ title })}
@@ -49,7 +53,7 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
         </Labelled>
         <Dates form={form} />
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -58,12 +62,22 @@ function Dates({ form }: { readonly form: Form }) {
   const seen = useDoor(() => seenFrom(classId, draft));
   return (
     <>
-      <Labelled label={LABELS.assigned} hint={seen}>
-        {said => <DayBox {...said} day={draft.assigned} onPick={day => change(now => withAssigned(now, day))} />}
-      </Labelled>
-      <Labelled label={LABELS.due} hint={<span role="status">{isDueEarly(draft) && LABELS.dueEarly}</span>}>
-        {said => <DayBox {...said} day={draft.due} onPick={due => change({ due })} />}
-      </Labelled>
+      <Field
+        label={LABELS.assigned}
+        hint={seen}
+        type="date"
+        isOptional
+        text={draft.assigned}
+        onType={day => change(now => withAssigned(now, day))}
+      />
+      <Field
+        label={LABELS.due}
+        hint={<span role="status">{isDueEarly(draft) && LABELS.dueEarly}</span>}
+        type="date"
+        isOptional
+        text={draft.due}
+        onType={due => change({ due })}
+      />
     </>
   );
 }
@@ -88,20 +102,5 @@ function Category({ form, addCategories }: { readonly form: Form; readonly addCa
         />
       )}
     </Labelled>
-  );
-}
-
-/** A day, picked or typed. */
-function DayBox(props: { readonly day: string; readonly onPick: (day: string) => void }) {
-  const { day, onPick, ...said } = props;
-  return (
-    <input
-      {...said}
-      className={css['day']}
-      type="date"
-      max="9999-12-31"
-      value={day}
-      onChange={event => onPick(event.target.value)}
-    />
   );
 }

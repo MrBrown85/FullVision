@@ -40,6 +40,10 @@ test('+ opens the form, Create makes it, and the Gradebook has its column (B16 K
   await expect(page.getByText('Students see this on their page.')).toBeVisible();
   await expect(page.getByText('Students see it as soon as you create it.')).toBeVisible();
   await page.keyboard.type('Pond Life Study');
+  const height = () => part(page, 'Description').evaluate(box => box.offsetHeight);
+  const short = await height();
+  await part(page, 'Description').fill('A line.\n'.repeat(8));
+  expect(await height()).toBeGreaterThan(short * 2);
   await part(page, 'Description').fill('Bring boots.\nAnd a jar.');
   await part(page, 'Category').selectOption('Labs & Investigations');
   await part(page, 'Module').selectOption('Earth Science');
@@ -254,55 +258,45 @@ test('what leaves the class is taken off the form, by name, and the form still m
   expect((await madeNow(page)).tagIds).toHaveLength(1);
 });
 
-test('comes back to the Gradebook as it was, with the new column in view', async ({ page }) => {
+test('stays on Competencies when the last of them leaves the class, and Create stops', async ({ page }) => {
+  await openForm(page);
+  await title(page).fill('Pond Life Study');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await scoring(page, 'Competencies').click();
+  await button(page, '+ Choose Competencies').click();
+  await picker(page).getByRole('checkbox', { name: /^QP1/ }).click();
+  await button(picker(page), 'Done').click();
+  await page.evaluate(() => window.saveLearningMap('sci8', { ...window.getLearningMap('sci8'), sections: [] }));
+  await expect(page.getByText(/^No longer in this class, so taken off here: QP1 /)).toBeVisible();
+  await expect(scoring(page, 'Competencies')).toHaveAttribute('aria-pressed', 'true');
+  await create(page).click();
+  await expect(page.getByText(/^Choose at least one competency/)).toBeVisible();
+  await expect(button(page, '+ Choose Competencies')).toBeFocused();
+});
+
+test('the Gradebook it goes back to starts fresh, with the new column in view wherever it is (A7)', async ({
+  page,
+}) => {
   await openDemo(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(NEW_APP + '/gradebook');
   await button(page, 'Newest First').click(); // now the new column is the last of many
-  await page.getByRole('tab', { name: 'Competencies' }).click();
-  await page.getByRole('textbox', { name: /search/i }).fill('a');
-  const isAsLeft = async () => {
-    await expect(page.getByRole('tab', { name: 'Competencies' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('a');
-  };
-  await plus(page).click();
-  await button(page, 'Cancel').click();
-  await isAsLeft();
-  await plus(page).click();
-  await title(page).fill('Pond Life Study');
-  await part(page, 'Category').selectOption('Labs & Investigations');
-  await create(page).click();
-  await isAsLeft();
-  await expect(column(page, 'Pond Life Study').first()).toBeInViewport({ ratio: 1 });
-  // Any other way here starts afresh (A7), after a Cancel thought better of too.
-  await plus(page).click();
-  await title(page).fill('Half a Quiz');
-  await button(page, 'Cancel').click();
-  await button(discard(page), 'Keep Editing').click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click();
-  await button(discard(page), 'Discard').click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Gradebook' }).click();
-  await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('');
-});
-
-test('says when the filters it comes back to hide the new column, and one press shows it (A7)', async ({ page }) => {
-  await openDemo(page);
-  await page.goto(NEW_APP + '/gradebook');
   await button(page, 'Filter').click();
   await page.getByRole('checkbox', { name: 'Labs & Investigations' }).click();
   await page.keyboard.press('Escape');
+  await page.getByRole('textbox', { name: /search/i }).fill('a');
   await plus(page).click();
   await title(page).fill('Unit Quiz');
   await part(page, 'Category').selectOption('Quizzes & Checks');
   await create(page).click();
-  const hidden = page.getByText('New Assessment Hidden by Filters');
-  await expect(hidden).toBeVisible();
-  await expect(column(page, 'Unit Quiz')).toHaveCount(0);
-  await expect(button(page, 'Remove Filter: Labs & Investigations')).toBeVisible();
-  await button(page, 'Show It').click();
   await expect(column(page, 'Unit Quiz')).toBeInViewport({ ratio: 1 });
-  await expect(hidden).toHaveCount(0);
-  await expect(button(page, 'Filter')).toBeFocused();
+  await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('');
+  await expect(button(page, 'Remove Filter: Labs & Investigations')).toHaveCount(0);
+  // Only the first time: after a Cancel it opens at its start.
+  await plus(page).click();
+  await button(page, 'Cancel').click();
+  await expect(page.getByRole('columnheader').nth(1)).toBeInViewport();
+  await expect(column(page, 'Unit Quiz')).not.toBeInViewport();
 });
 
 /** A reload of a link to a class made on another device: this one's saved list hasn't got it, and the server answers
@@ -370,6 +364,8 @@ test('a link to a class that can’t be opened says so', async ({ page }) => {
   await page.goto(NEW_APP + '/assignments/new?course=nobodys');
   await expect(page.getByRole('heading', { name: 'This Class Can’t Be Opened' })).toBeVisible();
   await expect(title(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Open the Gradebook' }).click();
+  await expect(plus(page)).toBeVisible();
 });
 
 test('a link can open it with competencies ticked, and Create then goes to the Gradebook (A4 M2)', async ({ page }) => {

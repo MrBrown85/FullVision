@@ -2,11 +2,12 @@ import { useBlocker, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import type { ClassId, CompetencyId } from '../data-api/ids.ts';
 import { toCompetencyId } from '../data-api/ids.ts';
+import { LABELS } from '../features/new-assessment/model/labels.ts';
 import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { Failed } from './Failed.tsx';
-import { noteReturn } from './gradebookLeft.ts';
 import { goOut } from './goOut.ts';
+import { noteMade } from './justMade.ts';
 import { Opening } from './Opening.tsx';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
 import { useClassFor } from './useClassFor.ts';
@@ -25,7 +26,11 @@ export function NewAssessmentPage() {
       </Failed>
     );
   if (answer === 'not theirs')
-    return <Failed title="This Class Can’t Be Opened">It was deleted, or it isn’t one of your classes.</Failed>;
+    return (
+      <Failed title="This Class Can’t Be Opened" isLasting>
+        It was deleted, or it isn’t one of your classes.
+      </Failed>
+    );
   const linked = (competencies ?? '').split(',').filter(Boolean).map(toCompetencyId);
   return <ForClass classId={answer.classId} linked={linked} />;
 }
@@ -36,12 +41,8 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
   const isCreated = useRef(false);
   useBlocker({
     // Help opening beside the form is a move too, to the same page.
-    shouldBlockFn: async ({ current, next, action }) => {
-      if (next.pathname === current.pathname) return false;
-      if (!isCreated.current && !(await form.mayLeave())) return true;
-      if (next.pathname === '/gradebook' && action !== 'PUSH') noteReturn(isCreated.current);
-      return false;
-    },
+    shouldBlockFn: async ({ current, next }) =>
+      next.pathname !== current.pathname && !isCreated.current && !(await form.mayLeave()),
     enableBeforeUnload: false,
   });
   // Back in the Gradebook, the keyboard is on the button that opened this.
@@ -55,9 +56,16 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
   const leave = (isMade: boolean) => {
     if (isCreated.current) return; // it is going already
     isCreated.current = isMade;
+    if (isMade) noteMade(form.classId);
     if (router.history.canGoBack()) router.history.back();
     else router.navigate({ to: '/gradebook', replace: true }).catch(reportError);
   };
+  if (form.shut)
+    return (
+      <Failed title={LABELS.newAssessment} isLasting>
+        {form.shut}
+      </Failed>
+    );
   return (
     <NewAssessment
       form={form}

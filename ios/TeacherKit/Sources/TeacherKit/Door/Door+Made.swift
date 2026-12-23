@@ -51,6 +51,19 @@ extension Door {
     }
   }
 
+  public struct AssessmentWork: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let title: String
+    public let description: String
+    public let categoryId: CategoryId?
+    public let moduleId: ModuleId?
+    public let assigned: String
+    public let due: String
+    public let scoring: NewScoring
+    public let rubricId: RubricId?
+    public let competencyIds: [CompetencyId]
+  }
+
   public struct Band: Decodable, Hashable, Sendable {
     public let points: String
     public let students: [StudentId]
@@ -470,10 +483,10 @@ extension Door {
     public var assigned: String
     public var due: String
     public var scoring: NewScoring
-    public var outOf: Double?
     public var rubricId: RubricId?
     public var competencyIds: [CompetencyId]
-    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, outOf: Double?, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+    public var outOf: Double?
+    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, rubricId: RubricId?, competencyIds: [CompetencyId], outOf: Double?) {
       self.id = id
       self.title = title
       self.description = description
@@ -482,9 +495,9 @@ extension Door {
       self.assigned = assigned
       self.due = due
       self.scoring = scoring
-      self.outOf = outOf
       self.rubricId = rubricId
       self.competencyIds = competencyIds
+      self.outOf = outOf
     }
   }
 

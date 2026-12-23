@@ -18,7 +18,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | A4  | Draft assessments are left out                                                                  | None found                           | ✓   | ✓   |
 | A5  | Changing class clears the filters and Show                                                      | `u/gb-draft-cells`                   | ✓   | ✓   |
 | A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           | ✓   | ✓   |
-| A7  | Filters, search and sort start fresh on each visit, but not coming back from New Assessment     | None found                           | ✓   | ✓   |
+| A7  | Filters, search and sort start fresh on each visit                                              | None found                           | ✓   | ✓   |
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  | ✓   | ✓   |
 | A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   | ✓   |
 | A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           | ✓   |     |

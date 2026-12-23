@@ -1,45 +1,40 @@
-import type { NewScoring } from '../../../data-api/newAssessment.ts';
-import { readChoosable, readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
+import { readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
 import type { RubricId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Card } from '../../../ui/Card.tsx';
 import { Field } from '../../../ui/Field.tsx';
 import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
 import { pointsFrom } from '../model/points.ts';
+import { rubricName, scoringWays } from '../model/scoring.ts';
 import css from './NewAssessment.module.css';
 import own from './Scoring.module.css';
 import type { Form } from './useNewAssessment.tsx';
 
-const WAYS: readonly { readonly id: NewScoring; readonly name: string }[] = [
-  { id: 'rubric', name: 'Rubric' },
-  { id: 'points', name: 'Points' },
-  { id: 'complete', name: 'Complete/Incomplete' },
-  { id: 'competencies', name: 'Competencies' },
-];
-
 /** How it is scored, with only what that needs. */
 export function Scoring({ form }: { readonly form: Form }) {
   const { draft, change } = form;
-  const hasCompetencies = useDoor(() => readChoosable(form.classId)).length > 0;
+  const segments = useDoor(() => scoringWays(form.classId, draft.scoring));
   return (
-    <div className={css['card']}>
-      <div className={own['head']}>
-        <h2 className={css['name']}>{LABELS.scoring}</h2>
+    <Card
+      title={LABELS.scoring}
+      beside={
         <Segments
           label={LABELS.scoring}
           kind="toggles"
-          segments={WAYS.filter(({ id }) => id !== 'competencies' || hasCompetencies)}
+          segments={segments}
           chosen={draft.scoring}
           onChoose={scoring => change({ scoring, isAsLast: false })}
         />
-      </div>
+      }
+    >
       {draft.isAsLast && <p className={css['hint']}>{LABELS.asLast}</p>}
       {draft.scoring === 'rubric' && <RubricChoice form={form} />}
       {draft.scoring === 'points' && <Points form={form} />}
       {draft.scoring === 'competencies' && <p className={css['hint']}>{LABELS.eachCompetency}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -66,10 +61,7 @@ function RubricChoice({ form }: { readonly form: Form }) {
             label={LABELS.rubric}
             choices={[
               { id: '', name: LABELS.noRubric },
-              ...rubrics.map(({ id, name, criteria }) => ({
-                id,
-                name: `${name} (${criteria} ${criteria === 1 ? 'criterion' : 'criteria'})`,
-              })),
+              ...rubrics.map(each => ({ id: each.id, name: rubricName(each) })),
             ]}
             chosen={draft.rubricId ?? ''}
             onChoose={choose}

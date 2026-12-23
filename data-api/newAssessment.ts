@@ -25,7 +25,8 @@ import {
 /** Competencies is a level on each competency, with no rubric. It is stored as Rubric is, with none chosen. */
 export type NewScoring = 'rubric' | 'points' | 'complete' | 'competencies';
 
-export interface NewAssessment {
+/** What the teacher fills in, whatever it is scored by. */
+export interface AssessmentWork {
   /** From `newAssessmentId`, once for each form. */
   readonly id: AssessmentId;
   readonly title: string;
@@ -36,11 +37,14 @@ export interface NewAssessment {
   readonly assigned: string;
   readonly due: string;
   readonly scoring: NewScoring;
-  /** For points alone. */
-  readonly outOf: number | null;
   /** For Rubric alone. */
   readonly rubricId: RubricId | null;
   readonly competencyIds: readonly CompetencyId[];
+}
+
+export interface NewAssessment extends AssessmentWork {
+  /** For Points alone. */
+  readonly outOf: number | null;
 }
 
 /** What a new assessment starts with, from the class's last ones. */

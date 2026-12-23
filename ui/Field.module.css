@@ -11,6 +11,16 @@
     box-shadow 0.2s;
 }
 
+.input[type='date'] {
+  color-scheme: light dark;
+}
+
+/* It grows with what is typed. */
+textarea.input {
+  min-height: calc(2lh + 22px);
+  field-sizing: content;
+}
+
 .input::placeholder {
   color: var(--text-3);
 }

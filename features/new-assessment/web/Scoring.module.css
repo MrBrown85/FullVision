@@ -1,16 +1,8 @@
-.head,
 .settings {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.head {
-  align-items: center;
-}
-
-.settings {
   align-items: flex-end;
+  gap: var(--space-3);
 }
 
 .settings select {
@@ -23,6 +15,10 @@
 }
 
 .settings > p {
-  align-self: flex-end;
-  line-height: var(--control-h);
+  line-height: 40px;
+}
+
+/* Level with the middle of the taller box beside it. */
+.settings > [role='group'] {
+  margin-bottom: var(--space-1);
 }

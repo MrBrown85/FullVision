@@ -118,10 +118,10 @@ it('takes off what has left the class, and names each once', () => {
   expect(goneWords([])).toBe('');
 });
 
-it('goes back to Rubric when the class has no competencies left to score each of', () => {
+it('never changes how it is scored, and names the competencies that left', () => {
   const form = change(openForm(CLASS, []), { title: 'Lab', scoring: 'competencies', competencyIds: [plan] });
   has({ competencies: [] });
-  expect(withNews(form, []).draft).toMatchObject({ scoring: 'rubric', competencyIds: [] });
+  expect(withNews(form, [])).toMatchObject({ draft: { scoring: 'competencies', competencyIds: [] }, gone: ['P plan'] });
 });
 
 it('follows the class until the teacher touches it, and a linked competency is not lost (A4)', () => {

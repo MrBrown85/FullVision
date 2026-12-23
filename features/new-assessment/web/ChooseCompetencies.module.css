@@ -1,6 +1,5 @@
 .count {
-  color: var(--text-2);
-  font-size: var(--text-sm);
+  composes: hint from '../../../ui/Labelled.module.css';
   font-variant-numeric: tabular-nums;
 }
 
@@ -58,8 +57,7 @@
   background: var(--overlay-hover);
 }
 
-.competency input,
-.folderName input {
+.list input {
   flex: none;
   width: 15px;
   height: 15px;
@@ -79,7 +77,6 @@
 }
 
 .wording {
+  composes: hint from '../../../ui/Labelled.module.css';
   display: block;
-  color: var(--text-2);
-  font-size: var(--text-sm);
 }

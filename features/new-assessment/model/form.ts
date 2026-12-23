@@ -40,7 +40,7 @@ export function openForm(classId: ClassId, linked: readonly CompetencyId[]): Ass
   return { classId, linked, first, draft: first, offers: offersOf(classId), gone: [] };
 }
 
-/** Without what the class doesn't have. */
+/** Without what the class doesn't have. How it is scored stays: with nothing left to score, Create stops and says so. */
 function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
   const held = <Id>(rows: readonly { readonly id: Id }[], id: Id | null) =>
     rows.some(row => row.id === id) ? id : null;
@@ -51,8 +51,6 @@ function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
     moduleId: held(readModules(classId), draft.moduleId),
     rubricId: held(readRubrics(classId), draft.rubricId),
     competencyIds: draft.competencyIds.filter(id => held(choosable, id)),
-    // The form offers Competencies only in a class that has some.
-    ...(draft.scoring === 'competencies' && !choosable.length && { scoring: 'rubric', isAsLast: false }),
   };
 }
 

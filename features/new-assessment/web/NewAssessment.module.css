@@ -40,31 +40,6 @@
   font-size: var(--text-base);
 }
 
-/* A Card, for one with more than words in its title, or none. */
-.card {
-  composes: card from '../../../ui/Card.module.css';
-}
-
-.name {
-  composes: title from '../../../ui/Card.module.css';
-}
-
-/* As light as the dates beside them. */
-.card select {
-  font-weight: 400;
-}
-
-/* As tall as the Picker beside it. */
-.day {
-  composes: edge from '../../../ui/TextBox.module.css';
-  height: var(--control-h);
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: var(--text-base);
-  color-scheme: light dark;
-}
-
 .chosen {
   display: flex;
   flex-wrap: wrap;

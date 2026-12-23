@@ -6,6 +6,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
 import { LABELS } from '../model/labels.ts';
 import { MoreMenu } from './MoreMenu.tsx';
@@ -32,6 +33,8 @@ const BADGES = {
 export function Toolbar(props: {
   readonly classId: ClassId;
   readonly page: Page;
+  readonly view: View;
+  readonly onView: (view: View) => void;
   /** The kind of work Show's pointer rests on. */
   readonly onPreview: (show: Show) => void;
   readonly newAssessment: string;
@@ -52,23 +55,9 @@ export function Toolbar(props: {
           }}
         />
       </div>
-      <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={page.view} onChoose={page.setView} />
+      <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
       <SearchAndFilter page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
-      {page.isNewHidden && (
-        <p role="status" className={css['hidden']}>
-          {LABELS.newHidden}{' '}
-          <button
-            type="button"
-            onClick={() => {
-              page.showNew();
-              filter.current?.focus();
-            }}
-          >
-            {LABELS.showNew}
-          </button>
-        </p>
-      )}
       <Chips page={page} onGone={() => filter.current?.focus()} />
       <div className={css['more']}>
         <MoreMenu classId={classId} onPrint={() => props.onPrint(page.filtered)} />

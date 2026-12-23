@@ -2,7 +2,6 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { readClass } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { isLocked } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import button from '../../../ui/Button.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
@@ -27,12 +26,10 @@ export function NewAssessment(props: {
 }) {
   const { form, onLeave } = props;
   const page = useRef<HTMLElement>(null);
-  const isOpen = !form.shut;
   const create = () => {
-    if (isOpen && form.create()) onLeave(true);
+    if (form.create()) onLeave(true);
   };
   const leave = () => onLeave(false);
-  useFirstField(page);
   useFormKeys(page, create, leave);
   const out = (href: string, words: string) => (
     <a className={css['link']} href={href} onClick={props.onOut}>
@@ -44,23 +41,12 @@ export function NewAssessment(props: {
       <div className={css['scroll']}>
         <div className={css['form']}>
           <Head classId={form.classId} />
-          {isOpen ? (
-            <>
-              <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
-              <Competencies form={form} />
-              <Scoring form={form} />
-            </>
-          ) : (
-            <p>{form.shut}</p>
-          )}
+          <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
+          <Competencies form={form} />
+          <Scoring form={form} />
         </div>
       </div>
-      <Foot
-        form={form}
-        fullForm={isOpen && out(props.fullForm, LABELS.moreOptions)}
-        onLeave={leave}
-        onCreate={isOpen && create}
-      />
+      <Foot form={form} fullForm={out(props.fullForm, LABELS.moreOptions)} onLeave={leave} onCreate={create} />
       {form.box}
     </section>
   );
@@ -83,9 +69,9 @@ function Foot(props: {
   readonly form: Form;
   readonly fullForm: ReactNode;
   readonly onLeave: () => void;
-  readonly onCreate: (() => void) | false;
+  readonly onCreate: () => void;
 }) {
-  const { form, fullForm, onCreate } = props;
+  const { form } = props;
   const problem = form.problemAt('form');
   return (
     <footer className={css['foot']}>
@@ -99,31 +85,21 @@ function Foot(props: {
           </p>
         )}
         <p className={css['more']}>
-          {fullForm}
-          {fullForm && <span>{LABELS.startsAgain}</span>}
+          {props.fullForm}
+          <span>{LABELS.startsAgain}</span>
         </p>
         <button type="button" className={button['outline']} onClick={props.onLeave}>
-          {onCreate ? SHARED.cancel : SHARED.back}
+          {SHARED.cancel}
         </button>
-        {onCreate && (
-          <button type="button" className={button['main']} onClick={onCreate}>
-            {LABELS.create}
-          </button>
-        )}
+        <button type="button" className={button['main']} onClick={props.onCreate}>
+          {LABELS.create}
+        </button>
       </div>
     </footer>
   );
 }
 
 type Page = React.RefObject<HTMLElement | null>;
-
-/** The keyboard starts in the title, once the page takes typing. */
-function useFirstField(page: Page): void {
-  const isWaiting = useDoor(isLocked);
-  useEffect(() => {
-    if (!isWaiting && document.activeElement === document.body) page.current?.querySelector('input')?.focus();
-  }, [isWaiting, page]);
-}
 
 /** Control or Command and Enter creates it, and Escape is Cancel. An open window or menu has Escape first. */
 function useFormKeys(page: Page, create: () => void, leave: () => void): void {
