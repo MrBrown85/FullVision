@@ -214,7 +214,7 @@ struct GradebookGridProofTests {
     grid.hover(nil)
     #expect(try parts() == before)
     // The chosen score is filled only while the grid has the keyboard.
-    grid.show(page.shown, over: GridOver(place: Rules.Place(row: 2, column: 5)))
+    grid.show(page.shown, over: page.shown.over(2, 5))
     let inside = { try Drawn(grid.cells, box.insetBy(dx: 4, dy: 4)) }
     let empty = try inside()
     #expect(grid.becomeFirstResponder())

@@ -25,7 +25,7 @@ struct GradebookEntryProofTests {
     try await page.press("9", "Enter")
     #expect(try await page.saved(0, column).points == 9)
     #expect(page.mark(0, column).shown.text == "9")
-    #expect(page.model.box?.place == place(1, column) && page.model.box?.box.selects == true)
+    #expect(page.model.boxPlace == place(1, column) && page.model.box?.box.selects == true)
     // Typing over the score, which is selected.
     try await page.press("5", "Tab")
     #expect(try await page.saved(1, column).points == 5)
@@ -62,7 +62,7 @@ struct GradebookEntryProofTests {
     #expect(page.mark(0, column).shown.text == "2.0")
     // Now the box is on the next student, whose levels differ. Return leaves them as they are.
     let change = try await page.desk.door.lastChange(page.page.classId)
-    #expect(page.model.box?.place == place(1, column))
+    #expect(page.model.boxPlace == place(1, column))
     let held = try #require(page.model.box?.box.text)
     try await page.press("Enter")
     #expect(page.model.place == place(2, column))

@@ -32,7 +32,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   init(_ open: OpenBox, over cell: NSRect) {
     self.open = open
     isUntouched = open.box.selects
-    super.init(frame: cell)
+    super.init(frame: .zero)
     let hasPercent = open.box.hasPercent
     text.stringValue = open.box.text
     text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
@@ -44,7 +44,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     text.delegate = self
     text.setAccessibilityLabel(open.box.label)
     addSubview(text)
-    place()
+    lie(over: cell)
     if hasPercent { showPercent() }
   }
 
@@ -58,7 +58,10 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     NSRect(x: 4, y: (bounds.height - 24) / 2, width: bounds.width - 8, height: 24)
   }
 
-  private func place() {
+  /// Goes with its cell when the rows move.
+  func lie(over cell: NSRect) {
+    guard cell != frame else { return }
+    frame = cell
     let high = text.intrinsicContentSize.height
     guard open.box.hasPercent else {
       text.frame = NSRect(x: box.minX, y: box.midY - high / 2, width: box.width, height: high)

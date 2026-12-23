@@ -23,7 +23,9 @@ struct GridBox: NSViewRepresentable {
         grid?.settle()
       }
     }
-    grid.onChoose = { place in model.choose(place) }
+    grid.onChoose = { [weak grid] place in
+      if let cell = grid?.shown.chosen(at: place) { model.choose(cell) }
+    }
     grid.onOpen = { id in desk.place = .student(id) }
     grid.titleAt = { x, up in await model.title(at: x, up: up, desk) }
     grid.percentOf = { text in await model.percent(text, desk) }

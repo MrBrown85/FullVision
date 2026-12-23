@@ -136,7 +136,7 @@ struct GradebookTests {
     #expect(model.place == Rules.Place(row: 1, column: Double(GridLayout.name)))
     try await press("ArrowRight")
     #expect(model.place == Rules.Place(row: 1, column: 0))
-    model.place = Rules.Place(row: 1, column: Double(shown.layout.columns.count - 1))
+    model.chosen = shown.chosen(at: Rules.Place(row: 1, column: Double(shown.layout.columns.count - 1)))
     try await press("Tab")
     #expect(left == [false])
     #expect(await model.title(at: 48 * 2 + 30, up: 20, desk) == 2)
@@ -159,7 +159,7 @@ struct GradebookTests {
         + shown.sheet.rows[0].scores.map(\.spoken))
     #expect((rows[27].accessibilityChildren() as? [GridElement])?.first?.accessibilityLabel() == "Class Average")
     // A press on a cell chooses it, and the table says which is chosen.
-    grid.onChoose = { model.place = $0 }
+    grid.onChoose = { model.chosen = shown.chosen(at: $0) }
     #expect(cells[3].accessibilityPerformPress())
     #expect(model.place == Rules.Place(row: 0, column: 2))
     grid.show(shown, over: model.over)

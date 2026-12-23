@@ -11,21 +11,22 @@ struct MenuQuestion {
 extension GradebookModel {
   /// The menu on a score, as the cell is now. The Mac has no Add Observation yet.
   func cellMenu(at place: Rules.Place, _ desk: Desk) async -> MenuAsked {
-    guard let at = score(at: place, desk), let groups = try? await desk.door.rules.cellMenuAt(at.cell)
+    guard let at = score(at: place), let groups = try? await desk.door.rules.cellMenuAt(at.cell)
     else { return MenuAsked() }
     return MenuAsked(groups).without(Rules.CellAction.observe.rawValue)
   }
 
   func choose(_ action: Rules.CellAction, at place: Rules.Place, _ desk: Desk) {
     inTurn { [self] in
-      guard let at = score(at: place, desk), let chose = try? await desk.door.rules.cellChose(at.cell, action: action)
+      guard let shown, let at = score(at: place),
+        let chose = try? await desk.door.rules.cellChose(at.cell, action: action)
       else { return }
-      if !chose.words.isEmpty { say(chose.words, at: place, isRefusal: true) }
+      if !chose.words.isEmpty { say(chose.words, at: at, isRefusal: true) }
       if let told = chose.told { tell(told) }
       guard chose.opensBox, let view = choices?.view,
         let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil)
       else { return }
-      await took(pressed, at, place, desk)
+      await took(pressed, at, on: shown, desk)
     }
   }
 

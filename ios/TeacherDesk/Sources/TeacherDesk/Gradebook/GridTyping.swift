@@ -50,16 +50,15 @@ extension GridScroll {
     }
   }
 
-  /// Puts the box and the words where the page says they are.
+  /// Puts the box and the words by their cells, wherever those are now.
   func lay(_ over: GridOver) {
+    let box = marks.typing.map { cells.box(Int($0.row), Int($0.column)) }
     if over.box != field?.open {
       let hadKeyboard = field.map { window?.firstResponder === $0.text.currentEditor() } ?? false
       field?.removeFromSuperview()
       field = nil
-      if let open = over.box, Int(open.place.row) < shown.layout.rows,
-        shown.layout.columns.indices.contains(Int(open.place.column))
-      {
-        let made = ScoreField(open, over: cells.box(Int(open.place.row), Int(open.place.column)))
+      if let open = over.box {
+        let made = ScoreField(open, over: box ?? .zero)
         made.onEnd = { [weak self] text, isTyped, key in self?.boxEnded(text, isTyped, key) }
         made.percentOf = percentOf
         cells.addSubview(made)
@@ -69,7 +68,11 @@ extension GridScroll {
         window?.makeFirstResponder(self)
       }
     }
-    guard over.said != bubble?.said else { return }
+    if let field {
+      // One whose student has left the page saves what was typed.
+      if let box { field.lie(over: box) } else { field.leave() }
+    }
+    guard over.said != bubble?.said else { return placeBubble() }
     bubble?.removeFromSuperview()
     bubble = over.said.map(TipBubble.init)
     if let bubble {
@@ -89,15 +92,13 @@ extension GridScroll {
     onBoxEnd(text, isTyped, key)
   }
 
-  /// Keeps the words by their cell as the sheet scrolls.
+  /// Keeps the words by their cell as the sheet scrolls. They name the student, so they are still said, by the names,
+  /// when the cell has left the page.
   func placeBubble() {
     guard let bubble else { return }
-    let (row, column) = (Int(bubble.said.place.row), Int(bubble.said.place.column))
     let layout = shown.layout
-    let onSheet =
-      layout.columns.indices.contains(column)
-      ? cells.box(row, column)
-      : NSRect(x: layout.names, y: layout.head + CGFloat(row) * layout.row, width: 0, height: layout.row)
+    let top = NSRect(x: layout.names, y: contentView.bounds.minY + layout.head, width: 0, height: layout.row)
+    let onSheet = shown.place(of: .score(bubble.said.at)).map { cells.box(Int($0.row), Int($0.column)) } ?? top
     bubble.setFrameOrigin(bubble.origin(by: convert(onSheet, from: cells), in: bounds))
   }
 

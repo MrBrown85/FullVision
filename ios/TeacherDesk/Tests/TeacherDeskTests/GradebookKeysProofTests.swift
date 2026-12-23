@@ -67,7 +67,7 @@ struct GradebookKeysProofTests {
     #expect(text() == "3")
     let points = place(0, try page.column("sci8q12"))
     try await choose(.edit, at: points)
-    #expect(page.model.box?.place == points && page.grid.field?.text.stringValue == "8")
+    #expect(page.model.boxPlace == points && page.grid.field?.text.stringValue == "8")
   }
 
   // H17: a right-click, or a click with Control, on a title, a code or the Return button opens the menu a title has in

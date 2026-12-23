@@ -49,3 +49,18 @@ struct GradebookOpened {
     return GradebookOpened(desk: desk, model: model, classId: try #require(desk.classId))
   }
 }
+
+/// The tests say a cell by its row and column on the sheet that is up.
+extension GradebookModel {
+  func choose(_ place: Rules.Place) {
+    if let cell = shown?.chosen(at: place) { choose(cell) }
+  }
+  var boxPlace: Rules.Place? { shown?.place(of: box.map { .score($0.at) }) }
+  var saidPlace: Rules.Place? { shown?.place(of: said.map { .score($0.at) }) }
+}
+
+extension GridShown {
+  func over(_ row: Int, _ column: Int) -> GridOver {
+    GridOver(chosen: chosen(at: Rules.Place(row: Double(row), column: Double(column))))
+  }
+}

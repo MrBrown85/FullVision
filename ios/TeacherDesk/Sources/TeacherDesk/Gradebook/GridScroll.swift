@@ -6,6 +6,7 @@ import TeacherKit
 final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   private(set) var shown: GridShown
   private(set) var marks = GridMarks()
+  private var chosen: Chosen?
   let cells: CellsPart
   let people: NamesPart
   let heads: HeadsPart
@@ -104,9 +105,14 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       averages.close()
     }
     var marked = marks
-    (marked.place, marked.typing, marked.preview) = (over.place, over.box?.place, over.preview)
-    marked.openOn = over.openOn
+    (marked.preview, marked.openOn) = (over.preview, over.openOn)
+    (marked.place, marked.typing) = (new.place(of: over.chosen), new.place(of: over.box.map { .score($0.at) }))
     mark(marked)
+    // A row that moves does not take the page with it: only another cell chosen is brought on screen.
+    if over.chosen != chosen {
+      chosen = over.chosen
+      chose(marks.place)
+    }
     lay(over)
   }
 
@@ -179,7 +185,6 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cells.setNeedsDisplay(
         NSRect(x: 0, y: layout.head + top - 1, width: layout.size.width, height: layout.row + 2))
     }
-    if new.place != old.place { chose(new.place) }
     markHeadings(from: old, to: new)
     guard old.hoverColumn != new.hoverColumn else { return }
     for case let column? in [old.hoverColumn, new.hoverColumn] where layout.columns.indices.contains(column) {
