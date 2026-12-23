@@ -64,7 +64,7 @@ it('says on Return only what can be done to that score, with no grader to open (
     keyPressed(view, on(piece), row, 'Enter', door(more)).words;
   const rubric = { readAssessment: () => madeAssessment('lab', { onRubric: true }) };
   const benchmark = { readAssessment: () => madeAssessment('lab', { scoring: 'dibels' }) };
-  const missing = { readCellShown: () => madeShown({ kind: 'status', text: 'M' }) };
+  const missing = { readCellShown: () => madeShown({ kind: 'missing', text: 'M' }) };
   expect(words('scores', quiz)).toMatch(/Type a score here, or grade in today’s FullVision\.$/);
   expect(words('scores', lab, rubric)).toBe('Scored on the rubric. Open it in today’s FullVision.');
   expect(words('scores', lab, benchmark)).toBe('Enter these scores in today’s FullVision.');
@@ -109,7 +109,7 @@ it('says what to press for Edit Score in Competencies, and opens the box on poin
   expect(edit(quiz).box).toMatchObject({ text: '8', selects: true, hasPercent: true });
   expect(edit(lab)).toMatchObject({ box: null, words: 'Type a level from 1 to 4.' });
   expect(edit(done).words).toBe('Type C for Complete or I for Incomplete.');
-  const missing = { readCellShown: () => madeShown({ kind: 'status', text: 'M' }) } as const;
+  const missing = { readCellShown: () => madeShown({ kind: 'missing', text: 'M' }) } as const;
   expect(edit(quiz, missing).box).toBeNull();
   expect(edit(quiz, missing).words).toMatch(/^Marked Missing/);
 });

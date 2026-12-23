@@ -4,6 +4,7 @@ import type { Column } from '../../../data-api/columns.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { PointsShown, RowShown } from '../../../data-api/rowGrades.ts';
 import type { Student } from '../../../data-api/students.ts';
+import { hasStatus, KIND_WORDS } from './cellWords.ts';
 
 /** What a cell shows: a level on its row, or the points on the whole piece, under the piece's own status. */
 export interface RowScore {
@@ -15,16 +16,17 @@ export interface RowScore {
 
 /** Why this level, where the rubric decides it. */
 export function rowTip({ takes }: Column, { level, points, piece }: RowScore): string {
-  if (piece.kind === 'complete') return piece.text === '✓' ? 'Complete' : 'Incomplete';
-  if (points && piece.kind !== 'status') return `${points.points}/${points.outOf} (${points.percent})`;
+  if (piece.kind === 'complete' || piece.kind === 'incomplete') return KIND_WORDS[piece.kind] ?? '';
+  if (points && !hasStatus(piece)) return `${points.points}/${points.outOf} (${points.percent})`;
   if (takes !== 'nothing') return '';
   if (level.wholePercent) return `Scored by the whole rubric: its criteria come to ${level.wholePercent}.`;
   return level.mixed ? 'The criteria on this competency disagree, so the lowest is shown.' : '';
 }
 
+/** '' for no score. */
 function scoreWords({ piece, level, points }: RowScore, { takes }: Column): string {
-  if (piece.kind === 'status') return piece.text === 'M' ? 'Missing' : 'Excused';
-  if (piece.kind === 'complete') return piece.text === '✓' ? 'Complete' : 'Incomplete';
+  const words = KIND_WORDS[piece.kind];
+  if (words) return words;
   if (points) return `${points.points} out of ${points.outOf}`;
   if (takes === 'piece') return piece.kind === 'none' ? '' : piece.text;
   return level.text ? `${level.text}, ${level.word}` : '';
@@ -35,7 +37,7 @@ export function rowSpoken(student: Student, { title }: Assessment, column: Colum
   const code = column.takes === 'piece' ? '' : `, ${column.name}`;
   const words = scoreWords(cell, column);
   const marks = [
-    cell.piece.late && cell.piece.kind !== 'status' && words && 'Late',
+    cell.piece.late && !hasStatus(cell.piece) && words && 'Late',
     cell.isDraft && 'Draft, not returned yet',
     column.takes === 'nothing' && 'scored on the rubric',
   ].filter(Boolean);

@@ -107,9 +107,9 @@ enum ScoreCell {
 
   static func draw(_ mark: Rules.SheetMark, in box: NSRect, _ state: CellState) {
     let (shown, waiting) = (mark.shown, mark.waiting)
-    let level = waiting.toGrade || shown.kind == .status ? 0 : shown.level
-    let isTick = shown.kind == .complete
-    let colour = isTick ? Ink.colour(shown.text == "✓" ? Look.mark3 : Look.mark1) : Ink.level(level)
+    let level = waiting.toGrade ? 0 : shown.level
+    let isTick = shown.kind == .complete || shown.kind == .incomplete
+    let colour = isTick ? Ink.colour(shown.kind == .complete ? Look.mark3 : Look.mark1) : Ink.level(level)
     if state.isLit {
       Ink.fill(box, Ink.colour(Look.activeLight))
     } else if let tint = Ink.tint(level), !waiting.draft, !isTick {
@@ -138,8 +138,10 @@ enum ScoreCell {
   ) {
     if waiting.toGrade { return Marks.toGrade(in: box) }
     switch shown.kind {
-    case .status:
-      return Marks.status(shown.text == Shared.missingMark ? Shared.missingMark : Shared.excusedMark, in: box)
+    case .missing:
+      return Marks.status(Shared.missingMark, in: box)
+    case .excused:
+      return Marks.status(Shared.excusedMark, in: box)
     case .none:
       return Ink.centre(Ink.words("—", text, colour), in: box)
     default:

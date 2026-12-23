@@ -2,6 +2,7 @@
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Saved } from '../../../data-api/marks.ts';
+import { hasStatus } from './cellWords.ts';
 
 /** A digit opens the cell's box with it, or the cell says what to do. */
 export type Typed = { readonly opensWith: string } | { readonly tip: string };
@@ -13,10 +14,10 @@ const COMPLETE_WORDS = 'Mark this Complete or Incomplete in Competencies.';
 export const BENCHMARK_WORDS = 'Enter these scores in today’s FullVision.';
 export const RUBRIC_WORDS = 'Scored on the rubric. Open it in today’s FullVision.';
 
-export const statusWords = ({ text }: CellShown): string => (text === 'M' ? 'Marked Missing' : 'Excused');
+export const statusWords = ({ kind }: CellShown): string => (kind === 'missing' ? 'Marked Missing' : 'Excused');
 
 export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cell: CellShown): Typed {
-  if (cell.kind === 'status') return { tip: `${statusWords(cell)}. Take it off in the cell menu to score this work.` };
+  if (hasStatus(cell)) return { tip: `${statusWords(cell)}. Take it off in the cell menu to score this work.` };
   if (scoring === 'complete') return { tip: COMPLETE_WORDS };
   if (scoring === 'dibels') return { tip: BENCHMARK_WORDS };
   if (onRubric) return { tip: RUBRIC_WORDS };

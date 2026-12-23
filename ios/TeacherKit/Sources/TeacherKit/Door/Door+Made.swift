@@ -135,7 +135,9 @@ extension Door {
       case level
       case points
       case complete
-      case status
+      case incomplete
+      case missing
+      case excused
       case dibels
     }
     public let text: String

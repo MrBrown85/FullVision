@@ -21,7 +21,7 @@ it('reads out the student, the work, the competency, the score and its marks', (
   expect(say(made({ level: three, piece: late, isDraft: true }))).toBe(
     'Mateo Cruz, Lab, QP1: 3+, Proficient +, Late, Draft, not returned yet',
   );
-  expect(say(made({ level: three, piece: madeShown({ kind: 'status', text: 'M' }) }))).toBe(
+  expect(say(made({ level: three, piece: madeShown({ kind: 'missing', text: 'M' }) }))).toBe(
     'Mateo Cruz, Lab, QP1: Missing',
   );
   const whole = madeColumn('p', { takes: 'piece' });
@@ -31,7 +31,7 @@ it('reads out the student, the work, the competency, the score and its marks', (
 });
 
 it('says what a mark and points come to, and why a rubric’s competency has the level it has (H6 H7)', () => {
-  const marked = made({ piece: madeShown({ kind: 'complete', text: '✗' }) });
+  const marked = made({ piece: madeShown({ kind: 'incomplete', text: '✗' }) });
   expect(rowTip(madeColumn('p', { takes: 'piece' }), marked)).toBe('Incomplete');
   const byRubric = madeColumn('QP1', { takes: 'nothing' });
   expect(rowTip(byRubric, made({ level: { ...three, mixed: true } }))).toMatch(/disagree, so the lowest is shown/);

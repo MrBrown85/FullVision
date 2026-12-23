@@ -3,6 +3,7 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { LevelNumber } from '../../../data-api/marks.ts';
+import { hasStatus } from './cellWords.ts';
 import type { Typed } from './typing.ts';
 import { BENCHMARK_WORDS, boxStart, LEVEL_WORDS, RUBRIC_WORDS, statusWords } from './typing.ts';
 
@@ -39,7 +40,7 @@ export function rowTyped(key: string, { scoring }: Assessment, { takes }: Column
   if (takes === 'nothing') return isScoring(key) ? { tip: RUBRIC_WORDS } : null;
   if (scoring === 'dibels') return isScoring(key) ? { tip: BENCHMARK_WORDS } : null;
   const typed = typedOn(key, scoring);
-  if (typed && cell.kind === 'status')
+  if (typed && hasStatus(cell))
     return { tip: `${statusWords(cell)}. Take it off in Scores, in the cell menu, to score this work.` };
   return typed;
 }

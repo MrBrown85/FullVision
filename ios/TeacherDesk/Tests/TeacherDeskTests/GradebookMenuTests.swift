@@ -35,7 +35,7 @@ struct GradebookMenuTests {
     #expect(menu.groups.joined().contains { $0.name == "Add Observation" })
     // F3: a status goes on, its line turns to taking it off, and choosing it again does.
     model.choose(.missing, at: at, desk)
-    try await until { try await page.score(0, column).kind == .status }
+    try await until { try await page.score(0, column).kind == .missing }
     menu = await model.cellMenu(at: at, desk)
     #expect(menu.groups.joined().contains { $0.name == "Undo Missing" })
     model.choose(.missing, at: at, desk)

@@ -18,9 +18,20 @@ export function cellTip({ asked, cameIn }: CellWaiting): string {
   ].join(' ');
 }
 
+/** Missing or Excused stands in place of a score. */
+export const hasStatus = ({ kind }: CellShown): boolean => kind === 'missing' || kind === 'excused';
+
+/** The cells that show no figure. */
+export const KIND_WORDS: Readonly<Partial<Record<CellShown['kind'], string>>> = {
+  missing: 'Missing',
+  excused: 'Excused',
+  complete: 'Complete',
+  incomplete: 'Incomplete',
+};
+
 function scoreWords(cell: CellShown, assessment: Assessment): string {
-  if (cell.kind === 'status') return cell.text === 'M' ? 'Missing' : 'Excused';
-  if (cell.kind === 'complete') return cell.text === '✓' ? 'Complete' : 'Incomplete';
+  const words = KIND_WORDS[cell.kind];
+  if (words) return words;
   if (cell.kind === 'points') return `${cell.text} out of ${cell.outOf ?? assessment.outOf ?? 100}`;
   if (cell.kind === 'none' || cell.text === '—') return 'no score';
   return cell.word ? `${cell.text}, ${cell.word}` : cell.text;
@@ -29,7 +40,7 @@ function scoreWords(cell: CellShown, assessment: Assessment): string {
 /** "Teddy Okafor, Lab 3: 3.5, Proficient, Late, Draft, not returned yet". */
 export function cellSpoken(student: Student, assessment: Assessment, cell: CellShown, waiting: CellWaiting): string {
   const marks = [
-    cell.late && cell.kind !== 'status' && 'Late',
+    cell.late && !hasStatus(cell) && 'Late',
     waiting.draft && 'Draft, not returned yet',
     waiting.toGrade && 'sent, not graded',
     waiting.cameIn?.photos && 'has photos',
