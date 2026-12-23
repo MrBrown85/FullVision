@@ -30,16 +30,39 @@ for (const path of ['/dashboard', '/gradebook'])
     await expect(main(page)).not.toHaveAttribute('tabindex');
   });
 
-test('the sync dot’s words are in the status, are its button’s name, and are read once', async ({ page }) => {
+test('the sync dot’s words are its button’s name, read once, and it is 24 px to click', async ({ page }) => {
   await openDemo(page);
-  const status = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('status').last();
-  await expect(status).toHaveText('All changes saved');
-  await expect(status).toMatchAriaSnapshot('- status:\n  - button "All changes saved" [disabled]');
-  await expect(status.getByRole('button')).toHaveAccessibleDescription('');
-  await status.getByRole('button').hover({ force: true });
-  await expect(status.locator('[title]:hover')).toHaveAttribute('title', 'All changes saved');
-  const { width, height } = await status.getByRole('button').boundingBox();
+  const dot = page.getByRole('button', { name: 'All changes saved' });
+  await expect(dot).toHaveAccessibleDescription('');
+  await dot.hover({ force: true });
+  await expect(dot.locator('[title]:hover')).toHaveAttribute('title', 'All changes saved');
+  const { width, height } = await dot.boundingBox();
   expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+});
+
+test('the saves are spoken when a problem starts and when it is over, never for each mark', async ({ page }) => {
+  await openDemo(page);
+  const bar = page.getByRole('navigation', { name: 'Main navigation' });
+  const spoken = bar.getByRole('status').last();
+  /** The outbox says this, and the app hears that something moved. */
+  const outbox = says =>
+    page.evaluate(now => {
+      window.v2Queue.stats = () => ({ queued: 0, online: true, ...now });
+      document.dispatchEvent(new CustomEvent('fv:id-rekeyed', { detail: { from: 'none', to: 'none' } }));
+    }, says);
+  const step = async (says, name, words) => {
+    await outbox(says);
+    await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(spoken).toHaveText(words);
+  };
+  const PROBLEM = "Some changes couldn't be saved";
+  await step({ queued: 1 }, 'Syncing...', '');
+  await step({}, 'All changes saved', '');
+  await step({ deadLettered: 1 }, PROBLEM, PROBLEM);
+  await step({ queued: 1 }, 'Syncing...', '');
+  await step({}, 'All changes saved', 'All changes saved');
+  await step({ queued: 1 }, 'Syncing...', '');
+  await step({}, 'All changes saved', '');
 });
 
 test.describe('the message with Undo', () => {
@@ -106,6 +129,26 @@ test.describe('the message with Undo', () => {
     await wait(page);
     await expect(message(page)).toHaveCount(0);
     await expect(main(page)).toBeFocused();
+  });
+
+  // A grade on its way back can be kept only until it goes, whoever is on the message.
+  test('goes though it is held once there is nothing left to undo, and gives the keyboard back', async ({ page }) => {
+    await page.keyboard.press('Escape');
+    const title = page.getByRole('button', { name: /^Light Refraction Lab/ });
+    const column = await title.getAttribute('data-title');
+    await title.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Return 2 Graded' }).click();
+    const search = page.getByLabel('Search students');
+    await search.fill('maya');
+    await page.locator(`[data-row="0"][data-column="${column}"]`).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Take Back' }).click();
+    await search.focus();
+    await undo(page).focus();
+    await message(page).hover();
+    await page.clock.runFor(6500);
+    await expect(message(page)).toHaveCount(0);
+    await expect(search).toBeFocused();
   });
 
   /** ⌘Z, then Clear Score once more. */

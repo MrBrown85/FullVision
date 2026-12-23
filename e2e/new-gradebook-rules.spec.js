@@ -257,7 +257,7 @@ test('a save that fails shows only on the sync dot (I8)', async ({ page }) => {
   await open(page);
   const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');
   await type(page, cell, '7');
-  const dot = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('status').getByRole('button');
+  const dot = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /saved|storage/ });
   await expect(dot).toHaveAccessibleName('All changes saved');
   await page.evaluate(() => {
     const save = Storage.prototype.setItem;

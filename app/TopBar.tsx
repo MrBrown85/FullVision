@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import type { Ref } from 'react';
+import { useState } from 'react';
 import { isDemo } from '../data-api/open.ts';
+import type { Saving } from '../data-api/saving.ts';
 import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -87,9 +89,13 @@ function NewVersion() {
 /** Where the saves are. A click tries again when there is a problem, or goes to sign in when that is the
     problem. Nothing else ever says a save failed. */
 function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
-  const { state, words } = useDoor(readSaving);
+  const saving = useDoor(readSaving);
+  const { state, words } = saving;
   return (
-    <div className={css['sync']} role="status">
+    <div className={css['sync']}>
+      <p role="status" className={css['heard']}>
+        {useSpoken(saving)}
+      </p>
       <button
         type="button"
         className={css['syncButton']}
@@ -104,4 +110,15 @@ function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
       </button>
     </div>
   );
+}
+
+/** What a screen reader says of the saves by itself: a problem, and the words once it is over. Not each mark's save. */
+function useSpoken({ state, words }: Saving): string {
+  const [last, setLast] = useState<'quiet' | 'problem' | 'over'>('quiet');
+  let now = last;
+  if (state === 'problem') now = 'problem';
+  else if (state === 'saved' && last === 'problem') now = 'over';
+  else if (state === 'saving' && last === 'over') now = 'quiet';
+  if (now !== last) setLast(now);
+  return now === 'quiet' || state === 'saving' ? '' : words;
 }
