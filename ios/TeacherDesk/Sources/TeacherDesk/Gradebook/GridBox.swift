@@ -32,6 +32,13 @@ struct GridBox: NSViewRepresentable {
     grid.cards.card = { student in await model.nameCard(student, desk) }
     model.leaveBox = { [weak grid] in grid?.field?.leave() }
     grid.canUndo = { model.hasUndo }
+    grid.onHeadingKey = { [weak grid] key in model.inTurn { await grid?.goAlong(key, desk.door.rules) } }
+    for handle in grid.edges {
+      let edge = handle.edge
+      handle.onMove = { size in model.drag(edge, to: size, desk) }
+      handle.onKeep = { size in model.keep(edge, at: size, desk) }
+      handle.onStep = { step in model.step(edge, by: step, desk) }
+    }
     grid.onKey = { [weak grid] key, shift in
       model.press(key, shift: shift, desk) { back in grid?.leave(back: back) }
       after()
@@ -42,6 +49,11 @@ struct GridBox: NSViewRepresentable {
     }
     grid.onBoxEnd = { text, isTyped, key in
       model.endBox(text, isTyped: isTyped, key: key.name, shift: key.shift, desk)
+      after()
+    }
+    grid.onTypeDown = { [weak grid] column in
+      grid?.isBusy = true
+      model.typeDown(column, desk)
       after()
     }
     grid.menus = menus(model, desk) { [weak grid] in
@@ -68,6 +80,9 @@ struct GridBox: NSViewRepresentable {
           // Edit Assessment Details is today's page, until the new one is built.
           if await model.choose(action, on: work, desk) { NSWorkspace.shared.open(work.details) }
         }
+      },
+      page: { column in
+        if let work = model.work(under: column, desk) { NSWorkspace.shared.open(work.page) }
       },
       returns: { column in
         if let work = model.work(under: column, desk) { model.askReturn(work, desk) }

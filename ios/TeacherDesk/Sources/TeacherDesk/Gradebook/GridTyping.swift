@@ -157,9 +157,25 @@ extension GridScroll {
     }
   }
 
-  private func askTitleMenu(on column: Int, at inWindow: NSPoint) {
+  /// A click on a slanted title opens its menu, once it is no longer the first of two. A double-click types down the
+  /// column (web/useTitleMenu.ts, with its wait).
+  func pressTitle(_ x: CGFloat, _ up: CGFloat, _ event: NSEvent) {
+    clicked?.cancel()
+    clicked = Task { [weak self] in
+      if event.clickCount == 1 { try? await Task.sleep(for: .milliseconds(260)) }
+      guard !Task.isCancelled else { return }
+      if event.clickCount == 1 {
+        self?.askTitleMenu(x, up, at: event.locationInWindow)
+      } else if let column = await self?.titleAt(x, up) {
+        self?.onTypeDown(column)
+      }
+    }
+  }
+
+  func askTitleMenu(on column: Int, at inWindow: NSPoint) {
     Task { [weak self] in
       guard let self else { return }
+      tips.close()
       await hold(column: column) {
         let asked = await menus.title(column)
         popUp(asked, at: inWindow) { [weak self] id in

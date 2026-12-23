@@ -7,12 +7,16 @@ struct FilterChips: View {
   let model: GradebookModel
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      ForEach((0...model.chips.count).reversed(), id: \.self) { count in
-        HStack(spacing: 6) { ForEach(model.chips.prefix(count), id: \.key, content: chip) }
+    ZStack(alignment: .leading) {
+      // Asks for the room of one, so the toolbar takes another line before it shows none.
+      if let first = model.chips.first { chip(first).hidden().frame(minWidth: 0) }
+      ViewThatFits(in: .horizontal) {
+        ForEach((0...model.chips.count).reversed(), id: \.self) { count in
+          HStack(spacing: 6) { ForEach(model.chips.prefix(count), id: \.key, content: chip) }
+        }
       }
+      .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
-    .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
   }
 
   private func chip(_ chip: Rules.Chip) -> some View {

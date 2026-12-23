@@ -54,6 +54,8 @@ struct GridMenus {
   /// The menu on the title over a column.
   var title: (Int) async -> MenuAsked = { _ in MenuAsked() }
   var titleChose: (Rules.TitleAction, Int) -> Void = { _, _ in }
+  /// The title over a column, in Competencies: it opens the assessment.
+  var page: (Int) -> Void = { _ in }
   /// The Return button under the title over a column.
   var returns: (Int) -> Void = { _ in }
   /// The menu on a student's name. A line chosen is the menu's own, or one of a list it opens.

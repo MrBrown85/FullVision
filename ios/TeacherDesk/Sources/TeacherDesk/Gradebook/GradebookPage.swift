@@ -5,6 +5,7 @@ import TeacherKit
 /// the web page's own rows, columns and words (features/gradebook/model), on Apple's controls and a grid drawn in AppKit.
 struct GradebookPage: View {
   @Environment(Desk.self) private var desk
+  @Environment(\.savePanel) private var savePanel
   @State private var model = GradebookModel()
   @FocusState private var isSearching: Bool
 
@@ -91,6 +92,7 @@ struct GradebookPage: View {
           let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
           HStack(spacing: Look.space2) {
             FilterChips(model: model)
+            more
             Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
               .buttonStyle(.borderedProminent)
               .fixedSize()
@@ -104,6 +106,20 @@ struct GradebookPage: View {
     .padding(.vertical, 10)
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+  }
+
+  /// ⋯, for what is rarely wanted.
+  private var more: some View {
+    Menu {
+      Button(Labels.export) { model.export(desk, in: savePanel) }
+    } label: {
+      // As text it is as tall as the button beside it.
+      Text(Image(systemName: "ellipsis"))
+    }
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .help(Labels.more)
+    .accessibilityLabel(Labels.more)
   }
 
   /// The × in the search box. The keyboard stays in the box.

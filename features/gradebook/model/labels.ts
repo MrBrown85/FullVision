@@ -13,6 +13,8 @@ export const LABELS = {
   removeFilter: 'Remove Filter',
   show: 'Show',
   newAssessment: '+ New Assessment',
+  more: 'More',
+  export: 'Export',
   newestFirst: 'Newest First',
   newestFirstTip: 'Put the latest assessments on the left',
   student: 'Student',
@@ -24,6 +26,9 @@ export const LABELS = {
   addStudents: 'Add Students',
   clearFilters: 'Clear Filters',
   showAllStudents: 'Show All Students',
+  namesWidth: 'Names Column Width',
+  namesWidthTip: 'Drag to widen the names, or double-click to fit them',
+  titlesHeight: 'Titles Row Height',
   key: 'Key',
   bonusUnit: 'bonus',
 } as const;
