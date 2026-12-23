@@ -64,12 +64,7 @@ struct GridBox: NSViewRepresentable {
         guard let work = model.work(under: column, desk) else { return }
         Task {
           // Edit Assessment Details is today's page, until the new one is built.
-          guard await model.choose(action, on: work, desk) else { return }
-          let asks = [
-            URLQueryItem(name: "course", value: work.classId.rawValue),
-            URLQueryItem(name: "edit", value: work.assessmentId.rawValue),
-          ]
-          NSWorkspace.shared.open(Today.at("/assignments", asks))
+          if await model.choose(action, on: work, desk) { NSWorkspace.shared.open(work.details) }
         }
       },
       returns: { column in

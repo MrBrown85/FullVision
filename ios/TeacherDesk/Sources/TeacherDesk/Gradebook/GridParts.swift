@@ -71,7 +71,27 @@ final class CellsPart: GridPart, NSViewToolTipOwner {
 }
 
 /// The names, which stay at the left while the scores scroll under them.
-final class NamesPart: GridPart {
+final class NamesPart: GridPart, NSViewToolTipOwner {
+  /// A tip on each tag beside a name, which says the designation in full.
+  func refreshTips() {
+    removeAllToolTips()
+    for row in shown.sheet.rows.indices { tags(row).forEach { addToolTip($0, owner: self, userData: nil) } }
+  }
+
+  private func tags(_ row: Int) -> [NSRect] {
+    let box = NSRect(x: 0, y: CGFloat(row) * shown.layout.row, width: bounds.width - 2, height: shown.layout.row)
+    return GridNames.placed(shown.sheet.rows[row].student, in: box).tags
+  }
+
+  func view(
+    _ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?
+  ) -> String {
+    guard let row = shown.layout.row(at: point.y), row < shown.layout.rows,
+      let at = tags(row).firstIndex(where: { $0.contains(point) })
+    else { return "" }
+    return shown.sheet.rows[row].student.designations[at].words
+  }
+
   override func draw(_ dirty: NSRect) {
     GridNames.draw(shown, marks, in: bounds, dirty: dirty.intersection(bounds))
   }
