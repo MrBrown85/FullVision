@@ -104,15 +104,14 @@ final class GraderInWindow {
     }
   }
 
-  /// Presses one of AppKit's own buttons as the `count`th click of a double one. The click is only taken off the queue,
-  /// which makes it the app's current event: sent to the button, it would wait for a real mouse to come up.
+  /// Presses one of AppKit's own buttons as the `count`th click of a double one. The click is only made the
+  /// app's current event: the button would wait for a real mouse to come up, and one put on the app's queue ends the run.
   func press(_ name: String, asClick count: Int) throws {
     let click = NSEvent.mouseEvent(
       with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: try #require(sheet).windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
-    NSApplication.shared.postEvent(try #require(click), atStart: true)
-    _ = NSApplication.shared.nextEvent(matching: .leftMouseUp, until: nil, inMode: .default, dequeue: true)
-    try #require(NSApplication.shared.currentEvent?.clickCount == count)
+    NSApplication.shared.setValue(try #require(click), forKey: "currentEvent")
+    defer { NSApplication.shared.setValue(nil, forKey: "currentEvent") }
     try spoken.press(name)
   }
 

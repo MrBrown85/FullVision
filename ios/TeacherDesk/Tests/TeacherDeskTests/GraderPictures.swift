@@ -48,7 +48,7 @@ extension GradebookPictures {
     let grader = try #require(page.grader)
     let (first, second) = (grader.shown.cards[0], grader.shown.cards[1])
     grader.comment(on: first)
-    try await page.settle()
+    try await until { grader.focus == .box(.row(first.rowId, .comment)) && grader.editor != nil }
     for letter in "Label each part, so someone else could build it." { try page.press(String(letter)) }
     try await until { grader.text(in: .row(first.rowId, .comment)).hasSuffix("it.") }
     grader.comment(on: first)

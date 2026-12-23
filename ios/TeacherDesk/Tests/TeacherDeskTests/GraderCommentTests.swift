@@ -45,7 +45,7 @@ extension GraderTests {
     let grader = try await page.open(0, Self.rubric)
     let cell = grader.shown.cell
     grader.focus = .box(.comment)
-    try await page.settle()
+    try await until { grader.editor != nil }
     try page.press("H", "i")
     try await until { try await page.desk.door.readMark(cell).comment.hasSuffix("Hi") }
     try await page.run(
