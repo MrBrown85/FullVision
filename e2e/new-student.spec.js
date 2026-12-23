@@ -213,7 +213,7 @@ test('counts work missing, excused and late, only when there is some (C6 D4)', a
   await expect(list).toHaveCount(0);
   await expect(tip).toHaveCount(0); // though the pointer is still on the count
   await missing.click();
-  await heading(page).hover();
+  await page.mouse.move(700, 600);
   await says(list); // it stays with the pointer gone
   await page.mouse.click(700, 600);
   await expect(list).toHaveCount(0);
@@ -233,7 +233,7 @@ test('a finger’s press opens the missing work, and one elsewhere puts it away 
   await openWith(page, 'statuses-sci8', () => ({ 'st1:sci8a1': 'NS' }), { id: 'st1', course: 'sci8' });
   await main(page).getByRole('button', { name: '1 Missing' }).tap();
   await expect(page.getByRole('dialog', { name: 'Missing Work' })).toBeVisible();
-  await heading(page).tap();
+  await page.touchscreen.tap(700, 600);
   await expect(page.getByRole('dialog', { name: 'Missing Work' })).toHaveCount(0);
   await page.close();
 });

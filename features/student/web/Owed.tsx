@@ -24,7 +24,7 @@ export function Owed({ name, titles }: { readonly name: string; readonly titles:
       <Button ref={count} className={css['owed'] ?? ''} data-status={name} onHoverChange={setIsPointedAt}>
         <b>{titles.length}</b> {name}
       </Button>
-      <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8} isNonModal>
+      <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8}>
         <Dialog className={css['inside'] ?? ''} aria-label={`${name} Work`}>
           {list}
         </Dialog>
