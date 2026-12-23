@@ -261,7 +261,11 @@ class Swift {
   write(name, { kind, words, fields }) {
     const isTaken = this.taken.has(name);
     if (kind === 'id') {
-      return [`  public struct ${name}: DoorId {`, ...stored([{ name: 'rawValue', type: 'String' }], true), '  }'];
+      return [
+        `  public struct ${name}: DoorId {`,
+        ...stored([{ name: 'rawValue', type: 'String' }], true, 'let'),
+        '  }',
+      ];
     }
     if (kind === 'words') return enumOf(name, words, '  ');
     const isListed = fields.some(f => f.name === 'id');
@@ -286,9 +290,9 @@ const enumOf = (name, words, space) => [
   `${space}}`,
 ];
 
-/** A struct's values, and how a screen makes one it hands over. */
-function stored(fields, isMade) {
-  const values = fields.map(f => `    public let ${f.name}: ${f.type}`);
+/** A struct's values, and how a screen makes one it hands over, or changes its own copy of it. */
+function stored(fields, isMade, word = isMade ? 'var' : 'let') {
+  const values = fields.map(f => `    public ${word} ${f.name}: ${f.type}`);
   if (!isMade) return values;
   const takes = fields.map(f => `${f.name}: ${f.type}`).join(', ');
   return [...values, `    public init(${takes}) {`, ...fields.map(f => `      self.${f.name} = ${f.name}`), '    }'];

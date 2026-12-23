@@ -1,6 +1,6 @@
 // Everything Print Grades puts on paper, worked out from the class and the teacher's choices. A screen only draws it.
 import type { PrintedClass, PrintedStudent } from '../../../data-api/printGrades.ts';
-import type { Choices, ShownWork } from './choices.ts';
+import type { PrintChoices, ShownWork } from './choices.ts';
 import { takesFinal } from './choices.ts';
 import type { PrintColumn } from './columns.ts';
 import { dayColumns, workColumns } from './columns.ts';
@@ -41,8 +41,8 @@ export interface SheetPage {
 }
 
 export interface Sheet {
-  readonly kind: Choices['sheet'];
-  readonly paper: Choices['paper'];
+  readonly kind: PrintChoices['sheet'];
+  readonly paper: PrintChoices['paper'];
   readonly sizes: Measures;
   readonly title: string;
   readonly school: string;
@@ -63,7 +63,7 @@ const cellOf = (text: string, isLate = false): Cell => ({ lines: text.split(' ·
 const BLANK: Omit<Row, 'id'> = { kind: 'blank', number: '', name: '', cells: [] };
 
 /** The students in the order chosen, each named to match it: "Lovelace, Ada" by last name. */
-function inOrder(students: readonly PrintedStudent[], sortBy: Choices['sortBy']): readonly PrintedStudent[] {
+function inOrder(students: readonly PrintedStudent[], sortBy: PrintChoices['sortBy']): readonly PrintedStudent[] {
   const sorts = {
     last: () => 0,
     first: (a: PrintedStudent, b: PrintedStudent) => a.firstName.localeCompare(b.firstName),
@@ -139,7 +139,7 @@ function pageOf(
   };
 }
 
-export function printSheet(given: PrintedClass, choices: Choices, shown: ShownWork, now: number): Sheet {
+export function printSheet(given: PrintedClass, choices: PrintChoices, shown: ShownWork, now: number): Sheet {
   const sizes = measure(choices);
   const columns =
     choices.sheet === 'attendance'

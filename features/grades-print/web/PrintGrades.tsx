@@ -6,10 +6,12 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { keepPrinting, readKeptPrinting, readPrintedClass } from '../../../data-api/printGrades.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
-import type { Choices, ShownWork } from '../model/choices.ts';
+import type { PrintChoices, ShownWork } from '../model/choices.ts';
 import { firstChoices } from '../model/choices.ts';
+import { LABELS } from '../model/labels.ts';
 import type { Sheet } from '../model/sheet.ts';
 import { printSheet } from '../model/sheet.ts';
+import { printWords } from '../model/words.ts';
 import css from './PrintGrades.module.css';
 import { Settings } from './Settings.tsx';
 import { SheetPage } from './SheetPage.tsx';
@@ -39,7 +41,7 @@ export function PrintGrades(props: {
   const given = useDoor(() => readPrintedClass(classId, choices.scoresAs, choices.term));
   const sheet = printSheet(given, choices, shown, now);
   const isLegal = choices.paper === 'legal';
-  const choose = (change: Partial<Choices>) => {
+  const choose = (change: Partial<PrintChoices>) => {
     setChoices({ ...choices, ...change });
     keepPrinting(classId, { ...choices, ...change });
   };
@@ -54,7 +56,7 @@ export function PrintGrades(props: {
         <Dialog className={css['inside'] ?? ''}>
           <header className={css['head']}>
             <Heading slot="title" className={css['title'] ?? ''}>
-              Print Grades
+              {LABELS.printGrades}
             </Heading>
             {given.className} {given.block}
           </header>
@@ -68,7 +70,7 @@ export function PrintGrades(props: {
               {isPrinted ? 'Done' : 'Cancel'}
             </button>
             <button type="button" className={css['print']} disabled={!sheet.pages.length} onClick={onPrint}>
-              {printWords(sheet.pages.length, isLegal)}
+              {printWords(sheet)}
             </button>
           </footer>
         </Dialog>
@@ -77,9 +79,6 @@ export function PrintGrades(props: {
     </ModalOverlay>
   );
 }
-
-const printWords = (pages: number, isLegal: boolean): string =>
-  `${pages ? `Print ${pages} ${pages === 1 ? 'Page' : 'Pages'}` : 'Print'}${isLegal ? ' on Legal' : ''}`;
 
 /** Every page, for the printer. The screen never shows it, and paper shows nothing else. */
 const Paper = ({ sheet }: { readonly sheet: Sheet }) => (
@@ -108,9 +107,9 @@ function Picture({ sheet }: { readonly sheet: Sheet }) {
         </div>
       )}
       <div className={css['turn']}>
-        {arrow('Previous Page', at - 1)}
-        <span aria-live="polite">{page?.at ?? 'Nothing to Print'}</span>
-        {arrow('Next Page', at + 1)}
+        {arrow(LABELS.previousPage, at - 1)}
+        <span aria-live="polite">{page?.at ?? LABELS.nothingToPrint}</span>
+        {arrow(LABELS.nextPage, at + 1)}
       </div>
     </div>
   );

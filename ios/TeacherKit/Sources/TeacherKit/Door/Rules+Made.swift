@@ -15,6 +15,7 @@ extension Rules {
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias KeptPrinting = Door.KeptPrinting
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
   public typealias Overall = Door.Overall
@@ -22,6 +23,7 @@ extension Rules {
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
   public typealias RubricColumns = Door.RubricColumns
+  public typealias ScoresAs = Door.ScoresAs
   public typealias Shown = Door.Shown
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
@@ -73,11 +75,11 @@ extension Rules {
   }
 
   public struct Choices: Codable, Hashable, Sendable {
-    public let view: View
-    public let order: RowOrder
-    public let search: String
-    public let filters: Filters
-    public let show: Show
+    public var view: View
+    public var order: RowOrder
+    public var search: String
+    public var filters: Filters
+    public var show: Show
     public init(view: View, order: RowOrder, search: String, filters: Filters, show: Show) {
       self.view = view
       self.order = order
@@ -104,9 +106,9 @@ extension Rules {
   }
 
   public struct FilterLists: Codable, Hashable, Sendable {
-    public let categories: [Category]
-    public let modules: [Module]
-    public let competencies: ClassCompetencies
+    public var categories: [Category]
+    public var modules: [Module]
+    public var competencies: ClassCompetencies
     public init(categories: [Category], modules: [Module], competencies: ClassCompetencies) {
       self.categories = categories
       self.modules = modules
@@ -115,10 +117,10 @@ extension Rules {
   }
 
   public struct Filters: Codable, Hashable, Sendable {
-    public let categories: [CategoryId]
-    public let competencies: [CompetencyId]
-    public let modules: [ModuleId]
-    public let students: [StudentId]
+    public var categories: [CategoryId]
+    public var competencies: [CompetencyId]
+    public var modules: [ModuleId]
+    public var students: [StudentId]
     public init(categories: [CategoryId], competencies: [CompetencyId], modules: [ModuleId], students: [StudentId]) {
       self.categories = categories
       self.competencies = competencies
@@ -165,13 +167,13 @@ extension Rules {
   }
 
   public struct Measured: Codable, Hashable, Sendable {
-    public let longestName: Double
-    public let longestTitle: Double
-    public let gridWidth: Double
-    public let isShort: Bool
-    public let isTall: Bool
-    public let namesKept: Double?
-    public let titlesKept: Double?
+    public var longestName: Double
+    public var longestTitle: Double
+    public var gridWidth: Double
+    public var isShort: Bool
+    public var isTall: Bool
+    public var namesKept: Double?
+    public var titlesKept: Double?
     public init(longestName: Double, longestTitle: Double, gridWidth: Double, isShort: Bool, isTall: Bool, namesKept: Double?, titlesKept: Double?) {
       self.longestName = longestName
       self.longestTitle = longestTitle
@@ -231,10 +233,10 @@ extension Rules {
   }
 
   public struct NameRow: Codable, Hashable, Sendable {
-    public let classId: ClassId
-    public let studentId: StudentId
-    public let shown: [AssessmentId]
-    public let only: [StudentId]
+    public var classId: ClassId
+    public var studentId: StudentId
+    public var shown: [AssessmentId]
+    public var only: [StudentId]
     public init(classId: ClassId, studentId: StudentId, shown: [AssessmentId], only: [StudentId]) {
       self.classId = classId
       self.studentId = studentId
@@ -248,9 +250,15 @@ extension Rules {
     case edit
   }
 
+  public struct Paper: Decodable, Hashable, Sendable {
+    public let width: Double
+    public let height: Double
+    public let margin: Double
+  }
+
   public struct Place: Codable, Hashable, Sendable {
-    public let row: Double
-    public let column: Double
+    public var row: Double
+    public var column: Double
     public init(row: Double, column: Double) {
       self.row = row
       self.column = column
@@ -264,6 +272,115 @@ extension Rules {
     public let isRefusal: Bool
     public let goesDown: Bool
     public let told: Told?
+  }
+
+  public struct PrintBox: Decodable, Hashable, Sendable {
+    public let className: String
+    public let options: PrintOptions
+    public let takes: PrintTakes
+    public let picks: [PrintPick]
+    public let hasUndated: Bool
+    public let paper: Paper
+    public let pages: [PrintedPage]
+    public let summary: String
+    public let print: String
+    public let fileName: String
+  }
+
+  public struct PrintChoices: Codable, Hashable, Sendable {
+    public enum Paper: String, Codable, CaseIterable, Sendable {
+      case letter
+      case legal
+    }
+    public enum Size: String, Codable, CaseIterable, Sendable {
+      case normal
+      case compact
+    }
+    public enum Students: String, Codable, CaseIterable, Sendable {
+      case both
+      case name
+      case number
+    }
+    public enum SortBy: String, Codable, CaseIterable, Sendable {
+      case last
+      case first
+      case number
+    }
+    public enum Sheet: String, Codable, CaseIterable, Sendable {
+      case grades
+      case blank
+      case attendance
+    }
+    public enum Work: String, Codable, CaseIterable, Sendable {
+      case all
+      case shown
+      case pick
+    }
+    public var paper: Paper
+    public var size: Size
+    public var students: Students
+    public var sortBy: SortBy
+    public var finalGrade: Bool
+    public var average: Bool
+    public var late: Bool
+    public var sheet: Sheet
+    public var term: String
+    public var from: String
+    public var to: String
+    public var undated: Bool
+    public var work: Work
+    public var picked: [AssessmentId]
+    public var scoresAs: ScoresAs
+    public init(paper: Paper, size: Size, students: Students, sortBy: SortBy, finalGrade: Bool, average: Bool, late: Bool, sheet: Sheet, term: String, from: String, to: String, undated: Bool, work: Work, picked: [AssessmentId], scoresAs: ScoresAs) {
+      self.paper = paper
+      self.size = size
+      self.students = students
+      self.sortBy = sortBy
+      self.finalGrade = finalGrade
+      self.average = average
+      self.late = late
+      self.sheet = sheet
+      self.term = term
+      self.from = from
+      self.to = to
+      self.undated = undated
+      self.work = work
+      self.picked = picked
+      self.scoresAs = scoresAs
+    }
+  }
+
+  public struct PrintOption: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+  }
+
+  public struct PrintOptions: Decodable, Hashable, Sendable {
+    public let sheet: [PrintOption]
+    public let term: [PrintOption]
+    public let work: [PrintOption]
+    public let scoresAs: [PrintOption]
+    public let students: [PrintOption]
+    public let sortBy: [PrintOption]
+    public let paper: [PrintOption]
+    public let size: [PrintOption]
+  }
+
+  public struct PrintPick: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let name: String
+    public let day: String
+  }
+
+  public struct PrintTakes: Decodable, Hashable, Sendable {
+    public let work: Bool
+    public let scores: Bool
+    public let finalGrade: Bool
+  }
+
+  public struct PrintedPage: Decodable, Hashable, Sendable {
+    public let at: String
+    public let html: String
   }
 
   public struct Question: Decodable, Hashable, Sendable {
@@ -292,6 +409,7 @@ extension Rules {
     public let show: Show
     public let shows: [SheetShow]
     public let sorts: Sorts
+    public let filtered: [AssessmentId]?
     public let key: [KeyEntry]
     public let empty: EmptyPage?
   }
@@ -410,9 +528,9 @@ extension Rules {
   }
 
   public struct Told: Codable, Hashable, Sendable {
-    public let words: String
-    public let change: ChangeId?
-    public let takingBack: Cell?
+    public var words: String
+    public var change: ChangeId?
+    public var takingBack: Cell?
     public init(words: String, change: ChangeId?, takingBack: Cell?) {
       self.words = words
       self.change = change
@@ -433,9 +551,9 @@ extension Rules {
   }
 
   public struct Work: Codable, Hashable, Sendable {
-    public let classId: ClassId
-    public let assessmentId: AssessmentId
-    public let shown: [StudentId]
+    public var classId: ClassId
+    public var assessmentId: AssessmentId
+    public var shown: [StudentId]
     public init(classId: ClassId, assessmentId: AssessmentId, shown: [StudentId]) {
       self.classId = classId
       self.assessmentId = assessmentId
@@ -476,6 +594,32 @@ extension Rules {
     public static let bonusUnit = "bonus"
   }
 
+  public enum GradesPrintLabels {
+    public static let printGrades = "Print Grades"
+    public static let previousPage = "Previous Page"
+    public static let nextPage = "Next Page"
+    public static let nothingToPrint = "Nothing to Print"
+    public static let whatToPrint = "What to Print"
+    public static let sheet = "Sheet"
+    public static let term = "Term"
+    public static let from = "From"
+    public static let to = "To"
+    public static let undated = "Undated Assessments"
+    public static let assessments = "Assessments"
+    public static let pickAssessments = "Pick Assessments"
+    public static let scores = "Scores"
+    public static let students = "Students"
+    public static let showAs = "Show As"
+    public static let sortBy = "Sort By"
+    public static let page = "Page"
+    public static let paper = "Paper"
+    public static let textSize = "Text Size"
+    public static let include = "Include"
+    public static let finalGrade = "Final Grade"
+    public static let classAverageRow = "Class Average Row"
+    public static let lateMarks = "Late Marks"
+  }
+
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
@@ -496,10 +640,13 @@ extension Rules {
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
+  public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }

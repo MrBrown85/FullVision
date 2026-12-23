@@ -1,7 +1,7 @@
 // Which rows and columns the Gradebook shows: its search, its filters and Newest First.
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
 import type { ClassCompetencies, Module } from '../../../data-api/competencies.ts';
-import type { CategoryId, CompetencyId, ModuleId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, CategoryId, CompetencyId, ModuleId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 
 type Folder = ClassCompetencies['folders'][number];
@@ -57,6 +57,12 @@ export function shownAssessments(
     .sort((a, b) => a.assigned.localeCompare(b.assigned));
   return newestFirst ? byDate.reverse() : byDate;
 }
+
+/** The work the filters leave, whatever Show is on. Null when they leave it all. */
+export const filteredWork = (
+  left: readonly Assessment[],
+  all: readonly Assessment[],
+): readonly AssessmentId[] | null => (left.length < all.length ? left.map(({ id }) => id) : null);
 
 /** A folder's box in the panel: ticked when all its competencies are, a dash for some. */
 export function folderTick(folder: Folder, ticked: Filters['competencies']): 'all' | 'some' | 'none' {

@@ -1,7 +1,7 @@
 // The columns of a printed sheet: a piece of work each, by category, or a school day each, by week.
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { PrintedClass } from '../../../data-api/printGrades.ts';
-import type { Choices, ShownWork } from './choices.ts';
+import type { PrintChoices, ShownWork } from './choices.ts';
 import { byDate, workChosen } from './choices.ts';
 import { schoolDays, shortDay } from './days.ts';
 
@@ -39,7 +39,7 @@ export function titleLines(title: string, letters: number): readonly string[] {
 }
 
 /** By category, in the class's order, then by date, then by name. Work with no category is last. */
-export function workColumns(given: PrintedClass, choices: Choices, shown: ShownWork, letters: number) {
+export function workColumns(given: PrintedClass, choices: PrintChoices, shown: ShownWork, letters: number) {
   const placeOf = new Map(given.categories.map(({ id }, i) => [id, i]));
   const columns = workChosen(given, choices, shown).map(work => {
     const place = (work.categoryId && placeOf.get(work.categoryId)) ?? given.categories.length;

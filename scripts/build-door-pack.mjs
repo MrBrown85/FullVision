@@ -1,7 +1,7 @@
 // The door (data-api/) and the data layer behind it, packed into one file for the Mac and iPad app, whose engine is not a
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
-//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js and curriculum.json into DIR
+//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -28,6 +28,30 @@ export async function packDoorForMac() {
   return { ...packed, text: readFileSync(resolve(ROOT, 'vendor/supabase.min.js'), 'utf8') + '\n' + packed.text };
 }
 
+/** The page Print Grades' sheets are put on (features/grades-print/web/printBox.ts), with the web's own styles inside it.
+ * It loads nothing. On screen it shows one sheet, made small; on paper, all of them. */
+const printPage = css => `<!doctype html>
+<html lang="en-CA">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+  <title>Print Grades</title>
+  <style>
+${readFileSync(resolve(ROOT, 'app/base.css'), 'utf8')}
+${css}
+@media screen {
+  :root { overflow: hidden; }
+  body { width: 8.5in; padding: var(--margin); transform: scale(var(--scale)); transform-origin: 0 0; }
+  body > :not([data-shown]) { display: none; }
+}
+/* As wide as the paper inside SheetPaper.swift's margins. WebKit scales the page until this fits: to exact inches. */
+@media print {
+  body { width: calc(8.5in - 42pt); padding: 0 0.6pt; }
+}
+  </style>
+  <body></body>
+</html>
+`;
+
 if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // Imported for packDoorForMac.
 } else if (process.argv.includes('--browser')) {
@@ -36,9 +60,10 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else {
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
-  const { text } = await packDoorForMac();
+  const { text, css } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
+  writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
   console.log(`wrote ${dir}/door-pack.js, ${Math.round(text.length / 1024)} KB`);
 }

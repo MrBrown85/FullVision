@@ -84,11 +84,11 @@ extension Door {
   }
 
   public struct Category: Codable, Hashable, Sendable, Identifiable {
-    public let id: CategoryId
-    public let name: String
-    public let colour: String
-    public let pill: Pill
-    public let weight: Double
+    public var id: CategoryId
+    public var name: String
+    public var colour: String
+    public var pill: Pill
+    public var weight: Double
     public init(id: CategoryId, name: String, colour: String, pill: Pill, weight: Double) {
       self.id = id
       self.name = name
@@ -113,9 +113,9 @@ extension Door {
   }
 
   public struct Cell: Codable, Hashable, Sendable {
-    public let classId: ClassId
-    public let studentId: StudentId
-    public let assessmentId: AssessmentId
+    public var classId: ClassId
+    public var studentId: StudentId
+    public var assessmentId: AssessmentId
     public init(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) {
       self.classId = classId
       self.studentId = studentId
@@ -164,8 +164,8 @@ extension Door {
   }
 
   public struct ClassCompetencies: Codable, Hashable, Sendable {
-    public let folders: [Folder]
-    public let loose: [Competency]
+    public var folders: [Folder]
+    public var loose: [Competency]
     public init(folders: [Folder], loose: [Competency]) {
       self.folders = folders
       self.loose = loose
@@ -203,8 +203,8 @@ extension Door {
   }
 
   public struct Competency: Codable, Hashable, Sendable, Identifiable {
-    public let id: CompetencyId
-    public let name: String
+    public var id: CompetencyId
+    public var name: String
     public init(id: CompetencyId, name: String) {
       self.id = id
       self.name = name
@@ -243,9 +243,9 @@ extension Door {
   }
 
   public struct Folder: Codable, Hashable, Sendable, Identifiable {
-    public let id: FolderId
-    public let name: String
-    public let competencies: [Competency]
+    public var id: FolderId
+    public var name: String
+    public var competencies: [Competency]
     public init(id: FolderId, name: String, competencies: [Competency]) {
       self.id = id
       self.name = name
@@ -276,9 +276,37 @@ extension Door {
     public let grade: Shown
   }
 
+  public struct KeptPrinting: Decodable, Hashable, Sendable {
+    public enum Paper: String, Codable, CaseIterable, Sendable {
+      case letter
+      case legal
+    }
+    public enum Size: String, Codable, CaseIterable, Sendable {
+      case normal
+      case compact
+    }
+    public enum Students: String, Codable, CaseIterable, Sendable {
+      case both
+      case name
+      case number
+    }
+    public enum SortBy: String, Codable, CaseIterable, Sendable {
+      case last
+      case first
+      case number
+    }
+    public let paper: Paper
+    public let size: Size
+    public let students: Students
+    public let sortBy: SortBy
+    public let finalGrade: Bool
+    public let average: Bool
+    public let late: Bool
+  }
+
   public struct Level: Codable, Hashable, Sendable {
-    public let level: Int
-    public let plusMinus: Int
+    public var level: Int
+    public var plusMinus: Int
     public init(level: Int, plusMinus: Int) {
       self.level = level
       self.plusMinus = plusMinus
@@ -327,9 +355,9 @@ extension Door {
   }
 
   public struct Module: Codable, Hashable, Sendable, Identifiable {
-    public let id: ModuleId
-    public let name: String
-    public let colour: String
+    public var id: ModuleId
+    public var name: String
+    public var colour: String
     public init(id: ModuleId, name: String, colour: String) {
       self.id = id
       self.name = name
@@ -345,14 +373,14 @@ extension Door {
   }
 
   public struct NewObservation: Codable, Hashable, Sendable {
-    public let text: String
-    public let type: ObservationType?
-    public let context: ObservationContext?
-    public let tagIds: [TagId]
-    public let studentId: StudentId
-    public let assessmentId: AssessmentId?
-    public let mapLineId: RowId?
-    public let starterId: StarterId?
+    public var text: String
+    public var type: ObservationType?
+    public var context: ObservationContext?
+    public var tagIds: [TagId]
+    public var studentId: StudentId
+    public var assessmentId: AssessmentId?
+    public var mapLineId: RowId?
+    public var starterId: StarterId?
     public init(text: String, type: ObservationType?, context: ObservationContext?, tagIds: [TagId], studentId: StudentId, assessmentId: AssessmentId?, mapLineId: RowId?, starterId: StarterId?) {
       self.text = text
       self.type = type
@@ -366,10 +394,10 @@ extension Door {
   }
 
   public struct NewStarter: Codable, Hashable, Sendable {
-    public let text: String
-    public let type: ObservationType?
-    public let context: ObservationContext?
-    public let tagIds: [TagId]
+    public var text: String
+    public var type: ObservationType?
+    public var context: ObservationContext?
+    public var tagIds: [TagId]
     public init(text: String, type: ObservationType?, context: ObservationContext?, tagIds: [TagId]) {
       self.text = text
       self.type = type
@@ -414,8 +442,8 @@ extension Door {
   }
 
   public struct Pill: Codable, Hashable, Sendable {
-    public let fill: String
-    public let words: String
+    public var fill: String
+    public var words: String
     public init(fill: String, words: String) {
       self.fill = fill
       self.words = words
@@ -519,10 +547,10 @@ extension Door {
   }
 
   public struct RowCell: Codable, Hashable, Sendable {
-    public let classId: ClassId
-    public let studentId: StudentId
-    public let assessmentId: AssessmentId
-    public let rowId: RowId?
+    public var classId: ClassId
+    public var studentId: StudentId
+    public var assessmentId: AssessmentId
+    public var rowId: RowId?
     public init(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId?) {
       self.classId = classId
       self.studentId = studentId
@@ -586,6 +614,12 @@ extension Door {
     public let dots: [SpreadDot]
     public let ticks: [SpreadMark]
     public let median: SpreadMark
+  }
+
+  public enum ScoresAs: String, Codable, CaseIterable, Sendable {
+    case proficiency
+    case percent
+    case points
   }
 
   public enum Scoring: String, Codable, CaseIterable, Sendable {
