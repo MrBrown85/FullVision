@@ -114,7 +114,7 @@ extension GraderTests {
   func undoesASearch() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    page.window.makeFirstResponder(page.page.search)
+    try await page.page.goToSearch()
     for letter in ["C", "e", "c", "e"] { try page.page.press(letter) }
     try await until { page.grid.shown.sheet.rows.count == 1 }
     try #require(page.window.firstResponder as? NSTextView).undoManager?.undo()
