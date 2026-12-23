@@ -321,7 +321,7 @@ export const WritingComments = (function () {
   }
 
   function onKey(e: KeyboardEvent) {
-    if (!on) return;
+    if (!on || !on.box.isConnected) return; // the writing is off screen: another student, or the Grader closed
     var field =
       e.target && (e.target as HTMLElement).classList && (e.target as HTMLElement).classList.contains('wc-field');
     if (field && e.key === 'Enter' && !e.shiftKey) {

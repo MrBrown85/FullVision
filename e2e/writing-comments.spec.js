@@ -311,6 +311,20 @@ test('a half-typed comment is kept: another student, an earlier comment’s save
   await expect(cards).toHaveText(['First.', 'Half typed']);
 });
 
+test('Escape on another student closes the Grader and keeps the half-typed comment', async ({ page }) => {
+  await demo(page);
+  const dialog = await openGrader(page);
+  await select(page, 'What happens to the temperature', 'melts and boils?');
+  await dialog.locator('[data-wc="pick"]').click();
+  await dialog.locator('.wc-field').fill('Half typed');
+  await dialog.locator('[data-grader="next"]').click();
+  await expect(dialog.locator('.grader-work-writing')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await openGrader(page);
+  await expect(dialog.locator('.wc-field')).toHaveValue('Half typed');
+});
+
 for (const [size, viewport] of [
   ['a Dell', { width: 1366, height: 657 }],
   ['an iPad', { width: 1024, height: 768 }],
