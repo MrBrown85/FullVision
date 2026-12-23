@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { use, useEffect } from 'react';
+import { firstIdOf } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
@@ -20,7 +21,7 @@ export function DashboardPage() {
   const isAsked = useAddress();
   useTitle('FullVision — Dashboard');
   if (isAsked) return <Opening />;
-  return classId && <ClassDashboard key={classId} classId={classId} />;
+  return classId && <ClassDashboard key={firstIdOf(classId)} classId={classId} />;
 }
 
 /** Opens the class the address names, then takes it off. True until that is done. */

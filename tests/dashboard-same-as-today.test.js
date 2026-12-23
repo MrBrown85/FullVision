@@ -20,13 +20,17 @@ const wasDemo = window.isDemoMode;
 const ids = () => getStudents(CID).map(({ id }) => id);
 
 beforeAll(() => runInThisContext(appSource('shared/seed-data.js')));
-beforeEach(() => {
-  window.isDemoMode = () => true;
+/** Demo Mode's class as it comes: nothing left of the test, or the made-up class, before. */
+function startOver() {
   Object.keys(COURSES).forEach(cid => _clearCourseLocalState(cid));
   localStorage.clear();
-  CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
   setStudentPageSwitch(CID, true, 'on_return');
+}
+beforeEach(() => {
+  window.isDemoMode = () => true;
+  CURRICULUM_INDEX = newBankIndex(['SCI8']);
+  startOver();
   // Late morning in BC. Today's page counts "Oldest 11 Days" by the UTC date, so work sent or read after 4 pm can say a
   // day less than it should there; this one goes by the class's own days (its own test is below).
   sendAt(at => at.slice(0, 10) + 'T18:00:00Z');
@@ -169,7 +173,8 @@ it('counts the days work has waited by the class’s days, not UTC’s (C8)', ()
 });
 
 /* What a class may hold: two or three students, one of them withdrawn; a category that counts for nothing; a level set by
-   the teacher over the marks; and work sent in on pieces that are there and on one that was deleted. */
+   the teacher over the marks; a draft, and a pair; and work sent in on pieces that are there and on one that was
+   deleted. */
 const cell = fc.record({
   score: fc.option(fc.integer({ min: 1, max: 4 }), { freq: 1 }),
   mod: fc.constantFrom(-1, 0, 1),
@@ -184,10 +189,13 @@ const madeUp = fc.record({
   cells: fc.array(fc.array(cell, { minLength: 4, maxLength: 4 }), { minLength: 1, maxLength: 3 }),
   hasWithdrawn: fc.boolean(),
   override: fc.option(fc.integer({ min: 1, max: 4 })),
+  hasDraft: fc.boolean(),
+  hasPair: fc.boolean(),
 });
 const PIECES = ['p0', 'p1', 'p2', 'gone'];
 
-function make({ gradingSystem, weights, cells, hasWithdrawn, override }) {
+function make({ gradingSystem, weights, cells, hasWithdrawn, override, hasDraft, hasPair }) {
+  startOver();
   updateCourse(CID, { gradingSystem });
   const { id: tagId, sectionId = getSections(CID)[0].id } = getAllTags(CID)[0];
   const each = find => cells.flatMap((row, s) => row.flatMap((one, i) => find(one, `s${s}`, PIECES[i], i)));
@@ -200,7 +208,8 @@ function make({ gradingSystem, weights, cells, hasWithdrawn, override }) {
   }));
   _cache.assessments[CID] = PIECES.slice(0, 3).map((id, i) => ({
     ...{ id, title: `Work ${2 - i}`, date: '2026-10-01', scoreMode: 'proficiency' },
-    ...{ tagIds: [tagId], categoryId: `c${i % 2}` },
+    ...{ tagIds: [tagId], categoryId: `c${i % 2}`, isDraft: hasDraft && i === 2 },
+    ...(hasPair && i === 1 && cells.length > 1 ? { collaboration: 'pair', pairs: [['s0', 's1']] } : {}),
   }));
   _cache.statuses[CID] = Object.fromEntries(
     each(({ status }, sid, aid) => (status && aid !== 'gone' ? [[`${sid}:${aid}`, status]] : [])),
@@ -245,18 +254,23 @@ function make({ gradingSystem, weights, cells, hasWithdrawn, override }) {
 }
 
 it('says what today’s cards say of any class, and starts grading where they do (C2 C8 C10 C11 C12)', async () => {
+  let withWork = 0;
+  const numRuns = Number(process.env.FC_RUNS) || 300;
   await fc.assert(
     fc.asyncProperty(madeUp, async made => {
       make(made);
       await null; // what today's page has read is dropped at the end of a turn
       same();
       const [first] = DashInboxQueue.order(CID);
+      withWork += Number(Boolean(first));
       expect(readWorkSummary(CID).start).toEqual(
         first ? { assessmentId: first.aid, studentIds: first.studentIds } : null,
       );
     }),
-    { numRuns: Number(process.env.FC_RUNS) || 300 },
+    { numRuns },
   );
+  // It compares nothing in a class with no work to grade.
+  expect(withWork).toBeGreaterThan(numRuns / 2);
 }, 60_000);
 
 /** Three pieces' worth of work to grade: `sent` is who sent what, and when. */
@@ -282,22 +296,48 @@ function sameStart(expected) {
   expect(readWorkSummary(CID).start).toEqual({ assessmentId: aid, studentIds });
 }
 
-it('goes by title past a group whose only sender is graded already, as today’s does (C10)', async () => {
-  const group = { collaboration: 'pair', pairs: [['s0', 's1']], gradedSeparately: ['s0'] };
+it('says Groups only when all of it is group work, and counts work sent in again (C8)', async () => {
+  const pair = { collaboration: 'pair', pairs: [['s0', 's1']] };
   sendIn(
     [
-      { id: 'zoo', title: 'Zoo Group', ...group },
+      { id: 'zoo', title: 'Zoo', ...pair },
       { id: 'essay', title: 'Essay' },
     ],
     [
       ['s0', 'zoo', '2026-12-01T18:00:00Z'],
+      ['s1', 'zoo', '2026-12-01T18:00:00Z'],
+    ],
+  );
+  await null;
+  expect(readWorkSummary(CID)).toMatchObject({ toGrade: 1, groups: 1, revised: 0 });
+  expect(same()[1].line).toMatch(/^1 Group · 0 Not Returned/);
+  Grader.setOverallComment(CID, 's2', 'essay', 'Seen.');
+  Grader.returnGrades(CID, 'essay', ['s2']);
+  const asks = { what_to_fix: 'Add a reason.', revise_by: '2027-06-01', criterion_ids: [] };
+  expect((await Grader.returnForRevision(CID, 's2', 'essay', asks, 'ask')).result).toBe('made');
+  sendStudentRevision(CID, 's2', 'essay', [{ path: 'a.jpg', thumb_path: 'a-thumb.jpg' }], 'Done.', 's2');
+  await null;
+  noteChoice();
+  expect(readWorkSummary(CID)).toMatchObject({ toGrade: 2, groups: 1, revised: 1 });
+  expect(same()[1].line).toMatch(/^1 Revised · 0 Not Returned/);
+});
+
+it('goes by title past a group whose only sender is graded already, as today’s does (C10)', async () => {
+  const group = { collaboration: 'pair', pairs: [['s0', 's1']], gradedSeparately: ['s0'] };
+  sendIn(
+    [
+      { id: 'art', title: 'Art Group', ...group },
+      { id: 'essay', title: 'Essay' },
+    ],
+    [
+      ['s0', 'art', '2026-12-01T18:00:00Z'],
       ['s2', 'essay', '2026-12-20T18:00:00Z'],
     ],
   );
-  Grader.setOverallComment(CID, 's0', 'zoo', 'Seen.');
+  Grader.setOverallComment(CID, 's0', 'art', 'Seen.');
   await null;
-  expect(GraderWork.workCounts(CID, 'zoo').ids.tograde).toEqual(['s1']);
-  sameStart(['essay', ['s2']]);
+  expect(GraderWork.workCounts(CID, 'art').ids.tograde).toEqual(['s1']);
+  sameStart(['art', ['s1']]);
 });
 
 it('keeps the class list’s order for work sent at the same moment (C10)', async () => {

@@ -1,6 +1,6 @@
 // A class's To Grade, for the Dashboard: the counts, how long the oldest work has waited, and where grading starts. The
 // rules are shared/grader.ts's (GraderWork), so the number is the same here as on every other screen.
-import { kept, noteChoice } from './changes.ts';
+import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
@@ -12,6 +12,7 @@ import {
   courseDayOf,
   courseToday,
   getQuestionsWaiting,
+  getReturnSettings,
   getStudents,
   getStudentSubmission,
   GraderQuiz,
@@ -23,17 +24,21 @@ import {
 } from './layer.ts';
 import { readQuizAnswers } from './quizAnswers.ts';
 import { pieceOf } from './piece.ts';
+import { isLocked } from './open.ts';
 import { isOffline } from './saving.ts';
 import { everyone } from './students.ts';
 
-/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't. The
- * work is never kept on the device, so offline there may be none. */
-export type WorkLoad = 'reading' | 'failed' | 'partial' | 'ready';
+/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't, `off`
+ * for a class that takes no work. The work is never kept on the device, so offline there may be none. */
+export type WorkLoad = 'off' | 'reading' | 'failed' | 'partial' | 'ready';
 
 const loads = new Map<ClassId, WorkLoad>();
+/** It takes work now, and didn't when it was looked at. */
+const isTurnedOn = (classId: ClassId): boolean => loads.get(classId) === 'off' && GraderWork.workOnInClass(classId);
+
 /** The counts of a class that isn't `ready` may leave work out. */
 export const readWorkLoad = (classId: ClassId): WorkLoad =>
-  inDemoMode() ? 'ready' : (loads.get(classId) ?? 'reading');
+  inDemoMode() ? 'ready' : isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
 
 /** Whether one kind of read has ever answered for the class. */
 const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
@@ -42,8 +47,9 @@ const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(
  * skipped without an error, so what tells is what has come. */
 async function readParts(classId: ClassId): Promise<WorkLoad> {
   await refreshStudentWork(classId);
-  // It also says whether the class takes work, and which pieces may be quizzes.
-  if (!hasCome(_workRead, classId) || !GraderWork.workOnInClass(classId)) return 'failed';
+  // It also says whether the class takes work, and which pieces may be quizzes. Without a student page nothing is read.
+  if (!hasCome(_workRead, classId) && getReturnSettings(classId).student_page) return 'failed';
+  if (!GraderWork.workOnInClass(classId)) return 'off';
   const [hasQuizzes] = await Promise.all<unknown>([
     readQuizAnswers(classId),
     refreshCourseFeedback(classId, {}),
@@ -82,6 +88,17 @@ export async function lookForWork(classId: ClassId): Promise<void> {
   looks.set(classId, own);
   await own;
 }
+
+// Send Work can be turned on elsewhere, or in Class Settings.
+onChange(({ data }) => {
+  if (!data || isLocked()) return;
+  for (const classId of loads.keys())
+    if (isTurnedOn(classId))
+      lookForWork(classId).catch(() => {
+        loads.set(classId, 'failed');
+        noteChoice();
+      });
+});
 
 /** Whether the server can be asked at all. When it can again, look again: until then a look says `failed`. */
 export const canLook = (): boolean => !isOffline() && !isSupabaseDegraded();
