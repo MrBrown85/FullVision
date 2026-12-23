@@ -506,10 +506,9 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     await _deleteDatabase('fv-outbox', 'the outbox'); // its saves, in IndexedDB (its notes went with the fv- keys)
     // The other open tabs leave too, so they do not save the class back.
     _postSignedOut();
-    // Clear service worker caches. Not the new app's own files, which Workbox keeps (app/worker.ts) and only a release
-    // puts back: without them it can't open offline. Today's worker puts its own back (sw.js, reinstallIfGone).
+    // Clear service worker caches, but for the new app's own files (app/worker.ts): only a release puts those back.
     if ('caches' in window) {
-      caches.keys().then(names => names.forEach(name => name.startsWith('workbox-precache-') || caches.delete(name)));
+      caches.keys().then(names => names.forEach(n => n.startsWith('workbox-precache-') || caches.delete(n)));
     }
     // Printed report copies (teacher/report-issues.js) hold every student's
     // full report and live in IndexedDB, not localStorage.
