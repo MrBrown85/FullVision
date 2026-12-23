@@ -6,10 +6,8 @@ extension Grader {
   /// Does what a key does here (model/keys.ts). False when it does nothing: it goes on to where the keyboard is.
   func press(_ key: GridKey, hasModifier: Bool = false) async -> Bool {
     let (cell, card) = (shown.cell, shown.cards.first { focus == .card($0.rowId) })
-    let isTyped = typed.map { $0.text != saved(in: $0.box) } ?? false
     let does = try? await rules.graderKeyDoes(
-      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier,
-      isHeld: key.isHeld)
+      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier, isHeld: key.isHeld)
     switch does?.does {
     case .nothing, nil: return false
     case .taken: break

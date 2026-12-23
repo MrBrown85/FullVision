@@ -1,4 +1,3 @@
-import AppKit
 import TeacherKit
 
 /// What can be pressed in the Grader, and Undo. Each is the page rules' to say and to save (features/grader/model/act.ts).
@@ -29,9 +28,7 @@ extension Grader {
     act(cell) { try await $0.boxTicked($1, rowId: row, checkId: check.id, isOn: !check.isTicked) }
   }
 
-  /// The second press of a double one is not another press.
   func pick(_ status: Door.Status, for cell: Door.Cell) {
-    if NSApp.isSecondClick { return }
     act(cell) { try await $0.statusPicked($1, status: status) }
   }
 
@@ -74,9 +71,7 @@ extension Grader {
 
   /// Takes back the last change made here, and shows whose it was.
   func undo() {
-    inTurn { [self] in
-      await show(try? await desk.door.undoSince(place.classId, since: since))
-    }
+    inTurn { [self] in await show(try? await desk.door.undoSince(place.classId, since: since)) }
   }
 
   /// Does again what the last Undo took back.
@@ -104,12 +99,5 @@ extension Grader {
       try? await Task.sleep(for: .milliseconds(said.lasts))
       if !Task.isCancelled { self?.told = nil }
     }
-  }
-}
-
-extension NSApplication {
-  fileprivate var isSecondClick: Bool {
-    guard let event = currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type) else { return false }
-    return event.clickCount == 2
   }
 }

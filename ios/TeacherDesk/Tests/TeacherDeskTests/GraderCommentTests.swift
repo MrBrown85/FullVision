@@ -134,4 +134,23 @@ extension GraderTests {
     // Its name is above it, and takes 40 points.
     #expect(last.minY >= comment.maxY + 40, "\(last) \(comment)")
   }
+
+  @Test("C11: words that match what another box held, or what this one held before, are saved all the same")
+  func savesMatchingWords() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.points)
+    let cell = grader.shown.cell
+    grader.type("5", was: "8", in: .score, for: cell)
+    // Before the score has been saved. It was 8.
+    grader.type("8", was: "", in: .comment, for: cell)
+    await grader.finish()
+    let (points, comment) = (try await page.saved(0, Self.points).points, try await page.saved(0, Self.points).comment)
+    #expect(points == 5 && comment == "8")
+    grader.type("6", was: "5", in: .score, for: cell)
+    grader.leave()
+    grader.type("5", was: "6", in: .score, for: cell)
+    await grader.finish()
+    #expect(try await page.saved(0, Self.points).points == 5)
+  }
 }

@@ -26,7 +26,7 @@ final class Grader: Identifiable {
     let box: Box
     let cell: Door.Cell
     var text: String
-    /// What was saved of it last. Leaving it saves only what isn't yet, or it would write over another device's newer words.
+    /// What is saved, or on its way. Only other words are saved, or they would write over another device's newer ones.
     var was: String
   }
 
@@ -63,16 +63,13 @@ final class Grader: Identifiable {
   static func open(_ place: Rules.GraderPlace, _ desk: Desk) async -> Grader? {
     let rules = desk.door.rules
     guard let place = try? await rules.openOn(place, studentId: place.studentId),
-      let shown = try? await rules.readGrader(place)
+      let shown = try? await rules.readGrader(place), let since = try? await desk.door.beginUndo()
     else { return nil }
-    guard let since = try? await desk.door.beginUndo() else { return nil }
     Task { try? await desk.door.lookForQuizzes(place.classId) }
     return Grader(place, shown, since: since, desk)
   }
 
-  private init(
-    _ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk
-  ) {
+  private init(_ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk) {
     (self.place, self.shown, self.since, self.desk) = (place, shown, since, desk)
   }
 
@@ -130,10 +127,16 @@ final class Grader: Identifiable {
     }
   }
 
+  /// The box no longer holds what is saved.
+  var isTyped: Bool { typed.map { $0.text != saved(in: $0.box) } ?? false }
+
   /// What a box now holds. `was` is what it held when it was drawn, for the student it was drawn for.
   func type(_ text: String, was: String, in box: Box, for cell: Door.Cell) {
     guard text != (cell == shown.cell ? self.text(in: box) : was) else { return }
-    if let typed, typed.box != box || typed.cell != cell { leave() }
+    if let typed, typed.box != box || typed.cell != cell {
+      leave()
+      self.typed = nil
+    }
     typed = Typed(box: box, cell: cell, text: text, was: typed?.was ?? was)
     resting?.cancel()
     // The page has gone on to the next student since: nothing will leave this box again.
@@ -141,31 +144,30 @@ final class Grader: Identifiable {
     guard box == .comment, let rest = shown.comment?.savesAfter else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
-      if !Task.isCancelled, let self, let typed {
-        inTurn { await self.save(typed) }
-        self.typed?.was = typed.text
-      }
+      if !Task.isCancelled { self?.save() }
     }
   }
 
   /// Saves the box being typed in, for the student it was typed for.
   func leave() {
     resting?.cancel()
-    guard let typed else { return }
-    inTurn { [self] in await finish(typed) }
+    guard typed != nil else { return }
+    save()
+    inTurn { [self] in
+      // Read before the box lets go of its words, so it never shows the old ones between.
+      await load(place)
+      if typed?.text == typed?.was { typed = nil }
+    }
   }
 
-  private func finish(_ left: Typed) async {
-    await save(left)
-    // Read before the box lets go of its words, so it never shows the old ones between.
-    await load(place)
-    if typed == left { typed = nil }
+  private func save() {
+    guard let typed, typed.text != typed.was else { return }
+    self.typed?.was = typed.text
+    inTurn { [self] in await save(typed.text, in: typed.box, for: typed.cell) }
   }
 
-  private func save(_ typed: Typed) async {
-    guard typed.text != typed.was else { return }
-    let (cell, text) = (typed.cell, typed.text)
-    switch typed.box {
+  private func save(_ text: String, in box: Box, for cell: Door.Cell) async {
+    switch box {
     case .score: tell(try? await rules.scoreLeft(cell, text: text))
     case .comment: tell(try? await rules.commentLeft(cell, text: text))
     case .number(let window, let field):

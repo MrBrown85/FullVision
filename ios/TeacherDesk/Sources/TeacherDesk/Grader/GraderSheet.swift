@@ -82,8 +82,7 @@ struct GraderSheet: View {
 
   /// A box being typed in has its own, and the comment's always.
   private var boxs: UndoManager? {
-    let isTyped = grader.typed.map { $0.text != grader.saved(in: $0.box) } ?? false
-    return isTyped || focus == .box(.comment) ? NSApp.fieldEditorsUndo : nil
+    grader.isTyped || focus == .box(.comment) ? NSApp.fieldEditorsUndo : nil
   }
 
   private var canUndo: Bool { grader.hasUndo || grader.typed != nil || focus == .box(.comment) }
