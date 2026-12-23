@@ -549,6 +549,11 @@ extension Door {
     case flagged
   }
 
+  public struct RosterRow: Decodable, Hashable, Sendable {
+    public let student: Student
+    public let badges: [RosterBadge]
+  }
+
   public enum RosterShow: String, Codable, CaseIterable, Sendable {
     case grade
     case percent
@@ -891,6 +896,7 @@ extension Door {
   public func readRosterBadges(_ classId: ClassId, studentId: StudentId) async throws -> [RosterBadge] { try await ask("readRosterBadges", classId, studentId) }
   public func readRosterOpen() async throws -> Bool { try await ask("readRosterOpen") }
   public func readRosterOrder(_ classId: ClassId) async throws -> RosterOrder { try await ask("readRosterOrder", classId) }
+  public func readRosterRows(_ classId: ClassId) async throws -> [RosterRow] { try await ask("readRosterRows", classId) }
   public func readRosterShow(_ classId: ClassId) async throws -> RosterShow { try await ask("readRosterShow", classId) }
   public func readRosterShows(_ classId: ClassId) async throws -> [RosterShow] { try await ask("readRosterShows", classId) }
   public func readRowAverage(_ classId: ClassId, assessmentId: AssessmentId, rowId: RowId) async throws -> Shown { try await ask("readRowAverage", classId, assessmentId, rowId) }
