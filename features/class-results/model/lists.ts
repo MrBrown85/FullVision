@@ -7,7 +7,7 @@ import type { Student } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
 import type { Pick } from './picks.ts';
 import { windowKey } from './picks.ts';
-import { MISSING_OR_EXCUSED } from './words.ts';
+import { MISSING_OR_EXCUSED, observeName } from './words.ts';
 
 /** How many a long list shows before Show All. */
 export const FIRST = 6;
@@ -38,6 +38,8 @@ export interface StudentsListed {
   readonly showAll: string;
   /** Mark Missing and Mark Excused are under it. */
   readonly hasMarking: boolean;
+  /** Its button for one observation about everyone in it. '' where nothing was handed in to notice. */
+  readonly observe: string;
 }
 
 /** A list before its students are found by name. */
@@ -113,6 +115,10 @@ export function readingLists(benchmark: Benchmark, pick: Pick | null): readonly 
   ];
 }
 
+const UNSEEN = ['missing', 'unmarked', 'gone'];
+const observeUnder = (key: string, count: number): string =>
+  UNSEEN.includes(key) ? '' : key === 'incomplete' ? LABELS.record : observeName(count);
+
 /** The lists whole, for the Mac. One with nobody in it is left out. */
 export const listed = (listings: readonly Listing[], named: Named): readonly StudentsListed[] =>
   listings.flatMap(({ key, title, students: some, isLong, hasMarking = false }) => {
@@ -122,5 +128,15 @@ export const listed = (listings: readonly Listing[], named: Named): readonly Stu
     });
     const { length } = students;
     if (!length) return [];
-    return [{ key, title, students, first: isLong ? FIRST : length, showAll: showAllName(length), hasMarking }];
+    return [
+      {
+        key,
+        title,
+        students,
+        first: isLong ? FIRST : length,
+        showAll: showAllName(length),
+        hasMarking,
+        observe: observeUnder(key, length),
+      },
+    ];
   });

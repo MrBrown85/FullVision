@@ -4,6 +4,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { CONTEXTS } from '../model/kinds.ts';
+import { LABELS } from '../model/labels.ts';
 import { newestWork } from '../model/note.ts';
 import css from './lists.module.css';
 import { Dot } from './Options.tsx';
@@ -22,7 +23,7 @@ interface Props {
 }
 
 const closing = (onClose: Props['onClose']) => (isByKey: boolean) => onClose(isByKey ? 'button' : null);
-const EDIT = { id: 'edit', seek: 'Edit My Starters…', look: 'Edit My Starters…', isAside: true, starter: null };
+const EDIT = { id: 'edit', seek: LABELS.editStarters, look: LABELS.editStarters, isAside: true, starter: null };
 
 export function StarterList(props: Props & { readonly onEditStarters: () => void }) {
   const { starters, putStarter } = props.writing;
@@ -137,8 +138,8 @@ function NewTag({ onMake, onClose }: { readonly onMake: (name: string) => void; 
       <input
         type="text"
         className={css['newName']}
-        placeholder="New custom tag…"
-        aria-label="New custom tag"
+        placeholder={`${LABELS.newTag}…`}
+        aria-label={LABELS.newTag}
         value={name}
         onChange={event => setName(event.target.value)}
         onKeyDown={event => {
@@ -238,7 +239,7 @@ export function ContextList({ writing, at, onClose }: Props) {
     isChosen: id === note.context,
     isAside: false,
   }));
-  const none = { id: null, seek: 'None', look: 'None', isChosen: note.context === null, isAside: true };
+  const none = { id: null, seek: LABELS.none, look: LABELS.none, isChosen: note.context === null, isAside: true };
   return (
     <PickList
       label="Context"

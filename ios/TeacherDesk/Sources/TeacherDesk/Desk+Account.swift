@@ -8,6 +8,8 @@ extension Desk {
     let isDemo: Bool
     let lost: String
     let card: SignInSteps.Card
+    /// All that would be lost has been said. If not, going on asks about the rest.
+    let isAll: Bool
   }
 
   private static let didNotOpen =
@@ -66,16 +68,22 @@ extension Desk {
     await open()
   }
 
-  /// Signs out, or leaves Demo Mode, for the sign-in screen. What would be lost is asked about first, unless `isForced`.
-  func leave(for card: SignInSteps.Card = .signIn, isForced: Bool = false) async {
+  /// Signs out, or leaves Demo Mode, for the sign-in screen. What would be lost is asked about first: notes begun, unless
+  /// `losingNotes`, then changes not sent, unless `isForced`.
+  func leave(for card: SignInSteps.Card = .signIn, losingNotes: Bool = false, isForced: Bool = false) async {
     guard !isLeaving else { return }
     isLeaving = true
     defer { isLeaving = false }
+    if !losingNotes, !isForced, store.has(Observing.begun) {
+      let lost = "An observation you started hasn’t been added yet. If you leave now, it will be lost."
+      leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: false)
+      return
+    }
     let (door, left, wasDemo) = (door, store, isDemo)  // Signing out changes all three.
     await finish()
     do {
       if let lost = try await door.signOut(isForced) {
-        leaving = Leaving(isDemo: isDemo, lost: lost, card: card)
+        leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: true)
         return
       }
     } catch Engine.Failure.stopped {
@@ -83,7 +91,7 @@ extension Desk {
     } catch  where !isForced {
       let lost =
         "FullVision couldn’t check for changes that haven’t reached the server yet. Any there are will be lost."
-      leaving = Leaving(isDemo: isDemo, lost: lost, card: card)
+      leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: true)
       return
     } catch {}
     if !wasDemo { lastTeacher = nil }

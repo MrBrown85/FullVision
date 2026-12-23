@@ -1,11 +1,11 @@
 import type { KeyboardEvent } from 'react';
 import { useId, useLayoutEffect, useState } from 'react';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
-import { typeName } from '../model/kinds.ts';
+import { LABELS } from '../model/labels.ts';
 import type { Token } from '../model/shorthand.ts';
 import { tokenAt } from '../model/shorthand.ts';
 import type { Suggestion } from '../model/suggestions.ts';
-import { suggestedFor } from '../model/suggestions.ts';
+import { lineOf, suggestedFor } from '../model/suggestions.ts';
 import css from './NoteBox.module.css';
 import type { Line } from './Options.tsx';
 import { Dot, optionId, Options } from './Options.tsx';
@@ -15,32 +15,33 @@ import type { Writing } from './useNote.ts';
 type SuggestedLine = Line & { readonly does: Suggestion };
 
 function toLine(does: Suggestion): SuggestedLine {
-  const line = (id: string, look: Line['look']) => ({ id, seek: '', look, does });
+  const { id, name } = lineOf(does);
+  return { id, seek: '', look: lookOf(does) ?? name, does, isAside: does.does === 'edit' };
+}
+
+/** How a line looks, when it is more than its words. */
+function lookOf(does: Suggestion) {
   switch (does.does) {
     case 'student':
-      return line(
-        does.student.id,
+      return (
         <>
           <StudentPicture {...does.student} isSmall />
           {does.student.name}
-        </>,
+        </>
       );
     case 'tag':
-      return line(
-        does.tag.id,
+      return (
         <>
           <Dot colour={does.tag.colour} />
           {does.tag.name}
-        </>,
+        </>
       );
-    case 'newTag':
-      return line('new', `+ New Tag “${does.name}”`);
-    case 'type':
-      return line(does.type, typeName(does.type));
     case 'starter':
-      return line(does.starter.id, <StarterLook starter={does.starter} />);
+      return <StarterLook starter={does.starter} />;
+    case 'newTag':
+    case 'type':
     case 'edit':
-      return { ...line('edit', 'Edit My Starters…'), isAside: true };
+      return null;
   }
 }
 
@@ -77,14 +78,14 @@ function useSuggested(writing: Writing, onEditStarters: () => void) {
 
 /** Where the note is typed, and what its shorthand offers. Return adds the observation; Shift and Return a line. */
 export function NoteBox(props: { readonly writing: Writing; readonly onEditStarters: () => void }) {
-  const { box, words, problem, type, add } = props.writing;
+  const { box, written, problem, type, add } = props.writing;
   const { offers, lit, see, pick, press } = useSuggested(props.writing, props.onEditStarters);
   const id = useId();
   useLayoutEffect(() => {
-    if (words.caret === null) return;
+    if (written.caret === null) return;
     box.current?.focus();
-    box.current?.setSelectionRange(words.caret, words.caret);
-  }, [box, words]);
+    box.current?.setSelectionRange(written.caret, written.caret);
+  }, [box, written]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     const isAdd = event.key === 'Enter' && !event.shiftKey;
@@ -102,13 +103,13 @@ export function NoteBox(props: { readonly writing: Writing; readonly onEditStart
         rows={2}
         autoComplete="off"
         className={css['box']}
-        aria-label="Observation note"
+        aria-label={LABELS.note}
         aria-invalid={problem?.isBlank || undefined}
         aria-autocomplete="list"
         aria-controls={offers ? id : undefined}
         aria-activedescendant={offers ? optionId(id, lit) : undefined}
-        placeholder="What did you notice?"
-        value={words.text}
+        placeholder={LABELS.whatNoticed}
+        value={written.draft.text}
         onChange={({ target }) => {
           const isDone = type(target.value, target.selectionStart);
           see(isDone ? null : tokenAt(target.value, target.selectionStart));
@@ -133,7 +134,7 @@ function Offers(props: {
       {note && <p className={css['note']}>{note}</p>}
       <Options
         id={props.id}
-        label="Suggestions"
+        label={LABELS.suggestions}
         groups={[{ name: heading, lines: lines.map(toLine) }]}
         lit={props.lit}
         onPick={({ does }) => props.onPick(does)}

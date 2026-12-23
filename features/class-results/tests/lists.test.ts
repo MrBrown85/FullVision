@@ -20,7 +20,11 @@ it('lists those below Proficient, then those with the work missing (F1 F4)', () 
     ['Below Proficient', 'Ben 1.5'],
     ['Missing', 'Ada missing'],
   ]);
-  expect(listed(lists, named)[0]).toMatchObject({ first: 6, showAll: 'Show All 1' });
+  expect(listed(lists, named)[0]).toMatchObject({
+    first: 6,
+    showAll: 'Show All 1',
+    observe: 'Record an Observation for This Student',
+  });
 });
 
 it('gives way to the students picked in a chart, and leaves out an empty list and who has left (D3)', () => {
@@ -35,7 +39,11 @@ it('lists each way of not having done the work, and marks only the blanks (F7 F8
     ['Unmarked', 'Ben '],
     ['Missing or Excused', 'Cy excused'],
   ]);
-  expect(listed(lists, named).map(({ hasMarking }) => hasMarking)).toEqual([false, true, false]);
+  expect(listed(lists, named).map(({ hasMarking, observe }) => [hasMarking, observe])).toEqual([
+    [false, 'Record an Observation'],
+    [true, ''],
+    [false, ''],
+  ]);
 });
 
 it('lists the readers furthest behind, and those who moved down (G2 G4)', () => {

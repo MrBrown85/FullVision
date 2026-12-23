@@ -1,37 +1,33 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { NewStarter } from '../../../data-api/observations.ts';
 import { Answers, Box } from '../../../ui/Box.tsx';
+import { starterOf } from '../model/draft.ts';
 import { contextName, typeName } from '../model/kinds.ts';
-import { forWhom, withPicks } from '../model/note.ts';
-import { starterFrom } from '../model/starters.ts';
+import { LABELS } from '../model/labels.ts';
+import { forWhom } from '../model/note.ts';
 import { Dot } from './Options.tsx';
 import css from './SaveStarter.module.css';
 import type { Writing } from './useNote.ts';
 
 /** Keeps the note as a sentence starter, with its type, context and tags. The note itself waits for Add. */
 export function SaveStarter({ writing, onClose }: { readonly writing: Writing; readonly onClose: () => void }) {
-  const { who, tags, note, words } = writing;
-  const [from] = useState(() => {
-    const { text, ...picks } = starterFrom(words.text, who.students, tags, who.named);
-    return { text, ...withPicks(note, picks) };
-  });
+  const { who, tags, written } = writing;
+  const [from] = useState(() => starterOf(written.draft));
   const [text, setText] = useState(from.text);
   const box = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   useEffect(() => box.current?.focus(), []);
-  // A class's own tags stay with the class.
-  const tagIds = from.tagIds.filter(tag => !tag.startsWith('tag:'));
-  const starter: NewStarter = { text: text.trim(), type: from.type, context: from.context, tagIds };
+  const starter: NewStarter = { ...from, text: text.trim() };
   const answer = (isYes: boolean) => {
     if (isYes && !starter.text) return box.current?.focus();
     onClose();
     if (isYes) writing.saveStarter(starter);
   };
   return (
-    <Box title="Save as Starter" onClose={onClose}>
+    <Box title={LABELS.saveAsStarter} onClose={onClose}>
       <div className={css['inside']}>
         <label className={css['label']} htmlFor={id}>
-          Starter
+          {LABELS.starter}
         </label>
         <textarea
           ref={box}
@@ -46,13 +42,12 @@ export function SaveStarter({ writing, onClose }: { readonly writing: Writing; r
             answer(true);
           }}
         />
-        <p className={css['words']}>Leave out student names so it works for anyone.</p>
+        <p className={css['words']}>{LABELS.leaveOutNames}</p>
         <Sets starter={starter} tags={tags} />
         <p className={css['words']}>
-          Saves to My Sentence Starters for all your classes. Your observation{forWhom(who.students)} isn’t added until
-          you press Add.
+          {LABELS.savesStarter} Your observation{forWhom(who.students)} isn’t added until you press Add.
         </p>
-        <Answers yes="Save Starter" no="Cancel" onAnswer={answer} />
+        <Answers yes={LABELS.saveStarter} no="Cancel" onAnswer={answer} />
       </div>
     </Box>
   );

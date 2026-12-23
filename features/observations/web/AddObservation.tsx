@@ -5,6 +5,7 @@ import type { Student } from '../../../data-api/students.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import css from './AddObservation.module.css';
+import { LABELS } from '../model/labels.ts';
 import { aboutWords } from '../model/note.ts';
 import { AddChip, Parting, PickedChip, RowName } from './Chips.tsx';
 import { StudentList } from './lists.tsx';
@@ -34,13 +35,13 @@ export function AddObservation(props: Props) {
           <header className={css['head']}>
             <div>
               <Heading slot="title" className={css['title'] ?? ''}>
-                Add Observation
+                {LABELS.addObservation}
               </Heading>
               <p className={css['about']}>
                 {aboutWords(students, assessment && (assessment.title || 'Untitled'), canChange)}
               </p>
             </div>
-            <CloseButton label="Close" onClose={props.onClose} />
+            <CloseButton label={LABELS.close} onClose={props.onClose} />
           </header>
           <Strip {...props} />
         </Dialog>
@@ -88,7 +89,7 @@ function Who({ writing }: { readonly writing: Writing }) {
   };
   return (
     <div ref={row} className={css['who']}>
-      <RowName>Student</RowName>
+      <RowName>{LABELS.student}</RowName>
       {who.students.map(student => (
         <PickedChip
           key={student.id}
@@ -102,8 +103,8 @@ function Who({ writing }: { readonly writing: Writing }) {
         <>
           <span ref={add}>
             <AddChip
-              name="Student"
-              label={who.students.length ? 'Add a student' : 'Select students'}
+              name={LABELS.student}
+              label={who.students.length ? 'Add a student' : LABELS.selectStudents}
               isOpen={who.isPicking}
               onPress={() => who.setIsPicking(!who.isPicking)}
             />
@@ -144,14 +145,14 @@ function After(props: {
   };
   return (
     <div role="status" className={css['after']}>
-      Concern added.
+      {LABELS.concernAdded}
       {toFlag.map(student => (
         <button key={student.id} type="button" className={css['flag']} onClick={() => flag(student)}>
-          Flag {student.shortName}
+          {LABELS.flag} {student.shortName}
         </button>
       ))}
       <button type="button" className={css['notNow']} onClick={notNow}>
-        Not Now
+        {LABELS.notNow}
       </button>
     </div>
   );

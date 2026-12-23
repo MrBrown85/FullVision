@@ -6,7 +6,8 @@ import { LABELS } from './labels.ts';
 export const scoredWords = (count: number, points: string): string =>
   `${count} ${count === 1 ? 'student' : 'students'} scored ${points}`;
 
-export const observeName = (count: number): string => `Record an Observation for These ${count}`;
+export const observeName = (count: number): string =>
+  `${LABELS.record} for ${count === 1 ? 'This Student' : `These ${count}`}`;
 
 export const withoutName = (count: number, isShown: boolean): string =>
   `${isShown ? 'Hide' : 'Show'} the ${count} Without Comments`;

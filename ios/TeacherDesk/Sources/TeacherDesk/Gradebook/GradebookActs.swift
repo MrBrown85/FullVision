@@ -172,11 +172,34 @@ extension GradebookModel {
     }
   }
 
+  /// Add Observation about these students, with the score still being typed. `isList` when they are a list to start from.
+  func observe(
+    _ classId: Door.ClassId, _ students: [Door.StudentId], _ workId: Door.AssessmentId?, isList: Bool, _ desk: Desk
+  ) {
+    leaveBox()
+    inTurn { [self] in
+      let about = Rules.Subject(classId: classId, studentIds: students, workId: workId, canChange: isList)
+      observing = await Observing.open(about, desk)
+    }
+  }
+
+  /// Add Observation has closed: who was flagged from it is said, with an Undo.
+  func observed(_ note: Observing, _ desk: Desk) {
+    let (flagged, classId) = (note.flagged, note.draft.about.classId)
+    guard !flagged.isEmpty else { return }
+    inTurn { [self] in
+      guard let words = try? await desk.door.rules.flaggedWords(flagged) else { return }
+      tell(Rules.Told(words: words, change: nil, takingBack: nil)) {
+        for student in flagged { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) }
+      }
+    }
+  }
+
   // MARK: Undo
 
   /// Shows what was done, with its Undo, for ten seconds (ui/UndoMessage.tsx).
-  func tell(_ told: Rules.Told) {
-    self.told = told
+  func tell(_ told: Rules.Told, undo: (@MainActor () async -> Void)? = nil) {
+    (self.told, undoTold) = (told, undo)
     forgetting?.cancel()
     forgetting = Task { [weak self] in
       try? await Task.sleep(for: .seconds(10))
@@ -189,6 +212,7 @@ extension GradebookModel {
     guard let told else { return }
     self.told = nil
     inTurn { [self] in
+      if let undoTold { return await undoTold() }
       if let undone = try? await desk.door.rules.toldBack(told) { show(undone) }
     }
   }

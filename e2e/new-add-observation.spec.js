@@ -88,6 +88,27 @@ test('Shift and Return add a line, and unsent words wait on their own score (F4)
   expect(await saved(page, 'Half a thought\nand the rest')).toHaveLength(0);
 });
 
+test('all of a half-written note waits, so a concern stays private (F4)', async ({ page }) => {
+  await fromScore(page, WHO, WORK);
+  await page.keyboard.type('Shoved a classmate !concern #respect ');
+  await button(page, 'Context').click();
+  await option(page, 'Small group').click();
+  await page.mouse.click(5, 5);
+  await expect(dialog(page)).toBeHidden();
+
+  await fromScore(page, WHO, WORK);
+  await expect(button(page, 'Concern')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Context: Small group')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(dialog(page).getByRole('status')).toContainText('Concern added.');
+  expect(await saved(page, 'Shoved a classmate')).toMatchObject([
+    { sentiment: 'concern', dims: ['respect'], context: 'small-group' },
+  ]);
+  await page.keyboard.press('Escape');
+  await fromScore(page, WHO, WORK);
+  await expect(button(page, 'Concern')).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('from a name, links work and a competency, and sets a context (D7)', async ({ page }) => {
   const link = dialog(page).getByRole('button', { name: /^\+ Link/ });
   const context = dialog(page).getByRole('button', { name: /^Context/ });
@@ -209,6 +230,10 @@ test('a concern offers to flag the student, and Undo takes the flag off (D7)', a
     await expect(dialog(page).getByRole('status')).toContainText('Concern added.');
     await expect(note(page)).toHaveValue('');
     expect(await saved(page, words)).toMatchObject([{ sentiment: 'concern' }]);
+    // Return again, with nothing written, leaves the offer up and finds nothing wrong.
+    await page.keyboard.press('Enter');
+    await expect(dialog(page).getByRole('status')).toContainText('Concern added.');
+    await expect(note(page)).not.toHaveAttribute('aria-invalid');
   };
   await addConcern('Did not start the task');
   await offer.click();

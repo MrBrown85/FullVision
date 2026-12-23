@@ -3,6 +3,8 @@ import type { ObservationType, Starter, Tag } from '../../../data-api/observatio
 import type { Student } from '../../../data-api/students.ts';
 import type { Token } from './shorthand.ts';
 import { studentsLike, tagsLike, typesLike } from './shorthand.ts';
+import { typeName } from './kinds.ts';
+import { LABELS } from './labels.ts';
 import { startersLike } from './starters.ts';
 
 export type Suggestion =
@@ -14,6 +16,24 @@ export type Suggestion =
   | { readonly does: 'starter'; readonly starter: Starter }
   /** Goes to where starters are edited. */
   | { readonly does: 'edit' };
+
+/** What a line is picked by, and its words. */
+export function lineOf(line: Suggestion): { readonly id: string; readonly name: string } {
+  switch (line.does) {
+    case 'student':
+      return line.student;
+    case 'tag':
+      return line.tag;
+    case 'newTag':
+      return { id: 'new', name: `+ New Tag “${line.name}”` };
+    case 'type':
+      return { id: line.type, name: typeName(line.type) };
+    case 'starter':
+      return { id: line.starter.id, name: line.starter.text };
+    case 'edit':
+      return { id: 'edit', name: LABELS.editStarters };
+  }
+}
 
 interface Suggested {
   readonly heading: string | null;

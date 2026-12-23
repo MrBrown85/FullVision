@@ -51,9 +51,11 @@ struct GradebookNameTests {
     let found = try await withBlanks(page)
     let (row, menu, name) = (found.row, found.menu, found.name)
     #expect(row.shown.count == page.shown.sheet.pieces.count && row.only.isEmpty)
-    // D7 D8: the lines, less Add Observation, which the Mac does not have yet.
+    // D7 D8: the lines.
     #expect(
-      menu.groups.first?.map(\.name) == ["Open Student Page", "Show Only This Student", "Copy Missing Work List"])
+      menu.groups.first?.map(\.name) == [
+        "Open Student Page", "Show Only This Student", "Add Observation", "Copy Missing Work List",
+      ])
     #expect(menu.groups.last?.map(\.name) == ["Mark Missing", "Excuse", "Clear"])
     // D9: every blank cell on screen is marked Missing, and the message offers them back.
     let all = try line(menu, "missing", "All Blank Cells")

@@ -1,5 +1,6 @@
 import type { ObservationType } from '../../../data-api/observations.ts';
 import { TYPES } from '../model/kinds.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './TypeChips.module.css';
 
 /** Strength, Growth, Concern and Note. A press on the chosen one takes it off. */
@@ -8,7 +9,7 @@ export function TypeChips(props: {
   readonly onChoose: (type: ObservationType | null) => void;
 }) {
   return (
-    <span role="group" aria-label="Type" className={css['types']}>
+    <span role="group" aria-label={LABELS.type} className={css['types']}>
       {TYPES.map(({ id, name }) => (
         <button
           key={id}

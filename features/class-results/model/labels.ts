@@ -28,4 +28,5 @@ export const LABELS = {
   movedUp: 'Moved Up',
   same: 'Same',
   movedDown: 'Moved Down',
+  record: 'Record an Observation',
 } as const;
