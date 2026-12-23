@@ -91,28 +91,52 @@ final class GraderInWindow {
     }
   }
 
-  /// Clicks what has this name, as the `count`th click of a double one.
-  func click(_ name: String, count: Int = 1) throws {
+  /// Clicks what has this name, as the `count`th click of a double one, and this far along it.
+  func click(_ name: String, count: Int = 1, along: CGFloat = 0.5) throws {
     let sheet = try #require(sheet)
-    let box = try #require(spoken.places[name])
-    let at = sheet.convertPoint(fromScreen: NSPoint(x: box.midX, y: box.midY))
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: sheet.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
-      NSApplication.shared.sendEvent(try #require(event))
+      NSApplication.shared.sendEvent(try mouse(type, at: place(of: name, along), count, in: sheet))
     }
   }
 
-  /// Presses one of AppKit's own buttons as the `count`th click of a double one. The click is only made the
-  /// app's current event: the button would wait for a real mouse to come up, and one put on the app's queue ends the run.
-  func press(_ name: String, asClick count: Int) throws {
-    let click = NSEvent.mouseEvent(
-      with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-      windowNumber: try #require(sheet).windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
-    NSApplication.shared.setValue(try #require(click), forKey: "currentEvent")
-    defer { NSApplication.shared.setValue(nil, forKey: "currentEvent") }
-    try spoken.press(name)
+  private func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
+    let box = try #require(spoken.places[name])
+    return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
+  }
+
+  /// Whether the Grader refuses this press, as the second of a double click. For what AppKit draws: it would wait for a
+  /// real mouse to come up.
+  func refuses(_ count: Int, on name: String) throws -> Bool {
+    try refuses(count, at: place(of: name), in: try #require(sheet))
+  }
+  func refuses(_ count: Int, at: NSPoint = .zero, in window: NSWindow) throws -> Bool {
+    let keys = try #require(sheet?.contentView?.all(GraderKeys.KeyTaker.self).first)
+    return keys.isSecondClick(try mouse(.leftMouseDown, at: at, count, in: window))
+  }
+
+  private func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int, in window: NSWindow) throws -> NSEvent {
+    try #require(
+      NSEvent.mouseEvent(
+        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+  }
+
+  /// Clicks a level, does what the first click of a double one does, and clicks a level again as its second. That one
+  /// must pick nothing.
+  func second(after first: () throws -> Void, once isDone: () throws -> Bool) async throws {
+    let mark = { try await self.desk.door.readMark(try #require(self.grader).shown.cell) }
+    let level = { try #require(self.grader?.shown.cards.first?.levels.first { !$0.isChosen }).spoken }
+    let before = try await mark()
+    try click(level())
+    try await until { try await mark() != before }
+    try await settle()
+    try first()
+    try await until { try isDone() }
+    try await settle()
+    let was = try await mark()
+    try click(level(), count: 2)
+    try await settle()
+    try #require(try await mark() == was)
   }
 
   /// The Grader as VoiceOver reads it and presses it.

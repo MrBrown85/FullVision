@@ -101,7 +101,7 @@ export function returningOf({ stands, day, isGiven, canTakeBack }: ReturnState, 
 }
 
 /** What the screen asks before it goes on. */
-interface GraderQuestion {
+interface Question {
   readonly title: string;
   readonly message: string;
   readonly yes: string;
@@ -112,13 +112,13 @@ interface GraderQuestion {
 /** What a press did. */
 export interface GraderReturned {
   /** Nothing is done yet: asked first. Yes is `returnAgreed` with the same place and action. */
-  readonly question: GraderQuestion | null;
+  readonly question: Question | null;
   /** Who the page opens now. Null to stay. */
   readonly opens: StudentId | null;
   readonly told: GraderTold | null;
 }
 
-const takeBackQuestion = (names: readonly string[]): GraderQuestion => ({
+const takeBackQuestion = (names: readonly string[]): Question => ({
   title: `Take Back ${names.length} Grades?`,
   message: `${names.join(', ')}. They won’t see these grades or feedback until you return them again.`,
   yes: `Take Back ${names.length}`,
@@ -133,7 +133,7 @@ const cellOf = ({ classId, assessmentId }: GraderPlace, { studentId }: GradeUnit
 });
 
 /** Return N Graded asks, naming them, unless the only ones are on the page. */
-function returnAllQuestion(place: GraderPlace, { members }: GradeUnit, door: ReturnDoor): GraderQuestion | null {
+function returnAllQuestion(place: GraderPlace, { members }: GradeUnit, door: ReturnDoor): Question | null {
   const waiting = door.readToReturn(place.classId, place.assessmentId, studentsOf(place, door));
   if (!waiting || (!waiting.leftOut && waiting.students.every(id => members.includes(id)))) return null;
   const { label, question } = door.returnWords(waiting.students.length);
@@ -141,12 +141,7 @@ function returnAllQuestion(place: GraderPlace, { members }: GradeUnit, door: Ret
   return { title: question, message, yes: label, isDanger: false };
 }
 
-function questionOf(
-  place: GraderPlace,
-  open: GradeUnit,
-  action: ReturnAction,
-  door: ReturnDoor,
-): GraderQuestion | null {
+function questionOf(place: GraderPlace, open: GradeUnit, action: ReturnAction, door: ReturnDoor): Question | null {
   if (action === 'returnAll') return returnAllQuestion(place, open, door);
   const { classId, assessmentId } = place;
   if (action === 'takeBack') {

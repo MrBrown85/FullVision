@@ -91,8 +91,28 @@ struct GradebookPictures {
     try take(try #require(window.childWindows?.first), "headings-tip-\(look.rawValue)")
   }
 
-  func take(_ window: NSWindow, _ name: String) throws {
-    let (view, folder) = (try #require(window.contentView), try #require(Self.folder))
+  func take(_ window: NSWindow, _ name: String) throws { try write(picture(of: window), name) }
+
+  /// A menu or a question, where it is over the window it came from.
+  func take(_ over: NSWindow, over window: NSWindow, _ name: String) throws {
+    let screen = try picture(of: window)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
+    let (at, size) = (over.frame.origin, try #require(over.contentView).bounds.size)
+    try picture(of: over).draw(
+      in: NSRect(x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height))
+    NSGraphicsContext.restoreGraphicsState()
+    try write(screen, name)
+  }
+
+  private func write(_ screen: NSBitmapImageRep, _ name: String) throws {
+    let folder = try #require(Self.folder)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try #require(screen.representation(using: .png, properties: [:])).write(to: folder.appending(path: name + ".png"))
+  }
+
+  private func picture(of window: NSWindow) throws -> NSBitmapImageRep {
+    let view = try #require(window.contentView)
     window.layoutIfNeeded()
     let screen = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
     // A popover's own background is not the view's to draw.
@@ -103,7 +123,6 @@ struct GradebookPictures {
       NSGraphicsContext.restoreGraphicsState()
     }
     view.cacheDisplay(in: view.bounds, to: screen)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    try #require(screen.representation(using: .png, properties: [:])).write(to: folder.appending(path: name + ".png"))
+    return screen
   }
 }

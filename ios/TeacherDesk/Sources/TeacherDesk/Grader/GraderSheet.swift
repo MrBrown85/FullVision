@@ -176,7 +176,7 @@ private struct GraderFoot: View {
   let focus: FocusState<Grader.Focus?>.Binding
   @Binding var covers: CGFloat
 
-  private static let atRest = "atRest"
+  private nonisolated static let atRest = "atRest"
 
   /// The comment grows up over the rubric, which doesn't move.
   var body: some View {

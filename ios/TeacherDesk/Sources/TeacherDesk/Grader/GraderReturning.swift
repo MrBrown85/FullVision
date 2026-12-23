@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 import TeacherKit
 
@@ -25,13 +24,10 @@ struct GraderReturning: View {
       .frame(maxWidth: .infinity, alignment: .trailing)
       if let button = returning.button {
         HStack(spacing: Look.space1) {
-          Button(button.label) { [page = grader.place] in
-            // The second press of a double one would return the next student's grade, unseen.
-            if !NSApp.isSecondPress { grader.give(button.action, on: page) }
-          }
-          .blue(!button.isOff)
-          .disabled(button.isOff)
-          .help(button.tip)
+          Button(button.label) { [page = grader.place] in grader.give(button.action, on: page) }
+            .blue(!button.isOff)
+            .disabled(button.isOff)
+            .help(button.tip)
           if !returning.menu.isEmpty {
             Menu(Rules.GraderLabels.returnOne, systemImage: "chevron.down") { menu }
               .labelStyle(.iconOnly)
@@ -110,13 +106,5 @@ extension View {
   /// The one blue button on the page, or a grey one.
   @ViewBuilder func blue(_ isBlue: Bool) -> some View {
     if isBlue { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
-  }
-}
-
-extension NSApplication {
-  /// The click being answered is the second of a double one.
-  fileprivate var isSecondPress: Bool {
-    guard let event = currentEvent, event.type == .leftMouseDown || event.type == .leftMouseUp else { return false }
-    return event.clickCount > 1
   }
 }

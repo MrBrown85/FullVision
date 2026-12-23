@@ -93,8 +93,8 @@ struct GraderKeys: NSViewRepresentable {
     private var isAsking = false
     private var held: Date?
     private var watching: Any?
-    /// Nothing has been clicked here yet.
-    private var isOpening = true
+    /// The mouse went down on a press that counts for nothing.
+    private var isSecond = false
 
     init(_ grader: Grader) {
       self.grader = grader
@@ -146,15 +146,21 @@ struct GraderKeys: NSViewRepresentable {
 
     private var isReady: Bool {
       let isBox = if case .box = grader.focus { true } else { false }
-      return !isAsking && grader.stepping == 0 && drawn == grader.shown.cell && (editor != nil || !isBox)
+      return !isAsking && grader.stepping == 0 && drawn == grader.shown.cell && (editor != nil) == isBox
     }
 
-    /// A double click on a score opens the Grader with its first press. The second lands on whatever is now under it, so
-    /// it counts for nothing.
-    private func isSecondClick(_ event: NSEvent) -> Bool {
-      guard event.window === window else { return false }
-      let isSecond = isOpening && event.clickCount == 2
-      isOpening = isSecond && event.type == .leftMouseDown
+    /// The second press of a double click counts for nothing but on ‹ and ›, which stay where they are, and in a box,
+    /// where it picks a word. Anything else can have changed under the mouse with the first: a menu, a question or the
+    /// Undo has closed over a level, a level has its + there, the page has scrolled or is the next student's.
+    func isSecondClick(_ event: NSEvent) -> Bool {
+      guard let on = event.window, on === window || on.sheetParent === window else { return false }
+      if event.type == .leftMouseDown {
+        if event.clickCount == 1 {
+          let hit = on.contentView?.superview?.hitTest(event.locationInWindow)
+          grader.countsTwice = hit is NSText || hit is NSTextField
+        }
+        isSecond = event.clickCount > 1 && !grader.countsTwice
+      }
       return isSecond
     }
 
@@ -174,8 +180,11 @@ struct GraderKeys: NSViewRepresentable {
       grader.early = []
       guard !waiting.isEmpty, !isAsking, window != nil else { return }
       guard isReady else {
-        // A box that can't take the keyboard doesn't hold it for ever.
-        if let held, held.timeIntervalSinceNow < -5 { grader.focus = .page }
+        // A box that can't take the keyboard, or won't let it go, doesn't hold it for ever.
+        if let held, held.timeIntervalSinceNow < -5 {
+          grader.focus = .page
+          window?.makeFirstResponder(nil)
+        }
         held = held ?? .now
         Self.cancelPreviousPerformRequests(withTarget: self)
         return perform(#selector(again), with: nil, afterDelay: 0.01)

@@ -61,6 +61,52 @@ extension GradebookPictures {
     try await until { grader.shown.returning?.mark.isEmpty == true }
     try await page.settle()
     try take(try #require(page.sheet), "grader-returned-\(look)")
+    grader.give(.takeBack, on: grader.place)
+    try await until { grader.told != nil }
+    try await page.settle()
+    try take(try #require(page.sheet), "grader-taking-back-\(look)")
+  }
+
+  /// Show and the ▾ open, and a question, by day or with `FV_MENUS=dark` by night. In a run of its own: once a menu has
+  /// been open, the next event to reach the app ends the run (GradebookMenuKeysTests.swift).
+  @Test(.enabled(if: folder != nil && ProcessInfo.processInfo.environment["FV_MENUS"] != nil))
+  func takesTheReturnMenus() async throws {
+    let name = ProcessInfo.processInfo.environment["FV_MENUS"] == "dark" ? "dark" : "light"
+    let page = try await GraderInWindow(try OneMac())
+    defer { page.close() }
+    page.window.appearance = NSAppearance(named: name == "dark" ? .darkAqua : .aqua)
+    let grader = try await page.open(0, GraderTests.rubric)
+    let sheet = try #require(page.sheet)
+    sheet.beKey()
+    for key in ["1", "ArrowRight", "1"] { try page.press(key) }
+    try await until { grader.shown.show?.choices.first?.count == 2 && grader.shown.returning?.mark.isEmpty == false }
+    try await page.settle()
+    grader.give(.returnAll, on: grader.place)
+    try await until { sheet.attachedSheet?.isVisible == true }
+    let question = try #require(sheet.attachedSheet)
+    question.beKey()
+    try await Task.sleep(for: .milliseconds(600))
+    try take(question, over: sheet, "grader-question-\(name)")
+    grader.asked = nil
+    try await until { sheet.attachedSheet == nil }
+    for (line, file) in [(Rules.GraderLabels.toReturn, "show"), (Rules.GraderLabels.returnOne, "more")] {
+      nonisolated(unsafe) let menu = try #require(page.menu(with: line))
+      let button = try #require(sheet.contentView?.all(NSPopUpButton.self).first { $0.menu === menu })
+      var failed: (any Error)? = CancellationError()
+      let timer = Timer(timeInterval: 0.4, repeats: false) { _ in
+        MainActor.assumeIsolated {
+          let isMenu = { (window: NSWindow) in window.isVisible && window.className.contains("Menu") }
+          do {
+            try take(try #require(NSApp.windows.first(where: isMenu)), over: sheet, "grader-\(file)-\(name)")
+            failed = nil
+          } catch { failed = error }
+          menu.cancelTracking()
+        }
+      }
+      RunLoop.main.add(timer, forMode: .common)
+      button.performClick(nil)
+      if let failed { throw failed }
+    }
   }
 
   /// A rubric's own six levels, in the smallest window.

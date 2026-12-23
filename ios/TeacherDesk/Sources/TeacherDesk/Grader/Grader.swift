@@ -67,6 +67,8 @@ final class Grader: Identifiable {
   @ObservationIgnored var early: [GridKey] = []
   /// The window it is in. Another can have a box of its own, as Settings does.
   @ObservationIgnored weak var window: NSWindow?
+  /// The last mouse press was one whose second, in a double click, counts too: on ‹ or ›, or in a box.
+  @ObservationIgnored var countsTwice = false
   /// The box being typed in, as AppKit has it.
   var editor: NSTextView? { window?.firstResponder as? NSTextView }
 
@@ -112,13 +114,14 @@ final class Grader: Identifiable {
   func load(_ next: Rules.GraderPlace) async {
     do {
       guard let page = try await rules.readGrader(next) else { return isDone = true }
-      // A criterion's comment is shut for the next student, and its card keeps the keyboard.
-      if page.cell != shown.cell, case .box(.row(let row, _)) = focus { focus = .card(row) }
+      // Before the page is drawn: no Undo stays up beside a grade it can't change.
+      hasUndo = try await desk.door.canUndoSince(next.classId, since: since)
+      if let change = told?.change, try await !desk.door.canUndo(change) { told = nil }
+      // A comment is one student's own. The next keys must not go in the next one's, nor grade her.
+      if page.cell != shown.cell, isInComment { focus = .page }
       (place, shown) = (next, page)
       // Show has run out, and stays on All when another grade waits.
       if let on = page.show?.on { place.show = on }
-      hasUndo = try await desk.door.canUndoSince(next.classId, since: since)
-      if let change = told?.change, try await !desk.door.canUndo(change) { told = nil }
     } catch {}  // The engine has stopped: the page is going.
   }
 
@@ -174,8 +177,14 @@ final class Grader: Identifiable {
     guard box == .comment, let rest = shown.comment?.savesAfter else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
-      if !Task.isCancelled { self?.save() }
+      if !Task.isCancelled { self?.rest() }
     }
+  }
+
+  /// Saves what is typed so far. The foot then says it isn't returned, while the box keeps its words and the keyboard.
+  private func rest() {
+    save()
+    inTurn { [self] in await load(place) }
   }
 
   /// Saves the box being typed in, for the student it was typed for.

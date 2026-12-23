@@ -53,6 +53,7 @@ extension Grader {
 
   /// Goes to the student before or after, once the box is saved.
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
+    countsTwice = true
     leave()
     inStep { [self] in
       guard let student = shown.bar[keyPath: way].studentId else { return }
@@ -91,6 +92,7 @@ extension Grader {
 
   private func gave(_ done: Rules.GraderReturned) async {
     tell(done.told)
+    if isInComment { focus = .page }
     if let next = done.opens { await open(on: next) } else { await load(place) }
   }
 

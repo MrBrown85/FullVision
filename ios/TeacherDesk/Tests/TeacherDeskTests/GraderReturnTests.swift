@@ -6,11 +6,11 @@ import Testing
 
 /// Return, Take Back and Show, in Demo Mode, whose class holds each grade until it is returned.
 extension GraderTests {
-  private typealias Labels = Rules.GraderLabels
+  typealias Labels = Rules.GraderLabels
   private static let pair = "sci8a21"
 
   /// Changes the first criterion's level, so the grade on the page waits to be returned.
-  private func draft(_ page: GraderInWindow) async throws {
+  func draft(_ page: GraderInWindow) async throws {
     let grader = try #require(page.grader)
     let card = try #require(grader.shown.cards.first)
     let other = try #require(card.levels.first { !$0.isChosen })
@@ -19,7 +19,7 @@ extension GraderTests {
     try await page.settle()
   }
 
-  private func isReturned(_ grader: Grader) -> Bool {
+  func isReturned(_ grader: Grader) -> Bool {
     grader.shown.returning?.words.hasPrefix(Labels.returned + " ") == true
   }
 
@@ -46,7 +46,7 @@ extension GraderTests {
     #expect(isReturned(grader) && !grader.shown.bar.isDoneGrey)
   }
 
-  @Test("Q6: a double click on Return & Next gives the grade on the page, and not the next student's unseen")
+  @Test("Q6: the second click of a double one on Return & Next gives nothing: not a Return, nor a level it lands on")
   func returnsOnce() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -55,13 +55,12 @@ extension GraderTests {
     try page.press("ArrowLeft")
     try await until { try grader.shown.cell == page.at(0, Self.rubric).cell }
     try await draft(page)
-    try page.press(Labels.returnNext, asClick: 1)
-    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
-    try await page.settle()
-    try page.press(Labels.returnNext, asClick: 2)
-    try await page.settle()
+    try await page.second(
+      after: { try page.spoken.press(Labels.returnNext) },
+      once: { try grader.shown.cell == page.at(1, Self.rubric).cell })
+    #expect(try page.refuses(2, on: Labels.returnNext))
     #expect(try grader.shown.cell == page.at(1, Self.rubric).cell && grader.shown.returning?.mark == Labels.draft)
-    try page.press(Labels.returnNext, asClick: 1)
+    try page.spoken.press(Labels.returnNext)
     try await until { try grader.shown.cell == page.at(2, Self.rubric).cell }
   }
 
@@ -83,9 +82,6 @@ extension GraderTests {
     try page.press(["Enter"], with: .control)
     try page.press(["Enter", "Enter"], isHeld: true, with: .control)
     try await until { try grader.shown.cell != page.at(0, Self.pair).cell }
-    // The criterion keeps the keyboard, so 1 to 4 grade it at once.
-    try await page.settle()
-    #expect(grader.focus == grader.shown.cards.first.map { .card($0.rowId) })
     try page.press("ArrowLeft")
     try await until { try grader.shown.cell == page.at(0, Self.pair).cell }
     #expect(isReturned(grader) && grader.shown.cards.first?.comments.first?.text == "ab")

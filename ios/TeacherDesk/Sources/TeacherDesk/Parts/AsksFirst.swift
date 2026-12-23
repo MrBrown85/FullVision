@@ -3,20 +3,9 @@ import TeacherKit
 
 /// A question asked before something is done, and what Yes does.
 struct MenuQuestion {
-  let question: any Asking
+  let question: Rules.Question
   let yes: @MainActor () async -> Void
 }
-
-/// The words of one, from the page rules.
-protocol Asking {
-  var title: String { get }
-  var message: String { get }
-  var yes: String { get }
-  /// Yes loses something.
-  var isDanger: Bool { get }
-}
-extension Rules.Question: Asking {}
-extension Rules.GraderQuestion: Asking {}
 
 /// Puts the question over the page (ui/useQuestion.tsx).
 struct AsksFirst: ViewModifier {

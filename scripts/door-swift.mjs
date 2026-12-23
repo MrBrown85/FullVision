@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { parseAst } from 'vite';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -172,7 +173,8 @@ class Swift {
     const name = file.types.has(given) ? given : [...from.imports].find(([local]) => local === given)[1].name;
     const node = file.types.get(name) ?? this.where('types', name, file).types.get(name);
     const had = this.made.get(name);
-    if (had && had.path !== file.path)
+    // A page can't import another's type, so two may write the same one: Swift has it once.
+    if (had && had.path !== file.path && !this.isSame(had, node, name, file))
       this.stop(`Two types are called ${name}, in ${had.path} and ${file.path}: Swift needs one name each`);
     if (this.isRules && homeOf(file.path) === 'Door') this.borrowed.add(name);
     if (had) return had.swift;
@@ -189,6 +191,10 @@ class Swift {
     // Another name for a plain value.
     this.made.set(name, { path: file.path, swift: this.type(shape, name, file) });
     return this.made.get(name).swift;
+  }
+
+  isSame(had, node, name, file) {
+    return node.type === 'TSInterfaceDeclaration' && isDeepStrictEqual(had.fields, this.fields(node, name, file));
   }
 
   keep(name, file, what) {

@@ -451,15 +451,8 @@ extension Rules {
     public let asks: [String: String]
   }
 
-  public struct GraderQuestion: Decodable, Hashable, Sendable {
-    public let title: String
-    public let message: String
-    public let yes: String
-    public let isDanger: Bool
-  }
-
   public struct GraderReturned: Decodable, Hashable, Sendable {
-    public let question: GraderQuestion?
+    public let question: Question?
     public let opens: StudentId?
     public let told: GraderTold?
   }
