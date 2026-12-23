@@ -67,7 +67,7 @@ struct GradebookPage: View {
 
   private var bar: some View {
     @Bindable var model = model
-    return Wrapping(across: Look.space2, down: Look.space2, endsAtRight: true) {
+    return Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       Group {
         Picker(Labels.viewMode, selection: $model.view) {
           Text(Labels.scores).tag(Rules.View.scores)
@@ -89,8 +89,12 @@ struct GradebookPage: View {
         }
         if let classId = desk.classId {
           let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
-          Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
-            .buttonStyle(.borderedProminent)
+          HStack(spacing: Look.space2) {
+            FilterChips(model: model)
+            Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
+              .buttonStyle(.borderedProminent)
+              .fixedSize()
+          }
         }
       }
       // As tall as the tallest, each in the middle of its line.
@@ -169,6 +173,7 @@ private struct ShowControl: View {
   let shows: [Rules.SheetShow]
   let chosen: Rules.Show
   let model: GradebookModel
+  @FocusState private var focused: Rules.Show?
 
   var body: some View {
     HStack(spacing: Look.space1) {
@@ -187,9 +192,11 @@ private struct ShowControl: View {
         }
         .toggleStyle(.button)
         .help(choice.tip)
+        .focused($focused, equals: choice.id)
         .onHover { model.rest(on: $0 ? choice.id : nil) }
       }
     }
+    .onChange(of: focused) { model.rest(on: focused) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Rules.GradebookLabels.show)
   }

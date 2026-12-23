@@ -64,6 +64,8 @@ struct FilterPanelOpen {
     try await until { box(line) != nil }
     let button = try #require(box(line))
     try page.click(button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil), in: window)
+    // As between any two real clicks: SwiftUI loses changes made with no turn of the run loop between them.
+    try await Task.sleep(for: .milliseconds(10))
   }
 
   /// Presses the chevron beside a folder.

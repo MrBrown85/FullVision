@@ -153,6 +153,14 @@ extension GradebookWindow {
     }
   }
 
+  /// The chips on screen: between Show and + New Assessment.
+  var chips: [NSRect] { buttonsInBar.dropFirst(sheet?.shows.count ?? 0).dropLast() }
+
+  func resize(to width: CGFloat) {
+    window.setContentSize(NSSize(width: width, height: 800))
+    window.layoutIfNeeded()
+  }
+
   /// The window and the panel, on the screen: where a popover goes depends on where the screen ends.
   func onScreen() -> NSRect {
     window.setFrameOrigin(NSScreen.main?.visibleFrame.origin ?? .zero)

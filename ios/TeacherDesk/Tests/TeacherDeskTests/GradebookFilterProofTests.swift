@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The Filter panel and Show on the Mac: lines A5, A9 and B6 to B15 of docs/plans/gradebook-parity.md.
+/// The Filter panel and Show on the Mac: lines A5, A9, B6 to B10, B13 and B15 of docs/plans/gradebook-parity.md.
 @MainActor
 struct GradebookFilterProofTests {
   let mac: OneMac
@@ -22,7 +22,7 @@ struct GradebookFilterProofTests {
     return page
   }
 
-  private func lists(_ page: GradebookWindow) async throws -> FilterLists {
+  private func lists(_ page: GradebookWindow) async throws -> Rules.FilterLists {
     try #require(await GradebookModel().filterLists(page.desk))
   }
 

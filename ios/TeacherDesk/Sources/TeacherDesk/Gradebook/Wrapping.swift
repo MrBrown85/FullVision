@@ -5,20 +5,22 @@ import SwiftUI
 struct Wrapping: Layout {
   let across: CGFloat
   let down: CGFloat
-  /// The last part goes to the right end of its line, and the lines take all the width there is.
-  var endsAtRight = false
+  /// The last part has the rest of its line, and the lines take all the width there is.
+  var fillsLast = false
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let lines = placed(subviews, in: proposal.width ?? .infinity)
     let wide = lines.map(\.maxX).max() ?? 0
-    let all = proposal.width.flatMap { endsAtRight && $0.isFinite ? $0 : nil } ?? wide
+    let all = proposal.width.flatMap { fillsLast && $0.isFinite ? $0 : nil } ?? wide
     return CGSize(width: max(wide, all), height: lines.map(\.maxY).max() ?? 0)
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     for (part, box) in zip(subviews, placed(subviews, in: bounds.width)) {
-      let left = endsAtRight && part == subviews.last ? bounds.width - box.width : box.minX
-      part.place(at: CGPoint(x: bounds.minX + left, y: bounds.minY + box.minY), proposal: .unspecified)
+      let isFilling = fillsLast && part == subviews.last
+      part.place(
+        at: CGPoint(x: bounds.minX + box.minX, y: bounds.minY + box.minY),
+        proposal: isFilling ? ProposedViewSize(width: bounds.width - box.minX, height: nil) : .unspecified)
     }
   }
 

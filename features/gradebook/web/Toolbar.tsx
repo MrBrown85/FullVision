@@ -94,14 +94,14 @@ function Chips({ page, onGone }: { readonly page: Page; readonly onGone: () => v
   return (
     <div className={css['chips']}>
       {page.chips.map(({ key, text, without }) => {
-        const isStudents = key === 'students';
+        const does = key === 'students' ? LABELS.showAllStudents : LABELS.removeFilter;
         return (
           <button
             key={key}
             type="button"
             className={css['chip']}
-            title={isStudents ? 'Show All Students' : 'Remove Filter'}
-            aria-label={isStudents ? 'Show All Students' : `Remove Filter: ${text}`}
+            title={does}
+            aria-label={key === 'students' ? does : `${does}: ${text}`}
             onClick={() => {
               page.setFilters(without);
               onGone();

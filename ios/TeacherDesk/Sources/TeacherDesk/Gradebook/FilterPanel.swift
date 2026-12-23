@@ -10,7 +10,7 @@ struct FilterButton: View {
 
   let model: GradebookModel
   /// Read as the panel opens, and again at each change while it is open. Nil while it is closed.
-  @State private var lists: FilterLists?
+  @State private var lists: Rules.FilterLists?
 
   var body: some View {
     Button {
@@ -22,8 +22,8 @@ struct FilterButton: View {
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .help("Filter")
-    .accessibilityLabel("Filter")
+    .help(Rules.GradebookLabels.filter)
+    .accessibilityLabel(Rules.GradebookLabels.filter)
     .popover(item: $lists, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) { now in
       FilterPanel(lists: now, model: model).task(id: desk.version) {
         if let new = await model.filterLists(desk), lists != nil { lists = new }
@@ -47,7 +47,7 @@ private struct FilterPanel: View {
   /// With the button's place and the foot, this keeps it inside a window 600 points high.
   private static let tallest: CGFloat = 340
 
-  let lists: FilterLists
+  let lists: Rules.FilterLists
   let model: GradebookModel
   @State private var chosen: Choice?
 
@@ -69,13 +69,13 @@ private struct FilterPanel: View {
     }
     .frame(width: 300)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Filter")
+    .accessibilityLabel(Labels.filter)
   }
 
   private var list: some View {
     List(selection: $chosen) {
       if !lists.categories.isEmpty {
-        Section("Category") {
+        Section(Labels.category) {
           ForEach(lists.categories) { box(.category($0.id), $0.name, dot: $0.pill.words) }
         }
       }
@@ -92,7 +92,7 @@ private struct FilterPanel: View {
         }
       }
       if !lists.modules.isEmpty {
-        Section("Modules") {
+        Section(Labels.modules) {
           ForEach(lists.modules) { box(.module($0.id), $0.name, dot: $0.colour) }
         }
       }

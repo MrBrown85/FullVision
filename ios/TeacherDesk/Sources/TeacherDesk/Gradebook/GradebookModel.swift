@@ -13,6 +13,8 @@ final class GradebookModel {
   private(set) var shown: GridShown?
   /// What to say in place of the grid. Nil when there is something to put in it.
   private(set) var empty: Rules.EmptyPage?
+  /// The filters that are on, for the toolbar.
+  private(set) var chips: [Rules.Chip] = []
   var place: Rules.Place?
   /// The box a score is being typed in.
   var box: OpenBox?
@@ -79,6 +81,8 @@ final class GradebookModel {
     rest(on: nil)
     choose(show: show)
   }
+  /// The × on a chip.
+  func remove(_ chip: Rules.Chip) { choose(filters: chip.without) }
   /// Changes the filters named, and leaves the others.
   func filter(
     categories: [Door.CategoryId]? = nil, competencies: [Door.CompetencyId]? = nil, modules: [Door.ModuleId]? = nil,
@@ -99,7 +103,9 @@ final class GradebookModel {
     guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
     kept = GridMeasure.Kept(
       names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())
+    let chips = await chips(for: asked.filters, desk)
     guard asked == choices, classId == desk.classId else { return }
+    self.chips = chips
     // A kind of work with nothing left waiting has gone back to All.
     if sheet.show != asked.show { choose(show: sheet.show) }
     read = Read(sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
