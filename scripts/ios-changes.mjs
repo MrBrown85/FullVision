@@ -1,0 +1,36 @@
+// Which apps a change can reach, for .github/workflows/ios.yml. The teacher apps are packed from the web's own files, so
+// what counts is what the packs hold, asked of the packs themselves: a file that goes into one is never missed.
+//
+//   git diff --name-only … | node scripts/ios-changes.mjs     prints students=true|false and teacher=true|false
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { packDoorForMac } from './build-door-pack.mjs';
+import { packTeacherPack } from './build-teacher-pack.mjs';
+
+/* The apps themselves, what the students' app links to, and the sample class every app carries. */
+const APPS = /^(ios\/|docs\/api\/|assets\/sample-|\.github\/workflows\/ios\.yml$|scripts\/ios-changes\.mjs$)/;
+/* What makes the packs (Vite reads tsconfig.json), and what the apps' tests read (ios/test-mac.sh, EngineTests.swift). */
+const TEACHER = new Set([
+  'scripts/build-teacher-pack.mjs',
+  'scripts/build-door-pack.mjs',
+  'package-lock.json',
+  'tsconfig.json',
+  'tests/eval-fixture.js',
+  'tests/fixtures/golden-grades.json',
+]);
+
+/** Every file of the web's that a teacher app is packed from. */
+export async function packedFrom() {
+  const packs = await Promise.all([packTeacherPack(), packDoorForMac()]);
+  return new Set(packs.flatMap(({ sources }) => sources));
+}
+
+export function reached(changed, held) {
+  const students = changed.some(file => APPS.test(file));
+  return { students, teacher: students || changed.some(file => TEACHER.has(file) || held.has(file)) };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { students, teacher } = reached(readFileSync(0, 'utf8').split('\n'), await packedFrom());
+  console.log(`students=${students}\nteacher=${teacher}`);
+}
