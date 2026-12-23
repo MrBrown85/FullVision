@@ -16,6 +16,15 @@
   height: 22px;
 }
 
+button.type:hover {
+  filter: brightness(0.94);
+}
+
+button.tag:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .main {
   min-width: 0;
 }

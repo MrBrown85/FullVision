@@ -1,0 +1,39 @@
+/* Over the cards, so the panel Filter opens covers them. */
+.bar {
+  --search-width: 280px;
+
+  position: relative;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+/* From and To, in line with the names of the rows over them. */
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px var(--space-3) 6px 38px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.range label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.range input {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}

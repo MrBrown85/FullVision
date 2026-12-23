@@ -1,27 +1,38 @@
+import type { RefObject } from 'react';
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
-import type { ClassId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import type { Day, Feed } from '../model/feed.ts';
+import type { Filters } from '../model/filters.ts';
+import { toggled } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
+import { FindBar } from './FindBar.tsx';
+import type { FilterBy } from './ObservationCard.tsx';
 import { ObservationCard } from './ObservationCard.tsx';
 import css from './Observations.module.css';
 import { useFeed } from './useFeed.ts';
 
-/** Everything noticed in the class, the newest first, under the day it was written. */
+/** Everything noticed in the class, the newest first, under the day it was written, and the bar that finds some of it. */
 export function Observations(props: {
   readonly classId: ClassId;
   /** This page in today's FullVision, which can do what this one can't yet. */
   readonly todayPage: string;
   readonly onAdd: (opener: HTMLElement) => void;
+  /** The students the feed is narrowed to: the ones picked in the class list. */
+  readonly students: readonly StudentId[];
+  readonly onStudents: (students: readonly StudentId[]) => void;
 }) {
-  const { feed, limit, showMore, toggle } = useFeed(props.classId);
+  const page = useFeed(props.classId, props.students, props.onStudents);
+  const { feed, limit } = page;
   const cards = useRef<HTMLDivElement>(null);
+  const filter = useRef<HTMLButtonElement>(null);
   /** The keyboard goes to the first of the new ones. */
   const showAndGo = () => {
-    flushSync(showMore);
+    flushSync(page.showMore);
     cards.current?.querySelectorAll('article')[limit]?.focus();
   };
+  const by = useFilterBy(page, filter);
   return (
     <div className={css['page']}>
       <div ref={cards} className={css['column']}>
@@ -34,9 +45,10 @@ export function Observations(props: {
             {LABELS.searchAndEdit}
           </a>
         </div>
+        <FindBar page={page} filter={filter} />
         {feed.empty && <Nothing {...feed.empty} />}
         {feed.days.map(day => (
-          <DayOf key={day.day} day={day} onToggle={toggle} />
+          <DayOf key={day.day} day={day} by={by} onToggle={page.toggle} />
         ))}
         {feed.more && (
           <p className={css['more']}>
@@ -51,7 +63,22 @@ export function Observations(props: {
   );
 }
 
-function DayOf({ day, onToggle }: { readonly day: Day; readonly onToggle: (key: string) => void }) {
+/** A press on a card's type or tag puts that filter on, or takes it off. The keyboard stays on what was pressed, or goes
+    to Filter when its card has gone. */
+function useFilterBy(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButtonElement | null>): FilterBy {
+  const { filters } = page;
+  const set = (next: Filters, from: HTMLElement) => {
+    flushSync(() => page.setFilters(next));
+    if (!from.isConnected) filter.current?.focus();
+  };
+  return {
+    type: (type, from) => set({ ...filters, types: toggled(filters.types, type) }, from),
+    tag: (tag, from) => set({ ...filters, tags: toggled(filters.tags, tag) }, from),
+  };
+}
+
+function DayOf(props: { readonly day: Day; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
+  const { day } = props;
   return (
     <section className={css['day']}>
       <header className={css['heading']}>
@@ -59,7 +86,7 @@ function DayOf({ day, onToggle }: { readonly day: Day; readonly onToggle: (key: 
         <span className={css['count']}>{day.count}</span>
       </header>
       {day.cards.map(card => (
-        <ObservationCard key={card.key} card={card} onToggle={() => onToggle(card.key)} />
+        <ObservationCard key={card.key} card={card} by={props.by} onToggle={() => props.onToggle(card.key)} />
       ))}
     </section>
   );
