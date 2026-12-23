@@ -2,10 +2,18 @@ import { useSyncExternalStore } from 'react';
 
 const canvas = document.createElement('canvas').getContext('2d');
 
+/** Read once each: they never change, and a class's names are all measured again as a font comes in, perhaps mid-scroll. */
+const families = new Map<string, string>();
+function familyOf(token: string): string {
+  const known = families.get(token) || getComputedStyle(document.documentElement).getPropertyValue(token);
+  families.set(token, known);
+  return known;
+}
+
 /** How wide words are drawn, in pixels, without putting them on the page. */
 export function textWidth(words: string, weight: number, size: number, family = '--font-base'): number {
   if (!canvas) return 0;
-  canvas.font = `${weight} ${size}px ${getComputedStyle(document.documentElement).getPropertyValue(family)}`;
+  canvas.font = `${weight} ${size}px ${familyOf(family)}`;
   return canvas.measureText(words).width;
 }
 
