@@ -29,6 +29,7 @@ async function open(page, { seed = workSeed(1), delay = 0, answers } = {}) {
 }
 
 test('asks for the newest hand-ins as it opens (A8)', async ({ page }) => {
+  const opened = Date.now();
   await open(page);
   const lists = () =>
     page.evaluate(() => window.__asked.filter(each => each === 'list_course_submissions_since').length);
@@ -46,6 +47,8 @@ test('asks for the newest hand-ins as it opens (A8)', async ({ page }) => {
   await openGrader(page, 'Alice Anderson', 'Piece 1');
   await expect(side(page).getByText('My second try.')).toBeVisible();
   expect(await lists()).toBeGreaterThan(before);
+  // Sooner than the 30 seconds within which a page's own look asks nothing.
+  expect(Date.now() - opened).toBeLessThan(30_000);
 });
 
 test('a page is a grey box, then its small picture, then the whole one, and never a broken picture (D18)', async ({

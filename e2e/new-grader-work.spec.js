@@ -134,7 +134,7 @@ test('fills the window with work beside the rubric, and says what came in', asyn
   await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toHaveCount(0);
   await chip.focus();
   await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
   await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toHaveCount(0);
   await chip.click();
   await expect(page.getByText(/^Handed In .+ · 1 photo$/)).toBeVisible();

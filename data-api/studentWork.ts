@@ -98,9 +98,9 @@ function loadOf(classId: ClassId): StudentWorkLoad {
 /** The list of work didn't come, so work may be in that no screen can show. */
 export const didWorkFail = (classId: ClassId): boolean => loadOf(classId) === 'failed';
 
-/** Asks the server for the class's work. For the Grader, as it opens, and for Try Again. */
+/** Asks the server for the class's work, however lately it was read. For the Grader, as it opens, and for Try Again. */
 export function lookForHandIns(classId: ClassId): void {
-  const asked: Promise<unknown> = refreshStudentWork(classId);
+  const asked: Promise<unknown> = refreshStudentWork(classId, { force: true });
   // The data layer says when work arrives, and not when it is asked for or fails to come.
   noteChoice();
   const come = () => noteChoice();

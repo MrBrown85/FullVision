@@ -28,6 +28,7 @@ test.use({ bypassCSP: true });
 test.beforeEach(({ page }) => openDemo(page));
 
 const FIRST = 'Variable Identification';
+const NAMES = ['Emerging', 'Developing', 'Proficient', 'Extending'];
 const words = page => grader(page).getByText('Correctly identifies independent, dependent, and controlled variables');
 /** Where everything on the page sits, but what a pick draws: − and +, and the words with Undo. */
 const places = page =>
@@ -91,6 +92,17 @@ test('a level is picked, takes a − or +, and a second click clears it, with Un
   await expect(told).toHaveCount(0);
 });
 
+/** The same, less the sideways place of `bar`'s own levels: the chosen one takes the room its − and + need from them. */
+const placesBut = (all, bar) =>
+  bar.evaluate((bar, all) => {
+    const own = [...bar.querySelectorAll('button[aria-pressed]')].map(each => {
+      const { x, y, height } = each.getBoundingClientRect();
+      const [top, tall] = [Math.round(y), Math.round(height)];
+      return [`BUTTON ${Math.round(x)} ${top} ${tall}`, `BUTTON ${top} ${tall}`];
+    });
+    return all.map(each => own.find(([place]) => place === each)?.[1] ?? each);
+  }, all);
+
 for (const [work, criterion] of [
   [RUBRIC, FIRST],
   [COMPETENCIES, 'Data Recording'],
@@ -98,16 +110,61 @@ for (const [work, criterion] of [
   test(`picking and pointing at a level moves nothing else on ${work} (L32)`, async ({ page }) => {
     await openGradebook(page);
     await openGrader(page, HANNAH, work);
+    const bar = card(page, criterion).getByRole('group').first();
+    const rest = async () => placesBut(await places(page), bar);
+    const chosen = bar.locator('[data-name]').locator('..').and(page.locator('[aria-pressed="true"]'));
     for (const font of FONTS) {
       await useFont(page, font);
-      const before = await places(page);
+      const before = await rest();
+      // Pointing moves nothing at all, with a level chosen and with none.
+      const pointsFreely = async () => {
+        const all = await places(page);
+        for (const name of NAMES) {
+          await level(page, criterion, name).hover({ position: { x: 8, y: 18 } });
+          expect(await places(page)).toEqual(all);
+        }
+      };
+      if (await chosen.count()) await chosen.click({ position: { x: 8, y: 18 } });
+      await expect(chosen).toHaveCount(0);
+      await pointsFreely();
+      expect(await rest()).toEqual(before);
       await level(page, criterion, 'Extending').click();
-      await level(page, criterion, 'Emerging').hover();
-      expect(await places(page)).toEqual(before);
-      await level(page, criterion, 'Extending').click();
-      expect(await places(page)).toEqual(before);
+      await pointsFreely();
+      expect(await rest()).toEqual(before);
       await level(page, criterion, 'Proficient').click();
+      expect(await rest()).toEqual(before);
     }
+  });
+
+for (const [width, font] of [
+  [1440, 'wide'],
+  [400, 'page'],
+  [400, 'wide'],
+])
+  test(`a second click in the same place is never on another level, at ${width} px in the ${font} font (L32)`, async ({
+    page,
+  }) => {
+    await openGradebook(page);
+    await openGrader(page, HANNAH, CHECKLISTS);
+    await useFont(page, font);
+    await page.setViewportSize({ width, height: 900 });
+    for (const from of NAMES)
+      for (const to of NAMES.filter(name => name !== from)) {
+        const [was, next] = [from, to].map(name => level(page, 'Scientific Inquiry', name));
+        if ((await was.getAttribute('aria-pressed')) !== 'true') await was.click({ position: { x: 8, y: 18 } });
+        await expect(was).toHaveAttribute('aria-pressed', 'true');
+        await next.scrollIntoViewIfNeeded();
+        const { x, y, width: wide, height } = await next.boundingBox();
+        const at = [x + wide / 2, y + height / 2];
+        await page.mouse.click(...at);
+        await expect(next).toHaveAttribute('aria-pressed', 'true');
+        const under = await page.evaluate(([x, y]) => {
+          const button = document.elementFromPoint(x, y).closest('button');
+          return [button.closest('[data-level]')?.querySelector('[data-name]').textContent, button.ariaLabel];
+        }, at);
+        console.log(width, font, from, to, JSON.stringify(under));
+        expect(under[0]).toBe(to);
+      }
   });
 
 test('each level’s words show under it when there is room, and Level Words in ⋯ decides at any width (L8 L33 L34 T11)', async ({
@@ -285,7 +342,7 @@ test('at 400 px every name is inside its own button, whichever level is chosen (
   for (const font of FONTS) {
     await useFont(page, font);
     const { height } = await first.boundingBox();
-    for (const name of ['Emerging', 'Developing', 'Proficient', 'Extending']) {
+    for (const name of NAMES) {
       const button = level(page, 'Scientific Inquiry', name);
       if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
       await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -325,16 +382,15 @@ test('beside the work, a level’s name is whole wherever today’s is (L11)', a
   await openGradebook(page);
   await openGrader(page, HANNAH, CHECKLISTS);
   await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
-  const names = ['Emerging', 'Developing', 'Proficient', 'Extending'];
   for (const font of ['page', 'wide']) {
     for (const one of [page, today]) {
       await useFont(one, font);
       await one.setViewportSize({ width: 1440, height: 900 });
     }
-    for (const [at, name] of names.entries()) {
+    for (const [at, name] of NAMES.entries()) {
       await todays.locator('button[data-level]').nth(at).click();
       await level(page, 'Scientific Inquiry', name).click();
-      const whole = async () => (await todays.innerText()).split(/\s+/).filter(word => names.includes(word));
+      const whole = async () => (await todays.innerText()).split(/\s+/).filter(word => NAMES.includes(word));
       const ours = () =>
         card(page, 'Scientific Inquiry')
           .locator('[data-name]:not([data-short])')
