@@ -67,13 +67,6 @@
   font-weight: 600;
 }
 
-.chips > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  white-space: nowrap;
-}
-
 @media (max-width: 560px) {
   .stats[data-count='4'],
   .stats[data-points] {

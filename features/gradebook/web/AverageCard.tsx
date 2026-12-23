@@ -7,7 +7,7 @@ import type { Span, Standing } from '../../../data-api/results.ts';
 import { readClassFigure, readCompletion, readLevelCounts, readSpan, readStanding } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LevelBar } from '../../../ui/LevelBar.tsx';
-import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
+import { StatusCounts } from '../../../ui/StatusCounts.tsx';
 import css from './AverageCard.module.css';
 
 const [GAP, EDGE] = [6, 8];
@@ -150,24 +150,7 @@ function Chips({ missing, excused, late }: Standing) {
   return (
     <Part title="Completion">
       <div className={css['chips']}>
-        {missing.length > 0 && (
-          <span>
-            <Missing />
-            {missing.length} missing
-          </span>
-        )}
-        {excused.length > 0 && (
-          <span>
-            <Excused />
-            {excused.length} excused
-          </span>
-        )}
-        {late.length > 0 && (
-          <span>
-            <Late />
-            {late.length} late
-          </span>
-        )}
+        <StatusCounts missing={missing} excused={excused} late={late} isLowerCase />
       </div>
     </Part>
   );

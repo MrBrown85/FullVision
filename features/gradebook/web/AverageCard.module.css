@@ -89,13 +89,6 @@
   font-size: var(--text-sm);
 }
 
-.chips > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  white-space: nowrap;
-}
-
 .foot {
   display: flex;
   justify-content: space-between;
