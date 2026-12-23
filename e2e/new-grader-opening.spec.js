@@ -7,9 +7,11 @@ import {
   CECE,
   HANNAH,
   NOOR,
+  POINTS,
   RUBRIC,
   card,
   cell,
+  foot,
   grader,
   grid,
   level,
@@ -70,14 +72,80 @@ test('a level is saved for the student it was picked on, and steps go in the ord
   expect((await saved(page, NOOR, RUBRIC)).scores).toEqual([2, 4, 4]);
 });
 
-test('Back closes it and stays on the Gradebook, and so does a press beside it (A13)', async ({ page }) => {
+test('Back, a reload and a press beside it close it, and stay on the Gradebook (A13)', async ({ page }) => {
   await openGrader(page, NOOR, RUBRIC);
   await page.goBack();
   await expect(grader(page)).toHaveCount(0);
   await expect(grid(page)).toBeVisible();
   expect(page.url()).toBe(NEW_APP + '/gradebook');
+  // A reload closes it: it would open again on the student it began with, not the one it had gone on to.
+  await openGrader(page, NOOR, RUBRIC);
+  await page.keyboard.press('ArrowRight');
+  await page.reload();
+  await expect(grid(page)).toBeVisible();
+  await expect(grader(page)).toHaveCount(0);
   await openGrader(page, NOOR, RUBRIC);
   await page.mouse.click(10, 700);
   await expect(grader(page)).toHaveCount(0);
   await expect(grid(page)).toBeVisible();
+});
+
+/** Keeps each animation the page starts, and holds it where it began. */
+const holdMotion = (page, isStuck) =>
+  page.addInitScript(stuck => {
+    window.__played = [];
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if (options.pseudoElement === '::before') window.__played.push({ from: frames[0].transform, ...options });
+      if (this.closest('[role=dialog]')?.contains(this) || options.pseudoElement) animation.pause();
+      return animation;
+    };
+    if (stuck) Object.defineProperty(document, 'timeline', { value: { currentTime: 1 } });
+  }, isStuck);
+
+test('it grows from the cell in 220 ms, takes a click while it does, and shows though the clock is stuck (A2–A4)', async ({
+  page,
+}) => {
+  await holdMotion(page, false);
+  await openGradebook(page);
+  await openGrader(page, NOOR, RUBRIC);
+  const played = await page.evaluate(() => window.__played);
+  expect(played).toHaveLength(1);
+  expect(played[0]).toMatchObject({
+    duration: 220,
+    from: expect.stringMatching(/^translate\(.+px, .+px\) scale\(0\./),
+  });
+  // Held there for good, it still takes the click.
+  await level(page, 'Variable Identification', 'Emerging').click();
+  expect((await saved(page, NOOR, RUBRIC)).scores).toEqual([1, 4, 4]);
+
+  await holdMotion(page, true);
+  await openGradebook(page);
+  await openGrader(page, NOOR, RUBRIC);
+  await expect(grader(page).locator('header')).toHaveCSS('opacity', '1');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGradebook(page);
+  await openGrader(page, NOOR, RUBRIC);
+  expect(await page.evaluate(() => window.__played)).toEqual([]);
+});
+
+test('the bar says what the work counts as and that it needs a category, and the foot has the percent (B13 B14 L6)', async ({
+  page,
+}) => {
+  await openGradebook(page, () => {
+    const course = { id: 'sci8', name: 'Science 8', gradeLevel: '8', gradingSystem: 'both' };
+    localStorage.setItem('gb-courses', JSON.stringify({ sci8: course }));
+    const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+    delete works.find(each => each.title === 'Data Reading Quiz').categoryId;
+    localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+  });
+  await openGrader(page, NOOR, RUBRIC);
+  await expect(grader(page).locator('header')).toContainText('Counts');
+  await expect(grader(page)).not.toContainText('Needs a Category');
+  await expect(foot(page)).toContainText(/Extending.*%/);
+  await page.keyboard.press('Escape');
+  await openGrader(page, NOOR, POINTS);
+  await expect(grader(page).getByText('Needs a Category')).toBeVisible();
 });

@@ -11,33 +11,39 @@ import { useTold } from '../features/grader/web/useTold.ts';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    grading?: GraderPlace | undefined;
+    isGrading?: true;
   }
 }
 
-/** The Grader, over a page. It is a step of its own in the browser's history, so Back closes it. */
+/** The Grader, over a page. It is a step of its own in the browser's history, so Back closes it. A reload closes it too:
+    history would know who it opened on, and not who it had gone on to. */
 export function useGrading(classId: ClassId): { readonly box: ReactNode; readonly grade: OnGrade } {
-  const place = useLocation({ select: ({ state }) => state.grading });
+  const [opened, setOpened] = useState<{ readonly place: GraderPlace; readonly from: DOMRect | null } | null>(null);
+  const isGrading = useLocation({ select: ({ state }) => state.isGrading });
   const navigate = useNavigate();
-  const [from, setFrom] = useState<DOMRect | null>(null);
+  const telling = useTold();
   /** Who it is on now, and who to tell when it closes. */
   const ends = useRef<{ studentId: StudentId; onClosed: (studentId: StudentId) => void }>(null);
-  const telling = useTold();
   const isClosing = useRef(false);
-  const isOpen = place?.classId === classId;
+  const isOpen = opened !== null && isGrading;
   useEffect(() => {
-    isClosing.current = false;
-    if (isOpen) return;
-    ends.current?.onClosed(ends.current.studentId);
-    ends.current = null;
+    if (!isOpen) return undefined;
+    return () => {
+      setOpened(null);
+      ends.current?.onClosed(ends.current.studentId);
+    };
   }, [isOpen]);
-  const grade: OnGrade = ({ studentId, assessmentId, order, from: cell, onClosed }) => {
+  const grade: OnGrade = ({ studentId, assessmentId, order, from, onClosed }) => {
     ends.current = { studentId, onClosed };
-    setFrom(cell);
-    const grading = { classId, assessmentId, studentId, order, byGroup: false };
-    navigate({ to: '.', search: true, hash: true, state: old => ({ ...old, grading }), resetScroll: false }).catch(
-      reportError,
-    );
+    isClosing.current = false;
+    setOpened({ place: { classId, assessmentId, studentId, order, byGroup: false }, from });
+    navigate({
+      to: '.',
+      search: true,
+      hash: true,
+      state: old => ({ ...old, isGrading: true as const }),
+      resetScroll: false,
+    }).catch(reportError);
   };
   const close = () => {
     // Going back takes a moment, and a second press would leave the page.
@@ -48,7 +54,7 @@ export function useGrading(classId: ClassId): { readonly box: ReactNode; readonl
     if (ends.current) ends.current.studentId = studentId;
   };
   const box = isOpen ? (
-    <Grader place={place} from={from} telling={telling} onStudent={step} onClose={close} />
+    <Grader {...opened} telling={telling} onStudent={step} onClose={close} />
   ) : (
     <ToldMessage telling={telling} onUndo={undoChange} />
   );
