@@ -1,0 +1,184 @@
+{
+  "group": "Overall",
+  "subjects": ["science"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n622",
+          "text": "{His} strongest skill is judging how reliable a result is and how the method could be improved.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "evaluating" }
+        },
+        {
+          "id": "n623",
+          "text": "When an experiment ends, {he} can say how much to trust the result and what to change.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "evaluating" }
+        },
+        {
+          "id": "n624",
+          "text": "{His} highest marks are for finding what limits a result and how to improve the method.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "evaluating" }
+        },
+        {
+          "id": "n625",
+          "text": "The skill marked highest so far is asking a question an experiment can test, with a prediction.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "questioning" }
+        },
+        {
+          "id": "n626",
+          "text": "Before a lab, {he} can write a testable question and predict the answer.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "questioning" }
+        },
+        {
+          "id": "n627",
+          "text": "The marks are highest for {his} testable questions and the predictions behind them.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "questioning" }
+        },
+        {
+          "id": "n628",
+          "text": "Of {his} skills, the strongest is planning a fair test and recording each measurement.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "planning" }
+        },
+        {
+          "id": "n629",
+          "text": "When {he} [plans|plan] a lab, {he} [keeps|keep] it fair and [records|record] every measurement.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n630",
+          "text": "{His} highest marks are for labs planned as fair tests, with the measurements recorded carefully.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "planning" }
+        },
+        {
+          "id": "n631",
+          "text": "So far, the skill {he} [has|have] shown most is finding the pattern in a set of results.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "processing" }
+        },
+        {
+          "id": "n632",
+          "text": "Given a table of results, {he} can describe the pattern and what it means.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "processing" }
+        },
+        {
+          "id": "n633",
+          "text": "The highest marks so far are for reading a pattern in the data and explaining it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "processing" }
+        },
+        {
+          "id": "n634",
+          "text": "{His} strongest skill is applying a science idea to a problem in daily life.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "applying" }
+        },
+        {
+          "id": "n635",
+          "text": "When a problem appears outside class, {he} can apply a science idea to it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "applying" }
+        },
+        {
+          "id": "n636",
+          "text": "Where {he} [uses|use] science ideas on everyday problems, {his} marks are highest.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "applying" }
+        },
+        {
+          "id": "n637",
+          "text": "The skill marked highest so far is explaining results clearly, with science words and a labelled graph.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "communicating" }
+        },
+        {
+          "id": "n638",
+          "text": "When {he} [reports|report] a result, {he} [uses|use] science words and a labelled graph.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n639",
+          "text": "{His} highest marks are for results explained in science words with a labelled graph.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "communicating" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n906",
+          "text": "{He} can judge how reliable a result is and how the method could be improved.",
+          "when": { "topSkill": "evaluating" }
+        },
+        {
+          "id": "n907",
+          "text": "How far a result can be trusted, and what to change, is a strength of {his} lab work.",
+          "when": { "topSkill": "evaluating" }
+        },
+        {
+          "id": "n908",
+          "text": "{He} can ask a testable question and make a prediction.",
+          "when": { "topSkill": "questioning" }
+        },
+        {
+          "id": "n909",
+          "text": "A testable question with a prediction is how {his} investigations begin.",
+          "when": { "topSkill": "questioning" }
+        },
+        {
+          "id": "n910",
+          "text": "{He} can plan a fair test and record each measurement carefully.",
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n911",
+          "text": "{His} tests are fair, and the measurements are recorded carefully.",
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n912",
+          "text": "{He} can describe the pattern in a set of data and what it shows.",
+          "when": { "topSkill": "processing" }
+        },
+        {
+          "id": "n913",
+          "text": "The pattern in the data, and what it means, is a strength of {his} lab work.",
+          "when": { "topSkill": "processing" }
+        },
+        {
+          "id": "n914",
+          "text": "{He} can apply a science idea to a problem in daily life.",
+          "when": { "topSkill": "applying" }
+        },
+        {
+          "id": "n915",
+          "text": "Science ideas from class appear in how {he} [explains|explain] problems in daily life.",
+          "when": { "topSkill": "applying" }
+        },
+        {
+          "id": "n916",
+          "text": "{He} can explain a result clearly, with science words and a labelled graph.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n917",
+          "text": "{His} lab reports explain each result with science words and a labelled graph.",
+          "when": { "topSkill": "communicating" }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,311 @@
+{
+  "group": "Overall",
+  "subjects": ["adst"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n703",
+          "text": "{His} strongest skill is testing a prototype and using the results to improve it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "testing" }
+        },
+        {
+          "id": "n704",
+          "text": "When {he} [tests|test] a prototype, {he} [uses|use] the results to improve it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "testing" }
+        },
+        {
+          "id": "n705",
+          "text": "{His} highest marks are for prototypes improved after testing.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "testing" }
+        },
+        {
+          "id": "n706",
+          "text": "The skill marked highest so far is explaining how a project was made and what could be improved.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "sharing" }
+        },
+        {
+          "id": "n707",
+          "text": "When {he} [shares|share] a project, {he} can explain how it was made and what to improve.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "sharing" }
+        },
+        {
+          "id": "n708",
+          "text": "The marks are highest where {he} [explains|explain] how a project was made.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "sharing" }
+        },
+        {
+          "id": "n709",
+          "text": "Of {his} skills, the strongest is choosing the right tool or program for each step.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "tools" }
+        },
+        {
+          "id": "n710",
+          "text": "At each step of a project, {he} [chooses|choose] the tool or program that fits.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "tools" }
+        },
+        {
+          "id": "n711",
+          "text": "{His} highest marks are for choosing the right tool for each step of a project.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "tools" }
+        },
+        {
+          "id": "n712",
+          "text": "So far, the skill {he} [has|have] shown most is planning a design with a sketch and measurements.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "designing" }
+        },
+        {
+          "id": "n713",
+          "text": "Before {he} [makes|make] something, {he} [plans|plan] it with a sketch and measurements.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "designing" }
+        },
+        {
+          "id": "n714",
+          "text": "The highest marks so far are for designs planned with a sketch and measurements.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "designing" }
+        },
+        {
+          "id": "n715",
+          "text": "{His} strongest skill is using tools safely and carefully to finish a project.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "making" }
+        },
+        {
+          "id": "n716",
+          "text": "When {he} [makes|make] a project, {he} [uses|use] the tools safely and [finishes|finish] the work.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "making" }
+        },
+        {
+          "id": "n717",
+          "text": "Where {he} [finishes|finish] a project with the tools used safely, {his} marks are highest.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "making" }
+        }
+      ]
+    },
+    "strengths-more": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n790",
+          "text": "{He} can follow every safety step before and while using a tool or machine.",
+          "when": { "topSkill": "safety" }
+        },
+        {
+          "id": "n791",
+          "text": "Before {he} [uses|use] a tool or machine, and while using it, each safety step is followed.",
+          "when": { "topSkill": "safety" }
+        },
+        {
+          "id": "n792",
+          "text": "Safety is a strength: every step is followed before and during each task.",
+          "when": { "topSkill": "safety" }
+        },
+        {
+          "id": "n793",
+          "text": "{He} can follow a recipe in order, measuring each ingredient and timing each step.",
+          "when": { "topSkill": "foodPrep" }
+        },
+        {
+          "id": "n794",
+          "text": "When {he} [cooks|cook] from a recipe, each ingredient is measured and each step is timed.",
+          "when": { "topSkill": "foodPrep" }
+        },
+        {
+          "id": "n795",
+          "text": "Recipes are a strength: the steps in order, each ingredient measured and each step timed.",
+          "when": { "topSkill": "foodPrep" }
+        },
+        {
+          "id": "n796",
+          "text": "{He} can read a pattern and sew each seam in the order it gives.",
+          "when": { "topSkill": "sewing" }
+        },
+        {
+          "id": "n797",
+          "text": "From a pattern, {he} [sews|sew] each seam in the order the pattern gives.",
+          "when": { "topSkill": "sewing" }
+        },
+        {
+          "id": "n798",
+          "text": "Sewing is a strength: {he} [reads|read] the pattern and [follows|follow] its order.",
+          "when": { "topSkill": "sewing" }
+        },
+        {
+          "id": "n799",
+          "text": "{He} can measure and cut each piece to the plan before joining it.",
+          "when": { "topSkill": "fabricating" }
+        },
+        {
+          "id": "n800",
+          "text": "Each piece {he} [cuts|cut] is measured to the plan before it is joined.",
+          "when": { "topSkill": "fabricating" }
+        },
+        {
+          "id": "n801",
+          "text": "Cutting and joining is a strength: the pieces match the plan and fit together.",
+          "when": { "topSkill": "fabricating" }
+        },
+        {
+          "id": "n802",
+          "text": "{He} can draw a plan to scale with every measurement labelled.",
+          "when": { "topSkill": "drafting" }
+        },
+        {
+          "id": "n803",
+          "text": "When {he} [draws|draw] a plan, it is to scale and every measurement is labelled.",
+          "when": { "topSkill": "drafting" }
+        },
+        {
+          "id": "n804",
+          "text": "Drafting is a strength: the plans are to scale and fully labelled.",
+          "when": { "topSkill": "drafting" }
+        },
+        {
+          "id": "n805",
+          "text": "{He} can test a program in small parts and fix one error at a time.",
+          "when": { "topSkill": "coding" }
+        },
+        {
+          "id": "n806",
+          "text": "When {he} [writes|write] a program, {he} [tests|test] it in small parts and [fixes|fix] one error at a time.",
+          "when": { "topSkill": "coding" }
+        },
+        {
+          "id": "n807",
+          "text": "Coding is a strength: the programs are tested in parts, one error at a time.",
+          "when": { "topSkill": "coding" }
+        },
+        {
+          "id": "n808",
+          "text": "{He} can plan a media piece for one audience and edit it until the message is clear.",
+          "when": { "topSkill": "media" }
+        },
+        {
+          "id": "n809",
+          "text": "When {he} [makes|make] a media piece, it is planned for one audience and edited until the message is clear.",
+          "when": { "topSkill": "media" }
+        },
+        {
+          "id": "n810",
+          "text": "Media work is a strength: one audience in mind, and edited until the message is clear.",
+          "when": { "topSkill": "media" }
+        },
+        {
+          "id": "n811",
+          "text": "{He} can explain who a product is for and how its price covers its costs.",
+          "when": { "topSkill": "business" }
+        },
+        {
+          "id": "n812",
+          "text": "When {he} [presents|present] a product, {he} [names|name] who it is for and how the price covers the costs.",
+          "when": { "topSkill": "business" }
+        },
+        {
+          "id": "n813",
+          "text": "Business tasks are a strength: who the product is for, and what its price covers.",
+          "when": { "topSkill": "business" }
+        },
+        {
+          "id": "n814",
+          "text": "{He} can choose a material for a job and say why it suits the job.",
+          "when": { "topSkill": "materials" }
+        },
+        {
+          "id": "n815",
+          "text": "Given a job, {he} [picks|pick] a material that suits it and [says|say] why.",
+          "when": { "topSkill": "materials" }
+        },
+        {
+          "id": "n816",
+          "text": "Material choice is a strength: the material suits the job, and {he} can say why.",
+          "when": { "topSkill": "materials" }
+        },
+        {
+          "id": "n817",
+          "text": "{He} can share the work in a group build and follow the plan the group agreed.",
+          "when": { "topSkill": "collaborating" }
+        },
+        {
+          "id": "n818",
+          "text": "In a group build, {he} [takes|take] a share of the work and [follows|follow] the agreed plan.",
+          "when": { "topSkill": "collaborating" }
+        },
+        {
+          "id": "n819",
+          "text": "Group builds are a strength: the work is shared and the agreed plan followed.",
+          "when": { "topSkill": "collaborating" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n960",
+          "text": "{He} can test a prototype and use the results to improve it.",
+          "when": { "topSkill": "testing" }
+        },
+        {
+          "id": "n961",
+          "text": "Prototypes are tested in {his} work, and the results improve the next version.",
+          "when": { "topSkill": "testing" }
+        },
+        {
+          "id": "n962",
+          "text": "{He} can explain how a project was made and what could be improved.",
+          "when": { "topSkill": "sharing" }
+        },
+        {
+          "id": "n963",
+          "text": "How a project was made, and what could be improved, is something {he} can explain.",
+          "when": { "topSkill": "sharing" }
+        },
+        {
+          "id": "n964",
+          "text": "{He} can choose the tool or program that fits each step of a project.",
+          "when": { "topSkill": "tools" }
+        },
+        {
+          "id": "n965",
+          "text": "The tool or program for each step of a project is a choice {he} can explain.",
+          "when": { "topSkill": "tools" }
+        },
+        {
+          "id": "n966",
+          "text": "{He} can plan a design with a sketch and measurements before making it.",
+          "when": { "topSkill": "designing" }
+        },
+        {
+          "id": "n967",
+          "text": "A sketch and measurements come first in {his} projects.",
+          "when": { "topSkill": "designing" }
+        },
+        {
+          "id": "n968",
+          "text": "{He} can use tools safely and carefully to finish a project.",
+          "when": { "topSkill": "making" }
+        },
+        {
+          "id": "n969",
+          "text": "{His} projects are finished with safe tool use at each step.",
+          "when": { "topSkill": "making" }
+        }
+      ]
+    }
+  }
+}

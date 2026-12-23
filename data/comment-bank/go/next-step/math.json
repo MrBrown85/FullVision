@@ -1,0 +1,250 @@
+{
+  "group": "Next Step",
+  "subjects": ["math"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng21", "text": "A next step is to show each step of a solution and check the answer." },
+        { "id": "ng22", "text": "A next step for {him} is to explain why each step of a solution works." }
+      ]
+    },
+    "habit": {
+      "every": { "when": { "feedback": 2 }, "claims": ["habits"], "src": "new" },
+      "sentences": [
+        { "id": "g210", "text": "Showing every step, not just the answer, is the next thing for {him} to practise." },
+        {
+          "id": "g211",
+          "text": "Checking each answer before the next question would catch most of the mistakes {he} [makes|make]."
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g354",
+          "text": "Next, {he} can show each step of a solution so someone else can follow it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g355",
+          "text": "The next step for {him} is to write every step of a solution before the answer.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g356",
+          "text": "Showing the steps behind each answer is what {he} can practise next.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g357",
+          "text": "{His} next step is to write each solution in order, one line at a time.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g358",
+          "text": "Next, {he} can connect a math idea to a real situation.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g359",
+          "text": "The next step for {him} is to explain where a method from class is used outside school.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g360",
+          "text": "Linking a math idea to a problem from daily life is {his} next step.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g361",
+          "text": "{His} next step is to write what a solution means in the situation behind it.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g362",
+          "text": "Next, {he} can explain why a method works, not just the steps.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "g363",
+          "text": "The next step for {him} is to give the reason behind each step of a solution.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "g364",
+          "text": "Explaining why an answer makes sense is what {he} can practise next.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "g365",
+          "text": "{His} next step is to test whether a rule holds for a new example.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "g366",
+          "text": "Next, {he} can choose a strategy for a new problem and check the answer.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "g367",
+          "text": "The next step for {him} is to try a second method when the first one does not work.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "g368",
+          "text": "Checking each answer against the question before starting the next is {his} next step.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "g369",
+          "text": "{His} next step is to choose a method before starting the calculation.",
+          "when": { "nextSkill": "solving" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"] },
+      "sentences": [
+        {
+          "id": "scg01",
+          "text": "Showing every step of the process, as well as the answer, is {his} next step.",
+          "when": { "nextSkill": "communicating" },
+          "src": "GHS 611"
+        },
+        {
+          "id": "scg02",
+          "text": "Making connections between math ideas, and to real situations, is {his} next step.",
+          "when": { "nextSkill": "connecting" },
+          "src": "GHS 609, 612"
+        },
+        {
+          "id": "scg03",
+          "text": "Choosing a strategy for a new problem, then checking the answer, is {his} next step.",
+          "when": { "nextSkill": "solving" },
+          "src": "GHS 610"
+        },
+        {
+          "id": "scg04",
+          "text": "Solving a question with several steps, one step at a time, is {his} next step.",
+          "when": { "nextSkill": "solving" },
+          "src": "GHS 613"
+        },
+        {
+          "id": "scg05",
+          "text": "Explaining the idea behind a procedure, as well as the steps, is {his} next step.",
+          "when": { "nextSkill": "reasoning" },
+          "src": "GHS 616"
+        },
+        {
+          "id": "scg06",
+          "text": "A check of each answer before the next question is {his} next step.",
+          "when": { "nextSkill": "solving" },
+          "src": "GHS 459"
+        }
+      ]
+    },
+    "estimating": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "estimating" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g474",
+          "text": "Next, {he} can estimate an answer before calculating and compare the two at the end."
+        },
+        { "id": "g475", "text": "The next step for {him} is to say roughly what the answer is before solving it." },
+        {
+          "id": "g476",
+          "text": "Estimating first, then using the estimate to spot an answer that cannot be right, is {his} next step."
+        },
+        {
+          "id": "g477",
+          "text": "{His} next step is to round the numbers and estimate before checking the exact answer against it."
+        }
+      ]
+    },
+    "patterns": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "patterns" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g478",
+          "text": "Next, {he} can describe the rule behind a pattern in words before writing it in symbols."
+        },
+        { "id": "g479", "text": "The next step for {him} is to test a rule on a new case before trusting it." },
+        {
+          "id": "g480",
+          "text": "Finding the rule in a pattern and using it to predict what comes after is {his} next step."
+        },
+        { "id": "g481", "text": "{His} next step is to explain why a pattern continues, not just what comes next." }
+      ]
+    },
+    "graphs": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "graphs" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g482", "text": "Next, {he} can label each axis of a graph and say what one point on it means." },
+        {
+          "id": "g483",
+          "text": "The next step for {him} is to choose a graph or a table and label what each part shows."
+        },
+        {
+          "id": "g484",
+          "text": "Reading a graph from class and saying in words what its shape shows is {his} next step."
+        },
+        { "id": "g485", "text": "{His} next step is to put the data in a table first, then draw the graph from it." }
+      ]
+    },
+    "notation": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "notation" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g486", "text": "Next, {he} can write each line of a solution with the signs and units in place." },
+        { "id": "g487", "text": "The next step for {him} is to copy each symbol exactly from one line to the next." },
+        { "id": "g488", "text": "Writing the unit beside every measurement in an answer is {his} next step." },
+        { "id": "g489", "text": "{His} next step is to write algebra with one equals sign on each line." }
+      ]
+    },
+    "wordProblems": {
+      "every": {
+        "needs": ["nextSkill"],
+        "when": { "nextSkill": "wordProblems" },
+        "claims": ["nextStep"],
+        "src": "new"
+      },
+      "sentences": [
+        {
+          "id": "g490",
+          "text": "Next, {he} can underline the numbers and the question in a word problem before solving it."
+        },
+        {
+          "id": "g491",
+          "text": "The next step for {him} is to write what each number in a problem means before using it."
+        },
+        {
+          "id": "g492",
+          "text": "Finishing a word problem with a sentence that answers the question asked is {his} next step."
+        },
+        {
+          "id": "g493",
+          "text": "{His} next step is to draw the situation in a word problem before choosing an operation."
+        }
+      ]
+    },
+    "procedures": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "procedures" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g494", "text": "Next, {he} can write every step of a procedure, even the steps done mentally." },
+        {
+          "id": "g495",
+          "text": "The next step for {him} is to check the arithmetic in each line before moving to the next."
+        },
+        {
+          "id": "g496",
+          "text": "Practising one procedure until the steps are the same every time is {his} next step."
+        },
+        {
+          "id": "g497",
+          "text": "{His} next step is to redo a question with an arithmetic slip and find where it happened."
+        }
+      ]
+    }
+  }
+}
