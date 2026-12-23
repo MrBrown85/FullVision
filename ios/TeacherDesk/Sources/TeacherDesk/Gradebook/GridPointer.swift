@@ -40,6 +40,7 @@ extension GridScroll {
 
   /// Lights the row and the column under the pointer.
   func hover(_ inWindow: NSPoint?) {
+    guard !isMenuOpen else { return }
     var marked = marks
     marked.onReturn = nil
     let on = inWindow.map(hit) ?? .nothing
@@ -65,9 +66,13 @@ extension GridScroll {
       guard let self else { return }
       let column = await titleAt(x, up)
       guard asked == moves else { return }
-      var marked = marks
-      (marked.hoverRow, marked.hoverColumn) = (nil, column)
-      mark(marked)
+      light(column)
     }
+  }
+
+  func light(_ column: Int?) {
+    var marked = marks
+    (marked.hoverRow, marked.hoverColumn) = (nil, column)
+    mark(marked)
   }
 }
