@@ -1,7 +1,7 @@
 // The rebuilt Grader's keys, Undo and Redo, and work graded by group, in Demo Mode.
 // Each test names the lines of docs/plans/grader-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 import {
   CECE,
   NOOR,
@@ -19,6 +19,8 @@ import {
 
 const FIRST = 'Variable Identification';
 const scores = async (page, who) => (await saved(page, who, RUBRIC)).scores;
+
+test.beforeEach(({ page }) => openDemo(page));
 
 test('⌘Z, ⇧⌘Z and Ctrl+Y take back and do again one change, wherever the keyboard is, and never one behind the Grader (U3, U5)', async ({
   page,

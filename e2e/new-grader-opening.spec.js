@@ -2,6 +2,7 @@
 // Each test names the lines of docs/plans/grader-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
 import {
   CECE,
   HANNAH,
@@ -20,7 +21,10 @@ import {
 
 const left = page => grader(page).getByRole('button', { name: 'Previous Student' });
 
-test.beforeEach(({ page }) => openGradebook(page));
+test.beforeEach(async ({ page }) => {
+  await openDemo(page);
+  await openGradebook(page);
+});
 
 test('a click opens it and changes nothing; Done comes back to the cell of the student it ended on (A1, A9, A16, E10)', async ({
   page,

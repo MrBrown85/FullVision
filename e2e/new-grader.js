@@ -1,7 +1,6 @@
 // What the Grader's tests share: the class it opens from, and what was saved.
 import { expect } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
-import { openDemo } from './new-app-demo.js';
 
 export const CECE = 'Cece Adeyemi';
 export const NOOR = 'Noor Al-Rashid';
@@ -19,12 +18,19 @@ export const grader = page => page.getByRole('dialog').filter({ has: page.getByR
 export const nameShown = page => grader(page).locator('header p').first();
 export const card = (page, name) => grader(page).getByRole('group', { name, exact: true });
 export const level = (page, criterion, name) =>
-  card(page, criterion).getByRole('button', { name: new RegExp(`^${name}( plus| minus)?$`) });
+  card(page, criterion).getByRole('button', { name: new RegExp(`^${name}( [−+])?$`) });
 
-/** The Gradebook in Demo Mode, big enough to draw every row and column. `change` changes the saved class first. */
+export const sign = (page, criterion, name) => card(page, criterion).getByRole('button', { name, exact: true });
+export const foot = page => grader(page).locator('footer');
+export const comment = page => grader(page).getByLabel('Overall Comment');
+export const scoreBox = page => grader(page).getByRole('textbox', { name: /^Score, out of/ });
+export const status = (page, name) => grader(page).getByRole('group', { name: 'Status' }).getByRole('button', { name });
+export const step = (page, name) => grader(page).getByRole('button', { name: `${name} Student` });
+
+/** The Gradebook, once Demo Mode has made its class: big enough to draw every row and column. `change` changes the saved
+    class first. */
 export async function openGradebook(page, change) {
   await page.setViewportSize({ width: 3200, height: 1500 });
-  await openDemo(page);
   if (change) await page.evaluate(change);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
@@ -61,9 +67,21 @@ export const saved = (page, who, work) =>
       return {
         scores: marks.map(each => each.score),
         signs: marks.map(each => each.mod || 0),
+        note: marks.find(each => each.note)?.note ?? '',
         ticked: read('gb-rubric-checks-sci8')[at] ?? [],
         status: read('gb-statuses-sci8')[at] ?? null,
       };
     },
     [who, work],
   );
+
+/** Chooses a cell with the keyboard on it, for a test that types there: a click opens the Grader, and Escape closes it. */
+export async function chooseCell(cell) {
+  const page = cell.page();
+  await cell.click();
+  await expect(grader(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(grader(page)).toHaveCount(0);
+  await expect(cell).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('grid')).toBeFocused();
+}

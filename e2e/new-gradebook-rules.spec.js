@@ -2,6 +2,7 @@
 // Demo Mode. Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid');
 const nameOf = (page, who) => page.getByRole('rowheader').getByRole('link', { name: who });
@@ -15,7 +16,7 @@ const scoreOf = async (page, who, work) =>
   rowOf(page, who).locator(`[data-column="${await title(page, work).getAttribute('data-title')}"]`);
 /** Types a score, saves it, and puts the keyboard back on the grid. */
 async function type(page, cell, text) {
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.type(text);
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
@@ -172,7 +173,7 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
     const cell = await scoreOf(page, who, work);
     before[work] = await cell.innerText();
     await pick(page, cell, line);
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.press('4');
     await expect(page.getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
     await pick(page, cell, 'Edit Score');
@@ -183,7 +184,7 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
   for (const [work, , mark, keys] of works) {
     const cell = await competencyScoreOf(page, who, work);
     for (const key of keys) {
-      await cell.click();
+      await chooseCell(cell);
       await page.keyboard.press(key);
       await expect(cell).toHaveText(mark);
       await expect(cell).toHaveAttribute('aria-selected', 'true');
@@ -290,7 +291,7 @@ for (const [who, partner, work, count] of [
     await page.getByRole('tab', { name: 'Competencies' }).click();
     const cell = await competencyScoreOf(page, who, work);
     const isThree = (await cell.innerText()).startsWith('3');
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.press(isThree ? '2' : '3');
     await page.getByRole('tab', { name: 'Scores' }).click();
     const other = await scoreOf(page, partner, work);
@@ -404,7 +405,7 @@ async function quickCheckCells(page) {
   return [first, rowOf(page, 'Cece Adeyemi').locator(`[data-column="${at + 1}"]`)];
 }
 async function press(page, cell, key) {
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.press(key);
 }
 
@@ -434,7 +435,7 @@ test('⌘⇧Z and Ctrl+Y put back what Undo took away, until something new is ty
     await undo(page);
     await expect(cell).toHaveText(text);
   }
-  await other.click();
+  await chooseCell(other);
   await redo();
   await expect(cell).toHaveText('2');
   await expect(cell).toHaveAttribute('aria-selected', 'true');
@@ -455,7 +456,7 @@ test('no key changes a score the teacher isn’t looking at, or by one (E13 J1)'
   await open(page);
   const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');
   await type(page, cell, '3');
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.type('4');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowUp');
@@ -472,7 +473,7 @@ test('no key changes a score the teacher isn’t looking at, or by one (E13 J1)'
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(cell).toHaveText('4');
-  await cell.click();
+  await chooseCell(cell);
   await undo(page);
   await expect(cell).toHaveText('3');
 });

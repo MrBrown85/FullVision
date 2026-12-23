@@ -33,15 +33,11 @@ function useTyping(box: RefObject<HTMLElement | null>, sheet: GridSheet, view: V
     const cell = { classId: sheet.classId, studentId: student.id, assessmentId: column.assessment.id };
     return keyPressed(view.view, cell, column.row?.rowId ?? null, key);
   };
-  /** Types a key in a cell. No key is Edit Score: its box opens on the score, or the Grader where it has no box. */
+  /** Types a key in a cell, or opens its box on the score for Edit Score. */
   const type = (at: Place, key: string | null): boolean => {
     const pressed = pressedAt(at, key);
     if (!pressed?.isTaken) return false;
     if (pressed.box) setTyping(pressed.box);
-    else if (key === null) {
-      grade(at);
-      return true;
-    }
     if (pressed.goesDown) choose(moved(at, 'down', sheet.students.length, sheet.columns.length));
     if (pressed.words) say({ words: pressed.words, place: at, isRefusal: pressed.isRefusal });
     if (pressed.told) view.offer.give(pressed.told);
