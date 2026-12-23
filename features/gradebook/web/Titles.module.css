@@ -96,6 +96,7 @@
 .mark {
   flex: none;
   color: var(--text-3);
+  font-size: var(--text-md);
   line-height: 1;
   transform: rotate(45deg);
 }

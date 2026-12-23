@@ -19,6 +19,7 @@
   padding: 8px 12px;
   border-right: 2px solid var(--border);
   border-bottom: 2px solid var(--border);
+  border-top-left-radius: calc(var(--radius) - 1px);
   background: var(--bg);
   overflow: hidden;
 }
