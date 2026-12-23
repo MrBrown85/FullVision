@@ -129,7 +129,10 @@ test('the first of an email change’s two links says to open the other, signed 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('changes the password only with the current one, and says when the server does not answer', async ({ page }) => {
+test('changes the password only with the current one, and says when the server does not answer', async ({
+  page,
+  browserName,
+}) => {
   await openSettings(page);
   const password = form(page, 'Password');
   const [current, next, again] = ['Current Password', 'New Password', 'Confirm New Password'].map(label =>
@@ -148,7 +151,8 @@ test('changes the password only with the current one, and says when the server d
   await change.click();
   await expect(password.getByRole('alert')).toContainText('server didn’t answer');
   await expect(next).toHaveValue('another1!');
-  await expect(change).toBeFocused();
+  // Safari gives a pressed button no focus to keep.
+  if (browserName !== 'webkit') await expect(change).toBeFocused();
 
   await page.evaluate(() => (window.__offline = false));
   await change.click();

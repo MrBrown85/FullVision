@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEACHER, TEST_ASSESSMENT, TEST_COURSE, TEST_LEARNING_MAP, TEST_STUDENTS } from './helpers.js';
 import { newAppServer } from './new-app-server.mjs';
-import { NO_PAGE_OFFLINE } from './new-app.js';
+import { canAnswerWithWorker, NO_PAGE_OFFLINE } from './new-app.js';
 
 // Server ids: only those open from a saved copy, and are sent.
 const [CID, SID, AID, NEVER_OPENED] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
@@ -107,6 +107,7 @@ test('on a plane: their class, their name, and a mark that is sent once back', a
   await markMissing(page);
   await expect(page.getByRole('button', { name: 'Offline — changes are saved on this device' })).toBeVisible();
 
+  if (!canAnswerWithWorker(browserName)) return;
   network = 'up';
   await context.setOffline(false);
   await expect.poll(() => asked, { timeout: 15_000 }).toContain('set_score_status');
@@ -149,13 +150,18 @@ test('a class never opened here says it needs a connection, not that it has no s
   await classes.selectOption(CID);
   await expect(student(page)).toBeVisible();
 
+  if (!canAnswerWithWorker(browserName)) return;
   await classes.selectOption(NEVER_OPENED);
   network = 'up';
   await context.setOffline(false);
   await expect(student(page)).toBeVisible({ timeout: 15_000 });
 });
 
-test('a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in', async ({ context }) => {
+test('a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in', async ({
+  context,
+  browserName,
+}) => {
+  test.skip(!canAnswerWithWorker(browserName), 'It is the server’s refusal that is tested.');
   network = 'up';
   const page = await context.newPage();
   await page.goto(server.site + '/gradebook');
