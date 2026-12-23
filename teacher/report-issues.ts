@@ -12,6 +12,8 @@
    docs/DECISIONS.md "Report forms" 9; docs/report-forms-plan.md Phase 2. */
 import type { RiEntry, RiGetRes, RiIssueOpts, RiListRes, RiRecord, RiRow } from '../types/strict/L2-23';
 import { ClassCopies } from '../shared/class-copies.ts';
+import { _isDemoSession } from '../shared/data-server-calls.ts';
+import { _updateSyncIndicator } from '../shared/data-sync-status.ts';
 import { _tx } from './report-issue-pages.ts';
 import { _byNewest, _entryFromRow, _isRowOf, _keyOf, _termNumber } from './report-issue-rows.ts';
 
@@ -54,7 +56,7 @@ export const ReportIssues = (function () {
     } catch (e) {
       /* the index is a convenience; the copy itself is in IndexedDB */
     }
-    if (typeof _updateSyncIndicator === 'function') _updateSyncIndicator(); // the dot counts copies not sent
+    _updateSyncIndicator(); // the dot counts copies not sent
   }
 
   function _v2(name: string) {
@@ -243,8 +245,7 @@ export const ReportIssues = (function () {
     let index = [entry].concat(_readIndex(opts.cid));
     // Only the newest copies keep their pages here, and any the server has not got: those are nowhere else. One it has
     // stays in the index (load() fetches it). Demo Mode has no server, so its old copies go.
-    const demo = typeof isDemoMode === 'function' && isDemoMode();
-    const evicted = index.slice(MAX_PER_CLASS).filter(e => e.serverId || demo);
+    const evicted = index.slice(MAX_PER_CLASS).filter(e => e.serverId || _isDemoSession());
     index = index.filter(e => e.serverId || !evicted.includes(e));
     _writeIndex(opts.cid, index);
     var local = _tx('readwrite', function (store) {
