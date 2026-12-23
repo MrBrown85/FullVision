@@ -36,13 +36,16 @@ import {
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
 import {
   boxTicked,
+  cellNow,
   commentLeft,
   levelPicked,
   markPicked,
+  notSaved,
   numberLeft,
   plusMinusPicked,
   rowCommentLeft,
   scoreLeft,
+  shownAfter,
   statusPicked,
 } from '../../features/grader/model/act.ts';
 import { readGrader } from '../../features/grader/model/grader.ts';
@@ -110,6 +113,9 @@ globalThis.FullVisionRules = {
   rowCommentLeft,
   returnChose,
   returnAgreed,
+  cellNow,
+  notSaved,
+  shownAfter,
   graderKeyDoes,
   isReturnKey,
 };

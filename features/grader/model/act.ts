@@ -2,7 +2,7 @@
 // or null for nothing. A key asks here too, once keys.ts has said what it means.
 import { readPoints } from '../../../data-api/grading.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
-import type { ChangeId, CheckId, RowId } from '../../../data-api/ids.ts';
+import type { ChangeId, CheckId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { RowComment } from '../../../data-api/marking.ts';
 import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
 import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
@@ -11,8 +11,11 @@ import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
 import { typeReading } from '../../../data-api/readings.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { typeComment, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
+import type { Undone } from '../../../data-api/undo.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
+import type { GraderPlace, QueueReads } from './queue.ts';
+import { openUnit } from './queue.ts';
 
 const DOOR = {
   giveRowComment,
@@ -140,3 +143,17 @@ export function rowCommentLeft(
   const saved = door.readMarked(classId, studentId, assessmentId).comments[rowId]?.[which] ?? '';
   return comment === saved ? null : refusedOf(door.giveRowComment(cell, rowId, which, comment));
 }
+
+/** Whose mark a box left is saved to: the grade the page is on by then, so a group's words go to those still in it. Null
+    once that grade is gone. Saved to who it began with, they would be copied to a group joined since. */
+export function cellNow(place: GraderPlace, door: QueueReads = DOOR): Cell | null {
+  const unit = openUnit(place, door);
+  return unit && { classId: place.classId, assessmentId: place.assessmentId, studentId: unit.studentId };
+}
+
+/** Said when `cellNow` is null: nothing was saved. */
+export const notSaved = (): GraderTold => ({ words: LABELS.notSaved, lasts: REFUSED_LASTS, change: null });
+
+/** Who the page shows after an undo: whose grade came back. Null to stay, as for a change to other work. */
+export const shownAfter = (place: GraderPlace, undone: Undone | null): StudentId | null =>
+  undone?.cell?.assessmentId === place.assessmentId ? undone.cell.studentId : null;

@@ -1431,6 +1431,7 @@ extension Rules {
     public static let revising = "Revising"
     public static let returnedForRevision = "Returned for Revision"
     public static let takeBack = "Take Back"
+    public static let notSaved = "What you typed wasn’t saved. This grade changed on another device."
     public static let rowsApart = "Part of this is graded for each student. Grade it in today’s FullVision."
     public static let quizAnswers = "Its quiz answers aren’t here yet. Assess them in today’s FullVision."
   }
@@ -1525,6 +1526,7 @@ extension Rules {
   public func boxTicked(_ cell: Cell, rowId: RowId, checkId: CheckId, isOn: Bool) async throws -> GraderTold? { try await ask("boxTicked", cell, rowId, checkId, isOn) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
+  public func cellNow(_ place: GraderPlace) async throws -> Cell? { try await ask("cellNow", place) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func commentLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("commentLeft", cell, text) }
@@ -1545,6 +1547,7 @@ extension Rules {
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func notSaved() async throws -> GraderTold { try await ask("notSaved") }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
   public func numberLeft(_ cell: Cell, window: WindowKey, field: ReadingField, text: String) async throws -> GraderTold? { try await ask("numberLeft", cell, window, field, text) }
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
@@ -1566,6 +1569,7 @@ extension Rules {
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func rowCommentLeft(_ cell: Cell, rowId: RowId, which: RowComment, text: String) async throws -> GraderTold? { try await ask("rowCommentLeft", cell, rowId, which, text) }
   public func scoreLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("scoreLeft", cell, text) }
+  public func shownAfter(_ place: GraderPlace, undone: Undone?) async throws -> StudentId? { try await ask("shownAfter", place, undone) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }

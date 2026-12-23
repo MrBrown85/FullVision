@@ -11,6 +11,7 @@ const SAID = [
   'quizAnswers',
   'scoreHint',
   'markHint',
+  'notSaved',
 ];
 
 it('writes every label in Title Case, and what it says in plain sentences', () => {
