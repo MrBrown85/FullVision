@@ -244,6 +244,14 @@ Every save goes through `shared/grader.ts`, and `tests/pin-gradebook-writes.test
 | Clear Score, and undo        | `clearScore`, `clearScoreOnServer`, `setTick`, `undoCell` |
 | Return                       | `returnGrades`                                            |
 
+## Help Articles
+
+The articles in `help/articles/` that a change to this page can make wrong. Read them again before the new Gradebook replaces today's.
+
+- **About the Gradebook:** `read-the-gradebook.md`, `score-a-student-from-the-gradebook.md`, `print-grades.md`, `keyboard-shortcuts.md`
+- **Steps that pass through it:** `grade-an-assessment.md`, `grade-a-quiz.md`, `quiz-results-by-question.md`, `let-a-student-write-a-quiz-later.md`, `build-and-grade-with-a-rubric.md`, `grade-group-work-two-ways.md`, `comment-on-student-writing.md`, `record-observations.md`, `getting-ready-for-report-cards.md`, `fill-in-the-term-questionnaire.md`, `glossary.md`
+- **A mention only:** `create-your-first-assessment.md`, `whats-new.md`, `where-your-data-lives.md`
+
 ## Not Carried Over
 
 Nothing a teacher can reach is on this list.

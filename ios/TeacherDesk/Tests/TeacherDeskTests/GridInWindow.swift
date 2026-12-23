@@ -103,14 +103,19 @@ final class GridInWindow {
   func drawn(_ row: Int, _ column: Int) throws -> Drawn { try Drawn(grid.cells, grid.cells.box(row, column)) }
 }
 
-/// What a part of the grid draws in a box, by day.
+/// What a part of the grid draws in a box.
 @MainActor
 struct Drawn: Equatable {
   /// Red, green and blue in turn, 0 to 255.
   private typealias Dot = SIMD4<Int>
   private let dots: [[SIMD4<Int>]]
+  /// Light or dark, as the part was drawn: a house colour is looked up the same way.
+  private let appearance: NSAppearance
+
+  nonisolated static func == (one: Drawn, other: Drawn) -> Bool { one.dots == other.dots }
 
   init(_ part: NSView, _ box: NSRect) throws {
+    appearance = part.effectiveAppearance
     let screen = try #require(part.bitmapImageRepForCachingDisplay(in: box))
     part.cacheDisplay(in: box, to: screen)
     let made = try #require(screen.converting(to: .sRGB, renderingIntent: .relativeColorimetric))
@@ -128,9 +133,11 @@ struct Drawn: Equatable {
   }
 
   /// How many pixels are one of the house colours.
-  func count(_ look: Color) throws -> Int {
+  func count(_ look: Color) throws -> Int { try count(NSColor(look)) }
+
+  func count(_ look: NSColor) throws -> Int {
     var colour: NSColor?
-    NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance { colour = NSColor(look).usingColorSpace(.sRGB) }
+    appearance.performAsCurrentDrawingAppearance { colour = look.usingColorSpace(.sRGB) }
     let wanted = try #require(colour)
     let parts = [wanted.redComponent, wanted.greenComponent, wanted.blueComponent].map { Int($0 * 255) }
     return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), 12) }

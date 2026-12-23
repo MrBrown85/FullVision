@@ -196,10 +196,10 @@ struct GradebookGridProofTests {
     let title = { (column: Int) in
       NSRect(x: layout.columns[column].left + 20, y: layout.head - 22, width: 20, height: 10)
     }
-    func parts() throws -> [Data] {
-      try [(2, 9), (8, 5), (2, 5), (8, 9)].map { try Drawn.picture(grid.cells, grid.cells.box($0.0, $0.1)) }
-        + [2, 8].map { try Drawn.picture(grid.people, name($0)) }
-        + [5, 9].map { try Drawn.picture(grid.heads, title($0)) }
+    func parts() throws -> [Drawn] {
+      try [(2, 9), (8, 5), (2, 5), (8, 9)].map { try Drawn(grid.cells, grid.cells.box($0.0, $0.1)) }
+        + [2, 8].map { try Drawn(grid.people, name($0)) }
+        + [5, 9].map { try Drawn(grid.heads, title($0)) }
     }
     let before = try parts()
     let box = grid.cells.box(2, 5)
@@ -227,9 +227,9 @@ struct GradebookGridProofTests {
     .compactMap { $0 }.filter(before.columns.indices.contains)
     #expect(!others.isEmpty)
     let beside = {
-      try others.map { try Drawn.picture(grid.cells, grid.cells.box(0, $0).insetBy(dx: 3, dy: 1)) }
+      try others.map { try Drawn(grid.cells, grid.cells.box(0, $0).insetBy(dx: 3, dy: 1)) }
     }
-    let (was, own) = (try beside(), { try Drawn.picture(grid.cells, grid.cells.box(0, column)) })
+    let (was, own) = (try beside(), { try Drawn(grid.cells, grid.cells.box(0, column)) })
     for status in [Door.Status.missing, .excused, .late] {
       let old = try own()
       #expect(try await page.desk.door.setStatus(page.cell(0, column), status: status).saved)
@@ -256,7 +256,7 @@ struct GradebookGridProofTests {
     key.frame = NSRect(origin: .zero, size: key.fittingSize)
     for colour in [Look.mark1, Look.mark2, Look.mark3, Look.mark4, Look.accentPurple, Look.markLate, Look.markQuestion]
     {
-      #expect(try Drawn.has(key, key.bounds, NSColor(colour)))
+      #expect(try Drawn(key, key.bounds).count(colour) > 0)
     }
     let page = try await self.demo()
     defer { page.close() }
@@ -320,7 +320,7 @@ struct GradebookAverageProofTests {
     let grid = GridScroll(page.shown, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     let foot = NSRect(x: layout.names - 60, y: 27 * layout.row, width: 56, height: layout.row)
-    #expect(try Drawn.has(grid.people, foot, Ink.level(sheet.classOverall.level)))
+    #expect(try Drawn(grid.people, foot).count(Ink.level(sheet.classOverall.level)) > 0)
     let said = try #require(grid.cells.accessibilityCell(forColumn: 0, row: 27) as? GridElement)
     #expect(said.accessibilityLabel() == "Class Average")
     #expect(said.accessibilityValue() as? String == sheet.classOverall.text)

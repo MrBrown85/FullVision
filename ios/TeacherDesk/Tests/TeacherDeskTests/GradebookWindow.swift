@@ -149,33 +149,3 @@ struct OneClassChanged {
     ]) { $1 }
   }
 }
-
-/// What is drawn: the colours in a part of a view.
-@MainActor
-enum Drawn {
-  static func rep(_ view: NSView, _ box: NSRect) throws -> NSBitmapImageRep {
-    let rep = try #require(view.bitmapImageRepForCachingDisplay(in: box))
-    view.cacheDisplay(in: box, to: rep)
-    return rep
-  }
-
-  static func picture(_ view: NSView, _ box: NSRect) throws -> Data {
-    try #require(rep(view, box).tiffRepresentation)
-  }
-
-  static func has(_ view: NSView, _ box: NSRect, _ colour: NSColor) throws -> Bool {
-    let rep = try rep(view, box)
-    var wanted = [CGFloat](repeating: 0, count: 4)
-    view.effectiveAppearance.performAsCurrentDrawingAppearance {
-      colour.usingColorSpace(.sRGB)?.getComponents(&wanted)
-    }
-    for x in 0..<rep.pixelsWide {
-      for y in 0..<rep.pixelsHigh {
-        guard let at = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-        let found = [at.redComponent, at.greenComponent, at.blueComponent]
-        if zip(found, wanted).allSatisfy({ abs($0 - $1) < 0.04 }) { return true }
-      }
-    }
-    return false
-  }
-}
