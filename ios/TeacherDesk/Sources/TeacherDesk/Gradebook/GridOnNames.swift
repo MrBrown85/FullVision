@@ -11,24 +11,31 @@ extension GridScroll {
   }
 
   /// The name in a row, for its card.
-  func name(in row: Int) -> NameCards.Name? {
+  func name(in row: Int) -> NamedRow? {
     guard shown.sheet.rows.indices.contains(row) else { return nil }
     let student = shown.sheet.rows[row].student
-    return NameCards.Name(row: row, id: student.id, name: student.name)
+    return NamedRow(row: row, id: student.id, name: student.name)
   }
 
   /// The name the keyboard is on, when it is on one.
-  func name(at place: Rules.Place) -> NameCards.Name? {
+  func name(at place: Rules.Place) -> NamedRow? {
     Int(place.column) == GridLayout.name ? name(in: Int(place.row)) : nil
   }
 
-  /// A name's cell on screen, for the card to sit by.
-  func nameOnScreen(_ row: Int) -> (name: NSRect, window: NSWindow)? {
-    guard let window else { return nil }
-    let (layout, seen) = (shown.layout, people.visibleRect)
-    let cell = NSRect(x: 0, y: CGFloat(row) * layout.row, width: layout.names, height: layout.row)
-    guard seen.intersects(cell) else { return nil }
-    return (window.convertToScreen(people.convert(cell, to: nil)), window)
+  /// The card by a name, while the name is on screen.
+  func nameCards() -> NameCards {
+    NameCards { [model] name in
+      await model.nameCard(name.id).map { NameSaid(name: name, card: $0) }
+    } draw: { [weak self] name, said, panel in
+      guard let self, let window else { return panel.hide() }
+      let layout = shown.layout
+      let cell = NSRect(x: 0, y: CGFloat(name.row) * layout.row, width: layout.names, height: layout.row)
+      guard people.visibleRect.intersects(cell) else { return panel.hide() }
+      let (box, screen) = (people.onScreen(cell), window.screen?.visibleFrame ?? window.frame)
+      panel.show(NameCard(name: name.name, card: said.card), within: NameCard.width, over: window) {
+        CardPanel.origin($0, by: box, in: screen)
+      }
+    }
   }
 
   /// A click on a name opens its menu. With ⌘ or Shift held it opens the student's page, as the link does on the web.

@@ -135,7 +135,7 @@ extension HeadsPart {
       button.index = at
       button.frame = { [weak self] in
         guard let self, let box = GridHeadings.returnBox(shown, at: at) else { return .zero }
-        return window?.convertToScreen(convert(box, to: nil)) ?? .zero
+        return onScreen(box)
       }
       button.press = { [weak self] in self?.grid?.menus.returns(column) }
       return button

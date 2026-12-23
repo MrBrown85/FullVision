@@ -21,9 +21,9 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   var moves = 0
   /// A menu is open: what it is on stays lit, wherever the pointer goes.
   var isMenuOpen = false
-  let cards = NameCards()
-  let tips = HeadingTips()
-  let averages = AverageCards()
+  lazy var cards = nameCards()
+  lazy var tips = headingTips()
+  lazy var averages = averageCards()
   /// What opened Class Results: the part of the grid that had the keyboard then, which has it back when they close.
   weak var opener: NSResponder?
   var field: ScoreField?
@@ -58,7 +58,6 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     NotificationCenter.default.addObserver(
       self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
     for part in parts { part.grid = self }
-    (cards.grid, tips.grid, averages.grid) = (self, self, self)
     model.leaveBox = { [weak self] in self?.field?.leave() }
     model.results.giveBack = { [weak self] in self?.window?.makeFirstResponder(self?.opener) }
     model.desk.finish = { await model.finish() }

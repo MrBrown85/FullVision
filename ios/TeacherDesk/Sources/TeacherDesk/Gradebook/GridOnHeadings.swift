@@ -20,7 +20,7 @@ extension HeadsPart {
     // As much of a wide title as fits, from its start.
     if case .title(let at) = stop { grid.reveal(row: nil, column: first + shown.sheet.pieces[at].columns.count - 1) }
     grid.reveal(row: nil, column: first)
-    grid.tips.show(stop)
+    grid.explain(stop)
     NSAccessibility.post(element: self, notification: .focusedUIElementChanged)
   }
 
@@ -102,7 +102,7 @@ extension HeadsPart {
     button.setAccessibilityLabel(words)
     button.frame = { [weak self] in
       guard let self else { return .zero }
-      return window?.convertToScreen(convert(shown.box(of: heading), to: nil)) ?? .zero
+      return onScreen(shown.box(of: heading))
     }
     button.press = { [weak self] in self?.grid?.open(heading) }
     button.menu = { [weak self] in self?.grid?.askTitleMenu(on: heading) }
@@ -145,10 +145,29 @@ extension GridShown {
 }
 
 extension GridScroll {
+  /// What a heading stands for, under it, once the pointer has rested there.
+  func headingTips() -> HoverCard<Heading, HeadingAbout> {
+    HoverCard { [weak self] in
+      self?.shown.about($0)
+    } draw: { [weak self] heading, about, panel in
+      guard let self, let window else { return }
+      let box = heads.onScreen(shown.box(of: heading))
+      panel.show(HeadingTip(about: about), within: HeadingTip.widest, over: window) {
+        CardPanel.centred($0, under: box, in: window.frame)
+      }
+    }
+  }
+
+  /// The same at once: a key or a click went to it.
+  func explain(_ heading: Heading) {
+    tips.close()
+    if let about = shown.about(heading) { tips.show(about, on: heading) }
+  }
+
   /// A click on a heading, or Return: a slanted title's menu, an assessment's page, or what a code stands for.
   func open(_ heading: Heading) {
     switch heading {
-    case .code: tips.show(heading)
+    case .code: explain(heading)
     case .title where shown.layout.isScores: askTitleMenu(on: heading)
     case .title: menus.page(shown.column(of: heading))
     }

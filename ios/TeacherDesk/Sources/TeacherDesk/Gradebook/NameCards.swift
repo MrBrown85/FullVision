@@ -2,78 +2,39 @@ import AppKit
 import SwiftUI
 import TeacherKit
 
-/// When the card on a student's name shows: after the pointer has rested on the name, or at once when a key chooses
-/// it. A menu, Escape, or the pointer leaving puts it away (web/useNameCard.ts).
-@MainActor
-final class NameCards {
-  /// A name in the grid.
-  struct Name: Equatable {
-    let row: Int
-    let id: Door.StudentId
-    let name: String
-  }
+/// A name in the grid.
+struct NamedRow: Equatable {
+  let row: Int
+  let id: Door.StudentId
+  let name: String
+}
 
-  /// A card on screen.
-  struct Shown: Equatable {
-    let name: Name
-    let card: Rules.NameCardShown
-  }
+struct NameSaid: Equatable {
+  let name: NamedRow
+  let card: Rules.NameCardShown
+}
 
-  /// How long the pointer rests on a name first, so moving across the names doesn't flash cards.
-  var pause: Duration = .milliseconds(400)
-  weak var grid: GridScroll?
+/// The card on a student's name: after the pointer has rested on it, or at once when a key chooses it
+/// (web/useNameCard.ts).
+final class NameCards: HoverCard<NamedRow, NameSaid> {
   /// A key is moving through the grid: a name it lands on shows its card. A click that chooses a name shows none.
   var byKey = false
-  private(set) var shown: Shown?
-  private var resting: Int?
-  private var waiting: Task<Void, Never>?
-  private let panel = CardPanel()
 
-  /// The pointer is on the name in a row, or on none.
-  func rest(on name: Name?) {
-    guard name?.row != resting else { return }
-    put(nil)
-    resting = name?.row
-    guard let name else { return }
-    waiting = Task { [weak self, pause] in
-      try? await Task.sleep(for: pause)
-      if !Task.isCancelled { await self?.open(name) }
-    }
+  /// A row that gets another student under a still pointer opens nothing.
+  override func rest(on name: NamedRow?) {
+    if name?.row != resting?.row { super.rest(on: name) }
   }
 
   /// Another cell is chosen: the card goes. A name a key chose shows its own at once.
-  func chose(_ name: Name?) {
-    put(nil)
-    guard byKey, let name else { return }
-    waiting = Task { [weak self] in await self?.open(name) }
+  func chose(_ name: NamedRow?) {
+    close()
+    if byKey, let name { open(name) }
   }
-
-  /// Puts it away. The pointer has to leave the name before it opens there again.
-  func close() { put(nil) }
 
   /// The sheet changed under the card: it says what is true now, or goes if its student has left that row.
-  func changed(_ at: (Int) -> Name?) {
-    guard let shown else { return }
-    guard let now = at(shown.name.row), now == shown.name else { return put(nil) }
-    waiting?.cancel()
-    waiting = Task { [weak self] in await self?.open(now) }
-  }
-
-  private func open(_ name: Name) async {
-    guard let card = await grid?.model.nameCard(name.id), !Task.isCancelled else { return }
-    put(Shown(name: name, card: card))
-  }
-
-  private func put(_ card: Shown?) {
-    if card == nil { waiting?.cancel() }
-    shown = card
-    if let card, let (name, window) = grid?.nameOnScreen(card.name.row) {
-      let screen = window.screen?.visibleFrame ?? window.frame
-      let view = NameCard(name: card.name.name, card: card.card)
-      panel.show(view, within: NameCard.width, over: window) { CardPanel.origin($0, by: name, in: screen) }
-    } else {
-      panel.hide()
-    }
+  func changed(_ at: (Int) -> NamedRow?) {
+    guard let name = shown?.name else { return }
+    if at(name.row) == name { open(name) } else { close() }
   }
 }
 

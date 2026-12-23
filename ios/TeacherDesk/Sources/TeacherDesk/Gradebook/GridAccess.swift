@@ -72,10 +72,6 @@ final class GridAccess {
     }
   }
 
-  private static func onScreen(_ view: NSView, _ box: NSRect) -> NSRect {
-    view.window?.convertToScreen(view.convert(box, to: nil)) ?? .zero
-  }
-
   /// A row, as wide as what shows of the sheet.
   private static func row(_ at: Int, of table: CellsPart) -> GridElement {
     let row = GridElement()
@@ -87,7 +83,7 @@ final class GridAccess {
       guard let table else { return .zero }
       let (layout, seen) = (table.shown.layout, table.visibleRect)
       let top = layout.head + CGFloat(at) * layout.row
-      return onScreen(table, NSRect(x: seen.minX, y: top, width: seen.width, height: layout.row))
+      return table.onScreen(NSRect(x: seen.minX, y: top, width: seen.width, height: layout.row))
     }
     return row
   }
@@ -100,7 +96,7 @@ final class GridAccess {
     (name.rows, name.columns) = (NSRange(location: at, length: 1), NSRange(location: 0, length: 1))
     name.frame = { [weak names] in
       guard let names else { return .zero }
-      return onScreen(names, NSRect(x: 0, y: CGFloat(at) * layout.row, width: layout.names, height: layout.row))
+      return names.onScreen(NSRect(x: 0, y: CGFloat(at) * layout.row, width: layout.names, height: layout.row))
     }
     return name
   }
@@ -148,10 +144,15 @@ final class GridAccess {
     (cell.rows, cell.columns) = (NSRange(location: row, length: 1), NSRange(location: column + 1, length: 1))
     cell.frame = { [weak table] in
       guard let table else { return .zero }
-      return onScreen(table, table.box(row, column))
+      return table.onScreen(table.box(row, column))
     }
     return cell
   }
+}
+
+extension NSView {
+  /// Where a part of it is on the screen.
+  func onScreen(_ box: NSRect) -> NSRect { window?.convertToScreen(convert(box, to: nil)) ?? .zero }
 }
 
 extension CellsPart {
