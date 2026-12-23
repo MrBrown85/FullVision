@@ -287,5 +287,16 @@ describe('edit-student-parent-emails', () => {
       click('saveEditStudent');
       expect({ shown, saved }).toEqual({ shown: 'b.parent@example.com', saved: [] });
     });
+
+    it('fills the blank box the cursor is in, so Save removes no parent', async () => {
+      PageStudent.openEditStudent(CID, 'st-a', () => {});
+      const box = doc.getElementById('edit-g0');
+      Object.defineProperty(doc, 'activeElement', { get: () => box, configurable: true });
+      release();
+      await new Promise(r => setTimeout(r, 0));
+      expect(box.value).toBe('a.parent@example.com');
+      click('saveEditStudent');
+      expect(saved).toEqual([]);
+    });
   });
 });

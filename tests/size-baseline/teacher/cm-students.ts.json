@@ -1,7 +1,6 @@
 {
-  "lines": 859,
+  "lines": 857,
   "functions": {
-    "_cmLoadGuardians": 51,
     "_cmRosterRowHtml": 56,
     "cmSaveStudent": 81
   }

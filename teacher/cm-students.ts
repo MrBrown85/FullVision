@@ -256,28 +256,29 @@ export const CmStudents = (function () {
       _cmGuardians[cid] = byStudent;
       _cmFlushPendingGuardians(cid);
       if (state.cmSelectedCourse !== cid) return;
-      document
-        .querySelectorAll('.cm-rs-row input[data-col="g0"], .cm-rs-row input[data-col="g1"]')
-        .forEach(function (inp) {
-          if (inp === document.activeElement) return;
-          var g = _cmGuardiansFor(cid, (inp as HTMLElement).dataset.sid!)[
-            (inp as HTMLElement).dataset.col === 'g0' ? 0 : 1
-          ];
-          (inp as HTMLInputElement).value = (g && g.email) || '';
-        });
+      _cmFillGuardianBoxes(cid);
       var sum = document.getElementById('cm-rs-summary');
       if (sum) sum.textContent = _cmRosterSummary(cid);
     }));
   }
 
+  // Every Parent Email box shows who is on file, but for one being typed in.
+  function _cmFillGuardianBoxes(cid: string) {
+    document
+      .querySelectorAll<HTMLInputElement>('.cm-rs-row input[data-col="g0"], .cm-rs-row input[data-col="g1"]')
+      .forEach(inp => {
+        if (inp === document.activeElement && inp.value !== inp.defaultValue) return;
+        const g = _cmGuardiansFor(cid, inp.dataset.sid!)[inp.dataset.col === 'g0' ? 0 : 1];
+        inp.defaultValue = inp.value = (g && g.email) || '';
+      });
+  }
+
   /* A student's first two parent emails ('' for none), once the class's
      guardians are loaded. The Edit Student dialog shows them. */
   function _cmGuardianEmails(cid: string, sid: string) {
-    return _cmLoadGuardians(cid).then(function () {
-      var mine = _cmGuardiansFor(cid, sid);
-      return [0, 1].map(function (i) {
-        return (mine[i] && mine[i].email) || '';
-      });
+    return _cmLoadGuardians(cid).then(() => {
+      const mine = _cmGuardiansFor(cid, sid);
+      return [0, 1].map(i => (mine[i] && mine[i].email) || '');
     });
   }
 
@@ -303,7 +304,7 @@ export const CmStudents = (function () {
       )
         noParent++;
     });
-    var parts = [];
+    const parts = [];
     if (desig) parts.push(desig + ' with designations');
     if (ell) parts.push(ell + ' ELL');
     if (noParent) parts.push(noParent + ' missing a parent email');
@@ -553,18 +554,20 @@ export const CmStudents = (function () {
     }
     var key = ROSTER_FIELD[col];
     if (!key) return null;
-    var st = getStudents(cid).find(function (s: FvStudent) {
-      return s.id === el.dataset.sid;
-    });
+    const st = getStudents(cid).find((s: FvStudent) => s.id === el.dataset.sid);
     return st ? st[key] || '' : null;
   }
 
   function _cmSaveGuardianEmail(cid: string, el: CsBox, email: string) {
     var idx = el.dataset.col === 'g0' ? 0 : 1;
     var g = _cmGuardiansFor(cid, el.dataset.sid)[idx];
-    if ((g ? g.email || '' : '') === email) return;
+    const saved = (g && g.email) || '';
+    // Nothing typed: a blank box never removes someone who has reached it since.
+    if (email === el.defaultValue) return;
+    el.defaultValue = email;
+    if (email === saved) return;
     if (email && !el.checkValidity()) {
-      el.value = g ? g.email || '' : '';
+      el.defaultValue = el.value = saved;
       el.classList.add('cm-rs-bad');
       setTimeout(function () {
         el.classList.remove('cm-rs-bad');
@@ -572,6 +575,7 @@ export const CmStudents = (function () {
       return;
     }
     _cmSetGuardianEmail(cid, el.dataset.sid, idx, email);
+    _cmFillGuardianBoxes(cid); // the second parent moves up when the first goes
   }
 
   /* Sets a student's first (idx 0) or second (idx 1) parent email; blank
@@ -582,9 +586,7 @@ export const CmStudents = (function () {
     var mine = (list[sid] = list[sid] || []);
     var g = mine[idx];
     if ((g ? g.email || '' : '') === email) return;
-    var st = getStudents(cid).find(function (s: FvStudent) {
-      return s.id === sid;
-    });
+    const st = getStudents(cid).find((s: FvStudent) => s.id === sid);
     if (!email) {
       if (g && g.id && window.v2 && window.v2.deleteGuardian)
         (window.v2.deleteGuardian as (id: string) => unknown)(g.id);
@@ -659,9 +661,7 @@ export const CmStudents = (function () {
   function cmRosterDesigRemove(sid: string, code: string) {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
-    var st = getStudents(cid).find(function (s: FvStudent) {
-      return s.id === sid;
-    });
+    const st = getStudents(cid).find((s: FvStudent) => s.id === sid);
     if (!st) return;
     _cmSetDesignations(
       sid,
@@ -726,9 +726,7 @@ export const CmStudents = (function () {
   function cmRosterDesigAdd(sid: string, code: string) {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
-    var st = getStudents(cid).find(function (s: FvStudent) {
-      return s.id === sid;
-    });
+    const st = getStudents(cid).find((s: FvStudent) => s.id === sid);
     if (!st) return;
     _cmCloseRosterPicker();
     _cmSetDesignations(sid, (st.designations || []).concat([code]));
