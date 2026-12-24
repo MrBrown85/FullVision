@@ -86,9 +86,9 @@ struct QuizKindsTests {
     try await QuizMakingTests.save(form, .draft)
 
     let id = try #require(desk.newest)
-    let classId = try #require(desk.classId)
-    #expect(try await desk.door.readAssessments(classId).first { $0.id == id }?.isDraft == true)
-    let again = try await QuizMakingTests.edit(id, desk).quiz
+    let opened = try await QuizMakingTests.edit(id, desk)
+    #expect(opened.shown.isDraft)
+    let again = opened.quiz
     let settings = try #require(again.shown?.side?.settings)
     #expect(settings.tries == "2" && settings.counts == "latest" && settings.shufflesQuestions)
     var made: [Rules.QuestionEdit] = []
