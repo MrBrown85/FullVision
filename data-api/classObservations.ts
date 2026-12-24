@@ -8,6 +8,7 @@ import {
   _loadOlderObservations,
   _localDayOf,
   _olderObservationsLoading,
+  olderOwedFrom,
   COURSES,
   courseToday,
   getAllQuickObs,
@@ -149,8 +150,6 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
   return notes.sort((a, b) => later(a.day, b.day) || later(a.written, b.written));
 });
 
-/** What a class opens with, the newest. The rest follow. */
-const FIRST_LOAD = 500;
 const awaited = new WeakSet<Promise<void>>();
 
 /** Whether older ones than these are on their way. */
@@ -163,15 +162,17 @@ export function readOlderComing(classId: ClassId): boolean {
   return !!coming;
 }
 
-/** Whether there may be older ones than these: they are on their way, or there are just as many as a class opens with,
- * as when the rest never came (nothing records that). */
-export function readMayHaveOlder(classId: ClassId): boolean {
-  return readOlderComing(classId) || new Set(readClassObservations(classId).map(({ id }) => id)).size === FIRST_LOAD;
-}
+/** Whether there may be older ones than these: they are on their way, or they never came. */
+export const readMayHaveOlder = (classId: ClassId): boolean =>
+  readOlderComing(classId) || olderOwedFrom(classId) !== null;
 
-/** Asks again for the older ones that never came. */
+/** Asks for the older ones, if any may be owed. A page that lists them asks once each time it opens, when its class is
+ * `here`, and again on Try Again. Reading never asks. */
 export function askForOlder(classId: ClassId): void {
-  if (readMayHaveOlder(classId)) _loadOlderObservations(classId, FIRST_LOAD);
+  const from = olderOwedFrom(classId);
+  if (from === null) return;
+  _loadOlderObservations(classId, from);
+  noteChoice(); // nothing else says that they are on their way
 }
 
 /** Today, where the class is: "2026-10-16". */

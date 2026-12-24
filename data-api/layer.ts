@@ -244,8 +244,6 @@ export {
 export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
-  _loadOlderObservations,
-  _olderObservationsLoading,
   addObservationTemplate,
   addQuickOb,
   getAllQuickObs,
@@ -254,6 +252,7 @@ export {
   isOpenConcern,
   resolveTag,
 } from '../shared/data-observations.ts';
+export { _loadOlderObservations, _olderObservationsLoading, olderOwedFrom } from '../shared/older-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 export { drawCardWith, pressLater, pressReload } from '../shared/app-old.ts';
 export { AppLevel } from '../shared/app-level.ts';

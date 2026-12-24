@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
-import { readToday } from '../../../data-api/classObservations.ts';
+import { readClassState } from '../../../data-api/classes.ts';
+import { askForOlder, readToday } from '../../../data-api/classObservations.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useUncovered } from '../../../data-api/useUncovered.ts';
@@ -23,6 +24,17 @@ function usePage(classId: ClassId, limit: number, uncovered: ReadonlySet<string>
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` and `today` say when to read again
     [version, today, classId, limit, uncovered, filters],
   );
+}
+
+/** Asks for the class's older notes, if any may be owed: once each time the page opens on a class, when it is here. */
+function useOlder(classId: ClassId) {
+  const isHere = useDoor(() => readClassState(classId)) === 'here';
+  const asked = useRef<ClassId>(null);
+  useEffect(() => {
+    if (!isHere || asked.current === classId) return;
+    asked.current = classId;
+    askForOlder(classId);
+  }, [classId, isHere]);
 }
 
 /** The class's notes, which of them the teacher asked for, how many show, and whose private words do. All of it starts
@@ -53,6 +65,7 @@ export function useFeed(
     return () => clearTimeout(wait);
   }, [typed, sought]);
   const filters = useMemo(() => ({ ...chosen, students: only }), [chosen, only]);
+  useOlder(classId);
   const page = usePage(classId, limit, uncovered, filters);
   return {
     ...page,

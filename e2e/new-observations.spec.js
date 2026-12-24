@@ -329,6 +329,46 @@ test.describe('signed in', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
+  test('asks once each visit for older notes a saved class may lack, until they are in (E1 E6)', async ({ page }) => {
+    await openSignedIn(page, LATE);
+    await expect(cards(page)).toHaveCount(1);
+    await page.addInitScript(() => {
+      const { rpc } = window._supabase;
+      window._supabase.rpc = async (name, params) => {
+        if (name !== 'get_observations') return rpc(name, params);
+        localStorage.setItem('asked', Number(localStorage.getItem('asked')) + 1);
+        const rows = JSON.parse(localStorage.getItem('older'));
+        return rows ? { data: { observations: rows, has_more: false } } : { error: { message: 'no answer' } };
+      };
+    });
+    const asked = () => page.evaluate(() => Number(localStorage.getItem('asked')));
+    const none = page.getByRole('alert').filter({ hasText: 'Didn’t Load' });
+    // As the app left it before the copy said whether it has them all.
+    await page.evaluate(cid => {
+      const { olderFrom: _, ...meta } = JSON.parse(localStorage.getItem('gb-bundle-meta-' + cid));
+      localStorage.setItem('gb-bundle-meta-' + cid, JSON.stringify(meta));
+    }, CID);
+    await page.reload();
+    await expect.poll(asked).toBe(1);
+    await page.getByRole('searchbox').fill('Long ago');
+    await expect(none).toBeVisible(); // not that none match
+    expect(await asked()).toBe(1);
+
+    await page.evaluate(sid => {
+      const row = { id: 'old', body: 'Long ago', created_at: '2026-09-10T17:00:00Z', enrollment_ids: [sid] };
+      localStorage.setItem('older', JSON.stringify([row]));
+    }, SID);
+    await tab(page, 'Gradebook').click();
+    await expect(page.getByRole('grid')).toBeVisible();
+    await tab(page, 'Observations').click();
+    await expect(card(page, 'Long ago')).toBeVisible();
+    expect(await asked()).toBe(2);
+    await page.reload();
+    await expect(card(page, 'Long ago')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
+    expect(await asked()).toBe(2);
+  });
+
   test('adds a note with no internet, and keeps its time once it is sent (C8)', async ({ page, context }) => {
     await openSignedIn(page, []);
     await expect(page.getByText('No Observations Yet')).toBeVisible();

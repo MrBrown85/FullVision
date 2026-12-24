@@ -892,6 +892,7 @@ extension Door {
   public func addObservation(_ classId: ClassId, observation: NewObservation) async throws -> Added { try await ask("addObservation", classId, observation) }
   public func addStarter(_ starter: NewStarter) async throws -> StarterId? { try await ask("addStarter", starter) }
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
+  public func askForOlder(_ classId: ClassId) async throws { try await tell("askForOlder", classId) }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }

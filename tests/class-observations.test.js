@@ -3,9 +3,8 @@
  * own days, which notes came from a reflection, and that notes which never loaded are not called none.
  */
 import './setup.js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
-  askForOlder,
   isPrivate,
   readClassObservations,
   readMayHaveOlder,
@@ -115,37 +114,18 @@ it('names the work it is about when no title was saved with it (F7)', () => {
   expect([about(''), about('Old Name'), only({}).work]).toEqual(['Light Lab', 'Old Name', null]);
 });
 
-it('knows when older ones may be missing, and hears when they are in (E1)', async () => {
-  const save = count => saveQuickObs(cid, { ana: Array.from({ length: count }, (_, i) => ({ ...late, id: `n${i}` })) });
-  save(500);
-  expect([readMayHaveOlder(cid), readOlderComing(cid)]).toEqual([true, false]); // the rest never came
+it('knows older ones are on their way, and hears when they are in (E1)', async () => {
+  saveQuickObs(cid, { ana: [late] });
   let arrive;
   _olderObservationsLoading[cid] = new Promise(resolve => (arrive = resolve)).then(() => {
     delete _olderObservationsLoading[cid];
   });
-  save(700);
   expect([readMayHaveOlder(cid), readOlderComing(cid)]).toEqual([true, true]);
   await Promise.resolve(); // that change is told
   const heard = new Promise(resolve => onChange(resolve));
   arrive();
   await heard;
-  expect(readMayHaveOlder(cid)).toBe(false);
-});
-
-it('asks again for the older ones that never came, and only then (E6)', async () => {
-  const kept = window.v2.getObservations;
-  const row = { id: 'old', body: 'From September', created_at: '2026-09-10T17:00:00Z', enrollment_ids: ['ana'] };
-  window.v2.getObservations = vi.fn(async () => ({ data: { observations: [row], has_more: false }, error: null }));
-  saveQuickObs(cid, { ana: [late] });
-  askForOlder(cid);
-  expect(window.v2.getObservations).not.toHaveBeenCalled();
-  saveQuickObs(cid, { ana: Array.from({ length: 500 }, (_, i) => ({ ...late, id: `n${i}` })) });
-  askForOlder(cid);
-  expect(readOlderComing(cid)).toBe(true);
-  await _olderObservationsLoading[cid];
-  window.v2.getObservations = kept;
-  expect(readClassObservations(cid).at(-1).text).toBe('From September');
-  expect(readMayHaveOlder(cid)).toBe(false);
+  expect([readMayHaveOlder(cid), readOlderComing(cid)]).toEqual([false, false]);
 });
 
 it('says a class whose load failed has not loaded (E6)', () => {
