@@ -33,6 +33,48 @@ extension GraderTests {
     #expect(try await page.desk.door.readMark(cell).status == .late)
   }
 
+  @Test("U3 U5: ⌘Z at once after a click on a level takes that back, and never a change from before it opened")
+  func undoesAtOnce() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let before = try page.at(0, "sci8a19").cell
+    _ = try await page.desk.door.rules.statusPicked(before, status: .late)
+    let was = try await page.saved(0, Self.rubric).levels
+    let grader = try await page.open(0, Self.rubric)
+    let chosen = try #require(grader.shown.cards.first?.levels.first { $0.isChosen })
+    let engine = page.desk.door.engine.queue
+    do {
+      // The click is not answered until after ⌘Z.
+      engine.suspend()
+      defer { engine.resume() }
+      try page.click(chosen.spoken)
+      try await until { try page.edit("undo") }
+    }
+    try await page.settle()
+    #expect(try await page.saved(0, Self.rubric).levels == was)
+    try page.edit("redo")
+    try await until { try await page.saved(0, Self.rubric).levels != was }
+    #expect(try await page.desk.door.readMark(before).status == .late)
+  }
+
+  @Test("U3 U5: ⌘Z straight after a level's key takes that level back, not the change before it")
+  func undoesAfterItsKeys() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    let levels = try #require(grader.shown.cards.first).levels
+    let chosen = String(Int(try #require(levels.first { $0.isChosen }).key))
+    try page.press(String(Int(try #require(levels.first { !$0.isChosen }).key)))
+    try await until { grader.hasUndo }
+    let first = try await page.saved(0, Self.rubric).levels
+    try page.press(chosen)
+    try page.pressUndo()
+    try await page.settle()
+    #expect(try await page.saved(0, Self.rubric).levels == first)
+    try page.edit("redo")
+    try await until { try await page.saved(0, Self.rubric).levels != first }
+  }
+
   @Test("U5: with the Grader open one ⌘Z takes back one change, and the Gradebook under it answers none")
   func undoesOnce() async throws {
     let page = try await GraderInWindow(mac)

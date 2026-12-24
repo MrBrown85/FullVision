@@ -12,7 +12,7 @@ extension GraderTests {
     defer { page.close() }
     let grader = try await page.open(1, Self.rubric)
     grader.focus = .box(.comment)
-    try await page.settle()
+    try await until { grader.editor != nil }
     try page.press("H", "i")
     try await until { try await page.saved(1, Self.rubric).comment.hasSuffix("Hi") }
     #expect(grader.focus == .box(.comment) && grader.typed != nil)
