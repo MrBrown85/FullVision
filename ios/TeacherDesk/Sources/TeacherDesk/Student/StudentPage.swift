@@ -74,6 +74,8 @@ struct StudentPage: View {
     .foregroundStyle(Look.text)
     .navigationTitle("FullVision — \(page?.shown?.student.name ?? Labels.student)")
     .focusedSceneValue(model)
+    .onChange(of: model.visit.isUnsaved) { model.keepUnsaved($1) }
+    .onDisappear { model.keepUnsaved(false) }
     .spoken(page?.notice.map(StudentNotice.words))
   }
 

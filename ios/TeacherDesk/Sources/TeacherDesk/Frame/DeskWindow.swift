@@ -22,6 +22,7 @@ public struct DeskWindow: View {
     }
     .frame(minWidth: Self.narrowest, minHeight: 600)
     .modifier(AccountQuestions())
+    .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
     .environment(desk)

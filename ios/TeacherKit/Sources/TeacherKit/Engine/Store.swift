@@ -125,7 +125,7 @@ public final class Store: @unchecked Sendable {
     lock.withLock {
       values = [:]
       order = []
-      exec("DELETE FROM kept")
+      exec("DELETE FROM kept; DELETE FROM copies")
       for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
       tell(nil)
     }

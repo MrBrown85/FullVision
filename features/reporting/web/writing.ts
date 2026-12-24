@@ -1,7 +1,7 @@
 import { createContext, use } from 'react';
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { Added, Told } from '../model/act.ts';
-import type { PartId } from '../model/bank.ts';
+import type { BankPart } from '../model/bank.ts';
 import type { Desk } from '../model/desk.ts';
 import type { Sheet } from '../model/lines.ts';
 import type { BoxKey } from '../model/parts.ts';
@@ -21,7 +21,7 @@ export interface Writing {
   readonly light: (key: string) => void;
   /** The box the teacher is in, whose sentences are coloured in the comment. */
   readonly picked: BoxKey | null;
-  readonly openBank: (part: PartId, opener: HTMLElement) => void;
+  readonly openBank: (part: BankPart, opener: HTMLElement) => void;
   readonly openGrader: (piece: AssessmentId, opener: HTMLElement) => void;
   /** Offers a sentence of the comment to My Bank, by its place. */
   readonly addToBank: (at: number) => void;

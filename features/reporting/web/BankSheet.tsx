@@ -4,7 +4,7 @@ import { readCourseName } from '../../../data-api/commentFacts.ts';
 import { Box } from '../../../ui/Box.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import type { BankAsk, BankSentenceShown, PartId } from '../model/bank.ts';
+import type { BankAsk, BankSentenceShown, BankPart } from '../model/bank.ts';
 import { foundElsewhere, PARTS, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
 import { pickForStudent } from '../model/classLines.ts';
 import { allName, bankFor, fitsName, nothingIn, nowhereIn } from '../model/composed.ts';
@@ -20,7 +20,7 @@ import { useWriting } from './writing.ts';
 
 /** What to open the sheet on. `gap`: how many sentences come before the ones it puts in, null for each's usual place. */
 export interface BankOpened {
-  readonly part: PartId;
+  readonly part: BankPart;
   readonly gap: number | null;
 }
 
@@ -37,7 +37,7 @@ export function BankSheet(props: {
   const [kept, setKept] = useState('');
   const search = useRested(ask.search);
   const view = readBank(desk, { ...ask, search }, readCourseName(desk.place.classId));
-  const onKept = (id: string, part: PartId) => {
+  const onKept = (id: string, part: BankPart) => {
     setAsk({ part, isAll: true, search: '' });
     setKept(id);
   };
@@ -67,9 +67,9 @@ export function BankSheet(props: {
 
 /** A sentence of the teacher's own, begun under the case first in the list. */
 function WriteOwn(props: {
-  readonly part: PartId;
+  readonly part: BankPart;
   readonly caseId: string;
-  readonly onKept: (id: string, part: PartId) => void;
+  readonly onKept: (id: string, part: BankPart) => void;
 }) {
   const { part } = props;
   const { desk } = useWriting();

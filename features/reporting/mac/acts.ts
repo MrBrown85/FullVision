@@ -6,7 +6,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import * as act from '../model/act.ts';
 import { alignRows } from '../model/align.ts';
-import type { PartId } from '../model/bank.ts';
+import type { BankPart } from '../model/bank.ts';
 import { gapAt, partNear } from '../model/bank.ts';
 import { chooseBasis } from '../model/basis.ts';
 import type { Change } from '../model/checks.ts';
@@ -171,7 +171,7 @@ export const ownSentenceAt = (place: CommentPlace, text: string, from: number): 
   }) ?? -1;
 
 interface BankStart {
-  readonly part: PartId;
+  readonly part: BankPart;
   /** How many sentences come before the ones it puts in. */
   readonly gap: number;
 }

@@ -27,10 +27,10 @@ export const PARTS = [
   { id: 'support', name: 'Support', steps: ['support'] },
   { id: 'closing', name: 'Closing', steps: ['closer'] },
 ] as const;
-export type PartId =
+export type BankPart =
   'grade' | 'bestPiece' | 'strengths' | 'habits' | 'notHandedIn' | 'nextStep' | 'support' | 'closing';
 
-const OPENED_BY: Readonly<Partial<Record<BoxKey, PartId>>> = {
+const OPENED_BY: Readonly<Partial<Record<BoxKey, BankPart>>> = {
   grade: 'grade',
   best: 'bestPiece',
   strength: 'strengths',
@@ -40,10 +40,10 @@ const OPENED_BY: Readonly<Partial<Record<BoxKey, PartId>>> = {
   next: 'nextStep',
   class: 'support',
 };
-export const partOfBox = (box: BoxKey): PartId | null => OPENED_BY[box] ?? null;
-export const partOfStep = (step: string | null): PartId | null =>
+export const partOfBox = (box: BoxKey): BankPart | null => OPENED_BY[box] ?? null;
+export const partOfStep = (step: string | null): BankPart | null =>
   PARTS.find(({ steps }) => (steps as readonly string[]).includes(step ?? ''))?.id ?? null;
-export const partName = (part: PartId): string => PARTS.find(({ id }) => id === part)?.name ?? '';
+export const partName = (part: BankPart): string => PARTS.find(({ id }) => id === part)?.name ?? '';
 
 export interface BankSentenceShown {
   readonly id: string;
@@ -74,7 +74,7 @@ export interface BankView {
 }
 
 export interface BankAsk {
-  readonly part: PartId;
+  readonly part: BankPart;
   readonly isAll: boolean;
   readonly search: string;
 }
@@ -117,7 +117,7 @@ interface Case {
 }
 
 /** The cases of a part, the student's own first. A course's own skills come before the bank's. */
-function casesIn(part: PartId, context: Context, sentences: readonly BankSentence[]) {
+function casesIn(part: BankPart, context: Context, sentences: readonly BankSentence[]) {
   const skills = new Map(
     sentences.flatMap(({ setCase, setComp }) => (setCase ? [[setCase, setComp ?? ''] as const] : [])),
   );
@@ -197,7 +197,7 @@ function filed(
 
 /** Where else a search with no match here finds one, with how many. Every sentence of this part comes first. */
 export function foundElsewhere(desk: Desk, { part, isAll, search }: BankAsk) {
-  const countIn = (id: PartId) =>
+  const countIn = (id: BankPart) =>
     readBank(desk, { part: id, isAll: true, search }, '').cases.reduce((sum, { lines }) => sum + lines.length, 0);
   const others = PARTS.filter(({ id }) => id !== 'support' && id !== 'closing' && id !== part);
   const here = isAll ? [] : [{ part, name: `Every ${partName(part)} Sentence`, count: countIn(part) }];
@@ -207,7 +207,7 @@ export function foundElsewhere(desk: Desk, { part, isAll, search }: BankAsk) {
 }
 
 /** How many of a part's sentences fit the student. */
-export const countFitting = ({ context }: Desk, part: PartId): number =>
+export const countFitting = ({ context }: Desk, part: BankPart): number =>
   engine()
     .bankSentences()
     .filter(each => partOfStep(commentBank().stepOf(each)) === part && commentBank().fits(each, context)).length;
@@ -228,7 +228,7 @@ export function putFromBank(desk: Desk, { id, text, fits }: BankSentenceShown, g
 }
 
 /** Takes a sentence out from its line in the bank. */
-export function takeFromBank(desk: Desk, line: BankSentenceShown, part: PartId): Told | null {
+export function takeFromBank(desk: Desk, line: BankSentenceShown, part: BankPart): Told | null {
   const isOne = (row: Row) =>
     line.caseId === 'class'
       ? partOfStep(row.step) === part && row.text === line.text
@@ -257,7 +257,7 @@ export function whereItGoes(rows: readonly Row[], gap: number): string {
 }
 
 /** The part the bank opens on: the box or sentence the teacher is in, else Grade. */
-export function partNear(rows: readonly Row[], gap: number, box: BoxKey | null): PartId {
+export function partNear(rows: readonly Row[], gap: number, box: BoxKey | null): BankPart {
   const near = rows[gap - 1] ?? rows[gap];
   return (box && partOfBox(box)) || partOfStep(near?.step ?? null) || 'grade';
 }

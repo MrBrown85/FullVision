@@ -137,6 +137,8 @@ export interface PrintToldNow {
 }
 
 export interface PrintPageState {
+  /** The printed copy on screen, '' for the reports as they are now. */
+  readonly copyId: string;
   /** By last name. */
   readonly students: readonly StudentToPrint[];
   /** "All Students (27)" */

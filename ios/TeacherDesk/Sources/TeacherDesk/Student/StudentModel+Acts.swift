@@ -113,6 +113,21 @@ extension StudentModel {
 
   // MARK: Saving
 
+  private static let typed = "student"
+
+  /// What is typed on the page and not saved is asked about before the page, the student or the app goes.
+  func keepUnsaved(_ isUnsaved: Bool) {
+    desk.keepUnsaved(Self.typed, isKept: isUnsaved)
+    if isUnsaved {
+      desk.mayLeave = { [weak self] was in
+        guard let self, desk.placed != was, desk.unsaved.contains(Self.typed), case .student(let id) = was,
+          page(of: id) != nil
+        else { return }
+        desk.hold(at: was)
+      }
+    }
+  }
+
   private func takeBackLast() { Task { try? await rules.takeBackLast() } }
 
   func openSetting(_ inside: Rules.OpenCompetency) {

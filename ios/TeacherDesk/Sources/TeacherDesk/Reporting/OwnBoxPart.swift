@@ -17,7 +17,7 @@ struct OwnBox: View {
   let model: WriteCommentsModel
   let close: () -> Void
   /// The sentence's id in the bank, and the part it is in.
-  var onKept: (String, Rules.PartId) -> Void = { _, _ in }
+  var onKept: (String, Rules.BankPart) -> Void = { _, _ in }
   @State private var draft: Rules.OwnDraft?
   @State private var shown: Rules.OwnShown?
   @State private var parts: [Rules.CaseNamed] = []
@@ -92,7 +92,7 @@ struct OwnBox: View {
         selection: Binding {
           draft?.part.rawValue ?? ""
         } set: { id in
-          guard let part = Rules.PartId(rawValue: id) else { return }
+          guard let part = Rules.BankPart(rawValue: id) else { return }
           draft?.part = part
           draft?.caseId = ""
         }

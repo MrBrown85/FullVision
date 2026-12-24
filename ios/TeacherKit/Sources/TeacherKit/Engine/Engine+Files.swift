@@ -54,6 +54,20 @@ extension Engine {
     let host = context.objectForKeyedSubscript("FullVisionHost")
     host?.setObject(files, forKeyedSubscript: "files" as NSString)
     host?.setObject(fetch(), forKeyedSubscript: "fetch" as NSString)
+    host?.setObject(copies(), forKeyedSubscript: "copies" as NSString)
+  }
+
+  /// FullVisionHost.copies: the pages of printed reports (scripts/teacher-pack/mac.mjs).
+  private func copies() -> JSValue? {
+    let store = self.store
+    let get: @convention(block) (String) -> Any = { store.copy($0) ?? NSNull() }
+    let put: @convention(block) (String, String) -> Bool = { store.keep(copy: $0, $1) }
+    let drop: @convention(block) (String) -> Void = { store.drop(copy: $0) }
+    let copies = JSValue(newObjectIn: context)
+    for (name, block) in ["get": get, "put": put, "drop": drop] as [String: Any] {
+      copies?.setObject(block, forKeyedSubscript: name as NSString)
+    }
+    return copies
   }
 
   private func fetch() -> @convention(block) (String, JSValue, JSValue) -> Void {
