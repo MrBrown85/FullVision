@@ -16,6 +16,6 @@ struct ObservationsActions: View {
       Button(Labels.addObservation) { Task { await model?.add() } }
       Button(Labels.searchAndEdit) { if let model { openURL(model.today) } }
     }
-    .disabled(model == nil || desk.isLocked || desk.isLeaving)
+    .disabled(model == nil || desk.isLocked || desk.isLeaving || desk.isReporting)
   }
 }
