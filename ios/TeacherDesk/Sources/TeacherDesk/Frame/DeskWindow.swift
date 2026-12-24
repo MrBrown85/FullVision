@@ -128,28 +128,28 @@ struct Frame: View {
 
 private struct PageShown: View {
   @Environment(Desk.self) private var desk
-  @State private var student: Door.Student?
 
   var body: some View {
     if let classId = desk.classId {
-      let course = URLQueryItem(name: "course", value: classId.rawValue)
       switch desk.place {
-      case .page(.gradebook):
-        GradebookPage(desk: desk).id(classId).navigationTitle("FullVision — \(Page.gradebook.name)")
       case .page(let page):
-        NotBuilt(name: page.name, url: Today.at(page.path, [course]))
-          .navigationTitle("FullVision — \(page.name)")
+        shown(page, classId).id(classId).navigationTitle("FullVision — \(page.name)")
       case .student(let id):
-        NotBuilt(
-          name: student?.name ?? "", url: Today.at("/student", [URLQueryItem(name: "id", value: id.rawValue), course])
-        )
-        .navigationTitle("FullVision — \(student?.name ?? "")")
-        .task(id: [id.rawValue, "\(desk.version)"]) {
-          student = try? await desk.door.readRoster(classId).first { $0.id == id }
-        }
+        StudentPage(desk: desk, classId: classId, studentId: id).id(classId)
       }
     } else {
       NoClasses()
+    }
+  }
+
+  @ViewBuilder private func shown(_ page: Page, _ classId: Door.ClassId) -> some View {
+    switch page {
+    case .dashboard: DashboardPage(desk: desk, classId: classId)
+    case .assignments: AssignmentsPage(desk: desk, classId: classId)
+    case .bulletins: BulletinsPage(desk: desk, classId: classId)
+    case .observations: ObservationsPage(desk: desk, classId: classId)
+    case .gradebook: GradebookPage(desk: desk)
+    case .reporting: ReportingPage(desk: desk, classId: classId)
     }
   }
 }
