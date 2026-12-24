@@ -159,7 +159,9 @@ struct ReportingTests {
     let name = try #require(students.first { $0.id == student }?.name)
     #expect(text.contains(name), "\(text.prefix(200))")
     if style == "letter" {
-      #expect(grade.contains("%") && text.contains("Course Grade \(grade)"), "\(grade): \(text.suffix(200))")
+      // "F · 46.2%" on the page is "F 46.2%" on paper.
+      let printed = "Course Grade \(grade.replacing(" · ", with: " "))"
+      #expect(grade.contains("%") && text.contains(printed), "\(grade): \(text.suffix(200))")
     } else {
       #expect(!grade.isEmpty && !text.contains(grade), "\(grade)")
       #expect(text.contains(/Overall Proficiency [A-Z][a-z]+/), "\(text.suffix(200))")
