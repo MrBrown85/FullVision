@@ -229,9 +229,9 @@ struct ObservationsFilterTests {
       try await until { page.keyboardOn == first }
     }
     try await showMore()
-    model.search = "lab"
+    // The keyboard is in Search, where the teacher is typing.
+    try page.type("lab")
     try await until { model.cards.count < 50 }
-    page.spoken.window.makeFirstResponder(nil)
     model.search = ""
     try await until { model.cards.count == 50 }
     try await showMore()

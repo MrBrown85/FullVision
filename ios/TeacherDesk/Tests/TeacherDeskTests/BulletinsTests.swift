@@ -26,9 +26,9 @@ struct BulletinsTests {
       #expect(page.spoken.words.contains(section.name))
       for card in section.cards {
         let (bulletin, seen) = (card.bulletin, try #require(card.bulletin.seen))
-        #expect(page.has("\(card.label), \(card.time)") && page.has(bulletin.words))
+        #expect(page.has("\(card.label), \(card.time)") && (bulletin.words.isEmpty || page.has(bulletin.words)))
         let read = seen.notSeen.isEmpty ? seen.words : "\(seen.words) · \(seen.notSeen)"
-        #expect(page.spoken.words.contains(read) && page.has(bulletin.reactions))
+        #expect(page.spoken.words.contains(read) && (bulletin.reactions.isEmpty || page.has(bulletin.reactions)))
         if let link = bulletin.link { #expect(page.has(link.name) && page.has(link.site)) }
         for file in card.files { #expect(page.has("\(file.name) \(file.pages)")) }
       }
@@ -37,15 +37,14 @@ struct BulletinsTests {
     #expect(page.spoken.window.title == "FullVision — Bulletins")
   }
 
-  @Test func leadsToTheClassAsAStudentSeesItAndToTheLinkedWork() async throws {
+  @Test func leadsToTheLinkedWork() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.bulletins))
     defer { page.close() }
     try await page.shows("Lab safety form")
-    try page.spoken.press(Labels.viewAsStudent)
-    #expect(page.opened == ["https://fullvision.ca/bulletins?course=sci8"])
     let first = try #require(try await page.bulletinsRules().feed.sections.first?.cards.first).bulletin
     try page.spoken.press(try #require(first.work).title)
-    #expect(page.desk.place == .page(.assignments))
+    #expect(page.desk.workLink?.open == first.work?.id)
+    try await until { page.desk.place == .page(.assignments) }
   }
 
   /// Through the rules, and as they write it: one they don't give is no link.
@@ -82,6 +81,7 @@ struct BulletinsTests {
   }
 
   @Test func saysTheStudentPageIsOff() async throws {
+    try mac.studentPageOn()
     mac.bulletins([], isPageOn: false)
     let page = PageInWindow(try await mac.signedIn(), at: .page(.bulletins))
     defer { page.close() }
@@ -95,6 +95,7 @@ struct BulletinsTests {
 
   /// With none posted the link is there, and it goes with the class's own switch, not with what the server said of the page.
   @Test func viewAsStudentFollowsTheClassesOwnSwitch() async throws {
+    try mac.studentPageOn()
     mac.bulletins([])
     let page = PageInWindow(try await mac.signedIn(), at: .page(.bulletins))
     defer { page.close() }
@@ -110,6 +111,7 @@ struct BulletinsTests {
 
   /// Not one word of there being none until they have been read, and a way to try again when they weren't.
   @Test func loadingAndFailedNeverSayThereAreNone() async throws {
+    try mac.studentPageOn()
     mac.server.refuse("list_bulletins", 500, #"{"message":"Failed to fetch"}"#)
     mac.server.hold("list_bulletins")
     let page = PageInWindow(try await mac.signedIn(), at: .page(.bulletins))

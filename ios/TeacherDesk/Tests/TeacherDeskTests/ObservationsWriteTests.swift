@@ -83,6 +83,8 @@ struct ObservationsWriteTests {
     try await soon { model.acts.editing != nil }
     model.acts.editing?.now.text = "Put another way."
     model.acts.editing?.save()
+    // What is read is the window until it has gone.
+    try await soon { window.attachedSheet == nil }
     try await page.shows("Put another way.")
     #expect(page.has("Another's.") && !page.has("A secret."))
     try await until { mac.server.count("update_observation") == 1 }

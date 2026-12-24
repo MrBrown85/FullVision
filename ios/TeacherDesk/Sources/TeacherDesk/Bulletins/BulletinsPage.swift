@@ -7,6 +7,7 @@ private typealias Labels = Rules.BulletinsLabels
 struct BulletinsPage: View {
   let desk: Desk
   @State private var model: BulletinsModel
+  @State private var size = CGSize.zero
   @Environment(\.isShowing) private var isShowing
   @Environment(\.accessibilityReduceMotion) private var isStill
 
@@ -65,6 +66,12 @@ struct BulletinsPage: View {
     .spoken(model.box?.canUndo == true ? Shared.undo : nil)
     .modifier(BulletinQuestions(model: model))
     .sheet(item: $model.picture) { PictureSheet(picture: $0) }
+    .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      size = $0
+    }
   }
 
   private static let top = "box"
@@ -143,7 +150,12 @@ private struct BulletinsTop: View {
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(.h1)
         Spacer(minLength: 0)
-        if page.mayViewAsStudent { TextLink(Labels.viewAsStudent, model.classId.today("/bulletins")) }
+        if page.mayViewAsStudent {
+          Button(Labels.viewAsStudent) { model.preview() }
+            .buttonStyle(.plain)
+            .foregroundStyle(Look.link)
+            .pointerStyle(.link)
+        }
       }
       if page.state == .here { whoCanRead }
     }
