@@ -46,16 +46,15 @@ export function CanvasHead(props: {
       </p>
       <div className={css['tools']}>
         <ZoomControl {...props} view={page.view} />
-        {!copyPaper && (
-          <Segments
-            label={LABELS.paper}
-            kind="toggles"
-            segments={PAPERS}
-            chosen={page.paper}
-            onChoose={page.setPaper}
-          />
-        )}
-        <Segments label={LABELS.view} kind="toggles" segments={VIEWS} chosen={page.view} onChoose={props.onView} />
+        {!copyPaper && <PaperSwitch page={page} />}
+        <Segments
+          label={LABELS.view}
+          kind="toggles"
+          isSmall
+          segments={VIEWS}
+          chosen={page.view}
+          onChoose={props.onView}
+        />
         <button type="button" className={css['panels']} onClick={props.onHide}>
           {props.isHidden ? LABELS.showPanels : LABELS.hidePanels}
         </button>
@@ -63,6 +62,17 @@ export function CanvasHead(props: {
     </div>
   );
 }
+
+const PaperSwitch = ({ page }: { readonly page: PrintReportsPage }) => (
+  <Segments
+    label={LABELS.paper}
+    kind="toggles"
+    isSmall
+    segments={PAPERS}
+    chosen={page.paper}
+    onChoose={page.setPaper}
+  />
+);
 
 function ZoomControl(props: {
   readonly view: View;

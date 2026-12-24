@@ -27,23 +27,10 @@
 }
 
 .students {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 168px;
-  height: var(--control-h);
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  background: var(--seg-track);
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-.students > span {
+  composes: picker from '../../../ui/Picker.module.css';
+  width: 184px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
 }
 
 .list {
