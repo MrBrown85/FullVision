@@ -212,16 +212,17 @@ function stackOf(classId: ClassId, assessmentId: AssessmentId, classList: readon
   };
 }
 
-/** The newest stack of work, as the Inbox orders them (Colin, Nov 25 2026): by how long its oldest work has waited, then
- * by title. A stack with no time ties with any other, as it does there (teacher/dash-inbox-quiz.ts, `order`). With three
- * or more that is no one order, there or here: this is its rule as written. */
-function startOf(classId: ClassId, pieces: readonly { readonly aid: string; readonly tograde: number }[]) {
+/** The stacks of work, as the Inbox orders them (Colin, Nov 25 2026): the newest first, by how long its oldest work has
+ * waited, then by title. A stack with no time ties with any other, as it does there (teacher/dash-inbox-quiz.ts, `order`).
+ * With three or more that is no one order, there or here: this is its rule as written. A quiz has none: the Grader doesn't
+ * open it. */
+function stacksIn(classId: ClassId, pieces: readonly { readonly aid: string; readonly tograde: number }[]) {
   const classList = listOf(getStudents(classId)).map(student => textOf(fieldsOf(student)['id']));
-  const [first] = pieces
+  return pieces
     .filter(({ aid, tograde }) => tograde && !GraderQuiz.work(classId, aid))
     .map(({ aid }) => stackOf(classId, toAssessmentId(aid), classList))
-    .sort((a, b) => b.since - a.since || (a.title < b.title ? -1 : Number(a.title > b.title)));
-  return first ? { assessmentId: first.assessmentId, studentIds: first.studentIds } : null;
+    .sort((a, b) => b.since - a.since || (a.title < b.title ? -1 : Number(a.title > b.title)))
+    .map(({ assessmentId, studentIds }) => ({ assessmentId, studentIds }));
 }
 
 /** With Send Work off only its quizzes are to grade, and every grade not returned still counts. */
@@ -233,6 +234,16 @@ function countWork(classId: ClassId) {
     .map(piece => textOf(fieldsOf(piece)['id']))
     .filter(id => GraderQuiz.work(classId, id));
   return { ...GraderWork.classWorkCounts(classId, ids, quizzes), toreturn: all.toreturn };
+}
+
+/** Every stack to grade, to go through one after another from this one: it goes round to those above it before it ends. */
+export function readGradingRun(classId: ClassId, from: AssessmentId): readonly GradingStart[] {
+  const stacks = stacksIn(classId, countWork(classId).pieces);
+  const at = Math.max(
+    0,
+    stacks.findIndex(({ assessmentId }) => assessmentId === from),
+  );
+  return [...stacks.slice(at), ...stacks.slice(0, at)];
 }
 
 /** Null with nothing to say: the Student Page is off, or Send Work is and no quiz answer is known to wait. */
@@ -249,6 +260,6 @@ export const readWorkSummary = kept((classId: ClassId): WorkSummary | null => {
     questions: takesWork ? getQuestionsWaiting(classId).length : 0,
     returnedThisWeek: GraderWork.returnedThisWeek(classId),
     oldestDays: daysSince(classId, counts.oldest),
-    start: startOf(classId, counts.pieces),
+    start: stacksIn(classId, counts.pieces)[0] ?? null,
   };
 });

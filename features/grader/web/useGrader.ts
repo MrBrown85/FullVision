@@ -19,6 +19,7 @@ import { useRecording } from './audio/useRecording.ts';
 import { useAnswers } from './ReflectionCard.tsx';
 import { useReturning } from './useReturning.ts';
 import type { UndoOne } from './useTold.ts';
+import { useSteps } from './useSteps.ts';
 import { useTyped } from './useTyped.ts';
 import { useSeparating } from './useSeparating.ts';
 import { useUnsubmit } from './useUnsubmit.ts';
@@ -74,6 +75,8 @@ function usePlace(asked: GraderPlace) {
     open: (to: StudentId, who = place.show) => setPlace(openOn(who ? { ...place, show: who } : place, to)),
     /** Another member's own work, beside the same grade. */
     openWork: (studentId: StudentId) => setPlace({ ...place, studentId }),
+    /** Another piece of the run. */
+    openPiece: setPlace,
     /** The first try's work, or the new one's. */
     showFirst: (isFirst: boolean) => setPlace({ ...place, isFirst }),
   };
@@ -122,25 +125,26 @@ const savesOn = (place: GraderPlace) => ({
   },
 });
 
+const openIn =
+  (todayAt: GraderProps['todayAt']) =>
+  ({ page, asks }: GraderPrint) =>
+    window.open(todayAt(page, asks), '_blank', 'noopener');
+
 /** Whose grade is open, what is being typed, and the ways on from it. */
 export function useGrader(props: GraderProps) {
   const { tell, todayAt, onClose } = props;
-  const { place, shown, open, openWork, showFirst } = usePlace(props.place);
+  const { place, shown, open, openPiece, openWork, showFirst } = usePlace(props.place);
   const typed = useTyped(tell);
   useNewest(place.classId);
   const goTo = (to: StudentId | null, who = place.show) => {
     typed.leave();
     if (to) open(to, who);
   };
-  const { question, ...returning } = useReturning({ place, leave: typed.leave, open, tell });
+  const { leave } = typed;
+  const { goStep, ...run } = useSteps({ place, leave, open, openPiece });
+  const { question, ...returning } = useReturning({ place, leave, goStep, tell });
   const unsubmitting = useUnsubmit();
-  const { question: asksApart, ...taking } = useSeparating({
-    place,
-    title: shown?.bar.title ?? '',
-    leave: typed.leave,
-    open,
-    tell,
-  });
+  const { question: asksApart, ...taking } = useSeparating({ place, title: shown?.bar.title ?? '', leave, open, tell });
   const recording = useRecording(place, shown, tell);
   const answers = useAnswers();
   const undoing = useUndo(place, goTo, props);
@@ -157,6 +161,8 @@ export function useGrader(props: GraderProps) {
     ...savesOn(place),
     tell,
     goTo,
+    goStep,
+    ...run,
     showWork: (studentId: StudentId) => {
       typed.leave();
       openWork(studentId);
@@ -166,7 +172,7 @@ export function useGrader(props: GraderProps) {
     answers,
     ...returning,
     onUnsubmit: unsubmitting.onUnsubmit,
-    openPrint: ({ page, asks }: GraderPrint) => window.open(todayAt(page, asks), '_blank', 'noopener'),
+    openPrint: openIn(todayAt),
     close,
     ...undoing,
     ...taking,

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderShown } from '../model/grader.ts';
@@ -11,6 +11,7 @@ import type { GraderProps, Grading } from './useGrader.ts';
 import { ReviseBox } from './ReviseBox.tsx';
 import { Said } from './Said.tsx';
 import { RecordingPane } from './audio/RecordingPane.tsx';
+import { CaughtUpBox } from './CaughtUpBox.tsx';
 import { EdgeHandle } from './pane/EdgeHandle.tsx';
 import { NoWork, StudentWork } from './pane/StudentWork.tsx';
 import { useEdge } from './pane/useEdge.ts';
@@ -62,6 +63,13 @@ function useHalves(shown: GraderShown, total: number) {
   const look = useLook();
   const tools = useTools();
   const hasPages = Boolean(shown.work?.markUp);
+  const [piece, setPiece] = useState(assessmentId);
+  // Another piece of a run opens with Mark Up away, and its work as it first shows.
+  if (piece !== assessmentId) {
+    setPiece(assessmentId);
+    tools.close();
+    look.startOver();
+  }
   const { isDown, close } = tools;
   // With no pages to mark they go away, and the next student with some opens without them.
   useEffect(() => {
@@ -116,6 +124,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
           </div>
         </div>
         {grading.question}
+        {grading.isFinished && <CaughtUpBox grading={grading} />}
         {grading.revising && <ReviseBox {...grading.revising} onClose={grading.stopRevising} />}
       </Dialog>
     </Modal>

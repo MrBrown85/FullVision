@@ -1,4 +1,5 @@
 // Show, at the top of the Grader: whose grades ‹ and › go through, how many of each there are, and Return N Graded.
+import { readAssessment } from '../../../data-api/assessments.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
@@ -8,9 +9,9 @@ import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep, IsListed, WhoShown } from './queue.ts';
-import { countFrom, openUnit, stepsFrom, studentsOf, unitsInOrder } from './queue.ts';
+import { countFrom, openOn, openUnit, stepsFrom, studentsOf, unitsInOrder } from './queue.ts';
 
-const LISTS = { readGradeUnits, readReturnLists, readStudents };
+const LISTS = { readAssessment, readGradeUnits, readReturnLists, readStudents };
 const DOOR = { ...LISTS, readToReturn, returnWords };
 type ListReads = typeof LISTS;
 export type ShowReads = typeof DOOR;
@@ -96,9 +97,42 @@ function listedOf(place: GraderPlace, door: ListReads): IsListed | undefined {
   return found ? isIn(found.on, found.lists) : undefined;
 }
 
-/** ‹ and ›, over whoever Show leaves out. */
-export const stepsShown = (place: GraderPlace, door: ListReads = LISTS): readonly [GraderStep, GraderStep] =>
-  stepsFrom(place, door, listedOf(place, door));
+/** Another piece of the run, on the first student its Show lists, or the last: null when it is gone, or everyone on it. */
+function pieceOpened(place: GraderPlace, at: number, which: 'first' | 'last', door: ListReads): GraderPlace | null {
+  const piece = place.run?.pieces[at];
+  if (!place.run || !piece || !door.readAssessment(place.classId, piece.assessmentId)) return null;
+  const { assessmentId, studentIds: order } = piece;
+  const from = { ...place, assessmentId, order, byGroup: false, opened: null, show: place.run.show };
+  const units = unitsInOrder(from, door);
+  const listed = units.filter(listedOf(from, door) ?? (() => true));
+  const to = (listed.length ? listed : units).at(which === 'first' ? 0 : -1);
+  return to ? openOn(from, to.studentId, door) : null;
+}
+
+/** The next piece of the run each way that is still there. */
+export function pieceBeside(place: GraderPlace, way: -1 | 1, door: ListReads = LISTS): GraderPlace | null {
+  const pieces = place.run?.pieces ?? [];
+  const here = pieces.findIndex(({ assessmentId }) => assessmentId === place.assessmentId);
+  for (let at = here + way; here >= 0 && at >= 0 && at < pieces.length; at += way) {
+    const found = pieceOpened(place, at, way > 0 ? 'first' : 'last', door);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** ‹ and ›, over whoever Show leaves out. In a run they go on into the next piece, and back into the one before. */
+export function stepsShown(place: GraderPlace, door: ListReads = LISTS): readonly [GraderStep, GraderStep] {
+  const [previous, next] = stepsFrom(place, door, listedOf(place, door));
+  if (!place.run) return [previous, next];
+  const into = (step: GraderStep, way: -1 | 1): GraderStep => {
+    const beside = step.studentId ? null : pieceBeside(place, way, door);
+    if (!beside) return way > 0 && !step.studentId ? { ...step, label: LABELS.finish, isFinish: true } : step;
+    const title = door.readAssessment(place.classId, beside.assessmentId)?.title || LABELS.untitled;
+    const label = `${way > 0 ? LABELS.next : LABELS.previous}: ${title}`;
+    return { ...step, label, studentId: beside.studentId, piece: beside.assessmentId };
+  };
+  return [into(previous, -1), into(next, 1)];
+}
 
 /** "2 of 5", among whoever Show is on. */
 export const countShown = (place: GraderPlace, door: ListReads = LISTS): string =>

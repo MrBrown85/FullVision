@@ -5,6 +5,7 @@ import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
+import { readGradingRun } from '../data-api/work.ts';
 import type { Ways } from '../features/dashboard/web/Dashboard.tsx';
 import { Dashboard } from '../features/dashboard/web/Dashboard.tsx';
 import { useTold } from '../features/grader/web/useTold.ts';
@@ -69,6 +70,7 @@ function ClassDashboard({ classId }: { readonly classId: ClassId }) {
             assessmentId,
             students: studentIds.flatMap(id => byId.get(id) ?? []),
             row: 0,
+            run: { pieces: readGradingRun(classId, assessmentId), show: 'toGrade' },
             from: card.getBoundingClientRect(),
             onClosed: () => card.focus({ preventScroll: true }),
           });

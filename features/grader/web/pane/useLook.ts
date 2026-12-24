@@ -16,6 +16,10 @@ export function useLook() {
     view,
     turnOf: (id: PageId): number => turns[id] ?? 0,
     turn: (id: PageId) => setTurns({ ...turns, [id]: turned(turns[id] ?? 0) }),
+    startOver: () => {
+      setOpened(null);
+      setTurns({});
+    },
     /** Fit Width, for now. */
     openWide: (zoom = 100) => setOpened({ fit: 'width', zoom }),
     change: (changed: Partial<WorkView>) => {
