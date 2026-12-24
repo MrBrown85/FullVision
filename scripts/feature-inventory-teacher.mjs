@@ -1213,6 +1213,20 @@ function wordIndex(inv) {
     text: ` ${all.map(w => w.loose).join(' ¦ ')} `,
   };
 }
+/** A sentence put together from two pieces, which nowhere stands whole ("Showing" + "every hidden assessment"). */
+function inPieces(l, text) {
+  const words = l.split(' ');
+  if (words.length < 4) return false;
+  const sizes = [];
+  for (let at = 0; at < words.length;) {
+    let end = words.length;
+    while (end > at && !text.includes(` ${words.slice(at, end).join(' ')} `)) end--;
+    if (end === at || sizes.length === 2) return false;
+    sizes.push(end - at);
+    at = end;
+  }
+  return Math.max(...sizes) >= (sizes.includes(1) ? 4 : 3);
+}
 /** Where the other app has these words: the same page first. */
 function find(words, page, index) {
   const best = hits => hits.find(h => h.page === page) || hits[0];
@@ -1234,6 +1248,7 @@ function find(words, page, index) {
     const alike = index.all.filter(w => near(l, w.loose));
     if (alike.length) return { found: 'changed', as: best(alike) };
   }
+  if (inPieces(l, index.text)) return { found: 'within', as: null };
   return index.quoted.has(l) ? { found: 'elsewhere' } : { found: 'missing' };
 }
 export function compareInventories(today, react) {
