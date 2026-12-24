@@ -4,7 +4,7 @@
 import { kept } from '../../../data-api/changes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import type { RecordedSentence, Stale } from '../../../data-api/commentEngine.ts';
-import { commentBank, sentencesOf } from '../../../data-api/commentEngine.ts';
+import { commentBank, engine, sentencesOf } from '../../../data-api/commentEngine.ts';
 import { asOfReport, contextFor, picksOf, readCourseName, readHeadGrade } from '../../../data-api/commentFacts.ts';
 import type { CommentPlace, CommentRecord } from '../../../data-api/commentSaved.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -159,10 +159,20 @@ function draftChanged(desk: Desk): Checked {
   return { ...checked, changes: [...marks, ...names, ...grades] };
 }
 
+/** A sentence saved while Generate still put the bank's codes in ("{his}"), whatever the marks. No family may read one. */
+function withoutCodes({ rows, facts }: Desk, checked: Checked): Checked {
+  const { hasCode, say } = engine().SkillWords;
+  const shown = new Set(checked.changes.map(({ before }) => before));
+  const coded = rows
+    .filter(({ text, isEdited, isKept }) => !isEdited && !isKept && !shown.has(text) && hasCode(text))
+    .map(({ text }) => changeOf('marks', text, say(text, facts.pronouns)));
+  return coded.length ? { ...checked, changes: [...checked.changes, ...coded] } : checked;
+}
+
 const readKept = kept((classId: ClassId, studentId: StudentId, report: string, _today: string): Checked => {
   const desk = readDesk({ classId, studentId, report: Number(report) });
   if (!desk) return NONE;
-  return desk.isApproved ? approvedChanged(desk) : draftChanged(desk);
+  return withoutCodes(desk, desk.isApproved ? approvedChanged(desk) : draftChanged(desk));
 });
 
 /** What is no longer true in the student's comment. */
