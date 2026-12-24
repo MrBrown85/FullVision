@@ -3,7 +3,8 @@
 import { readAssessments } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, RowId, StudentId } from './ids.ts';
+import { toRowId } from './ids.ts';
 import './layer.ts';
 import {
   getCountedTagScores,
@@ -41,7 +42,7 @@ const meanOf = (marks: readonly number[]): number => marks.reduce((sum, mark) =>
 
 /** The later half of what counts toward the student's grade against the earlier half. An assessment is in it once for each
  * competency it carries, and an odd one in the middle is in the later half. */
-function trendOf(classId: ClassId, studentId: StudentId, tagIds: readonly string[]): Trend {
+function trendOf(classId: ClassId, studentId: StudentId, tagIds: readonly RowId[]): Trend {
   const marks = tagIds
     .flatMap(tag => getCountedTagScores(classId, studentId, tag))
     .filter(({ score }) => Number(score) > 0)
@@ -58,8 +59,8 @@ function trendOf(classId: ClassId, studentId: StudentId, tagIds: readonly string
 }
 
 export const readCardFigures = keptForStudent((classId: ClassId, studentId: StudentId): CardFigures => {
-  const tagIds = listOf(getAllTags(classId)).map(tag => textOf(fieldsOf(tag)['id']));
-  const isScored = (tag: string) =>
+  const tagIds = listOf(getAllTags(classId)).map(tag => toRowId(fieldsOf(tag)['id']));
+  const isScored = (tag: RowId) =>
     listOf(getTagScores(classId, studentId, tag)).some(mark => (numberOf(fieldsOf(mark)['score']) ?? 0) > 0);
   return {
     word: textOf(levelWord(classId, getOverallProficiency(classId, studentId))),

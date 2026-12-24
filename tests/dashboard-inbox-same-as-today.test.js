@@ -27,6 +27,9 @@ beforeEach(() => {
   localStorage.clear();
   seedIfNeeded();
   setStudentPageSwitch(CID, true, 'on_return');
+  const work = getCourseSubmissions(CID);
+  work.course.send_work = true;
+  saveDemoStudentWork(CID, work);
   setActiveTerm(CID, null);
   noteChoice();
 });

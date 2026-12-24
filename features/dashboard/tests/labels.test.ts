@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { LABELS } from '../model/labels.ts';
 
-const SMALL = ['a', 'or', 'at', 'and', 'in', 'these', 'for', 'from', 'on', 'to'];
+const SMALL = ['a', 'the', 'or', 'at', 'and', 'in', 'these', 'for', 'from', 'on', 'to'];
 
 /** Words said in a sentence, and what a screen reader hears, are plain. The rest are labels. */
 it('writes every label in Title Case', () => {
