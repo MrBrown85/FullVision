@@ -24,6 +24,8 @@ final class NoteActs {
     /// A follow-up was saved. `isResolved`: it closed a Concern.
     case followedUp(key: String, isResolved: Bool)
     case deleted
+    /// A private note's words are about to show, or to be hidden.
+    case toggling(Rules.NoteCard)
   }
 
   /// Deleting one with follow-ups asks first.
@@ -66,7 +68,10 @@ final class NoteActs {
     card.isCovered || !card.privacy.isEmpty && !uncovered.contains(card.key)
   }
 
-  func toggle(_ card: Rules.NoteCard) { uncovered.formSymmetricDifference([card.key]) }
+  func toggle(_ card: Rules.NoteCard) {
+    heard(.toggling(card))
+    uncovered.formSymmetricDifference([card.key])
+  }
 
   func isListOpen(_ card: Rules.NoteCard) -> Bool { openLists.contains(card.key) }
   func toggleList(_ card: Rules.NoteCard) { openLists.formSymmetricDifference([card.key]) }
