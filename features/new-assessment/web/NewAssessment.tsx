@@ -20,6 +20,8 @@ import type { Form } from './useNewAssessment.tsx';
 export interface QuizOn {
   /** Null for an assessment with no quiz. */
   readonly card: ReactNode;
+  /** It had one, which goes when it is saved: students can be asked for work again. */
+  readonly isTakenOff: boolean;
   readonly mayBeSaved: () => boolean;
   /** '' while the teacher sets Max Points. */
   readonly pointsSetBy: string;
@@ -61,7 +63,7 @@ export function NewAssessment(props: {
           <Details form={form} addCategories={addCategories} />
           <Scoring form={form} pointsSetBy={quiz.pointsSetBy} />
           <Competencies form={form} />
-          {quiz.card ?? <StudentWork form={form} />}
+          {quiz.card ?? <StudentWork form={form} isQuizOff={quiz.isTakenOff} />}
         </div>
       </div>
       <Foot form={form} onLeave={onLeave} onSave={save} />

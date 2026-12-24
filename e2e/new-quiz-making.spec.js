@@ -100,3 +100,64 @@ test('has every kind of question, a passage and a preview, and passes the access
   await quiz(page).getByRole('button', { name: 'Back to Questions' }).click();
   await expect(quiz(page).locator('[data-row]')).toHaveCount(10);
 });
+
+/** What is kept of one assessment: its Max Points, its scores, its quiz and what students are asked to send. */
+const keptOf = (page, id) =>
+  page.evaluate(id => {
+    const read = name => JSON.parse(localStorage.getItem(`gb-${name}-sci8`));
+    return {
+      maxPoints: read('assessments').find(each => each.id === id).maxPoints,
+      scores: Object.values(read('scores')).flatMap(rows =>
+        rows.flatMap(row => (row.assessmentId === id ? row.score : [])),
+      ),
+      points: read('quizzes').quizzes[id]?.questions.map(({ points }) => points) ?? null,
+    };
+  }, id);
+
+test('leaves Max Points, and so every percent, alone once the piece has a score (B7)', async ({ page }) => {
+  const id = 'sci8-quiz-points-check';
+  const { scores } = await keptOf(page, id);
+  expect(scores.length).toBeGreaterThan(5);
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=${id}`);
+  const box = page.getByRole('textbox', { name: 'Max Points' });
+  await quiz(page).locator('[data-row]').first().click();
+  await editor(page, 1).getByRole('button', { name: 'One point more' }).click();
+  await expect(quiz(page)).toContainText('10 Questions, 14 Points');
+  await expect(box).toHaveValue('13');
+  await expect(box).toBeEditable();
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await expect.poll(async () => (await keptOf(page, id)).points[0]).toBe(2);
+  expect(await keptOf(page, id)).toMatchObject({ maxPoints: 13, scores });
+});
+
+test('asks before a saved quiz comes off, then asks what students send, and saves both (A9 B2 B4)', async ({
+  page,
+}) => {
+  const id = 'sci8-quiz-data-patterns';
+  const edit = `${NEW_APP}/assignments/new?course=sci8&edit=${id}`;
+  await page.goto(edit);
+  await expect(quiz(page).locator('[data-row]')).toHaveCount(10);
+  await page
+    .getByRole('button', { name: /^Assign/ })
+    .last()
+    .click();
+  await expect(page).not.toHaveURL(/assignments\/new/);
+  await page.goto(edit);
+  const work = page.getByRole('heading', { name: 'Student Work' });
+  await quiz(page).getByRole('button', { name: 'More for this quiz' }).click();
+  await expect(work).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Remove Quiz' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('10 questions and their right answers are removed');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Take It Off' }).click();
+  await expect(work).toBeVisible();
+  expect((await keptOf(page, id)).points).toHaveLength(10);
+  await page
+    .getByRole('group', { name: 'Do Students Send You Their Work?' })
+    .getByRole('button', { name: 'Yes' })
+    .click();
+  await page.getByRole('button', { name: /^Save/ }).first().click();
+  await expect.poll(async () => (await keptOf(page, id)).points).toBeNull();
+  await page.goto(edit);
+  await expect(quiz(page)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Photos' })).toBeVisible();
+});
