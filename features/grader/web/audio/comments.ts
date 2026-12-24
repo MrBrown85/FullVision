@@ -15,14 +15,13 @@ const newId = () => toMomentId(crypto.randomUUID());
 export function readOpened(cell: Cell, { owner, first, parts }: Recording, isFirst: boolean) {
   const kept = readMoments(cell.classId, owner, cell.assessmentId);
   if (!first) return { moments: kept, earlier: [], isMoved: false };
-  const was = readEarlier(cell, owner);
-  const isKnown = was?.sentAt === first.sentAt;
-  const original = isKnown ? was.moments : kept;
-  if (!isKnown) keepEarlier(cell, owner, { sentAt: first.sentAt, moments: original });
+  const { moments: original, areMoved } = readEarlier(cell, owner, first.sentAt);
   const earlier = original.map(({ id }) => id);
   if (isFirst) return { moments: original, earlier, isMoved: false };
-  const moved = isKnown ? kept : kept.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
-  return { moments: moved, earlier, isMoved: !isKnown };
+  if (areMoved) return { moments: kept, earlier, isMoved: false };
+  keepEarlier(cell, owner, first.sentAt, original);
+  const moments = original.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
+  return { moments, earlier, isMoved: moments.length > 0 };
 }
 
 /** Saves the comments a moment after the last change, and again with the next one when they were refused. */
