@@ -140,12 +140,20 @@ it('drops a refusal for good when another device changes the box, even back to w
 });
 
 it('keeps the other boxes’ refusals when one is tried again, but not a refused designation’s', () => {
-  const both = refusalsAfter(refusalsAfter([], sol, 'lastName', 'not saved'), sol, null, 'not saved');
-  expect(both.map(({ what }) => what)).toEqual(['lastName', null]);
+  const both = refusalsAfter(refusalsAfter([], sol, 'lastName', 'not saved'), sol, 'given', 'not saved');
+  expect(both.map(({ what }) => what)).toEqual(['lastName', 'given']);
   expect(refusalsLeft(both, sol)).toBe(both);
   expect(refusalsAfter(both, sol, 'firstName', 'blank first name').map(({ what }) => what)).toEqual([
     'lastName',
     'firstName',
   ]);
   expect(refusalsAfter(both, sol, 'lastName', null)).toEqual([]);
+});
+
+it('keeps a list of refusals the Mac can hand back whole: Swift leaves a null out', () => {
+  const both = refusalsAfter(refusalsAfter([], sol, 'lastName', 'not saved'), sol, 'given', 'not saved');
+  expect(both).toHaveLength(2);
+  expect(JSON.stringify(both)).not.toContain('null');
+  expect(refusalsLeft(both, { ...sol, lastName: 'Zimmer' }).map(({ what }) => what)).toEqual(['given']);
+  expect(refusalsAfter(both, sol, 'number', null).map(({ what }) => what)).toEqual(['lastName']);
 });

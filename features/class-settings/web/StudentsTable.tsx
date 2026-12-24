@@ -1,12 +1,12 @@
 import { useId, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentDetail, StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
+import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { Refused, StudentBox } from '../model/students.ts';
+import type { Refused, StudentBox, StudentChange } from '../model/students.ts';
 import { refusalSays, refusalsAfter, refusalsLeft, says, studentBoxes } from '../model/students.ts';
 import { DesignationChips } from './DesignationChips.tsx';
 import css from './StudentsTable.module.css';
@@ -61,11 +61,11 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
   const why = useId();
   const refused = refusalsLeft(refusals, row);
   if (refused !== refusals) setRefusals(refused);
-  const heard = (what: StudentDetail | null, reason: StudentRefusal | null) => {
+  const heard = (what: StudentChange, reason: StudentRefusal | null) => {
     setRefusals(now => refusalsAfter(now, row, what, reason));
     return reason;
   };
-  const give = (code: string, has: boolean) => heard(null, setDesignation(classId, row.id, code, has));
+  const give = (code: string, has: boolean) => heard('given', setDesignation(classId, row.id, code, has));
   const words = refusalSays(refused.map(({ reason }) => reason));
   return (
     <WideRow>
