@@ -8,7 +8,10 @@ struct NothingToShow: View {
 
   var body: some View {
     VStack(spacing: Look.space1) {
-      Text(title).font(.system(size: Look.textMd, weight: .semibold))
+      Text(title)
+        .font(.system(size: Look.textMd, weight: .semibold))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityHeading(.h2)
       if !hint.isEmpty { Text(hint).font(.system(size: Look.textBase)).foregroundStyle(Look.text2) }
       if let tryAgain { Button(Shared.tryAgain, action: tryAgain).padding(.top, Look.space3) }
     }
