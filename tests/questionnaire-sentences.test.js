@@ -762,7 +762,7 @@ describe('Demo Mode (Science 8, Report 2)', () => {
     // A strengths row by hand names the competency behind it.
     const c = f.comps[0];
     expect(src({ step: 'overall', edited: false, prov: { factKeys: ['comp:' + c.id] } })).toBe(
-      c.name + ' · ' + f.levelText(c.level),
+      c.name + ' · ' + levelText(cid, c.level),
     );
     expect(src(Object.assign({}, rows[0], { edited: true }))).toBe('Edited by you · kept when you regenerate');
     expect(src({ step: null, edited: false, prov: null })).toBe('Typed by you · kept when you regenerate');
