@@ -160,13 +160,18 @@ struct ClassDeletesTests {
     let desk = try await PageInWindow.demoDesk(mac)
     let id = try #require(desk.classId)
     let rules = desk.door.rules
+    let model = ReflectModel(desk, id, SettingsTalk())
+    try await desk.door.askForReflections(id)
+    // New Reflection is offered once the class's own are read.
+    try await until {
+      try await model.read()
+      return model.now?.cards.contains { $0.isOwn && $0.hasAnswers } == true
+    }
     var draft = try await rules.openBuilder(id, id: "")
     draft.title = "Going"
     draft.cards[0].words = "Pick one"
     draft.cards[0].choices = ["Yes", "No"]
     #expect(try await rules.saveReflection(id, draft: draft, isOn: false))
-    let model = ReflectModel(desk, id, SettingsTalk())
-    try await model.desk.door.askForReflections(id)
     try await until {
       try await model.read()
       return model.now?.cards.contains { $0.title == "Going" } == true
