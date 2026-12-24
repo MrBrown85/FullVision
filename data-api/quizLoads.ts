@@ -238,7 +238,7 @@ export async function loadEveryQuiz(classId: ClassId, isPressed = false): Promis
   if (why === 'paused' || why === 'failed') return why;
   const came = why ? [] : await Promise.all(due(classId, isPressed).map(id => ask(classId, id, false)));
   if (came.includes('paused')) return 'paused';
-  // A failed load leaves a class with nothing in it, or with an old copy, so what it has is not known.
-  if (!isClassLoaded(classId) || readClassState(classId) === 'failed') return 'not loaded';
+  // With its load failed or still being checked, the class may have more than is here.
+  if (!isClassLoaded(classId) || !['here', 'offline'].includes(readClassState(classId))) return 'not loaded';
   return !why && mayHaveOne(classId).some(id => failed.has(keyOf(classId, id))) ? 'failed' : 'here';
 }

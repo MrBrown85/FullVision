@@ -97,10 +97,12 @@ afterEach(() => {
   session.signOut();
   vi.useRealTimers();
   window.isDemoMode = isDemoMode;
+  window.__FV_CLASS_BUNDLE = false; // as tests/setup.js has it
   for (const cid of [CID, OTHER_CLASS]) {
     serverSaysStudentPageOn(cid, false);
     clearClass(cid);
     delete _loadError[cid];
+    delete _refreshState[cid];
     for (const aid of [QUIZ, SECOND]) QuizWritten.setRecord(cid, aid, {}, true);
     delete _workServer[cid];
     _workChanged(cid);
@@ -423,10 +425,14 @@ describe('every quiz of a class', () => {
     await expect(coming).resolves.toBe('not loaded');
   });
 
-  it('a class whose load failed has no quizzes in it, which is not to say it has none', async () => {
+  it('a class still being checked, or whose load failed, may have quizzes that aren’t here', async () => {
     seedOne(CID, []);
     await expect(loadEveryQuiz(CID)).resolves.toBe('here');
     delete _classFresh[CID];
+    window.__FV_CLASS_BUNDLE = true; // as in the app: only then is a class checked
+    _refreshState[CID] = { running: later() }; // this device's copy, with the server still to be asked
+    await expect(loadEveryQuiz(CID)).resolves.toBe('not loaded');
+    delete _refreshState[CID];
     _courseLoadFailed(CID, { message: 'offline' });
     await expect(loadEveryQuiz(CID)).resolves.toBe('not loaded');
     serverSaysStudentPageOn(CID, false); // nor does it say that the class has its Student Page off
