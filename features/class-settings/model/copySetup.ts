@@ -3,6 +3,7 @@ import type { SetupCopy, SetupPart, SetupToCopy } from '../../../data-api/copySe
 import { movesOfCopy, readSetupToCopy } from '../../../data-api/copySetup.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import type { CategoryId, ClassId } from '../../../data-api/ids.ts';
+import { toCategoryId } from '../../../data-api/ids.ts';
 import type { CategorizedWork, Scale, WeightedCategory } from '../../../data-api/percentSetup.ts';
 import { newCategoryId, readCategorized, readEndedTerm } from '../../../data-api/percentSetup.ts';
 import { LEVEL_ORDERS, methodName, STYLES } from './grading.ts';
@@ -34,7 +35,7 @@ const nameOfPart = (part: SetupPart): string => NAMES.find(([id]) => id === part
 const nameOf = (classId: ClassId): string => readClass(classId)?.name ?? '';
 
 /** Terms start off: their dates belong to one school year. */
-export const PARTS_AT_FIRST: readonly SetupPart[] = NAMES.map(([id]) => id).filter(id => id !== 'reportingTerms');
+export const partsAtFirst = (): readonly SetupPart[] => NAMES.map(([id]) => id).filter(id => id !== 'reportingTerms');
 
 function methodSaid({ method, newer, recent, areFoldersOne, areCoursesEqual }: SetupToCopy): string {
   return [
@@ -80,14 +81,19 @@ export interface WorkToMove {
   /** The category that goes, or null for work in none. */
   readonly from: CategoryId | null;
   readonly says: string;
-  /** A guess for a category that goes. '' for work in none: the teacher chooses. */
-  readonly to: CategoryId | '' | 'none';
+  /** A category's id: a guess for one that goes, and '' for work in none until the teacher chooses. 'none' leaves it. */
+  readonly to: string;
 }
 
 interface PartChange {
   readonly part: SetupPart;
   readonly name: string;
   readonly lines: readonly string[];
+}
+
+interface ScalesCopied {
+  readonly now: Scale;
+  readonly after: Scale;
 }
 
 export interface CopyPlan {
@@ -102,7 +108,7 @@ export interface CopyPlan {
   readonly removed: readonly WeightedCategory[];
   readonly work: readonly WorkToMove[];
   /** The markers now and after, when they are copied. */
-  readonly scales: { readonly now: Scale; readonly after: Scale } | null;
+  readonly scales: ScalesCopied | null;
 }
 
 const plain = (name: string): string => name.trim().toLowerCase().replaceAll(/\s+/g, ' ');
@@ -156,7 +162,7 @@ function planCategories(from: SetupToCopy, to: SetupToCopy, work: readonly Categ
         to: guess(name, categories),
       })),
       ...(uncategorized
-        ? [{ from: null, says: `Put the ${assessments(uncategorized)} with no category in`, to: '' as const }]
+        ? [{ from: null, says: `Put the ${assessments(uncategorized)} with no category in`, to: '' }]
         : []),
     ],
   };
@@ -213,7 +219,7 @@ export function planCopy(fromId: ClassId, toId: ClassId, parts: readonly SetupPa
 }
 
 /** The plan with a choice of where work goes. */
-export const chooseMove = (plan: CopyPlan, from: CategoryId | null, to: WorkToMove['to']): CopyPlan => ({
+export const chooseMove = (plan: CopyPlan, from: CategoryId | null, to: string): CopyPlan => ({
   ...plan,
   work: plan.work.map(each => (each.from === from ? { ...each, to } : each)),
 });
@@ -222,10 +228,11 @@ export const chooseMove = (plan: CopyPlan, from: CategoryId | null, to: WorkToMo
 export const isAnswered = (plans: readonly CopyPlan[]): boolean =>
   plans.every(({ work }) => work.every(({ to }) => to !== ''));
 
-export function copyOf({ classId, from, changes, categories, removed, work }: CopyPlan): SetupCopy {
+export function copyOf(plan: CopyPlan): SetupCopy {
+  const { classId, from, changes, categories, removed, work } = plan;
   const moves = readCategorized(classId).flatMap(({ id, categoryId }) => {
     const to = work.find(each => each.from === categoryId)?.to;
-    return to && to !== 'none' ? [{ id, categoryId: to }] : [];
+    return to && to !== 'none' ? [{ id, categoryId: toCategoryId(to) }] : [];
   });
   return { from, to: classId, parts: changes.map(({ part }) => part), categories, removed, moves };
 }

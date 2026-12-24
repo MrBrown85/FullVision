@@ -10,11 +10,16 @@ struct ClassSettingsPage: View {
   let tab: String
   @State private var model: ClassSettingsModel
   @State private var students: ClassStudentsModel
+  @State private var talk: SettingsTalk
+  @State private var grading: GradingModel
 
   init(desk: Desk, classId: Door.ClassId, tab: String) {
     (self.desk, self.tab) = (desk, tab)
     _model = State(initialValue: ClassSettingsModel(desk, classId))
     _students = State(initialValue: ClassStudentsModel(desk, classId))
+    let talk = SettingsTalk()
+    _talk = State(initialValue: talk)
+    _grading = State(initialValue: GradingModel(desk, classId, talk))
   }
 
   var body: some View {
@@ -39,6 +44,7 @@ struct ClassSettingsPage: View {
     .reads(desk.version) { try await model.read() }
     .task { await model.look() }
     .foregroundStyle(Look.text)
+    .modifier(SettingsTalks(talk: talk))
     .onAppear {
       // Quitting and signing out save the box being typed in.
       desk.finish = { [weak model, weak students] in
@@ -115,6 +121,7 @@ struct ClassSettingsPage: View {
     switch tab {
     case "details": ScrollView { ClassDetailsTab(details: details, model: model).padding(.bottom, Look.space5) }
     case "students": ClassStudentsTab(model: students, today: today)
+    case "grading": GradingTabView(model: grading)
     default:
       ContentUnavailableView {
         Text(model.tabs.first { $0.id == tab }?.name ?? "")

@@ -153,17 +153,20 @@ export async function copySetup(copy: SetupCopy): Promise<boolean> {
   return true;
 }
 
+export interface ClassToCopy {
+  readonly id: ClassId;
+  readonly name: string;
+}
+
 /** The teacher's other classes in use: those that teach the same course first. */
-export const readClassesToCopy = kept(
-  (classId: ClassId): readonly { readonly id: ClassId; readonly name: string }[] => {
-    const rowOfClass = (id: ClassId) => fieldsOf(fieldsOf(COURSES)[id]);
-    const nameOf = (id: ClassId) => textOf(rowOfClass(id)['name']).trim().toLowerCase();
-    const coursesOf = (id: ClassId) => listOf(rowOfClass(id)['curriculumTags']);
-    const others = [...readOtherClasses(classId)].sort((one, other) => one.name.localeCompare(other.name));
-    const isSame = ({ id }: { readonly id: ClassId }) => {
-      const [ours, theirs] = [coursesOf(classId), coursesOf(id)];
-      return ours.length && theirs.length ? ours.some(each => theirs.includes(each)) : nameOf(id) === nameOf(classId);
-    };
-    return [...others.filter(isSame), ...others.filter(each => !isSame(each))];
-  },
-);
+export const readClassesToCopy = kept((classId: ClassId): readonly ClassToCopy[] => {
+  const rowOfClass = (id: ClassId) => fieldsOf(fieldsOf(COURSES)[id]);
+  const nameOf = (id: ClassId) => textOf(rowOfClass(id)['name']).trim().toLowerCase();
+  const coursesOf = (id: ClassId) => listOf(rowOfClass(id)['curriculumTags']);
+  const others = [...readOtherClasses(classId)].sort((one, other) => one.name.localeCompare(other.name));
+  const isSame = ({ id }: { readonly id: ClassId }) => {
+    const [ours, theirs] = [coursesOf(classId), coursesOf(id)];
+    return ours.length && theirs.length ? ours.some(each => theirs.includes(each)) : nameOf(id) === nameOf(classId);
+  };
+  return [...others.filter(isSame), ...others.filter(each => !isSame(each))];
+});

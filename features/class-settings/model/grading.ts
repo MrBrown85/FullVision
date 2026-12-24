@@ -62,13 +62,19 @@ interface MethodLine extends MethodWords {
   readonly makes: string;
 }
 
+interface LimitChoice {
+  /** 'all', or how many. */
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface GradingTab extends GradingSetup {
   readonly methods: readonly MethodLine[];
   readonly examples: string;
   readonly methodNote: string;
   readonly ruleTitle: string;
   readonly limitNote: string;
-  readonly limits: readonly { readonly id: string; readonly name: string }[];
+  readonly limits: readonly LimitChoice[];
   readonly limitHint: string;
   readonly coursesHint: string;
 }

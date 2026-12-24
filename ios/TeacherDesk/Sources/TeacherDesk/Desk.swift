@@ -30,7 +30,9 @@ public final class Desk {
   /// The teacher's name. Nil in Demo Mode.
   private(set) var teacherName: String?
   /// The page on screen, or the student opened from the list.
-  var place = Place.page(.dashboard)
+  var place = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
+  @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// What the Dashboard keeps while the class changes, or another page is on screen (Dashboard/DashboardKept.swift).

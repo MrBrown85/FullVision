@@ -1,7 +1,42 @@
 export { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/blocks.ts';
 export { readClassList } from '../model/classList.ts';
 export { askGradeLevel } from '../model/details.ts';
+export { askSetup, methodRule } from '../model/grading.ts';
+export {
+  moveLoose,
+  putGripBack,
+  readCheck,
+  readGrading,
+  readRuler,
+  rebasedPercent,
+  takePreset,
+  typeGrip,
+} from '../model/gradingNow.ts';
+export {
+  alreadySaid,
+  chooseMove,
+  copiedSaid,
+  copyOf,
+  copySays,
+  isAnswered,
+  partLines,
+  partsAtFirst,
+  planCopy,
+} from '../model/copySetup.ts';
 export { importSaved, readImport } from '../model/importNow.ts';
+export {
+  addCategory,
+  changeOf,
+  deletingCategory,
+  dropCategory,
+  editPercent,
+  moveWork,
+  placeCategory,
+  setWhole,
+  splitWeights,
+  weightTyped,
+} from '../model/percentDraft.ts';
+export { askDeleteOnly, askDiscard, askPercent, movingSaid } from '../model/percentWords.ts';
 export {
   addedSays,
   designationCell,

@@ -66,6 +66,13 @@ export const percentRules = (proficientCounts: number): readonly string[] => [
   'The letter comes from the % as shown. Shown as a whole number, 85.5% becomes 86% and an A. Shown to one decimal, 85.94% stays 85.9% and a B.',
 ];
 
+/** Asked before changes not saved are left. The other button is `LABELS.keepEditing`. */
+export const askDiscard = (): SettingsQuestion => ({
+  title: LABELS.discardTitle,
+  words: [LABELS.discardWords],
+  yes: LABELS.discard,
+});
+
 /** What Save asks when a grade would change, and only then: what moved, whose grades, and the term that has ended. */
 export function askPercent(classId: ClassId, draft: PercentDraft): SettingsQuestion | null {
   const moves = movesOfPercent(classId, changeOf(draft));
