@@ -163,7 +163,9 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 `load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
 
-They and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
+`real-saves.yml` runs the new web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`npm run test:saves`, `e2e-saves/README.md`).
+
+The live ones and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
 
 ## Hooks
 
