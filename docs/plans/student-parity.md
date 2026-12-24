@@ -70,7 +70,7 @@ Student: View as Student and Edit Student open today's FullVision for now.
 | D12 | With Reflect on Feedback on, it says "3 Reflections" once there are any, and "1 to Answer" as a blue badge while a question waits                                    | `u/reflect-teacher-places`             |     |     |
 | D13 | Under 900 px the tabs scroll sideways; on an iPad held upright nothing is cut off                                                                                    | `e/ipad-portrait`                      |     |     |
 
-Work and Learner Profile show no figure until it has been read, and "Not Loaded" if the server refuses; today's page says 0. With no goals found, and no sign that anyone's answers came, Learner Profile has no figure.
+Work and Learner Profile show no figure until it has been read, and "Not Loaded" if the server refuses; today's page says 0. Learner Profile also has no figure when a student has answered a questionnaire but their answers haven't come, or when no goals are found and the class has no questionnaires. Today's page counts what it has.
 
 With Send Work off, the Work tab is left out when the server refuses the work, as on today's page.
 
