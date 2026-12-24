@@ -534,6 +534,9 @@ test('says a student isn’t in the class only once the class is known to be who
   const opening = 'Opening your gradebook…';
   const notFound = 'Student not found';
   const isFree = () => expect(main(page)).toHaveAttribute('aria-busy', 'false');
+  /** This device has a whole copy of the class (shared/data-class-bundle.ts, `store`). */
+  const isSaved = () =>
+    page.evaluate(id => Boolean(JSON.parse(localStorage.getItem(`gb-bundle-meta-${id}`))?.store), OTHER);
 
   hold(); // nothing saved here yet: coming
   await page.goto(at({ id: NOBODY, course: OTHER }));
@@ -545,8 +548,12 @@ test('says a student isn’t in the class only once the class is known to be who
   answerNow('given');
   await page.reload();
   await says(notFound); // here
-  await page.goto(at({ id: SID, course: OTHER }));
-  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+  // A class that arrives while a save is on its way keeps no copy, as on a slow computer. Opened again, it does.
+  await expect(async () => {
+    await page.goto(at({ id: SID, course: OTHER }));
+    await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+    expect(await isSaved()).toBe(true);
+  }).toPass();
 
   hold(); // a copy saved here, and a slow server: the page is let go after 3 seconds, still unchecked
   await page.goto(at({ id: NOBODY, course: OTHER }));
