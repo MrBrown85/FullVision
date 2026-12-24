@@ -75,7 +75,7 @@ function FolderOf(props: { readonly folder: WorkFolder; readonly onPress: () => 
           <Icon name="chevron" />
           {colour && <span className={css['colour']} style={{ background: colour }} />}
           <span className={css['name']}>{name}</span>
-          <span className={css['count']}>{count}</span>
+          {count && <span className={css['count']}>{count}</span>}
         </button>
       </h2>
       {isOpen && cards.length > 0 && <div className={css['cards']}>{props.children}</div>}

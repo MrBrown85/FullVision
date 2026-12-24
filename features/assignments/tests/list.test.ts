@@ -211,3 +211,15 @@ it('says a class’s modules are empty, and offers to make the first, only when 
   expect(said('unchecked')).toEqual(['Checking for updates…', ' ', false]);
   expect(said('failed')).toEqual(['Assignments Didn’t Load', ' ', false]);
 });
+
+it('counts a folder’s work only when it is known, though a copy kept here is counted (F1)', () => {
+  const counts = (state: ClassState, assignments: readonly Assignment[] = []) =>
+    listOf(listed(assignments, { state, modules: [unit1] }), NOTHING_ASKED).folders.map(({ count }) => count);
+  const none = ['0 Assignments', '0 Assignments'];
+  expect(counts('here')).toEqual(none);
+  expect(counts('offline')).toEqual(none);
+  expect(counts('coming')).toEqual(['', '']);
+  expect(counts('unchecked')).toEqual(['', '']);
+  expect(counts('failed')).toEqual(['', '']);
+  expect(counts('failed', [inUnit1('Essay')])).toEqual(['1 Assignment', '']);
+});

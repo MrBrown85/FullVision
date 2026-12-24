@@ -88,7 +88,7 @@ export interface WorkFolder {
   readonly name: string;
   /** '' for Ungrouped Assignments, which is a plain heading. */
   readonly colour: string;
-  /** "3 Assignments" */
+  /** "3 Assignments". '' until the class is known to have none. */
   readonly count: string;
   readonly isOpen: boolean;
   readonly cards: readonly WorkCard[];
@@ -226,14 +226,15 @@ function toFolder(
 ): WorkFolder {
   const none = key === UNGROUPED ? LABELS.noUngrouped : LABELS.emptyModule;
   const isOpenAsLeft = key === UNGROUPED && !cards.length ? isUngroupedShown : !closed.includes(key);
+  const isKnown = cards.length > 0 || EMPTY[state] === NONE;
   return {
     key,
     name,
     colour,
-    count: plural(cards.length, 'Assignment', 'Assignments'),
+    count: isKnown ? plural(cards.length, 'Assignment', 'Assignments') : '',
     isOpen: isOpenAsLeft || cards.some(card => card.isOpen),
     cards,
-    hint: cards.length || EMPTY[state] !== NONE ? '' : none,
+    hint: isKnown && !cards.length ? none : '',
   };
 }
 
