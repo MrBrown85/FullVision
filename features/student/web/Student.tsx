@@ -4,7 +4,9 @@ import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { keepLastTab, watchForSent } from '../../../data-api/studentPage.ts';
 import type { Student as OneStudent } from '../../../data-api/students.ts';
+import { trySavingAgain } from '../../../data-api/saving.ts';
 import { Breadcrumb } from '../../../ui/Breadcrumb.tsx';
+import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { LABELS } from '../model/labels.ts';
 import type { StudentPageShown } from '../model/page.ts';
 import type { StudentTabId } from '../model/tabs.ts';
@@ -14,6 +16,7 @@ import css from './Student.module.css';
 interface Shown {
   readonly classId: ClassId;
   readonly shown: StudentPageShown;
+  readonly notice: 'failed' | 'unchecked' | null;
   readonly dashboard: string;
   readonly commentsPage: string;
   readonly todayPage: string;
@@ -25,7 +28,7 @@ interface Shown {
 
 /** One student: who they are, how they are doing, and a tab for each part of their record. */
 export function Student(props: Shown) {
-  const { classId, onTab, onStudent } = props;
+  const { classId, notice, onTab, onStudent } = props;
   const { student, figures, tabs, tab, before, after } = props.shown;
   useEffect(() => watchForSent(classId), [classId, student.id, tab]);
   const choose = (chosen: Key) => {
@@ -46,7 +49,8 @@ export function Student(props: Shown) {
         <a href={props.todayPage}>{LABELS.editStudent}</a>
       </div>
       <div className={css['scroll']}>
-        <Header student={student} figures={figures} commentsPage={props.commentsPage} />
+        {notice && <Notice says={notice} />}
+        <Header shown={props.shown} commentsPage={props.commentsPage} />
         <Tabs selectedKey={tab} onSelectionChange={choose}>
           <TabList aria-label={LABELS.tabs} className={css['tabs'] ?? ''}>
             {tabs.map(({ id, name, figure, needs }) => (
@@ -66,6 +70,22 @@ export function Student(props: Shown) {
     </div>
   );
 }
+
+/** That what shows may not be all there is. */
+const Notice = ({ says }: { readonly says: 'failed' | 'unchecked' }) => (
+  <div role="status" className={css['notice']}>
+    {says === 'unchecked' ? (
+      LABELS.checking
+    ) : (
+      <>
+        <b>{SHARED.classFailed}</b> {SHARED.classFailedWhy}
+        <button type="button" className={css['again']} onClick={trySavingAgain}>
+          {SHARED.tryAgain}
+        </button>
+      </>
+    )}
+  </div>
+);
 
 /** ‹ or ›, off at the end of the class. */
 function Step(props: {

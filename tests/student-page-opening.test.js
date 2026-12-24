@@ -1,0 +1,59 @@
+/**
+ * A student's page whose class has to be opened first (data-api/open.ts, features/student/model/page.ts), when it doesn't
+ * open: the page says so, and Try Again, which is `trySavingAgain`, brings it.
+ */
+import './setup.js';
+import { syntheticClass } from './eval-fixture.js';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openClass } from '../data-api/open.ts';
+import { trySavingAgain } from '../data-api/saving.ts';
+import { readStudentPage } from '../features/student/model/page.ts';
+import { CID, ENR, signIn } from './helpers/signed-in-class.js';
+
+const OTHER = 'e0000000-0000-4000-8000-000000000002';
+const page = () => readStudentPage(CID, ENR, { tab: '', observation: '', hadWork: false });
+const seen = () => [page().state, page().notice];
+/** The press, and the check it starts, which waits for this device's own saves first. */
+const tryAgain = async () => {
+  trySavingAgain();
+  await _refreshState[CID].running;
+};
+let server;
+beforeEach(() => {
+  server = signIn();
+  delete _classLoads[CID];
+  saveCourses({ [CID]: { id: CID, name: 'History 12' }, [OTHER]: { id: OTHER, name: 'Math 9' } });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  server.signOut();
+});
+
+it('says so when the server refuses the class, and Try Again opens it (A5)', async () => {
+  let isRefused = true;
+  server.fake.on('get_class_bundle', () =>
+    isRefused
+      ? { data: null, error: { message: 'no', code: '504' } }
+      : { data: { ...syntheticClass(), version: 1 }, error: null },
+  );
+  await openClass(CID);
+  expect(seen()).toEqual(['failed', 'failed']);
+  isRefused = false;
+  await tryAgain();
+  expect(seen()).toEqual(['found', null]);
+});
+
+it('says so when opening it breaks off before anything is asked, and Try Again opens it (A5)', async () => {
+  const ready = vi.spyOn(window.v2Queue, 'ready').mockRejectedValueOnce(new Error('no outbox'));
+  await expect(openClass(CID)).rejects.toThrow('no outbox');
+  expect(ready).toHaveBeenCalled();
+  expect(seen()).toEqual(['failed', 'failed']);
+  await tryAgain();
+  expect(seen()).toEqual(['found', null]);
+});
+
+it('is not a failure when another class is picked before this one comes (A7)', async () => {
+  const [first] = await Promise.all([openClass(CID), openClass(OTHER)]);
+  expect(first).toBe(false);
+  expect(seen()).toEqual(['closed', null]);
+});

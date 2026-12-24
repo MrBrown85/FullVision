@@ -66,7 +66,13 @@ it('says a student isn’t there only once the class is known to be whole (A5)',
 
 it('reads no student of a class that is not theirs, archived or not open (A1)', () => {
   vi.mocked(openClassId).mockReturnValue(toClassId('math'));
-  expect(page()).toEqual({ classId: CLASS, state: 'closed', shown: null });
+  expect(page()).toEqual({
+    classId: CLASS,
+    state: 'closed',
+    notice: null,
+    today: '/student?course=eng&id=ben',
+    shown: null,
+  });
   vi.mocked(may).mockReturnValue(false);
   expect(page().state).toBe('notFound');
   expect(readStudents).not.toHaveBeenCalledWith(CLASS, 'lastName');
@@ -76,4 +82,23 @@ it('opens on the tab kept last, at once, and is the same page while nothing chan
   expect(page()).toBe(page('ben', { ...LINK }));
   vi.mocked(readLastTab).mockReturnValue('grades');
   expect(page().shown?.tab).toBe('grades');
+});
+
+it('says above the student when the class didn’t load or isn’t checked, and gives no grade that says none (A5)', () => {
+  const none = { text: '—', word: 'No Evidence', level: 0 };
+  vi.mocked(readStudentFigures).mockReturnValue({ ...FIGURES, level: none, letter: { text: '—', percent: '—' } });
+  const said = (state: ClassState) => {
+    vi.mocked(readClassState).mockReturnValue(state);
+    const { notice, shown } = page();
+    return [notice, shown?.figures.level?.word, shown?.figures.letter?.percent];
+  };
+  expect(said('failed')).toEqual(['failed', undefined, undefined]);
+  expect(said('unchecked')).toEqual(['unchecked', undefined, undefined]);
+  expect(said('coming')).toEqual([null, undefined, undefined]);
+  for (const state of ['here', 'offline'] as const) expect(said(state)).toEqual([null, 'No Evidence', '—']);
+  expect(page().shown?.tabs[0]?.figure).toBe('0 Missing');
+  vi.mocked(readStudentFigures).mockReturnValue(FIGURES);
+  noteChoice();
+  vi.mocked(readClassState).mockReturnValue('failed');
+  expect(page().shown?.figures.level?.text).toBe('3.0'); // what this device has still shows
 });

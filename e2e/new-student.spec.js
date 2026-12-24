@@ -12,7 +12,7 @@ const roster = page => page.getByRole('complementary', { name: 'Student roster' 
 const row = (page, name) => roster(page).getByRole('link', { name });
 const tab = (page, name) => page.getByRole('tab', { name });
 const chosen = page => page.getByRole('tab', { selected: true });
-const step = (page, way) => page.getByRole('button', { name: new RegExp(`^${way} student`) });
+const step = (page, way) => page.getByRole('button', { name: new RegExp(`^${way} Student`) });
 const at = asks => `${NEW_APP}/student?${new URLSearchParams(asks)}`;
 const asked = (page, name) => new URL(page.url()).searchParams.get(name);
 
@@ -87,7 +87,7 @@ test('goes from student to student by the list and the arrows, on the same tab (
   const next = await step(page, 'Next').getAttribute('aria-label');
   await expect(step(page, 'Next')).toHaveAttribute('title', next);
   await step(page, 'Next').click();
-  await expect(heading(page)).toHaveText(next.replace('Next student: ', ''));
+  await expect(heading(page)).toHaveText(next.replace('Next Student: ', ''));
   await expect(chosen(page)).toContainText('Competencies');
   await step(page, 'Previous').click();
   await expect(heading(page)).toHaveText('Cece Adeyemi');
@@ -144,7 +144,7 @@ test('says so when the link is to an archived class, and leads to today’s page
   await addTwin(page, true);
   await page.goto(at({ id: 'st1', course: 'twin', tab: 'grades' }));
   await expect(main(page)).toContainText('This class is archived.');
-  await expect(main(page).getByRole('link')).toHaveAttribute('href', /\/student\?id=st1&course=twin&tab=grades$/);
+  await expect(main(page).getByRole('link')).toHaveAttribute('href', /\/student\?course=twin&id=st1&tab=grades$/);
 });
 
 test('counts the year so far, whatever term was in view (A8)', async ({ page }) => {
@@ -237,6 +237,84 @@ test('a finger’s press opens the missing work, and one elsewhere puts it away 
   await page.touchscreen.tap(700, 600);
   await expect(page.getByRole('dialog', { name: 'Missing Work' })).toHaveCount(0);
   await page.close();
+});
+
+test('a long list stays inside the window, and its last title can be reached every way (C6)', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+  await openDemo(page);
+  const forty = await page.evaluate(() => {
+    const work = JSON.parse(localStorage.getItem('gb-assessments-sci8')).slice(0, 40);
+    localStorage.setItem(
+      'gb-statuses-sci8',
+      JSON.stringify(Object.fromEntries(work.map(({ id }) => ['st1:' + id, 'NS']))),
+    );
+    return work.length;
+  });
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  const count = main(page).getByRole('button', { name: `${forty} Missing` });
+  await count.hover();
+  await expect(page.getByRole('tooltip').getByRole('listitem').last()).toHaveText(`${forty - 8} More`);
+  await expect(page.getByRole('tooltip')).toBeInViewport({ ratio: 1 });
+
+  const list = page.getByRole('dialog', { name: 'Missing Work' });
+  const last = list.getByRole('listitem').last();
+  const isCut = async () => {
+    await expect(list.getByRole('listitem')).toHaveCount(forty);
+    await expect(last).not.toBeInViewport();
+  };
+  await count.click();
+  await isCut();
+  const [box, name] = [await list.locator('..').boundingBox(), await count.boundingBox()];
+  expect(box.y + box.height).toBeLessThanOrEqual(768);
+  expect(box.y).toBeGreaterThanOrEqual(name.y + name.height);
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.wheel(0, 3000);
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+
+  await count.press('Enter');
+  await isCut();
+  await expect(list).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+
+  await count.tap();
+  await isCut();
+  const hand = await page.context().newCDPSession(page);
+  await hand.send('Input.synthesizeScrollGesture', {
+    ...middle,
+    yDistance: -3000,
+    speed: 6000,
+    gestureSourceType: 'touch',
+  });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.close();
+});
+
+test('an open list goes to the next student’s titles, and away when they owe none (C6)', async ({ page }) => {
+  await openWith(page, 'statuses-sci8', () => ({ 'st1:sci8a1': 'NS', 'st1:sci8a2': 'NS' }), {
+    id: 'st1',
+    course: 'sci8',
+  });
+  await openWith(page, 'statuses-sci8', held => ({ ...held, 'st2:sci8a3': 'NS' }), { id: 'st1', course: 'sci8' });
+  await row(page, /Noor/).click();
+  await row(page, /Hannah/).click();
+  await page.goBack();
+  await page.goBack();
+  const titles = page.getByRole('dialog', { name: 'Missing Work' }).getByRole('listitem');
+  await main(page).getByRole('button', { name: '2 Missing' }).click();
+  await expect(titles).toHaveCount(2);
+  const [third] = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('gb-assessments-sci8'))
+      .filter(({ id }) => id === 'sci8a3')
+      .map(({ title }) => title),
+  );
+  await page.goForward();
+  await expect(titles).toHaveText([third]);
+  await page.goForward();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('counts missing work in a 0% category on the tab as in the header (D4)', async ({ page }) => {
@@ -355,6 +433,39 @@ test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their pa
   await expect(chosen(page)).toBeInViewport({ ratio: 1 });
 });
 
+test('keeps a long name beside its initials, and what wraps in the bar at its edge (B5)', async ({ page }) => {
+  const long = all => void Object.assign(all[0], { preferred: '', lastName: 'Featherstonehaugh-Papadopoulos-Adeyemi' });
+  await page.setViewportSize({ width: 800, height: 900 });
+  await openWith(page, 'students-sci8', long, { id: 'st1', course: 'sci8' });
+  const [initials, name, crumbs, ways] = [
+    await main(page).locator('header').getByText('CF', { exact: true }).boundingBox(),
+    await heading(page).boundingBox(),
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).boundingBox(),
+    await main(page)
+      .getByRole('link', { name: /^View as Student/ })
+      .boundingBox(),
+  ];
+  expect(name.x).toBeGreaterThan(initials.x + initials.width);
+  expect(name.y).toBeLessThan(initials.y + initials.height);
+  expect(ways.y).toBeGreaterThan(crumbs.y + crumbs.height);
+  expect(ways.x).toBe(crumbs.x);
+});
+
+for (const colorScheme of ['light', 'dark'])
+  test(`“No Evidence” is 4.5:1 or more on its tint, in ${colorScheme} (C8)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const add = all => void all.push({ ...all[1], id: 'fresh' });
+    await openWith(page, 'students-sci8', add, { id: 'fresh', course: 'sci8' });
+    await expect(main(page).getByText('No Evidence')).toBeVisible();
+    const { passes } = await new AxeBuilder({ page }).include('main header p').withRules('color-contrast').analyze();
+    expect(
+      passes
+        .flatMap(({ nodes }) => nodes)
+        .map(({ html }) => html)
+        .join(),
+    ).toContain('No Evidence');
+  });
+
 test('has nothing a screen reader trips on', async ({ page }) => {
   await page.goto(at({ id: 'st1', course: 'sci8' }));
   await expect(chosen(page)).toBeVisible();
@@ -430,6 +541,18 @@ test('says a student isn’t in the class only once the class is known to be who
   await says(opening);
   answerNow('given');
   await says(notFound);
+
+  hold(); // that copy, and a server that refuses: they show, with nothing said to be none, and Try Again asks again
+  await page.goto(at({ id: SID, course: OTHER }));
+  answerNow('refused');
+  await says('This Class Didn’t Load');
+  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+  await expect(tab(page, 'Overview')).toHaveText('Overview');
+  hold();
+  answerNow('given');
+  await main(page).getByRole('button', { name: 'Try Again' }).click();
+  await expect(tab(page, /^Overview/)).toContainText('0 Missing');
+  await expect(main(page)).not.toContainText('This Class Didn’t Load');
   await page.close();
 });
 

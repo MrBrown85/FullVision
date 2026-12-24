@@ -282,12 +282,20 @@ export {
   isScoreLocked,
 } from '../shared/data-scoring.ts';
 export { getFlags, getGoals, getModules, toggleFlag } from '../shared/data-student-records.ts';
-export { getStudentSubmission, peekStudentWork, refreshStudentWork } from '../shared/data-student-work.ts';
+export {
+  _workOnServer,
+  _workRead,
+  getStudentSubmission,
+  peekStudentWork,
+  refreshStudentWork,
+} from '../shared/data-student-work.ts';
+export { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
 export { _classRevisions } from '../shared/data-revisions.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
 export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
 export { studentCard } from '../shared/student-card.ts';
+export { Questionnaires } from '../shared/questionnaires.ts';
 export { StudentVoice } from '../shared/student-voice.ts';
 export { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/row-marks.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';

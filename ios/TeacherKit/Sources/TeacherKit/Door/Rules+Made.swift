@@ -19,7 +19,6 @@ extension Rules {
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
-  public typealias Designation = Door.Designation
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LetterNow = Door.LetterNow
   public typealias LevelCount = Door.LevelCount
@@ -39,6 +38,8 @@ extension Rules {
   public typealias RowShown = Door.RowShown
   public typealias RubricColumns = Door.RubricColumns
   public typealias ScoresAs = Door.ScoresAs
+  public typealias SentLoad = Door.SentLoad
+  public typealias SentLoads = Door.SentLoads
   public typealias Shown = Door.Shown
   public typealias SpreadDot = Door.SpreadDot
   public typealias SpreadMark = Door.SpreadMark
@@ -840,6 +841,17 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public struct StudentFact: Decodable, Hashable, Sendable {
+    public let kind: StudentFactKind
+    public let text: String
+  }
+
+  public enum StudentFactKind: String, Codable, CaseIterable, Sendable {
+    case pronouns
+    case number
+    case birthday
+  }
+
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -847,6 +859,11 @@ extension Rules {
     public let levelName: String
     public let move: ReadingMove?
     public let student: Student
+  }
+
+  public enum StudentNotice: String, Codable, CaseIterable, Sendable {
+    case failed
+    case unchecked
   }
 
   public struct StudentPageLink: Codable, Hashable, Sendable {
@@ -863,16 +880,22 @@ extension Rules {
   public struct StudentPageRead: Decodable, Hashable, Sendable {
     public let classId: ClassId
     public let state: StudentPageState
+    public let notice: StudentNotice?
+    public let today: String
     public let shown: StudentPageShown?
   }
 
   public struct StudentPageShown: Decodable, Hashable, Sendable {
     public let student: Student
+    public let tags: [StudentTag]
+    public let facts: [StudentFact]
     public let figures: StudentFigures
     public let tabs: [StudentTab]
     public let tab: StudentTabId
     public let before: Student?
     public let after: Student?
+    public let comments: String
+    public let todayPage: String
   }
 
   public enum StudentPageState: String, Codable, CaseIterable, Sendable {
@@ -898,6 +921,20 @@ extension Rules {
     case work
     case evidence
     case profile
+  }
+
+  public struct StudentTag: Decodable, Hashable, Sendable {
+    public let kind: StudentTagKind
+    public let code: String
+    public let words: String
+    public let tip: String
+  }
+
+  public enum StudentTagKind: String, Codable, CaseIterable, Sendable {
+    case plain
+    case low
+    case iep
+    case modified
   }
 
   public struct StudentsListed: Decodable, Hashable, Sendable {
@@ -1194,12 +1231,12 @@ extension Rules {
     public static let archived = "This class is archived. Archived classes aren’t in the new FullVision yet."
     public static let notBuilt = "This tab isn’t in the new FullVision yet."
     public static let openToday = "Open It in Today’s FullVision"
-    public static let failed = "This Class Didn’t Load"
-    public static let failedWhy = "Check your internet connection. Nothing you saved is lost."
+    public static let checking = "Checking for updates…"
+    public static let notLoaded = "Not Loaded"
     public static let viewAsStudent = "View as Student in Today’s FullVision"
     public static let editStudent = "Edit Student in Today’s FullVision"
-    public static let previous = "Previous student"
-    public static let next = "Next student"
+    public static let previous = "Previous Student"
+    public static let next = "Next Student"
     public static let tabs = "Student details"
     public static let birthday = "Birthday"
     public static let number = "Student number"
@@ -1247,7 +1284,6 @@ extension Rules {
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
-  public func designationTip(_ of: Designation) async throws -> String { try await ask("designationTip", of) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }

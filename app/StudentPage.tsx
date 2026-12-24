@@ -4,14 +4,16 @@ import { showYear } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { toClassId, toStudentId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
+import { trySavingAgain } from '../data-api/saving.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { LABELS } from '../features/student/model/labels.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
 import { Student } from '../features/student/web/Student.tsx';
+import { LABELS as SHARED } from '../ui/labels.ts';
 import { Failed } from './Failed.tsx';
 import { Notice } from './NotBuilt.tsx';
 import { Opening } from './Opening.tsx';
-import { STUDENT_PAGE, studentAt, todayAt } from './pages.ts';
+import { studentAt, todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
 
 /** The student the address names. A link to one in another class opens that class first. */
@@ -45,39 +47,37 @@ function OfClass(props: {
   const observation = props.link.get('ob') ?? '';
   const [hadWork, setHadWork] = useState(false);
   const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
-  const { classId, state, shown } = useDoor(() => readStudentPage(props.classNamed, props.studentId, link));
+  const { classId, state, notice, today, shown } = useDoor(() =>
+    readStudentPage(props.classNamed, props.studentId, link),
+  );
   if (shown?.figures.work && !hadWork) setHadWork(true);
   useOpened(classId, state !== 'notFound' && state !== 'archived', shown !== null);
   useTitle(`FullVision — ${shown?.student.name ?? LABELS.student}`);
   if (state === 'notFound') return <NoStudent />;
   if (state === 'archived') {
+    return <Notice text={LABELS.archived} way={LABELS.openToday} href={todayAt(today)} />;
+  }
+  if (state === 'failed') {
     return (
-      <Notice
-        text={LABELS.archived}
-        way={LABELS.openToday}
-        href={todayAt(STUDENT_PAGE, Object.fromEntries(props.link))}
-      />
+      <Failed title={SHARED.classFailed} onTryAgain={trySavingAgain}>
+        {SHARED.classFailedWhy}
+      </Failed>
     );
   }
-  if (state === 'failed') return <Failed title={LABELS.failed}>{LABELS.failedWhy}</Failed>;
   if (!shown) return <Opening />;
   const { id } = shown.student;
-  const asks = { course: classId, id };
   return (
     <Student
       classId={classId}
       shown={shown}
+      notice={notice}
       dashboard="/dashboard"
-      commentsPage={todayAt('/reports', { course: classId, tab: 'questionnaire', student: id })}
-      todayPage={todayAt(STUDENT_PAGE, asks)}
+      commentsPage={todayAt(shown.comments)}
+      todayPage={todayAt(shown.todayPage)}
       onTab={tab => go(studentAt(classId, id, tab), true)}
       onStudent={next => go(studentAt(classId, next, shown.tab), false)}
     >
-      <Notice
-        text={LABELS.notBuilt}
-        way={LABELS.openToday}
-        href={todayAt(STUDENT_PAGE, { ...asks, tab: shown.tab, ...(observation && { ob: observation }) })}
-      />
+      <Notice text={LABELS.notBuilt} way={LABELS.openToday} href={todayAt(today)} />
     </Student>
   );
 }

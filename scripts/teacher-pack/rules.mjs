@@ -37,7 +37,6 @@ import {
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
-import { designationTip } from '../../features/student/model/header.ts';
 import { readStudentPage } from '../../features/student/model/page.ts';
 globalThis.FullVisionRules = {
   firstChoices,
@@ -88,6 +87,5 @@ globalThis.FullVisionRules = {
   flaggedWords,
   reportTyped,
   report,
-  designationTip,
   readStudentPage,
 };

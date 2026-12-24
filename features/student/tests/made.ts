@@ -33,4 +33,5 @@ export const FIGURES: StudentFigures = {
   notes: 0,
   goals: 0,
   reflections: null,
+  sent: { work: 'here', feedback: 'here', answers: 'here' },
 };
