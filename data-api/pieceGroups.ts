@@ -147,10 +147,10 @@ export const readGroupAverages = kept((classId: ClassId, by: PieceGrouping): Rea
   );
 });
 
-/** The grade in the class: the letter and percent in a Letter class; the level and its word in the others, and in a Both
- * class what that level counts as too. Null with none. */
+/** The grade in the class, as the header has it: the level and its word in a Proficiency class, and in the others the
+ * letter and percent, with the level first where the class shows both. Null with none. */
 export const readCourseGrade = kept((classId: ClassId, studentId: StudentId): Shown | null => {
-  if (courseGradeMode(classId) !== 'letter') {
+  if (courseGradeMode(classId) === 'proficiency') {
     const { value, text, word, level } = levelOf(classId, getOverallProficiency(classId, studentId));
     return value > 0 ? { text: `${text} ${word}`.trim(), level } : null;
   }

@@ -113,7 +113,7 @@ function evidenceOf({ scores, observations }: CompetencyStanding): string {
 
 function latestOf({ latest }: CompetencyStanding): string {
   if (!latest) return '';
-  return `${latest.score}${latest.title && ` on ${latest.title}`}, ${latest.day}`;
+  return `${latest.score}${latest.title && ` on ${latest.title}`}${latest.day && `, ${latest.day}`}`;
 }
 
 function factsOf(one: CompetencyStanding, method: string, none: (words: string) => string): readonly CompetencyFact[] {

@@ -106,7 +106,9 @@ const missingOf = ({ missing, assigned, handedIn, now, withAll }: StudentOutlook
 });
 
 function barOf(one: CompetencyStanding, pieces: readonly StudentPiece[]): CompetencyBar {
-  const { id, name, now } = one;
+  const { id, now } = one;
+  // In its own words where it has some: this page is written to the student.
+  const name = one.wording || one.name;
   const { way, moved } = movedOf(one, () => '');
   const those = pieces.filter(({ competencyIds }) => competencyIds.includes(id)).map(piece => piece.id);
   return {
