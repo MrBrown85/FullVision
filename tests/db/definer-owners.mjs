@@ -34,6 +34,8 @@ export const HELPERS = {
   fv_owns_tag_score_cell: 'a student, an assessment and a competency of one class',
   fv_owns_rubric_score_cell: 'a student, an assessment and a rubric criterion of one class',
   fv_owns_rubric_check_cell: 'a student, an assessment and a rubric check of one class',
+  // Answers with the rubric's class, or null unless fv_owns_course says it is the caller's.
+  'fv_private.rubric_lock_first': 'the rubric',
 };
 
 /* SECURITY DEFINER functions a teacher may run that check no row's owner, each
@@ -48,12 +50,6 @@ export const ALLOWED = {
     'Returns one time, the same for every teacher: when 2026121608 was first applied. It takes no argument and reads no row of any teacher.',
   'fv_private.mark_rule_since()':
     'Returns one time, the same for every teacher: when 2026121801 was first applied. It takes no argument and reads no row of any teacher.',
-  'public.delete_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint)':
-    'Goes on only with the class fv_private.rubric_lock_first answers, which is null unless fv_owns_course says the rubric is the caller’s (2026122401). SAMPLE calls it with another teacher’s rubric.',
-  'public.restore_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint)':
-    'As delete_rubric: rubric_lock_first answers null for a rubric that is not the caller’s, and it then acts on nothing. Called with another teacher’s deleted rubric in section 2 of run.mjs.',
-  'public.delete_rubric_forever(p_id uuid, p_deleted_at timestamp with time zone, p_idempotency_key uuid)':
-    'As delete_rubric: rubric_lock_first answers null for a rubric that is not the caller’s, and it then acts on nothing. Called with another teacher’s deleted rubric in section 2 of run.mjs.',
   'public.rls_auto_enable()':
     'An event trigger that turns on row security for a new table; it cannot be called, only fired by CREATE TABLE.',
 };
