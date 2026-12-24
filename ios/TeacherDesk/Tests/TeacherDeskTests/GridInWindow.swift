@@ -38,9 +38,12 @@ final class GridInWindow {
     try await settle()
   }
 
-  /// Waits for the page to finish, reads the class again as the app does at each change, and shows it.
+  /// Waits for the page to finish, reads the class again as the app does at each change, and shows it. A Grader on its way
+  /// was asked for after the key that opens it, so it comes after a wait begun with that key.
   func settle() async throws {
-    repeat { await withCheckedContinuation { done in model.inTurn { done.resume() } } } while grid.isBusy
+    repeat {
+      await withCheckedContinuation { done in model.inTurn { done.resume() } }
+    } while grid.isBusy || model.early != nil
     await model.read()
     grid.show(page.shown, over: model.over)
   }
