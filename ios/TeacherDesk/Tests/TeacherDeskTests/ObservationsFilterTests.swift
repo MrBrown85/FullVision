@@ -195,11 +195,12 @@ struct ObservationsFilterTests {
     model.filter(type: .note)
     try await settled(model) { $0.types.count == 2 }
     try page.spoken.press("\(Labels.filterBy) Growth")
-    try page.type("l")
+    // No note has these, so the card goes whichever is read first.
+    try page.type("zq")
     try await settled(model) { $0.types == [.note] }
     #expect(model.cardsGone == 0 && page.isTyping)
-    try page.type("a")
-    #expect(page.searchBox?.stringValue == "la" && model.search == "la")
+    try page.type("x")
+    #expect(page.searchBox?.stringValue == "zqx" && model.search == "zqx")
   }
 
   // Leaving is the way out of every filter.

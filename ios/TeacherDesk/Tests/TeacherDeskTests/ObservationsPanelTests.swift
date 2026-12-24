@@ -20,8 +20,9 @@ struct ObservationsPanelTests {
       page.spoken.window.childWindows?.flatMap { $0.contentView?.all(part) ?? [] } ?? []
     }
     var list: NSOutlineView? { all(NSOutlineView.self).first }
-    func box(_ name: String) -> NSButton? {
-      all(NSButton.self).first { $0.title == name || $0.accessibilityLabel() == name }
+    /// A line's box. A box in a list has no name of its own to find it by.
+    func box(_ line: Int) -> NSButton? {
+      list?.rowView(atRow: line, makeIfNecessary: true)?.all(NSButton.self).first
     }
 
     func choose(_ line: Int) throws {
@@ -94,11 +95,12 @@ struct ObservationsPanelTests {
     let lists = try await page.desk.door.rules.noteLists(model.classId, typed: "")
     let list = try #require(panel.list)
     list.scrollRowToVisible(list.numberOfRows - 1)
-    try await until { panel.box(Labels.from) != nil }
-    #expect(panel.all(NSDatePicker.self).isEmpty)
     // Up from the foot: the contexts and their heading, then To, From and Custom Dates.
-    try panel.choose(list.numberOfRows - lists.contexts.count - 4)
-    let from = try #require(panel.box(Labels.from))
+    let line = list.numberOfRows - lists.contexts.count - 3
+    try await until { panel.box(line) != nil }
+    #expect(panel.all(NSDatePicker.self).isEmpty)
+    try panel.choose(line - 1)
+    let from = try #require(panel.box(line))
     func spaceLeavesItOn(_ part: NSView) async throws {
       try #require(part.window?.makeFirstResponder(part) == true)
       try panel.space()
