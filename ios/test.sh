@@ -11,6 +11,8 @@ esac
 NAME="${1:-iPhone 17}"
 APP="${2:-both}"
 shift $(($# < 2 ? $# : 2))
+# The tests rest on nobody being signed in, and Colin has used these simulators himself.
+python3 no-sign-in.py
 # A CI Mac that has just started can take minutes to list its simulators (Dec 20 2026).
 for _ in $(seq 30); do
   if xcrun simctl list devices available | grep -F "$NAME (" >/dev/null; then break; fi
