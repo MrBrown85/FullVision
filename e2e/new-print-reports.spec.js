@@ -165,6 +165,16 @@ test('with every part on, nothing a teacher or student said in private is on pap
     .click({ timeout: 2000 })
     .catch(() => {});
   await isPrinting(page);
+  // Black and white, as it is photocopied.
+  const coloured = await page.locator('[data-paper-reports] [data-prints]').evaluate(at => {
+    const looks = ['color', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'fill'];
+    const isGrey = value => new Set((value.match(/[\d.]+/g) ?? []).slice(0, 3)).size < 2;
+    return [...at.querySelectorAll('*')].flatMap(each => {
+      const style = getComputedStyle(each);
+      return looks.map(look => style[look]).filter(value => /^rgb/.test(value) && !isGrey(value));
+    });
+  });
+  expect(coloured).toEqual([]);
   const words = (await paper(page)).join(' ');
   for (const said of ['Shares her notes', 'I forget to check on them.', 'Our plates moved apart.'])
     expect(words).toContain(close(said));
@@ -407,7 +417,13 @@ test('a comment being typed is on no way out of the page lost, and closing the t
   await expect(button(page, 'Everyone')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'One Student').click();
   await isKept();
-  await expect(page.getByRole('group', { name: 'Save your changes to Priya’s comment?' })).toHaveCount(0);
+  const question = page.getByRole('group', { name: 'Save your changes to Priya’s comment?' });
+  await expect(question).toHaveCount(0);
+  // Next does, and stays until it is answered.
+  await button(page, 'Next Student').first().click();
+  await expect(question).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText('Priya Kaur');
 
   await page.close({ runBeforeUnload: true });
   await expect.poll(() => asked).toEqual(['beforeunload']);

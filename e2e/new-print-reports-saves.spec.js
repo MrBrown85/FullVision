@@ -42,7 +42,10 @@ async function rating(page, last) {
 test('a heading is renamed where it prints, and a text or a switch in the panel is saved, for the class (V4 V5 R31 Y1)', async ({
   page,
 }) => {
-  await open(page, ['header', 'proficiency', 'text-block'], { options: { 'text-block': { text: 'Hello.' } } });
+  const fixed = ['legend', 'category-summary', 'course-grade', 'term-attendance', 'progress'];
+  await open(page, ['header', 'proficiency', ...fixed, 'text-block'], {
+    options: { 'text-block': { text: 'Hello.' } },
+  });
   await pick(page, 'Priya Kaur');
   const heading = part(page, 'proficiency').getByRole('heading', { level: 2 });
   const rename = async (words, key) => {
@@ -59,11 +62,17 @@ test('a heading is renamed where it prints, and a text or a switch in the panel 
   await expect(heading).toContainText('How It Is Going');
   await pick(page, 'Noor Al-Rashid');
   await expect(heading).toContainText('How It Is Going');
+  const row = page.locator('[data-key="proficiency"]');
+  await expect(row).toContainText('Proficiency');
+  await expect(row).toContainText('How It Is Going');
   await rename('', 'Enter');
   await expect(heading).toContainText('Proficiency');
   expect(await titles()).toEqual({});
   await undo(page).click();
   expect(await titles()).toEqual({ proficiency: 'How It Is Going' });
+  // These never are.
+  for (const key of ['legend', 'category-summary', 'course-grade', 'term-attendance', 'progress'])
+    await expect(part(page, key).locator('[data-title-of]')).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Your Own Text/ }).click();
   await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Photo day is Friday.');
@@ -190,7 +199,7 @@ test('a comment saved on the page loses its approval and changes no grade, Undo 
   await expect(lines).toHaveCount(0);
   await change('');
   expect((await rating(page, 'Kaur')).narrative).toBe('');
-  expect(await lines.count()).toBeGreaterThan(5);
+  await expect(lines).toHaveCount(10);
 });
 
 test('Print without the drafts leaves them waiting, a Return that fails prints nothing, and words being typed print (Z15 Z16 W28 T21)', async ({
@@ -255,7 +264,9 @@ test('the report chosen is the one whose pages, grades and copies show, and it c
   const all = await kept(page, 'gb-term-ratings-sci8');
   const { id } = (await kept(page, 'gb-students-sci8')).find(({ lastName }) => lastName === 'Kaur');
   expect(close(await says())).toContain(close(all[id]['term-1'].narrative));
-  await expect(roster(page)).toContainText('Grades to Sep 3');
+  const [{ ends_on: end }] = (await kept(page, 'gb-courseconfig-sci8')).reportingTerms;
+  const day = new Date(`${end}T12:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+  await expect(roster(page)).toContainText(`Grades to ${day.replace('.', '')}`);
 });
 
 test('with several picked, only whose report is on screen is the current one in the class list (P9)', async ({
@@ -277,7 +288,7 @@ test('a form’s words are used in the classes ticked and no other, Undo puts al
   const own = { title: 'Our Own', intro: 'Their own words.' };
   await open(page, ['header', 'student-reflection-learning']);
   await page.evaluate(words => {
-    const all = JSON.parse(localStorage.getItem('gb-courses'));
+    const all = { sci8: { id: 'sci8', name: 'Science 8', block: 'A', gradingSystem: 'proficiency' } };
     for (const [cid, name, more] of [
       ['art9', 'Art 9', {}],
       ['art10', 'Art 10', {}],
@@ -288,6 +299,7 @@ test('a form’s words are used in the classes ticked and no other, Undo puts al
       if (cid !== 'art9') localStorage.setItem(`gb-report-config-${cid}`, JSON.stringify({ one }));
     }
     localStorage.setItem('gb-courses', JSON.stringify(all));
+    localStorage.setItem('gb-config', JSON.stringify({ activeCourse: 'sci8' }));
   }, own);
   await visit(page);
   await pick(page, 'Priya Kaur');
@@ -318,6 +330,18 @@ test('a form’s words are used in the classes ticked and no other, Undo puts al
   expect(back[1].one.wording['student-reflection-learning']).toMatchObject(own);
   expect(back[0]?.one?.wording ?? {}).toEqual({});
 
+  // FullVision’s own words, put back here, are put back there too.
+  await pages(page).getByRole('button', { name: 'More for I try new things' }).click();
+  await page.getByRole('menuitem', { name: 'Reset to Original Wording' }).click();
+  await expect(place).not.toHaveText('I try new things');
+  await pages(page)
+    .getByRole('button', { name: `More for ${await place.innerText()}` })
+    .click();
+  await page.getByRole('menuitem', { name: 'Use This Wording in My Other Classes…' }).click();
+  await dialog.getByRole('checkbox', { name: /Art 10/ }).check();
+  await dialog.getByRole('button', { name: 'Use in 1 Class' }).click();
+  await expect.poll(async () => (await kept(page, 'gb-report-config-art10')).one.wording).toEqual({});
+
   // A class with nobody in it has no page to type them on.
   await page.goto(page.url().replace(/reports.*/, 'reports?course=art9&tab=progress'));
   await page.getByRole('button', { name: /^Add a Part/ }).click();
@@ -332,6 +356,13 @@ test('a form’s words are used in the classes ticked and no other, Undo puts al
   const typed = (await kept(page, 'gb-report-config-art9')).one.wording['student-reflection-learning'];
   expect(typed.intro).toBe('Tell us how it went.');
   expect((typed.items ?? []).filter(({ label }) => !label)).toEqual([]);
+  await expect(undo(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit Questions' }).click();
+  await words.getByRole('button', { name: 'Reset to Original Wording' }).click();
+  await expect.poll(async () => (await kept(page, 'gb-report-config-art9')).one.wording).toEqual({});
+  await undo(page).click();
+  const again = (await kept(page, 'gb-report-config-art9')).one.wording['student-reflection-learning'];
+  expect(again).toEqual(typed);
 });
 
 test('a class that can’t be checked is printed only on a yes, and a No keeps no copy (Z18)', async ({ page }) => {
@@ -340,20 +371,15 @@ test('a class that can’t be checked is printed only on a yes, and a No keeps n
     ([cid, student, piece, tag]) => {
       const score = { id: 'e1', assessmentId: piece, tagId: tag, score: 3, date: '2026-11-03', type: 'summative' };
       localStorage.setItem(`gb-scores-${cid}`, JSON.stringify({ [student]: [score] }));
-      const { rpc } = window._supabase;
-      window._supabase.rpc = (name, params) =>
-        window.__isDown && name === 'get_class_bundle'
-          ? Promise.resolve({ data: null, error: { message: 'Failed to fetch' } })
-          : rpc(name, params);
     },
     [CID, ALICE, id(1000), id(51)],
   );
   await page.goto(`${NEW_APP}/reports?course=${CID}&tab=progress`);
   await expect(page.getByText('for the class, double-sided')).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => {
-    window.__isDown = true;
     window.print = () => (document.documentElement.dataset.printing = 'yes');
   });
+  await page.context().setOffline(true);
   await bar(page).click();
   await print(page);
   const question = page.getByRole('alertdialog', { name: 'Print Reports' });

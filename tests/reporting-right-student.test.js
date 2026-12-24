@@ -260,3 +260,16 @@ it('prints the student’s next step for the course goal, else for the Core Comp
   const { core, goal } = printed(choose(setup, 'self-assessment', 'goal', false));
   expect([core.length, goal]).toEqual([2, []]);
 });
+
+it('puts the cards Newest First when the Assessments list is, however it is grouped (Y3)', () => {
+  const cards = to => {
+    const { pieces } = readStudentReport(CID, 'st1', REPORT, 'Term 2', to).report.feedback;
+    return pieces.map(({ id, day }) => `${day} ${id}`);
+  };
+  const oldest = choose(madeSetup('conference-pack'), 'assessments', 'organize', 'category');
+  const withCards = { ...oldest, feedback: { rubrics: true, comments: true, observations: false } };
+  const all = cards(withCards);
+  expect(all.length).toBeGreaterThan(5);
+  expect(all.map(card => card.slice(0, 10))).toEqual(all.map(card => card.slice(0, 10)).sort());
+  expect(cards(choose(withCards, 'assessments', 'order', 'newest'))).toEqual(all.toReversed());
+});
