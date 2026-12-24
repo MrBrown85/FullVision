@@ -7,6 +7,7 @@ import { syntheticClass } from './eval-fixture.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { readClassState } from '../data-api/classes.ts';
 import { couldNotOpen, openClass } from '../data-api/open.ts';
+import { readClassAgain } from '../data-api/readAgain.ts';
 import { trySavingAgain } from '../data-api/saving.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
 import { CID, ENR, signIn } from './helpers/signed-in-class.js';
@@ -14,10 +15,11 @@ import { CID, ENR, signIn } from './helpers/signed-in-class.js';
 const OTHER = 'e0000000-0000-4000-8000-000000000002';
 const page = () => readStudentPage(CID, ENR, { tab: '', observation: '', hadWork: false });
 const seen = () => [page().state, page().notice];
-/** The press, and the check it starts, which waits for this device's own saves first. */
+/** The press, and what it starts: the dot's own check of a load that failed, or the page's asking again for a class
+    that never began to load. */
 const tryAgain = async () => {
   trySavingAgain();
-  await _refreshState[CID].running;
+  await (_refreshState[CID]?.running ?? readClassAgain(CID));
 };
 let server;
 beforeEach(() => {

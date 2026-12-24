@@ -1,10 +1,10 @@
 /**
  * Write Comments while the server names a class just made: its address still has the id it had first, and the student
- * open must stay open (features/reporting/model/page.ts, studentNamed).
+ * open must stay open (features/reporting/model/page.ts, studentAsked).
  */
 import './setup.js';
 import { afterEach, expect, it } from 'vitest';
-import { readWriteComments, studentNamed } from '../features/reporting/model/page.ts';
+import { readWriteComments, studentAsked } from '../features/reporting/model/page.ts';
 import { _onCourseCreated } from '../shared/data-created.ts';
 
 const LOCAL = 'cabc123';
@@ -18,7 +18,7 @@ const STUDENTS = ['Ana', 'Ben', 'Cy'].map(name => ({
 }));
 /** Who Write Comments shows in this class, at an address with this class and student in it. */
 const shownAt = (classId, course, student) =>
-  readWriteComments(classId, studentNamed(classId, course, student)).shown?.student.id;
+  readWriteComments(classId, studentAsked(classId, course, student)).shown?.student.id;
 
 afterEach(() => {
   for (const cid of [LOCAL, NAMED]) delete _cache.students[cid];
@@ -35,5 +35,5 @@ it('keeps the student open, not the first, when the class gets its id from the s
   expect(getStudents(NAMED)).toHaveLength(3);
   expect(shownAt(NAMED, LOCAL, 's-Ben')).toBe('s-Ben');
   // Another class's address names nobody in this one.
-  expect(studentNamed(NAMED, OTHER, 's-Ben')).toBe('');
+  expect(studentAsked(NAMED, OTHER, 's-Ben')).toBe('');
 });
