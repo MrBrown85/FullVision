@@ -28,6 +28,9 @@ export interface Extras {
   readonly overall: boolean;
 }
 
+/** One of them. */
+export type Extra = 'sendWork' | 'reflect' | 'overall';
+
 export interface PageSwitches {
   readonly isOn: boolean;
   /** Null when the teacher has never chosen: a grade then shows as soon as it is saved. */
@@ -82,7 +85,7 @@ export async function changePage(classId: ClassId, change: PageChange): Promise<
 }
 
 /** Shows at once. One the server refuses goes back, and only the sync dot says so. */
-export function setExtra(classId: ClassId, extra: keyof Extras, isOn: boolean): void {
+export function setExtra(classId: ClassId, extra: Extra, isOn: boolean): void {
   if (!may(classId, 'manage')) return;
   if (extra === 'sendWork') setCourseSendWork(classId, { send_work: isOn });
   else {

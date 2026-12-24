@@ -19,14 +19,24 @@ final class StudentPreview: NSObject, Identifiable {
   @ObservationIgnored private let studentId: Door.StudentId
   /// The piece of work it opens at. Nil for their page's own start.
   @ObservationIgnored private let work: Door.AssessmentId?
+  @ObservationIgnored private let isLearning: Bool
   @ObservationIgnored private var loaded: CheckedContinuation<Bool, Never>?
   /// Opens a link the teacher has said yes to. The view's to give.
   @ObservationIgnored var follow: (URL) -> Void = { _ in }
 
   private static let page = "preview-page"
 
-  init(_ desk: Desk, _ classId: Door.ClassId, _ student: Door.Student, work: Door.AssessmentId? = nil) {
-    (self.desk, self.classId, studentId, name, self.work) = (desk, classId, student.id, student.name, work)
+  convenience init(_ desk: Desk, _ classId: Door.ClassId, _ student: Door.Student, work: Door.AssessmentId? = nil) {
+    self.init(desk, classId, student.id, student.name, work: work)
+  }
+
+  /// `isLearning`: on My Learning, as it would be with Show Overall Grade on.
+  init(
+    _ desk: Desk, _ classId: Door.ClassId, _ studentId: Door.StudentId, _ name: String, work: Door.AssessmentId? = nil,
+    isLearning: Bool = false
+  ) {
+    (self.desk, self.classId, self.studentId, self.name) = (desk, classId, studentId, name)
+    (self.work, self.isLearning) = (work, isLearning)
     let set = WKWebViewConfiguration()
     // Nothing of it stays on this Mac.
     set.websiteDataStore = .nonPersistent()
@@ -51,8 +61,11 @@ final class StudentPreview: NSObject, Identifiable {
       _ = try await call("for (const key in copies) localStorage.setItem(key, copies[key])", ["copies": copies])
       _ = try await view.evaluateJavaScript(script + "\n;0")
       let isOpen = try await call(
-        "return openPreviewHere(JSON.parse(memory), classId, studentId, work)",
-        ["memory": memory, "classId": classId.rawValue, "studentId": studentId.rawValue, "work": work?.rawValue ?? ""])
+        "return openPreviewHere(JSON.parse(memory), classId, studentId, work, isLearning)",
+        [
+          "memory": memory, "classId": classId.rawValue, "studentId": studentId.rawValue, "work": work?.rawValue ?? "",
+          "isLearning": isLearning,
+        ])
       return isOpen as? Bool == true
     } catch { return false }
   }
