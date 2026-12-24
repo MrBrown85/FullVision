@@ -1,7 +1,8 @@
 import type { CSSProperties, KeyboardEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LONGEST_NOTE } from '../../../../data-api/pageMarks.ts';
 import { LABELS } from '../../model/labels.ts';
+import type { NewNote } from '../../model/markUp.ts';
 import css from './PageMarks.module.css';
 import type { Marking } from './useMarking.ts';
 
@@ -13,25 +14,58 @@ function onKey(event: KeyboardEvent, save: () => void, drop: () => void): void {
   else drop();
 }
 
-/** A note being written, at its pin. Return keeps it, and Escape drops it. */
+/** Keeps what is half typed however the box goes: with the page, by Back or a closed window, or before a Return. */
+function useKept(note: NewNote, { keepNote, closeNote, alsoLeave }: Marking) {
+  /** Typed, and not kept yet. */
+  const words = useRef('');
+  const keep = useEffectEvent((): boolean => {
+    const isKept = keepNote(note, words.current);
+    words.current = '';
+    return isKept;
+  });
+  const leave = useEffectEvent(() => {
+    keep();
+    closeNote();
+  });
+  useEffect(() => {
+    const gone = () => void keep();
+    const stop = alsoLeave(() => leave());
+    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
+    window.addEventListener('pagehide', gone, { capture: true });
+    return () => {
+      stop();
+      window.removeEventListener('pagehide', gone, { capture: true });
+      gone();
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, for as long as the box is there
+  }, []);
+  return (typed: string) => {
+    words.current = typed;
+  };
+}
+
+/** A note being written, at its pin. Return keeps it, and so does leaving it. Escape and Cancel drop it. */
 export function NewNoteBox(props: {
+  readonly note: NewNote;
   readonly style: CSSProperties;
   readonly marking: Marking;
   /** To the left of its pin. */
   readonly isLeft: boolean;
 }) {
-  const { style, marking, isLeft } = props;
+  const { note, style, marking, isLeft } = props;
   const [typed, setTyped] = useState('');
+  /** What leaving the box keeps. '' keeps nothing. */
+  const hold = useKept(note, marking);
   const box = useRef<HTMLTextAreaElement>(null);
   /** The box goes: the keyboard stays with the work, not on the first button of the page. */
-  const leave = () => box.current?.closest('section')?.focus({ preventScroll: true });
-  const save = () => {
-    if (marking.saveNote(typed)) leave();
-    else box.current?.focus();
-  };
   const drop = () => {
-    leave();
-    marking.dropNote();
+    hold('');
+    box.current?.closest('section')?.focus({ preventScroll: true });
+    marking.closeNote();
+  };
+  const save = () => {
+    if (marking.keepNote(note, typed)) drop();
+    else box.current?.focus();
   };
   return (
     <div className={css['note']} style={style} data-left={isLeft || undefined} data-own-press data-keys="question">
@@ -45,7 +79,10 @@ export function NewNoteBox(props: {
           placeholder={LABELS.writeNote}
           maxLength={LONGEST_NOTE}
           value={typed}
-          onChange={({ target }) => setTyped(target.value)}
+          onChange={({ target }) => {
+            hold(target.value);
+            setTyped(target.value);
+          }}
           onKeyDown={event => onKey(event, save, drop)}
         />
         <button type="button" onClick={drop}>

@@ -193,6 +193,7 @@ function WorkSide(props: {
       work={work}
       pictures={pictures}
       tell={grading.tell}
+      alsoLeave={grading.typed.alsoLeave}
       pickWhose={grading.showWork}
       showFirst={grading.showFirst}
       {...room}
