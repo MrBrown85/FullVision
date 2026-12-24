@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import TeacherKitTesting
 import Testing
 
@@ -28,5 +29,18 @@ struct GradebookMessagesTests {
     model.tell(Rules.Told(words: "Marked.", undoes: nil))
     #expect(model.said != nil && model.told != nil)
     try await until { model.said == nil && model.told == nil }
+  }
+
+  // In dark the message is near the colour of the card behind it. In light it has an edge only with Increase Contrast.
+  @Test(arguments: [NSAppearance.Name.aqua, .darkAqua, .accessibilityHighContrastAqua])
+  func theMessageHasAnEdgeWhereItNeedsOne(_ look: NSAppearance.Name) throws {
+    let message = NSHostingView(rootView: UndoMessage(words: "Marked Missing.", undo: {}))
+    message.appearance = NSAppearance(named: look)
+    message.frame.size = message.fittingSize
+    let picture = try #require(message.bitmapImageRepForCachingDisplay(in: message.bounds))
+    message.cacheDisplay(in: message.bounds, to: picture)
+    // Its left edge half way up, and just inside that. Under it are 24 points of nothing.
+    let middle = Int(Double(picture.pixelsHigh) * (1 - 24 / message.bounds.height) / 2)
+    #expect((picture.colorAt(x: 0, y: middle) == picture.colorAt(x: 8, y: middle)) == (look == .aqua))
   }
 }
