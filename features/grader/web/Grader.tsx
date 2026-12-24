@@ -2,16 +2,21 @@ import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { StudentId } from '../../../data-api/ids.ts';
+import { lookForHandIns } from '../../../data-api/studentWork.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { Bar } from './Bar.tsx';
 import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
+import { Said } from './Said.tsx';
+import { NoWork, StudentWork } from './StudentWork.tsx';
 import { useGrader } from './useGrader.ts';
 import { useToldHere } from './ToldMessage.tsx';
 import { useKeys } from './useKeys.ts';
+import { usePictures } from './usePictures.ts';
 import { useSecondPress } from './useSecondPress.ts';
+import { useSide } from './useSide.ts';
 import { useWidth } from './useSize.ts';
 import { Work } from './Work.tsx';
 
@@ -38,25 +43,47 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const card = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
-  const told = useRef<HTMLDivElement>(null);
+  const told = useToldHere();
+  const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
+  const { studentId, assessmentId, classId } = shown.cell;
+  const { isBeside, letChange } = useSide(`${studentId} ${assessmentId}`, shown.work !== null);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
   useSecondPress();
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
-  useToldHere(told);
-  useStep(shown.cell.studentId, page, work);
+  const lookAgain = () => {
+    letChange();
+    lookForHandIns(classId);
+  };
+  useStep(studentId, page, work);
   return (
-    <Modal ref={card} className={css['card'] ?? ''}>
+    <Modal ref={card} className={css['card'] ?? ''} data-with-work={isBeside ? '' : undefined}>
       <Dialog ref={page} className={css['page'] ?? ''}>
         <Bar grading={grading} shown={shown} hasWords={hasWords} />
-        <div ref={work} className={css['work']}>
-          <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+        <div className={css['sides']}>
+          {isBeside &&
+            (shown.work ? (
+              <StudentWork key={shown.workCell.studentId} cell={shown.workCell} work={shown.work} pictures={pictures} />
+            ) : (
+              <NoWork />
+            ))}
+          <div className={css['grading']}>
+            <div ref={work} className={css['work']}>
+              <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+            </div>
+            {/* Under the cards, so it moves none of them as it comes and goes. */}
+            {shown.workFailed && (
+              <div className={css['failed']}>
+                <Said words={shown.workFailed} onAgain={lookAgain} />
+              </div>
+            )}
+            <div ref={told} className={css['told']} />
+            <Foot grading={grading} shown={shown} />
+          </div>
         </div>
-        <div ref={told} className={css['told']} />
-        <Foot grading={grading} shown={shown} />
         {grading.question}
       </Dialog>
     </Modal>

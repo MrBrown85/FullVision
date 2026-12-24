@@ -12,6 +12,14 @@ const SAID = [
   'scoreHint',
   'markHint',
   'notSaved',
+  'workOpening',
+  'nothingIn',
+  'onPaper',
+  'othersIn',
+  'hasOther',
+  'mayBeOther',
+  'writingOpening',
+  'writingFailed',
 ];
 
 it('writes every label in Title Case, and what it says in plain sentences', () => {

@@ -15,15 +15,24 @@ export function useWidth(part: RefObject<HTMLElement | null>): number {
 
 const isCut = (name: HTMLElement): boolean => name.scrollWidth > name.clientWidth + 1;
 
-/** Short level names, EMG for Emerging, on every level not chosen as soon as one of them would be cut. The chosen one,
-    with its − and + beside it, turns only when its own name doesn't fit. */
+/** What − and + take beside a chosen name, with the edges (LevelPick.module.css). A rubric's own levels, which are
+    numbered, have neither. */
+const SIGNS = 61;
+
+const isTight = (name: HTMLElement): boolean => {
+  const level = name.closest('button')?.parentElement;
+  if (!level || name.previousElementSibling) return isCut(name);
+  return name.scrollWidth + SIGNS > level.clientWidth;
+};
+
+/** Short level names, EMG for Emerging, on every level together as soon as one of them wouldn't fit chosen. Which is chosen
+    changes nothing. */
 export function useShortNames(cards: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const names = [...(cards.current?.querySelectorAll<HTMLElement>('[data-name]') ?? [])];
-    const others = names.filter(name => !name.closest('[data-level]')).some(isCut);
-    for (const name of names) {
-      const isShort = name.closest('[data-level]') ? isCut(name) : others;
-      name.toggleAttribute('data-short', isShort);
-    }
+    const shorten = (isShort: boolean) => names.forEach(name => name.toggleAttribute('data-short', isShort));
+    // Measured whole.
+    shorten(false);
+    if (names.some(isTight)) shorten(true);
   });
 }

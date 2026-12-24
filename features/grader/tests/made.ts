@@ -173,6 +173,8 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   readScoreBox: () => ({ text: '', outOf: '10', percent: '', factored: '' }),
   readStudents: () => [ana, ben, cy],
   giveRowComment: saved,
+  readStudentWork: () => null,
+  didWorkFail: () => false,
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),

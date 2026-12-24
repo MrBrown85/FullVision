@@ -4,6 +4,7 @@ import { dataVersion } from '../../../data-api/changes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
+import { lookForHandIns } from '../../../data-api/studentWork.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { Cell } from '../../../data-api/marks.ts';
@@ -60,6 +61,8 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
   const [since] = useState(beginUndo);
   const typed = useTyped(tell);
+  // Once: it says at once that the class's work is on its way, and asking at each rest would never end.
+  useEffect(() => lookForHandIns(opened.classId), [opened.classId]);
   // Again as things arrive: with the class still on its way, there is no quiz to ask about.
   const rest = useRest();
   useEffect(() => lookForQuizzes(opened.classId), [opened.classId, rest]);
@@ -94,7 +97,7 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   const undo = () => showUndone(undoSince(opened.classId, since));
   const redo = () => showUndone(redoSince(opened.classId, since));
   useEnds(shown, onStudent, close);
-  return { shown, typed, question, saveTo, tell, goTo, onReturn, close, undo, redo };
+  return { place, shown, typed, question, saveTo, tell, goTo, onReturn, close, undo, redo };
 }
 
 export type Grading = ReturnType<typeof useGrader>;

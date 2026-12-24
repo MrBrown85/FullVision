@@ -12,6 +12,7 @@
 | `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |
 | `printGrades.ts`                                             | What Print Grades prints of a class, and how the teacher last printed it (the web only, so far)                            |
 | `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                                     |
+| `studentWork.ts`                                             | One student's hand-in: its pages, writing and note, and whether the class's work has loaded                                |
 | `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
 | `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |
 | `typed.ts`                                                   | A score, status or comment given or cleared so that Undo can take it back, and why it can't be saved                       |
@@ -25,6 +26,7 @@
 | `returns.ts`                                                 | Where a grade stands and who waits; returning grades, and taking them back (one student's waits, to be undone)             |
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
+| `classClock.ts`                                              | The day and the time where a class is                                                                                      |
 | `classObservations.ts`                                       | Everything noticed in a class, by the class's own days, and whether it has loaded (the web only, so far)                   |
 | `useUncovered.ts`                                            | Which private notes the teacher is showing (the web's screens)                                                             |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |

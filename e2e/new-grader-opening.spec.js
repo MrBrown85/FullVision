@@ -314,7 +314,26 @@ test('the Grader asks for quiz answers again once more of the class has arrived'
     window.asked = 0;
     window.GraderQuiz.load = () => (window.asked += 1);
   });
-  // What a change here and an arrival share: the page is told that the class's data has changed.
-  await level(page, 'Variable Identification', 'Emerging').click();
-  await expect.poll(() => page.evaluate(() => window.asked)).toBeGreaterThan(0);
+  /** How often it is asked for by one change, which the page hears of as it does of an arrival. */
+  const askedBy = async change => {
+    const before = await page.evaluate(() => window.asked);
+    await change();
+    await page.waitForTimeout(1000);
+    return (await page.evaluate(() => window.asked)) - before;
+  };
+  const open = await askedBy(() => level(page, 'Variable Identification', 'Emerging').click());
+  await page.keyboard.press('Escape');
+  await expect(grader(page)).toHaveCount(0);
+  // The Gradebook behind may ask too: the Grader's own is over and above that.
+  const closed = await askedBy(() => page.keyboard.press('ControlOrMeta+z'));
+  expect(open).toBeGreaterThan(closed);
+});
+
+test('closed with the keyboard on Undo, the Grader gives it back to the scores as it always does', async ({ page }) => {
+  await (await cell(page, CECE, RUBRIC)).click();
+  await level(page, 'Variable Identification', 'Developing').click();
+  await page.getByRole('alert').getByRole('button', { name: 'Undo' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(grader(page)).toHaveCount(0);
+  await expect(grid(page)).toBeFocused();
 });

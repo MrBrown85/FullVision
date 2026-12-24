@@ -20,6 +20,10 @@ export type TagId = Id<'tag'>;
 /** A sentence starter. */
 export type StarterId = Id<'starter'>;
 export type ObservationId = Id<'observation'>;
+/** One time work was handed in. */
+export type HandInId = Id<'hand-in'>;
+/** A page of what was handed in. */
+export type PageId = Id<'page'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
 
@@ -42,4 +46,6 @@ export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
+export const toHandInId = (value: unknown): HandInId => idOf(value, 'hand-in');
+export const toPageId = (value: unknown): PageId => idOf(value, 'page');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');

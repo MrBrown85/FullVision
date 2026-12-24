@@ -1112,6 +1112,35 @@ describe('the student list beside every page', () => {
   });
 });
 
+it('gives the Mac a student’s own pages and writing, and the pages on either side', async () => {
+  const { FullVisionDoor: door, FullVisionRules: rules, ...ctx } = await run({ host: fakeHost() });
+  const classId = await door.openDemo();
+  ctx.setStudentPageSwitch(classId, true, 'on_return');
+  door.lookForHandIns(classId);
+  const at = (lastName, assessmentId) => {
+    const { id } = door.readStudents(classId, 'lastName').find(each => each.lastName === lastName);
+    return { classId, assessmentId, studentId: id };
+  };
+  const shownFor = cell => plain(rules.readGrader({ ...cell, order: [], byGroup: false, opened: null })).work;
+
+  const noor = at('Al-Rashid', 'sci8a1');
+  const [page] = shownFor(noor).pages;
+  const address = await door.openPicture(noor, page.id, 'page');
+  expect(address).toMatch(/^\/assets\/sample-work\/.+\.jpg$/);
+  door.letGo(address);
+  // The student before Noor, by last name.
+  const cece = at('Adeyemi', 'sci8a1');
+  expect(plain(rules.nearPages({ ...noor, order: [], byGroup: false, opened: null }))).toContainEqual({
+    cell: cece,
+    id: shownFor(cece).pages[0].id,
+  });
+
+  const fatima = at('Hassan', 'sci8a4');
+  const [writing] = shownFor(fatima).writings;
+  expect(plain(await door.openWriting(fatima, writing.id))[0].lines[0].runs[0].text).not.toBe('');
+  expect(await door.openWriting(noor, writing.id)).toBe(null);
+});
+
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
 const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts'];
 

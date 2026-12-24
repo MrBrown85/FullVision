@@ -352,3 +352,19 @@ export {
   signUpOutcome,
   startDemoMode,
 } from '../shared/sign-in.ts';
+// For studentWork.ts. The Dashboard's work.ts takes some of these too: the second of the two to land deletes the repeats.
+export {
+  _workCourseRow,
+  _workOnServer,
+  _workRead,
+  getAssessmentStudentWork,
+  getGroupSubmissions,
+  getGroupWorkFiles,
+  getStudentWorkGroup,
+  openStudentWorkPage,
+  refreshStudentWork,
+} from '../shared/data-student-work.ts';
+export { RecordingData } from '../shared/data-recordings.ts';
+export { getRevisionRequest } from '../shared/data-revisions.ts';
+/** Demo Mode's sample writing is made with it too, and is left out without it (shared/seed-data.js). */
+export { WritingModel } from '../shared/writing-model.ts';

@@ -9,12 +9,14 @@ import type { Telling, UndoOne } from './useTold.ts';
     drawn again: the message outlasts the Grader, and its time goes on. */
 const place = document.body.appendChild(document.createElement('div'));
 
-/** Has the message in this part of the page until the part is gone. */
-export function useToldHere(part: RefObject<HTMLElement | null>): void {
+/** For a part of the page that has the message in it for as long as it is there. */
+export function useToldHere(): RefObject<HTMLDivElement | null> {
+  const part = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     part.current?.append(place);
     return () => document.body.append(place);
-  }, [part]);
+  }, []);
+  return part;
 }
 
 /** "Score cleared", with its Undo, or why nothing was saved. The page draws it, in the Grader and after it. */

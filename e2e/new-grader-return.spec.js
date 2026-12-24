@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {
+  CHECKLISTS,
   GROUP,
   HANNAH,
   NOOR,
@@ -31,6 +32,7 @@ const FIRST = 'Variable Identification';
 const SECOND = 'Procedure & Safety';
 const SAM = 'Sam Blackwood';
 
+const workSide = page => grader(page).getByRole('region', { name: 'Student Work' });
 const returnNext = page => foot(page).getByRole('button', { name: 'Return & Next' });
 const show = page => grader(page).getByRole('button', { name: /^Show:/ });
 const question = page => page.getByRole('alertdialog');
@@ -103,28 +105,90 @@ const openLong = page =>
     localStorage.setItem('gb-student-feedback-sci8', JSON.stringify(kept));
   });
 
-for (const [width, font] of SIZES)
-  test(`the foot and Return & Next stay from student to student, ${width} wide, ${font} font`, async ({ page }) => {
+const [INQUIRY, ANALYSIS] = ['Scientific Inquiry', 'Data & Analysis'];
+
+for (const [work, width, height, font] of [
+  // Tall enough to show all of the rubric, which is taller for some.
+  [RUBRIC, 1280, 1400, 'page'],
+  ...FONTS.map(font => [RUBRIC, 400, 720, font]),
+  // With the student's work: beside it, then under it.
+  ...FONTS.map(font => [CHECKLISTS, 1024, 768, font]),
+  [CHECKLISTS, 1280, 720, 'page'],
+  [CHECKLISTS, 800, 600, 'page'],
+  ...FONTS.map(font => [CHECKLISTS, 400, 720, font]),
+])
+  test(`Return & Next stays where it is from student to student, on ${work}, ${width} wide, ${font} font`, async ({
+    page,
+  }) => {
+    const [first, second] = work === RUBRIC ? [FIRST, SECOND] : [INQUIRY, ANALYSIS];
     await openLong(page);
-    await (await cell(page, NOOR, RUBRIC)).click();
-    // Tall enough on a large screen to show all of the work, which is taller for some.
-    await page.setViewportSize({ width, height: width === 400 ? 720 : 1400 });
+    await (await cell(page, NOOR, work)).click();
+    await page.setViewportSize({ width, height });
     await useFont(page, font);
-    const at = part => part.evaluate(each => JSON.stringify(each.getBoundingClientRect()));
-    await comment(page).fill('A comment of several lines. '.repeat(20));
-    await level(page, FIRST, 'Emerging').click();
-    const [footAt, buttonAt] = [await at(foot(page)), await at(returnNext(page))];
-    for (let drafted = 0; drafted < 3; drafted++) {
-      await returnNext(page).click();
-      await expect(foot(page).getByRole('status').first()).toBeVisible();
-      expect(await at(foot(page))).toBe(footAt);
-      await level(page, FIRST, 'Emerging').click();
+    await expect(workSide(page)).toHaveCount(work === RUBRIC ? 0 : 1);
+    const draftIt = async () => {
+      const emerging = level(page, first, 'Emerging');
+      if ((await emerging.getAttribute('aria-pressed')) === 'false') await emerging.click();
+      else await level(page, first, 'Developing').click();
       await expect(foot(page)).toContainText('Saved. Not returned yet.');
-      if (drafted) await rowButton(page, SECOND).click();
-      expect([await at(foot(page)), await at(returnNext(page))]).toEqual([footAt, buttonAt]);
-      const fits = await foot(page).evaluate(each => each.scrollHeight <= each.clientHeight);
-      expect(fits).toBe(true);
+    };
+    const at = () => returnNext(page).evaluate(each => JSON.stringify(each.getBoundingClientRect()));
+    await comment(page).fill('A comment of several lines. '.repeat(20));
+    await draftIt();
+    const before = await at();
+    for (let returned = 0; returned < 3; returned++) {
+      const whose = await nameShown(page).textContent();
+      await returnNext(page).click();
+      await expect(nameShown(page)).not.toHaveText(whose);
+      await draftIt();
+      if (returned) await rowButton(page, second).click();
+      expect(await at()).toBe(before);
+      const isLast = await foot(page).evaluate(each => {
+        const button = [...each.querySelectorAll('button')].at(-1).getBoundingClientRect();
+        const below = [...each.querySelectorAll('p, [role=status]')].filter(
+          part => part.getBoundingClientRect().bottom > button.bottom + 1,
+        );
+        return !below.length && button.bottom < each.getBoundingClientRect().bottom;
+      });
+      expect(isLast).toBe(true);
     }
+  });
+
+for (const [width, height] of [
+  [400, 720],
+  [800, 600],
+  [768, 1024],
+])
+  test(`under the work there is room for a level bar, whatever the comment, ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await openGrader(page, HANNAH, CHECKLISTS);
+    await page.setViewportSize({ width, height });
+    const place = part => part.evaluate(each => each.getBoundingClientRect().toJSON());
+    /** The first criterion's name and level bar, inside the part that scrolls. */
+    const isInView = () =>
+      card(page, INQUIRY).evaluate(each => {
+        let part = each.parentElement;
+        while (getComputedStyle(part).overflowY !== 'auto') part = part.parentElement;
+        const { top, bottom } = part.getBoundingClientRect();
+        const [name, bar] = [each.querySelector('h3'), each.querySelector('[role=group]')].map(one =>
+          one.getBoundingClientRect(),
+        );
+        return name.top >= top && bar.bottom <= bottom;
+      });
+    expect(await isInView()).toBe(true);
+    const work = await place(workSide(page));
+    await comment(page).fill('One line.\nA second.\nA third.');
+    expect(await place(workSide(page))).toEqual(work);
+    await card(page, INQUIRY)
+      .locator('h3')
+      .evaluate(each => each.scrollIntoView());
+    expect(await isInView()).toBe(true);
+    // The message with Undo is over the work, and over no level.
+    await level(page, INQUIRY, 'Emerging').click();
+    const [message, bar] = [await place(page.getByRole('alert')), await place(level(page, INQUIRY, 'Emerging'))];
+    expect(message.bottom).toBeLessThanOrEqual(work.bottom);
+    expect(message.bottom).toBeLessThan(bar.top);
   });
 
 test('beside the name is where the student comes among those ‹ and › go through, read out with the name', async ({
@@ -160,14 +224,11 @@ for (const [width, font] of SIZES)
     await expect(button).toHaveText('Return');
     await expect(button).toBeDisabled();
     await expect(button).toHaveAccessibleDescription('');
-    const boxes = () => Promise.all([foot(page).boundingBox(), button.boundingBox()]);
-    const [here, grey] = await boxes();
-    expect(await foot(page).evaluate(each => each.scrollHeight <= each.clientHeight)).toBe(true);
+    const grey = await button.boundingBox();
     await step(page, 'Next').click();
-    await level(page, 'Scientific Inquiry', 'Emerging').click();
+    await level(page, INQUIRY, 'Emerging').click();
     await expect(foot(page)).toContainText('Saved. Not returned yet.');
-    const [there, next] = await boxes();
-    expect(here).toEqual(there);
+    const next = await button.boundingBox();
     expect([grey.y, grey.x + grey.width]).toEqual([next.y, next.x + next.width]);
   });
 
@@ -228,9 +289,7 @@ test('a double click returns the grade on the page, not the next student’s too
   await expect(foot(page)).toContainText('Saved. Not returned yet.');
 });
 
-test('the second press of a double click counts where the first did, and a part marked as one is one place', async ({
-  page,
-}) => {
+test('the second press of a double click counts on a level’s own − and +, which come up under it', async ({ page }) => {
   await openGrader(page, HANNAH, RUBRIC);
   const press = async (button, clickCount) => {
     await button.hover();
@@ -238,11 +297,6 @@ test('the second press of a double click counts where the first did, and a part 
     await page.mouse.up({ clickCount });
   };
   const [picked, lower] = [level(page, FIRST, 'Extending'), sign(page, FIRST, 'Low Extending')];
-  await press(picked, 1);
-  await press(lower, 2);
-  await expect(lower).toHaveAttribute('aria-pressed', 'false');
-  await picked.locator('..').evaluate(box => (box.dataset.onePress = ''));
-  await press(picked, 1); // clears it
   await press(picked, 1);
   await press(lower, 2);
   await expect(lower).toHaveAttribute('aria-pressed', 'true');

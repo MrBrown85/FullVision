@@ -22,6 +22,7 @@ import {
   scoreBox,
   status,
   step,
+  withNoWork,
 } from './new-grader.js';
 
 const FIRST = 'Variable Identification';
@@ -117,8 +118,9 @@ test('⌘Z puts back points, a status and a comment, and shows whose it was (U5)
 test('the arrows go to the next student and the next criterion, but not from a checklist box (T1 T7 C13)', async ({
   page,
 }) => {
-  await openGradebook(page);
+  await openGradebook(page, withNoWork);
   await openGrader(page, CECE, CHECKLISTS);
+  await expect(grader(page).getByRole('region', { name: 'Student Work' })).toHaveCount(0);
   await page.setViewportSize({ width: 1024, height: 600 });
   await expect(card(page, 'Scientific Inquiry')).toBeFocused();
   await page.keyboard.press('ArrowDown');

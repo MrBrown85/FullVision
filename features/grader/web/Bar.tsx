@@ -8,6 +8,7 @@ import { LABELS } from '../model/labels.ts';
 import type { GraderStep } from '../model/queue.ts';
 import css from './Bar.module.css';
 import type { Grading } from './useGrader.ts';
+import { WorkChips } from './WorkChips.tsx';
 
 /** Whose grade it is, on what, and Done. */
 export function Bar(props: { readonly grading: Grading; readonly shown: GraderShown; readonly hasWords: boolean }) {
@@ -32,6 +33,7 @@ export function Bar(props: { readonly grading: Grading; readonly shown: GraderSh
             {LABELS.needsCategory}
           </span>
         )}
+        {props.shown.work && <WorkChips work={props.shown.work} />}
       </div>
       <div className={css['what']}>
         <Heading slot="title" className={css['title'] ?? ''}>

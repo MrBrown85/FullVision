@@ -9,7 +9,9 @@ import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep, IsListed, WhoShown } from './queue.ts';
 import { countFrom, openUnit, stepsFrom, studentsOf, unitsInOrder } from './queue.ts';
 
-const DOOR = { readGradeUnits, readReturnLists, readStudents, readToReturn, returnWords };
+const LISTS = { readGradeUnits, readReturnLists, readStudents };
+const DOOR = { ...LISTS, readToReturn, returnWords };
+type ListReads = typeof LISTS;
 export type ShowReads = typeof DOOR;
 
 interface WhoChoice {
@@ -51,7 +53,7 @@ function isIn(show: WhoShown, lists: ReturnLists): IsListed {
 }
 
 /** Null with one student, on a reading benchmark, and in a class with no work and no Return. */
-function countsOf(place: GraderPlace, door: ShowReads) {
+function countsOf(place: GraderPlace, door: ListReads) {
   const students = studentsOf(place, door);
   const lists = students.length > 1 ? door.readReturnLists(place.classId, place.assessmentId) : null;
   if (!lists) return null;
@@ -62,17 +64,17 @@ function countsOf(place: GraderPlace, door: ShowReads) {
   return { lists, students, counts, on };
 }
 
-function listedOf(place: GraderPlace, door: ShowReads): IsListed | undefined {
+function listedOf(place: GraderPlace, door: ListReads): IsListed | undefined {
   const found = countsOf(place, door);
   return found ? isIn(found.on, found.lists) : undefined;
 }
 
 /** ‹ and ›, over whoever Show leaves out. */
-export const stepsShown = (place: GraderPlace, door: ShowReads = DOOR): readonly [GraderStep, GraderStep] =>
+export const stepsShown = (place: GraderPlace, door: ListReads = LISTS): readonly [GraderStep, GraderStep] =>
   stepsFrom(place, door, listedOf(place, door));
 
 /** "2 of 5", among whoever Show is on. */
-export const countShown = (place: GraderPlace, door: ShowReads = DOOR): string =>
+export const countShown = (place: GraderPlace, door: ListReads = LISTS): string =>
   countFrom(place, door, listedOf(place, door));
 
 export function showOf(place: GraderPlace, door: ShowReads = DOOR): GraderShow | null {
