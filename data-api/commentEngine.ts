@@ -34,6 +34,8 @@ export const readEngineState = (): typeof state => state;
 export function loadCommentEngine(): Promise<void> {
   asked ??= import('../shared/comment-engine.ts').then(
     engine => {
+      // The teacher's own as this device has them, before a comment is read: one of them in it is known for what it is.
+      engine.PersonalBank.install();
       engineIn = engine;
       state = 'here';
       noteChoice();

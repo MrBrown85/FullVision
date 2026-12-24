@@ -3,8 +3,10 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { FONTS, useFont } from './wide-font.js';
 
-test.use({ viewport: { width: 1440, height: 1000 } });
+// The wide font is a style the page's own rules would refuse.
+test.use({ viewport: { width: 1440, height: 1000 }, bypassCSP: true });
 
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });
 const rows = page => roster(page).getByRole('listitem');
@@ -94,8 +96,16 @@ test('a class line’s sentence opens the class’s line, and the next step the 
   await page.keyboard.press('Enter');
   await expect(comment(page)).toContainText('Write to me.');
   await expect.poll(async () => (await saved(page, 'st1')).narrative).toContain('Write to me.');
-  await lines.getByRole('button', { name: /^In class, / }).click();
-  await expect(page.getByRole('dialog', { name: 'Support Line' })).toBeVisible();
+  const menu = page.getByRole('dialog', { name: 'Support Line' });
+  await lines.getByRole('button', { name: 'Support Line ▾' }).click();
+  await menu.getByRole('button', { name: /^In class, I will ask about missing work/ }).click();
+  await expect(menu).toHaveCount(0);
+  await expect.poll(async () => (await saved(page, 'st1')).narrative).toContain('I will ask about missing work');
+  await lines
+    .getByTitle('Change this line for the class.')
+    .filter({ hasText: 'I will ask about missing work' })
+    .click();
+  await expect(menu).toBeVisible();
 });
 
 test('⌘⇧C copies nothing from behind the Grader or a sheet, and the Grader opened here changes no mark (J3 N19 N20)', async ({
@@ -125,7 +135,7 @@ test('the Comment Bank searches at once, keeps the cases as they were left, and 
   await start(page, { rating: { narrative: 'She sings.' } });
   await button(page, 'Comment Bank').click();
   const sheet = bank(page);
-  const search = sheet.getByRole('searchbox', { name: 'Search sentences' });
+  const search = sheet.getByRole('textbox', { name: 'Search sentences' });
   await expect(search).toBeFocused();
   const cases = sheet.getByRole('heading', { level: 3 }).getByRole('button');
   await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
@@ -213,7 +223,7 @@ test('+ Write Your Own adds a sentence to its box, and Other Ways puts another w
   await page.keyboard.type('She will draw a map');
   await page.keyboard.press('Enter');
   await expect(next).toContainText('She will draw a map.');
-  await expect.poll(async () => (await saved(page, 'st1')).narrative).toBe('She sings. She will draw a map.');
+  await expect.poll(async () => (await saved(page, 'st1')).narrative).toBe('She will draw a map. She sings.');
   await next.getByRole('button', { name: 'Say This' }).first().click();
   await expect(next.getByRole('button', { name: 'Other Ways ▾' })).toHaveCount(1);
   const was = (await saved(page, 'st1')).narrative;
@@ -256,13 +266,14 @@ test('Suggested for Your Bank: the keyboard goes to Keep each time, then to Done
   await page.evaluate(texts => {
     const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
     const comments = students.map(({ id }, i) => {
-      const narrative = texts[i] ?? 'Hi.';
+      const narrative = texts[i - 1] ?? 'Hi.';
       const draftMeta = {
         v: 1,
-        sentences: texts[i] ? [{ id: 'text:1', part: null, step: 'overall', text: narrative, edited: true }] : [],
+        sentences: texts[i - 1] ? [{ id: 'text:1', part: null, step: 'overall', text: narrative, edited: true }] : [],
         teacher_text: [narrative],
       };
-      return [id, { 'term-2': { narrative, approvedAt: '2026-12-09T19:00:00Z', draftMeta } }];
+      const approvedAt = i ? '2026-12-09T19:00:00Z' : null; // the first is the last to approve
+      return [id, { 'term-2': { narrative, approvedAt, draftMeta } }];
     });
     localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(Object.fromEntries(comments)));
   }, said);
@@ -270,6 +281,7 @@ test('Suggested for Your Bank: the keyboard goes to Keep each time, then to Done
   await toTerm2(page);
   const sheet = page.getByRole('dialog', { name: 'Suggested for Your Bank' });
   const cards = sheet.getByRole('article');
+  await button(page, 'Approve and Next ›').click();
   await expect(cards).toHaveCount(3);
   await page.keyboard.press('ControlOrMeta+Shift+C');
   expect(await copies(page)).toBe(0);
@@ -322,7 +334,7 @@ test('changing class saves what is being typed, puts the message away, and comes
   });
   await page.reload();
   await toTerm2(page);
-  const classes = page.getByLabel('Class', { exact: true }).and(page.locator('select'));
+  const classes = page.getByLabel('Select course');
   await rows(page).nth(2).getByRole('link').click();
   await expect(student(page)).not.toHaveText('Cece Adeyemi');
   const third = await student(page).innerText();
@@ -342,4 +354,53 @@ test('changing class saves what is being typed, puts the message away, and comes
   await expect(student(page)).toHaveText(third);
   await toTerm2(page);
   await expect(comment(page)).toHaveText('He draws.');
+});
+
+const BOXES = ['Grade', 'Best Piece', 'Strength', 'Attendance', 'Missing Work', 'Next Step', 'For the Class'];
+
+test('adding, moving or taking out a sentence never moves the page under the teacher (E21)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await start(page, { rating: { narrative: 'Ay one. Bee two. Sea three.' } });
+  for (const name of [...BOXES, 'Your Sentences']) await open(page, name);
+  const next = box(page, 'Next Step');
+  const say = next.getByRole('button', { name: 'Say This' }).first();
+  await say.scrollIntoViewIfNeeded();
+  const topOf = locator => locator.evaluate(each => Math.round(each.getBoundingClientRect().top));
+  const heading = next.getByRole('heading', { level: 2 });
+  const before = await topOf(heading);
+  await say.click();
+  await expect(next).toContainText('1 in the Comment');
+  expect(Math.abs((await topOf(heading)) - before)).toBeLessThan(4);
+  const yours = box(page, 'Your Sentences');
+  const handle = yours.getByRole('button', { name: /^Move this sentence/ }).first();
+  await handle.scrollIntoViewIfNeeded();
+  const at = await topOf(yours.getByRole('heading', { level: 2 }));
+  await handle.press('ArrowDown');
+  await expect(comment(page)).toContainText('Bee two. Ay one.');
+  await yours.getByRole('button', { name: 'Remove From Comment' }).first().click();
+  await expect(comment(page)).not.toContainText('Bee two.');
+  expect(Math.abs((await topOf(yours.getByRole('heading', { level: 2 }))) - at)).toBeLessThan(4);
+});
+
+test('no word is cut, in a wide font too, but the fact in a box’s heading (N29)', async ({ page }) => {
+  await start(page, { isLetter: true });
+  await button(page, 'Generate Comment').click();
+  for (const name of BOXES) await open(page, name);
+  for (const font of FONTS)
+    for (const width of [1366, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      await useFont(page, font);
+      const cut = await page.getByRole('main').evaluate(main =>
+        [...main.querySelectorAll('*')]
+          .filter(
+            each =>
+              each.childNodes.length && [...each.childNodes].some(node => node.nodeType === 3 && node.data.trim()),
+          )
+          .filter(each => getComputedStyle(each).overflowX !== 'visible' && each.scrollWidth > each.clientWidth + 1)
+          .filter(each => !each.closest('h2 button'))
+          .map(each => each.textContent.trim().slice(0, 60)),
+      );
+      expect(cut, `${font} at ${width}`).toEqual([]);
+    }
 });
