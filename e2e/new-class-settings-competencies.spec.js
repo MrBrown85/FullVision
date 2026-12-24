@@ -61,6 +61,29 @@ test('wording and an I Can statement still being typed are saved when Back, or a
   await expect(page.locator('input[value="I can ask why"]')).toBeVisible();
 });
 
+test('Restore Original Wording is there once it was edited, and puts the Ministry’s words back (Z5)', async ({
+  page,
+}) => {
+  const more = page.getByRole('button', { name: 'More actions for Hypotheses' });
+  const restore = page.getByRole('menuitem', { name: 'Restore Original Wording' });
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Remove from Class…' })).toBeVisible();
+  await expect(restore).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const words = () =>
+    page.evaluate(() => window.getSections('sci8').find(({ name }) => name === 'Hypotheses').tags[0].text);
+  const original = await words();
+  const card = row(page, /Hypotheses/).first();
+  await card.click();
+  await page.getByRole('button', { name: 'Edit Wording' }).click();
+  await page.getByLabel('Curricular Competency', { exact: true }).fill('My own words');
+  await page.keyboard.press('Tab');
+  await expect.poll(words).toBe('My own words');
+  await more.click();
+  await restore.click();
+  await expect.poll(words).toBe(original);
+});
+
 test('Remove says whose grade changes, and Re-link puts it back (AA2, AA4, AA14, AA19, AA20)', async ({ page }) => {
   await page.getByRole('button', { name: 'More actions for Hypotheses' }).click();
   await page.getByRole('menuitem', { name: 'Remove from Class…' }).click();

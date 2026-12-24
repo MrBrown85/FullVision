@@ -7,7 +7,8 @@ import { useQuestion } from '../ui/useQuestion.tsx';
 import { goOut } from './goOut.ts';
 import { SIGN_IN_PAGE } from './pages.ts';
 
-const TYPED = 'What you typed isn’t saved yet. If you leave now, it will be lost.';
+/** The question before what was typed is lost. */
+export const TYPED = 'What you typed isn’t saved yet. If you leave now, it will be lost.';
 
 const goToSignIn = async () => {
   location.assign(SIGN_IN_PAGE);
