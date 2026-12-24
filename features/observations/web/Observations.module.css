@@ -1,22 +1,12 @@
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+.note {
+  composes: surface from '../../../ui/Card.module.css';
   margin-bottom: var(--space-3);
-}
-
-.add {
-  composes: main from '../../../ui/Button.module.css';
+  padding: 10px var(--space-3);
+  border-radius: var(--radius);
 }
 
 .button {
   composes: outline from '../../../ui/Button.module.css';
-}
-
-.today {
-  composes: today from '../../../ui/FeedPage.module.css';
 }
 
 .more {

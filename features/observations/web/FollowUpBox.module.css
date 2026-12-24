@@ -1,0 +1,89 @@
+.about {
+  padding: var(--space-2) 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.about b,
+.about p {
+  color: var(--text);
+}
+
+.about b {
+  font-weight: 600;
+}
+
+.about p {
+  overflow-wrap: anywhere;
+}
+
+.private {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kind {
+  padding: 5px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  font-size: var(--text-sm);
+}
+
+.kind:hover {
+  background: var(--overlay-hover);
+}
+
+.kind[aria-pressed='true'] {
+  border-color: var(--active-fill);
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.kind[aria-pressed='true'][data-kind='resolved'] {
+  border-color: var(--score-3);
+  background: var(--score-3);
+  color: var(--on-mark);
+}
+
+/* Its own colours are taken away here, so the chosen one takes the system's. */
+@media (forced-colors: active) {
+  .kind[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}
+
+.words {
+  composes: box from './NoteBox.module.css';
+  flex: none;
+  min-height: 84px;
+}
+
+.delete {
+  composes: delete from './EditObservation.module.css';
+}
+
+.keys {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
