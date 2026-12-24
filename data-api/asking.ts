@@ -72,12 +72,18 @@ export const readEveryQuestion = kept((classId: ClassId): readonly StudentQuesti
 });
 
 /** Groups that students made themselves, waiting for the teacher's OK. */
+/** One of a group that is asking, as the class list draws them. */
+interface AskingMember {
+  readonly initials: string;
+  readonly colour: string;
+}
+
 export interface GroupsAsking {
   readonly assessmentId: AssessmentId;
   readonly title: string;
   readonly count: number;
   /** Up to three of the first group's members. */
-  readonly members: readonly { readonly initials: string; readonly colour: string }[];
+  readonly members: readonly AskingMember[];
 }
 
 const asking = new Map<ClassId, readonly GroupsAsking[]>();
