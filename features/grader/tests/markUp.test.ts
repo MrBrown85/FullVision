@@ -11,6 +11,7 @@ import {
   markUnder,
   markUpOf,
   noteAt,
+  noteLeft,
   NOTHING_MARKED,
   notesIn,
   placeOn,
@@ -55,6 +56,15 @@ it('keeps no empty note, and numbers the rest (H7 H8 H9)', () => {
     [2, 'Remove Note 2'],
   ]);
   expect([isLeftward({ x: 0.9, y: 0.5 }, 0), isLeftward({ x: 0.9, y: 0.5 }, 180)]).toEqual([true, false]);
+});
+
+it('keeps a note left half typed, once however often it is left, and none with no words (H8 H8a)', () => {
+  const marks = [tick('a', 0.1, 0.1)];
+  const begun = { id: id('note'), page: ONE, at: { x: 0.5, y: 0.5 } };
+  const once = noteLeft(marks, begun, ' Label both ');
+  expect(once).toEqual([...marks, { id: id('note'), type: 'note', text: 'Label both', at: { x: 0.5, y: 0.5 } }]);
+  expect(noteLeft(once ?? [], begun, 'Label both axes')).toMatchObject([{ id: 'a' }, { text: 'Label both axes' }]);
+  expect(noteLeft(marks, begun, '  ')).toBe(null);
 });
 
 it('undoes and does again on the page last marked, and no further back than the tools (H10)', () => {

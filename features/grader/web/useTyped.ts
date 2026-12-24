@@ -25,6 +25,9 @@ export interface BoxProps {
 }
 type BoxOf = (box: string, saved: string, save: Save, savesAfter?: number) => BoxProps;
 
+/** Has what else is half typed on the page saved with `leave`. Answers with the way to stop. */
+export type AlsoLeave = (does: () => void) => () => void;
+
 /** The one box being typed in. `leave` saves it: call it before anything takes the page away from under it. A change from
     another device shows once it is left. */
 export function useTyped(tell: (told: GraderTold) => void) {
@@ -34,10 +37,19 @@ export function useTyped(tell: (told: GraderTold) => void) {
     const told = typed.save(typed.text);
     if (told) tell(told);
   };
+  const [others] = useState(() => new Set<() => void>());
+  const alsoLeave: AlsoLeave = does => {
+    others.add(does);
+    return () => others.delete(does);
+  };
   const drop = () => setTyped(null);
-  const leave = () => {
+  const leaveBox = () => {
     save();
     drop();
+  };
+  const leave = () => {
+    leaveBox();
+    for (const does of others) does();
   };
   const rest = useEffectEvent(() => {
     save();
@@ -48,17 +60,17 @@ export function useTyped(tell: (told: GraderTold) => void) {
     const timer = setTimeout(rest, typed.savesAfter);
     return () => clearTimeout(timer);
   }, [typed]);
-  useGone(leave);
+  useGone(leaveBox);
   const boxOf: BoxOf = (box, saved, keep, savesAfter = 0) => {
     const mine = typed?.box === box ? typed : null;
     return {
       value: mine?.text ?? saved,
       onChange: ({ target }) =>
         setTyped({ box, text: target.value, was: mine?.was ?? saved, save: keep, isSaved: false, savesAfter }),
-      onBlur: leave,
+      onBlur: leaveBox,
     };
   };
-  return { boxOf, leave, drop, isTyped: typed !== null && typed.text !== typed.was };
+  return { boxOf, leave, alsoLeave, drop, isTyped: typed !== null && typed.text !== typed.was };
 }
 
 /** Saves too when the page goes with no blur, which is what Back and a closed window give. */

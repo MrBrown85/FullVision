@@ -12,6 +12,7 @@ import { Drawn } from '../Drawn.tsx';
 import { fadeIn } from '../motion.ts';
 import type { Pictures } from '../pictures.ts';
 import { Said } from '../Said.tsx';
+import type { AlsoLeave } from '../useTyped.ts';
 import { AddWork } from './AddWork.tsx';
 import { Files } from './Files.tsx';
 import { MarkTray } from './MarkTray.tsx';
@@ -36,6 +37,7 @@ export interface StudentWorkProps extends PaneRoom {
   readonly look: Look;
   readonly tools: Tools;
   readonly tell: (told: GraderTold | null) => void;
+  readonly alsoLeave: AlsoLeave;
   /** The first try's work, or the new one's. */
   readonly showFirst: (isFirst: boolean) => void;
   /** Another member of the group's own work. */
@@ -48,7 +50,7 @@ export function StudentWork(props: StudentWorkProps) {
   const { cell, work, pictures, look, width, covered, tell, pickWhose } = props;
   const at = useWorkPane(work, look, { width, covered });
   const { pane } = at.refs;
-  const marking = useMarking(cell, props.tools);
+  const marking = useMarking(cell, props.tools, props.alsoLeave);
   // Its cards have no room in Side by Side.
   const picker = usePicker(() => at.fit === 'all' && look.openWide());
   const { isDown, tool } = props.tools;

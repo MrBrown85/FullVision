@@ -133,3 +133,67 @@ test('the student has marks at the Return, and not one erased before it; marks o
   await expect(tray(page)).toBeVisible();
   await expect(step(page, 'Next')).toBeEnabled();
 });
+
+/** The words of the notes kept on every page, and of those the student has. */
+const notes = page =>
+  page.evaluate(() => {
+    const { markup } = JSON.parse(localStorage.getItem('gb-student-feedback-sci8') ?? '{}');
+    const words = marks => (marks?.marks ?? []).filter(({ type }) => type === 'note').map(({ text }) => text);
+    const pages = Object.values(markup ?? {});
+    return { kept: pages.flatMap(each => words(each.marks)), given: pages.flatMap(each => words(each.given)) };
+  });
+
+/** Ways to leave a note half typed. `stays`: the Grader is still open, with no box left on the page. */
+const LEAVING = [
+  ['Done', page => grader(page).getByRole('button', { name: 'Done' }).click()],
+  ['Back', page => page.goBack()],
+  ['a press beside the Grader', page => page.mouse.click(4, 450)],
+  ['a reload', page => page.reload()],
+  ['the next student', page => step(page, 'Next').click(), 'stays'],
+  ['another tool', page => tool(page, 'Tick').click(), 'stays'],
+  ['the tools put away', page => markUp(page).click(), 'stays'],
+  ['Return', page => returnOne(page), 'stays'],
+];
+async function returnOne(page) {
+  await foot(page).getByRole('button', { name: 'More Ways to Return' }).click();
+  await page.getByRole('menuitem', { name: 'Return', exact: true }).click();
+}
+
+for (const [way, leave, stays] of LEAVING)
+  test(`a note half typed is kept, once, by ${way} (H8a)`, async ({ page }) => {
+    await open(page);
+    const { kept: had } = await notes(page);
+    if (way === 'Return') await level(page, 'Scientific Inquiry', 'Emerging').click();
+    await markUp(page).click();
+    await tool(page, 'Note').click();
+    await drag(page, [0.6, 0.3]);
+    await page.keyboard.type('Label both axes');
+    await leave(page);
+    await expect.poll(async () => (await notes(page)).kept).toEqual([...had, 'Label both axes']);
+    if (!stays) return;
+    await expect(grader(page).getByRole('textbox', { name: 'Note', exact: true })).toHaveCount(0);
+    if (way === 'Return') await expect.poll(async () => (await notes(page)).given).toContain('Label both axes');
+  });
+
+test('a second note begun keeps the first, and Cancel, Escape or no words keep nothing (H7 H8 H8a)', async ({
+  page,
+}) => {
+  await open(page);
+  const { kept: had } = await notes(page);
+  await markUp(page).click();
+  await tool(page, 'Note').click();
+  await drag(page, [0.6, 0.3]);
+  await page.keyboard.type('First');
+  await drag(page, [0.3, 0.6]);
+  await expect.poll(async () => (await notes(page)).kept).toEqual([...had, 'First']);
+  await page.keyboard.type('Not this');
+  await sheet(page).getByRole('button', { name: 'Cancel' }).click();
+  await drag(page, [0.3, 0.6]);
+  await page.keyboard.type('Nor this');
+  await page.keyboard.press('Escape');
+  await drag(page, [0.3, 0.6]);
+  await page.keyboard.type('   ');
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await expect(grader(page)).toHaveCount(0);
+  expect((await notes(page)).kept).toEqual([...had, 'First']);
+});

@@ -49,12 +49,7 @@ export function PageMarks({ page, marking, tall, turn }: Props) {
         />
       ))}
       {own && (
-        <NewNoteBox
-          key={`${own.at.x} ${own.at.y}`}
-          style={placeOf(own)}
-          marking={marking}
-          isLeft={isLeftward(own.at, turn)}
-        />
+        <NewNoteBox key={own.id} note={own} style={placeOf(own)} marking={marking} isLeft={isLeftward(own.at, turn)} />
       )}
     </div>
   );
