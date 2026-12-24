@@ -95,7 +95,7 @@ final class Listening {
     sound.open(play)
     if let ways { sound.listen(ways.own) }
     if now.resumed > 0 { sound.seek(now.resumed) }
-    if playsSoon { play() }
+    if playsSoon { self.play() }
   }
 
   /// Leaving stops it, keeps its place, and saves what is left to save.
