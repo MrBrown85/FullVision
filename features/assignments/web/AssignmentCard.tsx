@@ -3,12 +3,13 @@ import { readStudents } from '../../../data-api/students.ts';
 import { useEffect, useRef } from 'react';
 import { askForSentWork } from '../../../data-api/classAssignments.ts';
 import { assignDrafts } from '../../../data-api/drafts.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { WorkCard } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import { pressCard, pressCategory } from '../model/asked.ts';
-import { toListenTo } from '../model/recording.ts';
+import { readRecordingShown, toListenTo } from '../model/recording.ts';
 import { cardReturned, readCardReturn } from '../model/returning.ts';
 import css from './AssignmentCard.module.css';
 import { CardChip } from './CardChip.tsx';
@@ -132,6 +133,12 @@ function Actions({ card }: { readonly card: WorkCard }) {
   );
 }
 
+const reelsOf = (classId: ClassId, assessmentId: AssessmentId, those: readonly StudentId[]) =>
+  those.flatMap(studentId => {
+    const id = readRecordingShown(classId, studentId, assessmentId)?.id;
+    return id ? [{ id, assessmentId, studentId }] : [];
+  });
+
 /** Plays every recording still to grade, one after another. */
 function ListenToAll({ card }: { readonly card: WorkCard }) {
   const { classId } = usePage();
@@ -141,7 +148,7 @@ function ListenToAll({ card }: { readonly card: WorkCard }) {
   const hasAny = useDoor(() => read().length > 0);
   if (!hasAny) return null;
   return (
-    <button type="button" className={css['main']} onClick={() => deck.listenToAll(card.id, read())}>
+    <button type="button" className={css['main']} onClick={() => deck.listenToAll(reelsOf(classId, card.id, read()))}>
       <Icon name="play" />
       {LABELS.listenToAll}
     </button>

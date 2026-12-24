@@ -27,12 +27,10 @@ export function Player(props: {
   const { classId, openGrader } = usePage();
   const deck = useDeck();
   const shown = useDoor(() => readRecordingShown(classId, studentId, assessmentId));
-  const owner = shown?.owner;
-  const failed = useDeckNow(deck, ({ reel, failed: why }) =>
-    reel?.owner === owner && reel?.assessmentId === assessmentId ? why : '',
-  );
+  const id = shown?.id;
+  const failed = useDeckNow(deck, ({ reel, failed: why }) => (reel?.id === id ? why : ''));
   if (!shown) return null;
-  const reel = { assessmentId, owner: shown.owner };
+  const reel = { id: shown.id, assessmentId, studentId };
   const toGrader = ({ currentTarget }: MouseEvent<HTMLElement>) =>
     openGrader(assessmentId, order, studentId, currentTarget);
   return (
@@ -67,10 +65,7 @@ export function Player(props: {
 
 function PlayButton({ reel }: { readonly reel: Reel }) {
   const deck = useDeck();
-  const isPlaying = useDeckNow(
-    deck,
-    now => now.isPlaying && now.reel?.owner === reel.owner && now.reel.assessmentId === reel.assessmentId,
-  );
+  const isPlaying = useDeckNow(deck, now => now.isPlaying && now.reel?.id === reel.id);
   return (
     <button
       type="button"
@@ -89,15 +84,19 @@ interface Shown {
 }
 
 /** How far it has played, moved at every frame with nothing drawn again. */
-function usePlayhead({ assessmentId, owner }: Reel, length: number) {
+function usePlayhead(reel: Reel, length: number) {
+  const { id, assessmentId, studentId } = reel;
   const deck = useDeck();
   const wave = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const move = () =>
-      wave.current?.style.setProperty('--played', percent(deck.timeOf({ assessmentId, owner }) / (length || 1)));
+      wave.current?.style.setProperty(
+        '--played',
+        percent(deck.timeOf({ id, assessmentId, studentId }) / (length || 1)),
+      );
     move();
     return deck.times(move);
-  }, [deck, assessmentId, owner, length]);
+  }, [deck, id, assessmentId, studentId, length]);
   return wave;
 }
 
@@ -166,7 +165,7 @@ function Parts({ reel, shown }: Shown) {
           onClick={() => {
             deck.seek(reel, from, length);
             const { isPlaying, reel: on } = deck.now();
-            if (!isPlaying || on?.owner !== reel.owner || on.assessmentId !== reel.assessmentId) deck.toggle(reel);
+            if (!isPlaying || on?.id !== reel.id) deck.toggle(reel);
           }}
         >
           {words}

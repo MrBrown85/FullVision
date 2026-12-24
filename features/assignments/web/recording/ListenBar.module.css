@@ -16,13 +16,18 @@
 }
 
 .play {
-  composes: main from '../../../../ui/Button.module.css';
+  display: grid;
   flex: none;
-  justify-content: center;
+  place-items: center;
   width: 36px;
   height: 36px;
-  padding: 0;
   border-radius: 50%;
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.play:hover {
+  background: var(--btn-hover-blue);
 }
 
 .who {

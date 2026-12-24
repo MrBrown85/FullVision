@@ -17,8 +17,8 @@ interface PartShown {
 }
 
 export interface RecordingShown {
-  /** Whose hand-in it is: a group's is one member's, so it is one recording for them all. */
-  readonly owner: StudentId;
+  /** Its first part, which only it has: every member of a group reads the same recording. */
+  readonly id: PartId;
   /** "Priya Kaur", "Priya Kaur and Jordan Kim", or "Priya Kaur and 2 more". */
   readonly whose: string;
   readonly length: number;
@@ -71,14 +71,16 @@ export const readRecordingShown = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): RecordingShown | null => {
     if (!(assessmentId in readListening(classId))) return null;
     const recording = readRecording(classId, studentId, assessmentId);
-    if (!recording?.parts.length) return null;
-    const { owner, parts, people } = recording;
+    if (!recording) return null;
+    const { parts, people } = recording;
+    const [opening] = parts;
+    if (!opening) return null;
     const starts = parts.map((_part, at) => parts.slice(0, at).reduce((sum, { length }) => sum + length, 0));
     const length = parts.reduce((sum, part) => sum + part.length, 0);
     const beside = readStudentWork(classId, studentId, assessmentId)?.sent;
     const also = beside ? beside.pages.length + beside.files.length + beside.links.length + beside.writings.length : 0;
     return {
-      owner,
+      id: opening.id,
       whose: whoseIs(people),
       length,
       total: recording.length,
@@ -100,11 +102,11 @@ export function toListenTo(
   toGrade: readonly StudentId[],
 ): readonly StudentId[] {
   if (!readAssessment(classId, assessmentId)) return [];
-  const heard = new Set<StudentId>();
+  const heard = new Set<PartId>();
   return toGrade.filter(id => {
-    const owner = readRecordingShown(classId, id, assessmentId)?.owner;
-    if (!owner || heard.has(owner)) return false;
-    heard.add(owner);
+    const recording = readRecordingShown(classId, id, assessmentId)?.id;
+    if (!recording || heard.has(recording)) return false;
+    heard.add(recording);
     return true;
   });
 }

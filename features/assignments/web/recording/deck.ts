@@ -1,12 +1,13 @@
-import type { AssessmentId, ClassId, StudentId } from '../../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, PartId, StudentId } from '../../../../data-api/ids.ts';
 import type { RecordingPlayer } from '../../../../data-api/recordingPlayer.ts';
 import { openPlayer } from '../../../../data-api/recordingPlayer.ts';
 import { readListeningWays } from '../../../../data-api/recordings.ts';
 
-/** One recording of the page: a group's is under one of its members. */
+/** One recording of the page. A group's is the same one (`id`), whichever of them it is read for. */
 export interface Reel {
+  readonly id: PartId;
   readonly assessmentId: AssessmentId;
-  readonly owner: StudentId;
+  readonly studentId: StudentId;
 }
 
 export interface DeckNow {
@@ -14,12 +15,10 @@ export interface DeckNow {
   readonly reel: Reel | null;
   readonly isPlaying: boolean;
   /** Listen to All: whose are left to hear, and which of them is on. */
-  readonly all: { readonly owners: readonly StudentId[]; readonly at: number } | null;
+  readonly all: { readonly reels: readonly Reel[]; readonly at: number } | null;
   /** Why it can't be played. '' for nothing. */
   readonly failed: string;
 }
-
-const keyOf = ({ assessmentId, owner }: Reel): string => `${assessmentId}|${owner}`;
 
 function makeBell() {
   const all = new Set<() => void>();
@@ -33,7 +32,7 @@ function makeBell() {
 /** What is on, and where each recording was left. */
 function makeStore() {
   const [changes, times] = [makeBell(), makeBell()];
-  const places = new Map<string, number>();
+  const places = new Map<PartId, number>();
   let now: DeckNow = { reel: null, isPlaying: false, all: null, failed: '' };
   return {
     listen: changes.listen,
@@ -43,9 +42,9 @@ function makeStore() {
       changes.ring();
     },
     times: times.listen,
-    timeOf: (reel: Reel) => places.get(keyOf(reel)) ?? 0,
+    timeOf: (reel: Reel) => places.get(reel.id) ?? 0,
     put: (reel: Reel, at: number) => {
-      places.set(keyOf(reel), at);
+      places.set(reel.id, at);
       times.ring();
     },
   };
@@ -78,7 +77,7 @@ function makeTurntable(classId: ClassId, onEnd: () => void) {
   let player: RecordingPlayer | null = null;
   const isOn = (reel: Reel) => {
     const { reel: on } = now();
-    return player !== null && on !== null && keyOf(on) === keyOf(reel);
+    return player !== null && on !== null && on.id === reel.id;
   };
   const letGo = () => {
     player?.close();
@@ -88,7 +87,7 @@ function makeTurntable(classId: ClassId, onEnd: () => void) {
   const take = (reel: Reel) => {
     if (isOn(reel)) return;
     letGo();
-    const cell = { classId, studentId: reel.owner, assessmentId: reel.assessmentId };
+    const cell = { classId, studentId: reel.studentId, assessmentId: reel.assessmentId };
     player = openPlayer(
       cell,
       false,
@@ -127,19 +126,19 @@ export function makeDeck(classId: ClassId) {
   const { now, set, isOn, letGo, play, pause } = table;
 
   /** This one of Listen to All, from its start. */
-  function hear(assessmentId: AssessmentId, owners: readonly StudentId[], at: number): void {
-    const owner = owners[at];
-    if (!owner) return closeAll();
-    set({ all: { owners, at } });
+  function hear(reels: readonly Reel[], at: number): void {
+    const reel = reels[at];
+    if (!reel) return closeAll();
+    set({ all: { reels, at } });
     letGo();
-    table.seek({ assessmentId, owner }, 0, 0);
-    play({ assessmentId, owner });
+    table.seek(reel, 0, 0);
+    play(reel);
   }
 
   /** To the next. After the last it is over. */
   function step(): void {
-    const { all, reel } = now();
-    if (all && reel) hear(reel.assessmentId, all.owners, all.at + 1);
+    const { all } = now();
+    if (all) hear(all.reels, all.at + 1);
   }
 
   function closeAll(): void {
@@ -157,7 +156,7 @@ export function makeDeck(classId: ClassId) {
       if (!isOn(reel)) set({ all: null });
       play(reel);
     },
-    listenToAll: (assessmentId: AssessmentId, owners: readonly StudentId[]) => hear(assessmentId, owners, 0),
+    listenToAll: (reels: readonly Reel[]) => hear(reels, 0),
     close: () => {
       letGo();
       set({ reel: null, isPlaying: false, all: null });
