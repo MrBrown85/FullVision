@@ -560,7 +560,8 @@ test('pressed twice with no internet it makes one, sent once and before its firs
   await button(discard(page), 'Keep Editing').click();
   await scoring(page, 'Points').click();
   await context.setOffline(true);
-  await create(page).dblclick();
+  // Both presses land before the page can draw the first one's answer.
+  await create(page).evaluate(press => [press.click(), press.click()]);
   await expect(column(page, 'Offline Quiz')).toHaveCount(1);
   await page.getByRole('gridcell', { name: 'Ava Adams, Offline Quiz:' }).click();
   await page.keyboard.type('80');
