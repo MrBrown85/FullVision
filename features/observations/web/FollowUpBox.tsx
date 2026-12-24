@@ -20,14 +20,17 @@ export function FollowUpBox(props: {
   readonly onDelete: () => void;
   readonly onClose: () => void;
 }) {
-  const { was, onSave, onClose } = props;
+  const { onSave, onClose } = props;
+  // As it was when the box opened: a newer one may have come since.
+  const [was] = useState(props.was);
   const [now, setNow] = useState<FollowUpWords>(was ?? { kind: null, text: '' });
   const words = useRef<HTMLTextAreaElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const isNew = was === null;
   useEffect(() => (isNew ? first.current : words.current)?.focus(), [isNew]);
   const canSave = saysSomething(now);
-  const save = () => canSave && onSave(now);
+  const isSame = was !== null && now.kind === was.kind && now.text === was.text;
+  const save = () => (isSame ? onClose() : canSave && onSave(now));
   const choose = (kind: FollowUpKind) => {
     flushSync(() => setNow({ ...now, kind: now.kind === kind ? null : kind }));
     words.current?.focus();
