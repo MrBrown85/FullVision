@@ -2,7 +2,7 @@ import { countUnsent } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
 import css from './NotBuilt.module.css';
-import { CLASS_SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, SIGN_IN_PAGE, todayAt } from './pages.ts';
 
 const DEMO = {
   title: 'Open Demo Mode',
@@ -29,15 +29,24 @@ export function NoClasses() {
   return (
     <section className={css['box']}>
       <h1 className={css['title']}>No Classes Yet</h1>
+      <p className={css['text']}>Build a class from BC curriculum courses, then add students.</p>
       <a className={css['link']} href={`${CLASS_SETTINGS_PAGE}?manage=new`}>
         Create a Class
       </a>
       {/* The new app has no Demo Mode while it is tried. */}
       {!isTrial() && (
-        <button type="button" className={css['link']} onClick={() => void openDemo().catch(reportError)}>
-          Open Demo Mode
-        </button>
+        <>
+          <p className={css['text']}>
+            Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.
+          </p>
+          <button type="button" className={css['link']} onClick={() => void openDemo().catch(reportError)}>
+            Open Demo Mode
+          </button>
+        </>
       )}
+      <a className={css['link']} href={todayAt('/help/create-a-class')} target="_blank" rel="noopener">
+        Getting Started Guide
+      </a>
       {box}
     </section>
   );

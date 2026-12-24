@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
-import { readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
+import { noteOpened, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
@@ -62,6 +62,7 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
     readClassesIn(of.id).catch(reportError);
   }, [of.id, all]);
   const today = todayAt('/dashboard', { manage: tab, class: of.id });
+  useEffect(() => noteOpened(of.id), [of.id]);
   const [looking, onLook] = useState<Looking>({ find: '', order: 'lastName' });
   const [isRestoring, setIsRestoring] = useState(false);
   const { box, ask } = useQuestion();

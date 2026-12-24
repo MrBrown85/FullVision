@@ -249,6 +249,7 @@ export const LABELS = {
   addICanHint: 'Add a statement, then press Enter',
   deleteICan: 'Delete this statement',
   moveICan: 'Move this statement',
+  whereAppear: 'Where These Appear',
   shownIn: 'Shown in: Printed Reports · first statement, Rubric Drafts',
   noICan: 'No I Can statements yet. Reports print nothing for this competency until you add one.',
   levels: 'Levels',

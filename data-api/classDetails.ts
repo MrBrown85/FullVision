@@ -16,6 +16,7 @@ import {
   normalizeCourseBlock,
   sortCoursesByBlock,
   updateCourse,
+  noteClassOpenedSoon,
 } from '../shared/data-courses-terms.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { COURSES } from '../shared/data.ts';
@@ -71,6 +72,9 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
 });
 
 /** The classes in use, in block order, then the archived ones. */
+/** Looking at a class here, archived or not, keeps its photos another year. Told once a day; nothing in Demo Mode. */
+export const noteOpened = (classId: ClassId): void => noteClassOpenedSoon(classId, true);
+
 export const readEveryClass = kept((): readonly ClassDetails[] => {
   const ids = Object.keys(COURSES).map(toClassId);
   const all = ids.flatMap(id => readClassDetails(id) ?? []);

@@ -13,6 +13,7 @@ import parts from './Parts.module.css';
 import { SavedInput } from './SavedInput.tsx';
 import { Swatches } from './Swatches.tsx';
 import type { MapEditor } from './useMap.ts';
+import { WhereAppear } from './WhereAppear.tsx';
 
 interface Props {
   readonly classId: ClassId;
@@ -25,6 +26,7 @@ interface Props {
 /** One competency open: its name, wording, I Can statements and levels, and where it belongs. */
 export function CompetencyCard({ classId, competency, editor, isNew }: Props) {
   const { id, name, code } = competency;
+  const [isGuiding, setIsGuiding] = useState(false);
   const edit = (to: CompetencyEdit) => {
     editor.save([{ kind: 'edit', id, to }]);
     return undefined;
@@ -51,7 +53,13 @@ export function CompetencyCard({ classId, competency, editor, isNew }: Props) {
       <Wording competency={competency} editor={editor} onSave={words => edit({ words })} />
       <ICanList statements={competency.iCan} about={about} onSave={iCan => edit({ iCan })} />
       <Levels classId={classId} competency={competency} />
-      <p className={parts['hint']}>{competency.iCan.length ? LABELS.shownIn : LABELS.noICan}</p>
+      <div className={parts['between']}>
+        <p className={parts['hint']}>{competency.iCan.length ? LABELS.shownIn : LABELS.noICan}</p>
+        <button type="button" className={parts['link']} onClick={() => setIsGuiding(true)}>
+          {LABELS.whereAppear}
+        </button>
+      </div>
+      {isGuiding && <WhereAppear {...{ classId, competency }} map={editor.map} onClose={() => setIsGuiding(false)} />}
       <Belongs {...{ competency, editor }} onColour={colour => edit({ colour })} />
     </div>
   );
