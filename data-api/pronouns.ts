@@ -38,10 +38,10 @@ const holds = (text: string, words: readonly string[]) =>
   words.some(word => new RegExp(`(^|[^a-z])${word}($|[^a-z])`, 'i').test(text));
 
 /** Whether a sentence says one of these of the student. "Her" in the middle of a sentence is a title's ("Her Story"). */
-const saysOwn = (sentence: string, words: readonly string[]) =>
-  words.some(word =>
-    new RegExp(`(^|[^A-Za-z])${word}($|[^A-Za-z])`).test(sentence.replace(/^[A-Z]/, first => first.toLowerCase())),
-  );
+function saysOwn(sentence: string, words: readonly string[]): boolean {
+  const plain = sentence.replace(/^[\s"“'‘]*[A-Z]/, start => start.toLowerCase());
+  return words.some(word => new RegExp(`(^|[^A-Za-z])${word}($|[^A-Za-z])`).test(plain));
+}
 
 /** True when the draft holds a word of he, she or they, or of the set kept with it, that isn't the student's now: the
     words writtenWith looks for (teacher/report-questionnaire.ts). It then asks whether the sentence is one of the comment

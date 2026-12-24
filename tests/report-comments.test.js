@@ -261,6 +261,12 @@ it('looks for old pronouns in each sentence by itself', () => {
   expect(isMarked('He tried. They finished.', he)).toBe(true);
 });
 
+it('knows the student’s own word at the start of a sentence, after a blank line, a second space or a quote', () => {
+  const said = ['Good work.\n\nHe helped', 'Good work.  He helped', 'Good work. “He helped'];
+  const marked = said.map(start => isMarked(`${start} classmates with their lab.`, he));
+  expect(marked).toEqual([false, false, false]);
+});
+
 it('keeps the last student of each class apart', () => {
   keepLastStudent(cid, 'ana');
   keepLastStudent(other, 'ben');
