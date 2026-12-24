@@ -7,6 +7,7 @@ import type { SchoolClass, Term } from './classes.ts';
 import { readTerms } from './classes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
+import { passOn } from './passOn.ts';
 import {
   assessmentCellValue,
   classColumnAverage,
@@ -195,6 +196,7 @@ export function readKeptPrinting(classId: ClassId): KeptPrinting {
 }
 
 export function keepPrinting(classId: ClassId, choices: KeptPrinting): void {
+  passOn('keepPrinting', classId, choices);
   const { paper, size, students, sortBy, finalGrade, average, late } = choices;
   const [key, text] = [
     `${DEVICE_KEY}-${classId}`,

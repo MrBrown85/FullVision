@@ -152,7 +152,7 @@ final class TranscriptMaker {
     func end() {
       guard !text.isEmpty else { return }
       lines.append(
-        Door.TranscriptLine(at: at, part: Door.PartId(rawValue: own.part.id), text: text.joined(separator: " ")))
+        Door.TranscriptLine(at: at, part: Door.SoundPartId(rawValue: own.part.id), text: text.joined(separator: " ")))
       text = []
     }
     for word in words where word.begin >= own.from && word.begin < own.to {

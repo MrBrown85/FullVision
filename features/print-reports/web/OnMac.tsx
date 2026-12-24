@@ -1,0 +1,155 @@
+// Print Reports inside the Mac app (ios/TeacherDesk/…/PrintReports): the web's own pages, with all that can be done on
+// them, in a web view. The app draws the bar, the panel and the boxes round them from what this tells it (mac/state.ts),
+// and asks for what they do by name. The data under it is a copy of the engine's, which does all the saving
+// (data-api/passOn.ts).
+import type { RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { Copy } from '../../../data-api/reportCopies.ts';
+import type { ReportsAsked, PrintPageState } from '../mac/state.ts';
+import type { Picks } from '../model/picking.ts';
+import { ticked } from '../model/picking.ts';
+import { zoomFrom } from '../model/zoom.ts';
+import { CommentEditor, CommentQuestion } from './CommentOnPage.tsx';
+import type { BoxOpened, BoxPrinting, Doing } from './macDoing.ts';
+import { boxDoing, panelDoing } from './macDoing.ts';
+import { boxShown, choosingShown, stateOf } from './macState.ts';
+import { Paper } from './PrintBox.tsx';
+import { CopyPaper } from './PrintedCopy.tsx';
+import css from './PrintReports.module.css';
+import { CanvasPages, goNext, useNextWithout } from './PrintReports.tsx';
+import type { Comments } from './useComments.ts';
+import { useComments } from './useComments.ts';
+import { usePageTools } from './usePageTools.tsx';
+import type { PrintReportsPage } from './usePrintReports.ts';
+import { usePrintReports } from './usePrintReports.ts';
+import type { PrintedBefore } from './usePrinting.tsx';
+import { useWho } from './usePrinting.tsx';
+import { useZoom } from './useZoom.ts';
+
+export interface OnMacProps {
+  readonly classId: ClassId;
+  readonly asked: ReportsAsked;
+  /** The printed copy on screen. */
+  readonly copy: Copy | null;
+  readonly tell: (state: PrintPageState) => void;
+  /** Gives the app what it can ask for, as it now is. */
+  readonly onDoing: (doing: Doing) => void;
+}
+
+export function OnMac({ classId, asked, copy, tell, onDoing }: OnMacProps) {
+  const [picks, pick] = useState<Picks>(asked.picks);
+  const page = usePrintReports(classId, { picks, pick, found: asked.found });
+  const comments = useComments(page);
+  const pane = useRef<HTMLDivElement>(null);
+  const [said, say] = useState('');
+  const [elsewhere, setElsewhere] = useState('');
+  const others = { hasOthers: asked.hasOthers, open: setElsewhere };
+  const tools = usePageTools(page, comments, pane, say, others);
+  const [box, setBox] = useState<BoxOpened | null>(null);
+  const { view, shown } = page;
+  const one = shown && page.filled.get(shown.id);
+  const zoom = useZoom(pane, view, copy?.paper ?? page.paper, one?.sides.length ?? 2);
+  const printing = useBox(page, box);
+  const state = stateOf(page, zoom, {
+    said,
+    elsewhere,
+    choosing: tools.isInBox ? choosingShown(page) : null,
+    hasUnsaved: page.students.some(({ id }) => comments.draftOf(id) !== null) || comments.editing !== null,
+    box: box && boxShown(page, printing),
+  });
+  useTelling(state, tell);
+
+  const nextWithout = useNextWithout(page);
+  onDoing({
+    ...panelDoing(page, say, tools),
+    ...boxDoing(page, printing, { mayPrint: comments.mayPrint, setBox }),
+    ...pagesDoing(page, comments, say),
+    zoom: id => zoom.setZoom(zoomFrom(id ?? '', view)),
+    writeThem: () => {
+      const first = nextWithout(null);
+      if (first) comments.edit(first, true);
+    },
+    closeElsewhere: () => setElsewhere(''),
+  });
+  return (
+    <div className={css['page']}>
+      <div className={css['canvas']}>
+        <CanvasPages page={page} copy={copy} pane={pane} tools={tools} zoom={zoom}>
+          {!copy && <OverPages page={page} comments={comments} pane={pane} />}
+        </CanvasPages>
+      </div>
+      {tools.boxes}
+      {box && <Paper page={page} printing={printing} />}
+      {copy && <CopyPaper copy={copy} />}
+    </div>
+  );
+}
+
+/** The comment being typed over, or asked about, on the page itself. */
+function OverPages(props: {
+  readonly page: PrintReportsPage;
+  readonly comments: Comments;
+  readonly pane: RefObject<HTMLDivElement | null>;
+}) {
+  const { page, comments, pane } = props;
+  const nextWithout = useNextWithout(page);
+  const { shown } = page;
+  if (!shown) return null;
+  return (
+    <>
+      {comments.editing && (
+        <CommentEditor
+          key={shown.id}
+          pane={pane}
+          comments={comments}
+          student={shown}
+          onNext={goNext(comments, nextWithout(shown.id))}
+        />
+      )}
+      {comments.asking && <CommentQuestion key={shown.id} pane={pane} comments={comments} student={shown} />}
+    </>
+  );
+}
+
+/** Tells the app only what is new to it. */
+function useTelling(state: PrintPageState, tell: (state: PrintPageState) => void): void {
+  const text = JSON.stringify(state);
+  const send = useEffectEvent(() => tell(state));
+  useEffect(() => send(), [text]);
+}
+
+const NEVER: PrintedBefore = { before: {}, last: '' };
+
+function useBox(page: PrintReportsPage, box: BoxOpened | null): BoxPrinting {
+  const paper = useRef<HTMLDivElement>(null);
+  return { ...useWho(page, paper, box ?? NEVER, box?.opened ?? null, box !== null), paper };
+}
+
+/** Whose reports, and how they show. Nothing unsaved is walked away from without a question. */
+function pagesDoing(page: PrintReportsPage, comments: Comments, say: (words: string) => void): Doing {
+  const ids = page.students.map(({ id }) => id);
+  const withStudent = (does: (id: StudentId) => void) => (asked?: string) => {
+    const id = ids.find(each => each === asked);
+    if (id) does(id);
+  };
+  return {
+    step: by => {
+      const to = by === '1' ? page.next : page.previous;
+      if (to) comments.before(() => page.show(to));
+    },
+    /** A name in the class list picks that student. */
+    pickOnly: withStudent(id => comments.before(() => page.pick([id]))),
+    tick: withStudent(id => page.pick(ticked(ids, page.picks, id))),
+    pickAll: () => page.pick(null),
+    pickNobody: () => page.pick([]),
+    view: next => comments.before(() => page.setView(next === 'all' ? 'all' : 'one')),
+    paper: size => page.setPaper(size === 'legal' ? 'legal' : 'letter'),
+    undo: () => page.told?.undo(),
+    forget: () => page.forget(),
+    undoLast: () => {
+      const words = page.undoLast();
+      if (words !== null) say(`Undid: ${words}`);
+    },
+  };
+}

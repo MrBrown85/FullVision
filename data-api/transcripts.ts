@@ -3,7 +3,7 @@
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, PartId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, SoundPartId, StudentId } from './ids.ts';
 import { toPartId } from './ids.ts';
 import './layer.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
@@ -25,7 +25,7 @@ const sayWhy = (code: string): string => textOf(ask('message', code));
 export interface TranscriptLine {
   /** From the start of the whole recording, in milliseconds. */
   readonly at: number;
-  readonly part: PartId;
+  readonly part: SoundPartId;
   readonly text: string;
 }
 type Lines = readonly TranscriptLine[];

@@ -43,7 +43,7 @@ export interface WallCard {
   readonly isDraft: boolean;
 }
 
-export interface WallGroup {
+interface WallGroup {
   readonly key: string;
   /** '' while they are in one list. */
   readonly name: string;

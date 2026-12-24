@@ -10,7 +10,7 @@ import { basisSwitch } from '../model/basis.ts';
 import type { CommentOnCard } from '../model/comments.ts';
 import { cardOf } from '../model/comments.ts';
 import { hasNoMarks } from '../model/generate.ts';
-import { countRated } from '../model/habits.ts';
+import { lengthOf, noMarksFor, ratedSoFar } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { PartId } from '../model/bank.ts';
 import { BasisBar } from './BasisBar.tsx';
@@ -100,11 +100,11 @@ function ThisReport(props: {
       <TwinNote />
       {hasNoMarks(desk.facts) && (
         <p role="status" className={css['none']}>
-          {`No marked work for ${studentName} yet, so there is nothing to draft from. You can write the comment yourself.`}
+          {noMarksFor(studentName)}
         </p>
       )}
       <CommentText onCaret={setCaret} />
-      {!desk.words && <p className={css['rated']}>{`${countRated(desk)} ${LABELS.habitsRated}`}</p>}
+      {!desk.words && <p className={css['rated']}>{ratedSoFar(desk)}</p>}
       <HabitNote />
       {desk.words && <Foot onBank={openBank} />}
     </>
@@ -119,12 +119,9 @@ function Foot({ onBank }: { readonly onBank: (opener: HTMLElement) => void }) {
     event.preventDefault();
     copy();
   });
-  const count = words.length;
   return (
     <div className={css['foot']}>
-      <span className={css['count']}>
-        {`${count.toLocaleString('en-CA')} ${count === 1 ? 'character' : 'characters'}`}
-      </span>
+      <span className={css['count']}>{lengthOf(words)}</span>
       <button
         type="button"
         className={css['bank']}

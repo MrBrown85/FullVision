@@ -1,3 +1,4 @@
+import { noNotesFor } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import { countTypes, notesOf } from '../model/panels.ts';
 import { NoteCard } from './NoteCard.tsx';
@@ -14,12 +15,7 @@ export function ObservationsPart({ onPanel }: { readonly onPanel: (ask: PanelAsk
   const { desk, studentName } = useWriting();
   const notes = notesOf(desk);
   if (!notes.length) {
-    const { obj } = desk.facts.pronouns;
-    return (
-      <p className={css['none']}>
-        {`No observations for ${studentName} yet. Observations you record for ${obj} this year show here.`}
-      </p>
-    );
+    return <p className={css['none']}>{noNotesFor(studentName, desk)}</p>;
   }
   return (
     <div className={css['part']}>
