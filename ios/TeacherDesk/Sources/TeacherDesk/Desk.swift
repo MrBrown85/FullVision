@@ -126,10 +126,11 @@ public final class Desk {
   ) {
     BoxKeeper.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    let (failures, lost) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     makeEngine = { store in
       Engine(
         store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() },
-        failed: CrashReports.engineError)
+        failed: CrashReports.engineError, notSaved: { lost.yield() })
     }
     self.account = account
     self.resources = resources
@@ -140,6 +141,9 @@ public final class Desk {
     account.onNews = { [weak self] news in Task { await self?.heard(news) } }
     Task { [weak self] in
       for await _ in changes { await self?.changed() }
+    }
+    Task { [weak self] in
+      for await _ in failures { self?.saved.sayNotSaved() }
     }
     let first = Task { [weak self] in
       for await online in connection {

@@ -59,8 +59,10 @@ final class NoteEdit: Identifiable {
     guard !now.text.allSatisfy(\.isWhitespace) else { return turns += 1 }
     guard now != was else { return isDone = true }
     Task {
-      let changed = try? await desk.door.changeObservation(
-        classId, studentId: copy.studentId, id: copy.id, words: now)
+      guard
+        let changed = try? await desk.door.changeObservation(
+          classId, studentId: copy.studentId, id: copy.id, words: now)
+      else { return }  // the words stay in it
       if changed == .noRoom {
         problem = (try? await desk.door.rules.refusedWords(.noRoom)) ?? ""
       } else {

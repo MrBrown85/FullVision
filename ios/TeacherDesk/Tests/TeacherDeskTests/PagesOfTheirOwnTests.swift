@@ -28,6 +28,7 @@ struct PagesOfTheirOwnTests {
       if let now = page(), pages.last !== now { pages.append(now) }
       try await Task.sleep(for: .milliseconds(1))
     }
+    if let last = page(), pages.last !== last { pages.append(last) }
     return pages
   }
 
@@ -53,7 +54,7 @@ struct PagesOfTheirOwnTests {
     } _: {
       listening.sound
     }
-    #expect(pages.count == 1)
+    #expect(pages.count == 1, "\(listening.shown?.key ?? "none open"), card \(listening.shown?.card != nil)")
     await listening.close()
   }
 

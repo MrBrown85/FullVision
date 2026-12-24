@@ -229,6 +229,14 @@ final class SavedWords {
     }
   }
 
+  /// Whether the teacher is told of a save that failed before it was queued. Colin has yet to say (CLAUDE.md, rule 5).
+  static let saysNotSaved = false
+
+  func sayNotSaved() {
+    guard Self.saysNotSaved else { return }
+    tell(Rules.WorkTold.of(words: Rules.ClassSettingsLabels.notSaved, lasts: 10_000, change: nil, isReturn: false))
+  }
+
   func takeBack() {
     let change = told?.change
     told = nil

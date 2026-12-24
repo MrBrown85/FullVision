@@ -16,8 +16,9 @@ final class SavedBoxes<Key: Hashable> {
   /// The last box that was refused, which takes the keyboard back.
   var refused: Key?
   @ObservationIgnored private var turn: Task<Void, Never>?
-  /// Saves what is typed in a box, reads the page again, and says what was wrong: '' for nothing.
-  @ObservationIgnored var save: @MainActor (Key, String) async -> String = { _, _ in "" }
+  /// Saves what is typed in a box, reads the page again, and says what was wrong: '' for nothing. When it fails, the
+  /// words stay in the box.
+  @ObservationIgnored var save: @MainActor (Key, String) async throws -> String = { _, _ in "" }
 
   func text(in box: Key, saved: String) -> String { now(box, saved)?.text ?? saved }
   func problem(in box: Key, saved: String) -> String { now(box, saved)?.problem ?? "" }
@@ -43,7 +44,7 @@ final class SavedBoxes<Key: Hashable> {
     let last = turn
     turn = Task {
       await last?.value
-      let problem = await save(box, left.text)
+      guard let problem = try? await save(box, left.text) else { return }
       // Something else has been typed in it since.
       guard typed[box]?.text == left.text else { return }
       if problem.isEmpty { typed[box] = nil } else { typed[box]?.problem = problem }

@@ -72,19 +72,26 @@ struct DoorTests {
   }
 
   /// A screen asks with `try?`, so a rule that fails would look like a key that did nothing.
-  @Test(.timeLimit(.minutes(1))) func aRuleThatFailsReachesTheAppAndADoorThatRefusesDoesNot() async throws {
+  @Test(.timeLimit(.minutes(1))) func aCallThatFailsReachesTheAppByItsNameAndASaveSaysSo() async throws {
     let (words, tell) = AsyncStream.makeStream(of: String.self)
     let engine = Engine(
       store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
-      failed: { tell.yield($0) })
+      failed: { tell.yield($0) }, notSaved: { tell.yield("not saved") })
     try await engine.start()
     _ = try await engine.call(
-      "FullVisionDoor = { refuse() { throw new Error('no') }, odd: () => 'x' }, FullVisionRules = { broken: () => null.id }, 0"
+      """
+      FullVisionDoor = { offline() { throw new TypeError('Failed to fetch') }, setStatus() { throw new Error('Ana') },
+        odd: () => 'x' }, FullVisionRules = { broken: () => null.id }, 0
+      """
     )
-    await #expect(throws: Engine.Failure.self) { try await Door(engine).tell("refuse") }
+    await #expect(throws: Engine.Failure.self) { try await Door(engine).tell("offline") }
+    await #expect(throws: Engine.Failure.self) { try await Door(engine).tell("setStatus") }
     await #expect(throws: DecodingError.self) { let _: Int = try await Door(engine).ask("odd") }
     await #expect(throws: Engine.Failure.self) { try await Rules(engine).tell("broken") }
     var heard = words.makeAsyncIterator()
+    // No connection is no fault, and a failure's own words can hold a student's.
+    #expect(await heard.next() == "FullVisionDoor.setStatus: Error")
+    #expect(await heard.next() == "not saved")
     #expect(await heard.next() == "FullVisionDoor.odd: the answer is not Int")
     #expect(await heard.next()?.hasPrefix("FullVisionRules.broken: TypeError") == true)
   }
