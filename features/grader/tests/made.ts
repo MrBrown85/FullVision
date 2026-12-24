@@ -175,6 +175,7 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   giveRowComment: saved,
   readStudentWork: () => null,
   didWorkFail: () => false,
+  whatIsIn: () => 'nothing',
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),

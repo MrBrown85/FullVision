@@ -514,6 +514,7 @@ extension Rules {
     public let show: GraderShow?
     public let work: GraderWorkSide?
     public let workFailed: String
+    public let noWork: String
     public let heading: String
     public let notHere: String
     public let note: String

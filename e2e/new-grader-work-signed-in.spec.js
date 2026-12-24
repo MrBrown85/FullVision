@@ -157,3 +157,31 @@ test('work that didn’t load says so beside the rubric or, where the class take
   await expect(pictures(page)).toHaveCount(1);
   await expect(says(grader(page))).toHaveCount(0);
 });
+
+test('opened before the list of work comes, the page keeps its height and says nothing was handed in when none is', async ({
+  page,
+}) => {
+  const seed = workSeed(1);
+  Object.assign(seed.assessments[0], { scoreMode: 'points', maxPoints: 10 });
+  await open(page, {
+    seed,
+    answers: () => {
+      const come = new Promise(go => (window.__come = go));
+      const none = ({ data }) => ({ data: { ...data, assessments: [], submissions: [] }, error: null });
+      window.__answers.list_course_submissions_since = came => come.then(() => none(came));
+    },
+  });
+  await openGrader(page, 'Alice Anderson', 'Piece 1');
+  await expect(side(page)).toContainText('Opening the work…');
+  const height = () => grader(page).evaluate(each => each.getBoundingClientRect().height);
+  expect(await height()).toBe(900 - 24);
+  await page.evaluate(() => window.__come());
+  await expect(grader(page).getByText('Nothing handed in.')).toBeVisible();
+  await step(page, 'Next').click();
+  await expect(grader(page).getByText('Nothing handed in.')).toHaveCount(0);
+  expect(await height()).toBe(900 - 24);
+  // Opened again, the list is here, and the page is as tall as what is in it.
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await openGrader(page, 'Alice Anderson', 'Piece 1');
+  expect(await height()).toBeLessThan(700);
+});

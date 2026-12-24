@@ -134,8 +134,8 @@ for (const [work, criterion, isBeside] of [
     await comment(page).blur();
     await expect(foot(page)).toContainText('Draft');
     expect(await placesOutside(bar)).toEqual(expect.arrayContaining(returned));
-    /** What isn't in this bar, then the bar. */
-    const all = async () => [await placesOutside(bar), await levelsOf(bar)];
+    /** What isn't in this bar, then the bar. Which names are short may change, with their places the same (L31). */
+    const all = async () => [await placesOutside(bar), (await levelsOf(bar)).map(({ place }) => place)];
     for (const width of [1440, 1024, 800, 400])
       for (const font of FONTS) {
         await useFont(page, font);
@@ -147,11 +147,11 @@ for (const [work, criterion, isBeside] of [
           const now = await all();
           // On a phone the chosen level takes a little from the others, for its − and +.
           if (width === 400) {
-            for (const [at, { place }] of now[1].entries()) {
-              const [x, , wide] = before[1][at].place;
+            for (const [at, place] of now[1].entries()) {
+              const [x, , wide] = before[1][at];
               expect(Math.abs(place[0] - x), `${font}`).toBeLessThanOrEqual(24);
               expect(Math.abs(place[0] + place[2] - x - wide), `${font}`).toBeLessThanOrEqual(24);
-              place.splice(0, 4, ...before[1][at].place);
+              place.splice(0, 4, ...before[1][at]);
             }
           }
           expect(now, `${width} ${font}`).toEqual(before);
@@ -369,7 +369,7 @@ const namesOut = page =>
     }),
   );
 
-test('level names shorten together before one is cut, and boxes become rows on a narrow rubric (L11 L31 B23 B24)', async ({
+test('the levels not chosen shorten together before one is cut, and boxes become rows on a narrow rubric (L11 L31 B23 B24)', async ({
   page,
 }) => {
   await openGradebook(page, withNoWork);
@@ -382,7 +382,8 @@ test('level names shorten together before one is cut, and boxes become rows on a
   for (const [width, font, short] of [
     [1440, 'page', [false, false, false, false]],
     [1024, 'wide', [false, false, false, false]],
-    [620, 'page', [true, true, true, true]],
+    // Only the chosen one, Developing: it has − and + beside it.
+    [620, 'page', [false, true, false, false]],
     [400, 'wide', [true, true, true, true]],
   ]) {
     await useFont(page, font);
@@ -402,6 +403,51 @@ test('level names shorten together before one is cut, and boxes become rows on a
   expect(new Set(lefts).size).toBe(1);
 });
 
+for (const [width, says, short] of [
+  // At 1440 the longest has under a pixel to spare.
+  [1600, 'every name is whole', () => false],
+  [1024, 'only the chosen name is short', isChosen => isChosen],
+  [400, 'every name is short', () => true],
+])
+  test(`beside the work at ${width} px, ${says}, whichever level is chosen (L31)`, async ({ page }) => {
+    await openGradebook(page);
+    await openGrader(page, HANNAH, CHECKLISTS);
+    await page.setViewportSize({ width, height: 900 });
+    await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
+    const inquiry = card(page, 'Scientific Inquiry');
+    for (const name of NAMES) {
+      const button = level(page, 'Scientific Inquiry', name);
+      if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      const areShort = () =>
+        inquiry
+          .locator('[data-name]')
+          .evaluateAll(all => all.map(each => [each.textContent, each.hasAttribute('data-short')]));
+      await expect.poll(areShort, `${name} chosen`).toEqual(NAMES.map(each => [each, short(each === name)]));
+      expect(await cutIn(page), `${name} chosen`).toEqual([]);
+    }
+  });
+
+test('beside the work at 960 px, the others are short only when one of their own names doesn’t fit (L31)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await page.setViewportSize({ width: 960, height: 900 });
+  const names = card(page, 'Scientific Inquiry').locator('[data-name]');
+  const areShort = () => names.evaluateAll(all => all.map(each => each.hasAttribute('data-short')));
+  // Developing is the longest: chosen, the rest fit whole.
+  for (const [name, short] of [
+    ['Emerging', [true, true, true, true]],
+    ['Developing', [false, true, false, false]],
+  ]) {
+    await level(page, 'Scientific Inquiry', name).click();
+    await expect(level(page, 'Scientific Inquiry', name)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(areShort, `${name} chosen`).toEqual(short);
+    expect(await cutIn(page), `${name} chosen`).toEqual([]);
+  }
+});
+
 test('at 400 px every name is inside its own button, whichever level is chosen (L31 L32)', async ({ page }) => {
   await openGradebook(page, withNoWork);
   await openGrader(page, HANNAH, CHECKLISTS);
@@ -419,7 +465,7 @@ test('at 400 px every name is inside its own button, whichever level is chosen (
       const isShort = await first
         .locator('[data-name]')
         .evaluateAll(all => all.map(each => each.hasAttribute('data-short')));
-      expect(new Set(isShort).size).toBe(1);
+      expect(isShort, `${name}, ${font}`).toEqual([true, true, true, true]);
     }
   }
 });

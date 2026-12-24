@@ -94,7 +94,7 @@ const WorkSide = ({ shown, pictures }: { shown: GraderShown; pictures: ReturnTyp
   shown.work ? (
     <StudentWork key={shown.workCell.studentId} cell={shown.workCell} work={shown.work} pictures={pictures} />
   ) : (
-    <NoWork />
+    <NoWork words={shown.noWork} />
   );
 
 /** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */

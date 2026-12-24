@@ -103,6 +103,13 @@ function loadOf(classId: ClassId): StudentWorkLoad {
 /** The list of work didn't come, so work may be in that no screen can show. */
 export const didWorkFail = (classId: ClassId): boolean => loadOf(classId) === 'failed';
 
+/** For a piece with no side for work: whether there is none, or a recording or a link is in all the same. unknown: the
+    class's list isn't here. */
+export function whatIsIn(cell: Cell): 'unknown' | 'nothing' | 'recording' {
+  if (loadOf(cell.classId) !== 'ready') return 'unknown';
+  return hasRecording(cell) ? 'recording' : 'nothing';
+}
+
 /** Asks the server for the class's work, however lately it was read. Done once it has answered, or hasn't: never fails. */
 export async function lookAgain(classId: ClassId): Promise<void> {
   const asked: Promise<unknown> = refreshStudentWork(classId, { force: true });

@@ -4,6 +4,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Mark } from '../../../data-api/marks.ts';
 import type { HandIn, StudentWork } from '../../../data-api/studentWork.ts';
 import { readGrader } from '../model/grader.ts';
+import type { GraderReads } from '../model/grader.ts';
 import { nearPages } from '../model/studentWork.ts';
 import { ana, ben, cy, group, madeDoor, madeMark, madePlace } from './made.ts';
 
@@ -158,6 +159,24 @@ it('says in the grading that work didn’t load, where it has no side', () => {
   expect(shown({ didWorkFail: () => true })).toBe('Work Didn’t Load');
   expect(shown({})).toBe('');
   expect(shown({ didWorkFail: () => true, readStudentWork: () => madeStudentWork({ load: 'failed' }) })).toBe('');
+});
+
+it('says nothing was handed in where the page kept room for work, once that is known', () => {
+  const shown = (is: ReturnType<GraderReads['whatIsIn']>, more: Parameters<typeof madeDoor>[0] = {}) =>
+    readGrader(
+      madePlace({ studentId: ana.id }),
+      madeDoor({
+        readGradeUnits: () => [group('Group 1', ana, cy)],
+        whatIsIn: ({ studentId }) => (studentId === cy.id ? is : 'nothing'),
+        ...more,
+      }),
+    )?.noWork;
+  expect(shown('nothing')).toBe('Nothing handed in.');
+  expect(shown('recording')).toMatch('Recordings and links aren’t here yet.');
+  expect(shown('unknown')).toBe('');
+  // Work that is here speaks for itself, and so does work that can't be graded here.
+  expect(shown('nothing', { readStudentWork: () => madeStudentWork() })).toBe('');
+  expect(shown('nothing', { hasRowsApart: () => true })).toBe('');
 });
 
 it('says to grade paper from the paper (F9)', () => {

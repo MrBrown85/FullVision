@@ -21,7 +21,7 @@ import { readReturnLists, readReturnState, readToReturn, returnWords } from '../
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { didWorkFail, readStudentWork } from '../../../data-api/studentWork.ts';
+import { didWorkFail, readStudentWork, whatIsIn } from '../../../data-api/studentWork.ts';
 import type { GraderBenchmark } from './benchmark.ts';
 import { benchmarkOf } from './benchmark.ts';
 import type { GraderCard } from './cards.ts';
@@ -58,6 +58,7 @@ const DOOR = {
   readStudentWork,
   readToReturn,
   returnWords,
+  whatIsIn,
 };
 export type GraderReads = typeof DOOR;
 
@@ -130,6 +131,8 @@ export interface GraderShown {
   readonly work: GraderWorkSide | null;
   /** Said over the grading, with Try Again, where there is no such side and work may be in all the same. '' for nothing. */
   readonly workFailed: string;
+  /** With no such side, said where the page keeps its room: it opened before the class's list came. '' until that is here. */
+  readonly noWork: string;
   /** Over the cards: the rubric's name, or Competencies. '' on work with neither. */
   readonly heading: string;
   /** Why it can't be graded here, said in place of the grading. '' when it can. */
@@ -246,18 +249,27 @@ function printOf({ classId, studentId, assessmentId }: Cell, { scoring }: Assess
   return label ? { label, page: '/assignments', asks } : null;
 }
 
+/** A recording or a link of anyone in the group is not nothing. */
+function noWorkOf(each: readonly ReturnType<GraderReads['whatIsIn']>[]): string {
+  if (each.includes('unknown')) return '';
+  return each.includes('recording') ? LABELS.mayBeOther : LABELS.nothingIn;
+}
+
 /** The work's side, with its own student's status, and what is said when work that takes none here may have some in. */
 function workOf(cell: Cell, unit: GradeUnit, students: readonly Student[], door: GraderReads) {
   const { classId, assessmentId } = cell;
   const work = door.readStudentWork(classId, cell.studentId, assessmentId);
-  if (!work) return { work, workFailed: door.didWorkFail(classId) ? LABELS.workFailed : '' };
+  if (!work) {
+    const workFailed = door.didWorkFail(classId) ? LABELS.workFailed : '';
+    return { work, workFailed, noWork: noWorkOf(unit.members.map(studentId => door.whatIsIn({ ...cell, studentId }))) };
+  }
   const isIn = (id: StudentId) => {
     const theirs = door.readStudentWork(classId, id, assessmentId);
     return theirs !== null && (theirs.sent !== null || theirs.isOtherIn);
   };
   const others = work.isTogether ? [] : unit.members.filter(id => id !== cell.studentId);
   const whose = { students, isInGroup: unit.members.length > 1, areOthersIn: others.some(isIn) };
-  return { work: workSideOf(work, door.readMark(cell).status, whose), workFailed: '' };
+  return { work: workSideOf(work, door.readMark(cell).status, whose), workFailed: '', noWork: '' };
 }
 
 /** Null once the assessment, the student or the group is gone, which closes it. */
@@ -302,6 +314,6 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     returning,
     print: printOf(cell, piece),
     ...(isBenchmark && { workFailed: '' }),
-    ...(notHere && { work: null, workFailed: '', cards: [], comment: null, grade: null }),
+    ...(notHere && { work: null, workFailed: '', noWork: '', cards: [], comment: null, grade: null }),
   };
 }
