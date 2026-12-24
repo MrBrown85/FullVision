@@ -29,7 +29,7 @@ async function withdrawOne({ of, ask, say }: TabProps, { id, fullName }: Student
 
 /** Students: the class list, with each student's details typed in place. */
 export function StudentsTab(props: TabProps) {
-  const { of, today, looking, onLook, onOpenStudent } = props;
+  const { of, site, looking, onLook, onOpenStudent } = props;
   const after = useAfterImport(props);
   const [places, setPlaces] = useState<Places>(NOWHERE);
   const tab = useDoor(() => readStudentTab(of.id, looking.order, places.all, places.shown, looking.find));
@@ -44,7 +44,7 @@ export function StudentsTab(props: TabProps) {
     return (
       <>
         {after.panel}
-        <AddStudents today={today} classId={of.id} onDone={after.done} />
+        <AddStudents site={site} classId={of.id} onDone={after.done} />
         <WithdrawnList of={of} />
       </>
     );
@@ -52,7 +52,7 @@ export function StudentsTab(props: TabProps) {
   return (
     <div className={css['tab']}>
       <Bar
-        {...{ of, today, looking, tab }}
+        {...{ of, site, looking, tab }}
         hasMore={sideways.more.any}
         onFind={find => look({ find })}
         onDone={after.done}
@@ -77,7 +77,7 @@ export function StudentsTab(props: TabProps) {
   );
 }
 
-interface BarProps extends Pick<TabProps, 'of' | 'today' | 'looking'> {
+interface BarProps extends Pick<TabProps, 'of' | 'site' | 'looking'> {
   readonly tab: ReturnType<typeof readStudentTab>;
   /** The table has columns past its edge. */
   readonly hasMore: boolean;
@@ -85,7 +85,7 @@ interface BarProps extends Pick<TabProps, 'of' | 'today' | 'looking'> {
   readonly onDone: (imported: Imported) => void;
 }
 
-const Bar = ({ of, today, looking, tab, hasMore, onFind, onDone }: BarProps) => (
+const Bar = ({ of, site, looking, tab, hasMore, onFind, onDone }: BarProps) => (
   <div className={css['bar']}>
     <div className={css['search']}>
       <SearchBox
@@ -98,7 +98,7 @@ const Bar = ({ of, today, looking, tab, hasMore, onFind, onDone }: BarProps) => 
     </div>
     {hasMore && <span className={css['note']}>{LABELS.scrollSideways}</span>}
     {tab.note && <span className={css['note']}>{tab.note}</span>}
-    {tab.canChange && <AddButtons today={today} classId={of.id} onDone={onDone} />}
+    {tab.canChange && <AddButtons site={site} classId={of.id} onDone={onDone} />}
   </div>
 );
 

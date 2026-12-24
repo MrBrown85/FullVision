@@ -94,6 +94,10 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   return TODAY + path + (query && `?${query}`);
 }
 
+/** Class Settings on a class's Grading tab, where its categories are. */
+export const categoriesAt = (of: ClassId): string =>
+  `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'grading', class: of }).toString()}`;
+
 /** The Assignments page with the print box open on a piece of work. */
 export const printAt = (classId: ClassId, print: AssessmentId): string =>
   `/assignments?${new URLSearchParams({ course: classId, print }).toString()}`;

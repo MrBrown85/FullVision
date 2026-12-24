@@ -33,12 +33,14 @@ export interface FormFor {
   readonly edit: AssessmentId | null;
   /** Opened to copy it to another class: it starts at Classes. */
   readonly isToCopy?: boolean;
+  /** The form as it was left, on a return to it. */
+  readonly kept?: AssessmentForm | undefined;
   /** Says what was saved while the form is open, over the page. */
   readonly say?: Asks['say'];
 }
 
-const opening = ({ classId, link, edit }: FormFor): AssessmentForm =>
-  (edit && openEdit(classId, edit)) || openForm(classId, link);
+const opening = ({ classId, link, edit, kept }: FormFor): AssessmentForm =>
+  (kept ?? (edit && openEdit(classId, edit))) || openForm(classId, link);
 
 /** An assessment being filled in, for the class it was opened on. The page asks `mayLeave` before it goes anywhere
     else. */
@@ -49,7 +51,6 @@ export function useNewAssessment(about: FormFor) {
   const { classId, draft, editing } = form;
   const isTyped = isFilledIn(draft, form.first);
   const stops = useStops(form);
-  useUnsaved(`new assessment|${classId}`, isTyped);
   useEffect(() => onChange(({ data, moved }) => data && setForm(now => withNews(now, moved))), []);
   const change = (change: Change | ((now: AssessmentDraft) => Change)) => {
     // On the latest, which may hold news of the class that is not drawn yet.
@@ -72,6 +73,7 @@ export function useNewAssessment(about: FormFor) {
     ask,
     /** "Created Lab 1.", until the next change. */
     said,
+    isTyped,
     /** Asks before what was typed is lost, wherever the teacher is going. */
     mayLeave: async () => !isTyped || ask({ ...discardQuestion(draft, editing !== null), ...DISCARD }),
     problemAt: stops.problemAt,
@@ -130,6 +132,7 @@ function askedChanges(form: AssessmentForm, ask: Ask, change: (change: Change) =
 export type Form = ReturnType<typeof useNewAssessment>;
 
 function useClassHere(classId: ClassId, isTyped: boolean) {
+  useUnsaved(`new assessment|${classId}`, isTyped);
   const readiness = useDoor(() => (may(classId, 'edit') ? readinessOf(classId) : 'not allowed'));
   return {
     /** Whether work can be added to this class. What is typed stays on screen, and a save says why not. */
