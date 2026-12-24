@@ -117,7 +117,7 @@ The Grader, its recordings, its comments and Comment Bank, and Add Work are in `
 | D27 | A search or filter with no match says "No matching assessments", with a link to clear the filters, above everything else                                                                                           | `e/assignments-list-modules-search`                                                                         |     |     |
 | D28 | Work graded from the Work Wall shows in the open card as the wall closes, and the cards open before are still open                                                                                                 | `u/assignments-card-toggle`, `u/assignments-scoped-sweeps`                                                  |     |     |
 
-An open card says what its chips mean, on every device: a Core Competency's full name, what a category is worth and what a Factor does (the owner, Dec 23).
+An open card says what its chips mean, on every device: a Core Competency's full name, what a category is worth and what a Factor does (Colin, Dec 23: "Yes, on every device").
 
 ## A Card's Menu
 

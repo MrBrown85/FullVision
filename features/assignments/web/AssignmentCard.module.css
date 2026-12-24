@@ -84,13 +84,12 @@
   overflow-wrap: anywhere;
 }
 
-/* What the chips mean, a line each, on a row of its own above the link. */
+/* What the chips mean, on a row of its own above the link. */
 .means {
   flex: 1 0 100%;
   color: var(--text-2);
   font-size: var(--text-sm);
   line-height: 1.5;
-  list-style: none;
   overflow-wrap: anywhere;
 }
 

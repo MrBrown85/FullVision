@@ -100,21 +100,18 @@ it('says what an open card’s chips mean, in their order, and nothing of those 
     ],
     counts: { missing: 1, toGrade: 0, toReturn: 0, returned: 0 },
   });
-  expect(cardOf(talk).means).toEqual([]);
-  expect(cardOf(talk, {}, opened('Talk')).means).toEqual([
-    'Category worth 30% of the course grade.',
-    'Counts 2 times as much as work at Factor 1×.',
-    'COM: Communicating',
-    'CT: Creative Thinking',
-    'CRT: Critical & Reflective Thinking',
-  ]);
+  expect(cardOf(talk).means).toBe('');
+  expect(cardOf(talk, {}, opened('Talk')).means).toBe(
+    'Category worth 30% of the course grade. Counts 2 times as much as work at Factor 1×. ' +
+      'COM: Communicating · CT: Creative Thinking · CRT: Critical & Reflective Thinking',
+  );
   const plain = { name: 'No Category', fill: '', words: '', weight: null, isGone: false };
   const meansOf = (more: Partial<Assignment>) => cardOf(madeWork('Quiz', more), {}, opened('Quiz')).means;
-  expect(meansOf({ category: plain })).toEqual([]);
-  expect(meansOf({ category: null, scoring: 'dibels' })).toEqual([
-    cardOf(madeWork('Quiz', { category: null })).chips[0]?.tip,
-    'A DIBELS 8 benchmark. It counts toward no grade.',
-  ]);
+  expect(meansOf({ category: plain })).toBe('');
+  const needs = cardOf(madeWork('Quiz', { category: null })).chips[0]?.tip;
+  expect(meansOf({ category: null, scoring: 'dibels' })).toBe(
+    `${needs} A DIBELS 8 benchmark. It counts toward no grade.`,
+  );
 });
 
 const [unit1, unit2] = [madeModule('Unit 1'), madeModule('Unit 2')];

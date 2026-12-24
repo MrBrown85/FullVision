@@ -80,8 +80,8 @@ export interface WorkCard {
   readonly counts: readonly WorkChip[];
   /** What an open card says: its description, or what a Draft is. */
   readonly body: string;
-  /** What an open card's chips mean, a line each in the chips' order, but for those whose name says enough. */
-  readonly means: readonly string[];
+  /** What an open card's chips mean, in one run of text in the chips' order, but for those whose name says enough. */
+  readonly means: string;
 }
 
 /** The key of the folder for work in no module. */
@@ -187,6 +187,14 @@ function chipsOf(work: Assignment, listed: WorkListed): readonly WorkChip[] {
   ];
 }
 
+/** One run of text: a space after a sentence, a dot after anything else. */
+const meaningOf = (chips: readonly WorkChip[]): string =>
+  chips
+    .map(({ means }) => means)
+    .filter(Boolean)
+    .join(' · ')
+    .replaceAll('. · ', '. ');
+
 function countsOf({ counts }: Assignment): readonly WorkChip[] {
   const { missing, toGrade, toReturn, returned } = counts;
   return [
@@ -220,7 +228,7 @@ function toCard(work: Assignment, listed: WorkListed, asked: WorkAsked): WorkCar
       .join(' → '),
     counts: countsOf(work),
     body: isOpen ? bodyOf(work, listed.today) : '',
-    means: isOpen ? chips.map(({ means }) => means).filter(Boolean) : [],
+    means: isOpen ? meaningOf(chips) : '',
   };
 }
 

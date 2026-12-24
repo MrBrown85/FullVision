@@ -997,8 +997,8 @@ extension Rules {
     public var dates: String
     public var counts: [WorkChip]
     public var body: String
-    public var means: [String]
-    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String, means: [String]) {
+    public var means: String
+    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String, means: String) {
       self.id = id
       self.key = key
       self.title = title
