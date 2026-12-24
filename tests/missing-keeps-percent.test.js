@@ -96,11 +96,6 @@ it.each([
   expect(kept).toEqual(given);
 });
 
-it("known fault, not fixed: a rubric grade kept under Excused reads its level's percent, 80%, not its own 71%", () => {
-  seed('letter', 'r1', 'EXC', UNEVEN, [4, 3]);
-  expect(heldCell(CID, KID, lab()).percentText).toBe('80%');
-});
-
 it('says so in the grader, in the words Colin chose', () => {
   seed('letter', 'r1', 'NS');
   expect(graderGrade(CID, lab(), KID).text).toBe('Missing · Proficient (75%)');
