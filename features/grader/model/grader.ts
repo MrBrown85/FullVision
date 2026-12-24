@@ -2,63 +2,64 @@
 // the grade at the foot. What a press or a key does is act.ts and keys.ts.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { printName, readAssessment } from '../../../data-api/assessments.ts';
-import {
-  hasQuiz,
-  hidesChecklists,
-  readCountsAs,
-  readGiven,
-  readLevelWords,
-  readScoreBox,
-} from '../../../data-api/grading.ts';
+import { hasQuiz, hidesChecklists, readCountsAs, readLevelWords, readScoreBox } from '../../../data-api/grading.ts';
 import type { ScoreBox } from '../../../data-api/grading.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
-import { hasRowsApart, readGradeUnits } from '../../../data-api/groups.ts';
+import type { Marking } from '../../../data-api/marking.ts';
 import { readMarked, readMarking } from '../../../data-api/marking.ts';
+import type { Student } from '../../../data-api/students.ts';
 import type { Cell, Mark, Status } from '../../../data-api/marks.ts';
-import { readMark } from '../../../data-api/marks.ts';
 import { lookForReadings, readReadings } from '../../../data-api/readings.ts';
 import { readReturnLists, readReturnState, readToReturn, returnWords } from '../../../data-api/returns.ts';
+import type { ReportNote } from '../../../data-api/reflection.ts';
+import { readReflection, readReportNote } from '../../../data-api/reflection.ts';
+import { mayRevise, readRevision } from '../../../data-api/revisions.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import type { Student } from '../../../data-api/students.ts';
-import { readStudents } from '../../../data-api/students.ts';
-import { didWorkFail, readStudentWork, whatIsIn } from '../../../data-api/studentWork.ts';
 import type { GraderBenchmark } from './benchmark.ts';
 import { benchmarkOf } from './benchmark.ts';
+import type { GraderGrade } from './grade.ts';
+import { GRADE_DOOR, gradeOf } from './grade.ts';
+import type { GraderGroup } from './group.ts';
+import { GROUP_DOOR, groupOf, separateFrom } from './group.ts';
+import { rowCard } from './members.ts';
 import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
 import { endsOn, openUnit, worksOwner } from './queue.ts';
+import type { GraderRevision } from './revision.ts';
+import { revisionOf } from './revision.ts';
+import type { GraderReflection } from './reflection.ts';
+import { reflectionOf } from './reflection.ts';
 import type { GraderReturning } from './returning.ts';
 import { returningOf } from './returning.ts';
 import type { GraderShow } from './show.ts';
 import { countShown, showOf, stepsShown } from './show.ts';
-import type { GraderWorkSide } from './studentWork.ts';
-import { workSideOf } from './studentWork.ts';
+import type { WorkShown } from './workShown.ts';
+import { NO_WORK, WORK_DOOR, workOf } from './workShown.ts';
 
 const DOOR = {
-  didWorkFail,
+  ...WORK_DOOR,
+  ...GROUP_DOOR,
+  ...GRADE_DOOR,
+  mayRevise,
   hasQuiz,
-  hasRowsApart,
   hidesChecklists,
   lookForReadings,
   readAssessment,
   readCountsAs,
-  readGiven,
-  readGradeUnits,
   readLevelWords,
-  readMark,
   readMarked,
   readMarking,
   readReadings,
+  readReflection,
+  readReportNote,
   readReturnLists,
   readReturnState,
+  readRevision,
   readScoreBox,
-  readStudents,
-  readStudentWork,
   readToReturn,
   returnWords,
-  whatIsIn,
 };
 export type GraderReads = typeof DOOR;
 
@@ -97,17 +98,8 @@ interface GraderComment {
 
 type MarkOn = 'complete' | 'incomplete' | 'neither';
 
-/** The grade at the foot. */
-interface GraderGrade {
-  /** "Developing (1.7)", "Excused · 7 of 10", "Not Graded". */
-  readonly words: string;
-  /** level: the colour of `level`. ink: points. muted: nothing given, or Excused. */
-  readonly tone: 'level' | 'ink' | 'muted';
-  readonly level: number;
-}
-
 /** Print, in today's FullVision. */
-interface GraderPrint {
+export interface GraderPrint {
   /** "Print Rubrics" or "Print Scores". */
   readonly label: string;
   /** Its page, and what its address asks for. */
@@ -115,7 +107,7 @@ interface GraderPrint {
   readonly asks: Readonly<Record<string, string>>;
 }
 
-export interface GraderShown {
+export interface GraderShown extends WorkShown {
   /** Whose mark is on the page. Everything here is saved for it: a group's goes to every member still with it. */
   readonly cell: Cell;
   /** Whose work is beside it. In a group it can be another member's than `cell`: their pictures and writing open under
@@ -127,12 +119,6 @@ export interface GraderShown {
   readonly bar: GraderBar;
   /** Null where there is no Show. */
   readonly show: GraderShow | null;
-  /** Null where there is no work to show beside the grading. The screen asks lookForHandIns once. */
-  readonly work: GraderWorkSide | null;
-  /** Said over the grading, with Try Again, where there is no such side and work may be in all the same. '' for nothing. */
-  readonly workFailed: string;
-  /** With no such side, said where the page keeps its room: it opened before the class's list came. '' until that is here. */
-  readonly noWork: string;
   /** Over the cards: the rubric's name, or Competencies. '' on work with neither. */
   readonly heading: string;
   /** Why it can't be graded here, said in place of the grading. '' when it can. */
@@ -144,6 +130,8 @@ export interface GraderShown {
   readonly statuses: readonly StatusButton[];
   /** Missing or Excused: the grading is grey and takes nothing. The Overall Comment stays open. */
   readonly isLocked: boolean;
+  /** Some of the class is graded in pairs or groups, whose members are listed: theirs is a taller page than one student's. */
+  readonly hasGroups: boolean;
   /** For work marked with levels. */
   readonly cards: readonly GraderCard[];
   readonly checklistsOpen: boolean;
@@ -160,6 +148,10 @@ export interface GraderShown {
   readonly startsOnScore: boolean;
   /** On Complete/Incomplete work: which is on. */
   readonly complete: MarkOn | null;
+  /** Under the cards of a group: its students. Null for one student. */
+  readonly group: GraderGroup | null;
+  /** Over the cards of one graded separately from their group, with Back to Group Grade. '' for anyone else. */
+  readonly separateFrom: string;
   readonly benchmark: GraderBenchmark | null;
   /** Null on a reading benchmark, which has none. */
   readonly comment: GraderComment | null;
@@ -167,6 +159,14 @@ export interface GraderShown {
   readonly grade: GraderGrade | null;
   /** The rest of the foot's row. Null where there is nothing to return: students see each save, or there is only a status. */
   readonly returning: GraderReturning | null;
+  /** Return for Revision can be asked for. */
+  readonly mayRevise: boolean;
+  /** Over the cards: another try that has come in. Null for none. */
+  readonly revision: GraderRevision | null;
+  /** Over them too: what the student said of the feedback, or each member of a group. */
+  readonly reflections: readonly GraderReflection[];
+  /** Under them. It saves when it is left (reportNoteLeft). */
+  readonly reportNote: ReportNote | null;
   /** In ⋯. Null on a reading benchmark. */
   readonly print: GraderPrint | null;
 }
@@ -199,22 +199,29 @@ function barOf(
   };
 }
 
-function gradeOf({ classId, studentId, assessmentId }: Cell, { status }: Mark, door: GraderReads): GraderGrade {
-  const given = door.readGiven(classId, studentId, assessmentId);
-  if (status === 'missing' || status === 'excused') {
-    const word = LABELS[status];
-    const tone = status === 'missing' ? 'level' : 'muted';
-    return { words: given ? `${word} · ${given.words}` : word, tone, level: status === 'missing' ? 1 : 0 };
-  }
-  if (!given) return { words: LABELS.notGraded, tone: 'muted', level: 0 };
-  return { words: given.words, tone: given.kind === 'points' ? 'ink' : 'level', level: given.level };
-}
-
 const WORDS_SHOWN = { auto: 'whenWide', show: 'always', hide: 'never' } as const;
 
-/** The part that differs from one kind of work to the next. */
-function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string, door: GraderReads) {
+/** Whose grade is open, and whose work is beside it. */
+interface Open {
+  readonly cell: Cell;
+  readonly unit: GradeUnit;
+  readonly students: readonly Student[];
+  readonly student: Student;
+  readonly shownId: StudentId;
+}
+
+/** On group work graded two ways each row says whose it is. */
+function cardsFor({ cell, unit, students, student, shownId }: Open, marking: Marking, mark: Mark, door: GraderReads) {
   const { classId, studentId, assessmentId } = cell;
+  const rows = unit.group ? door.readRowsApart(classId, assessmentId) : null;
+  if (rows) return marking.rows.map(row => rowCard({ cell, unit, rows, marking, students, shownId }, row, door));
+  const marked = door.readMarked(classId, studentId, assessmentId);
+  return cardsOf(marking, mark, marked, student.shortName, door.readRevision(classId, studentId, assessmentId));
+}
+
+/** The part that differs from one kind of work to the next. */
+function gradingOf(open: Open, piece: Assessment, mark: Mark, door: GraderReads) {
+  const { classId, studentId, assessmentId } = open.cell;
   const words = { levelWords: 'never', offersLevelWords: false } as const;
   const none = { heading: '', cards: [], ...words, score: null, complete: null, benchmark: null } as const;
   if (piece.scoring === 'points') {
@@ -237,7 +244,7 @@ function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string,
     ...none,
     kind: marking.kind,
     heading: marking.kind === 'competencies' ? LABELS.competencies : marking.name || LABELS.rubric,
-    cards: cardsOf(marking, mark, door.readMarked(classId, studentId, assessmentId), firstName),
+    cards: cardsFor(open, marking, mark, door),
     offersLevelWords,
     levelWords: offersLevelWords ? WORDS_SHOWN[door.readLevelWords()] : 'never',
   } as const;
@@ -249,28 +256,35 @@ function printOf({ classId, studentId, assessmentId }: Cell, { scoring }: Assess
   return label ? { label, page: '/assignments', asks } : null;
 }
 
-/** A recording or a link of anyone in the group is not nothing. */
-function noWorkOf(each: readonly ReturnType<GraderReads['whatIsIn']>[]): string {
-  if (each.includes('unknown')) return '';
-  return each.includes('recording') ? LABELS.mayBeOther : LABELS.nothingIn;
+const nameIn = (students: readonly Student[], id: StudentId): string =>
+  students.find(student => student.id === id)?.shortName ?? '';
+
+/** What stands with the student: the foot's Return, another try, and what they said of the feedback. */
+function standsOf(cell: Cell, unit: GradeUnit, students: readonly Student[], door: GraderReads) {
+  const { classId, studentId, assessmentId } = cell;
+  const name = nameIn(students, studentId);
+  const ids = [classId, studentId, assessmentId] as const;
+  const revision = unit.group ? null : door.readRevision(...ids);
+  const isByGroup = unit.group !== '' && Boolean(door.readRecording(...ids)?.parts.length);
+  const standing = { state: door.readReturnState(...ids), revision, mayRevise: door.mayRevise(...ids) };
+  return {
+    returning: returningOf(standing, unit.group || name, isByGroup ? unit.members.length : 0),
+    mayRevise: standing.mayRevise,
+    revision: revisionOf(revision, name),
+    reflections: unit.members.flatMap(
+      id =>
+        reflectionOf(
+          { ...cell, studentId: id },
+          door.readReflection(classId, id, assessmentId),
+          nameIn(students, id),
+        ) ?? [],
+    ),
+    reportNote: door.readReportNote(...ids),
+  };
 }
 
-/** The work's side, with its own student's status, and what is said when work that takes none here may have some in. */
-function workOf(cell: Cell, unit: GradeUnit, students: readonly Student[], door: GraderReads) {
-  const { classId, assessmentId } = cell;
-  const work = door.readStudentWork(classId, cell.studentId, assessmentId);
-  if (!work) {
-    const workFailed = door.didWorkFail(classId) ? LABELS.workFailed : '';
-    return { work, workFailed, noWork: noWorkOf(unit.members.map(studentId => door.whatIsIn({ ...cell, studentId }))) };
-  }
-  const isIn = (id: StudentId) => {
-    const theirs = door.readStudentWork(classId, id, assessmentId);
-    return theirs !== null && (theirs.sent !== null || theirs.isOtherIn);
-  };
-  const others = work.isTogether ? [] : unit.members.filter(id => id !== cell.studentId);
-  const whose = { students, isInGroup: unit.members.length > 1, areOthersIn: others.some(isIn) };
-  return { work: workSideOf(work, door.readMark(cell).status, whose), workFailed: '', noWork: '' };
-}
+/** Where a piece can't be graded here. */
+const NOT_HERE = { mayRevise: false, returning: null, revision: null, reflections: [], reportNote: null } as const;
 
 /** Null once the assessment, the student or the group is gone, which closes it. */
 export function readGrader(place: GraderPlace, door: GraderReads = DOOR): GraderShown | null {
@@ -284,25 +298,27 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const workCell = { ...cell, studentId: worksOwner(place, unit) };
   const mark = door.readMark(cell);
   const isBenchmark = piece.scoring === 'dibels';
-  const notHere = door.hasRowsApart(classId, assessmentId) ? LABELS.rowsApart : '';
-  const state = notHere ? null : door.readReturnState(classId, unit.studentId, assessmentId);
-  const returning = state && returningOf(state, unit.group || student.shortName);
+  const notHere = unit.group && door.readRowsApart(classId, assessmentId)?.isUnknown ? LABELS.rowsUnknown : '';
+  const group = notHere ? null : groupOf(cell, unit, students, door);
+  const isSplit = unit.group !== '' && door.readRowsApart(classId, assessmentId) !== null;
+  const stands = notHere ? NOT_HERE : standsOf(cell, unit, students, door);
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
     cell,
     workCell,
     endsOn: endsOn(place, unit),
-    bar: { ...barOf(place, unit, piece, student.name, door), isDoneGrey: returning?.button?.isOff === false },
+    bar: { ...barOf(place, unit, piece, student.name, door), isDoneGrey: stands.returning?.button?.isMain === true },
     show: showOf(place, door),
-    ...workOf(workCell, unit, students, door),
+    ...(isBenchmark || notHere ? NO_WORK : workOf(place, workCell, unit, students, door)),
     notHere,
     note: door.hasQuiz(classId, assessmentId) ? LABELS.quizAnswers : '',
     statuses: statuses.map(each => ({ ...each, isOn: each.status === mark.status })),
     isLocked: mark.locked,
+    hasGroups: piece.together !== null,
     checklistsOpen: !door.hidesChecklists(),
     ...WIDTHS,
     startsOnScore: piece.scoring === 'points' && !mark.locked,
-    ...gradingOf(cell, piece, mark, student.shortName, door),
+    ...gradingOf({ cell, unit, students, student, shownId: workCell.studentId }, piece, mark, door),
     comment: isBenchmark
       ? null
       : {
@@ -310,10 +326,12 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
           text: mark.comment,
           savesAfter: SAVES_AFTER,
         },
-    grade: isBenchmark ? null : gradeOf(cell, mark, door),
-    returning,
+    // Each student of a group graded two ways has their own, in the list.
+    grade: isBenchmark || isSplit ? null : gradeOf(cell, mark, door),
+    group,
+    separateFrom: separateFrom(door.readGroupOf(classId, unit.studentId, assessmentId), unit.studentId),
+    ...stands,
     print: printOf(cell, piece),
-    ...(isBenchmark && { workFailed: '' }),
-    ...(notHere && { work: null, workFailed: '', noWork: '', cards: [], comment: null, grade: null }),
+    ...(notHere && { cards: [], comment: null, grade: null }),
   };
 }

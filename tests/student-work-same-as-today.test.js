@@ -7,7 +7,8 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
-import { lookForHandIns, openPicture, openWriting, readStudentWork, whatIsIn } from '../data-api/studentWork.ts';
+import { lookForHandIns, openPicture, readStudentWork, isListHere } from '../data-api/studentWork.ts';
+import { openWriting } from '../data-api/writing.ts';
 import { readGrader } from '../features/grader/model/grader.ts';
 import { openOn } from '../features/grader/model/queue.ts';
 import { settle } from './helpers/fake-supabase.js';
@@ -281,7 +282,11 @@ it('says the work is coming, then that it didn’t load, and Not In only once th
     await settle();
     answers[1](list([sent(1, 1)]));
     await settle();
-    expect(rebuilt(0).work).toMatchObject({ load: 'ready', chip: { words: 'Not In' }, said: 'Nothing handed in.' });
+    expect(rebuilt(0).work).toMatchObject({
+      load: 'ready',
+      chip: { words: 'Not In' },
+      add: { setTo: expect.any(String) },
+    });
     expect(rebuilt(1).work.pages).toHaveLength(1);
     expect(rebuilt(0).workFailed).toBe('');
     // Signed in, and the server can't be reached at all: what is not in the list may still be there.
@@ -331,7 +336,7 @@ it('opens a picture or a writing only for its own student, and drops one that is
     expect(asked).toHaveLength(1);
     const writing = submissions[1].id;
     expect(await openWriting(cellOf(ana), writing)).toBe(null);
-    expect((await openWriting(cellOf(bo), writing))[0].lines[0].runs[0].text).toBe(`by ${writing}`);
+    expect((await openWriting(cellOf(bo), writing)).blocks[0].lines[0].runs[0].text).toBe(`by ${writing}`);
 
     // Taken back while its picture is on the way.
     const late = openPicture(cellOf(ana), page, 'page');
@@ -360,13 +365,13 @@ it('never says Not In over a recording or a link that is in, though the piece ta
     keepWork([], { takes_recording: false, takes_link: false });
     keepRecording(0, rec);
     noteChoice();
-    expect(rebuilt(0).work).toMatchObject({ chip: null, late: '' });
-    expect(rebuilt(0).work.said).toContain('Recordings and links aren’t here yet.');
+    expect(rebuilt(0).work).toMatchObject({ late: '', said: '', add: null });
+    expect(rebuilt(0).work.chip.line).toMatch(rec.link ? /^Link · Handed In/ : /^Recording · .* · Handed In/);
     expect(rebuilt(2).work.chip.words).toBe('Not In');
     // One hand-in for the group is every member's.
     keepWork([], { takes_recording: false, group_work: 'group' });
     noteChoice();
-    expect(rebuilt(1).work.chip).toBe(null);
+    expect(rebuilt(1).work.chip.words).toBe('Handed In');
   }
 });
 
@@ -375,8 +380,7 @@ it('says nothing was handed in, and not over a recording, where the piece takes 
   keepWork([], {}, { send_work: false });
   keepRecording(0, { parts: [{ id: 'one' }] });
   noteChoice();
-  expect(readStudentWork(cid, who[0], piece)).toBe(null);
-  expect(rebuilt(0).noWork).toContain('Recordings and links aren’t here yet.');
+  expect(rebuilt(0).work.recording.parts).toHaveLength(1);
   expect(rebuilt(1).noWork).toBe('Nothing handed in.');
 });
 
@@ -388,7 +392,7 @@ it.each(['reading', 'failed'])('doesn’t know what is in while the list is %s',
     lookForHandIns(cid);
     await settle();
     expect(readStudentWork(cid, who[0], piece).load).toBe(load);
-    expect(whatIsIn({ classId: cid, studentId: who[0], assessmentId: piece })).toBe('unknown');
+    expect(isListHere(cid)).toBe(false);
   } finally {
     session.signOut();
     clearClass(cid);

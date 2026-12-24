@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
-import type { StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { lookForHandIns } from '../../../data-api/studentWork.ts';
@@ -10,13 +10,19 @@ import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { GraderTold } from '../model/act.ts';
 import { cellNow, notSaved, shownAfter } from '../model/act.ts';
-import type { GraderShown } from '../model/grader.ts';
+import type { GraderPrint, GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
+import { rowCellNow } from '../model/members.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import { openOn } from '../model/queue.ts';
+import { useRecording } from './audio/useRecording.ts';
+import { useAnswers } from './ReflectionCard.tsx';
 import { useReturning } from './useReturning.ts';
 import type { UndoOne } from './useTold.ts';
+import { useSteps } from './useSteps.ts';
 import { useTyped } from './useTyped.ts';
+import { useSeparating } from './useSeparating.ts';
+import { useUnsubmit } from './useUnsubmit.ts';
 
 /** The page as it stands, read again at each change to the data. */
 function useShown(place: GraderPlace): GraderShown | null {
@@ -46,6 +52,8 @@ export interface GraderProps {
   readonly place: GraderPlace;
   /** What was pressed, to grow from. Null for none. */
   readonly from: DOMRect | null;
+  /** A page of today's FullVision, which still has Print. */
+  readonly todayAt: (path: string, asks: Readonly<Record<string, string>>) => string;
   readonly tell: (told: GraderTold | null) => void;
   /** For Undo on the message, which the page draws. */
   readonly ref: Ref<UndoOne>;
@@ -54,33 +62,40 @@ export interface GraderProps {
   readonly onClose: () => void;
 }
 
-/** Whose grade is open, what is being typed, and the ways on from it. */
-export function useGrader({ place: opened, tell, ref, onStudent, onClose }: GraderProps) {
-  const [place, setPlace] = useState(() => openOn(opened, opened.studentId));
+/** Whose grade is open, and going from one to another. */
+function usePlace(asked: GraderPlace) {
+  const [place, setPlace] = useState(() => openOn(asked, asked.studentId));
   const shown = useShown(place);
-  // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
-  const [since] = useState(beginUndo);
-  const typed = useTyped(tell);
-  // Once: it says at once that the class's work is on its way, and asking at each rest would never end.
-  useEffect(() => lookForHandIns(opened.classId), [opened.classId]);
-  // Again as things arrive: with the class still on its way, there is no quiz to ask about.
-  const rest = useRest();
-  useEffect(() => lookForQuizzes(opened.classId), [opened.classId, rest]);
-
   // Show has run out, and stays on All when another grade waits.
   const show = shown?.show?.on;
   if (show && place.show && show !== place.show) setPlace({ ...place, show });
+  return {
+    place,
+    shown,
+    open: (to: StudentId, who = place.show) => setPlace(openOn(who ? { ...place, show: who } : place, to)),
+    /** Another member's own work, beside the same grade. */
+    openWork: (studentId: StudentId) => setPlace({ ...place, studentId }),
+    /** Another piece of the run. */
+    openPiece: setPlace,
+    /** The first try's work, or the new one's. */
+    showFirst: (isFirst: boolean) => setPlace({ ...place, isFirst }),
+  };
+}
 
-  const open = (to: StudentId, who = place.show) => setPlace(openOn(who ? { ...place, show: who } : place, to));
-  const goTo = (to: StudentId | null, who = place.show) => {
-    typed.leave();
-    if (to) open(to, who);
-  };
-  const { question, onReturn } = useReturning({ place, leave: typed.leave, open, tell });
-  const close = () => {
-    typed.leave();
-    onClose();
-  };
+/** Asks for the class's newest hand-ins and quizzes, which don't come with the class. */
+function useNewest(classId: ClassId): void {
+  // Once: it says at once that the class's work is on its way, and asking at each rest would never end.
+  useEffect(() => lookForHandIns(classId), [classId]);
+  // Again as things arrive: with the class still on its way, there is no quiz to ask about.
+  const rest = useRest();
+  useEffect(() => lookForQuizzes(classId), [classId, rest]);
+}
+
+type GoTo = (to: StudentId | null) => void;
+
+/** ⌘Z and ⇧⌘Z, and Undo on a message. They reach only what was done since it opened: a change behind it would go unseen. */
+function useUndo(place: GraderPlace, goTo: GoTo, { tell, ref }: Pick<GraderProps, 'tell' | 'ref'>) {
+  const [since] = useState(beginUndo);
   /** Shows whose grade an undo has put back. */
   const showUndone = (undone: Undone | null) => {
     if (!undone) return;
@@ -88,16 +103,80 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
     const to = shownAfter(place, undone);
     if (to) goTo(to);
   };
-  /** A box's save, to the grade the page is on by the time it is left. */
-  const saveTo = (act: (cell: Cell, text: string) => GraderTold | null) => (text: string) => {
+  useImperativeHandle(ref, () => change => showUndone(undoChange(change)));
+  return {
+    undo: () => showUndone(undoSince(place.classId, since)),
+    redo: () => showUndone(redoSince(place.classId, since)),
+  };
+}
+
+type Act = (cell: Cell, text: string) => GraderTold | null;
+
+/** A box's save, to the grade the page is on by the time it is left. */
+const savesOn = (place: GraderPlace) => ({
+  saveTo: (act: Act) => (text: string) => {
     const cell = cellNow(place);
     return cell ? act(cell, text) : notSaved();
+  },
+  /** On a row: the group's box, or one student's on their own line. */
+  saveRow: (rowId: RowId, memberId: StudentId | null, act: Act) => (text: string) => {
+    const cell = rowCellNow(place, rowId, memberId);
+    return cell ? act(cell, text) : notSaved();
+  },
+});
+
+const openIn =
+  (todayAt: GraderProps['todayAt']) =>
+  ({ page, asks }: GraderPrint) =>
+    window.open(todayAt(page, asks), '_blank', 'noopener');
+
+/** Whose grade is open, what is being typed, and the ways on from it. */
+export function useGrader(props: GraderProps) {
+  const { tell, todayAt, onClose } = props;
+  const { place, shown, open, openPiece, openWork, showFirst } = usePlace(props.place);
+  const typed = useTyped(tell);
+  useNewest(place.classId);
+  const goTo = (to: StudentId | null, who = place.show) => {
+    typed.leave();
+    if (to) open(to, who);
   };
-  useImperativeHandle(ref, () => change => showUndone(undoChange(change)));
-  const undo = () => showUndone(undoSince(opened.classId, since));
-  const redo = () => showUndone(redoSince(opened.classId, since));
-  useEnds(shown, onStudent, close);
-  return { place, shown, typed, question, saveTo, tell, goTo, onReturn, close, undo, redo };
+  const { leave } = typed;
+  const { goStep, ...run } = useSteps({ place, leave, open, openPiece });
+  const { question, ...returning } = useReturning({ place, leave, goStep, tell });
+  const unsubmitting = useUnsubmit();
+  const { question: asksApart, ...taking } = useSeparating({ place, title: shown?.bar.title ?? '', leave, open, tell });
+  const recording = useRecording(place, shown, tell);
+  const answers = useAnswers();
+  const undoing = useUndo(place, goTo, props);
+  const close = () => {
+    typed.leave();
+    onClose();
+  };
+  useEnds(shown, props.onStudent, close);
+  return {
+    place,
+    shown,
+    typed,
+    question: question ?? unsubmitting.question ?? asksApart,
+    ...savesOn(place),
+    tell,
+    goTo,
+    goStep,
+    ...run,
+    showWork: (studentId: StudentId) => {
+      typed.leave();
+      openWork(studentId);
+    },
+    showFirst,
+    ...recording,
+    answers,
+    ...returning,
+    onUnsubmit: unsubmitting.onUnsubmit,
+    openPrint: openIn(todayAt),
+    close,
+    ...undoing,
+    ...taking,
+  };
 }
 
 export type Grading = ReturnType<typeof useGrader>;

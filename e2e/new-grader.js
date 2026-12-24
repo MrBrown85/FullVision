@@ -25,7 +25,8 @@ export const sign = (page, criterion, name) => card(page, criterion).getByRole('
 export const foot = page => grader(page).locator('footer');
 export const comment = page => grader(page).getByLabel('Overall Comment');
 export const scoreBox = page => grader(page).getByRole('textbox', { name: /^Score, out of/ });
-export const status = (page, name) => grader(page).getByRole('group', { name: 'Status' }).getByRole('button', { name });
+export const status = (page, name) =>
+  grader(page).getByRole('group', { name: 'Status', exact: true }).getByRole('button', { name });
 export const step = (page, name) => grader(page).getByRole('button', { name: `${name} Student` });
 
 /** The Gradebook, once Demo Mode has made its class: big enough to draw every row and column. `change` changes the saved

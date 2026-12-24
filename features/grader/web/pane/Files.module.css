@@ -1,0 +1,51 @@
+.card {
+  composes: card from '../Said.module.css';
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.line {
+  color: var(--text-2);
+}
+
+.main {
+  composes: main from '../../../../ui/Button.module.css';
+  gap: var(--space-2);
+}
+
+.small {
+  composes: outline from '../../../../ui/Button.module.css';
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  background: var(--surface);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  color: var(--link);
+}
+
+.link:hover span {
+  text-decoration: underline;
+}
+
+.link span {
+  overflow-wrap: anywhere;
+}
+
+.link small {
+  color: var(--text-2);
+}
