@@ -124,6 +124,7 @@ const FILES = [
   'teacher/report-blocks.ts',
   'shared/comment-bank.js',
   'teacher/comment-realiser.ts',
+  'teacher/comment-lint.ts',
   'shared/bank-comment.js',
   'shared/bank-sets.js',
   'teacher/comment-bank-habits.ts',

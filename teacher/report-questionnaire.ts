@@ -9,7 +9,7 @@
    this page marks Needs Approval or ticked. Approve and Next in the toolbar
    saves the comment as approved and opens the next student. */
 import { CommentRealiser } from './comment-realiser.ts';
-import { REPORTING_BASIS_NOTE, studentGradeBadges } from '../shared/calc.ts';
+import { REPORTING_BASIS_NOTE, levelText, studentGradeBadges } from '../shared/calc.ts';
 import { ReportQnBrowseCases } from './report-qn-browse-cases.ts';
 import { ReportQnVoiceObservations } from './report-qn-voice-observations.ts';
 import { ReportWc } from './report-wc.ts';
@@ -1092,7 +1092,7 @@ export const ReportQuestionnaire = (function () {
      % (CommentBank.workMark, calc.js), as At a Glance and the comment
      print it, never its level as a %; else its proficiency word. */
   function _pieceMark(cid: string, f: QnFacts, w: QnWork) {
-    return courseGradeMode(cid) === 'letter' ? CommentBank.workMark(f, w) : f.levelText(w.v);
+    return courseGradeMode(cid) === 'letter' ? CommentBank.workMark(f, w) : levelText(cid, w.v);
   }
 
   /* Work labelled Missing (status NS), whatever its due date, up to the
@@ -4192,12 +4192,12 @@ export const ReportQuestionnaire = (function () {
     };
     if (k === 'grade.letter') return g.letter != null ? g.letter + ' · ' + g.pct + '%' : '';
     if (k === 'grade.marked') return g.marked ? g.marked.mine + ' of ' + g.marked.all + ' assignments marked' : '';
-    if (k === 'overall' || k === 'letter') return f.overall > 0 ? 'Overall ' + f.levelText(f.overall) : '';
+    if (k === 'overall' || k === 'letter') return f.overall > 0 ? 'Overall ' + levelText(cid, f.overall) : '';
     if (k === 'work') return 'The year’s marks to this report';
     if (k === 'picture') return ctx.picture ? 'The term’s picture: ' + ctx.picture : '';
     if ((m = k.match(/^comp:(.+)$/))) {
       var c = find(f.comps, m[1]) as QnComp | undefined;
-      return c ? c.name + ' · ' + f.levelText(c.level) : '';
+      return c ? c.name + ' · ' + levelText(cid, c.level) : '';
     }
     if ((m = k.match(/^work:(.+)$/))) {
       var w = find(f.work, m[1]) as QnWork | undefined;
@@ -4246,7 +4246,7 @@ export const ReportQuestionnaire = (function () {
     });
     if (comps.length > 2 && comps.length === (f.comps || []).length) {
       var levels = f.comps.map(function (c) {
-        return f.levelText(c.level);
+        return levelText(cid, c.level);
       });
       if (
         levels.every(function (l) {
@@ -6546,7 +6546,7 @@ export const ReportQuestionnaire = (function () {
             return `<div class="qn-skill">
               <span class="qn-skill-name">${esc(c.name)}<span class="qno-skill-fig">${esc(formatLevel(cid, c.level) + ' · ' + _pieces(c))}</span></span>
               ${change ? `<span class="qno-skill-change">${esc(change)}</span>` : ''}
-              <span class="qn-level" data-level="${_levelStep(c.level)}">${esc(f.levelText(c.level))}</span>
+              <span class="qn-level" data-level="${_levelStep(c.level)}">${esc(levelText(cid, c.level))}</span>
             </div>`;
           })
           .join('');

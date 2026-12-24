@@ -72,7 +72,7 @@ describe('the Strength, Best Piece and Missing Work boxes', () => {
     const best = RQ.bestPiece(f);
     const html = box(cece(), 'Best Piece');
     expect(html.indexOf('wc-fact-name">' + best.title + '</span>')).toBeGreaterThan(0);
-    expect(html).toContain('<span class="wc-val">' + f.levelText(best.v) + '</span>');
+    expect(html).toContain('<span class="wc-val">' + levelText(CID, best.v) + '</span>');
     expect(html).toContain('data-action="tqOpenGrader" data-aid="' + best.id + '"');
     expect(html).toContain('data-action="tqAddReportNote" data-aid="' + best.id + '"');
     expect(f.work.some(w => w.id === best.id)).toBe(true);
