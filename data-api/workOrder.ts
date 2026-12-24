@@ -1,5 +1,5 @@
-// The Assignments page's folders and order: making, naming, colouring and moving modules, and moving work among them.
-// Taking a module away is not here: it waits for Colin's review (CLAUDE.md, rule 2).
+// The Assignments page's folders and order: making, naming, colouring, moving and deleting modules, and moving
+// work among them.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
@@ -76,6 +76,21 @@ export function moveModule(classId: ClassId, id: ModuleId, place: number): void 
 /** Saves the class's work with some of it changed. */
 function changeWork(classId: ClassId, to: (piece: Fields) => Fields): void {
   if (may(classId, 'edit')) saveAssessments(classId, listOf(getAssessments(classId)).map(fieldsOf).map(to));
+}
+
+/** Deletes a module. Its work stays, in none, and keeps its place in the class's order. There is no way back. */
+export function deleteModule(classId: ClassId, id: ModuleId): void {
+  const rows = rowsOf(classId);
+  if (!may(classId, 'edit') || !rows.some(row => row['id'] === id)) return;
+  saveModules(
+    classId,
+    rows.filter(row => row['id'] !== id),
+  );
+  changeWork(classId, piece => {
+    if (piece['moduleId'] !== id) return piece;
+    const { moduleId: _gone, ...rest } = piece;
+    return rest;
+  });
 }
 
 /** The whole class's order, numbered from 1. */

@@ -2,10 +2,17 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { ModuleId } from '../../../data-api/ids.ts';
 import { toModuleId } from '../../../data-api/ids.ts';
-import { colourModule, moveModule, readModuleColours, renameModule } from '../../../data-api/workOrder.ts';
+import {
+  colourModule,
+  deleteModule,
+  moveModule,
+  readModuleColours,
+  renameModule,
+} from '../../../data-api/workOrder.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { UNGROUPED } from '../model/asked.ts';
+import { askDeleteModule } from '../model/deleting.ts';
 import { LABELS } from '../model/labels.ts';
 import type { WorkFolder } from '../model/list.ts';
 import css from './Assignments.module.css';
@@ -88,7 +95,10 @@ function ModuleHead(props: {
   readonly isNew: boolean;
 }) {
   const { folder, id, place, count } = props;
-  const { classId, isNarrowed } = usePage();
+  const { classId, isNarrowed, ask } = usePage();
+  const remove = async () => {
+    if (await ask(askDeleteModule(classId, id))) deleteModule(classId, id);
+  };
   const moves = [
     ...(place > 0 ? [{ name: LABELS.moveUp, onChoose: () => moveModule(classId, id, place - 1) }] : []),
     ...(place < count - 1 ? [{ name: LABELS.moveDown, onChoose: () => moveModule(classId, id, place + 1) }] : []),
@@ -98,11 +108,15 @@ function ModuleHead(props: {
       <Colour id={id} colour={folder.colour} />
       <ModuleName key={folder.name} id={id} name={folder.name} isNew={props.isNew} />
       {folder.count && <span className={css['count']}>{folder.count}</span>}
-      {moves.length > 0 && !isNarrowed && (
-        <span className={css['folderMore']}>
-          <ActionMenu label={`More for ${folder.name}`} actions={moves} />
-        </span>
-      )}
+      <span className={css['folderMore']}>
+        <ActionMenu
+          label={`More for ${folder.name}`}
+          actions={[
+            ...(isNarrowed ? [] : moves),
+            { name: LABELS.deleteModule, isDanger: true, onChoose: () => void remove().catch(reportError) },
+          ]}
+        />
+      </span>
     </>
   );
 }

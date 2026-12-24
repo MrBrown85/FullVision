@@ -13,6 +13,7 @@ import type { ShownRubric } from '../model/shown.ts';
 import { readShown } from '../model/shown.ts';
 import type { BankPage } from './Bank.tsx';
 import { CopyBox } from './CopyBox.tsx';
+import { DeleteBox } from './DeleteBox.tsx';
 import { OverallBar, ShownGrid } from './ShownGrid.tsx';
 import css from './RubricBank.module.css';
 import { Title } from './Title.tsx';
@@ -126,6 +127,7 @@ function CopyHere({ classId, shown, onHere }: Props & { readonly shown: ShownRub
 function More(props: Props & { readonly shown: ShownRubric; readonly onRename: () => void }) {
   const { classId, shown, onHere } = props;
   const [isCopying, setCopying] = useState(false);
+  const [isDeleting, setDeleting] = useState(false);
   const duplicate = () => {
     const copy = duplicateRubric(classId, shown.id);
     if (copy) onHere(copy);
@@ -142,8 +144,10 @@ function More(props: Props & { readonly shown: ShownRubric; readonly onRename: (
         actions={[
           { name: LABELS.duplicate, onChoose: duplicate },
           { name: LABELS.rename, onChoose: props.onRename },
+          { name: LABELS.deleteRubric, isDanger: true, onChoose: () => setDeleting(true) },
         ]}
       />
+      {isDeleting && <DeleteBox classId={classId} rubricId={shown.id} onClose={() => setDeleting(false)} />}
       {isCopying && (
         <CopyBox classId={classId} rubricId={shown.id} tell={props.tell} onClose={() => setCopying(false)} />
       )}
