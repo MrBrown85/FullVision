@@ -1,5 +1,5 @@
 // Download All My Data: one Excel file of every class. shared/all-my-data.ts makes it, for today's app too. It, the
-// questionnaires and ExcelJS load when the teacher asks for the file, never with the page.
+// questionnaires' templates and ExcelJS load when the teacher asks for the file, never with the page.
 import { readTeacherName } from './account.ts';
 import { noteChoice } from './changes.ts';
 import { fieldsOf } from './check.ts';

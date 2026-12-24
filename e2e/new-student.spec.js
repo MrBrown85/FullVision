@@ -151,8 +151,9 @@ test('counts the year so far, whatever term was in view (A8)', async ({ page }) 
   await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
   await expect(chosen(page)).toBeVisible();
   const shown = await main(page).locator('header, [role=tablist]').allInnerTexts();
-  await page.getByRole('navigation').getByRole('link', { name: 'Observations', exact: true }).click();
-  await expect(page.getByRole('article').first()).toBeVisible();
+  // On Observations a press on a name picks the student, so this is a page where it opens them.
+  await page.getByRole('navigation').getByRole('link', { name: 'Bulletins', exact: true }).click();
+  await expect(chosen(page)).toHaveCount(0);
   await page.evaluate(() => setActiveTerm('sci8', 1));
   await row(page, 'Cece Adeyemi').click();
   await expect(chosen(page)).toBeVisible();
@@ -262,8 +263,9 @@ test('a finger’s press opens the missing work, and one elsewhere puts it away 
 });
 
 test('a long list stays inside the window, and its last title can be reached every way (C6)', async ({ browser }) => {
-  const page = await browser.newPage({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+  const page = await browser.newPage({ hasTouch: true });
   await openDemo(page);
+  await page.setViewportSize({ width: 1024, height: 768 }); // where the class list is put away
   const forty = await page.evaluate(() => {
     const work = JSON.parse(localStorage.getItem('gb-assessments-sci8')).slice(0, 40);
     localStorage.setItem(
@@ -538,6 +540,9 @@ test('says a student isn’t in the class only once the class is known to be who
   const opening = 'Opening your gradebook…';
   const notFound = 'Student not found';
   const isFree = () => expect(main(page)).toHaveAttribute('aria-busy', 'false');
+  /** This device has a whole copy of the class (shared/data-class-bundle.ts, `store`). */
+  const isSaved = () =>
+    page.evaluate(id => Boolean(JSON.parse(localStorage.getItem(`gb-bundle-meta-${id}`))?.store), OTHER);
 
   hold(); // nothing saved here yet: coming
   await page.goto(at({ id: NOBODY, course: OTHER }));
@@ -549,8 +554,12 @@ test('says a student isn’t in the class only once the class is known to be who
   answerNow('given');
   await page.reload();
   await says(notFound); // here
-  await page.goto(at({ id: SID, course: OTHER }));
-  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+  // A class that arrives while a save is on its way keeps no copy, as on a slow computer. Opened again, it does.
+  await expect(async () => {
+    await page.goto(at({ id: SID, course: OTHER }));
+    await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+    expect(await isSaved()).toBe(true);
+  }).toPass();
 
   hold(); // a copy saved here, and a slow server: the page is let go after 3 seconds, still unchecked
   await page.goto(at({ id: NOBODY, course: OTHER }));

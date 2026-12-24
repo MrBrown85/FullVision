@@ -19,7 +19,7 @@ test.afterEach(({ page }) => expect(page.failures).toEqual([]));
 
 test('opens Demo Mode with its class, and finds a student', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
   await expect(rows(page).first()).toContainText('Cece Adeyemi');
   await page.getByLabel('Search students').fill('kaur');
@@ -39,12 +39,12 @@ test('keeps the order, what shows and a closed list through a reload', async ({ 
   await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
   await expect(rows(page)).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Gradebook' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gradebook', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
 });
 
 test('moves between pages, and Reset Demo Data puts the class back', async ({ page }) => {
-  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
   await expect(page).toHaveURL(/\/gradebook/);
   await expect(page.getByRole('heading', { name: 'Gradebook' })).toBeVisible();
   await page.goBack();
@@ -64,7 +64,7 @@ test('every page has its own address, and the student list where it belongs', as
   }
   for (const { path } of PAGES) {
     await page.goto(NEW_APP + path);
-    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Student roster' })).toHaveCount(
       WITHOUT_LIST.includes(path) ? 0 : 1,
     );
