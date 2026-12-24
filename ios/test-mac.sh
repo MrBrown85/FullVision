@@ -63,13 +63,13 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests|PrintGradesLostProcessTests' &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests|GraderTests|PrintGradesLostProcessTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
 # The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
 # the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
-tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
+tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests'
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
 tested TeacherDesk --filter GraderTests

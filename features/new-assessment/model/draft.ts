@@ -52,7 +52,7 @@ export interface FormLink {
   readonly competencyIds: readonly CompetencyId[];
   readonly assigned: string;
   readonly due: string;
-  /** New Quiz: titled Quiz, on the scoring a quiz starts with in this class. */
+  /** New Quiz: titled Quiz, of that type, on the scoring a quiz starts with in this class. */
   readonly quizScoring?: 'points' | 'competencies';
 }
 
@@ -83,7 +83,7 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
     points: '100',
     rubricId,
     competencyIds: readChoosable(classId).flatMap(({ id }) => (link.competencyIds.includes(id) ? id : [])),
-    kind: FIRST_KIND,
+    kind: link.quizScoring ? 'quiz' : FIRST_KIND,
     core: [],
     factor: 1,
     factorTyped: null,

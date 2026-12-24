@@ -1,12 +1,22 @@
+import { readGivenTo } from '../../../data-api/blocks.ts';
 import { confirmQuiz, readLastConfirm, stepKeys, undoConfirm, updateQuiz } from '../../../data-api/quizConfirm.ts';
 import { giveLaterDay, giveQuizStatus, showAnswers } from '../../../data-api/quizGrading.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
+import { readToReturn, returnGrades } from '../../../data-api/returns.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Action } from '../../../ui/ActionMenu.tsx';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { confirmedWords, showAnswersAsk, updateAsk, updatedWords, updateWords, waitWords } from '../model/asks.ts';
+import {
+  confirmedWords,
+  returnAsk,
+  showAnswersAsk,
+  updateAsk,
+  updatedWords,
+  updateWords,
+  waitWords,
+} from '../model/asks.ts';
 import type { QuizView } from '../model/card.ts';
 import { plural, viewsOf } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
@@ -38,10 +48,13 @@ export function Bar({ grading, view }: { readonly grading: Grading; readonly vie
   );
 }
 
-/** Show Answers to Everyone, Update, and Confirm: each while there is something for it to do, and each asks first. */
+/** Show Answers to Everyone, Return, Update, and Confirm: each while there is something for it to do, and each asks first. */
 function ForAll({ grading }: { readonly grading: Grading }) {
   const { classId, assessmentId, quiz, plan, ask, act, say } = grading;
   const update = updateWords(plan, quiz.scoring);
+  const given = useDoor(() => readGivenTo(classId, assessmentId));
+  const waiting = useDoor(() => (plan.holds ? readToReturn(classId, assessmentId, given) : null));
+  const toReturn = waiting && returnAsk(waiting);
   const onUpdate = async () => {
     if (!(await ask(updateAsk(plan, quiz.scoring, grading.title)))) return;
     await act(() => {
@@ -58,6 +71,9 @@ function ForAll({ grading }: { readonly grading: Grading }) {
   const onShowAnswers = async () => {
     if (await ask(showAnswersAsk)) await act(() => showAnswers(classId, assessmentId));
   };
+  const onReturn = async () => {
+    if (toReturn && (await ask(toReturn))) await act(() => void returnGrades(classId, assessmentId, given));
+  };
   const button = (icon: 'check' | 'send', words: string, doing: () => Promise<void>, isMain = false) => (
     <button
       type="button"
@@ -71,6 +87,7 @@ function ForAll({ grading }: { readonly grading: Grading }) {
   return (
     <>
       {quiz.canShowAnswers && button('check', LABELS.showAnswers, onShowAnswers)}
+      {toReturn && button('send', toReturn.yes, onReturn)}
       {update && button(plan.returning ? 'send' : 'check', update, onUpdate)}
       {plan.confirm && button('check', `Confirm ${plural(plan.confirm.students, 'Student')}`, onConfirm, true)}
     </>

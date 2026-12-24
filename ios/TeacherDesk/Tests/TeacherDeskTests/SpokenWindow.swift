@@ -58,8 +58,14 @@ final class SpokenWindow {
   func canPress(_ name: String) -> Bool { button(name)?.value(forKey: "accessibilityEnabled") as? Bool == true }
 
   func press(_ name: String) throws {
-    let press = NSSelectorFromString("accessibilityPerformPress")
-    _ = try #require(button(name)).perform(press)
+    let found = try #require(button(name))
+    // An alert's button is AppKit's own, and a press goes through `performClick`: it waits in a loop of its own, and can end
+    // the whole test run, which then looks passed.
+    if let button = found as? NSButton ?? (found as? NSButtonCell)?.controlView as? NSButton {
+      button.sendAction(button.action, to: button.target)
+      return
+    }
+    _ = found.perform(NSSelectorFromString("accessibilityPerformPress"))
   }
 
   /// A key, as the app hands it to the window in front: to its buttons first, when it is held with ⌘.

@@ -15,6 +15,7 @@ import { CLASS_SETTINGS_PAGE, editAt, NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAG
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
+import { useQuizFirst } from './useQuizFirst.ts';
 import { useTitle } from './useTitle.ts';
 
 /** The Gradebook of the open class. Another class starts it afresh: its own search, filters and order. */
@@ -52,7 +53,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const page = useGradebook(classId);
   const { offer, telling } = useMessages(classId);
-  const grading = useGrading(classId, telling);
+  const grading = useQuizFirst(classId, useGrading(classId, telling));
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const newest = useNewest();
   const help = useHelp();
