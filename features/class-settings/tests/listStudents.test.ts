@@ -22,6 +22,12 @@ it('suggests pronouns from Gender, and a Pronouns column wins (F20)', () => {
   ]);
 });
 
+it('reads ELL from yes, y, true, 1, x, ELL or ESL, and from nothing else (F19)', () => {
+  const said = ['yes', 'Y', 'true', '1', 'x', 'ELL', 'esl', 'no', '', 'Yes please'];
+  const { students } = read(['Name,ELL', ...said.map(cell => `Kit Marsh,${cell}`)].join('\n'));
+  expect(students.map(({ codes }) => codes.includes('ELL'))).toEqual(said.map((_, at) => at < 7));
+});
+
 it('keeps no email address, and says what it left out (F14, F17, F18)', () => {
   const list = read('Name,Email,DOB,Designations\nKit Marsh,k@home.example,5/6/2012,Q ZZ\nRowan Lee,,2012-02-30,ELL');
   expect(JSON.stringify(list)).not.toContain('@');

@@ -155,7 +155,7 @@ function expectSame(text) {
 
 const FIVE = FILES['more columns of emails than today has places for (F14)'];
 
-it('leaves out a fourth column of email addresses, known as email (F14)', () => {
+it('leaves out a fourth column of email addresses, known as email (F14, F23)', () => {
   expect(ours(FIVE).columns.map(({ holds }) => holds)).toEqual(['fullName', 'email', 'email', 'email', 'email']);
   expect(JSON.stringify(ours(FIVE).students)).not.toContain('@');
 });

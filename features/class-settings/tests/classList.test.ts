@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest';
 import { readClassList } from '../model/classList.ts';
 
-it('explains a spreadsheet and an empty file (F9, F10)', () => {
+it('explains an Excel or Numbers file and an empty one (F9, F10)', () => {
   expect(readClassList('list.xlsx', '', null)).toMatchObject({ kind: 'spreadsheet', title: 'This Is an Excel File' });
   expect(readClassList('list.csv', 'PK\u0003\u0004', null).kind).toBe('spreadsheet');
+  // A Numbers file, by its name, and by what is in it under another name.
+  expect(readClassList('list.numbers', 'Name', null).kind).toBe('spreadsheet');
+  expect(readClassList('renamed.csv', 'PK\u0003\u0004Index/Document.iwa', null).kind).toBe('spreadsheet');
   for (const text of ['', '\n,,\n', 'First Name,Last Name'])
     expect(readClassList('list.csv', text, null)).toMatchObject({ kind: 'empty', title: 'This File Is Empty' });
 });
