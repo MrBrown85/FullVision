@@ -25,11 +25,9 @@ struct StudentTests {
     defer { page.close() }
     let says = try await page.studentShown()
     let (student, figures) = (says.student, says.figures)
-    try #require(!student.designations.isEmpty && !student.number.isEmpty && !figures.birthday.isEmpty)
-    let tags = student.designations.map { "\($0.code) \($0.name)" }
-    for words in [student.name, student.pronouns, student.number, figures.birthday] + tags {
-      #expect(page.has(words))
-    }
+    try #require(!says.tags.isEmpty && says.facts.count == 3)
+    let tags = says.tags.map { $0.code.isEmpty ? $0.words : "\($0.code) \($0.words)" }
+    for words in [student.name] + says.facts.map(\.text) + tags { #expect(page.has(words)) }
     #expect(page.has(Labels.iep) == student.designations.contains(where: \.needsIep))
     #expect((figures.level == nil) == (style == "letter") && (figures.letter == nil) == (style == "proficiency"))
     if let level = figures.level { #expect(page.has("\(level.text), \(level.word)")) }
@@ -65,7 +63,7 @@ struct StudentTests {
     defer { again.close() }
     #expect(again.isOn(studentTab: "Grades") && again.has(Labels.notBuilt))
     try again.spoken.press(Labels.openToday)
-    #expect(again.opened == ["https://fullvision.ca/student?id=\(all[3].id.rawValue)&course=sci8&tab=grades"])
+    #expect(again.opened == ["https://fullvision.ca/student?course=sci8&id=\(all[3].id.rawValue)&tab=grades"])
   }
 
   // D2 D8 D9: the arrows go round, and Home and End go to the ends. VoiceOver hears tabs, one of them open.
@@ -184,7 +182,7 @@ struct StudentTests {
     try page.spoken.press(Labels.writeComments)
     #expect(
       page.opened == [
-        "https://fullvision.ca/student?id=\(id)&course=sci8",
+        "https://fullvision.ca/student?course=sci8&id=\(id)",
         "https://fullvision.ca/reports?course=sci8&tab=questionnaire&student=\(id)",
       ])
     try page.spoken.press(Page.dashboard.name)

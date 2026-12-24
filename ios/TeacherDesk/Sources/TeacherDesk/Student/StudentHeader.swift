@@ -6,7 +6,6 @@ private typealias Labels = Rules.StudentLabels
 /// Who the student is, the work they owe, their grade, and Write Comments (features/student/web/Header.tsx).
 struct StudentHeader: View {
   let shown: Rules.StudentPageShown
-  let classId: Door.ClassId
 
   var body: some View {
     // Side by side where there is room, or the figures on a line of their own.
@@ -33,25 +32,23 @@ struct StudentHeader: View {
       VStack(alignment: .leading, spacing: 3) {
         Wrapping(across: Look.space2, down: 6) {
           Text(shown.student.name).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
-          DesignationTags(of: shown.student.designations)
+          ForEach(shown.tags, id: \.self) { Tag(says: $0) }
         }
         facts
       }
     }
   }
 
-  /// Pronouns, number and birthday, those there are, with a dot between.
+  /// Those that are set, with a dot between.
   private var facts: some View {
-    let (pronouns, number, birthday) = (shown.student.pronouns, shown.student.number, shown.figures.birthday)
-    return HStack(spacing: 6) {
-      if !pronouns.isEmpty { Text(pronouns) }
-      if !number.isEmpty {
-        if !pronouns.isEmpty { dot }
-        StudentNumber(number: number).id(number)
-      }
-      if !birthday.isEmpty {
-        if !(pronouns.isEmpty && number.isEmpty) { dot }
-        Text(birthday).help(Labels.birthday)
+    HStack(spacing: 6) {
+      ForEach(shown.facts, id: \.self) { fact in
+        if fact != shown.facts.first { dot }
+        switch fact.kind {
+        case .number: StudentNumber(number: fact.text).id(fact.text)
+        case .birthday: Text(fact.text).help(Labels.birthday)
+        case .pronouns: Text(fact.text)
+        }
       }
     }
     .font(.system(size: Look.textSm))
@@ -73,7 +70,7 @@ struct StudentHeader: View {
         grade(letter.text, letter.percent, Look.text, Look.text2)
           .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Look.border) }
       }
-      Link(Labels.writeComments, destination: StudentLinks.comments(classId, shown.student.id))
+      Link(Labels.writeComments, destination: Today.page(shown.comments))
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
     }
@@ -90,47 +87,25 @@ struct StudentHeader: View {
   }
 }
 
-/// Each designation beside the name, then IEP and Modified.
-private struct DesignationTags: View {
-  let of: [Door.Designation]
-
-  var body: some View {
-    ForEach(of, id: \.code) { DesignationTag(of: $0) }
-    if of.contains(where: \.needsIep) { Tag(Text(Labels.iep), Look.score2Text, on: Look.score2Bg) }
-    if of.contains(where: \.isModified) { Tag(Text(Labels.modified), Look.modBadge, on: Look.modBadge.opacity(0.1)) }
-  }
-}
-
 /// Its full words come under the pointer.
-private struct DesignationTag: View {
-  let of: Door.Designation
-  @Environment(Desk.self) private var desk
-  @State private var tip = ""
-
-  var body: some View {
-    let (ink, paper) = of.isLowIncidence ? (Look.score1Text, Look.score1Bg) : (Look.link, Look.activeLight)
-    Tag(Text("\(Text(of.code).bold()) \(of.name)"), ink, on: paper)
-      .help(tip)
-      .task(id: of) { tip = (try? await desk.door.rules.designationTip(of)) ?? "" }
-  }
-}
-
 private struct Tag: View {
-  let words: Text
-  let ink: Color
-  let paper: Color
-
-  init(_ words: Text, _ ink: Color, on paper: Color) {
-    (self.words, self.ink, self.paper) = (words, ink, paper)
-  }
+  let says: Rules.StudentTag
 
   var body: some View {
-    words
+    let (ink, paper): (Color, Color) =
+      switch says.kind {
+      case .plain: (Look.link, Look.activeLight)
+      case .low: (Look.score1Text, Look.score1Bg)
+      case .iep: (Look.score2Text, Look.score2Bg)
+      case .modified: (Look.modBadge, Look.modBadge.opacity(0.1))
+      }
+    Text(says.code.isEmpty ? says.words : "\(Text(says.code).bold()) \(says.words)")
       .font(.system(size: Look.textXs, weight: .semibold))
       .foregroundStyle(ink)
       .padding(.horizontal, Look.space2)
       .padding(.vertical, 2)
       .background(paper, in: .rect(cornerRadius: 6))
+      .help(says.tip)
   }
 }
 

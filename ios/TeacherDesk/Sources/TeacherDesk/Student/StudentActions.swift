@@ -15,12 +15,12 @@ struct StudentActions: View {
     Divider()
     Button(Labels.previous) { model?.go(to: shown?.before) }.disabled(shown?.before == nil)
     Button(Labels.next) { model?.go(to: shown?.after) }.disabled(shown?.after == nil)
-    Button(Labels.viewAsStudent) { open { StudentLinks.page($0, $1) } }.disabled(shown?.figures.hasStudentPage != true)
-    Button(Labels.editStudent) { open { StudentLinks.page($0, $1) } }.disabled(shown == nil)
-    Button(Labels.writeComments) { open(StudentLinks.comments) }.disabled(shown == nil)
+    Button(Labels.viewAsStudent) { open(shown?.todayPage) }.disabled(shown?.figures.hasStudentPage != true)
+    Button(Labels.editStudent) { open(shown?.todayPage) }.disabled(shown == nil)
+    Button(Labels.writeComments) { open(shown?.comments) }.disabled(shown == nil)
   }
 
-  private func open(_ link: (Door.ClassId, Door.StudentId) -> URL) {
-    if let model, let shown = model.shown { openURL(link(model.classId, shown.student.id)) }
+  private func open(_ address: String?) {
+    if let address { openURL(Today.page(address)) }
   }
 }

@@ -58,7 +58,7 @@ final class StudentModel {
       now = try await ask()
     }
     guard !Task.isCancelled, desk.place == .student(asked.student) else { return }
-    if now.shown?.figures.work != nil { hadWork = true }
+    if now.shown?.tabs.contains(where: { $0.id == .work }) == true { hadWork = true }
     let id = now.shown?.student.id ?? asked.student
     (answer, answeredFor) = (now, id)
     // One made a moment ago, by the id the server has given them: the student list follows.

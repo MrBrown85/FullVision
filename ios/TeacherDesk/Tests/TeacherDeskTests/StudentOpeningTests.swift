@@ -22,7 +22,7 @@ struct StudentOpeningTests {
     #expect(try await desk.door.openClassId() == (isArchived ? PageInWindow.studentClass : other))
     if isArchived {
       try page.spoken.press(Labels.openToday)
-      #expect(page.opened == ["https://fullvision.ca/student?id=\(id.rawValue)&course=sci8b"])
+      #expect(page.opened == ["https://fullvision.ca/student?course=sci8b&id=\(id.rawValue)"])
     }
   }
 
@@ -83,6 +83,39 @@ struct StudentOpeningTests {
     try page.spoken.press(Shared.tryAgain)
     try await page.shows(Labels.writeComments)
     #expect(!page.has(Shared.classFailed) && page.studentTabs.count >= 5)
+  }
+
+  // What this Mac kept shows while the server is slow, or once it says no, with why over it: the counts aren't known.
+  @Test(arguments: [true, false]) func aKeptClassSaysItMayNotBeAllThereIs(_ isSlow: Bool) async throws {
+    let one = try OneClassChanged()
+    one.serve(mac)
+    let id = try first(of: one)
+    let before = PageInWindow(try await mac.signedIn(), at: .student(id))
+    try await before.studentShown()
+    #expect(![Labels.checking, Shared.classFailed].contains(where: before.has))
+    before.close()
+    if isSlow {
+      mac.server.hold("get_class_bundle")
+    } else {
+      mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
+    }
+    let desk = try mac.desk()
+    await desk.open()
+    let page = PageInWindow(desk, at: .student(id))
+    defer { page.close() }
+    let why = isSlow ? Labels.checking : Shared.classFailed
+    try await page.shows(why)
+    try await page.studentShown()
+    #expect(page.has(why) && !page.has("0 \(Shared.missing)"))
+    if isSlow {
+      mac.server.letGo("get_class_bundle")
+    } else {
+      #expect(page.has(Shared.classFailedWhy))
+      mac.server.allow("get_class_bundle")
+      try page.spoken.press(Shared.tryAgain)
+    }
+    try await until { !page.has(why) }
+    #expect(page.studentTabs.first?.words.contains(Shared.missing) == true)
   }
 
   @Test func aClassOnItsWaySaysNothingOfItYet() async throws {

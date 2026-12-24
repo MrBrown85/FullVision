@@ -31,7 +31,7 @@ extension PageInWindow {
     guard case .student(let id) = desk.place else { throw CocoaError(.featureUnsupported) }
     let says = try await Self.studentSays(desk, of: id)
     try await shows(says.student.name, at)
-    for tab in says.tabs { try await shows("\(tab.name), \(tab.figure)", at) }
+    for tab in says.tabs { try await shows(tab.figure.isEmpty ? tab.name : "\(tab.name), \(tab.figure)", at) }
     return says
   }
 
@@ -46,14 +46,14 @@ extension PageInWindow {
     let all = spoken.parts(of: spoken.window)
     let list = all.first { SpokenWindow.asked($0, "accessibilityLabel") as? String == Rules.StudentLabels.tabs }
     return (list.map(spoken.parts(of:)) ?? []).dropFirst().compactMap { part in
-      guard let words = SpokenWindow.asked(part, "accessibilityLabel") as? String, words.contains(", ") else {
+      let role = SpokenWindow.asked(part, "accessibilityRole") as? String ?? ""
+      guard let words = SpokenWindow.asked(part, "accessibilityLabel") as? String, role.hasSuffix("Button") else {
         return nil
       }
       let isOpen =
         part.responds(to: NSSelectorFromString("isAccessibilitySelected"))
         && part.value(forKey: "accessibilitySelected") as? Bool == true
-      return StudentTab(
-        words: words, role: SpokenWindow.asked(part, "accessibilityRole") as? String ?? "", isOpen: isOpen)
+      return StudentTab(words: words, role: role, isOpen: isOpen)
     }
   }
   private var openStudentTab: String? { studentTabs.first(where: \.isOpen)?.words }

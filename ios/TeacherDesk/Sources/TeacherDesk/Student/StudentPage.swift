@@ -26,7 +26,7 @@ struct StudentPage: View {
         }
       case .archived:
         notice(nil, Labels.archived) {
-          Link(Labels.openToday, destination: StudentLinks.page(model.classId, studentId))
+          Link(Labels.openToday, destination: Today.page(page?.today ?? ""))
         }
       case .failed:
         NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) {
@@ -39,12 +39,11 @@ struct StudentPage: View {
         ScrollView {
           if let shown = page?.shown {
             VStack(spacing: Look.space3) {
-              StudentHeader(shown: shown, classId: model.classId)
+              if let notice = page?.notice { StudentNotice(says: notice) }
+              StudentHeader(shown: shown)
               StudentTabs(shown: shown, choose: model.choose) {
                 notice(nil, Labels.notBuilt) {
-                  Link(
-                    Labels.openToday,
-                    destination: StudentLinks.page(model.classId, shown.student.id, tab: shown.tab))
+                  Link(Labels.openToday, destination: Today.page(page?.today ?? ""))
                 }
               }
             }
@@ -61,6 +60,7 @@ struct StudentPage: View {
     .foregroundStyle(Look.text)
     .navigationTitle("FullVision — \(page?.shown?.student.name ?? Labels.student)")
     .focusedSceneValue(model)
+    .spoken(page?.notice.map(StudentNotice.words))
   }
 
   private func notice(_ title: String?, _ words: String, @ViewBuilder _ way: () -> some View) -> some View {
@@ -74,20 +74,31 @@ struct StudentPage: View {
   }
 }
 
-/// Where the student is in today's FullVision.
-enum StudentLinks {
-  static func page(_ classId: Door.ClassId, _ id: Door.StudentId, tab: Rules.StudentTabId? = nil) -> URL {
-    let asks = [URLQueryItem(name: "id", value: id.rawValue), URLQueryItem(name: "course", value: classId.rawValue)]
-    return Today.at("/student", asks + (tab.map { [URLQueryItem(name: "tab", value: $0.rawValue)] } ?? []))
+/// That what shows may not be all there is.
+private struct StudentNotice: View {
+  let says: Rules.StudentNotice
+  @Environment(Desk.self) private var desk
+
+  static func words(_ says: Rules.StudentNotice) -> String {
+    says == .failed ? "\(Shared.classFailed). \(Shared.classFailedWhy)" : Labels.checking
   }
 
-  static func comments(_ classId: Door.ClassId, _ id: Door.StudentId) -> URL {
-    Today.at(
-      "/reports",
-      [
-        URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "tab", value: "questionnaire"),
-        URLQueryItem(name: "student", value: id.rawValue),
-      ])
+  var body: some View {
+    Wrapping(across: Look.space2, down: Look.space1) {
+      if says == .failed {
+        Text(Shared.classFailed).bold()
+        Text(Shared.classFailedWhy)
+        Button(Shared.tryAgain) { Task { try? await desk.door.trySavingAgain() } }
+      } else {
+        Text(Labels.checking)
+      }
+    }
+    .font(.system(size: Look.textSm))
+    .foregroundStyle(Look.noticeText)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, Look.space3)
+    .padding(.vertical, Look.space2)
+    .background(Look.noticeBg, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 
@@ -111,7 +122,7 @@ private struct StudentBar: View {
         step("›", Labels.next, to: shown?.after)
       }
       if let shown {
-        let today = StudentLinks.page(model.classId, shown.student.id)
+        let today = Today.page(shown.todayPage)
         Group {
           if shown.figures.hasStudentPage { Link(Labels.viewAsStudent, destination: today) }
           Link(Labels.editStudent, destination: today)

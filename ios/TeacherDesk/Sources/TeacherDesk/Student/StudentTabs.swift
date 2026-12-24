@@ -74,7 +74,7 @@ struct StudentTabs<Panel: View>: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .accessibilityLabel("\(tab.name), \(tab.figure)")
+        .accessibilityLabel(tab.figure.isEmpty ? tab.name : "\(tab.name), \(tab.figure)")
         .accessibilityAddTraits(isOpen ? .isSelected : [])
       }
     }
