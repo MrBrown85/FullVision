@@ -1,0 +1,382 @@
+{
+  "group": "Overall",
+  "subjects": ["languages"],
+  "sets": {
+    "strengths": {
+      "note": "These hold for a signed language, and for one without verb endings, articles or a shared script.",
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n832",
+          "text": "{He} can find the main idea in a short spoken or signed message in the language.",
+          "when": { "topSkill": "listening" }
+        },
+        {
+          "id": "n833",
+          "text": "Given a short message in the language, {he} [finds|find] its main idea.",
+          "when": { "topSkill": "listening" }
+        },
+        {
+          "id": "n834",
+          "text": "Short messages in the language, spoken or signed, are ones {he} can follow to the main idea.",
+          "when": { "topSkill": "listening" }
+        },
+        {
+          "id": "n835",
+          "text": "{He} can ask and answer simple questions in the language in a short conversation.",
+          "when": { "topSkill": "speaking" }
+        },
+        {
+          "id": "n836",
+          "text": "In a short conversation in the language, {he} [asks|ask] simple questions and [answers|answer] the questions asked.",
+          "when": { "topSkill": "speaking" }
+        },
+        {
+          "id": "n837",
+          "text": "Conversation is a strength: simple questions asked and answered in the language.",
+          "when": { "topSkill": "speaking" }
+        },
+        {
+          "id": "n838",
+          "text": "{He} can read a short text in the language and explain what it is about.",
+          "when": { "topSkill": "reading" }
+        },
+        {
+          "id": "n839",
+          "text": "After reading a short text in the language, {he} can tell what it is about.",
+          "when": { "topSkill": "reading" }
+        },
+        {
+          "id": "n840",
+          "text": "Reading is a strength: {he} can tell what a short text in the language is about.",
+          "when": { "topSkill": "reading" }
+        },
+        {
+          "id": "n841",
+          "text": "{He} can write a short paragraph in the language with the words in the right order.",
+          "when": { "topSkill": "writing" }
+        },
+        {
+          "id": "n842",
+          "text": "{His} short paragraphs in the language keep the words in the order the language uses.",
+          "when": { "topSkill": "writing" }
+        },
+        {
+          "id": "n843",
+          "text": "Writing is a strength: short paragraphs in the language with the words in order.",
+          "when": { "topSkill": "writing" }
+        },
+        {
+          "id": "n844",
+          "text": "{He} can use the new words from each unit in sentences, not just in a list.",
+          "when": { "topSkill": "vocabulary" }
+        },
+        {
+          "id": "n845",
+          "text": "The new words from each unit appear in {his} sentences, not just in a list.",
+          "when": { "topSkill": "vocabulary" }
+        },
+        {
+          "id": "n846",
+          "text": "Vocabulary is a strength: the new words from each unit, used in sentences.",
+          "when": { "topSkill": "vocabulary" }
+        },
+        {
+          "id": "n847",
+          "text": "{He} can use the verb form or marker the language needs for who is acting and when.",
+          "when": { "topSkill": "grammar" }
+        },
+        {
+          "id": "n848",
+          "text": "In {his} sentences, the verb form or marker shows who is acting and when.",
+          "when": { "topSkill": "grammar" }
+        },
+        {
+          "id": "n849",
+          "text": "Grammar is a strength: the form or marker for who is acting and when.",
+          "when": { "topSkill": "grammar" }
+        },
+        {
+          "id": "n850",
+          "text": "{He} can describe a custom from a community that uses the language and what it shows.",
+          "when": { "topSkill": "culture" }
+        },
+        {
+          "id": "n851",
+          "text": "When {he} [describes|describe] a custom from a community that uses the language, {he} [explains|explain] what it shows.",
+          "when": { "topSkill": "culture" }
+        },
+        {
+          "id": "n852",
+          "text": "Culture is a strength: a custom from a community that uses the language, and what it shows.",
+          "when": { "topSkill": "culture" }
+        },
+        {
+          "id": "n853",
+          "text": "{He} can make {his} meaning clear in the language, with another word or a gesture when one is missing.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n854",
+          "text": "When a word is missing, {he} [uses|use] another word or a gesture to keep the message clear in the language.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n855",
+          "text": "Communicating is a strength: another word or a gesture fills any gap in the language.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n856",
+          "text": "{He} can use the words around an unknown word to guess its meaning.",
+          "when": { "topSkill": "understanding" }
+        },
+        {
+          "id": "n857",
+          "text": "When {he} [meets|meet] an unknown word in the language, the words around it give {him} its meaning.",
+          "when": { "topSkill": "understanding" }
+        },
+        {
+          "id": "n858",
+          "text": "Understanding is a strength: an unknown word, guessed from the words around it.",
+          "when": { "topSkill": "understanding" }
+        }
+      ]
+    },
+    "even-marks": {
+      "note": "The general even sentences run over 20 words with most languages skills, so these name no skill.",
+      "every": { "claims": ["evenResults"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n859",
+          "text": "Across {his} work in the language, {his} marks are close, all at {evenWord}.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Extending" }
+        },
+        {
+          "id": "n860",
+          "text": "{He} [is|are] {evenWord} across {his} work in the language, with nothing far above the rest.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Extending" }
+        },
+        {
+          "id": "n861",
+          "text": "In the language, no mark is far above another; each is close to the rest.",
+          "needs": ["evenResults"],
+          "when": { "evenWord": "Extending" }
+        },
+        {
+          "id": "n862",
+          "text": "Across {his} work in the language, {he} [is|are] {evenWord}, and nothing is far above the rest.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Proficient" }
+        },
+        {
+          "id": "n863",
+          "text": "{His} marks in the language are close across {his} work, each at {evenWord}.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Proficient" }
+        },
+        {
+          "id": "n864",
+          "text": "Across {his} work in the language, {his} marks are close, with none far above the rest.",
+          "needs": ["evenResults"],
+          "when": { "evenWord": "Proficient" }
+        },
+        {
+          "id": "n865",
+          "text": "{His} work in the language is at {evenWord} throughout, with nothing far above the rest.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Developing" }
+        },
+        {
+          "id": "n866",
+          "text": "In the language, {his} marks are close from piece to piece, each at {evenWord}.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Developing" }
+        },
+        {
+          "id": "n867",
+          "text": "No mark in the language is far above another; the marks are close.",
+          "needs": ["evenResults"],
+          "when": { "evenWord": "Developing" }
+        },
+        {
+          "id": "n868",
+          "text": "{His} marks in the language are at {evenWord} throughout, none far above another.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Emerging" }
+        },
+        {
+          "id": "n869",
+          "text": "Across {his} work in the language, each mark is at {evenWord}, and the marks are close.",
+          "needs": ["evenWord"],
+          "when": { "evenWord": "Emerging" }
+        },
+        {
+          "id": "n870",
+          "text": "The marks are close across {his} work in the language.",
+          "needs": ["evenResults"],
+          "when": { "evenWord": "Emerging" }
+        }
+      ]
+    },
+    "climb": {
+      "every": { "needs": ["climb"], "story": "climb", "claims": ["improved"], "src": "new" },
+      "sentences": [
+        { "id": "n1033", "text": "{His} marks in the language rose since the last report." },
+        { "id": "n872", "text": "In the language, the later work is marked higher than the early work." },
+        { "id": "n1034", "text": "Marks in the language climbed since the last report." }
+      ]
+    },
+    "hidden-and-newcomer": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "n874",
+          "text": "On the work {he} [has|have] submitted, {he} can find the main idea in a short message in the language.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "listening" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n875",
+          "text": "Since joining the class, {he} [has|have] shown {he} can find the main idea in a short message in the language.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "listening" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n876",
+          "text": "The work {he} [has|have] submitted shows {he} can ask and answer simple questions in the language.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "speaking" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n877",
+          "text": "{His} work since joining the class shows {he} can ask and answer simple questions in the language.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "speaking" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n878",
+          "text": "On the work {he} [has|have] submitted, {he} can read a short text in the language and explain it.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "reading" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n879",
+          "text": "Since joining the class, {he} [has|have] shown {he} can read a short text in the language and explain it.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "reading" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n880",
+          "text": "On the work {he} [has|have] submitted, {he} can write a short paragraph in the language with the words in order.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "writing" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n881",
+          "text": "{His} work since joining shows {he} can write a short paragraph in the language with the words in order.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "writing" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n882",
+          "text": "The work {he} [has|have] submitted shows {he} can use the new words from each unit in sentences.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "vocabulary" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n883",
+          "text": "Since joining the class, {he} [has|have] used the new words from each unit in sentences, not just in a list.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "vocabulary" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n884",
+          "text": "On the work {he} [has|have] submitted, the verb form or marker shows who is acting and when.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "grammar" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n885",
+          "text": "{His} work since joining the class shows the verb form or marker for who is acting and when.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "grammar" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n886",
+          "text": "The work {he} [has|have] submitted shows {he} can describe a custom from a community that uses the language.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "culture" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n887",
+          "text": "Since joining the class, {he} [has|have] shown {he} can describe a custom from a community using the language.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "culture" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n888",
+          "text": "On the work {he} [has|have] submitted, {he} can make {his} meaning clear with another word or a gesture.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "communicating" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n889",
+          "text": "{His} work since joining shows {he} can make {his} meaning clear with another word or a gesture.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "communicating" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n890",
+          "text": "The work {he} [has|have] submitted shows {he} can guess an unknown word from the words around it.",
+          "needs": ["hidden", "topSkill"],
+          "when": { "topSkill": "understanding" },
+          "story": "hidden",
+          "claims": ["strength"]
+        },
+        {
+          "id": "n891",
+          "text": "Since joining the class, {he} [has|have] shown {he} can guess an unknown word from the words around it.",
+          "needs": ["newcomer", "topSkill"],
+          "when": { "topSkill": "understanding" },
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        }
+      ]
+    }
+  }
+}

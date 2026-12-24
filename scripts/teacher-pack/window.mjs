@@ -131,31 +131,67 @@ g.atob =
     return out;
   };
 
-// A web address taken apart, as the browser's URL does it, for the only kind the data layer looks at: http and https
-// (a bulletin's link, a resource's). Anything else throws, as it does in a browser for what is not an address.
+// A web address taken apart as a browser's URL does it, for the only kind the data layer looks at: http and https.
+// Anything else throws, and so does an address this can't be sure to read the same way: a site's name with % or other
+// marks in it, and a number in place of a name that isn't four plain ones.
+const escaped = (text, those) =>
+  text.replace(new RegExp(`[^\\x21-\\x7e]|[${those}]`, 'gu'), one =>
+    one.codePointAt(0) < 128
+      ? '%' + one.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')
+      : encodeURIComponent(one),
+  );
+/** Its folders, with "." and ".." followed. */
+function pathOf(text) {
+  const [, ...parts] = text.split('/');
+  const kept = [];
+  parts.forEach((part, i) => {
+    const dots = part.replace(/%2e/gi, '.');
+    if (dots === '..') kept.pop();
+    if (dots !== '.' && dots !== '..') kept.push(part);
+    else if (i === parts.length - 1) kept.push('');
+  });
+  return '/' + kept.join('/');
+}
+/** A site's name as browsers write it. With letters outside a to z that is in code, which the app asks of Swift
+ * (Engine+Host.swift, installNames): '' when there is none, and where there is no app to ask. */
+const written = name => (/[^\0-\x7f]/.test(name) ? String(g.__siteName?.(name) ?? '') : name).toLowerCase();
+const isSite = name =>
+  /^[a-z0-9._-]+$/.test(name) &&
+  (!/(^|\.)(\d+|0x[\da-f]*)\.?$/.test(name) || /^((25[0-5]|(2[0-4]|1\d|[1-9])?\d)(\.(?!$)|$)){4}$/.test(name));
 g.URL =
   g.URL ||
   class URL {
+    #query;
+    #part;
     constructor(address) {
-      const m =
-        /^\s*(https?):[/\\]*(?:([^/?#@:]*)(?::([^/?#@]*))?@)?([^/?#@:\s]+)(?::(\d*))?([/\\][^?#]*)?(\?[^#]*)?(#.*)?$/i.exec(
-          String(address).trim(),
-        );
-      if (!m || /[<>^|%"{}`]/.test(m[4])) throw new TypeError('Invalid URL: ' + address);
-      const [, scheme, username = '', password = '', host, port = '', path = '/', search = '', hash = ''] = m;
-      const escape = text => text.replace(/[^\x21-\x7e]|["<>`]/gu, encodeURIComponent);
+      const text = String(address)
+        .toWellFormed()
+        .replace(/^[\0- ]+|[\0- ]+$/g, '')
+        .replace(/[\t\n\r]/g, '');
+      const [, scheme, front, search = '', hash = ''] = /^(https?):([^?#]*)(\?[^#]*)?(#.*)?$/is.exec(text) || [];
+      const [, who, site, port = '', path] =
+        /^\/*(?:([^/]*)@)?([^/@:]+)(?::(\d*))?(\/.*)?$/s.exec((front || '').replace(/\\/g, '/')) || [];
+      const name = written(site || '');
+      if (!isSite(name) || port > 65535 || /[^\w.~!$&'()*+,%:-]|:.*:/.test(who || ''))
+        throw new TypeError('Invalid URL: ' + address);
       this.protocol = scheme.toLowerCase() + ':';
-      this.username = username;
-      this.password = password;
-      this.hostname = host.toLowerCase();
-      this.port = port === (this.protocol === 'https:' ? '443' : '80') ? '' : port;
-      this.host = this.hostname + (this.port && ':' + this.port);
-      this.origin = this.protocol + '//' + this.host;
-      this.pathname = escape(path.replace(/\\/g, '/'));
-      this.search = search === '?' ? '' : escape(search);
-      this.hash = hash === '#' ? '' : escape(hash);
-      const who = username || password ? username + (password && ':' + password) + '@' : '';
-      this.href = this.protocol + '//' + who + this.host + this.pathname + escape(search) + escape(hash);
+      [this.username, this.password = ''] = (who || '').split(':');
+      this.hostname = name;
+      this.port = port === '' || +port === (this.protocol === 'https:' ? 443 : 80) ? '' : String(+port);
+      this.pathname = escaped(pathOf(path || '/'), '"<>^`{}');
+      [this.#query, this.#part] = [escaped(search, `"<>'`), escaped(hash, '"<>`')];
+      [this.search, this.hash] = [this.#query, this.#part].map(each => (each.length > 1 ? each : ''));
+    }
+    get host() {
+      return this.hostname + (this.port && ':' + this.port);
+    }
+    get origin() {
+      return this.protocol + '//' + this.host;
+    }
+    /** Read afresh, so a name or password taken out is out of it. */
+    get href() {
+      const who = this.username + (this.password && ':' + this.password);
+      return this.protocol + '//' + (who && who + '@') + this.host + this.pathname + this.#query + this.#part;
     }
     toString() {
       return this.href;
