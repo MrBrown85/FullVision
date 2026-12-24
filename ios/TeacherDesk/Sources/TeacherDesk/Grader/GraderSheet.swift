@@ -23,7 +23,9 @@ struct GraderSheet: View {
     VStack(spacing: 0) {
       GraderTop(grader: grader)
       Divider()
-      grading.overlay(alignment: .top) { said.padding(.top, Look.space2) }
+      grading.overlayPreferenceValue(KeptClear.self) {
+        GraderMessage(grader: grader, clear: $0, covered: covered)
+      }
       Divider()
       GraderFoot(grader: grader, focus: $focus, covers: $covered)
     }
@@ -62,12 +64,6 @@ struct GraderSheet: View {
       }
     }
     .background(Look.bg)
-  }
-
-  @ViewBuilder private var said: some View {
-    if let told = grader.told {
-      UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
-    }
   }
 
   // MARK: Undo, in the Edit menu

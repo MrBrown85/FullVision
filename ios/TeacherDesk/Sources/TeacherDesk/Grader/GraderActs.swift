@@ -12,13 +12,18 @@ extension Grader {
     }
   }
 
-  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
+  private func press(on row: Door.RowId, for cell: Door.Cell) {
     focus = .card(row)
+    pressed = Pressed(row: row, cell: cell, times: (pressed?.times ?? 0) + 1)
+  }
+
+  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
+    press(on: row, for: cell)
     act(cell) { try await $0.levelPicked($1, rowId: row, key: level) }
   }
 
   func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
-    focus = .card(row)
+    press(on: row, for: cell)
     act(cell) { try await $0.plusMinusPicked($1, rowId: row, sign: sign) }
   }
 

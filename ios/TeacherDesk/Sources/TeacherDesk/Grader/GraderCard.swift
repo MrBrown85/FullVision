@@ -20,6 +20,7 @@ struct GraderCard: View {
       }
       Group {
         LevelPicker(card: card, grader: grader)
+          .keptClear(\.levels, grader.pressed?.cell == shown.cell && grader.pressed?.row == card.rowId)
         if shown.levelWords != .never { words }
         if card.checklist != nil, grader.isOpen(card) { checks }
         RowComments(card: card, grader: grader, focus: focus)

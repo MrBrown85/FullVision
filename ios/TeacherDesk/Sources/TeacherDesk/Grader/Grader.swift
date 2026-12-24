@@ -39,10 +39,18 @@ final class Grader: Identifiable {
     var was: String
   }
 
+  struct Pressed: Equatable {
+    let row: Door.RowId
+    let cell: Door.Cell
+    let times: Int
+  }
+
   private(set) var place: Rules.GraderPlace
   private(set) var shown: Rules.GraderShown
   private(set) var typed: Typed?
-  /// Said over the foot for a while, whoever is on the page by then.
+  /// The levels last pressed.
+  var pressed: Pressed?
+  /// Said over the page for a while, whoever is on the page by then.
   var told: Rules.GraderTold?
   /// What a Return or a Take Back asks before it goes on.
   var asked: MenuQuestion?
