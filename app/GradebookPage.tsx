@@ -2,15 +2,18 @@ import { useState } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
+import type { Ways } from '../features/class-results/web/ClassResults.tsx';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { Gradebook } from '../features/gradebook/web/Gradebook.tsx';
-import { useOffer } from '../features/gradebook/web/useOffer.ts';
+import { useGradebook } from '../features/gradebook/web/useGradebook.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { todayAt } from './pages.ts';
+import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
+import { useMessages } from './useMessages.ts';
 import { useTitle } from './useTitle.ts';
 
 /** The Gradebook of the open class. Another class starts it afresh: its own search, filters and order. */
@@ -20,23 +23,37 @@ export function GradebookPage() {
   return classId && <ClassGradebook key={classId} classId={classId} />;
 }
 
+/** Where Class Results leads. */
+const waysFrom = (classId: ClassId): Ways => ({
+  studentPage: id => todayAt('/student', { id, course: classId }),
+  editPage: edit => todayAt('/assignments', { course: classId, edit }),
+  printPage: print => todayAt('/assignments', { course: classId, print }),
+  observationsPage: '/observations',
+});
+
 /** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
-  const offer = useOffer(classId);
+  const page = useGradebook(classId);
+  const { offer, telling } = useMessages(classId);
+  const grading = useGrading(classId, telling);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const help = useHelp();
   const hasSide = help.at === null;
   const { panel, ...results } = useClassResults({
     classId,
-    ways: {
-      studentPage: id => todayAt('/student', { id, course: classId }),
-      editPage: edit => todayAt('/assignments', { course: classId, edit }),
-      printPage: print => todayAt('/assignments', { course: classId, print }),
-      observationsPage: '/observations',
-    },
+    ways: waysFrom(classId),
     observe: (students, assessment, opener) =>
       observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
+    // As the title's menu does: from the first row, and down them.
+    grade: (assessmentId, opener) =>
+      grading.grade({
+        assessmentId,
+        students: page.students,
+        row: 0,
+        from: opener.getBoundingClientRect(),
+        onClosed: () => opener.focus({ preventScroll: true }),
+      }),
     onMarked: (count, status) => offer.tell(blanksWords(count, status)),
   });
   /** Class Results takes the side from Help. Help closed any other way leaves it as it was. */
@@ -49,14 +66,17 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
     <>
       <Gradebook
         classId={classId}
+        page={page}
         todayAt={todayAt}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
+        onGrade={grading.grade}
         offer={offer}
         results={hasSide ? results : behindHelp}
         onPrint={shown => setPrinting({ shown })}
       />
       {hasSide && panel}
       {box}
+      {grading.box}
       {printing && <PrintGrades classId={classId} shown={printing.shown} onClose={() => setPrinting(null)} />}
     </>
   );

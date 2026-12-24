@@ -16,6 +16,7 @@ export function Header(props: {
   readonly assessment: Assessment;
   readonly editPage: string;
   readonly printPage: string;
+  readonly onGrade: (opener: HTMLElement) => void;
   readonly onClose: () => void;
 }) {
   const { assessment } = props;
@@ -40,6 +41,9 @@ export function Header(props: {
         <CloseButton label={LABELS.close} onClose={props.onClose} />
       </div>
       <div className={css['ways']}>
+        <button type="button" className={css['grade']} onClick={({ currentTarget }) => props.onGrade(currentTarget)}>
+          {LABELS.grade}
+        </button>
         <a className={css['way']} href={props.editPage}>
           {LABELS.edit}
         </a>

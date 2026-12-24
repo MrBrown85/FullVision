@@ -78,6 +78,14 @@ final class GridInWindow {
     try await settle()
   }
 
+  /// Goes to a score as the arrow keys do: a click opens the Grader on it. A box left open is saved.
+  func choose(_ row: Int, _ column: Int) async throws {
+    window.makeFirstResponder(grid)
+    grid.choose(Rules.Place(row: Double(row), column: Double(column)))
+    grid.answer()
+    try await settle()
+  }
+
   /// Clicks a score, brought on screen first.
   func click(_ row: Int, _ column: Int) async throws {
     grid.reveal(Rules.Place(row: Double(row), column: Double(column)))

@@ -21,7 +21,7 @@ struct GradebookEntryProofTests {
   @Test func theBoxSavesAndMovesAsItsKeysSay() async throws {
     let page = try await GridInWindow(mac)
     let column = try page.column("sci8q12")
-    try await page.click(0, column)
+    try await page.choose(0, column)
     try await page.press("9", "Enter")
     #expect(try await page.saved(0, column).points == 9)
     #expect(page.mark(0, column).shown.text == "9")
@@ -31,13 +31,13 @@ struct GradebookEntryProofTests {
     #expect(try await page.saved(1, column).points == 5)
     #expect(page.model.place == place(1, column + 1))
     page.model.box = nil
-    try await page.click(1, column)
+    try await page.choose(1, column)
     try await page.press("6")
     try await page.press("Tab", shift: true)
     #expect(try await page.saved(1, column).points == 6)
     #expect(page.model.place == place(1, column - 1))
     page.model.box = nil
-    try await page.click(1, column)
+    try await page.choose(1, column)
     try await page.press("2", "Escape")
     #expect(try await page.saved(1, column).points == 6)
     #expect(page.model.box == nil && page.model.place == place(1, column))
@@ -55,7 +55,7 @@ struct GradebookEntryProofTests {
     #expect(rows.count == 3)
     let next = try await page.saved(1, column)
     #expect(Set(next.levels.values.map(\.level)).count > 1)
-    try await page.click(0, column)
+    try await page.choose(0, column)
     try await page.press("2", "Enter")
     let saved = try await page.saved(0, column)
     #expect(rows.allSatisfy { saved.levels[$0] == Door.Level(level: 2, plusMinus: 0) })
@@ -70,7 +70,7 @@ struct GradebookEntryProofTests {
     #expect(try await page.desk.door.lastChange(page.page.classId) == change)
     // The level it held, typed over it, goes to all of them.
     try await page.press("Escape")
-    try await page.click(1, column)
+    try await page.choose(1, column)
     try await page.press(held, "Enter")
     let typed = try await page.saved(1, column)
     #expect(rows.allSatisfy { typed.levels[$0].map { "\($0.level) \($0.plusMinus)" } == "\(held) 0" })
@@ -81,7 +81,7 @@ struct GradebookEntryProofTests {
     let page = try await GridInWindow(mac)
     let (points, levels) = (try page.column("sci8q12"), try page.column("sci8-quiz-growth-explain"))
     for typo in [["9", "-"], ["-"], ["."], ["1", "e"]] {
-      try await page.click(0, points)
+      try await page.choose(0, points)
       page.model.choose(.edit, at: place(0, points))
       try await page.settle()
       for key in typo { try await page.press(key) }
@@ -91,14 +91,14 @@ struct GradebookEntryProofTests {
     }
     let was = try await page.saved(0, levels)
     for typo in ["5", "0", "."] {
-      try await page.click(0, levels)
+      try await page.choose(0, levels)
       page.model.choose(.edit, at: place(0, levels))
       try await page.settle()
       try await page.press(typo, "Enter", "Escape")
       #expect(try await page.saved(0, levels) == was)
     }
     for column in [points, levels] {
-      try await page.click(0, column)
+      try await page.choose(0, column)
       page.model.choose(.edit, at: place(0, column))
       try await page.settle()
       try await page.press("Backspace", "Enter", "Escape")
@@ -114,7 +114,7 @@ struct GradebookEntryProofTests {
     let page = try await GridInWindow(mac)
     let column = try page.column("sci8q12")
     func type(_ typed: String) async throws -> String? {
-      try await page.click(0, column)
+      try await page.choose(0, column)
       page.model.said = nil
       page.model.choose(.edit, at: place(0, column))
       try await page.settle()
@@ -173,12 +173,12 @@ struct GradebookEntryProofTests {
     page.model.view = .scores
     try await page.settle()
     let points = try page.column("sci8q12")
-    try await page.click(0, points)
+    try await page.choose(0, points)
     page.model.choose(.edit, at: place(0, points))
     try await page.settle()
     #expect(page.model.box == nil && page.model.said?.words.hasPrefix("Marked Missing.") == true)
     // Marked while the box was open: the box does not save.
-    try await page.click(1, points)
+    try await page.choose(1, points)
     try await page.press("4")
     try await page.run("setAssignmentStatus('sci8', 'st2', 'sci8q12', 'NS')")
     let was = try await page.saved(1, points).points
@@ -217,7 +217,7 @@ struct GradebookEntryProofTests {
           a.id === 'sci8-quiz-growth-explain' ? { ...a, date: '' } : a))
         """)
     let column = try page.column("sci8-quiz-growth-explain")
-    try await page.click(0, column)
+    try await page.choose(0, column)
     try await page.press("3", "Enter")
     let days = try await page.desk.door.engine.value(
       [String].self, "getScores('sci8').st1.filter(e => e.assessmentId === 'sci8-quiz-growth-explain').map(e => e.date)"
@@ -233,7 +233,7 @@ struct GradebookEntryProofTests {
     mac.server.refuse("upsert_tag_score", 403, #"{"code":"42501","message":"permission denied"}"#)
     let column = try page.page.column(.levels)
     let level = page.mark(0, column).shown.level == 2 ? "3" : "2"
-    try await page.click(0, column)
+    try await page.choose(0, column)
     try await page.press(level, "Enter", "Escape")
     try await until { page.desk.saving?.state == .problem }
     try await page.settle()

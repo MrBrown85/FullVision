@@ -94,7 +94,7 @@ struct GradebookExportProofTests {
 
     try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
     let column = try page.column("sci8q12")
-    try await page.click(0, column)
+    try await page.choose(0, column)
     try await page.press("7")
     try #require(page.model.box != nil)
     page.model.export(in: chosen)
