@@ -211,7 +211,7 @@ test.describe.serial('one signed-in visit', () => {
       await s.getByRole('button', { name: 'Open' }).click();
       const res = await answered;
       expect((await res.json()).error, 'the function names the card as not found').toBe('not_found');
-      await expect(s.locator('body')).toContainText("That code didn't work");
+      await expect(s.locator('body')).toContainText('This code was not recognized');
     } finally {
       await student.close();
     }
