@@ -53,7 +53,9 @@ function labelsSwift() {
     .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
   return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
     const labels = declared(file).words.get('LABELS') ?? [];
-    const lines = labels.map(({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`);
+    const lines = labels.map(
+      ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
+    );
     return ['', `  public enum ${name}Labels {`, ...lines, '  }'];
   });
 }
