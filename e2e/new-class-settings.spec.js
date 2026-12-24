@@ -112,7 +112,9 @@ test('an old link to sentence starters goes to its new page, and one to New Clas
   await expect(page).toHaveURL(`${NEW_APP}/class-settings?manage=new`);
 });
 
-test('looking at a class, an archived one too, opens it nowhere and notes nothing (A10)', async ({ page }) => {
+test('looking at a class, an archived one too, makes it the open one nowhere, and is noted once a day (A8, A10)', async ({
+  page,
+}) => {
   await signIn(page);
   await row(page, 'Science 8 Last Year').click();
   await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
@@ -121,8 +123,16 @@ test('looking at a class, an archived one too, opens it nowhere and notes nothin
   await expect(description(page)).toBeEditable();
   await row(page, 'Art 9').click();
   await expect(heading(page, 'Art 9')).toBeVisible();
-  const noted = (await calls(page, 'note_course_opened')).map(each => each.p_course_id);
-  expect(noted.filter(cid => cid !== SCIENCE)).toEqual([]);
+  // Picking a class here keeps its photos another year (DECISIONS, "Photos stay with the class", 5).
+  await row(page, 'Science 8 Last Year').click();
+  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
+  const ids = await page.evaluate(() =>
+    Object.fromEntries(Object.values(window.COURSES).map(({ id, name }) => [name, id])),
+  );
+  const noted = async () => (await calls(page, 'note_course_opened')).map(each => each.p_course_id);
+  await expect
+    .poll(async () => (await noted()).filter(cid => cid !== SCIENCE).sort())
+    .toEqual([ids['Art 9'], ids['Science 8 Last Year']].sort());
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click();
   await expect(page.getByLabel('Select course')).toHaveValue(SCIENCE);
 });
