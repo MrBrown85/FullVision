@@ -29,6 +29,7 @@ struct QuizCountTests {
     mac.server.letGo("get_class_bundle")
     await opening.value
     try await until { page.sheet?.waiting == 1 }
+    #expect(page.sheet?.waiting == 1)
     let reads = mac.server.count("list_quiz_tries")
     #expect(reads == 1)
 
@@ -40,6 +41,7 @@ struct QuizCountTests {
     _ = try await desk.door.engine.call("(now => void (Date.now = () => now() + 130000))(Date.now)")
     try await one.level(2, desk)
     try await until { page.sheet?.waiting == 2 }
+    #expect(page.sheet?.waiting == 2)
     #expect(mac.server.count("list_quiz_tries") == reads + 1)
   }
 }
