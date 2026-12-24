@@ -33,6 +33,8 @@ struct StudentPageTabView: View {
     .onGeometryChange(for: CGSize.self, of: \.size) { room = $0 }
     .reads(model.asked) { try await model.read() }
     .task { await model.watch() }
+    .onAppear { model.came() }
+    .onDisappear { model.left() }
     .sheet(item: $model.preview) { StudentPreviewSheet(preview: $0, room: room) }
     .sheet(isPresented: $model.isStickering) { StickerSheets(desk: model.desk, classId: model.classId) }
     .sheet(isPresented: $model.isShowing) { if let held = model.held { ShowCards(faces: held.faces) } }

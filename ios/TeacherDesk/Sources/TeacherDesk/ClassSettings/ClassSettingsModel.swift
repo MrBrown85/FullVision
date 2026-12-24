@@ -54,8 +54,12 @@ final class ClassSettingsModel {
     (details, otherBlock, blockOn) = (now, other, on)
   }
 
-  /// Brings the class to this device, and the rest of the list with it.
-  func look() async { try? await desk.door.readClassesIn(classId) }
+  /// Brings the class to this device, and the rest of the list with it. Looking at a class here, archived or not, keeps
+  /// its photos another year.
+  func look() async {
+    try? await desk.door.noteOpened(classId)
+    try? await desk.door.readClassesIn(classId)
+  }
 
   func tryAgain() {
     guard !isTrying else { return }

@@ -46,7 +46,11 @@ struct Sidebar: View {
 
   private var chosen: Binding<Door.StudentId?> {
     Binding {
-      if case .student(let id) = desk.place { id } else { notes == nil ? nil : desk.commentOn }
+      switch desk.place {
+      case .student(let id): id
+      case .page(.bulletins): desk.lastStudent.flatMap { $0.classId == desk.classId ? $0.id : nil }
+      default: notes == nil ? nil : desk.commentOn
+      }
     } set: { id in
       guard let id else { return }
       if notes == nil { desk.place = .student(id) } else { desk.commentOn = id }
@@ -81,7 +85,11 @@ struct Sidebar: View {
     } else {
       List(roster.found(typed).filter { notes == nil || comments?.isListed($0.student.id) != false }, selection: chosen)
       {
-        StudentRow(row: $0, note: notes?[$0.student.id])
+        row in
+        StudentRow(row: row, note: notes?[row.student.id])
+          // Beside Bulletins one can be selected already, and the list says nothing of a press on that one.
+          .simultaneousGesture(
+            TapGesture().onEnded { if desk.place == .page(.bulletins) { chosen.wrappedValue = row.student.id } })
       }
     }
   }

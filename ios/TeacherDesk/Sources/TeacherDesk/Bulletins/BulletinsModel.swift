@@ -206,13 +206,13 @@ final class BulletinsModel {
   /// Assignments, at the work it is linked to.
   func openWork(_ id: Door.AssessmentId) { desk.openWork(WorkLink(classId: classId, open: id)) }
 
-  /// The student page on Bulletins, as the first student by last name has it. None is ever chosen in the list here: a
-  /// press on one goes to their page.
+  /// The student page on Bulletins, as the student selected in the list has it, or the first by last name.
   func preview() {
     Task {
       let students = try? await desk.door.readStudents(classId, order: .lastName)
-      if previewing == nil, let first = students?.first {
-        previewing = StudentPreview(desk, classId, first.id, first.name, tab: .bulletins)
+      let last = desk.lastStudent.flatMap { $0.classId == classId ? $0.id : nil }
+      if previewing == nil, let one = students?.first(where: { $0.id == last }) ?? students?.first {
+        previewing = StudentPreview(desk, classId, one.id, one.name, tab: .bulletins)
       }
     }
   }
