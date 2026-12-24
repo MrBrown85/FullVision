@@ -59,7 +59,7 @@ struct SourcesSheet: View {
         Look.dividerSubtle.frame(height: 1)
         HStack(alignment: .firstTextBaseline) {
           line(source.part, source.from)
-          WordChip(source.who.rawValue, source.who == .you ? .own : .plain)
+          WordChip(source.who.rawValue, source.who.rawValue == "You" ? .own : .plain)
         }
       }
     }

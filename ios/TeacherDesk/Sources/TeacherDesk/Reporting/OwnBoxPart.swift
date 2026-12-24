@@ -93,7 +93,8 @@ struct OwnBox: View {
           draft?.part.rawValue ?? ""
         } set: { id in
           guard let part = Rules.PartId(rawValue: id) else { return }
-          (draft?.part, draft?.caseId) = (part, "")
+          draft?.part = part
+          draft?.caseId = ""
         }
       ) { ForEach(parts, id: \.id) { Text($0.name).tag($0.id) } }
       Picker(

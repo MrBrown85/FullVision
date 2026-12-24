@@ -141,13 +141,14 @@ final class WriteCommentsModel {
   func readNotes() {
     looking?.cancel()
     looking = Task {
-      repeat {
+      while !Task.isCancelled {
         let read = (try? await rules.readCommentNotes(classId)) ?? nil
         guard !Task.isCancelled else { return }
         let now = read.map { Dictionary($0.map { ($0.studentId, $0) }) { first, _ in first } }
         if notes != now { notes = now }
         try? await Task.sleep(for: .milliseconds(30))
-      } while !Task.isCancelled && (try? await rules.nextLookWorkedOut(classId)) == true
+        guard (try? await rules.nextLookWorkedOut(classId)) == true else { return }
+      }
     }
   }
 
@@ -189,8 +190,11 @@ final class WriteCommentsModel {
         if visit.added == id { visit.added = "" }
       }
     }
-    if !said.words.isEmpty {
-      told = Told(words: said.words, undo: said.canUndo ? { [weak self] in self?.takeBackLast() } : nil)
+    guard !said.words.isEmpty else { return }
+    if said.canUndo {
+      told = Told(words: said.words) { [weak self] in self?.takeBackLast() }
+    } else {
+      told = Told(words: said.words, undo: nil)
     }
   }
 

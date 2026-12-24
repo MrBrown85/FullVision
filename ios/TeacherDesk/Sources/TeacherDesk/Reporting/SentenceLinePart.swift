@@ -38,7 +38,7 @@ private struct SentenceLine: View {
     let isLit = model.visit.lit == line.key
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-        if line.up != nil || line.down != nil { Grip(line: line, model: model) }
+        if line.up != nil || line.down != nil { SentenceGrip(line: line, model: model) }
         words
         marks
         buttons
@@ -318,7 +318,7 @@ private struct Dragged: ViewModifier {
 }
 
 /// Drags a sentence within its list, or moves it with the arrow keys.
-private struct Grip: View {
+private struct SentenceGrip: View {
   let line: Rules.LineDrawn
   let model: WriteCommentsModel
 

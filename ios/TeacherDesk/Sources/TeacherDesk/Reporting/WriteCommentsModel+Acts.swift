@@ -43,7 +43,7 @@ extension WriteCommentsModel {
     guard let id = student?.id else { return }
     Task {
       let next = try? await rules.studentBeside(classId, studentId: id, isDown: isDown, isNarrowed: isNarrowed)
-      if let next, let id = next { desk.commentOn = id } else if isDown { desk.isPrintingReports = true }
+      if let next { desk.commentOn = next } else if isDown { desk.isPrintingReports = true }
     }
   }
 
@@ -77,7 +77,8 @@ extension WriteCommentsModel {
   func graded(_ grader: Grader) async {
     await grader.finish()
     guard let said = grader.told else { return }
-    told = Told(words: said.words, undo: said.change.map { change in { grader.takeBack(change) } })
+    guard let change = said.change else { return told = Told(words: said.words, undo: nil) }
+    told = Told(words: said.words) { grader.takeBack(change) }
   }
 
   func edit() {
