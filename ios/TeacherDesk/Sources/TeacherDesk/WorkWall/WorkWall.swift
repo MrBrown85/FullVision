@@ -33,9 +33,9 @@ final class WorkWall {
 
   func read() async {
     let asked = asked
-    guard let now = try? await desk.door.rules.readWorkWall(classId, id: assessmentId, asked: asked),
-      asked == self.asked
-    else { return }
+    let now: Rules.WallShown?
+    do { now = try await desk.door.rules.readWorkWall(classId, id: assessmentId, asked: asked) } catch { return }
+    guard asked == self.asked else { return }
     if shown != now { shown = now }
     // As it opened: grading the last of it doesn't put the cards in another order.
     if let now, asked.sort == nil { self.asked.sort = now.sort }

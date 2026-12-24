@@ -66,13 +66,6 @@ struct ShowChips<Id: Hashable>: View {
   }
 }
 
-/// A dot in a level's colour.
-struct LevelDot: View {
-  let level: Double
-
-  var body: some View { Circle().fill(Look.mark(level)).frame(width: 8, height: 8).accessibilityHidden(true) }
-}
-
 /// A chip for the one thing a list is narrowed to. A press shows all of it.
 struct OnlyChip: View {
   let name: String
