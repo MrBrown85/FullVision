@@ -90,12 +90,12 @@ struct ObservationsTests {
     try serve([Note("A secret.", type: "concern")])
     let desk = try await mac.signedIn()
     let model = ObservationsModel(desk, try #require(desk.classId))
-    await model.read()
+    try await model.read()
     let covered = try #require(model.cards.first)
     #expect(covered.text.isEmpty && model.isCovered(covered))
     model.toggle(covered)
     #expect(model.isCovered(covered))
-    await model.read()
+    try await model.read()
     let open = try #require(model.cards.first)
     #expect(open.text == "A secret." && !model.isCovered(open))
     model.toggle(open)
@@ -138,7 +138,7 @@ struct ObservationsTests {
     #expect(!page.has("No Observations Yet"))
     let model = try #require(page.model)
     model.showMore()
-    for _ in 0..<3 { await model.read() }
+    for _ in 0..<3 { try await model.read() }
     #expect(asks == 2)
     desk.place = .page(.gradebook)
     try await until { !page.has("Didn’t Load") }
@@ -162,7 +162,7 @@ struct ObservationsTests {
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
     let opening = Task { await page.desk.openClass(next) }
     try await until { page.desk.classId == next && page.model?.classId == next }
-    for _ in 0..<3 { await page.model?.read() }
+    for _ in 0..<3 { try await page.model?.read() }
     #expect(asks == 0)
     mac.server.letGo("get_class_bundle")
     await opening.value
@@ -183,10 +183,10 @@ struct ObservationsTests {
     mac.server.letGo("get_observations")
     let model = ObservationsModel(page.desk, first)
     try await until {
-      await model.read()
+      try await model.read()
       return model.cards.contains { $0.text == "Long ago." }
     }
-    await page.model?.read()
+    try await page.model?.read()
     #expect(page.has("Only in the second.") && !page.has("Long ago.") && !page.has("The newest."))
   }
 

@@ -112,7 +112,7 @@ struct FindPanel: View {
     }
   }
 
-  private func pick(_ side: Rules.Side, _ day: String) {
+  private func pick(_ side: Rules.RangeSide, _ day: String) {
     model.filter { try await $0.withRange($1, side: side, day: day) }
   }
 }

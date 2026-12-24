@@ -25,7 +25,7 @@ struct ObservationsFilterTests {
   /// Waits for the feed to be read with what is now chosen.
   private func settled(_ model: ObservationsModel, _ isSo: @escaping (Rules.NoteFilters) -> Bool) async throws {
     try await until { isSo(model.filters) }
-    await model.read()
+    try await model.read()
   }
 
   @Test func searchFindsByWordAndStartsAtTheNewest() async throws {
@@ -34,7 +34,7 @@ struct ObservationsFilterTests {
     model.showMore()
     model.search = "  LAB skills "
     #expect(model.limit == ObservationsModel.step)
-    await model.read()
+    try await model.read()
     #expect(!model.cards.isEmpty)
     #expect(model.cards.allSatisfy { $0.isCovered || $0.text.localizedCaseInsensitiveContains("lab skills") })
     model.search = "no note says this"
@@ -50,14 +50,14 @@ struct ObservationsFilterTests {
     defer { page.close() }
     let secret = try #require(model.cards.first { $0.isCovered })
     model.toggle(secret)
-    await model.read()
+    try await model.read()
     let words = try #require(model.cards.first { $0.key == secret.key }).text
     #expect(!words.isEmpty)
     model.search = words
-    await model.read()
+    try await model.read()
     #expect(model.cards.contains { $0.key == secret.key })
     model.toggle(secret)
-    await model.read()
+    try await model.read()
     #expect(!model.cards.contains { $0.key == secret.key })
   }
 
