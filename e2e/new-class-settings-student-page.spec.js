@@ -41,6 +41,21 @@ test('drafts are counted, and returned only on a yes (H7, H8)', async ({ page })
   await expect(list(page)).toHaveCount(0);
 });
 
+test('with no choice made neither way is marked, and looking chooses nothing (H6)', async ({ page }) => {
+  const stored = () => page.evaluate(() => window.getReturnSettings('sci8').return_grades);
+  await page.evaluate(() =>
+    window.saveCourseConfig('sci8', { ...window.getCourseConfig('sci8'), return_grades: null }),
+  );
+  await page.reload();
+  const ways = page.getByRole('group', { name: 'Return Grades' });
+  await expect(page.getByText('Until you do, a grade shows as soon as you save it.')).toBeVisible();
+  await expect(ways.getByRole('button', { pressed: true })).toHaveCount(0);
+  expect(await stored()).toBeNull();
+  await button(page, 'When I Return Them').click();
+  await expect(ways.getByRole('button', { pressed: true })).toHaveText('When I Return Them');
+  expect(await stored()).toBe('on_return');
+});
+
 test('cards print once, their codes are kept nowhere, and a replaced one asks (I2-I9, J2)', async ({ page }) => {
   await button(page, 'Make and Print 27 Cards').click();
   await expect(page.getByText('27 cards went to the printer.')).toBeVisible();
@@ -100,7 +115,10 @@ test('each student has a sheet of stickers, and one keeps the same code (I21, I2
   expect(await codes()).not.toBe(before);
 });
 
-test('Preview as Student opens the student’s own page (H24, H26)', async ({ page }) => {
+test('Preview as Student opens the student’s own page (H24, H26, H33)', async ({ page }) => {
   await button(page, 'Open Preview').click();
   await expect(page.locator('#preview-student')).toContainText('Cece');
+  // Turned off, on another device say: the preview no longer shows what the student sees.
+  await page.evaluate(() => window.saveReturnSettings('sci8', { student_page_enabled: false }));
+  await expect(page.locator('#preview-student')).toHaveCount(0);
 });
