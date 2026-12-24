@@ -9,7 +9,7 @@
   font-weight: 600;
 }
 
-.comment > textarea {
+.box {
   composes: edge from '../../../ui/TextBox.module.css';
   width: 100%;
   padding: 7px var(--space-3);
@@ -17,6 +17,6 @@
   resize: vertical;
 }
 
-.comment > textarea::placeholder {
+.box::placeholder {
   color: var(--text-2);
 }

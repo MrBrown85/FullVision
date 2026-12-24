@@ -55,6 +55,7 @@ export function OverallComment({ grading, student }: { readonly grading: Grading
       <textarea
         id={id}
         rows={2}
+        className={css['box']}
         placeholder={`Add an overall comment for ${student.first}`}
         value={text}
         onChange={({ target }) => setTyped(target.value)}
