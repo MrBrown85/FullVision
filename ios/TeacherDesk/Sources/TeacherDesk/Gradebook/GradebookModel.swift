@@ -143,6 +143,8 @@ final class GradebookModel {
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
     await results.read()
+    // Answers to a quiz don't come with the class. They come in later, and the page reads itself again.
+    try? await desk.door.lookForQuizzes(classId)
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
