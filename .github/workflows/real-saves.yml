@@ -7,10 +7,8 @@ name: Saves to a real database
 # After a merge to main, nightly at 11:00 UTC, and by hand (Actions > Saves to a real database > Run workflow). It is
 # not a required check and never runs on a pull request.
 #
-# "computer" makes its own PostgreSQL 17 on the runner from the repo, with no keys. "branch" runs the same tests on a
-# Supabase branch, and is skipped until the variables FV_SAVES_URL and FV_SAVES_KEY and the secret FV_SAVES_PASSWORD
-# are set. The tests refuse to start on gradebook-prod. A failure opens or updates one issue labelled
-# real-saves-failing; a run where both pass closes it.
+# It makes its own PostgreSQL 17 on the runner from the repo, and is given no database address and no secrets. A failure
+# opens or updates one issue labelled real-saves-failing; a pass closes it.
 on:
   push:
     branches: [main]
@@ -22,45 +20,28 @@ on:
 permissions:
   contents: read
 
-# One class on the branch, so one run at a time.
 concurrency:
   group: real-saves
   cancel-in-progress: false
 
 jobs:
   saves:
-    name: Saves (${{ matrix.on }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        on: [computer, branch]
-    env:
-      # With no branch set, the branch's run has nothing to do.
-      READY: ${{ matrix.on == 'computer' || vars.FV_SAVES_URL != '' }}
     steps:
-      - name: Say so when there is no branch
-        if: env.READY != 'true'
-        run: echo "::notice::No Supabase branch is set (FV_SAVES_URL), so only the throwaway database was tested."
-
       - name: Check out repository
-        if: env.READY == 'true'
         uses: actions/checkout@v4
 
       - name: Set up Node.js
-        if: env.READY == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
 
       - name: Install dependencies
-        if: env.READY == 'true'
         run: npm ci
 
       - name: Install Chromium
-        if: env.READY == 'true'
         run: |
           # live-student.yml says why each of these lines is here.
           sudo rm -f /etc/apt/sources.list.d/microsoft*
@@ -73,31 +54,21 @@ jobs:
           if [ -z "$ok" ]; then npx playwright install chromium; fi
 
       - name: Install PostgreSQL 17
-        if: matrix.on == 'computer'
         run: |
           sudo apt-get install -y postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
 
-      - name: Run the tests on a throwaway database
-        if: matrix.on == 'computer'
+      - name: Run the tests
         env:
           PG_BIN: /usr/lib/postgresql/17/bin
-        run: npm run test:saves
-
-      - name: Run the tests on the Supabase branch
-        if: matrix.on == 'branch' && env.READY == 'true'
-        env:
-          FV_SAVES_URL: ${{ vars.FV_SAVES_URL }}
-          FV_SAVES_KEY: ${{ vars.FV_SAVES_KEY }}
-          FV_SAVES_PASSWORD: ${{ secrets.FV_SAVES_PASSWORD }}
         run: npm run test:saves
 
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: real-saves-${{ matrix.on }}
+          name: real-saves
           # The repository is public: pictures of the made-up class and the tests' own words, nothing else.
           path: |
             test-results/**/*.png
@@ -117,22 +88,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Bring the reports
+      - name: Bring the report
         if: needs.saves.result == 'failure'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          path: reports
+          name: real-saves
+          path: report
 
       - name: Open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
-          # What live-report.mjs keeps out of an issue.
-          TEST_USER_PASSWORD: ${{ secrets.FV_SAVES_PASSWORD }}
           RESULT: ${{ needs.saves.result }}
         run: |
           node scripts/live-report.mjs "$RESULT" \
             --label real-saves-failing \
             --title "The new web app's saves are failing on a real database" \
             --what "The new web app's saves failed on a real database (e2e-saves/): the screen may say saved when nothing was kept" \
-            --reports reports/real-saves-computer/saves.json reports/real-saves-branch/saves.json
+            --reports report/saves.json

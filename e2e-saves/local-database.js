@@ -8,7 +8,8 @@ import { delimiter, join } from 'node:path';
 import { TEACHER } from './where.js';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
-export const PG_PORT = Number(process.env.FV_SAVES_PG_PORT) || 54427;
+/** Moves with the site's own (playwright.saves.config.js), so two runs can go at once. */
+const PG_PORT = (Number(process.env.PORT) || 9447) + 45000;
 const url = name => `postgresql://postgres@127.0.0.1:${PG_PORT}/${name}`;
 
 function bin() {
