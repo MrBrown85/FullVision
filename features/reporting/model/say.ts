@@ -36,7 +36,7 @@ function contextNaming(desk: Desk, box: BoxKey, fact: string): Context | null {
 }
 
 /** The context a sentence was filled from: one that names the skill it does. */
-export function contextOfRow(desk: Desk, row: Row, box: BoxKey): Context {
+function contextOfRow(desk: Desk, row: Row, box: BoxKey): Context {
   const skill = factKeysOf(row).find(key => key.startsWith('comp:'));
   const isNamed = box === 'strength' || row.step === 'nextStep';
   return (skill && isNamed && contextNaming(desk, box, skill)) || desk.context;

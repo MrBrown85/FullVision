@@ -21,9 +21,11 @@ import { ChoiceMenu } from '../ui/ChoiceMenu.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { LevelBadge } from '../ui/LevelBadge.tsx';
 import { Picker } from '../ui/Picker.tsx';
+import { Segments } from '../ui/Segments.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
+import type { RosterNote } from '../features/reporting/model/comments.ts';
 import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
 import css from './Sidebar.module.css';
@@ -41,6 +43,8 @@ const ORDERS = (['firstName', 'lastName', 'gradeLow', 'missing', 'flagged'] as c
   id,
   name: ORDER_NAMES[id],
 }));
+const CHANGED =
+  'Approved, but a sentence no longer matches the gradebook or your class settings. Open the student to see what changed.';
 const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   grade: 'Grade',
   percent: 'Percentage',
@@ -95,8 +99,15 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
           <OrderMenu classId={classId} />
           <ShowMenu classId={classId} />
         </div>
+        {comments && comments.all > 0 && <LookSwitch comments={comments} />}
       </div>
-      <Names classId={classId} students={found} shown={shown} comments={comments} isWaiting={isWaiting} />
+      <Names
+        classId={classId}
+        students={comments ? found.filter(({ id }) => comments.isIn(id)) : found}
+        shown={shown}
+        comments={comments}
+        isWaiting={isWaiting}
+      />
     </aside>
   );
 }
@@ -133,15 +144,39 @@ function Names(props: {
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
           {!comments && <Badges classId={classId} of={student.id} />}
-          {comments?.notes.get(student.id)?.isReady && (
-            <span className={css['ready']} role="img" aria-label="Ready">
-              ✓
-            </span>
-          )}
+          {comments && <ReadyMark note={comments.notes.get(student.id)} />}
         </StudentRow>
       ))}
     </ul>
   );
+}
+
+type CommentRoster = NonNullable<ReturnType<typeof useCommentRoster>>;
+
+/** All the class, or only those with a reason to look. */
+const LookSwitch = ({ comments }: { readonly comments: CommentRoster }) => (
+  <Segments
+    label="Show Students"
+    kind="toggles"
+    segments={[
+      { id: 'all', name: `All ${comments.all}` },
+      { id: 'look', name: `Needs a Look ${comments.looks}` },
+    ]}
+    chosen={comments.isNarrowed ? 'look' : 'all'}
+    onChoose={id => comments.narrow(id === 'look')}
+  />
+);
+
+/** ✓ on an approved comment, or a dot once a sentence of it no longer holds. */
+function ReadyMark({ note }: { readonly note: RosterNote | undefined }) {
+  if (note?.hasChanged) {
+    return <span className={css['changed']} role="img" aria-label="Approved, Something Changed" title={CHANGED} />;
+  }
+  return note?.isReady ? (
+    <span className={css['ready']} role="img" aria-label="Ready">
+      ✓
+    </span>
+  ) : null;
 }
 
 function OrderMenu({ classId }: { readonly classId: ClassId }) {

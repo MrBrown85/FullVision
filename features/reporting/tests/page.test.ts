@@ -82,7 +82,7 @@ it('puts nobody in place of the student asked for until the whole list is here',
     const waiting = page('new', { readClassState: () => state });
     expect(waiting).toMatchObject({ shown: null, isSettled: false });
     expect(waiting.isMissing).toBe(false);
-    expect(waiting.empty.title).toBe(state === 'failed' ? 'This Class Didn’t Load' : 'Loading the Comment');
+    expect(waiting.empty.title).toBe(state === 'failed' ? 'This Class Didn’t Load' : 'Loading this class…');
     expect(page('ben', { readClassState: () => state }).shown?.student.id).toBe('ben');
   }
   expect(page('', { readClassState: () => 'coming' }).shown).toBeNull();

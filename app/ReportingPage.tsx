@@ -1,19 +1,30 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { readClass } from '../data-api/classes.ts';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
+import { loadAnswers } from '../data-api/commentVoice.ts';
+import { loadAttendance } from '../data-api/commentSaved.ts';
+import { loadCommentEngine } from '../data-api/commentEngine.ts';
+import { loadOwn } from '../data-api/ownSentences.ts';
+import { readRoster } from '../data-api/roster.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
 import { LABELS } from '../features/reporting/model/labels.ts';
-import { studentAsked } from '../features/reporting/model/page.ts';
+import { lookOf } from '../features/reporting/model/look.ts';
+import { besideOf, studentAsked } from '../features/reporting/model/page.ts';
+import { useTold } from '../features/grader/web/useTold.ts';
+import type { ReportingTab } from '../features/reporting/web/Reporting.tsx';
 import { Reporting } from '../features/reporting/web/Reporting.tsx';
 import { useWriteComments } from '../features/reporting/web/useWriteComments.ts';
+import type { Ways } from '../features/reporting/web/WriteComments.tsx';
 import { NoStudent, WriteComments } from '../features/reporting/web/WriteComments.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
-import { REPORTING_PAGE, reportingAt, todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, REPORTING_PAGE, reportingAt, studentAt, todayAt } from './pages.ts';
+import { useGrading } from './useGrading.tsx';
+import { useLookFilter } from './useLookFilter.tsx';
 import { ListOver } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
 
@@ -50,12 +61,12 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   const onTab = (next: typeof tab) => go(reportingAt(classId, next));
   const asked = studentAsked(classId, link.get('course') ?? '', link.get('student') ?? '');
   const page = useWriteComments(classId, asked);
-  const student = page.shown?.student;
-  const at = reportingAt(classId, tab, tab === 'questionnaire' ? student?.id : undefined);
+  const student = page.shown?.student.id;
+  const at = reportingAt(classId, tab, tab === 'questionnaire' ? student : undefined);
   const settle = useEffectEvent(() => {
     if (!page.isSettled || page.hasCourses) return;
     if (REPORTING_PAGE + asks !== at) go(at);
-    if (student) keepLastStudent(classId, student.id);
+    if (student) keepLastStudent(classId, student);
   });
   useEffect(() => settle(), [page.isSettled, asks, at]);
   const openList = useEffectEvent(useContext(ListOver));
@@ -72,14 +83,67 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
         <NotBuilt path={REPORTING_PAGE} name={LABELS.printReports} asks={{ tab }} />
       </Reporting>
     );
+  return <Comments classId={classId} page={page} go={go} onTab={onTab} />;
+}
+
+/** Write Comments, with the Grader over it. */
+function Comments(props: {
+  readonly classId: ClassId;
+  readonly page: ReturnType<typeof useWriteComments>;
+  readonly go: (href: string) => void;
+  readonly onTab: (tab: ReportingTab) => void;
+}) {
+  const { classId, page } = props;
+  const student = page.shown?.student;
+  useLoaded(classId);
+  const telling = useTold();
+  const { box, grade } = useGrading(classId, telling);
+  const { isNarrowed } = useLookFilter();
+  const openStudent = (id: StudentId) => props.go(reportingAt(classId, 'questionnaire', id));
+  /** The next in the list as it is now, with nobody it hides. */
+  const beside = (isDown: boolean) => {
+    const students = readRoster(classId);
+    const at = students.findIndex(({ id }) => id === student?.id);
+    const isIn = (studentId: StudentId) => !isNarrowed || lookOf({ classId, studentId, report: page.report }) !== '';
+    return besideOf(students, at, isIn)[isDown ? 'below' : 'above'];
+  };
   return (
-    <WriteComments
-      classId={classId}
-      page={page}
-      todayPage={todayAt(at)}
-      dashboard={todayAt('/student', { id: student?.id ?? '', course: classId })}
-      onStudent={id => go(reportingAt(classId, 'questionnaire', id))}
-      onTab={onTab}
-    />
+    <>
+      <WriteComments
+        classId={classId}
+        page={page}
+        ways={waysFor(classId, student?.id)}
+        onStudent={openStudent}
+        beside={beside}
+        onTab={props.onTab}
+        openGrader={(assessmentId, opener) =>
+          student &&
+          grade({
+            assessmentId,
+            students: [student],
+            row: 0,
+            from: opener.getBoundingClientRect(),
+            onClosed: () => opener.focus({ preventScroll: true }),
+          })
+        }
+      />
+      {box}
+    </>
   );
+}
+
+const waysFor = (classId: ClassId, student: StudentId | undefined): Ways => ({
+  dashboard: student ? studentAt(classId, student) : '',
+  questionnaires: `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'questionnaires', class: classId }).toString()}`,
+  editStudent: todayAt('/student', { id: student ?? '', course: classId }),
+});
+
+/** What only this page needs, asked for as it opens: the sentences, the students' answers, their attendance and the
+    teacher's own bank. The page is drawn again as each comes in. */
+function useLoaded(classId: ClassId): void {
+  useEffect(() => {
+    for (const asked of [loadCommentEngine(), loadOwn(), loadAnswers(classId), loadAttendance(classId)]) {
+      asked.catch(reportError);
+    }
+  }, [classId]);
 }

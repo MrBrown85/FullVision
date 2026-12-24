@@ -174,7 +174,7 @@ const MOST_KNOWN = 500;
 
 /** Whether the bank has a sentence for it. Asking looks through the whole bank, so the answer is kept while what it rests
     on stays. */
-export function canSay({ desk, uses }: Sheet, say: SayThis): boolean {
+function canSay({ desk, uses }: Sheet, say: SayThis): boolean {
   const { place, facts, rows, saved } = desk;
   if (say.box === 'voice' || say.fact === 'close') return true;
   if (say.box === 'best' && rows.some(isBestPiece)) return true;

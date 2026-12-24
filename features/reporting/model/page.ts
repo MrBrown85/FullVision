@@ -31,15 +31,11 @@ const DOOR = {
 };
 export type Reads = typeof DOOR;
 
-interface CommentStudent {
+interface CommentStudent extends Beside {
   readonly student: Student;
   readonly comment: StudentComment;
   /** "she/her", "ELL", "IEP" */
   readonly facts: readonly string[];
-  /** Whose comment ↑ opens, null for nobody. */
-  readonly above: StudentId | null;
-  /** Whose comment ↓ opens. Past the last, null, is Print Reports. */
-  readonly below: StudentId | null;
 }
 
 export interface WriteCommentsPage {
@@ -56,6 +52,23 @@ export interface WriteCommentsPage {
   readonly isMissing: boolean;
   /** In place of a student: why there is none, or what stands for a comment not known. */
   readonly empty: NothingToRead;
+}
+
+interface Beside {
+  /** Whose comment ↑ opens, null for nobody. */
+  readonly above: StudentId | null;
+  /** Whose comment ↓ opens. Past the last, null, is Print Reports. */
+  readonly below: StudentId | null;
+}
+
+/** The students each side of one, passing over those a filter hides. */
+export function besideOf(
+  students: readonly Student[],
+  at: number,
+  isIn: (student: StudentId) => boolean = () => true,
+): Beside {
+  const near = (side: readonly Student[]) => side.find(({ id }) => isIn(id))?.id ?? null;
+  return { above: near(students.slice(0, at).reverse()), below: near(students.slice(at + 1)) };
 }
 
 /** The student an address names, '' for none. A class just opened may still have the last one's address, which names
@@ -90,8 +103,7 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
             student,
             comment,
             facts: [student.pronouns, ...door.readSupports(classId, student.id)].filter(Boolean),
-            above: students[place - 1]?.id ?? null,
-            below: students[place + 1]?.id ?? null,
+            ...besideOf(students, place),
           }
         : null,
     isSettled: student !== undefined || (isKnown && !asked),

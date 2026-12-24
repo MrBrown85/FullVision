@@ -86,6 +86,14 @@
   font-weight: 600;
 }
 
+.changed {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--score-2);
+}
+
 .ready {
   color: var(--score-3-text);
   font-size: var(--text-xs);

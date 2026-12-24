@@ -1,0 +1,54 @@
+.box {
+  display: grid;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  font-size: var(--text-sm);
+}
+
+.words {
+  border: 0;
+
+  width: 100%;
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-sm);
+  background: var(--control-fill);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.under,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.under > span {
+  font-weight: 600;
+}
+
+.said:empty {
+  display: none;
+}
+
+.advice {
+  color: var(--score-2-text);
+}
+
+.foot {
+  justify-content: flex-end;
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.keep {
+  composes: main from '../../../ui/Button.module.css';
+}

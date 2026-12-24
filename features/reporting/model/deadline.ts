@@ -63,7 +63,7 @@ export function monthShown(classId: ClassId, id: string): Month {
 }
 
 /** After the plan, else before what follows it, else last. */
-export function deadlinePlace(rows: readonly Row[]): number {
+function deadlinePlace(rows: readonly Row[]): number {
   const plan = rows.map(({ step }) => step).lastIndexOf('iePlan');
   if (plan >= 0) return plan + 1;
   const next = rows.findIndex(({ step }) => ['support', 'ieMeeting', 'closer'].includes(step ?? ''));

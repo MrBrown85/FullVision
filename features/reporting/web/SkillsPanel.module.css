@@ -1,0 +1,68 @@
+.group {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.group span {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.skills {
+  composes: surface from '../../../ui/Card.module.css';
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.skill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
+.skill + .skill {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.name {
+  display: grid;
+  flex: 1 1 180px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.figure {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.level {
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+  font-weight: 600;
+}
+
+.level[data-level='2'] {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+.level[data-level='3'] {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+
+.level[data-level='4'] {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}

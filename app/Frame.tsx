@@ -6,6 +6,7 @@ import { NoClasses } from './NoClasses.tsx';
 import { REPORTING_PAGE, WITHOUT_LIST } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
+import { LookFilter } from './useLookFilter.tsx';
 import { PickedKeeper } from './usePicked.tsx';
 import { ListOpen, ListOver, useRosterPanel } from './useRosterPanel.ts';
 import { ShownClass, useShownClass } from './useShownClass.ts';
@@ -31,13 +32,20 @@ export function Frame() {
   );
   return (
     <PickedKeeper>
-      <Shell isListOpen={hasList ? list.isOpen : null} onToggleList={list.toggle} beside={beside} isWaiting={isWaiting}>
-        <ListOpen value={list.isOpen}>
-          <ListOver value={list.openOver}>
-            <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
-          </ListOver>
-        </ListOpen>
-      </Shell>
+      <LookFilter>
+        <Shell
+          isListOpen={hasList ? list.isOpen : null}
+          onToggleList={list.toggle}
+          beside={beside}
+          isWaiting={isWaiting}
+        >
+          <ListOpen value={list.isOpen}>
+            <ListOver value={list.openOver}>
+              <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
+            </ListOver>
+          </ListOpen>
+        </Shell>
+      </LookFilter>
     </PickedKeeper>
   );
 }

@@ -55,7 +55,7 @@ function classLineOf(row: Row): Line['classLine'] {
 }
 
 /** A key for each row: two that are the same sentence are told apart by which comes first. */
-export function keysOf(rows: readonly Row[]): readonly string[] {
+function keysOf(rows: readonly Row[]): readonly string[] {
   const seen = new Map<string, number>();
   return rows.map(({ id }) => {
     const count = seen.get(id) ?? 0;
@@ -118,5 +118,17 @@ export function inGroups(groups: readonly (readonly Line[])[]): readonly (readon
     if (!only || second) return inList(lines);
     const at = held.indexOf(lines);
     return [{ ...only, up: held[at - 1]?.[0]?.at ?? null, down: held[at + 1]?.at(-1)?.at ?? null }];
+  });
+}
+
+/** What stands before each sentence in the comment: a space, or the break between two paragraphs. */
+export function gapsIn(words: string, lines: readonly Pick<Line, 'text'>[]): readonly string[] {
+  let end = 0;
+  return lines.map(({ text }, i) => {
+    const at = words.indexOf(text, end);
+    if (at < 0) return i ? ' ' : '';
+    const gap = words.slice(end, at);
+    end = at + text.length;
+    return i && !gap ? ' ' : gap;
   });
 }

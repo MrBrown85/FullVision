@@ -1,0 +1,190 @@
+.wrap {
+  container-type: inline-size;
+}
+
+.fact {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 10px;
+  min-height: 34px;
+  padding: 3px 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.fact[data-lit] {
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--active-fill) 45%, transparent);
+}
+
+/* A habit keeps one line, so the six bars stand under each other. */
+.fact[data-habit] {
+  flex-wrap: nowrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.fact[data-habit] .value {
+  min-width: 11ch;
+}
+
+.name {
+  display: grid;
+  flex: 1 1 170px;
+  gap: 1px;
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.value {
+  flex: none;
+  min-width: 60px;
+  font-size: var(--text-base);
+  font-weight: 700;
+  text-align: right;
+}
+
+.bar {
+  display: flex;
+  flex: 0 1 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--control-fill);
+  overflow: hidden;
+}
+
+.bar > span {
+  background: var(--part);
+}
+
+.button {
+  composes: button from './SentenceLine.module.css';
+}
+
+.say {
+  composes: tinted from '../../../ui/Button.module.css';
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 7px;
+}
+
+.wanting {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.see {
+  composes: button from './SentenceLine.module.css';
+  margin-bottom: var(--space-2);
+}
+
+.piece {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-base);
+}
+
+.piece > :first-child {
+  flex: 1;
+}
+
+.shared {
+  flex: 1 1 100%;
+  padding-bottom: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.shared span {
+  color: var(--text-2);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  transition: background-color var(--duration-micro);
+}
+
+.switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--on-fill);
+  box-shadow: var(--shadow-sm);
+  transition: transform calc(150ms * var(--move, 1)) var(--ease-out);
+  content: '';
+}
+
+.switch[aria-checked='true'] {
+  background: var(--active-fill);
+}
+
+.switch[aria-checked='true']::after {
+  transform: translateX(14px);
+}
+
+.switch:disabled {
+  opacity: 0.45;
+}
+
+/* A skill in a narrow box takes two lines: its name, bar and level, then its chips and what to press. */
+@container (max-width: 819px) {
+  .fact:has(> .bar) > .name {
+    flex: 1 1 0;
+  }
+
+  .fact:has(> .bar) > .bar {
+    flex: 0 0 120px;
+    order: 1;
+  }
+
+  .fact:has(> .bar) > .value {
+    order: 2;
+  }
+
+  .fact:has(> .bar)::after {
+    flex-basis: 100%;
+    order: 3;
+    height: 0;
+    content: '';
+  }
+
+  .fact:has(> .bar) > :not(.name, .bar, .value) {
+    order: 4;
+  }
+
+  .fact:has(> .bar) > .value + * {
+    margin-left: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .switch,
+  .bar {
+    border: 1px solid CanvasText;
+  }
+
+  .switch::after,
+  .bar > span {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
