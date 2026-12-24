@@ -3,12 +3,17 @@ import type { Handout, LinkProblem } from '../../../data-api/handouts.ts';
 import { linkFrom } from '../../../data-api/handouts.ts';
 import { countOf, LABELS } from './labels.ts';
 
+export interface LinkTyped {
+  readonly address: string;
+  readonly name: string;
+}
+
 export interface HandoutsDraft {
   readonly list: readonly Handout[];
   /** A picked file is on its way into the list. */
   readonly isReading: boolean;
   /** The row for a link, as typed. Null while it is closed. */
-  readonly link: { readonly address: string; readonly name: string } | null;
+  readonly link: LinkTyped | null;
 }
 
 export const NO_HANDOUTS: HandoutsDraft = { list: [], isReading: false, link: null };

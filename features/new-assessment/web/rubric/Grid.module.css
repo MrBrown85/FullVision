@@ -1,0 +1,111 @@
+/* On a narrow screen the grid scrolls sideways, not the page. */
+.scroll {
+  overflow-x: auto;
+}
+
+.grid {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 6px 0;
+  table-layout: fixed;
+  font-size: var(--text-sm);
+}
+
+.grid :is(th, td) {
+  padding: var(--space-3);
+  border-top: 1px solid var(--divider-medium);
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.grid thead th {
+  padding-block: var(--space-2);
+  border-top: 0;
+  font-weight: 600;
+}
+
+.corner {
+  width: 200px;
+  color: var(--text-2);
+}
+
+.level {
+  position: relative;
+  border-radius: 6px;
+  color: var(--on-fill);
+}
+
+.level > span:last-child:not(:first-child) {
+  float: right;
+}
+
+.level[data-tone='1'] {
+  background: var(--score-1);
+}
+
+.level[data-tone='2'] {
+  background: var(--score-2);
+}
+
+.level[data-tone='3'] {
+  background: var(--score-3);
+}
+
+.level[data-tone='4'] {
+  background: var(--score-4);
+}
+
+.name {
+  display: block;
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.chips > span {
+  max-width: 100%;
+  margin-top: var(--space-2);
+  padding: 2px var(--space-2);
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--bg-secondary);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boxes {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.boxes > li::before {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 3px;
+  content: '';
+  vertical-align: -1px;
+}
+
+@media (forced-colors: active) {
+  .level {
+    border: 1px solid CanvasText;
+  }
+}

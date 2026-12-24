@@ -26,7 +26,7 @@ import { termLastDay } from '../shared/data-work-until.ts';
 
 export type WorkKind = 'photos' | 'files' | 'writing' | 'recording' | 'link';
 
-export interface WorkAsked {
+export interface HandInAsked {
   readonly takes: boolean;
   /** Kept while `takes` is false, for a Yes again. */
   readonly kinds: readonly WorkKind[];
@@ -47,7 +47,7 @@ export interface WorkAsked {
 }
 
 /** What a new assessment starts with. */
-export const FIRST_WORK: WorkAsked = {
+export const FIRST_WORK: HandInAsked = {
   takes: false,
   kinds: ['photos', 'files', 'writing'],
   minutes: null,
@@ -84,7 +84,7 @@ export const readWorkOffer = kept((classId: ClassId): WorkOffer => ({
 /** The last day of the term that holds this day. '' when none does. */
 export const termEnd = (classId: ClassId, day: string): string => termLastDay(classId, day);
 
-export const readWorkAsked = kept((classId: ClassId, id: AssessmentId): WorkAsked => {
+export const readWorkAsked = kept((classId: ClassId, id: AssessmentId): HandInAsked => {
   const row = fieldsOf(getAssessmentStudentWork(classId, id));
   const sends = textOf(row['students_send']);
   const takes = sends === 'photos' || sends === 'photos_files';
@@ -122,7 +122,7 @@ const RECORDING: Fields = {
   self_group_max: null,
 };
 
-function rowOf(asked: WorkAsked, way: Way, hasEachKind: boolean): Fields {
+function rowOf(asked: HandInAsked, way: Way, hasEachKind: boolean): Fields {
   const has = (kind: WorkKind) => asked.kinds.includes(kind);
   const late = asked.late === 'until' && !asked.until ? 'keep' : asked.late;
   return {
@@ -174,7 +174,7 @@ export interface WorkWas {
 }
 
 /** Keeps the card's answers, and sends what changed. Nothing in a class that doesn't take work. */
-export function saveWorkAsked(classId: ClassId, id: AssessmentId, asked: WorkAsked, way: Way, was: WorkWas): void {
+export function saveWorkAsked(classId: ClassId, id: AssessmentId, asked: HandInAsked, way: Way, was: WorkWas): void {
   if (!readWorkOffer(classId).isOffered || hasQuiz(classId, id)) return;
   const hasEachKind = workKindsKnown(classId);
   const save = () => {

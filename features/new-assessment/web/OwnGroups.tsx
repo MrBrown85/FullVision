@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import type { WorkAsked } from '../../../data-api/workAsked.ts';
+import type { HandInAsked } from '../../../data-api/workAsked.ts';
 import { readWorkOffer } from '../../../data-api/workAsked.ts';
 import { Switch } from '../../../ui/Switch.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -17,7 +17,7 @@ export function OwnGroups({ form }: { readonly form: Form }) {
   const { work, together } = form.draft;
   if (!isOffered || !hasOwnGroups || !work.takes) return null;
   const isPairs = together.way === 'pair';
-  const set = (change: (work: WorkAsked) => WorkAsked) => form.change(now => ({ work: change(now.work) }));
+  const set = (change: (work: HandInAsked) => HandInAsked) => form.change(now => ({ work: change(now.work) }));
   const isOn = work.ownGroups !== 'no';
   return (
     <div className={css['own']}>

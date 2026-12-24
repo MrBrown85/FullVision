@@ -2,7 +2,6 @@
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { NewScoring } from '../../../data-api/assessmentFields.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
-import type { Rubric } from '../../../data-api/newAssessment.ts';
 import { offersDibels } from '../../../data-api/newAssessment.ts';
 
 export interface ScoringWay {
@@ -30,6 +29,3 @@ export function scoringWays(classId: ClassId, scoring: NewScoring): readonly Sco
   if (hasCompetencies(classId, scoring)) return isOffered ? WITH_DIBELS : WITH;
   return isOffered ? DIBELS_ONLY : WITHOUT;
 }
-
-export const rubricName = (rubric: Rubric): string =>
-  `${rubric.name} (${rubric.criteria} ${rubric.criteria === 1 ? 'criterion' : 'criteria'})`;

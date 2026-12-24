@@ -11,7 +11,7 @@ import { _isUuid } from '../shared/data-utilities.ts';
 import { Grader } from '../shared/grader.ts';
 import { learnFrom } from './levelWording.ts';
 import type { WholeRubric } from './wholeRubric.ts';
-import { newPartId, newRubricId, toStored, toWhole } from './wholeRubric.ts';
+import { newBoxId, newRowId, newRubricId, toStored, toWhole } from './wholeRubric.ts';
 
 /** Which part of the first each part of a copy came from, by the copy's own ids. */
 export interface CopiedFrom {
@@ -28,16 +28,16 @@ export interface RubricCopy {
 export function copyRubric(rubric: WholeRubric, name: string): RubricCopy {
   const rows: Record<string, string> = {};
   const boxes: Record<string, string> = {};
-  const fresh = (ids: Record<string, string>, id: string) => {
-    const made = newPartId();
-    ids[made] = id;
-    return made;
-  };
-  const copied = rubric.rows.map(row => ({
-    ...row,
-    id: fresh(rows, row.id),
-    boxes: row.boxes.map(box => ({ ...box, id: fresh(boxes, box.id) })),
-  }));
+  const copied = rubric.rows.map(row => {
+    const id = newRowId();
+    rows[id] = row.id;
+    const ownBoxes = row.boxes.map(box => {
+      const boxId = newBoxId();
+      boxes[boxId] = box.id;
+      return { ...box, id: boxId };
+    });
+    return { ...row, id, boxes: ownBoxes };
+  });
   return { rubric: { ...rubric, id: newRubricId(), name, copyGroup: '', rows: copied }, from: { rows, boxes } };
 }
 
@@ -84,3 +84,7 @@ export function moveScoresTo(classId: ClassId, id: AssessmentId, copy: RubricCop
   });
   if (Object.keys(criteria).length) Grader.moveToRubric(classId, id, { rubricId: String(saved.id), criteria, checks });
 }
+
+/** The same, with nothing waiting for the server: what uses it takes its lasting id when that comes. */
+export const saveRubricBehind = (classId: ClassId, rubric: WholeRubric): void =>
+  void saveRubric(classId, rubric).catch(() => {}); // the sync dot says so

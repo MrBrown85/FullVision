@@ -16,6 +16,8 @@ export interface MadeRubric {
   readonly rubric: WholeRubric;
   /** What a copy was made from, so scores can follow it. Null for one written here. */
   readonly from: CopiedFrom | null;
+  /** A copy: its rows keep the Grade Individually they came with. */
+  readonly keepsEach: boolean;
 }
 
 /** The rubric being written on the form. */
@@ -62,13 +64,16 @@ export function rubricNamed(title: string, otherwise: string): string {
   return /\brubric$/i.test(named) ? named : `${named} Rubric`;
 }
 
+/** A rubric written on the form, held for it. One opened again is still the copy it was. */
+export const madeOf = (rubric: WholeRubric, was: MadeRubric | null): MadeRubric =>
+  was?.rubric.id === rubric.id ? { ...was, rubric } : { rubric, from: null, keepsEach: false };
+
 /** With the rubric written on the form held as its own, and named for the assessment when it has no name. */
 export function withBlankKept(draft: AssessmentDraft): AssessmentDraft {
   const { blank, title, made } = draft;
   if (!blank) return draft;
   const rubric = tidied(blank.now, blank.now.name.trim() || rubricNamed(title, 'New Rubric'));
-  const from = made && made.rubric.id === rubric.id ? made.from : null;
-  return { ...draft, made: { rubric, from }, blank: null, rubricId: rubric.id };
+  return { ...draft, made: madeOf(rubric, made), blank: null, rubricId: rubric.id };
 }
 
 /** What a save would take: one with anything written in it, folded away or not. */

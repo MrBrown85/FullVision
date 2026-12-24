@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { readCategories } from '../../../data-api/assessments.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
 import { readClass, readTerms } from '../../../data-api/classes.ts';
-import { toCategoryId, toClassId, toCompetencyId } from '../../../data-api/ids.ts';
+import { toCategoryId, toClassId, toCompetencyId, toLinkedTagId } from '../../../data-api/ids.ts';
 import { firstDraft, NO_LINK } from '../model/draft.ts';
 import { countsToward } from '../model/foot.ts';
 
@@ -30,7 +30,7 @@ beforeEach(() => {
   const pill = { fill: '', words: '' };
   vi.mocked(readCategories).mockReturnValue([{ id: essays, name: 'Essays', colour: '', pill, weight: 30 }]);
   vi.mocked(readChoosable).mockReturnValue([
-    { id: plan, storedAs: 'plan', code: 'C1', name: '', wording: '', colour: '' },
+    { id: plan, storedAs: toLinkedTagId('plan'), code: 'C1', name: '', wording: '', colour: '' },
   ]);
   vi.mocked(readTerms).mockReturnValue([{ number: 1, name: 'Term 1', starts: '2026-09-01', ends: '2026-11-30' }]);
   vi.mocked(readClass).mockReturnValue({ id: CLASS, name: '', gradingStyle: 'both', archived: false });

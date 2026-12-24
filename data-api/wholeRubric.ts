@@ -3,8 +3,8 @@
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, RubricId } from './ids.ts';
-import { toAssessmentId, toRubricId } from './ids.ts';
+import type { AssessmentId, CheckId, ClassId, LinkedTagId, RowId, RubricId } from './ids.ts';
+import { toAssessmentId, toCheckId, toLinkedTagId, toRowId, toRubricId } from './ids.ts';
 import './layer.ts';
 import { rubricScoredTagIds } from '../shared/calc.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
@@ -17,7 +17,7 @@ export type RubricStyle = 'standard' | 'advanced' | 'single_point';
 
 /** A box to tick while grading. */
 export interface RubricBox {
-  readonly id: string;
+  readonly id: CheckId;
   readonly level: number;
   readonly label: string;
 }
@@ -29,17 +29,18 @@ export interface KeptComment {
 }
 
 /** By level: "3", or a rubric's own "6". */
-export type ByLevel<T> = Readonly<Record<string, T>>;
+export type WordsByLevel = Readonly<Record<string, string>>;
+type PointsByLevel = Readonly<Record<string, number>>;
 
 export interface RubricRow {
-  readonly id: string;
+  readonly id: RowId;
   readonly name: string;
-  /** The competencies it scores, by the tag each is stored as. */
-  readonly tagIds: readonly string[];
-  readonly words: ByLevel<string>;
+  /** The competencies it scores. */
+  readonly tagIds: readonly LinkedTagId[];
+  readonly words: WordsByLevel;
   readonly weight: number;
   /** What each of the four levels is worth. Null while they are 4, 3, 2 and 1. */
-  readonly points: ByLevel<number> | null;
+  readonly points: PointsByLevel | null;
   readonly boxes: readonly RubricBox[];
   readonly comments: readonly KeptComment[];
   /** On pair or group work, it starts graded for each student. */
@@ -61,7 +62,7 @@ export interface WholeRubric {
   /** Null for the four levels every class has. */
   readonly levels: readonly OwnLevel[] | null;
   /** Competencies the whole rubric scores, with one level from all of its rows. */
-  readonly tagIds: readonly string[];
+  readonly tagIds: readonly LinkedTagId[];
   readonly rows: readonly RubricRow[];
   /** Comments on the whole piece. */
   readonly comments: readonly string[];
@@ -70,16 +71,16 @@ export interface WholeRubric {
 
 const texts = (value: unknown): readonly string[] => listOf(value).map(textOf).filter(Boolean);
 
-const byLevel = <T>(value: unknown, read: (each: unknown) => T): ByLevel<T> =>
+const byLevel = <T>(value: unknown, read: (each: unknown) => T): Readonly<Record<string, T>> =>
   Object.fromEntries(Object.entries(fieldsOf(value)).map(([level, each]) => [level, read(each)]));
 
 function toRow(value: unknown): RubricRow {
   const row = fieldsOf(value);
   const points = fieldsOf(row['levelValues']);
   return {
-    id: textOf(row['id']),
+    id: toRowId(row['id']),
     name: textOf(row['name']),
-    tagIds: texts(row['tagIds']),
+    tagIds: texts(row['tagIds']).map(toLinkedTagId),
     words: byLevel(row['levels'], textOf),
     weight: numberOf(row['weight']) ?? 1,
     points: Object.values(points).some(each => numberOf(each) !== null)
@@ -87,7 +88,7 @@ function toRow(value: unknown): RubricRow {
       : null,
     boxes: [...listOf(row['checks'])].map(each => {
       const { id, level, label } = fieldsOf(each);
-      return { id: textOf(id), level: numberOf(level) ?? 0, label: textOf(label) };
+      return { id: toCheckId(id), level: numberOf(level) ?? 0, label: textOf(label) };
     }),
     comments: listOf(row['comments']).map(each => {
       const { level, text } = fieldsOf(each);
@@ -109,7 +110,7 @@ export function toWhole(value: unknown): WholeRubric {
     name: textOf(rubric['name']) || textOf(rubric['title']),
     style: oneOf(rubricStyle({ style: textOf(rubric['style']) }), ['advanced', 'single_point']) ?? 'standard',
     levels: own.length > 1 ? own : null,
-    tagIds: texts(rubric['tagIds']),
+    tagIds: texts(rubric['tagIds']).map(toLinkedTagId),
     rows: listOf(rubric['criteria']).map(toRow),
     comments: texts(rubric['overallComments']),
     copyGroup: textOf(rubric['copyGroup']),
@@ -141,8 +142,8 @@ export function toStored({ levels, rows, comments, ...rubric }: WholeRubric) {
 }
 
 /** The competencies it scores, by the tag each is stored as: its rows', and the whole rubric's. */
-export const tagsScored = (rubric: WholeRubric): readonly string[] =>
-  listOf(rubricScoredTagIds(toStored(rubric))).map(textOf);
+export const tagsScored = (rubric: WholeRubric): readonly LinkedTagId[] =>
+  listOf(rubricScoredTagIds(toStored(rubric))).map(toLinkedTagId);
 
 /** Null when it is not in the class. */
 export const readWholeRubric = kept((classId: ClassId, id: RubricId): WholeRubric | null => {
@@ -151,13 +152,15 @@ export const readWholeRubric = kept((classId: ClassId, id: RubricId): WholeRubri
 });
 
 export const newRubricId = (): RubricId => toRubricId(uid());
-/** For a row or a box: a local id, until the server names it. */
-export const newPartId = (): string => uid();
+/** Local ids, until the server names them. */
+export const newRowId = (): RowId => toRowId(uid());
+export const newBoxId = (): CheckId => toCheckId(uid());
 
 export interface RubricUse {
   readonly id: AssessmentId;
   readonly title: string;
-  /** "Oct 10" */
+  /** The day it was assigned, as YYYY-MM-DD, and as "Oct 10". '' when not set. */
+  readonly assigned: string;
   readonly day: string;
 }
 
@@ -172,6 +175,7 @@ export const readRubricUses = kept((classId: ClassId, id: RubricId): readonly Ru
     .map(piece => ({
       id: toAssessmentId(piece['id']),
       title: textOf(piece['title']),
+      assigned: assignedOn(piece),
       day: assignedOn(piece) && textOf(formatShortDate(assignedOn(piece))),
     })),
 );
@@ -180,11 +184,11 @@ export const readRubricUses = kept((classId: ClassId, id: RubricId): readonly Ru
 export const readRowsScored = kept((classId: ClassId, id: RubricId): Readonly<Record<string, number>> => {
   const uses: readonly string[] = readRubricUses(classId, id).map(use => use.id);
   const entries = Object.values(fieldsOf(getScores(classId))).map(list => listOf(list).map(fieldsOf));
-  const isScore = (entry: Fields, rowId: string) =>
+  const isScore = (entry: Fields, rowId: RowId) =>
     uses.includes(textOf(entry['assessmentId'])) && entry['tagId'] === rowId && textOf(entry['score']) !== '';
   return Object.fromEntries(
     listOf(fieldsOf(getRubricById(classId, id))['criteria']).map(row => {
-      const rowId = textOf(fieldsOf(row)['id']);
+      const rowId = toRowId(fieldsOf(row)['id']);
       return [rowId, entries.filter(own => own.some(entry => isScore(entry, rowId))).length];
     }),
   );
@@ -192,7 +196,7 @@ export const readRowsScored = kept((classId: ClassId, id: RubricId): Readonly<Re
 
 /** How many students have been given each comment kept with a row, by "3|its words". */
 export const readCommentUses = kept(
-  (classId: ClassId, id: RubricId, rowId: string): Readonly<Record<string, number>> => {
+  (classId: ClassId, id: RubricId, rowId: RowId): Readonly<Record<string, number>> => {
     const rubric = fieldsOf(getRubricById(classId, id));
     const row = listOf(rubric['criteria']).find(each => fieldsOf(each)['id'] === rowId);
     return row ? byLevel(RubricComments.uses(classId, id, fieldsOf(row)), each => numberOf(each) ?? 0) : {};

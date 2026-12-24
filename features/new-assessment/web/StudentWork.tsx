@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { hasQuiz } from '../../../data-api/grading.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import type { WorkAsked, WorkKind, WorkOffer } from '../../../data-api/workAsked.ts';
+import type { HandInAsked, WorkKind, WorkOffer } from '../../../data-api/workAsked.ts';
 import { readWorkOffer, termEnd } from '../../../data-api/workAsked.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
@@ -28,7 +28,7 @@ const NO_YES = [
   { id: 'yes', name: LABELS.yes },
 ] as const;
 
-type SetWork = (change: (work: WorkAsked) => WorkAsked) => void;
+type SetWork = (change: (work: HandInAsked) => HandInAsked) => void;
 
 /** What students are asked to send, in a class with Send Work on. A quiz asks for its answers another way. */
 export function StudentWork({ form }: { readonly form: Form }) {
@@ -70,7 +70,7 @@ export function StudentWork({ form }: { readonly form: Form }) {
 }
 
 function Kinds(props: {
-  readonly work: WorkAsked;
+  readonly work: HandInAsked;
   readonly offer: WorkOffer;
   readonly set: SetWork;
   readonly onRest: (kind: WorkKind | null) => void;
@@ -174,7 +174,7 @@ function Late({ form, set }: { readonly form: Form; readonly set: SetWork }) {
         />
       </Ask>
       {work.takesLate && (
-        <Ask question={LABELS.close} names={id}>
+        <Ask question={LABELS.closeDate} names={id}>
           <input
             id={id}
             type="date"

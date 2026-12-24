@@ -1,7 +1,9 @@
 // Writing a rubric: each change to it, whole in and whole out. It is saved only when the teacher says so.
+import type { CheckId, LinkedTagId, RowId } from '../../../data-api/ids.ts';
+import { toRowId } from '../../../data-api/ids.ts';
 import type { RubricRow, RubricStyle, WholeRubric } from '../../../data-api/wholeRubric.ts';
-import { MOST_COMMENTS, newPartId, newRubricId } from '../../../data-api/wholeRubric.ts';
-import { countOf } from './labels.ts';
+import { MOST_COMMENTS, newBoxId, newRowId, newRubricId } from '../../../data-api/wholeRubric.ts';
+import { countOf, LABELS } from './labels.ts';
 
 export const STYLES: readonly { readonly id: RubricStyle; readonly name: string }[] = [
   { id: 'standard', name: 'Standard' },
@@ -19,7 +21,7 @@ export const STYLE_HINTS: Readonly<Record<RubricStyle, string>> = {
 };
 
 const newRow = (count: number): RubricRow => ({
-  id: newPartId(),
+  id: newRowId(),
   name: `Criterion ${count}`,
   tagIds: [],
   words: { 4: '', 3: '', 2: '', 1: '' },
@@ -49,7 +51,7 @@ export const withStyle = (rubric: WholeRubric, style: RubricStyle): WholeRubric 
   levels: style === 'single_point' ? null : rubric.levels,
 });
 
-export const withRow = (rubric: WholeRubric, id: string, change: (row: RubricRow) => RubricRow): WholeRubric => ({
+export const withRow = (rubric: WholeRubric, id: RowId, change: (row: RubricRow) => RubricRow): WholeRubric => ({
   ...rubric,
   rows: rubric.rows.map(row => (row.id === id ? change(row) : row)),
 });
@@ -64,26 +66,46 @@ const isUntouched = ({ name, tagIds, words }: RubricRow): boolean =>
   name === 'Criterion 1' && !tagIds.length && !Object.values(words).some(text => text.trim());
 
 /** A row named for a competency and linked to it, with its words. It takes the place of a first row nobody touched. */
-export function withCompetencyRow(
-  rubric: WholeRubric,
-  { tagId, name, words }: { readonly tagId: string; readonly name: string; readonly words: RubricRow['words'] },
-): WholeRubric {
+export function withCompetencyRow(rubric: WholeRubric, { tagId, name, words }: CompetencyWords): WholeRubric {
   const row = { ...newRow(rubric.rows.length + 1), name, tagIds: [tagId], words };
   const [first] = rubric.rows;
   return { ...rubric, rows: rubric.rows.length === 1 && first && isUntouched(first) ? [row] : [...rubric.rows, row] };
 }
 
+interface CompetencyWords {
+  readonly tagId: LinkedTagId;
+  readonly name: string;
+  readonly words: RubricRow['words'];
+}
+
+/** A rubric with a row for each competency. `isShown`: only to look at, with each row known by its competency, as the work
+    is scored now. */
+export const competencyRubric = (
+  competencies: readonly CompetencyWords[],
+  name: string,
+  isShown: boolean,
+): WholeRubric => ({
+  ...newRubric(),
+  name,
+  rows: competencies.map(({ tagId, name: named, words }, at) => ({
+    ...newRow(at + 1),
+    name: named || 'Criterion',
+    words,
+    ...(isShown ? { id: toRowId(tagId) } : { tagIds: [tagId] }),
+  })),
+});
+
 /** A copy under it, with none of its scores. */
-export function withDuplicate(rubric: WholeRubric, id: string): WholeRubric {
+export function withDuplicate(rubric: WholeRubric, id: RowId): WholeRubric {
   const rows = rubric.rows.flatMap(row => {
     if (row.id !== id) return row;
-    const boxes = row.boxes.map(box => ({ ...box, id: newPartId() }));
-    return [row, { ...row, id: newPartId(), name: `${row.name || 'Criterion'} (Copy)`, boxes }];
+    const boxes = row.boxes.map(box => ({ ...box, id: newBoxId() }));
+    return [row, { ...row, id: newRowId(), name: `${row.name || 'Criterion'} (Copy)`, boxes }];
   });
   return { ...rubric, rows };
 }
 
-export function withMoved(rubric: WholeRubric, id: string, by: -1 | 1): WholeRubric {
+export function withMoved(rubric: WholeRubric, id: RowId, by: -1 | 1): WholeRubric {
   const at = rubric.rows.findIndex(row => row.id === id);
   const [row, other] = [rubric.rows[at], rubric.rows[at + by]];
   if (!row || !other) return rubric;
@@ -91,17 +113,17 @@ export function withMoved(rubric: WholeRubric, id: string, by: -1 | 1): WholeRub
 }
 
 /** The last one stays. */
-export const withoutRow = (rubric: WholeRubric, id: string): WholeRubric =>
+export const withoutRow = (rubric: WholeRubric, id: RowId): WholeRubric =>
   rubric.rows.length > 1 ? { ...rubric, rows: rubric.rows.filter(row => row.id !== id) } : rubric;
 
 /** `rowId` null is the whole rubric. A competency is on it or on rows, never both. */
-export function tagsTaken({ tagIds, rows }: WholeRubric, rowId: string | null): readonly string[] {
+export function tagsTaken({ tagIds, rows }: WholeRubric, rowId: RowId | null): readonly LinkedTagId[] {
   const own = rowId === null ? rows : rows.filter(row => row.id === rowId);
   return [...tagIds, ...own.flatMap(row => row.tagIds)];
 }
 
-export function withTag(rubric: WholeRubric, rowId: string | null, tagId: string, isOn: boolean): WholeRubric {
-  const set = (tagIds: readonly string[]) => [...tagIds.filter(id => id !== tagId), ...(isOn ? [tagId] : [])];
+export function withTag(rubric: WholeRubric, rowId: RowId | null, tagId: LinkedTagId, isOn: boolean): WholeRubric {
+  const set = (tagIds: readonly LinkedTagId[]) => [...tagIds.filter(id => id !== tagId), ...(isOn ? [tagId] : [])];
   if (rowId === null) return { ...rubric, tagIds: set(rubric.tagIds) };
   return withRow(rubric, rowId, row => ({ ...row, tagIds: set(row.tagIds) }));
 }
@@ -127,10 +149,10 @@ export function withPoints(row: RubricRow, level: number, text: string): RubricR
 
 export const withBox = (row: RubricRow, level: number): RubricRow => ({
   ...row,
-  boxes: [...row.boxes, { id: newPartId(), level, label: '' }],
+  boxes: [...row.boxes, { id: newBoxId(), level, label: '' }],
 });
 
-export const withBoxLabel = (row: RubricRow, id: string, label: string): RubricRow => ({
+export const withBoxLabel = (row: RubricRow, id: CheckId, label: string): RubricRow => ({
   ...row,
   boxes: row.boxes.map(box => (box.id === id ? { ...box, label } : box)),
 });
@@ -182,3 +204,12 @@ export function pointsNote(was: WholeRubric, now: WholeRubric, scored: Readonly<
   if (!changed.length) return '';
   return `Top value changed for ${changed.join(', ')}. Past scores keep their level, but overall grades on assessments using this rubric will change.`;
 }
+
+/** Before what was written is lost. */
+export const discardRubric = ({ name }: WholeRubric) => ({
+  title: LABELS.discardRubric,
+  message: `${name.trim() || 'This rubric'} isn’t saved. What you wrote in it is lost.`,
+  yes: LABELS.discard,
+  no: LABELS.keepEditing,
+  isDanger: true,
+});

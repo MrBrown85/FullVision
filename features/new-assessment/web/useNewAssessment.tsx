@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { may } from '../../../data-api/access.ts';
 import type { NewScoring } from '../../../data-api/assessmentFields.ts';
 import { onChange } from '../../../data-api/changes.ts';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, RubricId } from '../../../data-api/ids.ts';
 import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
+import type { WholeRubric } from '../../../data-api/wholeRubric.ts';
+import type { Ask } from '../../../ui/useQuestion.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { AssessmentDraft, FormLink, Stop } from '../model/draft.ts';
 import { discardQuestion, isFilledIn, stopOf } from '../model/draft.ts';
@@ -12,8 +14,9 @@ import { another, openEdit, openForm, stopOfForm, withDraft, withNews } from '..
 import { LABELS } from '../model/labels.ts';
 import { isWhole, readinessOf } from '../model/ready.ts';
 import type { SaveAs, Saved } from '../model/saving.ts';
-import { formSaved, questionsBefore } from '../model/saving.ts';
-import { scoringQuestion } from '../model/questions.ts';
+import { formSaved, questionsBefore, settled } from '../model/saving.ts';
+import type { SaveQuestion } from '../model/questions.ts';
+import { rubricQuestion, scoringQuestion, toRubricQuestion } from '../model/questions.ts';
 
 type Change = Partial<AssessmentDraft>;
 
@@ -65,12 +68,7 @@ export function useNewAssessment(about: FormFor) {
     mayLeave: async () => !isTyped || ask({ ...discardQuestion(draft, editing !== null), ...DISCARD }),
     problemAt: stops.problemAt,
     change,
-    chooseScoring: (scoring: NewScoring) => {
-      const question = scoringQuestion(form, scoring);
-      const choose = (isSure: boolean) => isSure && change({ scoring, isAsLast: false });
-      if (question) ask({ ...question, isDanger: true }).then(choose, reportError);
-      else choose(true);
-    },
+    ...askedChanges(form, ask, change),
     /** Null when it was not saved: a question was answered No, or something is missing. */
     save: async (as: SaveAs): Promise<Saved | null> => {
       const saved = await save(as);
@@ -79,6 +77,29 @@ export function useNewAssessment(about: FormFor) {
       setForm(another(openForm(classId), draft));
       document.querySelector<HTMLElement>('[data-title] input')?.focus();
       return saved;
+    },
+  };
+}
+
+/** Changes that ask first on scored work. */
+function askedChanges(form: AssessmentForm, ask: Ask, change: (change: Change) => void) {
+  const { draft } = form;
+  const askThen = (question: SaveQuestion | null, changes: Change) => {
+    const put = (isSure: boolean) => isSure && change(changes);
+    if (question) ask({ ...question, isDanger: true }).then(put, reportError);
+    else put(true);
+  };
+  return {
+    chooseScoring: (scoring: NewScoring) => askThen(scoringQuestion(form, scoring), { scoring, isAsLast: false }),
+    /** Whether this rubric may be put on the form: another one starts unscored. */
+    askRubric: async (id: RubricId | null) => {
+      const question = id === draft.rubricId ? null : rubricQuestion(form);
+      return !question || ask({ ...question, isDanger: true });
+    },
+    useCompetencyRubric: (rubric: WholeRubric) => {
+      const made = { rubric, from: null, keepsEach: false };
+      const question = draft.scoring === 'competencies' ? toRubricQuestion(form) : null;
+      askThen(question, { made, rubricId: rubric.id, scoring: 'rubric', isAsLast: false });
     },
   };
 }
@@ -113,7 +134,7 @@ function useStops(form: AssessmentForm) {
 /** Checks, asks, then saves. Pressed twice in a row is one press: it must not go past what the first stopped to say. */
 function useSave(props: {
   readonly form: AssessmentForm;
-  readonly ask: ReturnType<typeof useQuestion>['ask'];
+  readonly ask: Ask;
   readonly stops: ReturnType<typeof useStops>;
   readonly setForm: (change: (now: AssessmentForm) => AssessmentForm) => void;
 }) {
@@ -121,7 +142,8 @@ function useSave(props: {
   const stoppedAt = useRef(-Infinity);
   const isSaving = useRef(false);
   const finish = async (as: SaveAs): Promise<Saved | null> => {
-    const stop = stopOfForm(form);
+    const ready = settled(form);
+    const stop = stopOfForm(ready);
     if (stop?.at === 'rubric') {
       stoppedAt.current = performance.now();
       setForm(now => ({ ...now, isRubricLost: false }));
@@ -129,8 +151,8 @@ function useSave(props: {
     stops.stop(stop);
     if (stop) return null;
     // One after another: each says what it would do.
-    for (const question of questionsBefore(form, as)) if (!(await ask(question))) return null;
-    const saved = formSaved(form, as);
+    for (const question of questionsBefore(ready, form, as)) if (!(await ask(question))) return null;
+    const saved = await formSaved(ready, as);
     stops.stop(saved.stop);
     return saved.stop ? null : saved;
   };

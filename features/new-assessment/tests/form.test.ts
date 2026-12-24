@@ -11,6 +11,7 @@ import {
   toCompetencyId,
   toModuleId,
   toRubricId,
+  toLinkedTagId,
 } from '../../../data-api/ids.ts';
 import type { NewScoring } from '../../../data-api/assessmentFields.ts';
 import type { Rubric } from '../../../data-api/newAssessment.ts';
@@ -57,7 +58,7 @@ function has({
   vi.mocked(readChoosable).mockReturnValue(
     competencies.map(id => ({
       id: toCompetencyId(id),
-      storedAs: id,
+      storedAs: toLinkedTagId(id),
       code: id.slice(0, 1).toUpperCase(),
       name: id,
       wording: '',

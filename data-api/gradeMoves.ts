@@ -97,9 +97,14 @@ export function movesOf(classId: ClassId, before: Fields, after: Fields): readon
   return [factorMove, categoryMove, dateMove, scoringMove].flatMap(find => find(classId, before, after) ?? []);
 }
 
-/** Keeps the change to take back, once it is saved: only what moved grades, not the rest of the save. Null when nothing
-    did. */
-export function undoGrading(classId: ClassId, before: Fields, after: Fields, also?: () => void): ChangeId | null {
+/** Keeps the change to take back, once it is saved: only what moved grades, not the rest of the save. `also` takes back
+    what else moved them. Null when nothing did. */
+export function undoGrading(
+  classId: ClassId,
+  before: Fields,
+  after: Fields,
+  also: (() => void) | null,
+): ChangeId | null {
   const names = movesOf(classId, before, after).flatMap(({ what }) => FIELDS[what]);
   if (!names.length && !also) return null;
   const now = () => assessmentIdNow(toAssessmentId(after['id']));
