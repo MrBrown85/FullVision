@@ -41,6 +41,13 @@
   margin-left: auto;
 }
 
+/* On a line of its own there, where everything around it starts at the left. */
+@media (max-width: 600px) {
+  .view {
+    margin-left: 0;
+  }
+}
+
 .write {
   composes: main from '../../../ui/Button.module.css';
   margin-bottom: var(--space-5);
