@@ -53,6 +53,22 @@ struct GradebookUndoProofTests {
     #expect(try await page.saved(2, points).points == 0.2)
   }
 
+  // J1: pressed with no wait after a mark, ⌘Z takes back that one and leaves the one before it.
+  @Test(arguments: [["1"], ["1", "2"]]) func undoAtOnceTakesBackTheLastMark(_ keys: [String]) async throws {
+    let page = try await GridInWindow(mac, .competencies)
+    let quiz = try page.column("sci8-quiz-growth-explain")
+    let was = (try await page.saved(0, quiz), try await page.saved(1, quiz))
+    try await page.choose(0, quiz)
+    try await page.press("1")
+    let one = try await page.saved(0, quiz)
+    try await page.menuUndo()
+    #expect(one != was.0 && !page.model.hasUndo)
+    try await page.choose(0, quiz)
+    try await page.pressThenUndo(keys)
+    #expect(try await page.saved(0, quiz) == (keys.count == 1 ? was.0 : one))
+    #expect(try await page.saved(1, quiz) == was.1)
+  }
+
   // J2: it still works after leaving the page and coming back. J4: it never takes back another class's change.
   @Test func undoIsKeptForItsOwnClass() async throws {
     let page = try await GridInWindow(mac)
