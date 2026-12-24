@@ -21,6 +21,11 @@ struct DashboardPage: View {
     _row = State(initialValue: RowModel(model))
   }
 
+  /// Across the page's boxes. A scroll bar that is always there takes some of it.
+  private var across: CGFloat {
+    let bar = NSScroller.preferredScrollerStyle == .legacy
+    return size.width - 2 * Look.space3 - (bar ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0)
+  }
   /// In today's window of 900 px, less the student list.
   private var isNarrow: Bool { size.width <= 660 }
   /// In a window under 760 px, less the toolbar.
@@ -103,7 +108,7 @@ struct DashboardPage: View {
       if shown.problem.isEmpty {
         GlanceCards(shown: shown, model: model, isNarrow: isNarrow, isShort: isShort)
         if shown.hasNoStudents { noStudents }
-        MiddleRow(row: row, windowHeight: tall, isStacked: isNarrow, isRinged: isRinged)
+        MiddleRow(row: row, windowHeight: tall, width: across, isStacked: isNarrow, isRinged: isRinged)
         if let row = row.shown, row.inbox == nil, !row.questions.isEmpty {
           QuestionsCard(questions: row.questions, page: model)
         }
