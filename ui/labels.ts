@@ -4,6 +4,7 @@ export const LABELS = {
   cancel: 'Cancel',
   classFailed: 'This Class Didn’t Load',
   classFailedWhy: 'Check your internet connection. Nothing you saved is lost.',
+  dashboard: 'Dashboard',
   excused: 'Excused',
   excusedMark: 'EXC',
   hidden: 'Hidden on screen.',

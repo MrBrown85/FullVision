@@ -1,7 +1,7 @@
 // A class's students as every screen lists them, and the flag beside a name.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -17,6 +17,7 @@ export interface Designation {
   readonly name: string;
   /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */
   readonly words: string;
+  readonly isLowIncidence: boolean;
   readonly needsIep: boolean;
   readonly isModified: boolean;
 }
@@ -51,10 +52,11 @@ export function colourOf(id: StudentId | ClassId): string {
 export function toDesignations(codes: unknown): readonly Designation[] {
   return listOf(codes).flatMap(value => {
     const code = textOf(value);
-    const is = fieldsOf(designationInfo(code));
-    const [name, needsIep, isModified] = [textOf(is['name']), Boolean(is['iep']), Boolean(is['modified'])];
-    const words = [`${code} — ${name}`, needsIep && 'IEP', isModified && 'Modified'].filter(Boolean).join(' · ');
-    return name ? [{ code, name, words, needsIep, isModified }] : [];
+    const { level, iep, modified, ...info } = fieldsOf(designationInfo(code));
+    const name = textOf(info['name']);
+    const marks = { needsIep: Boolean(iep), isModified: Boolean(modified) };
+    const words = [`${code} — ${name}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
+    return name ? [{ code, name, words, isLowIncidence: (numberOf(level) ?? 0) > 0, ...marks }] : [];
   });
 }
 

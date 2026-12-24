@@ -1,5 +1,6 @@
 // Starting FullVision and opening a class, in the order the app has always started (teacher/router.ts, boot).
 import { may } from './access.ts';
+import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
@@ -35,10 +36,23 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   return openClassId();
 }
 
+const broken = new Set<ClassId>();
+
+/** Whether the last try to open it broke off. The data layer doesn't say so of the class itself. */
+export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
+
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
     screen. */
 export async function openClass(classId: ClassId): Promise<boolean> {
-  return may(classId, 'view') && (await switchActiveCourse(classId));
+  if (!may(classId, 'view')) return false;
+  broken.delete(classId);
+  try {
+    return await switchActiveCourse(classId);
+  } catch (failure) {
+    broken.add(classId);
+    noteChoice();
+    throw failure;
+  }
 }
 
 /** Demo Mode. It wipes FullVision's data from this device and makes the sample class, so ask the teacher first. Only in

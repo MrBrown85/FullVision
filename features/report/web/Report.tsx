@@ -4,6 +4,7 @@ import { isDemo } from '../../../data-api/open.ts';
 import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
+import { useCopied } from '../../../ui/useCopied.ts';
 import { browserWords } from '../model/browser.ts';
 import { LABELS } from '../model/labels.ts';
 import { attachedWords, canSend, LONGEST, report, wholeReport } from '../model/report.ts';
@@ -124,14 +125,10 @@ function Send(props: { readonly isReady: boolean; readonly isSending: boolean; r
 }
 
 function Copy({ text }: { readonly text: string }) {
-  const [copied, setCopied] = useState('');
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(text);
-  };
+  const [isCopied, copy] = useCopied(text);
   return (
-    <button type="button" className={css['main']} onClick={() => void copy().catch(reportError)}>
-      {copied === text ? LABELS.copied : LABELS.copy}
+    <button type="button" className={css['main']} onClick={copy}>
+      {isCopied ? LABELS.copied : LABELS.copy}
     </button>
   );
 }

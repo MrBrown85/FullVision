@@ -1,7 +1,9 @@
 import type { MouseEvent } from 'react';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
+import { studentIdNow, toStudentId } from '../data-api/ids.ts';
 import { openClass } from '../data-api/open.ts';
 import {
   readRoster,
@@ -15,6 +17,7 @@ import {
 import type { RosterOrder, RosterShow } from '../data-api/roster.ts';
 import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
+import { tabLinked } from '../features/student/model/tabs.ts';
 import { ChoiceMenu } from '../ui/ChoiceMenu.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { LevelBadge } from '../ui/LevelBadge.tsx';
@@ -22,7 +25,7 @@ import { Picker } from '../ui/Picker.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
-import { todayAt } from './pages.ts';
+import { STUDENT_PAGE, studentAt } from './pages.ts';
 import css from './Sidebar.module.css';
 import { usePicked } from './usePicked.tsx';
 
@@ -44,6 +47,16 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   none: 'None',
 };
 
+/** The student on screen, and their tab, which the next one opens on too. */
+function useShownStudent() {
+  const link = new URLSearchParams(
+    useLocation({ select: ({ pathname, searchStr }) => (pathname === STUDENT_PAGE ? searchStr : '') }),
+  );
+  const id = link.get('id');
+  const shown = useDoor(() => (id ? studentIdNow(toStudentId(id)) : null));
+  return { id: shown, tab: tabLinked(link.get('tab') ?? '', link.get('ob') ?? '') ?? '' };
+}
+
 /** The class, its students and the grade beside each. */
 export function Sidebar({ classId }: { readonly classId: ClassId }) {
   const classes = useDoor(() => readPicker(classId));
@@ -51,14 +64,22 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
   const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
-  const open = (id: ClassId) => {
+  const navigate = useNavigate();
+  const shown = useShownStudent();
+  const open = async (id: ClassId) => {
     setTyped('');
-    openClass(id).catch(reportError);
+    if (shown.id) await navigate({ to: '/dashboard' }); // the student isn't in the other class
+    await openClass(id);
   };
   return (
     <aside className={css['sidebar']} aria-label="Student roster">
       <div className={css['top']}>
-        <Picker label="Select course" choices={classes} chosen={classId} onChoose={open} />
+        <Picker
+          label="Select course"
+          choices={classes}
+          chosen={classId}
+          onChoose={id => void open(id).catch(reportError)}
+        />
         <SearchBox
           label="Search students"
           placeholder="Search…"
@@ -73,7 +94,13 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
       </div>
       <ul className={css['list']}>
         {found.map(student => (
-          <StudentRow key={student.id} classId={classId} student={student} />
+          <StudentRow
+            key={student.id}
+            classId={classId}
+            student={student}
+            href={studentAt(classId, student.id, shown.tab)}
+            isShown={student.id === shown.id}
+          />
         ))}
       </ul>
     </aside>
@@ -118,7 +145,13 @@ function ShowMenu({ classId }: { readonly classId: ClassId }) {
   );
 }
 
-function StudentRow({ classId, student }: { readonly classId: ClassId; readonly student: Student }) {
+function StudentRow(props: {
+  readonly classId: ClassId;
+  readonly student: Student;
+  readonly href: string;
+  readonly isShown: boolean;
+}) {
+  const { classId, student } = props;
   const badges = useDoor(() => readRosterBadges(classId, student.id));
   const { picked, setPicked } = usePicked(classId);
   /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
@@ -131,8 +164,8 @@ function StudentRow({ classId, student }: { readonly classId: ClassId; readonly 
     <li>
       <a
         className={css['row']}
-        href={todayAt('/student', { id: student.id, course: classId })}
-        aria-current={picked?.includes(student.id) || undefined}
+        href={props.href}
+        aria-current={props.isShown ? 'page' : picked?.includes(student.id) || undefined}
         onClick={pick}
       >
         <StudentPicture initials={student.initials} colour={student.colour} />

@@ -82,6 +82,8 @@ test('opens on the open class and Details, and the address keeps the class and t
 }) => {
   await signIn(page);
   await expect(page).toHaveTitle('FullVision — Class Settings');
+  const switcher = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(switcher.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
   await expect(heading(page, 'Science 8')).toBeVisible();
   await expect(page.getByText(/^Block A · Grade 8 · 2 Students · 0 Assessments · \d+ Competenc(y|ies)$/)).toBeVisible();
   await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');

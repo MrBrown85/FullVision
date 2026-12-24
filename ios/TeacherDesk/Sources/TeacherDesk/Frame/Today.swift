@@ -7,5 +7,8 @@ enum Today {
     return asks.isEmpty ? url : url.appending(queryItems: asks)
   }
 
+  /// A page the rules give as its path and query.
+  static func page(_ address: String) -> URL { URL(string: "https://fullvision.ca" + address)! }
+
   static let help = at("/help/")
 }
