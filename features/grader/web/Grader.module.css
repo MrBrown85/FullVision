@@ -60,11 +60,21 @@
   overflow-y: auto;
 }
 
-/* Where the message with Undo is while this is open: UndoMessage is fixed, and a transform makes this what it is fixed to. */
+/* Where the message is while this is open: UndoMessage is fixed, and a transform makes this what it is fixed to. It is over
+   the statuses, which can wait: under the bar, and clear of what is graded and of every box, for two lines of words. */
 .told {
-  position: relative;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 1;
+  height: 92px;
   transform: translate(0);
+  pointer-events: none;
+}
+
+.told > * {
+  pointer-events: auto;
 }
 
 .failed {
@@ -95,12 +105,11 @@
   border-left: 1px solid var(--divider-strong);
 }
 
-/* The message with Undo is over the end of the work, beside Return and clear of the levels. */
+/* The message is over the end of the work, beside Return and clear of the levels. */
 .card[data-with-work] .told {
-  position: absolute;
-  right: 100%;
-  bottom: 0;
+  inset: auto 100% 0 auto;
   width: 420px;
+  height: 0;
 }
 
 /* One over the other. */
@@ -121,9 +130,7 @@
   }
 
   .card[data-with-work] .told {
-    top: 0;
-    right: 0;
-    bottom: auto;
-    width: 100%;
+    inset: 0 0 auto;
+    width: auto;
   }
 }

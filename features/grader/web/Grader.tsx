@@ -49,10 +49,10 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
   const { studentId, assessmentId, classId } = shown.cell;
-  const { isBeside, tryAgain } = useSide(classId, `${studentId} ${assessmentId}`, shown.work !== null);
+  const { isBeside, wasBeside, tryAgain } = useSide(classId, `${studentId} ${assessmentId}`, shown.work !== null);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
-  // Whoever is open: where a piece shows work, it does for all of the class.
-  const isShort = !isBeside && SHORT.includes(shown.kind);
+  // Whoever is open: a piece shows work for all of the class or for nobody.
+  const isShort = !wasBeside && SHORT.includes(shown.kind);
   useKeys(page, grading);
   useSecondPress();
   useLayoutEffect(() => {

@@ -241,17 +241,20 @@ for (const [width, font] of SIZES)
   });
 
 for (const [width, font] of SIZES)
-  test(`the message with Undo is above the foot, where Tab finds it, ${width} wide, ${font} font`, async ({ page }) => {
+  test(`with no work the message is under the bar and over no criterion, where Tab finds its Undo, ${width} wide, ${font} font`, async ({
+    page,
+  }) => {
     await openGrader(page, HANNAH, RUBRIC);
     await page.setViewportSize({ width, height: 720 });
     await useFont(page, font);
     await level(page, FIRST, 'Developing').click();
     const undo = page.getByRole('alert').getByRole('button', { name: 'Undo' });
-    const [message, below] = [await page.getByRole('alert').boundingBox(), await foot(page).boundingBox()];
-    expect(message.y + message.height).toBeLessThan(below.y);
-    expect(message.y).toBeGreaterThan(0);
-    expect(message.x).toBeGreaterThanOrEqual(below.x);
-    expect(message.x + message.width).toBeLessThanOrEqual(below.x + below.width);
+    const parts = [page.getByRole('alert'), grader(page).locator('header'), card(page, FIRST).locator('h3')];
+    const [message, bar, name] = await Promise.all(parts.map(part => part.boundingBox()));
+    expect(message.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(message.y + message.height).toBeLessThanOrEqual(name.y);
+    expect(message.x).toBeGreaterThanOrEqual(bar.x + 12);
+    expect(message.x + message.width).toBeLessThanOrEqual(bar.x + bar.width - 12);
     await comment(page).focus();
     await page.keyboard.press('Shift+Tab');
     await expect(undo).toBeFocused();
