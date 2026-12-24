@@ -20,6 +20,7 @@ struct StudentTests {
       mac,
       setUp: """
         updateCourse('sci8', { gradingSystem: '\(style)' }),
+        saveStudents('sci8', getStudents('sci8').map(one => one.id === 'st1' ? { ...one, designations: ['Q'] } : one)),
         addQuickOb('sci8', 'st1', 'Private words here', [], 'concern', null)
         """)
     defer { page.close() }
@@ -61,7 +62,7 @@ struct StudentTests {
     #expect(page.isOn(studentTab: "Grades"))
     page.close()
     // Opened another time, it is on the tab last opened.
-    let again = try await PageInWindow.student(mac, at: 3)
+    let again = try await PageInWindow.student(mac, at: 3, tab: nil)
     defer { again.close() }
     #expect(again.isOn(studentTab: "Grades"))
   }
