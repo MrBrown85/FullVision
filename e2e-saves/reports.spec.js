@@ -7,8 +7,6 @@ test('an approved report comment', async ({ page, database }) => {
   const holds = { enrollment_id: await database.student('Ada'), term: '1' };
   const read = async () => (await database.rows('term_rating', holds))[0];
   const text = `Ada plans with care, ${Date.now().toString(36)}.`;
-  const empty = { narrative_html: '', approved: false }; // an earlier run's, on a branch
-  await database.call('save_term_rating', { p_enrollment_id: holds.enrollment_id, p_term: 1, p_payload: empty });
   await page.goto(`/reports?course=${database.course}&tab=questionnaire&student=${await database.student('Ada')}`);
   await page.getByLabel('Report', { exact: true }).and(page.locator('select')).selectOption('1');
   await page.getByRole('button', { name: /^No comment yet/ }).click();
