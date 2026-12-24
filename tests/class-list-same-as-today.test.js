@@ -131,11 +131,12 @@ const FILES = {
 function hasNoPlace(filled, heading, values) {
   if (!filled.includes('parentEmail') || !filled.includes('parentEmail2')) return false;
   const hasTwoInACell = values.some(value => /[\s,;]/.test(value));
-  const isAtOneSchool = new Set(values.map(value => value.split('@')[1])).size === 1 && !values.some(isHomeMail);
+  const isAtOneSchool =
+    new Set(values.map(value => value.split('@')[1].toLowerCase())).size === 1 && !values.some(isHomeMail);
   const isParents = /parent|guardian|family|home|contact/i.test(heading);
   return filled.includes('email') || hasTwoInACell || !isAtOneSchool || isParents;
 }
-const isHomeMail = value => value.endsWith('@gmail.com');
+const isHomeMail = value => value.toLowerCase().endsWith('@gmail.com');
 
 /** Every field of both. The one difference is named here, and held to what it is: today leaves a column of addresses
     unknown when it has no place for it. The new page knows every one, so that it can be left out. */
@@ -160,7 +161,9 @@ it('leaves out a fourth column of email addresses, known as email (F14)', () => 
 });
 
 it('today keeps no address from a fourth column', () => {
-  const { rows } = CmRosterFile.rosterRowsFromTable(CmRosterFile.rosterImportTable(FIVE));
+  const table = CmRosterFile.rosterImportTable(FIVE);
+  expect(table.map).toEqual(['fullName', 'email', 'parentEmail', 'parentEmail2', '']);
+  const { rows } = CmRosterFile.rosterRowsFromTable(table);
   expect(JSON.stringify(rows)).toContain('c@h.example');
   expect(JSON.stringify(rows)).not.toContain('d@h.example');
 });

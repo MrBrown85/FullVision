@@ -89,7 +89,7 @@ test('Import Roster opens a strip with Choose File ready; Cancel goes back to it
   // Once a file is read, the same button goes straight to choosing another.
   await button(page, 'Import Roster').click();
   await choose(page, 'list.csv', LIST);
-  await expect(title(page, '2 Rows Read')).toBeFocused();
+  await expect(title(page, '2 Students Found')).toBeFocused();
   const picker = page.waitForEvent('filechooser');
   await button(page, 'Import Roster').click();
   await picker;
@@ -106,7 +106,7 @@ test('a dragged file lights the area, and only the first one, only there, is tak
     ['first.csv', LIST],
     ['second.csv', 'Name\nA B\n'],
   ]);
-  await expect(title(page, '2 Rows Read')).toBeVisible();
+  await expect(title(page, '2 Students Found')).toBeVisible();
   await expect(tab(page)).toContainText('first.csv');
 });
 
@@ -141,8 +141,8 @@ test('says that a file couldn’t be read, not that it is empty', async ({ page 
   await open(page, true);
   await page.evaluate(() => (File.prototype.text = () => Promise.reject(new DOMException('gone', 'NotFoundError'))));
   await choose(page, 'moved.csv', LIST);
-  await expect(title(page, 'That File Couldn’t Be Read')).toBeVisible();
-  await expect(tab(page).getByRole('alert')).toContainText('moved.csvTry another copy of it.');
+  await expect(title(page, 'This File Couldn’t Be Read')).toBeVisible();
+  await expect(tab(page).getByRole('alert')).toContainText('moved.csvChoose the class list again, or another file.');
   await expect(button(page, 'Choose Another File')).toBeFocused();
 });
 
@@ -156,7 +156,17 @@ test('says when no column holds names, and the ways on', async ({ page }) => {
   await expect(button(page, 'Cancel')).toBeVisible();
 });
 
-test('says how many rows it read, and keeps nothing from the file anywhere', async ({ page }) => {
+test('says that a name column is blank in every row, and never “0 Students Found”', async ({ page }) => {
+  await open(page, true);
+  await choose(page, 'blank.csv', 'First Name,Last Name,Student Number\n,,123\n');
+  await expect(title(page, 'No Names Found')).toBeVisible();
+  await expect(tab(page)).toContainText(
+    'FullVision found no student names in blank.csv. Its columns are First Name, Last Name and Student Number.',
+  );
+  await expect(tab(page).getByRole('link', { name: 'Choose the Name Column' })).toHaveAttribute('href', TODAY);
+});
+
+test('says how many students it found, and keeps nothing from the file anywhere', async ({ page }) => {
   await open(page, true);
   const kept = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
   const before = await kept();
@@ -165,8 +175,8 @@ test('says how many rows it read, and keeps nothing from the file anywhere', asy
   page.on('request', request => sent.push(request.url() + (request.postData() ?? '')));
   page.on('console', message => said.push(message.text()));
   await choose(page, 'list.csv', LIST);
-  await expect(title(page, '2 Rows Read')).toBeVisible();
-  await expect(tab(page)).toContainText('Left out: Grade. FullVision doesn’t keep them. To check and add');
+  await expect(title(page, '2 Students Found')).toBeVisible();
+  await expect(tab(page)).toContainText('Left out: Grade. FullVision doesn’t keep them. To add the students');
   await expect(tab(page).getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute('href', TODAY);
   expect(await kept()).toBe(before);
   for (const words of [...sent, ...said, page.url(), await tab(page).textContent()])

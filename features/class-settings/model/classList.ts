@@ -15,10 +15,10 @@ export interface ClassListCard {
 
 const NOT_READ: ClassListCard = {
   kind: 'not read',
-  title: 'That File Couldn’t Be Read',
+  title: 'This File Couldn’t Be Read',
   before: '',
   after: '',
-  hint: 'Try another copy of it.',
+  hint: 'Choose the class list again, or another file.',
 };
 
 /** `text` is null when the file couldn't be read: it was moved, or it is a folder. `namesIn` is the column the teacher chose as the names, or null. */
@@ -43,32 +43,40 @@ export function readClassList(fileName: string, text: string | null, namesIn: nu
       hint: 'Choose the class list again, or another file.',
     };
   const headings = list.columns.map(({ heading }) => heading).filter(Boolean);
-  if (!hasNames(list))
+  const { students, unnamed } = studentsIn(list);
+  if (!students.length)
     return {
       kind: 'no names',
       title: 'No Names Found',
-      before: 'FullVision couldn’t find a column of student names in ',
+      before: hasNames(list)
+        ? 'FullVision found no student names in '
+        : 'FullVision couldn’t find a column of student names in ',
       after: `.${headings.length ? ` Its columns are ${listed(headings)}.` : ''}`,
-      hint: 'If one of them holds the names, choose it. If this is the wrong file, choose another.',
+      hint: `${headings.length ? 'If one of them holds the names, choose it. ' : ''}If this is the wrong file, choose another.`,
     };
-  const { students } = studentsIn(list);
   const isLeftOut = ({ heading, holds, mayBeDesignations }: (typeof list.columns)[number], at: number) =>
     heading && !holds && !mayBeDesignations && list.rows.some(({ cells }) => cells[at]);
   const leftOut = list.columns.filter(isLeftOut).map(({ heading }) => heading);
   return {
     kind: 'read',
-    title: counted(list.rows.length, 'Row Read', 'Rows Read'),
+    title: counted(students.length, 'Student Found', 'Students Found'),
     before: 'From ',
-    after: `, with ${counted(students.length, 'student', 'students')}. Nothing is saved yet.`,
+    after: `. Nothing is saved yet.${leftOutRows(unnamed.length)}`,
     hint: [
       leftOut.length && `Left out: ${listed(leftOut)}. FullVision doesn’t keep them.`,
-      'To check and add the students, open today’s FullVision and choose the file again there.',
+      'To add the students, open today’s FullVision and choose this file again there.',
     ]
       .filter(Boolean)
       .join(' '),
   };
 }
 
+const leftOutRows = (rows: number): string => {
+  if (!rows) return '';
+  return rows === 1
+    ? ' 1 row had no first or last name, so it was left out.'
+    : ` ${rows} rows had no first or last name, so they were left out.`;
+};
 const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** "Grade, Block and Homeroom" */
 const listed = (words: readonly string[]): string =>
