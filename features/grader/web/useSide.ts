@@ -35,6 +35,6 @@ export function useSide(classId: ClassId, key: string, work: { readonly isIn: bo
     lookAgain(classId).then(answered, answered);
   };
   const { isBeside, wasBeside } = now;
-  const openWork = !isBeside && work?.isIn ? () => setKept(sideOpened) : undefined;
+  const openWork = !isBeside ? () => setKept(sideOpened) : undefined;
   return { isBeside, wasBeside, tryAgain, openWork };
 }

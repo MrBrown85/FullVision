@@ -43,7 +43,7 @@
   .chip {
     grid-row: 2;
     grid-column: 3;
-    max-width: 100%;
+    display: none;
   }
 
   .late {
