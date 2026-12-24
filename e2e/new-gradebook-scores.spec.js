@@ -1,6 +1,7 @@
 // What a score looks like and how one is typed in the rebuilt Gradebook's Scores view (features/gradebook/), in Demo Mode.
 // Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 import { chooseCell } from './new-grader.js';
 
@@ -58,7 +59,7 @@ const savedScores = async (page, who, work) => (await saved(page, who, work)).sc
 test.beforeEach(async ({ page }) => {
   // Big enough to draw every row and column.
   await page.setViewportSize({ width: 3200, height: 1500 });
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await openScores(page);
 });
 
