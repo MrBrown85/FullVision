@@ -1,12 +1,6 @@
 // Who an assessment is not for reaches the database, for a student working alone too. What the student's page then gives
 // them is tests/db/left-out-routes.mjs.
-import { readFileSync } from 'node:fs';
 import { expect, test } from './saves.js';
-
-const isKept =
-  readFileSync('migrations/baseline/function-md5.txt', 'utf8').includes('student_submit._left_out(') ||
-  /left_out_students/.test(process.env.FV_DB_TEST_APPLY ?? '');
-test.skip(!isKept, 'The database keeps it once migrations/2026122402_left_out_students.sql is applied.');
 
 for (const way of ['Individual', 'Group'])
   test(`a student left out of new work: ${way}`, async ({ page, database }) => {

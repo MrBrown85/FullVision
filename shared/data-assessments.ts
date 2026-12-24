@@ -323,16 +323,12 @@ export function _canonicalCollabModeFromAssessment(a: B20CollabSource | null | u
   return 'none';
 }
 
-/* What save_collab keeps of the piece: on individual work only who it is not for (migrations/2026122402). */
 export function _collabConfigFromAssessment(a: B20CollabSource) {
-  if (_canonicalCollabModeFromAssessment(a) === 'none')
-    return a && Array.isArray(a.excludedStudents) && a.excludedStudents.length
-      ? { excludedStudents: a.excludedStudents }
-      : null;
   var config: B20CollabConfig = {};
+  if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) config.excludedStudents = a.excludedStudents;
+  if (_canonicalCollabModeFromAssessment(a) === 'none') return config.excludedStudents ? config : null; // all it keeps
   if (a && Array.isArray(a.pairs) && a.pairs.length) config.pairs = a.pairs;
   if (a && Array.isArray(a.groups) && a.groups.length) config.groups = a.groups;
-  if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) config.excludedStudents = a.excludedStudents;
   // The group panel's Number of Groups, kept even before any groups are made.
   if (_canonicalCollabModeFromAssessment(a) === 'groups' && (a.groupCount as number) > 0)
     config.groupCount = a.groupCount;
@@ -399,9 +395,8 @@ export function _canonicalCreateAssessment(sb: FvSupabase | null, cid: string, a
     // success.
     if (rec) _onCreateLanded(rec.entryId, res.data);
   });
-  // Collaboration settings go right behind the create, re-keyed when it
-  // lands, so they are not lost with this page. create_assessment defaults
-  // to individual work for everyone, so only another answer is sent.
+  // Collaboration settings go right behind the create, re-keyed when it lands, so they are not lost with this page.
+  // create_assessment defaults to individual work for everyone, so only another answer is sent.
   if ((_canonicalCollabModeFromAssessment(a) !== 'none' || _collabConfigFromAssessment(a)) && rec) {
     return Promise.all([created, _persistAssessmentCollab(sb, localId, a)]);
   }

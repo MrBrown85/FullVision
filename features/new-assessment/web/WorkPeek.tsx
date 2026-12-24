@@ -7,6 +7,7 @@ import type { WorkKind } from '../../../data-api/workAsked.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import { dueWords, peekButtons } from '../model/studentWork.ts';
+import { chosenOf, seenByWords } from '../model/together.ts';
 import type { Form } from './useNewAssessment.tsx';
 import css from './WorkPeek.module.css';
 
@@ -18,15 +19,17 @@ const BUTTONS: Readonly<Record<WorkKind, readonly [ComponentProps<typeof Icon>['
   link: ['link', LABELS.addLink],
 };
 
-/** The student's own card for this work, as the first student in the class will see it. It follows the form. */
+/** The student's own card for this work, as the first student it is for will see it. It follows the form. */
 export function WorkPeek({ form, lit }: { readonly form: Form; readonly lit: WorkKind | null }) {
   const { classId, draft } = form;
   const { work } = draft;
-  const [first] = useDoor(() => readStudents(classId, 'lastName'));
+  const students = useDoor(() => readStudents(classId, 'lastName'));
   const categories = useDoor(() => readCategories(classId));
   const modules = useDoor(() => readModules(classId));
   const nameOf = (list: readonly { readonly id: string; readonly name: string }[], id: string | null) =>
     list.find(one => one.id === id)?.name;
+  const first = chosenOf(students, draft.together)[0] ?? students[0];
+  const seenBy = seenByWords(students, draft.together);
   const category = nameOf(categories, draft.categoryId);
   const buttons = peekButtons(work);
   const title = draft.title.trim();
@@ -53,6 +56,7 @@ export function WorkPeek({ form, lit }: { readonly form: Form; readonly lit: Wor
           </>
         )}
       </div>
+      {seenBy && <p className={css['fact']}>{seenBy}</p>}
     </aside>
   );
 }

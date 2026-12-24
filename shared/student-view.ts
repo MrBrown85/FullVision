@@ -1,6 +1,5 @@
 // @ts-check
-/* student-view.js — what one student sees on their page
-   (docs/plans/student-page-build-plan.md 1.9 and S4-T1).
+/* student-view.js — what one student sees on their page (docs/plans/student-page-build-plan.md 1.9 and S4-T1).
 
    Two halves, so the student page and Preview as Student draw from one
    thing and cannot differ:
@@ -17,11 +16,9 @@
       reply: what is due, what came back with its result, feedback and
       rubric rows, and what changed since the student last looked. The
       student page calls it on the server's reply (fromPage); Preview calls
-      it on reply() (fromCache). Each piece's result comes from `cellOf`,
-      which asks shared/calc.js for that piece's cell as the class's grading
-      style shows it: on the teacher's side inside withReturnedOnly, on the
-      student's side from s/student-data.js. Nothing here formats a grade:
-      words and figures come from calc.js and constants.js only.
+      it on reply() (fromCache). Each piece's result comes from `cellOf`, which asks shared/calc.js for that piece's
+      cell as the class's grading style shows it: on the teacher's side inside withReturnedOnly, on the student's side
+      from s/student-data.js. Nothing here formats a grade: words and figures come from calc.js and constants.js only.
 
    The line this file holds: a grade never returned is not here at all,
    nor its comment, nor a number worked out from it. Grades are read only
@@ -36,6 +33,8 @@ export const StudentView = (function () {
   'use strict';
 
   var NOT_READY = 'RETURNED_NOT_LOADED';
+  // Who a piece is not for: the new app's rule (data-api/leftOut.ts). Today's app gives none.
+  var leftOut: (cid: string, sid: string, a: FvAssessment) => boolean = () => false;
 
   function str(v: unknown) {
     return v == null ? '' : String(v);
@@ -267,7 +266,7 @@ export const StudentView = (function () {
 
     // An assessment is listed once its date has come; one with no date as soon as it exists. Never a Draft.
     var listed = (getAssessments(cid) || []).filter(function (a: FvAssessment) {
-      return a && a.id && !a.isDraft && (!a.date || String(a.date).slice(0, 10) <= today);
+      return a && a.id && !a.isDraft && !leftOut(cid, sid, a) && (!a.date || String(a.date).slice(0, 10) <= today);
     });
     // Undated first, then oldest first; the class's own order within a day.
     listed = listed
@@ -1839,6 +1838,7 @@ export const StudentView = (function () {
 
   return {
     ready: ready,
+    leaveOut: (rule: typeof leftOut) => void (leftOut = rule),
     reply: reply,
     build: build,
     fromCache: fromCache,

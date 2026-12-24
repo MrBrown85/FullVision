@@ -8,6 +8,7 @@ import {
   dealt,
   listsOf,
   moved,
+  seenByWords,
   sizeWords,
   teamCards,
   withGroupCount,
@@ -31,6 +32,14 @@ const ids = students.map(({ id }) => id);
 const [first = toStudentId('s0'), second = toStudentId('s1')] = ids;
 const sizes = (together: typeof ALONE) => listsOf(together).map(({ length }) => length);
 const groups = { ...ALONE, way: 'group', groupCount: 3 } as const;
+
+// Colin, 2026-12-23: a student left out does not see the work. Seven in the class, two left out: five see it.
+it('says how many students see it, and nothing when it is everyone or nobody (L39)', () => {
+  const words = (leftOut: typeof ids) => seenByWords(students, { ...ALONE, leftOut });
+  expect(words([first, second])).toBe('Only the 5 students chosen see it.');
+  expect(words([])).toBe('');
+  expect(words(ids)).toBe('');
+});
 
 it('deals everyone it is for, once each, with an odd one in the last pair (L2 to L4, L8)', () => {
   const pairs = dealt({ ...ALONE, way: 'pair' }, students);

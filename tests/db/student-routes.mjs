@@ -786,31 +786,30 @@ export async function testStudentRoutes(url, { fail, say }) {
   const shownAgain = await route('the page read after the restore', { route: 'page', ...me });
   check('restored, it is on the page again', () => JSON.stringify(shownAgain).includes(ids.a_photo));
 
-  // A student left out by Choose Students, once 2026122402 is applied (until then nothing asks who was left out).
-  if (sql(`select to_jsonb(to_regproc('student_submit._left_out') is not null)::text`))
-    await testLeftOut({
-      ids,
-      page,
-      pageBytes: PAGE,
-      thumb: THUMB,
-      body,
-      files,
-      post: ask => post(handleStudent, ask),
-      cards: async enrollments => {
-        const items = enrollments.map(enrollment_id => ({ enrollment_id, replaces: null }));
-        const { body: answer } = await post(
-          handleCards,
-          { course_id: ids.course, request_id: crypto.randomUUID(), items },
-          { authorization: 'Bearer ' + 'teacher-a-sign-in-token-0123456789' },
-        );
-        return Object.fromEntries(answer.results.map(r => [r.enrollment_id, r.code]));
-      },
-      asTeacher,
-      sql,
-      psql: text => psql(url, text),
-      check,
-      say,
-    });
+  // A student left out by Choose Students.
+  await testLeftOut({
+    ids,
+    page,
+    pageBytes: PAGE,
+    thumb: THUMB,
+    body,
+    files,
+    post: ask => post(handleStudent, ask),
+    cards: async enrollments => {
+      const items = enrollments.map(enrollment_id => ({ enrollment_id, replaces: null }));
+      const { body: answer } = await post(
+        handleCards,
+        { course_id: ids.course, request_id: crypto.randomUUID(), items },
+        { authorization: 'Bearer ' + 'teacher-a-sign-in-token-0123456789' },
+      );
+      return Object.fromEntries(answer.results.map(r => [r.enrollment_id, r.code]));
+    },
+    asTeacher,
+    sql,
+    psql: text => psql(url, text),
+    check,
+    say,
+  });
 
   await route('signed out', { route: 'done', session: S2.session });
 

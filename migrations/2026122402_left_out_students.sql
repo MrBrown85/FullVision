@@ -1,6 +1,7 @@
 -- 2026122402_left_out_students.sql: a student left out by Choose Students doesn't get the work (2026-12-24).
--- Not applied.
--- It changes what students see the moment it is applied, so it needs Colin's yes. It deletes nothing, writes no row and
+-- Applied to gradebook-prod on 2026-12-24 as 20261224230450 left_out_students, on Colin's yes. No piece on live named
+-- anyone left out before it (0 of 2,834), so nothing changed for any student that day.
+-- It changes what students see, so it needed Colin's yes. It deletes nothing, writes no row and
 -- changes no grade.
 --
 -- == What broke, and why this file ==
@@ -46,7 +47,8 @@
 --                      upload, begun before they were left out; none of it can be handed in, and none shows the work
 --   card, forms, form, answer, done, bulletin-*, sweep, teacher-*   nothing of an assessment
 --
--- == What happens to work already given out ==
+-- == What it does to existing rows, and to work already given out ==
+-- What it does to existing rows: nothing. No row is written, moved or deleted.
 -- * Individual work: nobody's choice was ever stored, so nothing is hidden and the lost choices can't be recovered. A
 --   teacher who wants someone left out has to choose again, in an app that sends it.
 -- * Pair and group work: the choice was stored, so the work disappears from those students' pages THE MOMENT THIS IS
@@ -73,7 +75,7 @@
 --
 -- == What it does not do ==
 -- The teacher's side is the app's: no row, no Missing. View as Student works out its own copy of the page in the app and
--- does not ask who is left out.
+-- did not ask who is left out; the new app's does now (data-api/leftOut.ts).
 --
 -- == The checks it makes first ==
 -- PostgreSQL 17; every function it changes is live's or this file's; the running role owns them. After, each has the

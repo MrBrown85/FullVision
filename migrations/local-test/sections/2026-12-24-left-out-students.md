@@ -1,6 +1,6 @@
 # Students Left Out (2026122402, 2026-12-24)
 
-`../2026122402_left_out_students.sql` proved on PostgreSQL 17, sorted as live sorts, rebuilt from the repo (`docs/database-rebuild.md`). Never against `gradebook-prod`. **Not applied.**
+`../2026122402_left_out_students.sql` proved on PostgreSQL 17, sorted as live sorts, rebuilt from the repo (`docs/database-rebuild.md`). Never tested against `gradebook-prod`.
 
 ```bash
 # The student page's own routes, as a chosen student and as one left out; then with each change taken out.
@@ -20,4 +20,6 @@ Results on 2026-12-24:
 - **Fingerprints for live:** `left-out-students-live-fingerprints.sql`, read only. No row back means go.
 - **Concurrency:** no lock is added or moved, and the new check only reads. A hand-in asks again as it finishes, under the class's lock. No race was run.
 
-Not proved: the count of students it affects on live (the query is in the file's header), and a student's phone.
+**Applied to `gradebook-prod` on 2026-12-24** (20261224230450 `left_out_students`), on Colin's yes. Before it, every fingerprint matched and no piece named anyone left out (0 of 2,834). After it, every function has the text above, only their owner may run the three new ones, and 323 real pairs of student and piece answered as before.
+
+Not proved: a student's own phone.
