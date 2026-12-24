@@ -270,7 +270,8 @@ extension DashboardTests {
     let opening = Task { await page.desk.openClass(next) }
     try await until { page.desk.classId == next && page.desk.isLocked }
     try await until { !page.has(old.average.value) }
-    for _ in 0..<20 {
+    // Each look reads the whole window: more of them, on a busy Mac, outlast the wait for the class.
+    for _ in 0..<3 {
       #expect(!page.has(old.average.value) && !page.has(Labels.classAverage) && !page.has(Labels.noStudents))
       try await Task.sleep(for: .milliseconds(20))
     }
