@@ -21,11 +21,6 @@
   flex: 1 1 140px;
 }
 
-.tags {
-  max-height: 180px;
-  overflow-y: auto;
-}
-
 .group {
   gap: var(--space-1);
   margin-bottom: var(--space-2);

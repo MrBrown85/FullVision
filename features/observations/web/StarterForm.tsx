@@ -82,7 +82,7 @@ function Tags(props: {
 }) {
   const { chosen } = props;
   return (
-    <div className={css['tags']} role="group" aria-label={LABELS.tags}>
+    <div role="group" aria-label={LABELS.tags}>
       {props.groups.map(group => (
         <div key={group.name} className={css['group']}>
           <p className={css['name']}>{group.name}</p>
