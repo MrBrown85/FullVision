@@ -63,7 +63,7 @@ struct InboxTile: View {
         if !questions.isEmpty, let next = inbox.next {
           HStack(spacing: Look.space1) {
             Text("\(Labels.nextTaking) \(next.words)").font(.system(size: Look.textBase)).lineLimit(1)
-            WayOut(Labels.workWall, size: Look.textBase, to: row.page.assignment(next.assessmentId))
+            Way(Labels.workWall, size: Look.textBase) { row.page.openAssignment(next.assessmentId) }.fixedSize()
           }
           .padding(.top, Look.space3)
         }
@@ -80,7 +80,6 @@ struct InboxTile: View {
 private struct InboxHead: View {
   let inbox: Rules.InboxShown
   let row: RowModel
-  @Environment(\.openURL) private var openURL
   @FocusState private var isOnAdd: Bool
 
   private var isToGrade: Bool { inbox.mode == .stacks }
@@ -114,7 +113,7 @@ private struct InboxHead: View {
       .labelsHidden()
       .fixedSize()
       if isToGrade, !inbox.more.isEmpty {
-        WayOut(inbox.more, to: row.page.toGrade).accessibilityLabel(inbox.spokenMore).fixedSize()
+        Way(inbox.more) { row.page.openToGrade() }.accessibilityLabel(inbox.spokenMore).fixedSize()
       }
       if isToGrade, inbox.view.isQuiet {
         Label(Labels.allCaughtUp, systemImage: "checkmark")
@@ -132,7 +131,7 @@ private struct InboxHead: View {
     Button(Labels.addWork) { row.startAdding() }.focused($isOnAdd).fixedSize()
     if isToGrade {
       switch inbox.view.button {
-      case .start: Button(Labels.startGrading) { Task { await row.page.startGrading(openURL) } }.fixedSize()
+      case .start: Button(Labels.startGrading) { Task { await row.page.startGrading() } }.fixedSize()
       case .returnAll: ReturnButton(words: inbox.view.returnAll, isSolid: true) { row.page.giveBack(nil) }
       case .none: EmptyView()
       }
@@ -195,22 +194,6 @@ struct ReturnButton: View {
     }
     .buttonStyle(.plain)
     .fixedSize()
-  }
-}
-
-/// Blue words that open a page of today's FullVision.
-struct WayOut: View {
-  let words: String
-  let size: CGFloat
-  let to: URL
-
-  init(_ words: String, size: CGFloat = Look.textSm, to: URL) { (self.words, self.size, self.to) = (words, size, to) }
-
-  var body: some View {
-    Link(destination: to) { UnderlinedWords(words: words) }
-      .font(.system(size: size, weight: .semibold))
-      .foregroundStyle(Look.link)
-      .pointerStyle(.link)
   }
 }
 

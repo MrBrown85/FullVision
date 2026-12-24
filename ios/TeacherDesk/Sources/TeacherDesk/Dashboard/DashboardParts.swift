@@ -48,7 +48,7 @@ struct Initials: View {
   }
 }
 
-/// Blue words that go to another page: one of this app's. `WayOut` is one of today's.
+/// Blue words that go to another page.
 struct Way: View {
   let words: String
   var size = Look.textSm

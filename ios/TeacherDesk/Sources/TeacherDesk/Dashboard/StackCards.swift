@@ -56,13 +56,12 @@ struct StackCard: View {
   let says: Rules.StackShown
   let size: CardSize
   let row: RowModel
-  @Environment(\.openURL) private var openURL
   @State private var isOver = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       Button {
-        if says.isQuiz { openURL(row.page.assignment(says.assessmentId)) } else { row.open(says.assessmentId) }
+        if says.isQuiz { row.page.openAssignment(says.assessmentId) } else { row.open(says.assessmentId) }
       } label: {
         face
       }
@@ -108,7 +107,7 @@ struct StackCard: View {
           .accessibilityLabel(Labels.newWork)
       }
       VStack(alignment: .leading, spacing: 0) {
-        CardTitle(title: says.title, lines: says.under.isEmpty ? 2 : 1, to: row.page.assignment(says.assessmentId))
+        CardTitle(title: says.title, lines: says.under.isEmpty ? 2 : 1) { row.page.openAssignment(says.assessmentId) }
         if !says.under.isEmpty {
           Text(says.under).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.link).lineLimit(1)
         }
@@ -122,10 +121,12 @@ struct StackCard: View {
 private struct CardTitle: View {
   let title: String
   var lines = 2
-  let to: URL
+  let go: () -> Void
 
   var body: some View {
-    Link(destination: to) { UnderlinedWords(words: title, lines: lines).multilineTextAlignment(.leading) }
+    Button(action: go) { UnderlinedWords(words: title, lines: lines).multilineTextAlignment(.leading) }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(.isLink)
       .font(.system(size: Look.textSm, weight: .semibold))
       .foregroundStyle(Look.text)
       .pointerStyle(.link)
@@ -156,7 +157,7 @@ struct PileCard: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(says.spoken)
-      CardTitle(title: says.title, to: page.assignment(says.assessmentId)).frame(height: 32, alignment: .top)
+      CardTitle(title: says.title) { page.openAssignment(says.assessmentId) }.frame(height: 32, alignment: .top)
       ReturnButton(words: says.returnWords, isSolid: isSolid) { page.giveBack(says.assessmentId) }
     }
     .frame(width: size.width, alignment: .leading)
@@ -171,9 +172,9 @@ struct GroupsCard: View {
   @State private var isOver = false
 
   var body: some View {
-    let to = page.assignment(says.assessmentId)
+    let go = { page.openAssignment(says.assessmentId) }
     VStack(alignment: .leading, spacing: Look.space2) {
-      Link(destination: to) {
+      Button(action: go) {
         ZStack {
           Layers(count: Int(min(2, says.count)))
           asking.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SheetEdge(isOver: isOver))
@@ -185,7 +186,7 @@ struct GroupsCard: View {
       .buttonStyle(.plain)
       .onHover { isOver = $0 }
       .accessibilityLabel(says.spoken)
-      WayOut(says.words, to: to).frame(height: 32, alignment: .top)
+      Way(says.words, go: go).frame(height: 32, alignment: .top)
     }
     .frame(width: size.width, alignment: .leading)
   }
@@ -216,11 +217,13 @@ struct GroupsCard: View {
 struct UpcomingCard: View {
   let says: Rules.UpcomingShown
   let size: CardSize
-  let to: URL
+  let page: DashboardModel
   @State private var isOver = false
 
   var body: some View {
-    Link(destination: to) {
+    Button {
+      page.openAssignment(says.assessmentId)
+    } label: {
       VStack(alignment: .leading, spacing: Look.space2) {
         VStack(spacing: Look.space2) {
           Text(says.isIn).font(.system(size: Look.textMd, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)

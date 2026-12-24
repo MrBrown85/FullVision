@@ -72,17 +72,17 @@ final class DashboardModel {
 
   /// Opens the Grader on the first of the work waiting, or the first quiz when only quizzes wait. With nothing to grade it
   /// shows the Inbox, where what is left to return is. With ⌘, or in a class with no Inbox, To Grade is Assignments' own.
-  func grade(_ open: OpenURLAction) {
-    guard shown?.toGrade?.hasInbox == true, !NSEvent.modifierFlags.contains(.command) else { return open(toGrade) }
-    Task { await startGrading(open) }
+  func grade() {
+    guard shown?.toGrade?.hasInbox == true, !NSEvent.modifierFlags.contains(.command) else { return openToGrade() }
+    Task { await startGrading() }
   }
 
-  func startGrading(_ open: OpenURLAction) async {
+  func startGrading() async {
     guard let first = try? await desk.door.rules.readFirstWaiting(classId) else { return }
     if let ask = first.ask {
       await openGrader(ask)
     } else if let quiz = first.quiz {
-      open(assignment(quiz))
+      openAssignment(quiz)
     } else {
       toInbox += 1
     }

@@ -19,10 +19,15 @@ struct OpenStack: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: 10) {
-        Link(destination: row.page.assignment(says.assessmentId)) { UnderlinedWords(words: says.title) }
-          .font(.system(size: Look.textMd, weight: .bold))
-          .foregroundStyle(Look.text)
-          .pointerStyle(.link)
+        Button {
+          row.page.openAssignment(says.assessmentId)
+        } label: {
+          UnderlinedWords(words: says.title)
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: Look.textMd, weight: .bold))
+        .foregroundStyle(Look.text)
+        .pointerStyle(.link)
         Spacer(minLength: 0)
         CloseButton { row.open(nil) }
       }

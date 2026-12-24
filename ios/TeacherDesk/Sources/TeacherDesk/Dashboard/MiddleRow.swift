@@ -126,7 +126,9 @@ private struct RecentLine: View {
   let page: DashboardModel
 
   var body: some View {
-    Link(destination: page.assignment(says.id)) {
+    Button {
+      page.openAssignment(says.id)
+    } label: {
       HStack(spacing: Look.space3) {
         UnderlinedWords(words: says.title).font(.system(size: Look.textBase, weight: weight))
         Spacer(minLength: 0)
@@ -137,6 +139,7 @@ private struct RecentLine: View {
       .contentShape(.rect)
       .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 1) }
     }
+    .buttonStyle(.plain)
     .frame(height: 40)
     .pointerStyle(.link)
   }

@@ -10,7 +10,6 @@ struct WorkCard: View {
   let says: Rules.ToGradeCard
   let model: DashboardModel
   let isShort: Bool
-  @Environment(\.openURL) private var openURL
   @FocusState private var focus: Part?
   /// Try Again was pressed: it stays while it reads, and the number takes the keyboard from it.
   @State private var isAgain = false
@@ -22,7 +21,7 @@ struct WorkCard: View {
     VStack(alignment: .leading, spacing: 0) {
       if hasNumber {
         CardButton(title: Labels.toGrade, value: says.value, notes: says.notes, spoken: says.spoken, isShort: isShort) {
-          model.grade(openURL)
+          model.grade()
         }
         .focused($focus, equals: .number)
       } else {

@@ -71,7 +71,7 @@ struct StacksPart: View {
     HStack(alignment: .top, spacing: fit.gap) {
       Look.dividerMedium.frame(width: 1, height: Self.band + size.page + 40).padding(.top, -Self.band)
       ForEach(inbox.view.upcoming.prefix(Int(fit.upcoming)), id: \.assessmentId) { says in
-        UpcomingCard(says: says, size: size, to: row.page.assignment(says.assessmentId))
+        UpcomingCard(says: says, size: size, page: row.page)
       }
     }
     .overlay(alignment: .topLeading) {

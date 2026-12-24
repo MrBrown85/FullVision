@@ -1,10 +1,8 @@
 import SwiftUI
 import TeacherKit
 
-/// Where a press on the Dashboard leads. What the Mac's own pages can't open on yet is a link to today's FullVision.
+/// Where a press on the Dashboard leads.
 extension DashboardModel {
-  // MARK: This app's pages
-
   /// The Gradebook, on all of the class. What an earlier press asked for may not have been read.
   func openGradebook() {
     desk.narrowing = nil
@@ -39,7 +37,8 @@ extension DashboardModel {
 
   func openAssignments() { desk.place = .page(.assignments) }
 
-  func openBulletins() { desk.place = .page(.bulletins) }
+  /// Bulletins: to write one, or at one, or at who has seen it.
+  func openBulletins(_ asked: BulletinAsked? = nil) { desk.openBulletins(asked) }
 
   /// A student's page: on the tab last looked at, or on this one, which then is the last.
   func openStudent(_ id: Door.StudentId, tab: Rules.StudentTabId? = nil) {
@@ -63,13 +62,9 @@ extension DashboardModel {
     (desk.filesForWork, desk.place) = (files, .addWork(assessmentId))
   }
 
-  // MARK: Today's FullVision
-
   /// Assignments, on the work to grade.
-  var toGrade: URL { classId.today("/assignments", ["show": "tograde"]) }
-  /// One assessment open on Assignments: its Work Wall, the groups asking on it, or a quiz's results.
-  func assignment(_ id: Door.AssessmentId) -> URL { classId.today("/assignments", ["open": id.rawValue]) }
-  var writeBulletin: URL { classId.today("/bulletins", ["write": "1"]) }
-  func bulletin(_ id: Door.BulletinId) -> URL { classId.today("/bulletins", ["open": id.rawValue]) }
-  func readers(of id: Door.BulletinId) -> URL { classId.today("/bulletins", ["seen": id.rawValue]) }
+  func openToGrade() { desk.openWork(WorkLink(classId: classId, show: .toGrade)) }
+
+  /// One assessment on Assignments: its work, the groups asking on it, or a quiz's results.
+  func openAssignment(_ id: Door.AssessmentId) { desk.openWork(WorkLink(classId: classId, open: id)) }
 }

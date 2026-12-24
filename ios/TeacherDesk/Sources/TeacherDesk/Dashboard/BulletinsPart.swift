@@ -44,7 +44,7 @@ struct BulletinsPart: View {
         Text(Labels.nothingPosted).font(.system(size: Look.textBase)).foregroundStyle(Look.text2).lineLimit(1)
       }
       Spacer(minLength: 0)
-      Link(Labels.writeBulletin, destination: page.writeBulletin).buttonStyle(.bordered).fixedSize()
+      Button(Labels.writeBulletin) { page.openBulletins(.write) }.fixedSize()
       Way(Labels.openBulletins) { page.openBulletins() }.fixedSize()
     }
   }
@@ -60,7 +60,7 @@ struct BulletinsPart: View {
       }
       Spacer(minLength: 0)
       HStack(spacing: 14) {
-        if !isNotes { WayOut(Labels.writeBulletin, to: page.writeBulletin) }
+        if !isNotes { Way(Labels.writeBulletin) { page.openBulletins(.write) } }
         Way(Labels.openBulletins) { page.openBulletins() }
       }
       .fixedSize()
@@ -77,7 +77,7 @@ struct BulletinsPart: View {
       ForEach(Array(shown.enumerated()), id: \.element.id) { index, note in
         BulletinPaper(note: note, tilt: [-1, 0.8, -0.4][min(index, 2)], page: page)
       }
-      if isStacked || shown.count < columns { BlankPaper(to: page.writeBulletin) }
+      if isStacked || shown.count < columns { BlankPaper { page.openBulletins(.write) } }
     }
     // Room for their pins.
     .padding(.top, Look.space2)
@@ -139,9 +139,12 @@ private struct BulletinRows: View {
       ForEach(notes) { note in
         HStack(spacing: Look.space3) {
           if across > 560 { BulletinKind(note: note).frame(width: 116, alignment: .leading) }
-          Link(destination: page.bulletin(note.id)) {
+          Button {
+            page.openBulletins(.open(note.id))
+          } label: {
             UnderlinedWords(words: note.words, lines: 2).multilineTextAlignment(.leading)
           }
+          .buttonStyle(.plain)
           .font(.system(size: Look.textBase))
           .foregroundStyle(Look.text)
           .pointerStyle(.link)
@@ -153,7 +156,7 @@ private struct BulletinRows: View {
               .foregroundStyle(note.isNew ? Look.text : Look.text2)
               .fixedSize()
           }
-          SeenBy(note: note, to: page.readers(of: note.id), ink: Look.link, size: Look.textSm)
+          SeenBy(note: note, page: page, ink: Look.link, size: Look.textSm)
             .frame(minWidth: 108, alignment: .trailing)
         }
         .font(.system(size: Look.textSm))
@@ -190,16 +193,21 @@ private struct BulletinKind: View {
 /// Who has seen it, which opens the list of them. One not posted yet only says why.
 private struct SeenBy: View {
   let note: Rules.BulletinNote
-  let to: URL
+  let page: DashboardModel
   let ink: Color
   let size: CGFloat
 
   var body: some View {
     Group {
       if note.isPosted {
-        Link(destination: to) { UnderlinedWords(words: note.seen).frame(minHeight: 24) }
-          .foregroundStyle(ink)
-          .pointerStyle(.link)
+        Button {
+          page.openBulletins(.seen(note.id))
+        } label: {
+          UnderlinedWords(words: note.seen).frame(minHeight: 24)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(ink)
+        .pointerStyle(.link)
       } else {
         Text(note.seen)
       }
@@ -223,13 +231,18 @@ private struct BulletinPaper: View {
     let quiet = Look.obsNoteOn.mix(with: Look.onFill, by: 0.25, in: .device)
     VStack(alignment: .leading, spacing: Look.space2) {
       if note.isReminder { BulletinKind(note: note, isOnPaper: true) }
-      Link(destination: page.bulletin(note.id)) { words }
-        .pointerStyle(.link)
-        .accessibilityLabel(note.spoken)
-        .frame(maxHeight: .infinity, alignment: note.isReminder ? .top : .center)
+      Button {
+        page.openBulletins(.open(note.id))
+      } label: {
+        words
+      }
+      .buttonStyle(.plain)
+      .pointerStyle(.link)
+      .accessibilityLabel(note.spoken)
+      .frame(maxHeight: .infinity, alignment: note.isReminder ? .top : .center)
       HStack(spacing: Look.space2) {
         SeenBy(
-          note: note, to: page.readers(of: note.id),
+          note: note, page: page,
           ink: Look.activeFill.mix(with: Look.obsNoteOn, by: 0.2, in: .device), size: Look.textXs)
         Spacer(minLength: 0)
         Text(note.time)
@@ -282,12 +295,12 @@ private struct BulletinPaper: View {
 
 /// A blank blue sheet to write on. It is solid: dashed means a place to drop files.
 private struct BlankPaper: View {
-  let to: URL
+  let write: () -> Void
   @State private var isOver = false
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    Link(destination: to) {
+    Button(action: write) {
       VStack(spacing: 6) {
         Text(verbatim: "+").font(.system(size: Look.text2xl))
         Text(Labels.writeBulletin).font(.system(size: Look.textMd, weight: .semibold))
