@@ -269,6 +269,7 @@ test('late bulletins wait for what is open in the row, then change only while th
   await expect(bulletins(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(bulletins(page)).toContainText(NOTE.body);
+  await expect(bulletins(page).getByText('Announcement', { exact: true })).toBeHidden(); // a plain one needs no name (V2)
 
   await bulletins(page).getByRole('link').first().focus();
   await page.evaluate(() => (window.__bulletins.bulletins[0].body = 'Bring a ruler too.'));
@@ -412,8 +413,8 @@ test.describe('in Demo Mode', () => {
   test('opens at its top, whatever page was scrolled before it (A1)', async ({ page }) => {
     const top = () => page.locator('main').evaluate(main => main.scrollTop);
     await page.setViewportSize({ width: 1440, height: 500 });
-    await page.getByRole('navigation').getByRole('link', { name: 'Observations', exact: true }).click();
-    await expect(page).toHaveTitle(/Observations/);
+    await page.goto(NEW_APP + '/student?course=sci8&id=st1');
+    await expect(page).toHaveTitle(/Cece/);
     await expect
       .poll(() => page.locator('main').evaluate(main => ((main.scrollTop = 400), main.scrollTop)))
       .toBeGreaterThan(100);

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Bulletin } from '../../../data-api/bulletins.ts';
-import { toBulletinId } from '../../../data-api/ids.ts';
+import { toBulletinFileId, toBulletinId } from '../../../data-api/ids.ts';
 import { noteOf, picked } from '../model/bulletins.ts';
 
 const NOW = new Date(2026, 10, 18, 14, 0);
@@ -48,4 +48,21 @@ it('says when, and who has seen it or why no one has (V2–V5 V9)', () => {
   expect(times.map(each => noteOf(each, NOW).time)).toEqual(['Just Now', 'Yesterday', 'Mon', 'Mon, Nov 9']);
   const states = (['waiting', 'stalled'] as const).map(state => noteOf(bulletin('w', { state, seen: null }), NOW).seen);
   expect(states).toEqual(['Not Sent Yet', 'Didn’t Finish Uploading']);
+});
+
+it('names its kind, and gives its words, or what stands in for them (V2)', () => {
+  const file = { id: toBulletinFileId('f'), name: '', pages: 1, hasPictures: true };
+  const photo = { ...file, kind: 'photo' } as const;
+  const link = { name: 'Lab Safety Quiz', href: 'https://example.org', site: 'example.org' };
+  const says = (more: Partial<Bulletin>) => {
+    const { kind, words } = noteOf(bulletin('b', more), NOW);
+    return [kind, words];
+  };
+  expect(says({})).toEqual(['Announcement', 'Bring a ruler']);
+  expect(says({ words: '', files: [photo] })).toEqual(['Photo', 'A photo']);
+  expect(says({ words: '', files: [photo], link })).toEqual(['Announcement', 'Lab Safety Quiz']);
+  expect(says({ words: '', files: [{ ...file, kind: 'pdf', name: 'Unit 3.pdf' }] })).toEqual([
+    'Announcement',
+    'Unit 3.pdf',
+  ]);
 });
