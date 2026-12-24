@@ -329,3 +329,25 @@ test('changing class saves what is being typed, puts the message away, and comes
   await toTerm2(page);
   await expect(comment(page)).toContainText('He draws.');
 });
+
+test('a sensitive topic is never drafted, however soon Generate is pressed (K56)', async ({ page }) => {
+  // On its own the wording that says which topics are sensitive would come late.
+  await page.route(/bank-sets/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 15_000));
+    await route.continue().catch(() => {});
+  });
+  await start(page);
+  // Every skill of the class is now the curriculum's one on substance use.
+  await page.evaluate(() => {
+    const map = JSON.parse(localStorage.getItem('gb-learningmap-sci8'));
+    for (const { tags } of map.sections) for (const tag of tags) tag.bank_id = 'bc.phe10.cc.19';
+    localStorage.setItem('gb-learningmap-sci8', JSON.stringify(map));
+  });
+  await page.reload();
+  await toTerm2(page);
+  for (const name of ['Generate Comment', 'Generate Again', 'Generate Again']) {
+    await button(page, name).click();
+    await expect(comment(page)).toContainText(/Cece/);
+    expect((await saved(page, 'st1')).narrative).not.toMatch(/substance/i);
+  }
+});

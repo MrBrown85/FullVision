@@ -89,6 +89,8 @@ it('the boxes read the year up to the open report’s last day, as the class sho
   expect(said(1)).toEqual([gradebook('Chris', 1), '5 of 6 handed in', '1 of 6']);
   expect(said(2)).toEqual([gradebook('Chris', 2), '9 of 12 handed in', '3 of 12']);
   expect(gradebook('Chris', 1)).not.toBe(gradebook('Chris', 2));
+  // Robin's one late piece is not missing.
+  expect(box(at(LETTER, 'Robin'), 'missing').head).toBe('None Missing');
   // The mean of her four skills: 3, 3, 3.33 and 3.5.
   expect(box(at(PROF, 'Noor'), 'grade').head).toBe('3.2');
   expect(box(at(BOTH, 'Noor'), 'grade').head).toBe(`3.2 · ${gradebook('Noor', 2).replace(' ·', '')}`);
@@ -214,8 +216,11 @@ it('a total goes in the comment and out of it with no Generate, never as this te
   expect(said()).toEqual([]);
   setAttendance(place, { absences: 7, lates: 0 });
   expect(said()).toHaveLength(1);
-  expect(said()[0].text).toMatch(/seven|7/);
-  expect(said()[0].text).not.toMatch(/this term|late/i);
+  for (let i = 0; i < 12; i += 1) {
+    expect(said()[0].text).toMatch(/\bseven classes\b/);
+    expect(said()[0].text).not.toMatch(/late|arriv/i);
+    generate(readDesk(place));
+  }
   expect(readAttendance(place)).toMatchObject({ absences: 7, lates: 0 });
   setAttendance(place, { absences: null, lates: null });
   expect(said()).toEqual([]);
@@ -223,6 +228,14 @@ it('a total goes in the comment and out of it with no Generate, never as this te
   const before = words(place);
   setAttendance(place, { absences: 7, lates: 0 });
   expect([words(place), readDesk(place).isApproved]).toEqual([before, true]);
+  // Chris missed 9 by Report 1 and 18 by Report 2: the comment says the year's.
+  const chris = at(LETTER, 'Chris');
+  for (let i = 0; i < 12; i += 1) {
+    generate(readDesk(chris));
+    const [{ text }] = readDesk(chris).rows.filter(({ step }) => step === 'attendance');
+    expect(text).toMatch(/\b(18|eighteen) classes\b/i);
+    expect(text).not.toMatch(/this term/i);
+  }
 });
 
 it('Name This One says the piece in place of a reworded sentence, and Undo brings the words back (G8 G20)', () => {
@@ -405,21 +418,6 @@ it('an own sentence is said for each student it is true of, in classes of its ki
   expect(readChecked(noor).changes.map(({ before }) => before)).toEqual([
     'Noor asks good questions and takes her turn.',
   ]);
-});
-
-it('a sensitive topic is in the bank to choose, and never in what Generate writes (K56 L48)', () => {
-  const place = at(BOTH, 'Noor');
-  const { cases } = readBank(readDesk(place), { part: 'strengths', isAll: true, search: 'substance' }, '');
-  expect(cases.flatMap(({ lines }) => lines).length).toBeGreaterThan(0);
-  const own = _cache.scores[BOTH][place.studentId];
-  own.forEach(mark => (mark.score = mark.tagId === 't1' ? 4 : 2));
-  clearProfCache();
-  noteChoice();
-  for (let i = 0; i < 4; i += 1) {
-    generate(readDesk(place));
-    expect(words(place)).toMatch(/\w/);
-    expect(words(place)).not.toMatch(/substance/i);
-  }
 });
 
 it('never offers other students a sentence with a classmate in it, and says why (L50 L51)', () => {
