@@ -46,6 +46,7 @@ struct AssignmentsPage: View {
     .spoken(model.told?.words)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .talks(model.talking)
+    .sheet(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
     .sheet(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
     .sheet(item: Bindable(model).grader) { grader in
       GraderSheet(grader: grader, room: size).onDisappear { model.graded(grader) }

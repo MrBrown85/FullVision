@@ -2,7 +2,7 @@
 // (shared/preview-page.ts), over a data layer given what the app's engine holds (data-api/previewMemory.ts). The app puts
 // the class's copies in localStorage before this runs.
 import { givePreview, holdPreview } from '../../data-api/previewMemory.ts';
-import { PreviewStudent } from '../../shared/preview-page.ts';
+import { openPreviewAt, PreviewStudent } from '../../shared/preview-page.ts';
 
 const g = globalThis;
 const app = () => g.webkit.messageHandlers.preview;
@@ -38,10 +38,13 @@ Object.assign(g, {
   loadQuizTries: (_, id) => held('loadQuizTries', id),
 });
 
-/** Opens it. ×, Escape and a click outside close it, which the app is told. */
-g.openPreviewHere = (memory, classId, studentId) => {
+/** Opens it, at a piece of work when `work` names one. ×, Escape and a click outside close it, which the app is told. */
+g.openPreviewHere = (memory, classId, studentId, work) => {
   givePreview(memory);
-  if (!PreviewStudent.open(classId, studentId, null, undefined)) return false;
+  const isOpen = work
+    ? openPreviewAt(classId, studentId, null, work)
+    : PreviewStudent.open(classId, studentId, null, undefined);
+  if (!isOpen) return false;
   new MutationObserver(() => {
     if (!PreviewStudent.isOpen()) app().postMessage({ name: 'closed', asked: '[]' });
   }).observe(document.body, { childList: true });

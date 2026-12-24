@@ -182,7 +182,8 @@ struct CardMenu: View {
   @Environment(\.openURL) private var openURL
 
   private static let symbols = [
-    "results": "chart.bar", "print": "printer", "addWork": "plus.rectangle.on.folder", "edit": "pencil",
+    "results": "chart.bar", "print": "printer", "viewAs": "eye", "addWork": "plus.rectangle.on.folder",
+    "edit": "pencil",
     "duplicate": "plus.square.on.square", "copy": "doc.on.doc", "takeBack": "arrow.uturn.backward",
     "assign": "paperplane", "unassign": "eye.slash", "today": "arrow.up.forward.app",
   ]

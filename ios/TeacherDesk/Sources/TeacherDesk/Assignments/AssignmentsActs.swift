@@ -18,6 +18,7 @@ extension AssignmentsModel {
       } else {
         over = .print(PrintWork(classId: classId, assessmentId: card.id))
       }
+    case "viewAs": viewAs(card.id)
     case "addWork": return addWork(card.id)
     case "byCompetencies":
       change { try await $0.pressByCompetency(try await $0.openCard($1, id: card.id), id: card.id) }
@@ -28,6 +29,15 @@ extension AssignmentsModel {
     default: act { [classId] in try await $0.cardMenuChose(classId, id: card.id, line: line, isSure: $1) }
     }
     return nil
+  }
+
+  /// As the student picked in the class list, or the first.
+  private func viewAs(_ id: Door.AssessmentId) {
+    Task {
+      let students = (try? await desk.door.readStudents(classId, order: .lastName)) ?? []
+      guard previewing == nil, let one = students.first(where: { $0.id == student }) ?? students.first else { return }
+      previewing = StudentPreview(desk, classId, one, work: id)
+    }
   }
 
   func results(of id: Door.AssessmentId) { inTurn { [self] in await results.open(work(id)) } }
