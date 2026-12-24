@@ -153,6 +153,7 @@ export function calendarMenu(classId: ClassId, asked: WorkAsked, id: AssessmentI
           ...(piece.hasNoAssigned ? [] : [line('removeDue', LABELS.removeDue)]),
         ],
     [line('hide', LABELS.hidePiece)],
+    [line('delete', LABELS.delete)],
   ];
   return { note: `${piece.title || 'Untitled'}: ${menuDays(piece)}`, groups: groups.filter(group => group.length) };
 }
@@ -173,7 +174,7 @@ function lateOrModule(classId: ClassId, piece: CalendarPiece, does: string, to: 
   return choice ? did(lateChosen(classId, piece, choice.id, late?.until)) : NOTHING;
 }
 
-/** A line of a bar's menu, or a choice of Late Work in its fields. Open is the page's to do. */
+/** A line of a bar's menu, or a choice of Late Work in its fields. Open and Delete are the page's to do. */
 export function calendarChose(
   classId: ClassId,
   asked: WorkAsked,

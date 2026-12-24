@@ -13,8 +13,10 @@ struct BankPane: View {
   @State private var isNaming = false
   @State private var isCopying = false
   @State private var isEveryUse = false
+  @State private var losing: Losing?
 
   private static let few = 4
+  private struct Losing: Identifiable { let id: Door.RubricId }
 
   var body: some View {
     if let rubric = model.rubric, let chosen = model.chosen {
@@ -37,6 +39,7 @@ struct BankPane: View {
       .font(.system(size: Look.textSm))
       .padding(Look.space4)
       .onChange(of: model.chosen) { (isNaming, isEveryUse) = (false, false) }
+      .sheet(item: $losing) { losing in DeleteRubricBox(classId: model.classId, id: losing.id) { model.delete($0) } }
       .sheet(isPresented: $isCopying) { CopyRubricBox(model: model, rubricId: chosen.id, name: rubric.name) }
     } else if model.shown?.isEmpty == true {
       VStack(spacing: Look.space3) {
@@ -79,6 +82,8 @@ struct BankPane: View {
         Menu {
           Button(Labels.duplicate) { model.duplicate() }
           Button(Labels.rename) { isNaming = true }
+          Divider()
+          Button(Labels.deleteRubric, systemImage: "trash", role: .destructive) { losing = Losing(id: chosen.id) }
         } label: {
           Image(systemName: "ellipsis")
         }

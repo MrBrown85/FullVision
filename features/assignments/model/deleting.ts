@@ -44,8 +44,8 @@ export function workDeleted(classId: ClassId, id: AssessmentId): Told | null {
   return title === null ? null : done(`Deleted “${title}”`, deleteWork(classId, id));
 }
 
-export const askForever = ({ title }: DeletedWork): DeleteQuestion => ({
-  title: `Delete “${title}” Forever?`,
+export const askForever = (work: DeletedWork): DeleteQuestion => ({
+  title: `Delete “${work.title}” Forever?`,
   message: 'Its scores, comments and the work students sent can’t come back.',
   yes: 'Delete Forever',
   isDanger: true,

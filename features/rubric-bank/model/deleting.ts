@@ -6,11 +6,17 @@ import { readScoredByWork } from '../../../data-api/rubricDelete.ts';
 import { readRubricUses, readWholeRubric } from '../../../data-api/wholeRubric.ts';
 import { counted, listed } from './labels.ts';
 
+interface RubricLosing {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly about: string;
+}
+
 export interface RubricDeletion {
   readonly title: string;
   readonly message: string;
   /** Each assessment on it, newest first, with "Oct 10 · 12 Students Scored". */
-  readonly uses: readonly { readonly id: AssessmentId; readonly title: string; readonly about: string }[];
+  readonly uses: readonly RubricLosing[];
   /** What happens to them. '' when nothing uses it. */
   readonly warning: string;
   /** Scores go with it. */

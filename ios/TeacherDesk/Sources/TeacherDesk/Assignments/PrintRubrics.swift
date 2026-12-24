@@ -10,12 +10,14 @@ struct PrintWork: Identifiable {
   let classId: Door.ClassId
   var assessmentId: Door.AssessmentId?
   var rubricId: Door.RubricId?
+  /// The one student it opens on, from the Grader.
+  var studentId: Door.StudentId?
   var isOther = false
 
   var id: String { "print|\(assessmentId?.rawValue ?? "")|\(rubricId?.rawValue ?? "")" }
   var asked: Rules.PrintAsked {
     Rules.PrintAsked(
-      assessmentId: assessmentId, rubricId: rubricId, studentId: nil, isBlank: isOther, onlyBlank: isOther)
+      assessmentId: assessmentId, rubricId: rubricId, studentId: studentId, isBlank: isOther, onlyBlank: isOther)
   }
 }
 

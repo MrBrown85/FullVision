@@ -2,7 +2,7 @@ export { setAssignView } from '../../../data-api/assignView.ts';
 export { askForSentWork, keepFolderClosed } from '../../../data-api/classAssignments.ts';
 export { lookForAsking } from '../../../data-api/groupsAsking.ts';
 export { lookForReadings, pickWindow } from '../../../data-api/readings.ts';
-export { readDeleted, restoreDeleted } from '../../../data-api/recentlyDeleted.ts';
+export { deleteForever, readDeleted, restoreDeleted } from '../../../data-api/recentlyDeleted.ts';
 export { returnNow } from '../../../data-api/returnSoon.ts';
 export {
   addModule,

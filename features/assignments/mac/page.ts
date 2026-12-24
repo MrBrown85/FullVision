@@ -24,6 +24,8 @@ export interface CardMenuLine {
   readonly name: string;
   /** Why it can't be chosen. '' when it can. */
   readonly off: string;
+  /** It is red. */
+  readonly isDanger: boolean;
   /** The list it opens beside it, in groups. */
   readonly lines: readonly (readonly CardMenuLine[])[];
 }
@@ -67,10 +69,11 @@ export interface WorkPage {
   readonly opensFolders: boolean;
 }
 
-const lineOf = ({ id, name, off = '', lines = [] }: MenuLine): CardMenuLine => ({
+const lineOf = ({ id, name, off = '', isDanger, lines = [] }: MenuLine): CardMenuLine => ({
   id,
   name,
   off,
+  isDanger: isDanger === true,
   lines: lines.map(group => group.map(lineOf)),
 });
 
@@ -86,10 +89,7 @@ export function readWorkPage(classId: ClassId, asked: WorkAsked): WorkPage {
   const list = readWorkList(classId, now);
   const cards = [...list.folders.flatMap(folder => folder.cards), ...list.loose];
   const leads = ({ id, isDraft }: (typeof cards)[number]): CardLeads => ({
-    // Delete waits for what the Mac asks before it: left in, it would be a line that does nothing.
-    menu: menuOf(classId, id, now, list.isNarrowed)
-      .map(group => group.filter(({ does }) => does !== 'delete').map(lineOf))
-      .filter(group => group.length > 0),
+    menu: menuOf(classId, id, now, list.isNarrowed).map(group => group.map(lineOf)),
     returns: isDraft || now.student ? null : readCardReturn(classId, id),
   });
   return {

@@ -18,12 +18,15 @@ final class GraderInWindow {
   var grader: Grader? { grid.model.grading }
 
   /// Demo Mode's Gradebook. `setUp` is run in the data layer first, to give the sample class what it lacks.
-  init(_ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800) async throws {
+  init(
+    _ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800,
+    printPanel: PrintPanel = PrintPanel()
+  ) async throws {
     let desk = try mac.desk()
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     _ = try await desk.door.engine.call(setUp)
-    page = try await GradebookWindow(desk, width: width, height: height)
+    page = try await GradebookWindow(desk, width: width, height: height, printPanel: printPanel)
     let page = page
     try await until { page.sheet?.rows.isEmpty == false }
     window = try #require(page.search?.window)
