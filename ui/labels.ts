@@ -2,6 +2,8 @@
 // `SharedLabels`), so a mark or a button reads the same on each.
 export const LABELS = {
   cancel: 'Cancel',
+  classFailed: 'This Class Didn’t Load',
+  classFailedWhy: 'Check your internet connection. Nothing you saved is lost.',
   excused: 'Excused',
   excusedMark: 'EXC',
   hidden: 'Hidden on screen.',
