@@ -72,7 +72,7 @@ struct CommentBox: View {
       .focused(focus, equals: .box(box))
       .accessibilityLabel(spoken)
       .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box)))
-      .keptClear(\.box, grader.focus == .box(box))
+      .keptClear(grader.focus == .box(box))
       .onAppear { DispatchQueue.main.async { grader.hasOpened(box) } }
   }
 }

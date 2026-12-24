@@ -31,7 +31,7 @@ struct GraderMessage: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLow ? .bottom : .top)
           .onChange(of: Said(told: told, size: size), initial: true) { isLow = place(from: false, in: room) }
           .onChange(of: grader.typed) { isLow = place(from: isLow, in: room) }
-          .onChange(of: grader.pressed) { isLow = place(from: isLow, in: room) }
+          .onChange(of: clear.pressed) { isLow = place(from: isLow, in: room) }
       }
     }
   }
@@ -54,22 +54,29 @@ struct GraderMessage: View {
 struct KeptClear: PreferenceKey {
   struct Places {
     var box, levels: Anchor<CGRect>?
+    /// Sent with where the levels are, so a press is never placed by the levels pressed before it.
+    var pressed: Grader.Pressed?
   }
 
   static var defaultValue: Places { Places() }
 
   static func reduce(value: inout Places, nextValue: () -> Places) {
     let next = nextValue()
-    value = Places(box: value.box ?? next.box, levels: value.levels ?? next.levels)
+    value.box = value.box ?? next.box
+    if next.pressed != nil { (value.levels, value.pressed) = (next.levels, next.pressed) }
   }
 }
 
 extension View {
-  func keptClear(_ part: WritableKeyPath<KeptClear.Places, Anchor<CGRect>?>, _ isSo: Bool) -> some View {
-    anchorPreference(key: KeptClear.self, value: .bounds) { place in
-      var places = KeptClear.Places()
-      if isSo { places[keyPath: part] = place }
-      return places
+  /// A box, while it has the keyboard.
+  func keptClear(_ isTypedIn: Bool) -> some View {
+    anchorPreference(key: KeptClear.self, value: .bounds) { KeptClear.Places(box: isTypedIn ? $0 : nil) }
+  }
+
+  /// A row's levels, when they were the last pressed.
+  func keptClear(_ pressed: Grader.Pressed?) -> some View {
+    anchorPreference(key: KeptClear.self, value: .bounds) {
+      KeptClear.Places(levels: pressed == nil ? nil : $0, pressed: pressed)
     }
   }
 }

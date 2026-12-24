@@ -213,7 +213,7 @@ private struct ScoreCard: View {
         .frame(width: 120, height: 56)
         .background(isIn ? Look.surface : Look.controlFill, in: .rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(isIn ? Look.active : .clear, lineWidth: 2) }
-        .keptClear(\.box, grader.focus == .box(.score))
+        .keptClear(grader.focus == .box(.score))
         .accessibilityLabel(score.spoken)
       Text("/ \(score.outOf)").font(.system(size: 30, weight: .light)).accessibilityHidden(true)
       if !score.percent.isEmpty { Chip(words: score.percent) }
@@ -282,7 +282,7 @@ private struct BenchmarkCards: View {
           RoundedRectangle(cornerRadius: Look.radius)
             .strokeBorder(focus.wrappedValue == at ? Look.active : .clear, lineWidth: 2)
         }
-        .keptClear(\.box, grader.focus == at)
+        .keptClear(grader.focus == at)
         .accessibilityLabel(box.spoken)
     }
   }
