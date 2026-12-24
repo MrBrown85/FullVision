@@ -64,7 +64,8 @@ struct GradebookFrameProofTests {
   }
 
   // A6: a score still in its box is saved when the page is left, the class changes, or what is shown changes.
-  @Test(arguments: ["page", "class", "search", "show", "view"])
+  // The last leaves the page with the keyboard somewhere that won't give it up, so the box never had it.
+  @Test(arguments: ["page", "class", "search", "show", "view", "page, without the keyboard"])
   func savesAScoreStillBeingTyped(when changed: String) async throws {
     let one = try OneClassChanged()
     if changed == "class" { one.serve(mac, others: [one.another(2, "Another Class")]) }
@@ -80,11 +81,13 @@ struct GradebookFrameProofTests {
       try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
     }
     #expect(try await level() != 1)
+    let keeper = changed == "page, without the keyboard" ? KeepsTheKeyboard(in: grid.window) : nil
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
+    #expect(keeper == nil || grid.window?.firstResponder === keeper)
     switch changed {
-    case "page": desk.place = .page(.dashboard)
+    case "page", "page, without the keyboard": desk.place = .page(.dashboard)
     case "class": await desk.openClass(try #require(desk.classes.map(\.id).first { $0 != classId }))
     case "search": try await page.write("a")
     case "show": try page.pressInBar(2)
@@ -282,4 +285,15 @@ struct GradebookFrameProofTests {
     let course = try #require(page.desk.classId).rawValue
     #expect(page.opened.map(\.absoluteString) == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
   }
+}
+
+/// Has the keyboard, and won't give it up.
+private final class KeepsTheKeyboard: NSView {
+  convenience init(in window: NSWindow?) {
+    self.init(frame: .zero)
+    window?.contentView?.addSubview(self)
+    window?.makeFirstResponder(self)
+  }
+  override var acceptsFirstResponder: Bool { true }
+  override func resignFirstResponder() -> Bool { false }
 }
