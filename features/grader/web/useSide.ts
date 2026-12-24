@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { ClassId } from '../../../data-api/ids.ts';
+import { lookAgain } from '../../../data-api/studentWork.ts';
 
 /** Whether the work has its half of the page. */
 export interface Side {
@@ -17,13 +19,14 @@ export function sideNow(was: Side, key: string, hasWork: boolean): Side {
   return was.tryAgain === 'answered' ? { ...was, tryAgain: 'none' } : was;
 }
 
-export function useSide(key: string, hasWork: boolean) {
+export function useSide(classId: ClassId, key: string, hasWork: boolean) {
   const [kept, setKept] = useState<Side>({ key, isBeside: hasWork, tryAgain: 'none' });
   const now = sideNow(kept, key, hasWork);
   if (now !== kept) setKept(now);
-  return {
-    isBeside: now.isBeside,
-    asked: () => setKept(was => ({ ...was, tryAgain: 'asked' })),
-    answered: () => setKept(was => (was.tryAgain === 'asked' ? { ...was, tryAgain: 'answered' } : was)),
+  const answered = () => setKept(was => (was.tryAgain === 'asked' ? { ...was, tryAgain: 'answered' } : was));
+  const tryAgain = () => {
+    setKept(was => ({ ...was, tryAgain: 'asked' }));
+    lookAgain(classId).then(answered, answered);
   };
+  return { isBeside: now.isBeside, tryAgain };
 }

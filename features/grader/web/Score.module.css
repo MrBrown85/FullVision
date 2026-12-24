@@ -53,3 +53,28 @@
   font-weight: 600;
   text-align: right;
 }
+
+.comes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+/* On one line of its own, no taller than the box, whatever the score comes to. */
+@container (width < 700px) {
+  .score {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+  }
+
+  .box {
+    min-width: 64px;
+  }
+
+  .comes {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
+}

@@ -18,6 +18,12 @@
   height: 100%;
 }
 
+/* As tall as what is in it, which each part keeps the same for every student. */
+.card[data-short] {
+  height: auto;
+  max-height: 100%;
+}
+
 /* With the student's work it fills the window. */
 .card[data-with-work] {
   width: 100%;

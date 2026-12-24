@@ -1,6 +1,8 @@
 /* As tall as its words, up to 72px. The words are laid out again under the box, which takes their height. */
 .grows {
   display: grid;
+  /* All of it on a page as tall as what is in it (Foot.module.css). */
+  min-height: var(--comment-h, 0);
   max-height: 72px;
   font-size: var(--text-base);
   font-weight: 400;

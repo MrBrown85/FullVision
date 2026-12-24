@@ -15,10 +15,10 @@ interface Props {
 }
 
 /** The Overall Comment, the grade so far and its Return, always in view. */
-export function Foot(props: Props) {
+export function Foot({ isShort, ...props }: Props & { readonly isShort: boolean }) {
   const { cell, grade, show, returning, benchmark } = props.shown;
   return (
-    <footer className={css['foot']}>
+    <footer className={css['foot']} data-short={isShort || undefined}>
       <Comment key={cell.studentId} {...props} />
       <div className={css['row']} data-returns={Boolean(show || returning) || undefined}>
         {grade && (

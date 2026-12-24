@@ -2,7 +2,6 @@ import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { lookAgain } from '../../../data-api/studentWork.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { Bar } from './Bar.tsx';
 import { Foot } from './Foot.tsx';
@@ -19,6 +18,9 @@ import { useSecondPress } from './useSecondPress.ts';
 import { useSide } from './useSide.ts';
 import { useWidth } from './useSize.ts';
 import { Work } from './Work.tsx';
+
+/** Graded in a box or two. With no work beside them the page is only as tall as they are. */
+const SHORT: readonly GraderShown['kind'][] = ['points', 'complete', 'dibels'];
 
 /** The Grader, over the page: one student's grade on one piece of work, then the next student's. */
 export function Grader(props: GraderProps) {
@@ -47,29 +49,27 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
   const { studentId, assessmentId, classId } = shown.cell;
-  const { isBeside, asked, answered } = useSide(`${studentId} ${assessmentId}`, shown.work !== null);
+  const { isBeside, tryAgain } = useSide(classId, `${studentId} ${assessmentId}`, shown.work !== null);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
+  // Whoever is open: where a piece shows work, it does for all of the class.
+  const isShort = !isBeside && SHORT.includes(shown.kind);
   useKeys(page, grading);
   useSecondPress();
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
-  const tryAgain = () => {
-    asked();
-    lookAgain(classId).then(answered, answered);
-  };
   useStep(studentId, page, work);
   return (
-    <Modal ref={card} className={css['card'] ?? ''} data-with-work={isBeside ? '' : undefined}>
+    <Modal
+      ref={card}
+      className={css['card'] ?? ''}
+      data-with-work={isBeside ? '' : undefined}
+      data-short={isShort || undefined}
+    >
       <Dialog ref={page} className={css['page'] ?? ''}>
         <Bar grading={grading} shown={shown} hasWords={hasWords} />
         <div className={css['sides']}>
-          {isBeside &&
-            (shown.work ? (
-              <StudentWork key={shown.workCell.studentId} cell={shown.workCell} work={shown.work} pictures={pictures} />
-            ) : (
-              <NoWork />
-            ))}
+          {isBeside && <WorkSide shown={shown} pictures={pictures} />}
           <div className={css['grading']}>
             <div ref={work} className={css['work']}>
               <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
@@ -81,7 +81,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
               </div>
             )}
             <div ref={told} className={css['told']} />
-            <Foot grading={grading} shown={shown} />
+            <Foot grading={grading} shown={shown} isShort={isShort} />
           </div>
         </div>
         {grading.question}
@@ -89,6 +89,13 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
     </Modal>
   );
 }
+
+const WorkSide = ({ shown, pictures }: { shown: GraderShown; pictures: ReturnType<typeof usePictures> }) =>
+  shown.work ? (
+    <StudentWork key={shown.workCell.studentId} cell={shown.workCell} work={shown.work} pictures={pictures} />
+  ) : (
+    <NoWork />
+  );
 
 /** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */
 function useStep(studentId: StudentId, page: RefObject<HTMLElement | null>, work: RefObject<HTMLElement | null>): void {

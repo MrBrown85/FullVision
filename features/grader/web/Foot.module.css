@@ -99,3 +99,40 @@
     min-height: 0;
   }
 }
+
+/* On a page as tall as what is in it, room for all a student can have: a long comment, and a long name that still sees the
+   grade it was given. */
+.foot[data-short] {
+  --comment-h: 72px;
+}
+
+.foot[data-short] > .row[data-returns] {
+  align-content: flex-end;
+  min-height: 42px;
+}
+
+@container (width < 900px) {
+  .foot[data-short] > .row[data-returns] {
+    min-height: 82px;
+  }
+
+  .foot[data-short] .stands {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    order: -1;
+    min-height: 0;
+  }
+
+  .foot[data-short] .grade {
+    flex: 1 1 0;
+    align-items: center;
+    min-height: var(--control-h);
+    line-height: 20px;
+  }
+}
+
+@container (width < 559px) {
+  .foot[data-short] > .row[data-returns] {
+    min-height: 108px;
+  }
+}
