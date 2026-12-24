@@ -46,7 +46,7 @@ extension GraderTests {
     try await until { grader.work.edge.laid != nil }
     try await page.settle()
     // From the top of the screen down.
-    let down = try [card.name, Labels.standard, level, left, right].map { try place($0).midY }
+    let down = try [Labels.standard, level, left, right].map { try place($0).midY }
     #expect(down == down.sorted(by: >), "\(down)")
   }
 
@@ -128,14 +128,16 @@ extension GraderTests {
     })()
     """
 
-  @Test("J15: a part of a type this Mac doesn't play is converted here, and plays")
-  func convertsAPart() async throws {
-    let page = try await GraderInWindow(mac, setUp: Self.unknown)
+  @Test(
+    "J15: a part plays, and so does one of a type this Mac doesn't play, which is converted here",
+    arguments: [true, false])
+  func playsAPart(_ isKnown: Bool) async throws {
+    let page = try await GraderInWindow(mac, setUp: isKnown ? "0" : Self.unknown)
     defer { page.close() }
     let grader = try await page.open("sci8a5") { $0.recording?.parts.isEmpty == false }
     let listening = grader.work.listening
-    try await until { listening.shown?.card != nil }
-    listening.toggle()
+    try await until { page.spoken.canPress(Labels.play) }
+    try page.spoken.press(Labels.play)
     try await until { listening.at > 300 || listening.failed != "" }
     #expect(listening.failed == "" && listening.isPlaying)
   }
@@ -146,9 +148,9 @@ extension GraderTests {
     defer { page.close() }
     let grader = try await page.open("sci8a4") { $0.takesPins && !$0.writings.isEmpty }
     page.window.gives(try #require(page.sheet))
-    let id = try #require(grader.shown.work?.writings.first?.id)
-    let pins = WritingPins(grader, grader.shown.workCell, id)
-    await pins.open()
+    let text = { page.sheet?.contentView?.all(WritingTextView.self).first }
+    try await until { text()?.pins?.shown != nil }
+    let pins = try #require(text()?.pins)
     let had = pins.cards.count
     let words = {
       await pins.read()

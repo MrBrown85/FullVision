@@ -12,14 +12,26 @@ struct GraderBody: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(spacing: Look.space3) {
-        if let benchmark = shown.benchmark {
-          windows(benchmark)
-        } else if !shown.heading.isEmpty {
-          Text(shown.heading).font(.system(size: Look.textBase, weight: .semibold)).accessibilityAddTraits(.isHeader)
+      if let benchmark = shown.benchmark {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Look.space3) {
+            windows(benchmark)
+            Spacer(minLength: 0)
+            statuses.fixedSize()
+          }
+          VStack(alignment: .leading, spacing: Look.space3) {
+            HStack(spacing: Look.space3) { windows(benchmark) }
+            statuses.fixedSize()
+          }
         }
-        Spacer(minLength: 0)
-        if !shown.statuses.isEmpty { statuses }
+      } else {
+        HStack(spacing: Look.space3) {
+          if !shown.heading.isEmpty {
+            Text(shown.heading).font(.system(size: Look.textBase, weight: .semibold)).accessibilityAddTraits(.isHeader)
+          }
+          Spacer(minLength: 0)
+          if !shown.statuses.isEmpty { statuses }
+        }
       }
       if !shown.note.isEmpty { GraderNote(words: shown.note) }
       if let revision = shown.revision { RevisionCard(revision: revision) }

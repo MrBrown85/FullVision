@@ -62,8 +62,11 @@ extension GraderTests {
     let offered = grader.shown.returning?.menu.map(\.action) ?? []
     #expect(!offered.contains(.revise) && offered.contains(.takeBackRevision))
     grader.give(.takeBackRevision, on: grader.place)
-    try await until { grader.shown.returning?.menu.contains { $0.action == .revise } == true }
-    #expect(page.sheet?.attachedSheet == nil)
+    try await until { grader.shown.returning?.menu.contains { $0.action == .takeBackRevision } == false }
+    #expect(
+      page.sheet?.attachedSheet == nil,
+      "\(String(describing: grader.shown.returning)) \(String(describing: grader.told))")
+    #expect(grader.shown.returning?.menu.contains { $0.action == .revise } == true)
   }
 
   @Test(

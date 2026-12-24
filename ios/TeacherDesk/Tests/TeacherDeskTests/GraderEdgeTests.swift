@@ -36,6 +36,7 @@ extension GraderTests {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open("sci8a1") { !$0.pages.isEmpty }
+    page.window.gives(try #require(page.sheet))
     let (edge, look) = (grader.work.edge, grader.work.look)
     if !edge.isOver { edge.swapPlace() }
     look.choose("width")
@@ -46,6 +47,8 @@ extension GraderTests {
     try await until { pane.documentView?.frame.width ?? 0 >= pane.bounds.width + look.covered - 1 }
     let sheet = try #require(page.sheet?.contentView?.all(SheetView.self).first)
     let clear = pane.bounds.width - look.covered
+    // It is in the middle until it is moved.
+    #expect(pane.contentView.bounds.minX < 1, "\(pane.contentView.bounds)")
     let right = { sheet.convert(sheet.bounds, to: pane).maxX }
     #expect(right() > clear)
     let start = sheet.convert(sheet.point(of: Door.PagePoint(x: 0.3, y: 0.3)), to: nil)

@@ -32,6 +32,7 @@ final class Listening {
   @ObservationIgnored var hasEnded: () -> Void = {}
   @ObservationIgnored private var cell: Door.Cell?
   @ObservationIgnored private var opened = ""
+  @ObservationIgnored private var playsSoon = false
   @ObservationIgnored private var kept = 0.0
   @ObservationIgnored private var saving: Task<Void, Never>?
   @ObservationIgnored private var order = ReadOrder()
@@ -94,11 +95,13 @@ final class Listening {
     sound.open(play)
     if let ways { sound.listen(ways.own) }
     if now.resumed > 0 { sound.seek(now.resumed) }
+    if playsSoon { play() }
   }
 
   /// Leaving stops it, keeps its place, and saves what is left to save.
   func leave() async {
     guard shown != nil else { return }
+    playsSoon = false
     sound?.pause()
     try? await rules.listenStopped(at)
     saving?.cancel()
@@ -133,6 +136,8 @@ final class Listening {
 
   private func play() {
     failed = ""
+    // Pressed before the sound is here, it plays once it is.
+    playsSoon = sound == nil
     sound?.play()
   }
 

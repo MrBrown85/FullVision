@@ -18,6 +18,8 @@ final class WorkScroll: NSScrollView {
   /// A page opened from Side by Side goes to the top once it is wide.
   var opens: Door.PageId?
   private var spot: Spot?
+  /// How big the pane was when the work was last put in it: its middle then is the spot the teacher was looking at.
+  private var laidIn = NSSize.zero
   private var gliding: Timer?
   /// The work has been put at its top, in the middle, for the student it is of.
   private var hasBegun = false
@@ -136,7 +138,8 @@ final class WorkScroll: NSScrollView {
     if gliding != nil, window == nil, spot?.at == nil, spot != nil { return }
     let bounds = contentView.bounds
     let pointed = window.map { contentView.convert($0, from: nil) }
-    let looked = pointed ?? NSPoint(x: bounds.midX, y: bounds.midY)
+    let was = laidIn == .zero ? bounds.size : laidIn
+    let looked = pointed ?? NSPoint(x: bounds.minX + was.width / 2, y: bounds.minY + was.height / 2)
     guard let part = sheets.part(nearest: looked) else { return spot = nil }
     let frame = part.frame
     spot = Spot(
@@ -153,6 +156,7 @@ final class WorkScroll: NSScrollView {
   }
 
   private func go(to point: NSPoint) {
+    laidIn = contentView.bounds.size
     let bounds = NSRect(origin: point, size: contentView.bounds.size)
     contentView.scroll(to: contentView.constrainBoundsRect(bounds).origin)
     reflectScrolledClipView(contentView)

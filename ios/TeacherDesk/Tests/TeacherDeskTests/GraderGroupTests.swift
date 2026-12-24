@@ -94,8 +94,8 @@ extension GraderTests {
       let checks = grader.card(Self.row)?.own?.lines.first { $0.isShown }?.card.levels.flatMap(\.checks) ?? []
       for check in checks.prefix(ticks) { grader.tick(check, on: Self.row, for: grader.cell(of: line.studentId)) }
       try await page.settle()
-      let theirs = grader.card(Self.row)?.own?.lines.first { $0.studentId == line.studentId }?.card.checklist?.spoken
-      #expect(counts() == theirs)
+      let theirs = grader.card(Self.row)?.own?.lines.first { $0.studentId == line.studentId }?.card.checklist?.text
+      #expect(grader.card(Self.row)?.checklist?.text == theirs)
       try await until { page.spoken.words.contains(counts()) }
       said.append(counts())
     }

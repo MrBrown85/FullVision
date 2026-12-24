@@ -13,31 +13,45 @@ struct Transport: View {
   @State private var resumed = ""
 
   var body: some View {
-    HStack(spacing: Look.space3) {
-      round(Labels.back10, "gobackward.10") { listening.jump(-1) }
-      round(
-        listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
-        isMain: true, listening.toggle)
-      round(Labels.forward10, "goforward.10") { listening.jump(1) }
-      Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
-      if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
-      if listening.isLooping {
-        Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space3) {
+        controls
+        Spacer(minLength: 0)
+        comment
       }
-      Spacer(minLength: 0)
-      if !shown.isFirst {
-        Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
-          .disabled(shown.isFull)
-          .fixedSize()
-          .popover(isPresented: isAsking, arrowEdge: .bottom) {
-            CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
-          }
+      VStack(alignment: .leading, spacing: Look.space2) {
+        HStack(spacing: Look.space3) { controls }
+        comment
       }
     }
     .font(.system(size: Look.textSm))
     // A whole second at a time.
     .task(id: Int(listening.at / 1000)) { clock = await words(listening.at) }
     .task(id: listening.resumed) { if let at = listening.resumed { resumed = await words(at) } }
+  }
+
+  @ViewBuilder private var controls: some View {
+    round(Labels.back10, "gobackward.10") { listening.jump(-1) }
+    round(
+      listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
+      isMain: true, listening.toggle)
+    round(Labels.forward10, "goforward.10") { listening.jump(1) }
+    Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
+    if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
+    if listening.isLooping {
+      Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+    }
+  }
+
+  @ViewBuilder private var comment: some View {
+    if !shown.isFirst {
+      Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
+        .disabled(shown.isFull)
+        .fixedSize()
+        .popover(isPresented: isAsking, arrowEdge: .bottom) {
+          CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
+        }
+    }
   }
 
   private func words(_ at: Double) async -> String { await listening.clock(at) }
