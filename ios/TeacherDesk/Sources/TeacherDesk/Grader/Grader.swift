@@ -313,12 +313,6 @@ final class Grader: Identifiable {
     }
   }
 
-  /// The words saved go back in the box, which is left.
-  func putBack() {
-    typed = nil
-    goBack()
-  }
-
   /// Out of a box to the card the keyboard was on before it, so 1 to 4 grade it at once.
   func goBack() {
     let row = shown.cards.map(\.rowId).first { $0 == lastCard } ?? shown.cards.first?.rowId

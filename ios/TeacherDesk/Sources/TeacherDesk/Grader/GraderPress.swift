@@ -46,6 +46,12 @@ extension Grader {
     return true
   }
 
+  /// The words saved go back in the box, which is left.
+  func putBack() {
+    typed = nil
+    goBack()
+  }
+
   /// On the handle ← and → change the rubric's width, and Return swaps its two sizes. Escape ends a drag of it.
   private func pressEdge(_ key: GridKey) -> Bool {
     let edge = work.edge
