@@ -61,7 +61,6 @@ final class ClassSettingsModel {
     case .name: details?.name ?? ""
     case .grade: details?.grade ?? ""
     case .block: otherBlock
-    case .grade: details?.grade ?? ""
     case .description: details?.description ?? ""
     case .lateWork: details?.lateWork ?? ""
     }

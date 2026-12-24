@@ -17,8 +17,10 @@ struct AssignmentsTests {
   @Test func thePageSaysWhatTheRulesGive() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
+    try await page.shows(try #require(try await page.workList().folders.last).name)
+    // The sample class makes a group of two students a moment after it opens.
+    try await page.shows("Group")
     let list = try await page.workList()
-    try await page.shows(try #require(list.folders.last).name)
     #expect(list.folders.count > 1 && list.folders.contains { !$0.cards.isEmpty })
     let said = page.spoken.words
     for folder in list.folders {
@@ -39,19 +41,19 @@ struct AssignmentsTests {
   }
 
   @Test func aCardOpensOnItsWordsAndItsStudents() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+    let page = try await signedIn(["Lab 1"], students: 2)
     defer { page.close() }
-    let cards = try await page.workList().folders.filter(\.isOpen).flatMap(\.cards)
-    let open = try await page.workList(open: cards.map(\.id)).folders.flatMap(\.cards)
-    let card = try #require(open.first { !$0.isDraft && !$0.means.isEmpty })
-    try await page.shows(card.title)
-    #expect(!page.has(card.means))
-    try await page.fold(card.title, open: true)
-    try await page.shows(card.means)
-    let first = try #require(try await page.block(of: card).first)
-    try await page.shows("Overall comment, \(first.name)")
-    try await page.fold(card.title, open: false)
-    #expect(!page.has(card.means))
+    try await page.shows("Lab 1")
+    let card = try #require(try await page.workList().cards.first)
+    let open = try #require(try await page.workList(open: [card.id]).cards.first)
+    #expect(!open.means.isEmpty && !page.has(open.means))
+    try await page.fold("Lab 1", open: true)
+    try await page.shows(open.means)
+    let blocks = try await page.block(of: open)
+    #expect(blocks.count == 2)
+    for block in blocks { try await page.shows(block.name) }
+    try await page.fold("Lab 1", open: false)
+    #expect(!page.has(open.means))
   }
 
   // On the title, where the heading and VoiceOver's button are both under the pointer.
@@ -61,8 +63,15 @@ struct AssignmentsTests {
     let folder = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty })
     let card = folder.cards[0].title
     try await page.shows(card)
-    for (name, down, opens) in [(card, 22.0, true), (folder.name, 15.0, false)] {
-      try page.click(name, down: down)
+    // A module's name is a box to type in, so its heading is pressed beside it.
+    for (name, across, down, opens) in [(card, 60.0, 22.0, true), (folder.name, 600.0, 15.0, false)] {
+      // Where it will stay, once the class has come.
+      try await until {
+        let was = page.spoken.places[name]
+        try await Task.sleep(for: .milliseconds(100))
+        return was != nil && was == page.spoken.places[name]
+      }
+      try page.click(name, across: across, down: down)
       try await until { page.spoken.isOpen(name) == opens }
       try await Task.sleep(for: .milliseconds(300))
       #expect(page.spoken.isOpen(name) == opens)
@@ -221,7 +230,7 @@ struct AssignmentsTests {
     mac.goOffline()
     try await until { page.desk.isOffline }
     try await page.fold("Only in the Second", open: true)
-    try await page.shows("Overall comment")
+    try await page.shows(Labels.overallComment)
   }
 
   /// Prints how long the page's largest takes, 60 pieces for 30 students. It checks no speed, so it runs only when asked,
@@ -272,6 +281,11 @@ struct AssignmentsTests {
   }
 }
 
+extension Rules.WorkList {
+  /// Every card, in its folder or in none.
+  fileprivate var cards: [Rules.WorkCard] { folders.flatMap(\.cards) + loose }
+}
+
 /// What the tests of Assignments ask of its window.
 extension PageInWindow {
   /// What the rules say of the open class's work now, with these cards open.
@@ -297,10 +311,10 @@ extension PageInWindow {
     spoken.window.contentView?.all(NSTextField.self).first { $0.placeholderString == "Search Students" }
   }
 
-  /// Clicks a heading's title, so far down from its top, with the mouse.
-  func click(_ name: String, down: CGFloat) throws {
+  /// Clicks a heading, so far across from its left and down from its top, with the mouse.
+  func click(_ name: String, across: CGFloat, down: CGFloat) throws {
     let (window, box) = (spoken.window, try #require(spoken.places[name]))
-    let at = window.convertPoint(fromScreen: NSPoint(x: box.minX + 60, y: box.maxY - down))
+    let at = window.convertPoint(fromScreen: NSPoint(x: box.minX + across, y: box.maxY - down))
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       window.sendEvent(
         try #require(

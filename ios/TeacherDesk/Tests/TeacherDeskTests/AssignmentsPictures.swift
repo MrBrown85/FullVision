@@ -66,6 +66,23 @@ extension GradebookPictures {
     try await takeOne(bring, desk, look, "bring-in", NSSize(width: 860, height: 620))
   }
 
+  /// How long a card scored on a rubric takes to open for a whole class. It checks no speed.
+  @Test(.enabled(if: folder != nil)) func timesARubricCard() async throws {
+    let desk = try await PageInWindow.demoDesk(try OneMac())
+    let page = PageInWindow(desk, at: .page(.assignments))
+    defer { page.close() }
+    let card = try #require(
+      try await page.workList().folders.flatMap(\.cards).first { $0.title == "Cell Microscope Lab" })
+    try await page.shows(card.title)
+    let opened = try await ContinuousClock().measure {
+      try page.spoken.press(card.title)
+      try await Task.sleep(for: .milliseconds(50))
+      while page.spoken.isOpen(card.title) != true { try await Task.sleep(for: .milliseconds(5)) }
+      page.spoken.window.displayIfNeeded()
+    }
+    print("Assignments, a rubric's card for the class opened in \(opened)")
+  }
+
   private func takeOne(
     _ view: some View, _ desk: Desk, _ look: NSAppearance.Name, _ name: String, _ size: NSSize
   ) async throws {
