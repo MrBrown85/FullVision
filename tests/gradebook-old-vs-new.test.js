@@ -40,7 +40,7 @@ const ASSESSMENTS = [
   work('done', 'complete', { maxPoints: 1, date: day(14) }),
   work('pairs', 'proficiency', {
     date: day(15),
-    collaboration: 'pairs',
+    collaboration: 'pair',
     pairs: [['s0', 's1']],
     gradedSeparately: ['s1'],
   }),
