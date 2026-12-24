@@ -75,7 +75,7 @@ test('a class with no students shows Add Your Students, and the ways to do it (F
   const saved = await saving;
   expect(saved.suggestedFilename()).toBe('roster-template.csv');
   expect(readFileSync(await saved.path(), 'utf8')).toMatch(/^Last Name,First Name,.*,ELL\n/);
-  await expect(tab(page).getByRole('link', { name: 'Add Student' })).toHaveAttribute('href', TODAY);
+  await expect(tab(page).getByRole('button', { name: 'Add Student' })).toBeVisible();
 });
 
 test('Import Roster opens a strip with Choose File ready; Cancel goes back to it (F4, F5, F6)', async ({ page }) => {

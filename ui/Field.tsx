@@ -1,5 +1,5 @@
 import type { ChangeEvent, FocusEvent, KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import css from './Field.module.css';
 import { Labelled } from './Labelled.tsx';
 
@@ -20,6 +20,8 @@ interface Props {
   /** May be left empty. */
   readonly isOptional?: boolean;
   readonly hint?: ReactNode;
+  /** Words offered while typing. Others can be typed too. */
+  readonly offers?: readonly string[];
   readonly text: string;
   /** Has the cursor when it appears, with what is in it selected. */
   readonly isFirst?: boolean;
@@ -34,7 +36,8 @@ interface Props {
 
 /** Typing, a line or several, with its name above it. Below it, what is wrong with it and a hint. */
 export function Field(props: Props) {
-  const { isFirst = false, problem, lines, hint } = props;
+  const { isFirst = false, problem, lines, hint, offers } = props;
+  const list = useId();
   const box = {
     className: css['input'],
     ref: useCursor(isFirst, problem),
@@ -55,11 +58,26 @@ export function Field(props: Props) {
   return (
     <Labelled label={props.label} problem={problem} hint={hint}>
       {said =>
-        lines ? <textarea {...box} {...said} rows={lines} /> : <input {...box} {...said} type={props.type ?? 'text'} />
+        lines ? (
+          <textarea {...box} {...said} rows={lines} />
+        ) : (
+          <>
+            <input {...box} {...said} type={props.type ?? 'text'} list={offers && list} />
+            {offers && <Offers id={list} words={offers} />}
+          </>
+        )
       }
     </Labelled>
   );
 }
+
+const Offers = ({ id, words }: { readonly id: string; readonly words: readonly string[] }) => (
+  <datalist id={id}>
+    {words.map(word => (
+      <option key={word}>{word}</option>
+    ))}
+  </datalist>
+);
 
 function useCursor(isFirst: boolean, problem: string | undefined) {
   const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);

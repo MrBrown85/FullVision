@@ -67,14 +67,14 @@ test('lists every class in block order, archived ones apart, each with its stude
   page,
 }) => {
   await signIn(page);
-  await expect(list(page).getByRole('button')).toHaveText([
+  await expect(list(page).getByRole('listitem').getByRole('button')).toHaveText([
     /^A\s*Science 8\s*Block A · 2 Students$/,
     /^B\s*Art 9\s*Block B · 2 Students$/,
     /^C\s*Chess\s*Lunch club · 2 Students$/,
     /^C\s*Science 8 Last Year\s*Archived$/,
   ]);
   await expect(list(page).getByRole('heading', { name: 'Archived' })).toBeVisible();
-  await expect(list(page).getByRole('link')).toHaveText(['+ New Class', 'Restore from Backup']);
+  await expect(list(page).getByRole('link')).toHaveText(['+ New Class']);
 });
 
 test('opens on the open class and Details, and the address keeps the class and the tab (A1-A3, A7, B9)', async ({
@@ -266,16 +266,8 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
   await expect(name(page)).not.toHaveCSS('border-color', red);
 });
 
-test('Grade Level and Class Actions are changed in today’s FullVision, and the Dashboard opens this page (P1)', async ({
-  page,
-}) => {
+test('the Dashboard opens this page (P1)', async ({ page }) => {
   await signIn(page);
-  await row(page, 'Art 9').click();
-  for (const link of ['Change in Today’s FullVision', 'Class Actions'])
-    await expect(page.getByRole('link', { name: link })).toHaveAttribute(
-      'href',
-      `https://fullvision.ca/dashboard?manage=details&class=${ART}`,
-    );
   await page.goto(`${NEW_APP}/dashboard`);
   await page.locator('main').getByRole('link', { name: 'Class Settings' }).click();
   await expect(heading(page, 'Science 8')).toBeVisible();
@@ -367,6 +359,77 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
   await expect(tab(page, 'Details')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
+});
+
+const menu = async (page, item) => {
+  await page.getByRole('button', { name: 'Class Actions' }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+};
+
+test('a class is archived and put back, and a copy opens in its block (P2, P5, P7, P9, P10, P14)', async ({ page }) => {
+  await signIn(page);
+  await expect(description(page)).toHaveValue('Room 204');
+  await menu(page, 'Archive Class');
+  await expect(row(page, 'Science 8 2 Students · Archived')).toBeVisible();
+  await menu(page, 'Unarchive Class');
+  await expect(row(page, 'Science 8 Block A')).toBeVisible();
+  await page.evaluate(serverId => {
+    const { rpc } = window._supabase;
+    window._supabase.rpc = async (name, asks) =>
+      name === 'create_course' || name.startsWith('upsert_')
+        ? { data: name === 'create_course' ? serverId : crypto.randomUUID(), error: null }
+        : rpc(name, asks);
+  }, id(6));
+  await menu(page, 'Duplicate Class');
+  const box = page.getByRole('dialog', { name: 'Duplicate Block A · Science 8' });
+  await box.getByRole('button', { name: 'D', exact: true }).click();
+  await box.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(page.getByText(/^Block D · Grade 8 · 0 Students/)).toBeVisible();
+  await expect(description(page)).toHaveValue('Room 204');
+});
+
+test('a backup makes a new class, and a wrong file says so (Q1, Q5, Q7, Q8, Q11, Q18)', async ({ page }) => {
+  await signIn(page);
+  await expect(description(page)).toHaveValue('Room 204');
+  const saving = page.waitForEvent('download');
+  await menu(page, 'Download Class Backup');
+  const file = await saving;
+  expect(file.suggestedFilename()).toMatch(new RegExp(`^gradebook-${SCIENCE}-\\d{4}-\\d\\d-\\d\\d\\.json$`));
+  await list(page).getByRole('button', { name: 'Restore from Backup' }).click();
+  const box = page.getByRole('dialog', { name: 'Restore Class from Backup' });
+  await box
+    .getByLabel('Backup File')
+    .setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(box.getByRole('status')).toHaveText(
+    "This file isn't a class backup. Choose the .json file Download Class Backup saved.",
+  );
+  await box.getByLabel('Backup File').setInputFiles(await file.path());
+  await expect(box.getByRole('status')).toContainText('2 Students · 0 Assessments · Saved');
+  await box.getByLabel('Class Name').fill('Science 8 Again');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Science 8 Again')).toBeVisible();
+  await expect(row(page, 'Science 8 Block A')).toBeVisible();
+  await expect.poll(async () => (await calls(page, 'import_json_restore')).length).toBe(1);
+});
+
+test('terms are typed, checked and saved to another class too (X9, X11, X12, X16, X18, X22)', async ({ page }) => {
+  await signIn(page, { asks: '?manage=terms' });
+  await page.getByRole('button', { name: 'Create New' }).click();
+  await expect(page.getByLabel('Term name')).toHaveCount(4);
+  const save = page.getByRole('button', { name: 'Save Terms' });
+  await page.getByRole('button', { name: '2 Semesters' }).click();
+  await page.getByLabel('End date').first().fill('2030-01-01');
+  await expect(save).toBeDisabled();
+  await page.getByRole('button', { name: '2 Semesters' }).click();
+  // What is typed is there after another tab.
+  await tab(page, 'Details').click();
+  await tab(page, 'Reporting Terms').click();
+  await expect(page.getByLabel('Term name')).toHaveCount(2);
+  await page.getByRole('button', { name: 'B · Art 9' }).click();
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
+  await row(page, 'Art 9').click();
+  await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
 });
 
 test.describe('in Demo Mode', () => {

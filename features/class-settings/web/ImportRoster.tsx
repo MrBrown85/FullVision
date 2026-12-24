@@ -100,8 +100,38 @@ const Guide = ({ today, children }: { readonly today: string; readonly children:
   </a>
 );
 
+const MyEdSteps = ({ today }: { readonly today: string }) => (
+  <div>
+    <h3>{LABELS.getList}</h3>
+    <ol>
+      <li>
+        In MyEd, open <strong>Gradebook</strong> and choose this class.
+      </li>
+      <li>
+        Choose <strong>Roster</strong> on the left.
+      </li>
+      <li>
+        For birthdays and student numbers, choose your <strong>FullVision</strong> field set above the list. Show Me
+        With Pictures makes it, once.
+      </li>
+      <li>
+        Select the printer icon, then <strong>CSV</strong>. It goes to your Downloads folder.
+      </li>
+    </ol>
+    <Guide today={today}>{LABELS.showMe}</Guide>
+  </div>
+);
+
 /** In place of the table, in a class with no students. */
-export function ImportFirst({ list, today }: { readonly list: ClassList; readonly today: string }) {
+export function ImportFirst({
+  list,
+  today,
+  onType,
+}: {
+  readonly list: ClassList;
+  readonly today: string;
+  readonly onType: () => void;
+}) {
   if (list.read) return <Card read={list.read} list={list} today={today} />;
   return (
     <section className={css['first']} aria-label={LABELS.addYourStudents}>
@@ -114,25 +144,7 @@ export function ImportFirst({ list, today }: { readonly list: ClassList; readonl
         <p className={css['hint']}>{LABELS.notUploaded}</p>
       </DropPlace>
       <div className={css['side']}>
-        <div>
-          <h3>{LABELS.getList}</h3>
-          <ol>
-            <li>
-              In MyEd, open <strong>Gradebook</strong> and choose this class.
-            </li>
-            <li>
-              Choose <strong>Roster</strong> on the left.
-            </li>
-            <li>
-              For birthdays and student numbers, choose your <strong>FullVision</strong> field set above the list. Show
-              Me With Pictures makes it, once.
-            </li>
-            <li>
-              Select the printer icon, then <strong>CSV</strong>. It goes to your Downloads folder.
-            </li>
-          </ol>
-          <Guide today={today}>{LABELS.showMe}</Guide>
-        </div>
+        <MyEdSteps today={today} />
         <div>
           <h3>{LABELS.noList}</h3>
           <p>{LABELS.aboutTemplate}</p>
@@ -140,9 +152,9 @@ export function ImportFirst({ list, today }: { readonly list: ClassList; readonl
         </div>
         <div className={css['few']}>
           <span>{LABELS.aFew}</span>
-          <a className={css['button']} href={today}>
+          <button type="button" className={css['button']} onClick={onType}>
             {LABELS.addStudent}
-          </a>
+          </button>
         </div>
       </div>
     </section>

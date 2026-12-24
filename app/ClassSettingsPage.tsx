@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useEffectEvent } from 'react';
 import { readEveryClass } from '../data-api/classDetails.ts';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { isLocked, openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { TabId } from '../features/class-settings/model/tabs.ts';
@@ -10,7 +10,7 @@ import { ClassSettings } from '../features/class-settings/web/ClassSettings.tsx'
 import { Breadcrumb } from '../ui/Breadcrumb.tsx';
 import css from './ClassSettingsPage.module.css';
 import { NoClasses } from './NoClasses.tsx';
-import { CLASS_SETTINGS_PAGE, todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, STUDENT_PAGE, todayAt } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -37,6 +37,9 @@ export function ClassSettingsPage() {
   const openGradebook = async (classId: ClassId) => {
     if (await openClass(classId)) await navigate({ to: '/gradebook' });
   };
+  const openStudent = async (classId: ClassId, id: StudentId) => {
+    if (await openClass(classId)) await navigate({ to: STUDENT_PAGE, search: { id, course: classId } });
+  };
   return (
     <Shell isWaiting={isWaiting}>
       {of ? (
@@ -49,6 +52,8 @@ export function ClassSettingsPage() {
             tab={tab}
             onGo={go}
             onOpenGradebook={classId => void openGradebook(classId).catch(reportError)}
+            onOpenStudent={(classId, id) => void openStudent(classId, id).catch(reportError)}
+            onGone={() => open && go(open, 'details')}
             todayAt={todayAt}
           />
         </div>

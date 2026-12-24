@@ -10,6 +10,17 @@ interface Drawing {
 
 /** The one set of line icons, drawn in the colour of the words beside them. In order of name. */
 const DRAWINGS = {
+  archive: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M1.5 2.5h13v3h-13z" />
+        <path d="M2.5 5.5v8h11v-8M6.5 8.5h3" />
+      </>
+    ),
+  },
   camera: {
     size: 11,
     on: 24,
@@ -47,6 +58,7 @@ const DRAWINGS = {
       </>
     ),
   },
+  download: { size: 14, on: 16, line: 1.5, shape: <path d="M8 1.5v8.5M4.5 6.5 8 10l3.5-3.5M2 11v3h12v-3" /> },
   edit: { size: 14, on: 16, line: 1.5, shape: <path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z" /> },
   excused: {
     size: 14,
@@ -264,6 +276,17 @@ const DRAWINGS = {
       <>
         <circle cx="8" cy="5.25" r="2.75" />
         <path d="M2.5 14a5.5 5.5 0 0 1 11 0" />
+      </>
+    ),
+  },
+  trash: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M2 4h12M6 4V2h4v2M3.5 4l.7 10h7.6l.7-10" />
+        <path d="M6.5 7v4.5M9.5 7v4.5" />
       </>
     ),
   },

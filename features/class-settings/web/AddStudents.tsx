@@ -1,21 +1,30 @@
+import { useRef, useState } from 'react';
+import type { ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './AddStudents.module.css';
+import { AddStudentForm } from './AddStudentForm.tsx';
 import { ImportAgain, ImportFirst, useClassList } from './ImportRoster.tsx';
 
-/** The two ways to add students. TEMPORARY until 2027-06-30: Add Student opens today's page (`today`), until its form is
-    here. */
-export function AddButtons({ today }: { readonly today: string }) {
+/** The two ways to add students. */
+export function AddButtons({ today, classId }: { readonly today: string; readonly classId: ClassId }) {
   const list = useClassList();
+  const [isAdding, setIsAdding] = useState(false);
+  const add = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setIsAdding(false);
+    add.current?.focus();
+  };
   return (
     <>
       <div className={css['buttons']}>
         <button ref={list.opener} type="button" className={css['import']} onClick={list.read ? list.choose : list.open}>
           {LABELS.importRoster}
         </button>
-        <a className={css['add']} href={today}>
+        <button ref={add} type="button" className={css['add']} onClick={() => setIsAdding(true)}>
           {LABELS.addStudent}
-        </a>
+        </button>
       </div>
+      {isAdding && <AddStudentForm classId={classId} onClose={close} />}
       {list.isOpen && <ImportAgain list={list} today={today} />}
       {list.picker}
     </>
@@ -23,11 +32,13 @@ export function AddButtons({ today }: { readonly today: string }) {
 }
 
 /** A class with no students yet. */
-export function AddStudents({ today }: { readonly today: string }) {
+export function AddStudents({ today, classId }: { readonly today: string; readonly classId: ClassId }) {
   const list = useClassList();
+  const [isAdding, setIsAdding] = useState(false);
   return (
     <>
-      <ImportFirst list={list} today={today} />
+      {isAdding && <AddStudentForm classId={classId} onClose={() => setIsAdding(false)} />}
+      <ImportFirst list={list} today={today} onType={() => setIsAdding(true)} />
       {list.picker}
     </>
   );

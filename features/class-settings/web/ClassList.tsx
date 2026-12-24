@@ -12,6 +12,7 @@ import css from './ClassList.module.css';
 export function ClassList(props: {
   readonly chosen: ClassId;
   readonly onChoose: (classId: ClassId) => void;
+  readonly onRestore: () => void;
   readonly todayAt: (path: string, asks: Readonly<Record<string, string>>) => string;
 }) {
   const classes = useDoor(readEveryClass);
@@ -49,9 +50,9 @@ export function ClassList(props: {
           </>
         )}
       </div>
-      <a className={css['restore']} href={props.todayAt('/dashboard', { manage: 'details' })}>
+      <button type="button" className={css['restore']} onClick={props.onRestore}>
         {LABELS.restore}
-      </a>
+      </button>
     </aside>
   );
 }

@@ -30,6 +30,19 @@ export const LABELS = {
   cantCopyYet: 'This class hasn’t loaded, so it can’t be copied yet.',
   notMade: 'The class was not made. Try again.',
   competenciesNotSaved: 'The class was made, but its competencies were not all saved.',
+  makingCopy: 'Setting up…',
+  newClassName: 'New Class',
+  finishCopy: 'Try Again',
+  restoreTitle: 'Restore Class from Backup',
+  aboutRestore:
+    'Choose a file saved by Download Class Backup. It becomes a new class with its students, competencies, assessments, scores and reports.',
+  othersNotChanged: 'Your other classes are not changed.',
+  backupFile: 'Backup File',
+  restoreYes: 'Restore',
+  restoredClass: 'Restored Class',
+  oldBackup:
+    'This backup is from before November 2026 and has no class settings. Set the grade in Details and the grading style in Grading after restoring.',
+  cantRestore: 'This backup couldn’t be restored.',
   cantBackUpYet: 'This class hasn’t loaded, so its backup can’t be made yet.',
 
   classDetails: 'Class Details',
@@ -55,6 +68,7 @@ export const LABELS = {
   change: 'Change',
   cancel: 'Cancel',
 
+  reportingTerms: 'Reporting Terms',
   aboutTerms:
     'Each term is a report date. Grades build all year: a report shows the year to date as of its term’s end. Up to six. School dates come from each school’s published calendar.',
   aboutTiles:
@@ -104,6 +118,19 @@ export const LABELS = {
   scrollSideways: 'Scroll sideways for more columns.',
   importRoster: 'Import Roster',
   addStudent: 'Add Student',
+  save: 'Save',
+  saveAndAdd: 'Save and Add Another',
+  languageSupport: 'Language Support',
+  moreFor: 'More for',
+  openStudentPage: 'Open Student Page',
+  withdraw: 'Withdraw',
+  withdrawStudent: 'Withdraw student',
+  withdrawn: 'Withdrawn',
+  withdrawnHelp: 'Their scores, observations and reports are kept. Re-enrol brings everything back.',
+  reenrol: 'Re-enrol',
+  deletePermanently: 'Delete Permanently…',
+  downloadRecords: 'Download Records',
+  downloaded: 'Downloaded',
   addYourStudents: 'Add Your Students',
   dropFirst:
     'Drop your class list here. A class list from MyEducation BC goes in as it is, and so does any spreadsheet saved as CSV.',
