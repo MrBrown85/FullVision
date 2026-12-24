@@ -1543,7 +1543,7 @@ export function getRubricAssessmentScore(
 
 /* A rubric assessment's points for one student, for the course %: each
    scored criterion's value out of its top value, times its weight. Excused
-   is null; not submitted is 0 out of every criterion's top value, unless `kept` asks for the grade under Missing.
+   is null; not submitted is 0 out of every criterion's top value. `kept` asks for the grade under either instead.
    Undefined when the assessment isn't rubric-scored. */
 export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry: CalcEntry) {
@@ -1552,7 +1552,7 @@ export function _rubricAssessmentPoints(cid: string, studentId: string, assessme
   var scored = _rubricScoredCriteria(cid, assessment, entries, true);
   if (scored === undefined) return undefined;
   var status = _scoreRead.status(cid, studentId, assessment.id);
-  if (status === 'EXC') return null;
+  if (status === 'EXC' && !kept) return null;
   if (status === 'NS' && !kept) {
     var full = _rubricFullPoints(cid, assessment).possible;
     return full > 0 ? { earned: 0, possible: full } : null;
@@ -1978,7 +1978,7 @@ export function isScoreOutOfRange(
    (count = graded assessments), or null when nothing in the group is graded.
    calcMode 'percent' (a category set to Average of Percentages, categoryCalcMode): each assessment becomes its own
    percent first, and the percents are averaged, each counted its Factor times, so a 20-point rubric and an 8-point
-   one count the same. `kept`: a rubric's grade under Missing, not its 0 (only for showing that grade). */
+   one count the same. `kept`: a rubric's grade under Missing or Excused (only for showing that grade). */
 export function getAssessmentGroupPercentage(
   cid: string,
   studentId: string,
