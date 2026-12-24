@@ -73,3 +73,22 @@ export { askWithdraw, withdrawnOn, withdrawnSays } from '../model/withdrawn.ts';
 export { heldSaid } from '../model/cards.ts';
 export { afterMaking, askDrafts, cardFaces, planCards, planSeen, readStudentPageTab } from './studentPage.ts';
 export { askForStickerPages, askStickerRenewed, renewSticker, stickerSheetsSaid } from './stickers.ts';
+export { keptDraft } from '../model/builder.ts';
+export { readAnswers, readAnswerSheet, readAnswersState } from './answers.ts';
+export {
+  askDiscardReflection,
+  halfBuilt,
+  openBuilder,
+  pressBuilder,
+  previewedQuestions,
+  readBuilder,
+  saveReflection,
+} from './builder.ts';
+export {
+  closingWrong,
+  copiedReflectionSaid,
+  questionPutBack,
+  questionTakenOut,
+  readReflectTab,
+  turnOnReflection,
+} from './reflect.ts';

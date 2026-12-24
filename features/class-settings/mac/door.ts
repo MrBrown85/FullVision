@@ -18,4 +18,17 @@ export { markPrinted, readCards } from '../../../data-api/cards.ts';
 export { askForOptions, changeStudents } from '../../../data-api/pageStudents.ts';
 export { changePage, countDrafts, releasesDrafts, setExtra } from '../../../data-api/pageSwitches.ts';
 export { makeCardsNow, stopCardsOn, unlockAllCards, unlockOneCard } from './cardsSent.ts';
+export { askForAnswers } from '../../../data-api/reflectAnswers.ts';
+export {
+  addQuestion,
+  askForReflections,
+  copyReflection,
+  keepDraft,
+  setCheckIn,
+  setCloses,
+  setFamilyWords,
+  setQuestionCores,
+  setQuestionWords,
+  turnOff,
+} from '../../../data-api/reflections.ts';
 export { withdrawnRecords } from '../../../data-api/withdrawnRecords.ts';

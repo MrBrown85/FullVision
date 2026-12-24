@@ -15,6 +15,7 @@ struct ClassSettingsPage: View {
   @State private var terms: TermsModel
   @State private var competencies: CompetenciesModel
   @State private var studentPage: StudentPageModel
+  @State private var reflect: ReflectModel
 
   init(desk: Desk, classId: Door.ClassId, tab: String) {
     (self.desk, self.tab) = (desk, tab)
@@ -23,6 +24,7 @@ struct ClassSettingsPage: View {
     let talk = SettingsTalk()
     _talk = State(initialValue: talk)
     _competencies = State(initialValue: CompetenciesModel(desk, classId, talk))
+    _reflect = State(initialValue: ReflectModel(desk, classId, talk))
     _studentPage = State(initialValue: StudentPageModel(desk, classId, talk))
     _terms = State(initialValue: TermsModel(desk, classId, talk))
     _grading = State(initialValue: GradingModel(desk, classId, talk))
@@ -131,6 +133,7 @@ struct ClassSettingsPage: View {
     case "students": ClassStudentsTab(model: students, today: today)
     case "grading": GradingTabView(model: grading)
     case "terms": TermsTabView(model: terms)
+    case "questionnaires": ReflectTabView(model: reflect, className: details.name)
     case "student-page": StudentPageTabView(model: studentPage, className: details.name)
     case "competencies": CompetenciesTabView(model: competencies, grade: details.grade)
     default:

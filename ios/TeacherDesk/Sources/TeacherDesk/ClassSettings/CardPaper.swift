@@ -29,6 +29,36 @@ enum PagesPaper {
     return data as Data
   }
 
+  /// Pieces one under another on as many pages as they need. One longer than a page is made to fit it.
+  static func pdf(flowing blocks: [AnyView]) -> Data {
+    let room = CGSize(width: size.width - 72, height: size.height - 72)
+    let gap: CGFloat = 12
+    var pages: [[AnyView]] = [[]]
+    var used: CGFloat = 0
+    for block in blocks {
+      let sized = AnyView(
+        block.frame(width: room.width, alignment: .leading).environment(\.colorScheme, .light))
+      let height = ImageRenderer(content: sized).nsImage?.size.height ?? 0
+      if used > 0, used + gap + height > room.height {
+        pages.append([])
+        used = 0
+      }
+      let scale = min(1, room.height / max(height, 1))
+      pages[pages.count - 1].append(
+        scale < 1
+          ? AnyView(sized.scaleEffect(scale, anchor: .topLeading).frame(height: room.height, alignment: .topLeading))
+          : sized)
+      used += min(height, room.height) + gap
+    }
+    return pdf(
+      pages.map { blocks in
+        VStack(alignment: .leading, spacing: gap) { ForEach(blocks.indices, id: \.self) { blocks[$0] } }
+          .font(.system(size: 11))
+          .padding(36)
+          .frame(width: size.width, height: size.height, alignment: .topLeading)
+      })
+  }
+
   /// At full size, so stickers line up. False for Cancel.
   @discardableResult
   static func print(_ pdf: Data, named name: String, in panel: PrintPanel) async -> Bool {

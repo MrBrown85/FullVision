@@ -185,7 +185,11 @@ export class Swift {
     const list = type.type === 'TSIndexedAccessType' && type.objectType.exprName?.name;
     if (!list) return null;
     const file = this.where('lists', list, from);
-    return file ? file.lists.get(list).map(e => e.value) : this.stop(`No list called ${list}`);
+    if (!file) return this.stop(`No list called ${list}`);
+    // `[...OWN, 'more']` has another list's words in it.
+    const values = each =>
+      each.type === 'SpreadElement' ? file.lists.get(each.argument.name).flatMap(values) : each.value;
+    return file.lists.get(list).flatMap(values);
   }
 
   /** The names of an interface's fields. */
