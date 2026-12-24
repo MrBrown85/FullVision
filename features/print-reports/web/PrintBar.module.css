@@ -1,0 +1,127 @@
+.arrows {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.arrow {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  place-items: center;
+}
+
+.arrow:hover {
+  background: var(--overlay-hover);
+}
+
+/* Previous is Next, turned round. */
+.arrow[data-back] {
+  rotate: 180deg;
+}
+
+.arrow[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.students {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 168px;
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.students > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  max-height: min(420px, 60vh);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  overflow: auto;
+}
+
+.all {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--divider-medium);
+  background: var(--surface);
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.student::before {
+  content: '';
+  width: 14px;
+  color: var(--link);
+  font-weight: 700;
+}
+
+.student[data-selected]::before {
+  content: '✓';
+}
+
+.student:is([data-hovered], [data-focus-visible]) {
+  background: var(--overlay-hover);
+  outline: none;
+}
+
+.end {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.print {
+  composes: main from '../../../ui/Button.module.css';
+  justify-content: center;
+  min-width: 152px;
+}
+
+.parts {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.parts[aria-pressed='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
+}
+
+/* On a wide window the panel stands beside the pages, and the arrows over them. */
+@media (min-width: 901px) {
+  .narrow.narrow {
+    display: none;
+  }
+}

@@ -8,7 +8,6 @@ import { needsConnection } from '../../../data-api/makeClass.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Answers, Box } from '../../../ui/Box.tsx';
-import { Icon } from '../../../ui/Icon.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
 import type { DuplicateBox } from '../model/actions.ts';
 import { askDuplicate, newClassSays, readClassMenu } from '../model/actions.ts';
@@ -74,9 +73,7 @@ export function ClassActions(props: Props) {
         label={LABELS.classActions}
         actions={menu.actions.map(({ id, ...action }) => ({ ...action, onChoose: acts[id] }))}
         foot={menu.note}
-      >
-        <Icon name="more" />
-      </ActionMenu>
+      />
       {isMaking && <span role="status">{LABELS.makingCopy}</span>}
       {asked && (
         <Duplicate

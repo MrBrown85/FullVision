@@ -81,15 +81,15 @@
 .columns > * {
   min-width: 0;
   padding: var(--space-2);
-  border: 0;
+  border: 1px solid var(--divider-subtle);
   border-radius: 7px;
-  background: var(--overlay-hover);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 
 .columns > [data-chosen] {
-  background: var(--overlay-pressed);
+  border-color: var(--level);
+  background: var(--level-soft);
   color: var(--text);
 }
 
@@ -104,6 +104,11 @@
   align-items: baseline;
   padding: 3px 0;
   cursor: pointer;
+}
+
+/* A tick has its level's colour. */
+.check > input {
+  accent-color: var(--level);
 }
 
 .note {

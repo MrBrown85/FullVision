@@ -30,7 +30,7 @@
 /* The axis is 24px from its foot, where the names go. */
 .track {
   position: relative;
-  height: 96px;
+  height: 112px;
 }
 
 .track::before {
@@ -43,9 +43,10 @@
   background: var(--border);
 }
 
+/* Under the word Today, which is over the line. */
 .gap {
   position: absolute;
-  top: 0;
+  top: 18px;
   bottom: 24px;
   display: grid;
   overflow: hidden;
@@ -79,6 +80,16 @@
   bottom: 24px;
   width: 2px;
   background: var(--active);
+}
+
+.today > span {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  color: var(--link);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 .mark,

@@ -125,7 +125,7 @@ const Steps = ({ step }: Pick<NewClassDraft, 'step'>) => (
   <ol className={css['steps']}>
     {[LABELS.chooseCourses, LABELS.nameYourClass].map((name, at) => (
       <li key={name} aria-current={at + 1 === step ? 'step' : undefined}>
-        {at + 1 < step ? '✓' : at + 1} {name}
+        <span>{at + 1 < step ? '✓' : at + 1}</span> {name}
       </li>
     ))}
   </ol>
@@ -153,7 +153,7 @@ function YourClass(props: { readonly draft: NewClassDraft; readonly onChange: (d
   return (
     <aside className={css['rail']} aria-label={LABELS.yourClass}>
       <Card title={LABELS.yourClass}>
-        <div>
+        <div className={css['preview']}>
           <strong>{nameOf(draft).trim() || LABELS.newClassName}</strong>
           <p className={parts['hint']}>{aboutSaid(draft)}</p>
           {lines.map(({ key, name, says }) => (

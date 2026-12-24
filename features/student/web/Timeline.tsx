@@ -80,7 +80,11 @@ function Track({ timeline, onNote }: Parameters<typeof Timeline>[0]) {
           <span>{name}</span>
         </span>
       ))}
-      {timeline && <span className={css['today']} style={{ left: percent(timeline.today) }} aria-hidden />}
+      {timeline && (
+        <span className={css['today']} style={{ left: percent(timeline.today) }} aria-hidden>
+          <span>{LABELS.today}</span>
+        </span>
+      )}
       {timeline?.marks.map(mark => (
         <Mark key={mark.key} mark={mark} onPress={() => onNote(mark.id)} />
       ))}

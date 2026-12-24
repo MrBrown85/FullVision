@@ -30,7 +30,7 @@ export function Students({ form }: { readonly form: Form }) {
           aria-expanded={isChoosing}
           onClick={() => setIsChoosing(!isChoosing)}
         >
-          {words.button} <span aria-hidden="true">▾</span>
+          {words.button}
         </button>
         <Segments
           label={LABELS.howTogether}

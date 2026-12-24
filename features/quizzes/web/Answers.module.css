@@ -105,6 +105,11 @@
 }
 
 @media (hover: hover) {
+  /* What can be done stands in the gap before the next question. */
+  .answer {
+    padding: var(--space-1) 0 0;
+  }
+
   .tools > * {
     opacity: 0;
   }

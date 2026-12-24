@@ -7,11 +7,11 @@ import button from '../../../ui/Button.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
+import { useDragTo } from '../../../ui/useDragTo.ts';
 import { countOf, LABELS } from '../model/labels.ts';
 import type { TeamCard } from '../model/together.ts';
 import { byHand, chosenOf, dealt, listsOf, moved, sizeWords, teamCards, withGroupCount } from '../model/together.ts';
 import css from './Teams.module.css';
-import { useDragTo } from './useDragTo.ts';
 import type { Form } from './useNewAssessment.tsx';
 
 /** What is done to them, and the last move, which can be taken back. */
@@ -99,12 +99,15 @@ function GroupCount(props: {
   );
 }
 
+/** The name of the place for students in no team, for a drag. */
+const UNASSIGNED = 'none';
+
 function Cards(props: {
   readonly cards: readonly TeamCard[];
   readonly onMove: (id: StudentId, to: number | null) => void;
 }) {
   const { cards, onMove } = props;
-  const { held, dragOf } = useDragTo(onMove);
+  const { held, dragOf } = useDragTo<StudentId>((id, place) => onMove(id, place === UNASSIGNED ? null : Number(place)));
   const places = cards.some(({ at }) => at === null)
     ? cards
     : [...cards, { at: null, name: LABELS.unassigned, students: [] }];
@@ -115,8 +118,8 @@ function Cards(props: {
           key={card.name}
           className={css['card']}
           aria-label={card.name}
-          data-team={card.at ?? ''}
-          data-over={(held && held.over === card.at) || undefined}
+          data-place={card.at ?? UNASSIGNED}
+          data-over={held?.over === String(card.at ?? UNASSIGNED) || undefined}
         >
           <header>
             <span>{card.name}</span> <span>{countOf(card.students.length, 'student')}</span>
@@ -130,9 +133,7 @@ function Cards(props: {
                 actions={places
                   .filter(({ at }) => at !== card.at)
                   .map(place => ({ name: place.name, onChoose: () => onMove(id, place.at) }))}
-              >
-                ⋯
-              </ActionMenu>
+              />
             </div>
           ))}
         </section>

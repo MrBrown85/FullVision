@@ -24,6 +24,12 @@
   white-space: nowrap;
 }
 
+/* Work for the teacher to do. */
+.tag[data-to-do] {
+  background: var(--active-light);
+  color: var(--link);
+}
+
 .tag[data-level] {
   background: var(--level-soft);
   color: var(--level-words);
