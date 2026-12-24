@@ -36,6 +36,7 @@ export async function openWithQuiz(
       });
       window._supabase.rpc = async (name, params) => {
         const piece = params?.p_assessment_id;
+        if (name === 'list_course_grade_returns') return ok(window.__grades ?? {});
         if (name === 'list_course_feedback') return ok({ markup: [], reflections: [] });
         if (['list_quiz', 'list_quiz_tries'].includes(name) && [quiz, ...plains].includes(piece))
           window.__asked.push(`${name} ${piece === quiz ? 'quiz' : 'plain'}`);

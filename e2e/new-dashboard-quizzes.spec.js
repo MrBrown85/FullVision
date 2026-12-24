@@ -63,14 +63,13 @@ test('with Send Work off a quiz answer waiting is counted, alone, and nothing sh
 });
 
 test('with Send Work off, To Grade still says how many grades in the class are not returned', async ({ page }) => {
-  const { answer, change } = await openWithQuiz(page, { sendWork: false });
-  await page.evaluate(
-    ([cid, student, piece, tag]) => window.upsertScore(cid, student, piece, tag, 3, '2026-11-06', 'summative', ''),
-    [CID, id(11), id(1000), id(51)],
+  // On another piece than the quiz.
+  await page.addInitScript(
+    ([piece, student]) => (window.__grades = { [piece]: { [student]: { is_draft: true } } }),
+    [id(1000), id(11)],
   );
-  await answer();
-  await page.clock.fastForward(125_000);
-  await change();
+  await openWithQuiz(page, { isWaiting: true, sendWork: false });
+  await page.evaluate(() => window.__reply());
   await expect(card(page, 'To Grade')).toHaveText(/^To Grade11 Not Returned$/);
 });
 
