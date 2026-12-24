@@ -5,8 +5,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  /* Room for the hint on two lines, which a weighted score beside it can make of it.  */
-  min-height: 96px;
 }
 
 .about {
@@ -58,13 +56,14 @@
 
 .comes {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  align-items: flex-end;
   white-space: nowrap;
 }
 
-/* On one line of its own, no taller than the box, whatever the score comes to. */
-@container (width < 700px) {
+/* Where the hint might not fit on one line beside any score, the score has a line of its own. So the page is as tall
+   whatever the score comes to. */
+@container (width < 900px) {
   .score {
     flex: 1 0 100%;
     flex-wrap: nowrap;
@@ -72,11 +71,5 @@
 
   .box {
     min-width: 64px;
-  }
-
-  .comes {
-    flex-direction: column;
-    gap: 0;
-    align-items: flex-end;
   }
 }
