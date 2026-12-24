@@ -4,20 +4,20 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
+import './layer.ts';
+import { isDibelsScored } from '../shared/constants.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { groupGradingUnits } from '../shared/data-scoring.ts';
 import {
-  _isUuid,
   _workOnServer,
   _workRead,
-  getStudents,
   getStudentSubmission,
-  groupGradingUnits,
-  inDemoMode,
-  isDibelsScored,
-  loadAddWorkFiles,
-  NameMatch,
   refreshStudentWork,
   STUDENT_WORK_MAX_PAGES,
-} from './layer.ts';
+} from '../shared/data-student-work.ts';
+import { _isUuid } from '../shared/data-utilities.ts';
+import { NameMatch } from '../shared/name-match.ts';
 import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 
@@ -169,7 +169,7 @@ const UNREADABLE = "That file couldn't be used. Try another photo.";
 /** The pages stay in this browser. */
 export async function makePages(file: File): Promise<PagesMade> {
   try {
-    const { AddWorkFiles } = await loadAddWorkFiles();
+    const { AddWorkFiles } = await import('../shared/add-work-files.ts');
     const made = fieldsOf(await AddWorkFiles.prepare([file]));
     const pages = listOf(made['pages']);
     const refusal = textOf(made['said']) || (pages.length ? '' : UNREADABLE);

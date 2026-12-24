@@ -3,7 +3,8 @@
 // database's own access rules have the last word either way.
 import { fieldsOf } from './check.ts';
 import type { ClassId } from './ids.ts';
-import { COURSES } from './layer.ts';
+import './layer.ts';
+import { COURSES } from '../shared/data.ts';
 
 const LEVELS = ['none', 'view', 'edit', 'manage'] as const;
 /** view: see it. edit: mark and comment. manage: settings, roster, sharing, deleting. Each includes the one before. */
