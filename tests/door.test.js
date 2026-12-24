@@ -1077,7 +1077,7 @@ describe('the work students sent', () => {
       await door.lookForWork(classId);
       return [door.readWorkLoad(classId), door.readWorkSummary(classId)?.toGrade];
     };
-    return { door, classId, look, setOnline: ctx.FullVisionTeacher.setOnline };
+    return { ctx, door, classId, look, setOnline: ctx.FullVisionTeacher.setOnline };
   }
 
   it.each(Object.keys(workServer().parts))('is ready only once %s has come, and stays so', async part => {
@@ -1149,6 +1149,25 @@ describe('the work students sent', () => {
     });
     const { look } = await openOn(host);
     expect(await look()).toEqual(['off', undefined]);
+  });
+
+  it('says nothing of a class whose Send Work goes off while its quizzes are read', async () => {
+    const host = workServer();
+    const { list_course_submissions_since: work } = host.parts;
+    Object.assign(host.answers, host.parts);
+    const { ctx, door, classId, look } = await openOn(host);
+    const { request } = host;
+    const waiting = [];
+    host.request = (json, done, file) =>
+      json.includes('/rpc/list_quiz') ? waiting.push([json, done, file]) : request(json, done, file);
+    const looked = look();
+    await vi.waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+    host.answers.list_course_submissions_since = () => ({ ...work(), course: { send_work: false } });
+    await ctx.refreshStudentWork(classId, { force: true });
+    host.request = request;
+    for (const each of waiting) request(...each);
+    await looked;
+    expect(door.readWorkSummary(classId)).toBe(null);
   });
 
   it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {
