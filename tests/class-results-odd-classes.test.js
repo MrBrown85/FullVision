@@ -147,6 +147,19 @@ const madeArcs = (...ring) =>
     .filter(Boolean)
     .map(({ dashes, offset }) => [dashes, offset || 0]);
 
+/* Where things are drawn, "28.8%" along a chart or 21.7 down the trend line, to within a tenth. A place that falls on a
+   half is rounded two ways, as each page multiplies in its own order: a median of 2.875 out of 10 is 0.2875 of the way,
+   and 0.2875 * 1000 is 287.5 (28.8%) where 0.2875 * 100 is 28.749999999999996 (28.7%). The trend line's
+   heights are subtracted in two orders too. Only for places: a percent that a teacher reads is compared exactly. */
+function samePlaces(made, drawn) {
+  expect(made).toHaveLength(drawn.length);
+  // In tenths, which are whole numbers.
+  const tenths = place => Math.round(parseFloat(place) * 10);
+  made.forEach((place, i) => {
+    expect(Math.abs(tenths(place) - tenths(drawn[i])), `${place} here, ${drawn[i]} there`).toBeLessThanOrEqual(1);
+  });
+}
+
 function sameHeading(cid, assessment, figure) {
   const { id: aid, scoring } = assessment;
   const category = readCategories(cid).find(c => c.id === assessment.categoryId)?.name ?? '';
@@ -161,11 +174,10 @@ function sameHeading(cid, assessment, figure) {
     expect(trendWords(category ? `Earlier in ${category}` : 'Earlier Work', trend)).toBe(
       line.getAttribute('aria-label'),
     );
-    expect(
-      trendPlaces(trend)
-        .map(({ x, y }) => `${x},${y}`)
-        .join(' '),
-    ).toBe(line.querySelector('polyline').getAttribute('points'));
+    samePlaces(
+      trendPlaces(trend).flatMap(({ x, y }) => [x, y]),
+      line.querySelector('polyline').getAttribute('points').split(/[ ,]/),
+    );
   }
   const stats = Object.fromEntries(
     all('.cr-stat').map(s => [text(s.querySelector('span')), text(s.querySelector('b'))]),
@@ -224,19 +236,6 @@ function sameGrid(cid, aid) {
     press('[data-v="competency"]');
   }
   same('competency', byCompetency);
-}
-
-/* Where a thing stands along the chart, "28.8%" from its left, to within a tenth of a percent. A place that falls on a
-   half is rounded two ways, as each page multiplies in its own order: a median of 2.875 out of 10 is 0.2875 of the way,
-   and 0.2875 * 1000 is 287.5 (28.8%) where 0.2875 * 100 is 28.749999999999996 (28.7%). Only for places on a chart:
-   a percent that a teacher reads is compared exactly. */
-function samePlaces(made, drawn) {
-  expect(made).toHaveLength(drawn.length);
-  // In tenths, which are whole numbers.
-  const tenths = place => Math.round(parseFloat(place) * 10);
-  made.forEach((place, i) => {
-    expect(Math.abs(tenths(place) - tenths(drawn[i])), `${place} here, ${drawn[i]} there`).toBeLessThanOrEqual(1);
-  });
 }
 
 function sameSpread(cid, aid) {
