@@ -197,7 +197,7 @@ const timeOf = (time: unknown): number => (time ? Date.parse(textOf(time)) : Inf
 /** One assessment's work to grade: whoever sent theirs first comes first, a student with none of their own goes by their
  * group's, and a tie keeps the class list's order. `since` is when the first of it was sent: NaN when none of those
  * waiting sent any themselves. */
-function stackOf(classId: ClassId, assessmentId: AssessmentId, classList: readonly string[]) {
+export function stackOf(classId: ClassId, assessmentId: AssessmentId, classList: readonly string[]) {
   const waiting = (GraderWork.workCounts(classId, assessmentId, [...classList]).ids['tograde'] ?? []).map(id => {
     const own = fieldsOf(getStudentSubmission(classId, id, assessmentId));
     const sent = own['sent_at'] || own['created_at'];

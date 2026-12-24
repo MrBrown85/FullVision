@@ -1,0 +1,167 @@
+/* A wide table scrolls in its own box. */
+.box {
+  composes: paper from './Dashboard.module.css';
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--divider-subtle);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table th:last-child,
+.table td:last-child {
+  text-align: right;
+}
+
+.table thead th {
+  border-bottom-color: var(--divider-strong);
+  background: var(--bg);
+  color: var(--text-2);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.table thead th[aria-sort] {
+  color: var(--text);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table tbody a {
+  color: var(--text);
+}
+
+.table tbody a:hover {
+  color: var(--link);
+}
+
+.table tbody tr:hover {
+  background: var(--overlay-hover);
+}
+
+.table tfoot th,
+.table tfoot td {
+  border-bottom: 0;
+  background: var(--bg);
+  color: var(--text-2);
+  font-weight: 700;
+}
+
+.table tfoot td {
+  font-family: var(--font-mono);
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 2px var(--space-1);
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+}
+
+.sort:hover {
+  background: var(--overlay-hover);
+  color: var(--text);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 46px;
+  margin-bottom: var(--space-1);
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-2xs);
+  font-weight: 500;
+}
+
+.fill {
+  width: 14px;
+  border-radius: 3px 3px 0 0;
+  background: var(--score-1);
+}
+
+.fill[data-level='2'] {
+  background: var(--score-2);
+}
+
+.fill[data-level='3'] {
+  background: var(--score-3);
+}
+
+.fill[data-level='4'] {
+  background: var(--score-4);
+}
+
+.value {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.value[data-level='1'] {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+
+.value[data-level='2'] {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+.value[data-level='3'] {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+
+.value[data-level='4'] {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}
+
+.observed {
+  color: var(--text-2);
+}
+
+.observed[data-old] {
+  color: var(--score-2-text);
+  font-weight: 600;
+}
+
+.key {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-1) 0;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}

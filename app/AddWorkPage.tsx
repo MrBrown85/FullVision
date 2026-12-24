@@ -1,11 +1,12 @@
 import { useSearch } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { textOf } from '../data-api/check.ts';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import { assessmentIdNow, toAssessmentId, toClassId } from '../data-api/ids.ts';
 import { isLocked, openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { AddWork } from '../features/add-work/web/AddWork.tsx';
+import { takeHeld } from './heldFiles.ts';
 import { NoClasses } from './NoClasses.tsx';
 import { todayAt } from './pages.ts';
 import { Shell } from './Shell.tsx';
@@ -15,6 +16,7 @@ import { useTitle } from './useTitle.ts';
 export function AddWorkPage() {
   const asked: { readonly class?: unknown; readonly assessment?: unknown } = useSearch({ strict: false });
   const open = useDoor(openClassId);
+  const [held] = useState(takeHeld);
   const isWaiting = useDoor(isLocked);
   useTitle('FullVision — Add Work for the Class');
   const classAsked = textOf(asked.class);
@@ -33,7 +35,8 @@ export function AddWorkPage() {
           key={`${classAsked}|${textOf(asked.assessment)}`}
           classId={named}
           assessmentId={assessmentId}
-          backPage="/assignments"
+          backPage={held.page}
+          dropped={held.files}
           todayPage={todayAt('/assignments', { course: named })}
         />
       ) : (
