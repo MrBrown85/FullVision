@@ -136,7 +136,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   | ✓   |
 | G9  | Undo Marking Blank Cells, kept on the device, skips a cell changed since | `e/pin-gb-edits-reload`                    | ✓   | ✓   |
 | G10 | Take Back Returned Work… asks first                                      | `e/take-back`                              | ✓   | ✓   |
-| G11 | Delete Assessment asks first and moves it to Recently Deleted, with Undo | `e/pin-gb-edits-reload`, `u/pin-gb-writes` | ✓   |     |
+| G11 | Delete Assessment asks first and moves it to Recently Deleted, with Undo | `e/pin-gb-edits-reload`, `u/pin-gb-writes` | ✓   | ✓   |
 
 ## Competencies View
 
