@@ -20,7 +20,7 @@ import {
 export type ReturnWay = 'on_return' | 'on_save';
 
 /** What a student may do or see on their page. */
-export interface Extras {
+interface Extras {
   readonly sendWork: boolean;
   /** Reflect on Feedback. */
   readonly reflect: boolean;

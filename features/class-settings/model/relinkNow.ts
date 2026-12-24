@@ -25,18 +25,18 @@ import {
   scoresSaidOn,
 } from './relinkWords.ts';
 
-export interface CourseLine {
+interface CourseLine {
   readonly key: string;
   readonly name: string;
   /** "13 Competencies · 5 Folders" */
   readonly counts: string;
 }
-export interface CourseLines {
+interface CourseLines {
   /** '' when the list is short. */
   readonly subject: string;
   readonly courses: readonly CourseLine[];
 }
-export interface CoursesNow {
+interface CoursesNow {
   readonly state: CurriculumState;
   /** Long enough for a box to find one. */
   readonly isLong: boolean;
@@ -80,7 +80,7 @@ export function startRelink(courses: readonly string[], grade: string): RelinkSt
   };
 }
 
-export interface ReviewPick {
+interface ReviewPick {
   readonly key: string;
   /** Added, the incoming version taken, or removed. */
   readonly isOn: boolean;
@@ -95,7 +95,7 @@ export interface ReviewAsked {
   readonly picks: readonly ReviewPick[];
 }
 
-export interface ReviewLine {
+interface ReviewLine {
   readonly key: string;
   readonly code: string;
   readonly name: string;
@@ -111,8 +111,8 @@ export interface ReviewLine {
   readonly mine: string;
   readonly theirs: readonly string[];
 }
-export type ReviewKind = 'tick' | 'choice' | 'keep';
-export interface ReviewGroup {
+type ReviewKind = 'tick' | 'choice' | 'keep';
+interface ReviewGroup {
   readonly title: string;
   readonly kind: ReviewKind;
   readonly lines: readonly ReviewLine[];

@@ -35,20 +35,20 @@ export const drawnWith = (map: ClassMap, competency: ClassCompetency): readonly 
 /** Sample levels for the four, as the pictures show them. */
 export const SAMPLES = [3, 2, 4, 3] as const;
 
-export interface WherePlace {
+interface WherePlace {
   readonly id: WordsPlace;
   readonly name: string;
   readonly at: string;
   readonly about: string;
 }
-export interface DrawnCompetency {
+interface DrawnCompetency {
   readonly code: string;
   readonly name: string;
   /** A sample level: 3, "Proficient". */
   readonly level: number;
   readonly levelName: string;
 }
-export interface WhereNow {
+interface WhereNow {
   readonly places: readonly WherePlace[];
   /** The competency first. */
   readonly drawn: readonly DrawnCompetency[];

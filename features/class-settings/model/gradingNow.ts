@@ -50,7 +50,7 @@ import {
 } from './scale.ts';
 
 /** A marker, or the % where a proficiency starts. */
-export interface RulerGrip {
+interface RulerGrip {
   /** "3+", or "from-3" for a start. */
   readonly key: string;
   readonly text: string;
@@ -66,7 +66,7 @@ export interface RulerGrip {
   readonly high: number;
 }
 /** Where a grip was saved: a press puts it back. */
-export interface RulerGhost {
+interface RulerGhost {
   readonly key: string;
   readonly text: string;
   readonly back: string;
@@ -74,7 +74,7 @@ export interface RulerGhost {
   readonly isLow: boolean;
   readonly isStart: boolean;
 }
-export interface RulerBand {
+interface RulerBand {
   readonly level: number;
   readonly name: string;
   readonly from: number;
@@ -154,20 +154,20 @@ export function rebasedPercent(classId: ClassId, draft: PercentDraft): Rebased |
 }
 
 /** Words in a coloured box, with what was typed to copy from. */
-export interface GradingNotice {
+interface GradingNotice {
   readonly says: string;
   readonly lines: readonly string[];
   /** Its button leaves off what an older FullVision kept. */
   readonly isKept: boolean;
 }
-export interface CategoryNow {
+interface CategoryNow {
   readonly category: WeightedCategory;
   readonly mode: string;
   /** How much work it holds, and the saved categories that could take it. */
   readonly work: number;
   readonly others: readonly WeightedCategory[];
 }
-export interface GradingNow {
+interface GradingNow {
   readonly tab: GradingTab;
   readonly canChange: boolean;
   readonly styles: readonly StyleCard[];
@@ -239,17 +239,17 @@ export function readGrading(
 export const moveLoose = (classId: ClassId, draft: PercentDraft, to: CategoryId): PercentDraft =>
   moveWork(classId, draft, null, to);
 
-export interface CheckedLine {
+interface CheckedLine {
   readonly key: string;
   readonly code: string;
   readonly scores: string;
   readonly level: string;
 }
-export interface CheckChoice {
+interface CheckChoice {
   readonly id: StudentId;
   readonly name: string;
 }
-export interface CheckNow {
+interface CheckNow {
   readonly students: readonly CheckChoice[];
   readonly chosen: StudentId;
   readonly overall: string;

@@ -25,14 +25,14 @@ import {
 import { LABELS } from './labels.ts';
 import type { SettingsQuestion } from './moves.ts';
 
-export interface MapRow {
+interface MapRow {
   readonly competency: ClassCompetency;
   /** "Wording Edited · 2 I Can" */
   readonly about: string;
   /** "BC Curriculum · Science 8 · Questioning" */
   readonly source: string;
 }
-export interface MapPart {
+interface MapPart {
   readonly key: string;
   /** Null for a run of competencies in no folder. */
   readonly folder: MapFolder | null;
@@ -40,7 +40,7 @@ export interface MapPart {
   readonly count: string;
   readonly rows: readonly MapRow[];
 }
-export interface CourseLink {
+interface CourseLink {
   readonly key: string;
   readonly name: string;
 }
@@ -84,7 +84,7 @@ export function readMapNow(classId: ClassId): MapNow {
   };
 }
 
-export type MapActKind =
+type MapActKind =
   | 'add'
   | 'name'
   | 'code'
