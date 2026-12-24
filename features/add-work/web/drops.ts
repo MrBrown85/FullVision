@@ -45,12 +45,15 @@ export const foundFrom = (files: readonly File[]): readonly Dropped[] =>
 
 /** Listens to the whole window, so no file dropped anywhere opens in place of the page. */
 export function useDrops(
+  /** Whether the page has students to put files on. */
+  mayTake: boolean,
   onFiles: (files: readonly Dropped[], studentId: StudentId | null) => void,
   onFile: (fileId: string, studentId: StudentId) => void,
 ): Over | null {
   const [over, setOver] = useState<Over | null>(null);
+  const look = useEffectEvent((event: DragEvent) => (mayTake ? overAt(event) : null));
   const drop = useEffectEvent((event: DragEvent) => {
-    const at = overAt(event);
+    const at = look(event);
     const data = event.dataTransfer;
     setOver(null);
     if (!at || !data) return;
@@ -67,7 +70,7 @@ export function useDrops(
   useEffect(() => {
     const move = (event: DragEvent) => {
       event.preventDefault();
-      const now = overAt(event);
+      const now = look(event);
       if (event.dataTransfer && !now) event.dataTransfer.dropEffect = 'none';
       setOver(was => (was && now && was.studentId === now.studentId && was.isMove === now.isMove ? was : now));
     };

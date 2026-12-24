@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
@@ -37,7 +36,16 @@ export function Waiting({ files, count, hint, students, pictures, onPlace, onTak
     (next ?? part.current)?.focus();
   };
   return (
-    <section ref={part} className={css['waiting']} aria-labelledby="add-work-waiting" tabIndex={-1}>
+    <section
+      ref={part}
+      className={css['waiting']}
+      aria-labelledby="add-work-waiting"
+      tabIndex={-1}
+      // One press places one file, though the next one's button may be under it by the second click of two, or while
+      // Return is held down.
+      onClickCapture={event => event.detail > 1 && event.stopPropagation()}
+      onKeyDownCapture={event => event.repeat && event.key === 'Enter' && event.preventDefault()}
+    >
       <h2 id="add-work-waiting" className={css['title']}>
         {LABELS.waiting}
         <span className={css['count']}>{count}</span>
@@ -106,9 +114,6 @@ function Item(props: {
   );
 }
 
-/** Return held down is one press: it places one file, not each the keyboard moves on to. */
-const onePress = (event: KeyboardEvent) => event.repeat && event.key === 'Enter' && event.preventDefault();
-
 function Acts(props: {
   readonly file: WaitingFile;
   readonly onFind: () => void;
@@ -126,18 +131,12 @@ function Acts(props: {
             type="button"
             className={css['act']}
             data-main={ask !== ''}
-            onKeyDown={onePress}
             onClick={() => props.onPlace(studentId)}
           >
             {words}
           </button>
         ))}
-        <button
-          type="button"
-          className={css['act']}
-          onKeyDown={onePress}
-          onClick={isRefused ? props.onDismiss : props.onFind}
-        >
+        <button type="button" className={css['act']} onClick={isRefused ? props.onDismiss : props.onFind}>
           {isRefused ? LABELS.dismiss : offers.length ? LABELS.someoneElse : LABELS.chooseStudent}
           {!isRefused && !offers.length && <Icon name="chevron" />}
         </button>
