@@ -28,7 +28,34 @@ struct PageReadsTests {
     #expect(page.spoken.canPress("Open the Card") && !page.has(Rules.StudentLabels.failed))
   }
 
-  private final class Server { var isDown = false }
+  // The page stays up from one student to the next, and one's failure is never the next one's.
+  @Test func aFailureIsNotShownForTheNextStudent() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let server = Server()
+    server.isDown = true
+    let page = PageInWindow(desk, showing: OnePage(desk: desk, server: server))
+    defer { page.close() }
+    try await page.shows(Rules.StudentLabels.failed)
+    server.isHeld = true
+    server.student = "Second"
+    try await page.shows("Second")
+    #expect(!page.has(Rules.StudentLabels.failed))
+    // Theirs shows when their own read has failed.
+    server.isHeld = false
+    try await page.shows(Rules.StudentLabels.failed)
+  }
+
+  @MainActor @Observable
+  private final class Server {
+    var student = "First"
+    @ObservationIgnored var isDown = false
+    @ObservationIgnored var isHeld = false
+
+    func read() async throws {
+      while isHeld { try await Task.sleep(for: .milliseconds(10)) }
+      if isDown { throw CocoaError(.fileReadUnknown) }
+    }
+  }
 
   private struct OnePage: View {
     let desk: Desk
@@ -37,10 +64,11 @@ struct PageReadsTests {
 
     var body: some View {
       VStack {
+        Text(server.student)
         Button("Open the Card") { isOpen = true }
         if isOpen { Text("The card is open") }
       }
-      .reads(desk.version) { if server.isDown { throw CocoaError(.fileReadUnknown) } }
+      .reads([server.student, "\(desk.version)"], about: server.student) { try await server.read() }
     }
   }
 }

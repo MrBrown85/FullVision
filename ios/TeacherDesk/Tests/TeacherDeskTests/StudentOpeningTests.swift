@@ -28,11 +28,17 @@ struct StudentOpeningTests {
 
   // One that can't be opened, or read, says so and can be tried again.
   @Test func aClassThatCannotBeOpenedOrReadCanBeTriedAgain() async throws {
-    let (desk, id) = try await beforeAnotherClass()
+    let (desk, id) = try await beforeOneNotLoaded()
     let engine = desk.door.engine
+    // In the order it has: the class is the open one, and the page has been told so, before its load fails.
     _ = try await engine.call(
-      "void (window.opens = switchActiveCourse, switchActiveCourse = () => Promise.reject(new Error('No room.')))")
-    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: other, studentId: id))
+      """
+      void (window.opens = switchActiveCourse, switchActiveCourse = async id => {
+        setActiveCourse(id); setPageLock('switching', true); setPageLock('switching', false);
+        throw new Error('No room.');
+      })
+      """)
+    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: next, studentId: id))
     defer { page.close() }
     try await page.shows(Labels.failed)
     #expect(page.has(Labels.failedWhy) && !page.has(Labels.notFound))
@@ -45,7 +51,7 @@ struct StudentOpeningTests {
       void (window.reads = FullVisionRules.readStudentPage,
         FullVisionRules.readStudentPage = () => { throw new Error('No room.'); })
       """)
-    try await desk.door.showTerm(other, term: nil)
+    try await desk.door.showTerm(next, term: nil)
     try await page.shows(Labels.failed)
     _ = try await engine.call("void (FullVisionRules.readStudentPage = reads)")
     try page.spoken.press(Shared.tryAgain)
@@ -80,15 +86,10 @@ struct StudentOpeningTests {
   }
 
   @Test func aClassOnItsWaySaysNothingOfItYet() async throws {
-    let one = try OneClassChanged()
-    let next = one.another(2, "Science 9")
-    one.serve(mac, others: [next])
-    let (desk, id) = (try await mac.signedIn(), try first(of: one))
-    desk.place = .student(id)
+    let (desk, id) = try await beforeOneNotLoaded()
     let loads = mac.server.count("get_class_bundle")
     mac.server.hold("get_class_bundle")
-    let nextId = Door.ClassId(rawValue: try #require(next["id"] as? String))
-    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: nextId, studentId: id))
+    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: next, studentId: id))
     defer { page.close() }
     try await until { mac.server.count("get_class_bundle") > loads }
     for _ in 0..<10 {
@@ -110,6 +111,17 @@ struct StudentOpeningTests {
         saveStudents('sci8b', getStudents('sci8')), saveAssessments('sci8b', getAssessments('sci8'))
         """)
     let id = try await PageInWindow.students(desk)[0].id
+    desk.place = .student(id)
+    return (desk, id)
+  }
+
+  private let next = Door.ClassId(rawValue: "e0000000-0000-4000-8000-000000000002")
+
+  /// Signed in, with `next` a second class this Mac hasn't loaded yet.
+  private func beforeOneNotLoaded() async throws -> (Desk, Door.StudentId) {
+    let one = try OneClassChanged()
+    one.serve(mac, others: [one.another(2, "Science 9")])
+    let (desk, id) = (try await mac.signedIn(), try first(of: one))
     desk.place = .student(id)
     return (desk, id)
   }

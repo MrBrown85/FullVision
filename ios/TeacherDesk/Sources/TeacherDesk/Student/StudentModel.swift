@@ -20,7 +20,8 @@ final class StudentModel {
   private var answeredFor: Door.StudentId?
   @ObservationIgnored private var hadWork = false
   @ObservationIgnored private var isYear = false
-  @ObservationIgnored private var hasBeenOpen = false
+  @ObservationIgnored private var hasStarted = false
+  /// The class being opened for this page. Nil when it was open already.
   @ObservationIgnored private var opening: Task<Void, any Error>?
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
@@ -39,10 +40,15 @@ final class StudentModel {
       try await desk.door.rules.readStudentPage(classId, studentId: asked.student, link: link)
     }
     var now = try await ask()
-    if now.state != .closed { hasBeenOpen = true }
     // Only as the page opens: a class picked while it is up is on its way to its own page.
-    if !hasBeenOpen {
-      try await open()
+    if !hasStarted {
+      hasStarted = true
+      if now.state == .closed { open() }
+    }
+    // Every read waits on the one opening, since one that fails can leave the class coming for good.
+    if let opening, now.state == .closed || now.state == .coming {
+      if !Task.isCancelled { (answer, answeredFor) = (now, asked.student) }
+      try await opening.value
       now = try await ask()
     }
     // Before it is drawn, so no term's figures show first.
@@ -59,15 +65,9 @@ final class StudentModel {
     if id != asked.student { desk.place = .student(id) }
   }
 
-  /// Once, whichever reads wait on it. One that failed is asked for again by the next read.
-  private func open() async throws {
-    let one = opening ?? Task { _ = try await desk.door.openClass(classId) }
-    opening = one
-    do { try await one.value } catch {
-      if opening == one { opening = nil }
-      throw error
-    }
-  }
+  private func open() { opening = Task { _ = try await desk.door.openClass(classId) } }
+
+  func openAgain() { if opening != nil { open() } }
 
   /// Asks the server for what students sent since.
   func look() async { try? await desk.door.lookForSent(classId) }

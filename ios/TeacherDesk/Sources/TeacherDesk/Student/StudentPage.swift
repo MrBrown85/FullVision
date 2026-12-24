@@ -52,7 +52,7 @@ struct StudentPage: View {
         }
       }
     }
-    .reads(asked) {
+    .reads(asked, about: studentId, again: model.openAgain) {
       try await model.read(asked)
       if !Task.isCancelled { await model.look() }
     }
