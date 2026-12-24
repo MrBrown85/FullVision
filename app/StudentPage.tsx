@@ -16,7 +16,7 @@ import { TabPart } from '../features/student/web/TabPart.tsx';
 import { WaysContext } from '../features/student/web/ways.ts';
 import { LABELS as SHARED } from '../ui/labels.ts';
 import { Failed } from './Failed.tsx';
-import { Notice } from './NotBuilt.tsx';
+import { Notice } from './Notice.tsx';
 import { Opening } from './Opening.tsx';
 import { studentAt, todayAt } from './pages.ts';
 import { useStudentWays } from './useStudentWays.tsx';

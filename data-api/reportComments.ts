@@ -12,7 +12,6 @@ import './layer.ts';
 import { courseGradeMode } from '../shared/calc.ts';
 import { designationInfo } from '../shared/constants.ts';
 import { getReportingTerms } from '../shared/data-courses-terms.ts';
-import { getSubjects } from '../shared/data-learning-map.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { getTermRatings, getViewPref } from '../shared/data-term-ratings.ts';
 import { reportingTermReportNames } from '../shared/reporting-term-presets.ts';
@@ -136,13 +135,9 @@ const readEarlier = (own: Readonly<Record<string, unknown>>, report: number): re
     .filter(comment => comment.report < report && comment.text.trim())
     .sort((a, b) => b.report - a.report);
 
-/** One for each student in the class, by last name. */
+/** One for each student in the class, by last name, however many courses the class is. */
 export const readComments = (classId: ClassId, report: number): readonly StudentComment[] =>
   readKept(classId, String(report), readClassState(classId), readToday(classId));
-
-/** Two or more courses taught as one class. How each is reported waits on the owner
- * (docs/plans/per-course-reporting-plan.md), and until then Reporting opens in today's FullVision. */
-export const readHasCourses = (classId: ClassId): boolean => listOf(getSubjects(classId)).length > 1;
 
 type Support = 'ELL' | 'IEP';
 

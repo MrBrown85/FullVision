@@ -1,7 +1,7 @@
 import { useLocation } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { readComments, readHasCourses, readReportShown } from '../data-api/reportComments.ts';
+import { readComments, readReportShown } from '../data-api/reportComments.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { noteOf } from '../features/reporting/model/comments.ts';
 import { isLookDue, lookOf, workOutLook } from '../features/reporting/model/look.ts';
@@ -17,9 +17,7 @@ export function useCommentRoster(classId: ClassId) {
   const asks = useLocation({ select: ({ pathname, searchStr }) => (pathname === REPORTING_PAGE ? searchStr : null) });
   const link = new URLSearchParams(asks ?? '');
   const isHere = asks !== null && link.get('tab') !== 'progress';
-  const comments = useDoor(() =>
-    isHere && !readHasCourses(classId) ? readComments(classId, readReportShown(classId)) : null,
-  );
+  const comments = useDoor(() => (isHere ? readComments(classId, readReportShown(classId)) : null));
   const { isNarrowed, narrow } = useLookFilter();
   const report = useDoor(() => readReportShown(classId));
   const ids = comments?.map(({ studentId }) => studentId) ?? [];

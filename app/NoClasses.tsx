@@ -1,7 +1,7 @@
 import { countUnsent } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
-import css from './NotBuilt.module.css';
+import css from './Notice.module.css';
 import { CLASS_SETTINGS_PAGE, SIGN_IN_PAGE, todayAt } from './pages.ts';
 
 const DEMO = {
