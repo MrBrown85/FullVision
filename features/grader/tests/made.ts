@@ -2,10 +2,19 @@
 // changed.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
-import { toAssessmentId, toChangeId, toCheckId, toClassId, toRowId, toStudentId } from '../../../data-api/ids.ts';
+import {
+  toAssessmentId,
+  toChangeId,
+  toCheckId,
+  toClassId,
+  toRowId,
+  toStudentId,
+  toPartId,
+} from '../../../data-api/ids.ts';
 import type { Marked, Marking, MarkingLevel } from '../../../data-api/marking.ts';
 import type { Mark } from '../../../data-api/marks.ts';
 import type { Readings } from '../../../data-api/readings.ts';
+import type { Recording, RecordingPart, RecordingPerson } from '../../../data-api/recordings.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { GraderActs } from '../model/act.ts';
 import type { GraderReads } from '../model/grader.ts';
@@ -192,7 +201,8 @@ const QUIET: Door = {
   giveRowComment: saved,
   readStudentWork: () => null,
   didWorkFail: () => false,
-  whatIsIn: () => 'nothing',
+  isListHere: () => true,
+  readRecording: () => null,
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),
@@ -210,3 +220,32 @@ export const UNKNOWN_ROWS = {
   readGradeUnits: () => [group('Group 1', ana, ben, cy)],
   readRowsApart: () => ({ isUnknown: true, each: [], apart: {} }),
 };
+
+/** Ana's: two parts, 11.7 and 10.5 seconds. */
+export const madeRecording = (more: Partial<Recording> = {}): Recording => ({
+  owner: ana.id,
+  parts: [madePart('one', 11_753, 'What Plates Are'), madePart('two', 10_475)],
+  people: [madePerson(ana)],
+  link: null,
+  length: '0:22',
+  day: 'Dec 3',
+  first: null,
+  ...more,
+});
+
+export const madePart = (id: string, length: number, name = '', speakers = [ana.id]): RecordingPart => ({
+  id: toPartId(id),
+  name,
+  length,
+  speakers,
+  loudness: [10, 80],
+});
+
+export const madePerson = ({ id, name }: Student): RecordingPerson => ({
+  id,
+  name,
+  initials: name.charAt(0),
+  solid: `solid ${name}`,
+  soft: `soft ${name}`,
+  text: '',
+});

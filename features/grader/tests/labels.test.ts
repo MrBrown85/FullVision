@@ -9,6 +9,10 @@ const SAID = [
   'noGrade',
   'rowsUnknown',
   'marksSaid',
+  'yourComment',
+  'timeRefused',
+  'wantFileWhy',
+  'askFileFix',
   'addComment',
   'writeNote',
   'marksChanged',
@@ -42,7 +46,11 @@ it('writes every label in Title Case, and what it says in plain sentences', () =
     const isSaid = SAID.includes(name) || name.endsWith('Tip');
     const lower = words
       .split(' ')
-      .filter(word => /^[a-z]/.test(word) && !['a', 'and', 'in', 'on', 'as', 'by', 'for', 'the', 'to'].includes(word));
+      .filter(
+        word =>
+          /^[a-z]/.test(word) &&
+          !['a', 'and', 'in', 'on', 'at', 'with', 'from', 'it', 'as', 'by', 'for', 'the', 'to'].includes(word),
+      );
     expect(lower.length > 0, name).toBe(isSaid);
   }
 });

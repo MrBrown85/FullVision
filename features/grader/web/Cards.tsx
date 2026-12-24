@@ -5,9 +5,10 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
-import { levelPicked, plusMinusPicked } from '../model/act.ts';
+import { plusMinusPicked } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
+import { MomentChip } from './audio/MomentChip.tsx';
 import { Checks } from './CardChecks.tsx';
 import { Comments, hasWords, MemberComments } from './CardComments.tsx';
 import css from './Cards.module.css';
@@ -58,7 +59,7 @@ function Levels({ grading, shown, card, cell, isLocked }: CardProps) {
           studentId={cell.studentId}
           card={card}
           isLocked={isLocked}
-          onPick={key => tell(levelPicked(cell, card.rowId, key))}
+          onPick={key => grading.pickLevel(cell, card, key)}
           onSign={sign => tell(plusMinusPicked(cell, card.rowId, sign))}
         />
       )}
@@ -115,6 +116,7 @@ function Buttons(props: CardProps & { readonly isTicking: boolean; readonly isCo
   const isMarked = own?.savesFor === null ? own.lines.some(line => hasWords(line.card)) : Boolean(comment?.text);
   return (
     <>
+      <MomentChip session={props.grading.listening} rowId={card.rowId} />
       {checklist && (
         <Toggle aria-label={checklist.spoken} aria-expanded={isTicking} onClick={props.onChecks}>
           <Icon name="check" />

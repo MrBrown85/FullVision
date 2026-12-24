@@ -7,10 +7,11 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { keepsMarks, readWhoSees } from '../../../data-api/pageMarks.ts';
+import { readRecording } from '../../../data-api/recordings.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { didWorkFail, readOwnWork, readStudentWork, whatIsIn } from '../../../data-api/studentWork.ts';
+import { didWorkFail, readOwnWork, readStudentWork, isListHere } from '../../../data-api/studentWork.ts';
 import { LABELS } from './labels.ts';
 import { markUpOf } from './markUp.ts';
 import type { GraderPlace } from './queue.ts';
@@ -31,7 +32,8 @@ export const WORK_DOOR = {
   readStudentWork,
   readUnsubmit,
   readWhoSees,
-  whatIsIn,
+  isListHere,
+  readRecording,
 };
 type WorkReads = typeof WORK_DOOR;
 
@@ -49,12 +51,6 @@ export interface WorkShown {
 /** With no work to show at all. */
 export const NO_WORK: WorkShown = { work: null, workFailed: '', noWork: '', unsubmit: null };
 
-/** A recording or a link of anyone in the group is not nothing. */
-function noWorkOf(each: readonly ReturnType<WorkReads['whatIsIn']>[]): string {
-  if (each.includes('unknown')) return '';
-  return each.includes('recording') ? LABELS.mayBeOther : LABELS.nothingIn;
-}
-
 /** The work's side, with its own student's status, and what is said when work that takes none here may have some in. */
 export function workOf(
   place: GraderPlace,
@@ -70,12 +66,11 @@ export function workOf(
   const work = read(classId, studentId, assessmentId);
   if (!work) {
     const workFailed = door.didWorkFail(classId) ? LABELS.workFailed : '';
-    const each = unit.members.map(id => door.whatIsIn({ ...cell, studentId: id }));
-    return { work, workFailed, noWork: noWorkOf(each), unsubmit: null };
+    return { work, workFailed, noWork: door.isListHere(classId) ? LABELS.nothingIn : '', unsubmit: null };
   }
   const isIn = (id: StudentId) => {
     const theirs = read(classId, id, assessmentId);
-    return theirs !== null && (theirs.sent !== null || theirs.isOtherIn);
+    return theirs !== null && (theirs.sent !== null || theirs.hasRecording);
   };
   const isInGroup = unit.members.length > 1;
   const each = isInGroup && !work.isTogether ? unit.members : [];
@@ -87,6 +82,7 @@ export function workOf(
     areOthersIn: each.some(id => id !== studentId && isIn(id)),
     isSentByOther: isSplit && Boolean(door.readStudentWork(classId, studentId, assessmentId)?.sent),
     addFor,
+    recording: work.hasRecording ? door.readRecording(classId, studentId, assessmentId) : null,
     markUp: door.keepsMarks(classId) ? markUpOf(door.readWhoSees(classId, assessmentId), addFor) : null,
     // A level here is the whole group's.
     paperLevels: each.length ? [] : door.readPaperLevels(classId, studentId, assessmentId),

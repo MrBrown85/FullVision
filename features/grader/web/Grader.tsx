@@ -10,6 +10,7 @@ import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { ReviseBox } from './ReviseBox.tsx';
 import { Said } from './Said.tsx';
+import { RecordingPane } from './audio/RecordingPane.tsx';
 import { EdgeHandle } from './pane/EdgeHandle.tsx';
 import { NoWork, StudentWork } from './pane/StudentWork.tsx';
 import { useEdge } from './pane/useEdge.ts';
@@ -161,6 +162,20 @@ function WorkSide(props: {
   const pictures = usePictures(grading.place, shown);
   if (!shown.work) return <NoWork words={shown.noWork} />;
   const { workCell, work } = shown;
+  const { listening } = grading;
+  if (work.recording)
+    return listening ? (
+      <RecordingPane
+        key={workCell.studentId}
+        session={listening}
+        work={work}
+        rows={shown.kind === 'competencies' ? [] : shown.cards}
+        showFirst={grading.showFirst}
+        onRevise={shown.mayRevise ? grading.revise : null}
+        width={room.width}
+        covered={room.covered}
+      />
+    ) : null;
   return (
     <StudentWork
       key={workCell.studentId}

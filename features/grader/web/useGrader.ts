@@ -15,6 +15,7 @@ import { readGrader } from '../model/grader.ts';
 import { rowCellNow } from '../model/members.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import { openOn } from '../model/queue.ts';
+import { useRecording } from './audio/useRecording.ts';
 import { useAnswers } from './ReflectionCard.tsx';
 import { useReturning } from './useReturning.ts';
 import type { UndoOne } from './useTold.ts';
@@ -140,6 +141,7 @@ export function useGrader(props: GraderProps) {
     open,
     tell,
   });
+  const recording = useRecording(place, shown, tell);
   const answers = useAnswers();
   const undoing = useUndo(place, goTo, props);
   const close = () => {
@@ -160,6 +162,7 @@ export function useGrader(props: GraderProps) {
       openWork(studentId);
     },
     showFirst,
+    ...recording,
     answers,
     ...returning,
     onUnsubmit: unsubmitting.onUnsubmit,

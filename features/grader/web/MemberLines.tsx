@@ -2,7 +2,7 @@ import type { RowId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
-import { levelPicked, plusMinusPicked } from '../model/act.ts';
+import { plusMinusPicked } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
 import type { MemberLine, RowOwn } from '../model/members.ts';
@@ -87,7 +87,7 @@ function Levels({
         aria-label={`${name}, ${isChosen ? spoken : level}`}
         aria-pressed={isChosen}
         aria-disabled={isLocked}
-        onClick={() => tell(levelPicked(cell, rowId, key))}
+        onClick={() => grading.pickLevel(cell, card, key)}
       />
       {isChosen && <Signs signs={card.signs} onSign={sign => tell(plusMinusPicked(cell, rowId, sign))} />}
     </span>

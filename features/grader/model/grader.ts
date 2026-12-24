@@ -157,6 +157,8 @@ export interface GraderShown extends WorkShown {
   readonly grade: GraderGrade | null;
   /** The rest of the foot's row. Null where there is nothing to return: students see each save, or there is only a status. */
   readonly returning: GraderReturning | null;
+  /** Return for Revision can be asked for. */
+  readonly mayRevise: boolean;
   /** Over the cards: another try that has come in. Null for none. */
   readonly revision: GraderRevision | null;
   /** Over them too: what the student said of the feedback. */
@@ -256,9 +258,11 @@ function printOf({ classId, studentId, assessmentId }: Cell, { scoring }: Assess
 function standsOf({ classId, studentId, assessmentId }: Cell, unit: GradeUnit, name: string, door: GraderReads) {
   const ids = [classId, studentId, assessmentId] as const;
   const revision = unit.group ? null : door.readRevision(...ids);
+  const isByGroup = unit.group !== '' && Boolean(door.readRecording(...ids)?.parts.length);
   const standing = { state: door.readReturnState(...ids), revision, mayRevise: door.mayRevise(...ids) };
   return {
-    returning: returningOf(standing, unit.group || name),
+    returning: returningOf(standing, unit.group || name, isByGroup ? unit.members.length : 0),
+    mayRevise: standing.mayRevise,
     revision: revisionOf(revision, name),
     reflection: reflectionOf(door.readReflection(...ids), name),
     reportNote: door.readReportNote(...ids),
@@ -266,7 +270,7 @@ function standsOf({ classId, studentId, assessmentId }: Cell, unit: GradeUnit, n
 }
 
 /** Where a piece can't be graded here. */
-const NOT_HERE = { returning: null, revision: null, reflection: null, reportNote: null } as const;
+const NOT_HERE = { mayRevise: false, returning: null, revision: null, reflection: null, reportNote: null } as const;
 
 /** Null once the assessment, the student or the group is gone, which closes it. */
 export function readGrader(place: GraderPlace, door: GraderReads = DOOR): GraderShown | null {

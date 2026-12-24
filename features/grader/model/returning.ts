@@ -97,8 +97,14 @@ interface Standing {
   readonly mayRevise: boolean;
 }
 
-/** `name`: the student's first name, or the group's. Null for no row at all. */
-export function returningOf({ state, revision, mayRevise: isOffered }: Standing, name: string): GraderReturning | null {
+/** `name`: the student's first name, or the group's. `count`: how many a group's recording goes back to, which Return says.
+    Null for no row at all. */
+export function returningOf(
+  { state, revision, mayRevise: isOffered }: Standing,
+  name: string,
+  count = 0,
+): GraderReturning | null {
+  const back = count > 1 ? { ...RETURN, label: `${LABELS.returnOne} ${count}` } : RETURN;
   const isOpen = revision !== null && revision.stands !== 'returned';
   const revise: readonly ReturnLine[] = isOpen ? [WITHDRAW] : isOffered ? [REVISE] : [];
   const nothing = { mark: '', words: '', stillSees: '' };
@@ -109,18 +115,18 @@ export function returningOf({ state, revision, mayRevise: isOffered }: Standing,
     case 'draft': {
       const stillSees = isGiven ? `${onDay(`${name} still sees the grade you returned`, day)}.` : '';
       const said = { mark: LABELS.draft, words: LABELS.draftSaid, stillSees };
-      return { ...said, button: RETURN_NEXT, menu: [RETURN, ...menu] };
+      return { ...said, button: RETURN_NEXT, menu: [back, ...menu] };
     }
     case 'marks':
-      return { ...nothing, mark: LABELS.draft, words: LABELS.marksSaid, button: RETURN_NEXT, menu: [RETURN, ...menu] };
+      return { ...nothing, mark: LABELS.draft, words: LABELS.marksSaid, button: RETURN_NEXT, menu: [back, ...menu] };
     case 'returned':
       return { ...nothing, words: onDay(LABELS.returned, day), button: null, menu };
     case 'revising':
       return { ...nothing, mark: LABELS.revising, words: revisingWords(revision), button: null, menu };
     case 'empty':
-      return { ...nothing, button: { ...RETURN, ...PLAIN, tip: LABELS.emptyTip, isOff: true }, menu };
+      return { ...nothing, button: { ...back, ...PLAIN, tip: LABELS.emptyTip, isOff: true }, menu };
     case 'revised':
-      return { ...nothing, words: LABELS.revisedTip, button: { ...RETURN, ...PLAIN, isOff: true }, menu };
+      return { ...nothing, words: LABELS.revisedTip, button: { ...back, ...PLAIN, isOff: true }, menu };
   }
 }
 

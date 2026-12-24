@@ -21,6 +21,12 @@ const AS_WRITTEN = [
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',
+  // Started by address: a recording this device can't play is converted here (shared/audio-squeeze.ts), and a transcript
+  // is made here (shared/transcribe.ts).
+  ...['worker', 'pcm', 'stream', 'resample', 'webm', 'read', 'opus'].map(part => `shared/audio-squeeze-${part}.js`),
+  'shared/transcribe-worker.js',
+  'vendor/opus/opus.wasm',
+  'vendor/transformers/ort-wasm-simd-threaded.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
   'favicon.svg',
@@ -37,8 +43,9 @@ const copyAsWritten = {
     cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
     // Read by address with the first PDF, and its fonts and decoders as one needs them (shared/photo-readers.ts).
     cpSync(resolve(ROOT, 'vendor/pdfjs'), resolve(OUT, 'vendor/pdfjs'), { recursive: true });
-    // Demo Mode's sample hand-ins, asked for by address.
-    cpSync(resolve(ROOT, 'assets/sample-work'), resolve(OUT, 'assets/sample-work'), { recursive: true });
+    // Demo Mode's sample hand-ins and recordings, asked for by address.
+    for (const samples of ['assets/sample-work', 'assets/sample-audio'])
+      cpSync(resolve(ROOT, samples), resolve(OUT, samples), { recursive: true });
     copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },
