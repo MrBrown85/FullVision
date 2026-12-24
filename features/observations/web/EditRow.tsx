@@ -62,7 +62,7 @@ export function EditRow({ classId, note, now, set }: Props) {
         <Parting />
         <Context note={note} now={now} isOpen={opened?.name === 'context'} onPress={press('context')} />
       </div>
-      {opened?.name === 'tags' && <TagList at={opened.at} onClose={close} writing={writing} />}
+      {opened?.name === 'tags' && <TagList staysOpen at={opened.at} onClose={close} writing={writing} />}
       {opened?.name === 'context' && <ContextList at={opened.at} onClose={close} writing={writing} />}
     </div>
   );

@@ -1,0 +1,119 @@
+.home {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 0;
+  padding-top: var(--space-2);
+  overflow-y: auto;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.home b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.home a {
+  color: var(--link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.home a:hover {
+  text-decoration: underline;
+}
+
+.caughtUp {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.for legend {
+  float: left;
+  padding: 0;
+}
+
+.for label {
+  position: relative;
+  min-width: 0;
+  max-width: 260px;
+  cursor: pointer;
+}
+
+.for input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.for label span {
+  display: block;
+  padding: 3px 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  border-radius: 13px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.for label:hover span {
+  background: var(--overlay-hover);
+}
+
+.for input:checked + span {
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.for input:focus-visible + span {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+.drop {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px var(--space-3);
+  border: 2px dashed var(--text-3);
+  border-radius: 10px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: 4px;
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+  color: var(--text);
+  font-weight: 600;
+}

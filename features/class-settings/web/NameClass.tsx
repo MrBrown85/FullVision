@@ -5,7 +5,7 @@ import { Card } from '../../../ui/Card.tsx';
 import { Field } from '../../../ui/Field.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { METHODS, methodName, methodRule, STYLES } from '../model/grading.ts';
+import { METHODS, methodAbout, methodName, styleAbout, STYLES } from '../model/grading.ts';
 import { LABELS } from '../model/labels.ts';
 import type { NewClassDraft } from '../model/newClass.ts';
 import { competenciesSaid, gradeOf, hasBands, nameOf, pickPart, styleOf, typeName } from '../model/newClass.ts';
@@ -76,7 +76,7 @@ const ShowsAs = ({ draft, onChange }: Props) => (
         onChoose={style => onChange({ ...draft, style })}
       />
     </div>
-    <p className={parts['hint']}>{STYLES.find(({ id }) => id === styleOf(draft))?.about}</p>
+    <p className={parts['hint']}>{styleAbout(styleOf(draft))}</p>
   </Card>
 );
 
@@ -151,7 +151,7 @@ const Calculation = ({ draft, onChange }: Props) => (
       chosen={draft.method}
       onChoose={method => onChange({ ...draft, method })}
     />
-    <p className={parts['hint']}>{methodRule(draft.method, draft.newer)}</p>
+    <p className={parts['hint']}>{methodAbout(draft.method)}</p>
     {draft.method === 'decayingAvg' && (
       <label className={parts['row']}>
         {LABELS.newerCounts}
@@ -162,7 +162,7 @@ const Calculation = ({ draft, onChange }: Props) => (
           value={draft.newer}
           onChange={event => onChange({ ...draft, newer: Number(event.target.value) })}
         />
-        {draft.newer}%
+        {draft.newer}%<span className={parts['hint']}>{LABELS.higherValues}</span>
       </label>
     )}
   </div>

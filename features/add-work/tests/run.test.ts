@@ -35,6 +35,13 @@ it('lets files go once they are in, and never sends them twice (R7 R9)', () => {
   expect(writesOf(PLACES, { pile, run }, 'all').students).toEqual([]);
 });
 
+it('leaves a file placed since the press on its student (R7)', () => {
+  const going = after(sent({ state: 'going', upload: 'u1' }));
+  vi.mocked(readUpload).mockReturnValue(sent({}));
+  const since = { ...going, pile: fileReadFor(going.pile, file('b'), maple) };
+  expect(lookedAgain(since).pile.files).toMatchObject([{ id: 'b', studentId: maple }]);
+});
+
 it('holds files while the server hasn’t answered, then keeps them with the reason when it refuses', () => {
   const going = after(sent({ state: 'going', upload: 'u1' }));
   expect([...goingIds(going.run)]).toEqual(['a']);

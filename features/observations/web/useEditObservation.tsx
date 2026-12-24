@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { deleteObservation } from '../../../data-api/deletedObservation.ts';
 import type { FollowUpWords } from '../../../data-api/followUps.ts';
@@ -21,6 +21,8 @@ export interface Target {
 }
 
 interface Opened {
+  /** Each opening's own, so no words are carried from one to the next. */
+  readonly at: number;
   readonly target: Target;
   /** The teacher has asked for a private note's words. */
   readonly isShown: boolean;
@@ -37,6 +39,22 @@ interface Told {
   readonly onDeleted?: () => void;
 }
 
+let openings = 0;
+
+/** The window to draw: the one open or, for a moment, the one just closed, which fades out. */
+function useShown(opened: Opened | null, open: OpenNote | null) {
+  const [last, setLast] = useState<{ readonly opened: Opened; readonly open: OpenNote } | null>(null);
+  if (opened && open && (last?.opened !== opened || last.open !== open)) setLast({ opened, open });
+  const isLeaving = last !== null && opened === null;
+  useEffect(() => {
+    if (!isLeaving) return undefined;
+    const timer = setTimeout(() => setLast(null), 400);
+    return () => clearTimeout(timer);
+  }, [isLeaving]);
+  if (opened) return open && { opened, open, isLeaving: false };
+  return last?.opened.isEditing ? { ...last, opened: { ...last.opened, followUp: null }, isLeaving } : null;
+}
+
 /** Changing a note, deleting it, and its follow-ups, for any page that lists some: put `box` on the screen. */
 export function useEditObservation(classId: ClassId, told: Told = {}) {
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -45,6 +63,7 @@ export function useEditObservation(classId: ClassId, told: Told = {}) {
   const open = useDoor(() =>
     target ? readNote(classId, target.studentId, target.id, opened.isShown ? [keyNow(target)] : []) : null,
   );
+  const shown = useShown(opened, open);
   const close = () => {
     flushSync(() => setOpened(null));
     opened?.onClosed();
@@ -61,14 +80,16 @@ export function useEditObservation(classId: ClassId, told: Told = {}) {
   };
   const box: ReactNode = (
     <>
-      {opened && open && (
+      {shown && (
         <Windows
+          key={shown.opened.at}
+          isLeaving={shown.isLeaving}
           classId={classId}
-          opened={opened}
-          open={open}
+          opened={shown.opened}
+          open={shown.open}
           onOpened={setOpened}
           onClose={close}
-          onDelete={() => void remove(opened.target, open.note.followUps.length).catch(reportError)}
+          onDelete={() => void remove(shown.opened.target, shown.open.note.followUps.length).catch(reportError)}
           told={told}
         />
       )}
@@ -78,23 +99,26 @@ export function useEditObservation(classId: ClassId, told: Told = {}) {
   return {
     box,
     edit: (which: Target, isShown: boolean, onClosed: () => void) =>
-      setOpened({ target: which, isShown, onClosed, isEditing: true, followUp: null }),
+      setOpened({ at: (openings += 1), target: which, isShown, onClosed, isEditing: true, followUp: null }),
     followUp: (which: Target, id: FollowUpId | null, isShown: boolean, onClosed: () => void) =>
-      setOpened({ target: which, isShown, onClosed, isEditing: false, followUp: { id } }),
+      setOpened({ at: (openings += 1), target: which, isShown, onClosed, isEditing: false, followUp: { id } }),
     remove: (which: Target, count: number) => void remove(which, count).catch(reportError),
   };
 }
 
-/** The edit window, and a follow-up over it or by itself. */
-function Windows(props: {
+interface WindowsProps {
   readonly classId: ClassId;
   readonly opened: Opened;
   readonly open: OpenNote;
+  readonly isLeaving: boolean;
   readonly onOpened: (opened: Opened) => void;
   readonly onClose: () => void;
   readonly onDelete: () => void;
   readonly told: Told;
-}) {
+}
+
+/** The edit window, and a follow-up over it or by itself. */
+function Windows(props: WindowsProps) {
   const { classId, opened, open, onOpened, onClose } = props;
   const { followUp, isEditing } = opened;
   const question = useQuestion();
@@ -117,6 +141,7 @@ function Windows(props: {
         <EditObservation
           classId={classId}
           open={open}
+          isLeaving={props.isLeaving}
           onShow={() => onOpened({ ...opened, isShown: true })}
           onFollowUp={which => onOpened({ ...opened, followUp: { id: which } })}
           onDelete={props.onDelete}

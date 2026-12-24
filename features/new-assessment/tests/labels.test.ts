@@ -4,6 +4,9 @@ import { LABELS } from '../model/labels.ts';
 const SMALL = new Set(['by', 'the', 'on', 'a', 'to', 'of', 'in', 'as', 'and', 'or', 'for', 'per']);
 const SENTENCES = new Set([
   'titleExample',
+  'descriptionExample',
+  'noTerm',
+  'losesTeams',
   'studentsRead',
   'aboutFiles',
   'quizSetsPoints',
