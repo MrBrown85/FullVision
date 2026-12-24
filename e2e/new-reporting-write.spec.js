@@ -97,6 +97,22 @@ test('typing saves by itself, to the student it was typed for, and Escape puts t
   await expect(box(page, 'Your Sentences')).toContainText('2 in the Comment');
 });
 
+test('a sentence still being changed in its box is saved when Back, or a link, takes the page away (F12)', async ({
+  page,
+}) => {
+  await start(page, { rating: { narrative: 'She sings. She paints.' } });
+  await open(page, 'Your Sentences');
+  await button(page, 'She paints.').click();
+  await page.getByRole('textbox', { name: 'Edit this sentence' }).fill('She draws.');
+  // As Back does: the page goes with the cursor still in the box.
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Assignments', exact: true })
+    .evaluate(link => link.click());
+  await expect(page.getByRole('article').first()).toBeVisible();
+  expect((await saved(page, 'st1')).narrative).toBe('She sings. She draws.');
+});
+
 test('a habit is rated by its keys or a press, and its switch says it in the comment (H2 H4 H8 H16)', async ({
   page,
 }) => {

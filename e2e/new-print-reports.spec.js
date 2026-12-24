@@ -287,3 +287,25 @@ test('the words of a reflection are typed over where they print, for the class (
   await expect(place('statement.0')).toHaveText(first);
   expect((await savedSetup(page)).wording).toEqual({});
 });
+
+test('words still being typed for a form are saved when Back, or a link, takes the page away (W3 W13)', async ({
+  page,
+}) => {
+  const leave = async () => {
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Assignments', exact: true })
+      .evaluate(link => link.click());
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await visit(page);
+  };
+  await open(page, ['header', 'student-reflection-learning', 'text-block']);
+  await pick(page, 'Cece Adeyemi');
+  await pages(page).locator('[data-words-at="student-reflection-learning|statement.0"]').first().fill('I ask for help');
+  await leave();
+  await expect(part(page, 'student-reflection-learning')).toContainText('I ask for help');
+  await page.getByRole('button', { name: /^Your Own Text/ }).click();
+  await page.getByLabel('Text', { exact: true }).fill('Photo day is Friday.');
+  await leave();
+  await expect(part(page, 'text-block')).toContainText('Photo day is Friday.');
+});
