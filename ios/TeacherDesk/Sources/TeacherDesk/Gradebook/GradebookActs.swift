@@ -225,16 +225,16 @@ extension GradebookModel {
 
   /// ⌘Z: the last change to this class's scores.
   func undo() {
-    inTurn { [self] in
-      guard let classId = desk.classId, box == nil else { return }
+    inTurn { [self, asked = desk.classId] in
+      guard let classId = desk.classId, classId == asked, box == nil else { return }
       if let undone = try? await desk.door.undoLast(classId) { show(undone) }
     }
   }
 
   /// ⌘⇧Z: does again what the last ⌘Z took back.
   func redo() {
-    inTurn { [self] in
-      guard let classId = desk.classId, box == nil else { return }
+    inTurn { [self, asked = desk.classId] in
+      guard let classId = desk.classId, classId == asked, box == nil else { return }
       if let redone = try? await desk.door.redoLast(classId) { show(redone) }
     }
   }

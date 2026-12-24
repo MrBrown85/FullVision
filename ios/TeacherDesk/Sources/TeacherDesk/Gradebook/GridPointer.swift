@@ -4,39 +4,14 @@ import TeacherKit
 /// What the pointer is on in the grid, and the row, column and button it lights there.
 extension GridScroll {
   /// What a point in the window is on.
-  enum Hit: Equatable {
-    case score(row: Int, column: Int)
-    case name(row: Int, isOnName: Bool)
-    /// On the Return button under an assessment's title, in Competencies.
-    case returns(piece: Int, column: Int)
-    /// On the slanted titles, which lean over the columns to their right.
-    case slanted(column: Int?)
-    /// On an assessment's title or a code under it, in Competencies.
-    case heading(column: Int)
-    case nothing
-  }
-
-  func hit(_ inWindow: NSPoint) -> Hit {
-    let layout = shown.layout
+  func hit(_ inWindow: NSPoint) -> GridHit {
     guard !corner.frame.contains(convert(inWindow, from: nil)) else { return .nothing }
     let onNames = people.convert(inWindow, from: nil)
-    if people.bounds.contains(onNames), let row = layout.row(at: onNames.y), row < layout.rows {
-      let box = NSRect(x: 0, y: CGFloat(row) * layout.row, width: layout.names, height: layout.row)
-      return .name(row: row, isOnName: GridNames.isOnName(onNames, shown.sheet.rows[row], in: box))
-    }
+    if people.bounds.contains(onNames), let name = shown.hit(onNames: onNames) { return name }
     let onHeads = heads.convert(inWindow, from: nil)
-    if heads.bounds.contains(onHeads) {
-      if layout.isScores { return .slanted(column: layout.title(at: onHeads.x, up: layout.head - 2 - onHeads.y)) }
-      guard let column = layout.column(at: onHeads.x) else { return .nothing }
-      let piece = layout.columns[column].piece
-      let isOnReturn = GridHeadings.returnBox(shown, at: piece)?.contains(onHeads) == true
-      return isOnReturn ? .returns(piece: piece, column: column) : .heading(column: column)
-    }
+    if heads.bounds.contains(onHeads) { return shown.hit(onHeads: onHeads) }
     let onCells = cells.convert(inWindow, from: nil)
-    guard cells.visibleRect.contains(onCells), let row = layout.row(at: onCells.y - layout.head),
-      let column = layout.column(at: onCells.x - layout.names)
-    else { return .nothing }
-    return .score(row: row, column: column)
+    return cells.visibleRect.contains(onCells) ? shown.hit(onCells: onCells) : .nothing
   }
 
   /// Lights the row and the column under the pointer.

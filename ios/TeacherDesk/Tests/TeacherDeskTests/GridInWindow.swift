@@ -54,16 +54,28 @@ final class GridInWindow {
   /// Presses keys one after another, each once the last has been answered. They go wherever the keyboard is.
   func press(_ keys: String..., shift: Bool = false) async throws {
     for key in keys {
-      var (typed, code) = Self.codes[key] ?? (key, 0)
-      if shift, key == "Tab" { typed = "\u{19}" }
-      let event = try #require(
-        NSEvent.keyEvent(
-          with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
-          windowNumber: window.windowNumber, context: nil, characters: typed,
-          charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
-      window.sendEvent(event)
+      try send(key, shift: shift)
       try await settle()
     }
+  }
+
+  private func send(_ key: String, shift: Bool = false) throws {
+    var (typed, code) = Self.codes[key] ?? (key, 0)
+    if shift, key == "Tab" { typed = "\u{19}" }
+    let event = try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, characters: typed,
+        charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+    window.sendEvent(event)
+  }
+
+  /// Presses keys and then ⌘Z with no wait between. The Edit menu gives ⌘Z only where Undo is on.
+  func pressThenUndo(_ keys: [String]) async throws {
+    for key in keys { try send(key) }
+    let undo = NSMenuItem(title: "", action: #selector(GridScroll.undo(_:)), keyEquivalent: "")
+    if grid.validateUserInterfaceItem(undo) { grid.undo(undo) }
+    try await settle()
   }
 
   /// Two come one straight after the other, however busy the Mac is.
@@ -170,14 +182,14 @@ struct Drawn: Equatable {
   }
 
   /// How many pixels are one of the house colours.
-  func count(_ look: Color) throws -> Int { try count(NSColor(look)) }
+  func count(_ look: Color, within most: Int = 12) throws -> Int { try count(NSColor(look), within: most) }
 
-  func count(_ look: NSColor) throws -> Int {
+  func count(_ look: NSColor, within most: Int = 12) throws -> Int {
     var colour: NSColor?
     appearance.performAsCurrentDrawingAppearance { colour = look.usingColorSpace(.sRGB) }
     let wanted = try #require(colour)
     let parts = [wanted.redComponent, wanted.greenComponent, wanted.blueComponent].map { Int($0 * 255) }
-    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), 12) }
+    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), most) }
   }
 
   /// How many colours there are that are none of these, paler or darker. Greys are of no colour.

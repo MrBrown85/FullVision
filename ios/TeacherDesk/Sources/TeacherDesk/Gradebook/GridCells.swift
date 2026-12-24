@@ -109,7 +109,7 @@ enum ScoreCell {
     let (shown, waiting) = (mark.shown, mark.waiting)
     let level = waiting.toGrade ? 0 : shown.level
     let isTick = shown.kind == .complete || shown.kind == .incomplete
-    let colour = isTick ? Ink.colour(shown.kind == .complete ? Look.mark3 : Look.mark1) : Ink.level(level)
+    let colour = isTick ? Ink.colour(shown.kind == .complete ? Look.mark3 : Look.mark1) : Ink.levelWords(level)
     if state.isLit {
       Ink.fill(box, Ink.colour(Look.activeLight))
     } else if let tint = Ink.tint(level), !waiting.draft, !isTick {
@@ -121,7 +121,7 @@ enum ScoreCell {
     if !state.isFirstRow { Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), line) }
     Ink.fill(NSRect(x: box.minX, y: box.minY, width: 1, height: box.height), line)
     if !state.isTyping { score(shown, waiting, colour, in: box, isShort: state.isShort) }
-    // Graded and not returned: the level's colour as a dashed line, and no wash.
+    // Graded and not returned: the words' colour as a dashed line, and no wash.
     if waiting.draft { Ink.dashes(round: box.insetBy(dx: 4, dy: 4), radius: 6, colour) }
     if !state.isTyping { corners(waiting, in: box, isWarned: shown.outOfRange) }
     if shown.outOfRange {
@@ -209,7 +209,7 @@ enum GridAverages {
     for y in [box.minY, box.maxY - 1] { Ink.fill(NSRect(x: box.minX, y: y, width: box.width, height: 1), line) }
     if !isRow { Ink.fill(NSRect(x: box.minX, y: box.minY, width: 1, height: box.height), line) }
     if starts { Marks.parting(box) }
-    let colour = Ink.level(column.averageLevel)
+    let colour = Ink.levelWords(column.averageLevel)
     guard column.average.count > 1 else {
       return Ink.centre(Ink.words(column.average.first ?? "—", isRow ? mono : text, colour), in: box)
     }

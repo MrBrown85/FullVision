@@ -331,7 +331,7 @@ struct GradebookAverageProofTests {
     let grid = GridScroll(page.shown, page.model, corner: NSView())
     grid.frame = NSRect(x: 0, y: 0, width: 1200, height: 700)
     let foot = NSRect(x: layout.names - 60, y: 27 * layout.row, width: 56, height: layout.row)
-    #expect(try Drawn(grid.people, foot).count(Ink.level(sheet.classOverall.level)) > 0)
+    #expect(try Drawn(grid.people, foot).count(Ink.levelWords(sheet.classOverall.level)) > 0)
     let said = try #require(grid.cells.accessibilityCell(forColumn: 0, row: 27) as? GridElement)
     #expect(said.accessibilityLabel() == "Class Average")
     #expect(said.accessibilityValue() as? String == sheet.classOverall.text)

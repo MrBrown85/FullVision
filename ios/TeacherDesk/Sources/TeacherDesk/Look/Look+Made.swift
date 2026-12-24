@@ -89,7 +89,7 @@ extension Look {
   static let mark3Words = colour(0x365C3A, 1, dark: 0x82C487, 1)
   static let mark4Words = colour(0x2A5868, 1, dark: 0x78B8C6, 1)
   static let markLate = colour(0x7A5A1E, 1, dark: 0xE5BC72, 1)
-  static let markSeparate = colour(0x545458, 1, dark: 0x545458, 1)
+  static let markSeparate = colour(0x545458, 1, dark: 0x98989D, 1)
   static let markQuestion = colour(0xF5B800, 1, dark: 0xF5B800, 1)
   static let onMark = colour(0xFFFFFF, 1, dark: 0x1D1D1F, 1)
   static let rowAlt = colour(0x000000, 0.015, dark: 0x000000, 0.015)
