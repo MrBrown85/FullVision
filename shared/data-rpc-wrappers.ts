@@ -241,11 +241,9 @@ window.v2.upsertRubric = function (params: B20RubricParams, options: unknown) {
   if (Array.isArray(params.overallComments)) args.p_overall_comments = params.overallComments;
   return _rpcOrNoop('upsert_rubric', args, options);
 };
-export function listRubricCopies(copyGroup: string) {
-  if (!_isUuid(copyGroup)) return Promise.resolve({ data: [], error: null });
-  return _rpcOrNoop('list_rubric_copies', { p_copy_group: copyGroup });
-}
-window.v2.listRubricCopies = listRubricCopies;
+export const listRubricCopies = (copyGroup: string) =>
+  _isUuid(copyGroup) ? _rpcOrNoop('list_rubric_copies', { p_copy_group: copyGroup }) : { data: [], error: null };
+window.v2.listRubricCopies = async (copyGroup: string) => listRubricCopies(copyGroup);
 window.v2.deleteRubric = function (id) {
   return _rpcOrNoop('delete_rubric', { p_id: id });
 };
