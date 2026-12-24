@@ -74,7 +74,9 @@ test('an article opens in the panel and stays from page to page (G4)', async ({ 
   await panel(page).getByRole('article').getByRole('link', { name: 'Print Grades' }).last().click();
   await expect(heading(page, 'Print Grades')).toBeInViewport();
   await pageLink(page, 'Reporting').click();
-  await expect(page.getByRole('heading', { name: 'Reporting', level: 1 })).toBeVisible();
+  // Reporting opens on Write Comments, whose heading is the student.
+  await expect(page).toHaveURL(/\/reports/);
+  await expect(page.getByRole('heading', { name: 'Teacher Comment' })).toBeVisible();
   await expect(heading(page, 'Print Grades')).toBeVisible();
   // Settings is outside the frame the other pages share.
   await page.getByRole('button', { name: 'Account menu' }).click();

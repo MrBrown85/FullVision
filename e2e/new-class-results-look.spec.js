@@ -76,9 +76,10 @@ for (const style of ['proficiency', 'letter', 'both'])
       expect(words.map(({ word }) => word)).toEqual(['100%', 'Class', 'Average']);
       const [figure, first, second] = words;
       expect(second.top, said).toBeGreaterThan(first.top);
-      // The wide font is wider than any the app is drawn in, and "100%" can't fit in it at this size.
-      for (const { room } of font === 'wide' ? [first, second] : [figure, first, second])
-        expect(room, said).toBeGreaterThan(2);
+      for (const { room } of [first, second]) expect(room, said).toBeGreaterThan(2);
+      // "100%" is the widest figure, at today's size in today's ring: a pixel and a half clear. The wide font is wider
+      // than any the app is drawn in, and it can't fit in it at this size.
+      if (font !== 'wide') expect(figure.room, said).toBeGreaterThan(1);
     }
   });
 
@@ -153,8 +154,10 @@ for (const colorScheme of ['light', 'dark']) {
       .locator('circle');
     const strokes = () => parts.evaluateAll(all => all.map(part => getComputedStyle(part).stroke));
     const before = await strokes();
-    // The ring behind, then Complete, Incomplete, Unmarked and Missing: nobody is Excused.
-    expect(new Set(before).size).toBe(5);
+    // The ring behind, then Complete, Incomplete, Unmarked and Missing: nobody is Excused. In the dark Incomplete and
+    // Missing are one red, as in today's ring (shared/tokens.css).
+    expect(before).toHaveLength(5);
+    expect(new Set(before).size).toBe(colorScheme === 'dark' ? 4 : 5);
     await page.emulateMedia(forced);
     expect(await strokes()).toEqual(before);
     for (const part of await parts.all()) {

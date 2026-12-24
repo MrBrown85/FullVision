@@ -219,7 +219,7 @@ test('Edit Score opens it on work with no box in Scores, and so does Return whil
   // At its foot: the titles slant, so the middle of one is over the next.
   const { x, y, height } = await page.getByRole('button', { name: new RegExp(`^${RUBRIC}`) }).boundingBox();
   await page.mouse.dblclick(x + 12, y + height - 12);
-  await expect(grid(page).getByRole('status')).toContainText('Press Return to open it');
+  await expect(grid(page).getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(nameShown(page)).toHaveText(CECE);
 });
@@ -311,8 +311,13 @@ test('the Grader asks for quiz answers again once more of the class has arrived'
   await (await cell(page, CECE, RUBRIC)).click();
   await expect(grader(page)).toBeVisible();
   await page.evaluate(() => {
+    // Each time the class's quizzes are asked for starts here (data-api/quizLoads.ts, loadEveryQuiz).
+    const { on } = window.GraderQuiz;
     window.asked = 0;
-    window.GraderQuiz.load = () => (window.asked += 1);
+    window.GraderQuiz.on = () => {
+      window.asked += 1;
+      return on();
+    };
   });
   /** How often it is asked for by one change, which the page hears of as it does of an arrival. */
   const askedBy = async change => {
