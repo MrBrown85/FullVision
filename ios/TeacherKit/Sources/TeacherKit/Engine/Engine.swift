@@ -55,6 +55,8 @@ public final class Engine: @unchecked Sendable {
   /// The lines open for live changes, by number.
   var lines: [Int: any LiveLine] = [:]
   var nextLine = 0
+  /// What the call being asked threw, before it had an answer.
+  var thrown: JSValue?
   private(set) var isStopped = false
   /// The calls not yet answered.
   private var waiting: [UUID: CheckedContinuation<Box<String?>, Error>] = [:]
@@ -86,9 +88,10 @@ public final class Engine: @unchecked Sendable {
       self.context.name = "FullVision"
       self.install()
       if let prelude = self.prelude { self.context.evaluateScript(prelude) }
+      self.thrown = nil
       self.context.evaluateScript(script, withSourceURL: url)
-      if let problem = self.context.exception {
-        self.context.exception = nil
+      if let problem = self.thrown {
+        self.thrown = nil
         throw Failure.script(problem.toString())
       }
     }
@@ -106,9 +109,10 @@ public final class Engine: @unchecked Sendable {
         self.waiting[id] = done
         let wrapped =
           "(async () => { const v = await (\(expression)); return v === undefined ? null : JSON.stringify(v); })()"
+        self.thrown = nil
         let promise = self.context.evaluateScript(wrapped)
-        if let problem = self.context.exception {
-          self.context.exception = nil
+        if let problem = self.thrown {
+          self.thrown = nil
           self.waiting.removeValue(forKey: id)?.resume(throwing: Failure.script(problem.toString()))
           return
         }

@@ -6,8 +6,10 @@ import Security
 /// crypto, the server's address and key, and FullVisionHost.
 extension Engine {
   func install() {
-    context.exceptionHandler = { [log, failed] context, problem in
-      context?.exception = problem
+    // Kept for the call it happened in, if one is being asked (`thrown`), and not on the context: there, one from a timer
+    // stayed until the next thing asked, and failed that instead.
+    context.exceptionHandler = { [weak self, log, failed] _, problem in
+      self?.thrown = problem
       log.error("JavaScript: \(problem?.toString() ?? "", privacy: .private)")
       failed(problem?.toString() ?? "")
     }

@@ -89,6 +89,22 @@ struct DoorTests {
     #expect(await heard.next()?.hasPrefix("FullVisionRules.broken: TypeError") == true)
   }
 
+  /// A timer that fails is its own failure: the next thing asked, as opening the Grader, is answered.
+  @Test(.timeLimit(.minutes(1))) func aTimerThatFailsLeavesTheNextQuestionAlone() async throws {
+    let (words, tell) = AsyncStream.makeStream(of: String.self)
+    let engine = Engine(
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      failed: { tell.yield($0) })
+    try await engine.start()
+    _ = try await engine.call("setTimeout(() => { throw new Error('late') }, 0)")
+    var heard = words.makeAsyncIterator()
+    #expect(await heard.next() == "Error: late")
+    #expect(try await engine.call("1 + 1") == "2")
+    // One that fails itself still names its own.
+    await #expect(throws: Engine.Failure.self) { try await engine.call("one two") }
+    #expect(await heard.next()?.hasPrefix("SyntaxError") == true)
+  }
+
   @Test(.timeLimit(.minutes(1))) func aScriptThatCannotBeReadFailsRatherThanWaiting() async throws {
     let engine = Engine(
       store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack")
