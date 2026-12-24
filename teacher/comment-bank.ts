@@ -5067,7 +5067,7 @@ export const CommentBank = (function () {
   }
   /* A skill read back from a comment, in the bank's words (SkillWords.asInBank). */
   function _skillAsBank(slot: string, text: string) {
-    var b = typeof window !== 'undefined' ? window.BANK_SETS : null;
+    const b = globalThis.BANK_SETS;
     return SkillWords.asInBank(slot, text, (b && b.rows) || undefined, ReportBlocks.PRONOUN_SETS);
   }
   var _anchored: Record<string, { re: RegExp; keys: string[] }> = {};
