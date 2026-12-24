@@ -43,6 +43,7 @@ extension GraderTests {
     try await until { edge.isOver && look.laid?.fit == .width && look.laid?.zoom == 100 && look.covered > 100 }
     try await page.settle()
     let pane = try #require(look.scroll)
+    try await until { pane.documentView?.frame.width ?? 0 >= pane.bounds.width + look.covered - 1 }
     let sheet = try #require(page.sheet?.contentView?.all(SheetView.self).first)
     let clear = pane.bounds.width - look.covered
     let right = { sheet.convert(sheet.bounds, to: pane).maxX }

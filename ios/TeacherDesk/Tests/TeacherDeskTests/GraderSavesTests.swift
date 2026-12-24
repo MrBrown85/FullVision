@@ -34,8 +34,9 @@ extension GraderTests {
   func asksForARevision() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
+    let grader = try await page.open("sci8a1") { !$0.pages.isEmpty }
     try await draft(page)
+    try #require(grader.shown.returning?.menu.contains { $0.action == .revise } == true)
     let cell = grader.shown.cell
     let asked = {
       try await page.desk.door.engine.call(

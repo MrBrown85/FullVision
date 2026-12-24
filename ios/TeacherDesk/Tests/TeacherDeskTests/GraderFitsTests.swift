@@ -6,21 +6,15 @@ import Testing
 
 /// Nothing on the page is wider than the room it has.
 extension GraderTests {
-  struct Narrow: CustomTestStringConvertible {
-    let (work, setUp): (String, String)
-    var testDescription: String { work }
-  }
-  static let narrow = [
-    Narrow(work: rubric, setUp: "0"), Narrow(work: points, setUp: "0"), Narrow(work: "sci8a19", setUp: "0"),
-    Narrow(work: "sci8a13", setUp: "0"), Narrow(work: "made-reading", setUp: benchmark),
-    Narrow(work: "sci8a18", setUp: "0"), Narrow(work: "sci8a2", setUp: "0"),
+  private nonisolated static let kinds = [
+    "sci8a3", "sci8a19", "sci8a18", "sci8a2", "sci8q12", "sci8a13", "made-reading",
   ]
 
-  @Test("E7: every kind of grading fits the rubric's small size and its large one beside the work", arguments: narrow)
-  func fitsBesideTheWork(_ kind: Narrow) async throws {
-    let page = try await GraderInWindow(mac, setUp: kind.setUp)
+  @Test("E7: every kind of grading fits the rubric's small size and its large one beside the work", arguments: kinds)
+  func fitsBesideTheWork(_ work: String) async throws {
+    let page = try await GraderInWindow(mac, setUp: work == "made-reading" ? Self.benchmark : "0")
     defer { page.close() }
-    let grader = try await page.open(0, kind.work)
+    let grader = try await page.open(0, work)
     grader.work.open()
     let edge = grader.work.edge
     try await until { edge.laid != nil }
@@ -33,7 +27,7 @@ extension GraderTests {
       try await page.settle()
       let left = try #require(page.sheet).frame.maxX - edge.width
       let cut = try page.cutOff(from: left, among: page.gradingWords())
-      #expect(cut.isEmpty, "\(kind.work) at \(edge.width): \(cut)")
+      #expect(cut.isEmpty, "\(work) at \(edge.width): \(cut)")
     }
   }
 
@@ -68,25 +62,19 @@ extension GraderTests {
       localStorage.setItem(key, JSON.stringify(kept));
     })()
     """
-  struct Room: CustomTestStringConvertible {
-    let work: String
-    let setUp: String
-    let size: NSSize
-    var testDescription: String { "\(work) \(setUp == "0" ? "" : "30 parts, 12 people ")at \(size)" }
-  }
-  static let rooms = [(1366, 640), (1536, 740), (1920, 950)].flatMap { wide, high in
-    [("sci8a5", "0"), ("sci8a23", "0"), ("sci8a23", many)].map {
-      Room(work: $0.0, setUp: $0.1, size: NSSize(width: wide, height: high))
-    }
-  }
+  enum Sent: String, CaseIterable { case one, group, many }
 
-  @Test("J20 J43: a recording fits at three sizes of window, with 30 parts and 12 people too", arguments: rooms)
-  func fitsARecording(_ room: Room) async throws {
-    let page = try await GraderInWindow(mac, setUp: room.setUp, width: room.size.width, height: room.size.height)
+  @Test(
+    "J20 J43: a recording fits at three sizes of window, with 30 parts and 12 people too", arguments: Sent.allCases,
+    [640, 740, 950])
+  func fitsARecording(_ sent: Sent, _ high: Int) async throws {
+    let wide = [640: 1366, 740: 1536, 950: 1920][high] ?? 0
+    let page = try await GraderInWindow(
+      mac, setUp: sent == .many ? Self.many : "0", width: CGFloat(wide), height: CGFloat(high))
     defer { page.close() }
-    let grader = try await page.open(room.work) { $0.recording?.parts.isEmpty == false }
+    let grader = try await page.open(sent == .one ? "sci8a5" : "sci8a23") { $0.recording?.parts.isEmpty == false }
     try await until { grader.work.listening.shown?.card != nil }
-    if room.setUp != "0" { try #require(grader.work.listening.shown?.card?.parts.count == 30) }
+    if sent == .many { try #require(grader.work.listening.shown?.card?.parts.count == 30) }
     try await page.settle()
     let cut = try page.cutOff(from: try #require(page.sheet).frame.minX, among: nil)
     #expect(cut.isEmpty, "\(cut)")
