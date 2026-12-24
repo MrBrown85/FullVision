@@ -68,7 +68,9 @@ struct ObservationsWriteTests {
     defer { page.close() }
     try await soon { model.cards.count == 2 }
     let card = try #require(model.cards.first { $0.isCovered })
-    try page.spoken.press("\(Labels.editFor) \(card.name)")
+    let opens = "\(Labels.editFor) \(card.name)"
+    try await soon { page.spoken.canPress(opens) }
+    try page.spoken.press(opens)
     let window = page.spoken.window
     try await soon { window.attachedSheet != nil && page.has(Shared.hidden) }
     #expect(!page.has("secret"))
