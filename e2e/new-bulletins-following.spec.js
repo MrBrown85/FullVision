@@ -69,8 +69,8 @@ test('asks once on opening and once each turn, and for the new class alone once 
 
 test('asks for nothing once the page is left, and once again on coming back', async ({ page }) => {
   const tab = name => page.getByRole('navigation').getByRole('link', { name });
-  await tab('Dashboard').click();
-  await expect(page).toHaveURL(/dashboard/);
+  await tab('Gradebook').click(); // the Dashboard may ask about bulletins itself
+  await expect(page).toHaveURL(/gradebook/);
   expect(await turn(page)).toEqual([]);
   await tab('Bulletins').click();
   await expect.poll(() => asked(page)).toEqual([ONE]);
