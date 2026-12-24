@@ -70,7 +70,7 @@ function SetupMenu({ page: { setup, change } }: { readonly page: PrintReportsPag
   return (
     <div className={css['setup']}>
       <ActionMenu
-        label={`${LABELS.setup}: ${setupName(setup)}`}
+        label={`${LABELS.setup} ${setupName(setup)}`}
         actions={SETUPS.map(({ id, name, about }) => ({
           name,
           note: about,
