@@ -1,6 +1,5 @@
 /* On a narrow screen all four ways still show. */
 .ways > [role='group'] {
-  flex-wrap: wrap;
 }
 
 .settings {
