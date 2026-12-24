@@ -207,6 +207,7 @@ const QUIET: Door = {
   readRecording: () => null,
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
+  readPrintMark: () => null,
   readPoints: () => ({ points: null, problem: '' }),
   typeComment: saved,
   typeComplete: saved,
