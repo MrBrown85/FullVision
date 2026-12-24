@@ -53,7 +53,7 @@ export function Inbox(props: InboxProps) {
     >
       <Head {...props} addWork={title} />
       {!isLine && <Body {...props} onClose={close} />}
-      {state.mode === 'rollcall' && state.over && <Cover title={state.dropTitle} />}
+      {state.mode === 'rollcall' && state.over && state.cover && <Cover {...state.cover} />}
       {state.mode === 'stacks' && state.over && view.stacks.length + view.piles.length + view.groups.length > 0 && (
         <div className={css['over']}>
           <Places {...props} isForFiles />
@@ -204,9 +204,9 @@ function NextTaking({ classId, acts }: { readonly classId: ClassId; readonly act
 }
 
 /** Files are held over Roll Call: where they would go. */
-const Cover = ({ title }: { readonly title: string }) => (
+const Cover = ({ title, hint }: { readonly title: string; readonly hint: string }) => (
   <div className={css['cover']} aria-hidden="true">
-    <b>{title ? `Drop to Add to ${title}` : LABELS.nowhere}</b>
-    {title && <span>{LABELS.filesHint}</span>}
+    <b>{title}</b>
+    {hint && <span>{hint}</span>}
   </div>
 );
