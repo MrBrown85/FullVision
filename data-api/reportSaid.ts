@@ -2,7 +2,7 @@
 // words, for one report. A family reads all of it. What the teacher keeps to themselves is left out here: a comment's
 // approval changes nothing on paper, and the student's strength answer is never given.
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsIfAny, fieldsOf, listIfAny, listOf, numberOf, textOf } from './check.ts';
 import type { ClassState } from './classes.ts';
 import { readClassState } from './classes.ts';
 import { readToday } from './classObservations.ts';
@@ -98,7 +98,7 @@ function attendanceOf(classId: ClassId, studentId: StudentId, report: number): A
 /** An answer as today's page prints it: its words, or the choices ticked. */
 function answerOf(item: unknown): string {
   const { text, json } = fieldsOf(fieldsOf(item)['v']);
-  return textOf(text).trim() || listOf(json).map(textOf).filter(Boolean).join(', ');
+  return textOf(text).trim() || listIfAny(json).map(textOf).filter(Boolean).join(', ');
 }
 
 /** Only this report's questionnaires, or those tied to none (docs/DECISIONS.md, "Year-to-date grading" 9). */
@@ -110,7 +110,7 @@ function studentWords(classId: ClassId, studentId: StudentId, report: number): S
   const items = listOf(fieldsOf(reflection)['items']).map(fieldsOf);
   const core = items.flatMap(({ q, v }) => {
     const { kind, core_ids: ids } = fieldsOf(q);
-    const why = fieldsOf(fieldsOf(fieldsOf(v)['json'])['why']);
+    const why = fieldsIfAny(fieldsIfAny(fieldsOf(v)['json'])['why']);
     if (kind !== 'scale4') return [];
     return listOf(ids).flatMap(id => {
       const said = textOf(why[textOf(id)]).trim();

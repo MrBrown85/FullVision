@@ -27,11 +27,13 @@ function namesIn(thing: unknown, value: unknown): string {
   return names.slice(0, 3).join(' or ');
 }
 
-/** The field a value came from, or the few it could be. '' when it can't be told. */
-function fieldOf(value: unknown): string {
-  const inList = lists.find(list => list.includes(value));
-  if (inList && inList === latest) return `item of ${firstName([...things, ...lists.flat()], inList) || 'a list'}`;
-  return firstName([...things, ...lists.flatMap(list => list.slice(0, 500))], value);
+/** The field a value came from, or the few it could be. */
+function placeOf(value: unknown): string {
+  const list = lists[0];
+  const inLast = list === latest && list?.includes(value);
+  const names = firstName([...things, ...lists.flatMap(held => held.slice(0, 500))], inLast ? list : value);
+  if (inLast) return names ? `An item of ${names}` : 'An item of a list';
+  return names ? `The field ${names}` : 'A field';
 }
 
 function firstName(among: readonly unknown[], value: unknown): string {
@@ -56,7 +58,7 @@ const told = new Set<string>();
 export function tellMalformed(value: unknown, wanted: string): void {
   if (looksLeft === 0 || told.size === MOST) return;
   looksLeft -= 1;
-  const what = `The field ${fieldOf(value) || '(no name)'} came as ${kindOf(value)}, not ${wanted}.`;
+  const what = `${placeOf(value)} came as ${kindOf(value)}, not ${wanted}.`;
   if (told.has(what)) return;
   told.add(what);
   if (typeof reportError === 'function') reportError(new Error(what));

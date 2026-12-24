@@ -29,6 +29,11 @@ export function listOf(value: unknown): readonly unknown[] {
   return [];
 }
 
+/** What a questionnaire's answer holds goes by the kind of question: words, a list, or a set of fields. The two below read
+ * the one shape, and another kind's is no fault. */
+export const fieldsIfAny = (value: unknown): Fields => fieldsOf(isFields(value) ? value : null);
+export const listIfAny = (value: unknown): readonly unknown[] => listOf(Array.isArray(value) ? value : null);
+
 export function textOf(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number') return String(value);
