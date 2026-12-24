@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { focusPlace } from '../ui/focusPlace.ts';
 import css from './Frame.module.css';
 import { HelpBeside } from './HelpBeside.tsx';
+import shell from './Shell.module.css';
 import { TopBar } from './TopBar.tsx';
 
 /** The top bar over a page, with Help beside it. */
@@ -18,12 +20,24 @@ export function Shell(props: {
   const { isListOpen = null, onToggleList = () => {}, isWaiting = false } = props;
   const [isLeaving, setIsLeaving] = useState(false);
   const [helpButton, setHelpButton] = useState<HTMLElement | null>(null);
+  const main = useRef<HTMLElement>(null);
   return (
     <>
+      <a
+        className={shell['skip']}
+        href="#main"
+        onClick={event => {
+          // The address stays the page's own.
+          event.preventDefault();
+          focusPlace(main.current);
+        }}
+      >
+        Skip to main content
+      </a>
       <TopBar isListOpen={isListOpen} onToggleList={onToggleList} helpButton={setHelpButton} onLeaving={setIsLeaving} />
       <div className={css['body']} inert={isLeaving}>
         {props.beside}
-        <main className={css['page']} inert={isWaiting} aria-busy={isWaiting}>
+        <main ref={main} id="main" className={css['page']} inert={isWaiting} aria-busy={isWaiting}>
           {props.children}
         </main>
         <HelpBeside opener={helpButton} />

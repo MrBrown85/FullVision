@@ -182,7 +182,7 @@ test.describe('with the articles gone', () => {
   test('says they can’t be loaded (G9)', async ({ page }) => {
     await page.route('**/assets/*help-articles*.js', route => route.abort());
     await helpButton(page).click();
-    await expect(panel(page)).toContainText('Help articles could not be loaded.');
+    await expect(panel(page)).toContainText('Help Articles Didn’t Load');
     await expect(search(page)).toHaveCount(0);
   });
 });
