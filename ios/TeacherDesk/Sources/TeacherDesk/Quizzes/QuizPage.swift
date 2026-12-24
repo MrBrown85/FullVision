@@ -21,7 +21,7 @@ struct QuizPage: View {
       HStack(alignment: .firstTextBaseline, spacing: Look.space4) {
         Text(model.title).font(.system(size: Look.textLg, weight: .semibold))
           .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1)
-        if let page = model.page { Text(page.sent).foregroundStyle(Look.text2) }
+        if let page = model.page { Text(page.sent) }
         Spacer(minLength: 0)
       }
       .padding(.horizontal, Look.space5)
@@ -155,7 +155,7 @@ private struct QuizPicks: View {
   let label: String
   let open: String?
   let model: QuizModel
-  @FocusState private var at: String?
+  @FocusState private var isIn: Bool
 
   var body: some View {
     ScrollViewReader { scroll in
@@ -167,6 +167,16 @@ private struct QuizPicks: View {
         .padding(Look.space2)
       }
       .onChange(of: open) { _, now in if let now { scroll.scrollTo(now) } }
+    }
+    // The list has the keyboard, not its names: macOS gives a button none unless Keyboard Navigation is on.
+    .focusable()
+    .focusEffectDisabled()
+    .focused($isIn)
+    .onKeyPress(.downArrow) { move(1) }
+    .onKeyPress(.upArrow) { move(-1) }
+    .onKeyPress(characters: .init(charactersIn: "cCiI"), phases: .down) { key in
+      guard key.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+      return model.mark(key.characters.lowercased() == "c") ? .handled : .ignored
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -196,24 +206,17 @@ private struct QuizPicks: View {
       .contentShape(.rect)
     }
     .buttonStyle(RowPress(isOn: isOpen))
-    .focused($at, equals: pick.id)
-    .onKeyPress(.downArrow) { move(from: pick.id, 1) }
-    .onKeyPress(.upArrow) { move(from: pick.id, -1) }
-    .onKeyPress(characters: .init(charactersIn: "cCiI"), phases: .down) { key in
-      guard key.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-      return model.mark(key.characters.lowercased() == "c") ? .handled : .ignored
-    }
     .accessibilityAddTraits(isOpen ? .isSelected : [])
     .id(pick.id)
   }
 
   private func press(_ id: String) {
-    at = id
+    isIn = true
     if page.view == .question { model.open(question: id) } else { model.open(Door.StudentId(rawValue: id)) }
   }
 
-  private func move(from id: String, _ by: Int) -> KeyPress.Result {
-    guard let now = page.picks.firstIndex(where: { $0.id == id }), page.picks.indices.contains(now + by)
+  private func move(_ by: Int) -> KeyPress.Result {
+    guard let now = page.picks.firstIndex(where: { $0.id == open }), page.picks.indices.contains(now + by)
     else { return .ignored }
     press(page.picks[now + by].id)
     return .handled

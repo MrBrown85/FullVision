@@ -47,3 +47,4 @@ export {
   quizWordingWanted,
 } from './makerActs.ts';
 export { readQuizMaker } from './makerShown.ts';
+export { itemMoved } from '../model/kindWords.ts';

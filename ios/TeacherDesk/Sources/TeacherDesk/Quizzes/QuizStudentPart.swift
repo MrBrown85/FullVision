@@ -206,7 +206,7 @@ private struct QuizGradePart: View {
     if let place = line.assess {
       assess(place)
     } else {
-      QuizLevels(label: line.spoken, buttons: line.buttons) { level in
+      QuizLevels(label: line.spoken, buttons: line.buttons, isStepped: line.isStepped) { level in
         model.act(on: student.id) {
           if line.id.isEmpty { return try await $0.quizMarkPicked($1, isComplete: level == 3) }
           return try await $0.quizLevelPicked($1, competencyId: Door.CompetencyId(rawValue: line.id), level: level)

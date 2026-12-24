@@ -84,8 +84,6 @@ struct QuizKindEdit: View {
 private struct QuizChoicesEdit: View {
   let question: Rules.QuestionEdit
   let maker: QuizMaker
-  @State private var nextAt = -1
-  @State private var asked = 0
 
   var body: some View {
     QuizField(label: Labels.choices, problem: question.problem(.choices)) {
@@ -115,10 +113,11 @@ private struct QuizChoicesEdit: View {
       Text(letter).foregroundStyle(Look.text2).frame(width: 14)
       FormText(
         label: "Choice \(letter)", saved: choice.text, most: Int(question.most.choice),
-        asked: nextAt == at ? asked : 0, startsIn: at >= 2 && choice.text.isEmpty, submit: { goOn(from: at) },
+        asked: maker.asks(.box(choice.id)), startsIn: at >= 2 && choice.text.isEmpty, submit: { goOn(from: at) },
         type: { maker.did(.choiceText, $0, at: choice.id) })
       if choice.isRight { QuizTag(words: Labels.right) }
       QuizTakeAway(label: "Remove choice \(letter)", isOff: !question.canRemoveChoice) {
+        maker.landAfter(choice.id, in: question.choices.map(\.id))
         maker.did(.choiceRemove, at: choice.id)
       }
     }
@@ -131,7 +130,7 @@ private struct QuizChoicesEdit: View {
 
   private func goOn(from at: Int) {
     if at < question.choices.count - 1 {
-      (nextAt, asked) = (at + 1, asked + 1)
+      maker.land(on: .box(question.choices[at + 1].id))
     } else if question.canAddChoice {
       maker.did(.choiceAdd)
     }
@@ -152,9 +151,10 @@ private struct QuizShortEdit: View {
         HStack(spacing: Look.space2) {
           FormText(
             label: "Accepted answer \(at + 1)", saved: answer.text, most: Int(question.most.answer),
-            startsIn: at > 0 && answer.text.isEmpty
+            startsIn: at > 0 && answer.text.isEmpty || maker.asks(.box("answer \(at)")) > 0
           ) { maker.did(.answerText, $0, at: String(at)) }
           QuizTakeAway(label: "Remove accepted answer \(at + 1)", isOff: question.answers.count < 2) {
+            maker.land(on: .box("answer \(min(at, question.answers.count - 2))"))
             maker.did(.answerRemove, at: String(at))
           }
         }
@@ -223,8 +223,9 @@ private struct QuizBlanksEdit: View {
           HStack(spacing: Look.space2) {
             Text("\(at + 1)").foregroundStyle(Look.text2)
             Text(blank.word).bold().frame(minWidth: 70, alignment: .leading)
+            Text(Labels.alsoAccept)
             FormText(
-              label: "\(Labels.alsoAccept) for blank \(at + 1)", saved: blank.also, prompt: Labels.alsoAccept,
+              label: "\(Labels.alsoAccept) for blank \(at + 1)", saved: blank.also,
               most: Int(question.most.also)
             ) { maker.did(.also, $0, at: blank.id) }
           }
@@ -268,13 +269,14 @@ private struct QuizMatchEdit: View {
       ForEach(Array(question.pairs.enumerated()), id: \.element.id) { at, pair in
         HStack(spacing: Look.space2) {
           FormText(
-            label: "Prompt \(at + 1)", saved: pair.prompt, prompt: Labels.prompt, most: most,
+            label: "Prompt \(at + 1)", saved: pair.prompt, most: most, asked: maker.asks(.box(pair.id)),
             startsIn: at >= 2 && pair.prompt.isEmpty
           ) { maker.did(.pairPrompt, $0, at: pair.id) }
-          FormText(label: "Match for prompt \(at + 1)", saved: pair.match, prompt: Labels.match, most: most) {
+          FormText(label: "Match for prompt \(at + 1)", saved: pair.match, most: most) {
             maker.did(.pairMatch, $0, at: pair.id)
           }
           QuizTakeAway(label: "Remove pair \(at + 1)", isOff: !question.canRemovePair) {
+            maker.landAfter(pair.id, in: question.pairs.map(\.id))
             maker.did(.pairRemove, at: pair.id)
           }
         }
@@ -284,10 +286,16 @@ private struct QuizMatchEdit: View {
     QuizField(label: Labels.extraMatches, problem: question.problem(.extras)) {
       ForEach(Array(question.extras.enumerated()), id: \.element.id) { at, extra in
         HStack(spacing: Look.space2) {
-          FormText(label: "Extra match \(at + 1)", saved: extra.text, most: most, startsIn: extra.text.isEmpty) {
+          FormText(
+            label: "Extra match \(at + 1)", saved: extra.text, most: most, asked: maker.asks(.box(extra.id)),
+            startsIn: extra.text.isEmpty
+          ) {
             maker.did(.extraText, $0, at: extra.id)
           }
-          QuizTakeAway(label: "Remove extra match \(at + 1)") { maker.did(.extraRemove, at: extra.id) }
+          QuizTakeAway(label: "Remove extra match \(at + 1)") {
+            maker.landAfter(extra.id, in: question.extras.map(\.id))
+            maker.did(.extraRemove, at: extra.id)
+          }
         }
       }
       if question.canAddExtra { QuizAdd(words: Labels.addExtra) { maker.did(.extraAdd) } }
@@ -305,6 +313,7 @@ private struct QuizMatchEdit: View {
 private struct QuizOrderEdit: View {
   let question: Rules.QuestionEdit
   let maker: QuizMaker
+  @State private var heard = ""
 
   var body: some View {
     QuizField(label: Labels.rightOrder, problem: question.problem(.items)) {
@@ -313,23 +322,32 @@ private struct QuizOrderEdit: View {
           Text("\(at + 1)").foregroundStyle(Look.text2).frame(width: 18)
           FormText(
             label: "Item \(at + 1)", saved: item.text, most: Int(question.most.choice),
+            asked: maker.asks(.box(item.id)),
             startsIn: at >= 2 && item.text.isEmpty
           ) { maker.did(.choiceText, $0, at: item.id) }
-          mover("chevron.up", "Move item \(at + 1) up", isOff: at == 0) { maker.did(.choiceMove, "-1", at: item.id) }
+          mover("chevron.up", "Move item \(at + 1) up", isOff: at == 0) { move(item, at, -1) }
           mover("chevron.down", "Move item \(at + 1) down", isOff: at == question.choices.count - 1) {
-            maker.did(.choiceMove, "1", at: item.id)
+            move(item, at, 1)
           }
           QuizTakeAway(label: "Remove item \(at + 1)", isOff: !question.canRemoveChoice) {
+            maker.landAfter(item.id, in: question.choices.map(\.id))
             maker.did(.choiceRemove, at: item.id)
           }
         }
       }
       if question.canAddChoice { QuizAdd(words: Labels.addItem) { maker.did(.choiceAdd) } }
     }
+    .spoken(heard.isEmpty ? nil : heard)
     QuizChoose(
       label: Labels.scoring, choices: [("on", Labels.partial), ("", Labels.allOrNothing)],
       chosen: question.isPartial ? "on" : ""
     ) { maker.did(.isPartial, $0) }
+  }
+
+  private func move(_ item: Rules.EditLine, _ at: Int, _ by: Int) {
+    maker.did(.choiceMove, String(by), at: item.id)
+    let (to, of) = (Double(at + by), Double(question.choices.count))
+    Task { heard = (try? await maker.form.desk.door.rules.itemMoved(item.text, to: to, of: of)) ?? "" }
   }
 
   private func mover(_ symbol: String, _ label: String, isOff: Bool, press: @escaping () -> Void) -> some View {

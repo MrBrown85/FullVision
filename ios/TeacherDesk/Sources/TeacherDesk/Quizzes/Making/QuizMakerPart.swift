@@ -23,6 +23,7 @@ struct QuizMakerPart: View {
       }
       .task(id: form.shown) { await maker.read() }
       .talks(maker.talking)
+      .environment(\.quizStop, maker.stop)
       .id(Self.id)
     }
   }
@@ -68,8 +69,8 @@ struct QuizMakerPart: View {
   /// Changed on another computer: nothing is saved until the teacher picks.
   private var stale: some View {
     HStack(spacing: Look.space2) {
-      Button(Labels.keepMine) { maker.keepMine() }.accessibilityFocused($isOnStale)
-      Button(Labels.useOther) { maker.list(.useOther) }
+      Button(Labels.keepMine, systemImage: "checkmark") { maker.keepMine() }.accessibilityFocused($isOnStale)
+      Button(Labels.useOther, systemImage: "arrow.down.circle") { maker.list(.useOther) }
     }
     .onAppear { isOnStale = true }
   }
@@ -79,6 +80,7 @@ struct QuizMakerPart: View {
 struct QuizMadeList: View {
   let shown: Rules.MakerShown
   let maker: QuizMaker
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
@@ -104,6 +106,7 @@ struct QuizMadeList: View {
       if !shown.undo.isEmpty { QuizDone(words: shown.undo) { maker.list(.undo) }.spoken(shown.undo) }
       add
     }
+    .animation(isStill ? nil : .easeInOut(duration: 0.22), value: shown.rows.map(\.key))
   }
 
   private func line(_ row: Rules.MakerRow) -> some View {
@@ -128,6 +131,7 @@ struct QuizMadeList: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .lands(maker.asks(.row(row.key))) { maker.list(.open, row.key) }
       QuizRowMenu(row: row, maker: maker)
     }
     .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
@@ -138,17 +142,30 @@ struct QuizMadeList: View {
       Text(Labels.addQuestion).bold()
       Wrapping(across: Look.space2, down: Look.space2) {
         ForEach(shown.kinds, id: \.id) { kind in
-          Button(kind.name) { maker.list(.add, kind.id) }.disabled(!shown.canAdd)
+          Button(kind.name, systemImage: Self.symbol(kind.id)) { maker.list(.add, kind.id) }.disabled(!shown.canAdd)
         }
-        Button(Labels.passage) { maker.list(.addPassage) }.disabled(!shown.canAddPassage)
+        Button(Labels.passage, systemImage: "doc.text") { maker.list(.addPassage) }.disabled(!shown.canAddPassage)
       }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.addQuestion)
   }
+
+  private static func symbol(_ kind: String) -> String {
+    switch Door.QuizQuestionKind(rawValue: kind) {
+    case .choice: "smallcircle.filled.circle"
+    case .short: "character.cursor.ibeam"
+    case .trueFalse: "checkmark.circle"
+    case .number: "number"
+    case .blanks: "ellipsis.rectangle"
+    case .match: "arrow.left.arrow.right"
+    case .order: "list.number"
+    case .text, nil: "text.alignleft"
+    }
+  }
 }
 
-/// A question's or a passage's ⋯, on its row and while it is open. What can't be done isn't there.
+/// A question's or a passage's ⋯, on its row and while it is open. What can't be done is off.
 struct QuizRowMenu: View {
   let row: Rules.MakerRow
   let maker: QuizMaker
@@ -156,13 +173,13 @@ struct QuizRowMenu: View {
   var body: some View {
     Menu {
       if row.isPassage {
-        if row.canUp { Button(Labels.moveUp) { maker.list(.passageUp, row.key) } }
-        if row.canDown { Button(Labels.moveDown) { maker.list(.passageDown, row.key) } }
+        Button(Labels.moveUp) { maker.list(.passageUp, row.key) }.disabled(!row.canUp)
+        Button(Labels.moveDown) { maker.list(.passageDown, row.key) }.disabled(!row.canDown)
         Button(Labels.removePassage, role: .destructive) { maker.list(.passageRemove, row.key) }
       } else {
-        if row.canCopy { Button(Labels.copy) { maker.list(.copy, row.key) } }
-        if row.canUp { Button(Labels.moveUp) { maker.list(.up, row.key) } }
-        if row.canDown { Button(Labels.moveDown) { maker.list(.down, row.key) } }
+        Button(Labels.copy) { maker.list(.copy, row.key) }.disabled(!row.canCopy)
+        Button(Labels.moveUp) { maker.list(.up, row.key) }.disabled(!row.canUp)
+        Button(Labels.moveDown) { maker.list(.down, row.key) }.disabled(!row.canDown)
         Button(Shared.remove, role: .destructive) { maker.remove(row.key) }
       }
     } label: {
@@ -213,7 +230,7 @@ private struct QuizPassageEditor: View {
           }
           .buttonStyle(.plain)
         }
-        if passage.canAdd { QuizAdd(words: Labels.addUnder) { maker.list(.addUnder, passage.id) } }
+        QuizAdd(words: Labels.addUnder) { maker.list(.addUnder, passage.id) }.disabled(!passage.canAdd)
       }
     }
   }
@@ -248,11 +265,13 @@ struct QuizField<Content: View>: View {
   let label: String
   var problem = ""
   @ViewBuilder let content: Content
+  @Environment(\.quizStop) private var stop
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       if !label.isEmpty { Text(label).font(.system(size: Look.textSm, weight: .medium)).accessibilityHidden(true) }
       content.labelsHidden().textFieldStyle(.roundedBorder)
+        .environment(\.stopHere, !problem.isEmpty && stop?.words == problem ? stop : nil)
       FormNote(problem: problem)
     }
     .accessibilityElement(children: .contain)
@@ -324,4 +343,9 @@ struct QuizSwitch: View {
     .toggleStyle(.switch)
     .controlSize(.small)
   }
+}
+
+extension Rules.PassageEdit {
+  /// Down the card.
+  var firstProblem: String? { [titleProblem, textProblem, underProblem].first { !$0.isEmpty } }
 }

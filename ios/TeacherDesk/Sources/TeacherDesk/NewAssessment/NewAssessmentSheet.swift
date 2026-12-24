@@ -160,6 +160,7 @@ struct FormText: View {
   let type: (String) -> Void
   @State private var typed = ""
   @FocusState private var isIn: Bool
+  @Environment(\.stopHere) private var stop
 
   var body: some View {
     TextField(
@@ -176,7 +177,9 @@ struct FormText: View {
     .onChange(of: saved, initial: true) { if !isIn || typed.isEmpty { typed = saved } }
     .onChange(of: isIn) { _, now in if !now, typed != saved { type(typed) } }
     .onAppear { if startsIn { Task { isIn = true } } }
-    .onChange(of: asked) {
+    .onChange(of: stop.map(ObjectIdentifier.init)) { if let stop, stop.take() { isIn = true } }
+    .onChange(of: asked) { _, now in
+      guard now > 0 else { return }
       typed = saved
       isIn = false
       Task { isIn = true }  // A box given the keyboard has its words selected.

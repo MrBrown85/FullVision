@@ -15,6 +15,10 @@ final class QuizMaker {
   private(set) var refused = ""
   /// A picture is being made smaller.
   private(set) var isBusy = false
+  /// What Save stopped at.
+  private(set) var stop: QuizStop?
+  var landing: Landing?
+  @ObservationIgnored var landed = 0
   @ObservationIgnored private var turn: Task<Void, Never>?
 
   init(_ form: NewAssessmentModel) { (self.form, talking) = (form, Talking(form.desk)) }
@@ -23,7 +27,22 @@ final class QuizMaker {
 
   func read() async {
     let now = (try? await rules.readQuizMaker()) ?? nil
-    if !Task.isCancelled, shown != now { shown = now }
+    if !Task.isCancelled { show(now) }
+  }
+
+  private func show(_ now: Rules.MakerShown?) {
+    guard shown != now else { return }
+    if let shown, let now, let place = Self.landing(from: shown, to: now) { land(on: place) }
+    shown = now
+  }
+
+  /// Save stopped. The question it stopped at is open: the part that is wrong gets the keyboard once it is drawn.
+  func stopped() async {
+    await read()
+    let words = shown?.question?.problems.first?.words ?? shown?.passage?.firstProblem ?? ""
+    guard !words.isEmpty else { return }
+    try? await Task.sleep(for: .milliseconds(100))
+    stop = QuizStop(words)
   }
 
   /// Does it in its turn. The form hears of it after: the quiz can set what the assessment is worth.
@@ -31,8 +50,7 @@ final class QuizMaker {
     let last = turn
     turn = Task {
       await last?.value
-      let now = (try? await change(rules)) ?? nil
-      if shown != now { shown = now }
+      show((try? await change(rules)) ?? nil)
       form.settle()
     }
   }

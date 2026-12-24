@@ -29,6 +29,7 @@ private struct QuizQuestionPart: View {
   let model: QuizModel
   let at: FocusState<QuizBox?>.Binding
   @State private var isPassageOpen = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   private var place: Door.QuestionAt { model.at(question: question.id) }
 
@@ -72,6 +73,7 @@ private struct QuizQuestionPart: View {
       .padding(.top, Look.space4)
       .padding(.bottom, Look.space8)
       .frame(maxWidth: .infinity, alignment: .leading)
+      .animation(isStill ? nil : .easeInOut(duration: 0.22), value: question.rows.map(\.id))
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Question \(Int(question.number))")
