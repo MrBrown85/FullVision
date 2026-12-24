@@ -78,7 +78,7 @@ final class DashboardModel {
     defer { isOpening = false }
     let place = Rules.GraderPlace(
       classId: classId, assessmentId: start.assessmentId, studentId: first, order: start.studentIds, byGroup: false,
-      opened: nil, show: nil)
+      opened: nil, show: .all)
     guard let grader = await Grader.open(place, desk) else { return }
     // The teacher may have gone on meanwhile, and the page they are on now has its own box to save.
     guard desk.place == .page(.dashboard), desk.classId == classId else { return }

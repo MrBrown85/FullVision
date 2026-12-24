@@ -242,7 +242,7 @@ extension DashboardTests {
     // It would open: what keeps it shut is where the teacher is.
     let place = Rules.GraderPlace(
       classId: model.classId, assessmentId: start.assessmentId, studentId: try #require(start.studentIds.first),
-      order: start.studentIds, byGroup: false, opened: nil)
+      order: start.studentIds, byGroup: false, opened: nil, show: .all)
     #expect(await Grader.open(place, desk) != nil)
     var saves = 0
     desk.finish = { saves += 1 }
