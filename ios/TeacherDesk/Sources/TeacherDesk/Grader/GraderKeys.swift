@@ -31,7 +31,10 @@ struct GraderKeys: NSViewRepresentable {
     private(set) var drawn: Door.Cell?
     private var waiting: [Waiting] = []
     private var isAsking = false
-    private var held: Date?
+    /// How often the first key waiting has been tried. Not how long it has waited: the app itself can stand still for seconds
+    /// on a busy Mac, and a key pressed then is no less the box's.
+    private var tries = 0
+    private static let most = 500
     private var watching: Any?
     /// Where the first click of a double one was.
     private weak var firstClicked: NSWindow?
@@ -181,15 +184,15 @@ struct GraderKeys: NSViewRepresentable {
       guard !waiting.isEmpty, !isAsking, window != nil else { return }
       guard isReady else {
         // A box that can't take the keyboard, or won't let it go, doesn't hold it for ever.
-        if let held, held.timeIntervalSinceNow < -5 {
+        if tries > Self.most {
           grader.focus = .page
           window?.makeFirstResponder(nil)
         }
-        held = held ?? .now
+        tries += 1
         Self.cancelPreviousPerformRequests(withTarget: self)
         return perform(#selector(again), with: nil, afterDelay: 0.01)
       }
-      (held, isAsking) = (nil, true)
+      (tries, isAsking) = (0, true)
       let key = waiting.removeFirst()
       Task {
         await give(key)
