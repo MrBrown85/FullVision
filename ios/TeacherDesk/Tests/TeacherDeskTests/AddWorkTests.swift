@@ -149,6 +149,16 @@ struct AddWorkTests {
     #expect(row(model, two[0].studentId)?.own.files.map(\.name) == ["Scan, page 1"])
     #expect(row(model, two[1].studentId)?.own.files.map(\.name) == ["Scan, page 5"])
     #expect(split()?.page.pieces.count == 1)  // The one with no name stays.
+
+    let before = Dictionary(uniqueKeysWithValues: (model.page?.rows ?? []).map { ($0.studentId, $0.own.alreadyIn) })
+    #expect(await model.leaveScanAnswering(true))
+    model.add()
+    try await until { model.shown?.isRunning == false && model.page?.done != nil }
+    for row in model.page?.rows ?? [] {
+      let isNamed = two.contains { $0.studentId == row.studentId }
+      #expect(isNamed ? row.own.alreadyIn.hasPrefix("1 Photo") : row.own.alreadyIn == before[row.studentId])
+    }
+    #expect(model.page?.done?.grade.first?.studentIds == two.map(\.studentId))  // In the scan's own order.
   }
 
   // Cut again, each piece on screen is the pages it now has: a name must not go on pages the teacher can't see.
@@ -180,5 +190,15 @@ struct AddWorkTests {
     // From the top left of the page to its top right.
     let corner = try #require(quarter.cropping(to: CGRect(x: 700, y: 0, width: 300, height: 300)))
     #expect(WorkMaking.codes(on: try #require(MadePages.jpeg(corner, 0.9))).count == 1)
+  }
+}
+
+extension AddWorkModel {
+  /// Closes the scan, and answers what it asks.
+  fileprivate func leaveScanAnswering(_ yes: Bool) async -> Bool {
+    async let left = leaveScan()
+    try? await until { leaving != nil }
+    if let leaving { answer(leaving, yes) }
+    return await left
   }
 }
