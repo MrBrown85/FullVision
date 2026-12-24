@@ -92,7 +92,7 @@ function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: (
       {card.counts.map(chip => (
         <CardChip key={chip.look} chip={chip} isOn={null} onPress={onPress} />
       ))}
-      {!card.isDraft && quizLine(card.id)}
+      {!card.isDraft && quizLine(card.id, asked.show)}
     </div>
   );
 }
@@ -130,7 +130,7 @@ function Actions({ card }: { readonly card: WorkCard }) {
 }
 
 function GradeSubmissions({ card }: { readonly card: WorkCard }) {
-  const { classId, openGrader } = usePage();
+  const { asked, classId, openGrader } = usePage();
   const [first] = card.toGrade;
   const everyone = () => readStudents(classId, 'lastName').map(({ id }) => id);
   return (
@@ -138,7 +138,7 @@ function GradeSubmissions({ card }: { readonly card: WorkCard }) {
       <button
         type="button"
         className={css['tinted']}
-        onClick={event => openGrader(card.id, everyone(), first, event.currentTarget, true)}
+        onClick={event => openGrader(card.id, everyone(), first, event.currentTarget, asked.show, true)}
       >
         {LABELS.gradeSubmissions}
         {card.listening && ` · ${card.listening}`}

@@ -8,6 +8,20 @@
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-panel);
+  transform-origin: top right;
+  animation: grow 140ms var(--motion-ease);
+}
+
+.menu[data-placement='top'] {
+  transform-origin: bottom right;
+}
+
+/* With Reduce Motion it only fades. */
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 - 0.05 * var(--move, 1)));
+  }
 }
 
 .inside {

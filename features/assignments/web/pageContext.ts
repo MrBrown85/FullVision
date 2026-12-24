@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { createContext, use } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Ask } from '../../../ui/useQuestion.tsx';
-import type { WorkAsked } from '../model/asked.ts';
+import type { WorkAsked, WorkShow } from '../model/asked.ts';
 import type { Tell } from './useTold.ts';
 
 /** Opens the Grader on a piece of work: the students to step through, and the one to start on. */
@@ -11,7 +11,9 @@ export type OpenGrader = (
   students: readonly StudentId[],
   first: StudentId,
   opener: HTMLElement,
-  /** Only the work waiting: Show is on To Grade, over these students. */
+  /** What the page shows now, for a quiz, which has a page of its own. */
+  show?: WorkShow,
+  /** Only the work waiting: the Grader's Show is on To Grade, over these students. */
   isWaiting?: boolean,
 ) => void;
 
@@ -37,8 +39,8 @@ export interface PageShared {
   readonly ways: Ways;
   readonly openGrader: OpenGrader;
   readonly openResults: (id: AssessmentId, opener: HTMLElement) => void;
-  /** On a quiz's card, how its answers stand, which leads to them. */
-  readonly quizLine: (id: AssessmentId) => ReactNode;
+  /** On a quiz's card, how its answers stand, which leads to them, of the students the page shows now. */
+  readonly quizLine: (id: AssessmentId, show: WorkShow) => ReactNode;
   /** Asks, then deletes it. True when it was. */
   readonly deleteWork: (id: AssessmentId) => Promise<boolean>;
   readonly openPrint: (id: AssessmentId) => void;

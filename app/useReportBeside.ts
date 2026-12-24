@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router';
 import type { ClassId } from '../data-api/ids.ts';
-import { readHasCourses, readReportShown } from '../data-api/reportComments.ts';
+import { readReportShown } from '../data-api/reportComments.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { REPORTING_PAGE } from './pages.ts';
 
@@ -8,5 +8,5 @@ import { REPORTING_PAGE } from './pages.ts';
     year so far. */
 export function useReportBeside(classId: ClassId): number | null {
   const isHere = useLocation({ select: ({ pathname }) => pathname === REPORTING_PAGE });
-  return useDoor(() => (isHere && !readHasCourses(classId) ? readReportShown(classId) : null));
+  return useDoor(() => (isHere ? readReportShown(classId) : null));
 }

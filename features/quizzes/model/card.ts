@@ -176,19 +176,38 @@ export function afterMark(students: readonly QuizStudent[], student: QuizStudent
   return unmarked ?? besides(students, student).next ?? student;
 }
 
-interface ChangedOnly {
+/** What the Assignments page's Show can list a quiz's students by. To Return keeps everyone. */
+export type QuizShow = 'submitted' | 'toGrade' | 'notIn';
+const SHOWS = { submitted: 'Submitted', toGrade: 'To Grade', notIn: 'Not In' } as const;
+
+/** The one the address names. */
+export const quizShowAt = (asked: unknown): QuizShow | null =>
+  (['submitted', 'toGrade', 'notIn'] as const).find(show => show === asked) ?? null;
+
+/** Only some of the class, and which. */
+export interface OnlyStudents {
   readonly students: readonly QuizStudent[];
   readonly words: string;
 }
 
 /** Those whose grade has changed or who sent fixes, for the list opened from the card's line on Assignments. */
-export function changedOnly(students: readonly QuizStudent[], plan: QuizPlan): ChangedOnly | null {
+export function changedOnly(students: readonly QuizStudent[], plan: QuizPlan): OnlyStudents | null {
   const listed = students.filter(({ id, hasSentFixes }) => hasSentFixes || plan.changed.includes(id));
   if (!listed.length) return null;
   const words = listed.every(({ hasSentFixes }) => hasSentFixes)
     ? `${plural(listed.length, 'Student')} Sent Fixes`
     : plural(listed.length, 'Changed Student');
   return { students: listed, words };
+}
+
+/** Null for the whole class: with no Show on, and where it leaves no one. */
+export function shownOnly(
+  students: readonly QuizStudent[],
+  show: QuizShow | null,
+  shown: readonly StudentId[],
+): OnlyStudents | null {
+  const listed = students.filter(({ id }) => shown.includes(id));
+  return show && listed.length ? { students: listed, words: SHOWS[show] } : null;
 }
 
 interface QuizLine {

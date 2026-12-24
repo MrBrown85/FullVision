@@ -130,6 +130,13 @@ function handInOf(classId: ClassId, studentId: StudentId, piece: Fields, sent: F
   };
 }
 
+/** Something is in and not graded, their group's work and a quiz's answers too. */
+export const isWaiting = kept(
+  (classId: ClassId, studentId: StudentId, id: AssessmentId): boolean =>
+    readGivenOn(classId, studentId, id)?.state === 'toGrade' &&
+    (readHandedIn(classId, studentId, id) !== null || GraderWork.workStateOf(classId, id, studentId) === 'tograde'),
+);
+
 /** How one piece stands, with nothing in too. */
 export const readGivenOn = kept((classId: ClassId, studentId: StudentId, id: AssessmentId): StudentHandIn | null => {
   const piece = pieceOf(classId, id);

@@ -34,7 +34,7 @@ import { isDibelsScored } from '../shared/constants.ts';
 import { getAssignedAssessments } from '../shared/data-assessments.ts';
 import { categoryCalcMode, getCategories } from '../shared/data-categories.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getGroupedSections, getSubjects } from '../shared/data-learning-map.ts';
+import { getGroupedSections } from '../shared/data-learning-map.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { printedStudentName } from '../shared/data-utilities.ts';
 import { ReportScores } from '../shared/report-scores.ts';
@@ -142,9 +142,8 @@ export interface ReportCard {
   readonly today: string;
 }
 
-/** The class's own (`ClassState`, data-api/classes.ts), or why it has no such report. combined: two or more courses taught
- * as one, whose report stays in today's FullVision. not found: no such student, said only once the class is known. */
-export type ReportCardState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed' | 'combined' | 'not found';
+/** The class's own (`ClassState`, data-api/classes.ts), or why it has no such report. not found: no such student, said only once the class is known. */
+export type ReportCardState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed' | 'not found';
 
 export interface ReportCardRead {
   readonly state: ReportCardState;
@@ -164,7 +163,6 @@ const studentOf = (classId: ClassId, studentId: StudentId): Fields | undefined =
 function stateOf(classId: ClassId, studentId: StudentId): { state: ReportCardState; holds: 'card' | 'nothing' } {
   const state = readClassState(classId);
   if (state === 'coming') return { state, holds: 'nothing' };
-  if (listOf(getSubjects(classId)).length > 1) return { state: 'combined', holds: 'nothing' };
   if (!studentOf(classId, studentId)) {
     // A failed load leaves an empty class, and a copy still being checked may be missing a student just added.
     return { state: state === 'here' || state === 'offline' ? 'not found' : state, holds: 'nothing' };

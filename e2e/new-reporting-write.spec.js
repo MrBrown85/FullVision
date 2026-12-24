@@ -97,6 +97,22 @@ test('typing saves by itself, to the student it was typed for, and Escape puts t
   await expect(box(page, 'Your Sentences')).toContainText('2 in the Comment');
 });
 
+test('a sentence still being changed in its box is saved when Back, or a link, takes the page away (F12)', async ({
+  page,
+}) => {
+  await start(page, { rating: { narrative: 'She sings. She paints.' } });
+  await open(page, 'Your Sentences');
+  await button(page, 'She paints.').click();
+  await page.getByRole('textbox', { name: 'Edit this sentence' }).fill('She draws.');
+  // As Back does: the page goes with the cursor still in the box.
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Assignments', exact: true })
+    .evaluate(link => link.click());
+  await expect(page.getByRole('article').first()).toBeVisible();
+  expect((await saved(page, 'st1')).narrative).toBe('She sings. She draws.');
+});
+
 test('a habit is rated by its keys or a press, and its switch says it in the comment (H2 H4 H8 H16)', async ({
   page,
 }) => {
@@ -142,7 +158,7 @@ test('Approve and Next saves the approval and goes on; a changed mark is shown, 
   expect((await saved(page, 'st1')).approvedAt ?? null).toBeNull();
 });
 
-test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4 N8 N16)', async ({ page }) => {
+test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4 N8 N16 N36)', async ({ page }) => {
   await start(page, { rating: { reportingBasis: 'ie' }, isLetter: true });
   await button(page, 'Generate Comment').click();
   await expect(rows(page).nth(0)).toContainText('IE Needs a Date');
@@ -154,6 +170,11 @@ test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4
   await expect(calendar).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(student(page)).toHaveText('Cece Adeyemi');
+  // Closed, it opens again at IE while a date is wanted.
+  await page.keyboard.press('Escape');
+  await expect(calendar).toHaveCount(0);
+  await page.getByRole('radio', { name: 'IE', exact: true }).click();
+  await expect(calendar).toBeVisible();
   const day = calendar.locator('button[aria-pressed]:enabled').first();
   const name = await day.getAttribute('aria-label');
   await day.click();

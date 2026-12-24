@@ -112,21 +112,82 @@ test.describe('in Demo Mode', () => {
     page,
   }) => {
     await openQuiz(page, PLANT, '&view=question');
-    const box = page.getByRole('textbox', { name: 'Points for This Answer on Question 1' }).last();
+    const one = page.getByRole('region', { name: 'Question 1', exact: true });
+    const act = name => one.getByRole('button', { name, exact: true });
+    const box = one.getByRole('textbox', { name: 'Points for This Answer on Question 1' }).last();
     await box.fill('0.5');
     await box.press('Enter');
     await expect(said(page, '0.5 of 1 for all 2 who gave “A pie chart”.')).toBeVisible();
-    await button(page, 'Undo').click();
+    await act('Undo').click();
     await expect(box).toHaveValue('0');
-    await button(page, 'Count As Right').click();
+    await act('Count As Right').click();
     await answerYes(page, 'Count As Right');
-    await expect(panel(page)).toContainText('18 of 18 right');
-    await button(page, 'Drop This Question').click();
+    await expect(one).toContainText('18 of 18 right');
+    await act('Drop This Question').click();
     await expect(page.getByRole('alertdialog')).toContainText('the quiz becomes out of 12.');
     await answerYes(page, 'Drop Question');
-    await expect(button(page, 'Put It Back')).toBeFocused();
+    await expect(act('Put It Back')).toBeFocused();
     await page.getByRole('tab', { name: 'By Student' }).click();
     await expect(who(page, 'Liam')).toContainText('12 / 12');
+  });
+
+  test('has every question on one page, and goes to the one pressed (R2 X8)', async ({ page }) => {
+    await openQuiz(page, PLANT, '&view=question');
+    const questions = page.getByRole('list', { name: 'Questions' }).getByRole('button');
+    await expect(questions).toHaveCount(10);
+    await expect(panel(page)).toHaveCount(10);
+    const at = number => page.getByRole('region', { name: `Question ${number}`, exact: true });
+    await questions.nth(5).click();
+    await expect(at(6).getByRole('heading', { level: 2 })).toBeInViewport();
+    await expect(questions.nth(5)).toHaveAttribute('aria-current', 'true');
+    await at(6).getByRole('button', { name: 'Next Question' }).click();
+    await expect(at(7).getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(questions.nth(6)).toHaveAttribute('aria-current', 'true');
+    await at(1).evaluate(section => section.parentElement.scrollTo(0, 0));
+    await expect(questions.first()).toHaveAttribute('aria-current', 'true');
+  });
+
+  test('lists only the students Assignments shows, who stay once graded, until Show All (M7)', async ({ page }) => {
+    await page.goto(`${NEW_APP}/assignments?course=sci8`);
+    await page
+      .getByRole('button', { name: /^To Grade/ })
+      .first()
+      .click();
+    await page.locator(`a[href*="${PLANT}"][href*="/quizzes"]`).click();
+    await expect(page).toHaveURL(/show=toGrade/);
+    const rows = list(page).getByRole('button');
+    await expect(who(page, 'Hannah')).toHaveCount(0);
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(2);
+    await levels(page, 'Data Patterns').getByRole('button', { name: 'Proficient' }).click();
+    await page.getByRole('button', { name: /^Confirm \d+ Students$/ }).click();
+    await answerYes(page, /^Confirm/);
+    await expect(rows).toHaveCount(count);
+    await page.getByRole('tab', { name: 'By Competency' }).click();
+    await expect(page.getByRole('table').getByRole('button', { name: /^Hannah/ })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'By Student' }).click();
+    await button(page, 'Show All').click();
+    await expect(who(page, 'Hannah')).toBeVisible();
+  });
+
+  test('Class Results has each question’s results, and opens the quiz on one (Class Results H1 H4, Y6 Y7 Y9)', async ({
+    page,
+  }) => {
+    await page.goto(`${NEW_APP}/gradebook`);
+    await page.getByRole('button', { name: 'Class Results for Plant Growth Quick Check' }).click();
+    const results = page.getByRole('list', { name: 'Results by Question' });
+    await expect(results.getByRole('link')).toHaveCount(10);
+    await expect(results.getByRole('link').first()).toHaveAccessibleName(
+      /^Question 1, .* 16 Right, 0 Partly Right, 2 Not Right, 89% right\. Most Picked Wrong: “A pie chart” \(2\)\. Open/,
+    );
+    const { violations } = await new AxeBuilder({ page })
+      .include('[aria-label="Results by Question"]')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .disableRules('color-contrast')
+      .analyze();
+    expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+    await results.getByRole('link').nth(3).click();
+    await expect(page.getByRole('list', { name: 'Questions' }).locator('[aria-current]')).toContainText('Question 4');
   });
 
   test('a score can be typed, and a mark goes on to the next student by key (N11 N12 N13)', async ({ page }) => {

@@ -2,19 +2,28 @@ import type { QuizLevel } from '../../../data-api/quizTries.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { stepRead } from '../../../data-api/quizConfirm.ts';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
+import type { OnlyStudents } from '../model/card.ts';
 import { whyNone } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ByCompetency.module.css';
 import links from './Links.module.css';
 import { Name } from './RowParts.tsx';
+import { Only } from './Only.tsx';
 import type { Grading } from './useGrading.ts';
 
 /** Everyone's level on each competency, in one table. A name or a level opens that student. */
-export function ByCompetency({ grading }: { readonly grading: Grading }) {
+export function ByCompetency(props: {
+  readonly grading: Grading;
+  /** Null for the whole class. */
+  readonly only: OnlyStudents | null;
+  readonly onShowAll: () => void;
+}) {
+  const { grading, only } = props;
   const { quiz } = grading;
   const competencies = quiz.students[0]?.levels ?? [];
   return (
     <div className={css['page']}>
+      {only && <Only words={only.words} onShowAll={props.onShowAll} />}
       <table className={css['table']}>
         <caption className={css['caption']}>Levels by competency</caption>
         <thead>
@@ -29,7 +38,7 @@ export function ByCompetency({ grading }: { readonly grading: Grading }) {
           </tr>
         </thead>
         <tbody>
-          {quiz.students.map(student => (
+          {(only?.students ?? quiz.students).map(student => (
             <Rows key={student.id} grading={grading} student={student} columns={competencies.length} />
           ))}
         </tbody>

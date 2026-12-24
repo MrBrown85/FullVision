@@ -2,7 +2,7 @@ import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { use, useEffect, useRef } from 'react';
 import { textOf } from '../data-api/check.ts';
 import { classIdNow } from '../data-api/classes.ts';
-import type { AssessmentId, ClassId, StudentId } from '../data-api/ids.ts';
+import type { AssessmentId, ClassId, QuestionId, StudentId } from '../data-api/ids.ts';
 import { assessmentIdNow, toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
@@ -34,6 +34,7 @@ import { useMessages } from './useMessages.ts';
 import { forWork, usePrintRubrics } from './usePrintRubrics.tsx';
 import { usePicking } from './usePicked.tsx';
 import { ListOpen } from './useRosterPanel.ts';
+import type { ShownBy } from './useQuizFirst.ts';
 import { useQuizFirst } from './useQuizFirst.ts';
 import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
@@ -123,18 +124,26 @@ function ClassAssignments(props: {
 const rowsOf = (classId: ClassId, ids: readonly StudentId[]) =>
   ids.flatMap(id => readStudents(classId, 'lastName').filter(student => student.id === id));
 
+type Asked = Parameters<ReturnType<typeof useGrading>['grade']>[0];
+type QuizFirst = { readonly grade: (asked: Asked & ShownBy) => void };
+
 const graderFor =
-  (classId: ClassId, grading: ReturnType<typeof useGrading>, byGroup: boolean): OpenGrader =>
-  (assessmentId, students, first, opener, isWaiting = false) =>
+  (classId: ClassId, grading: QuizFirst, byGroup: boolean): OpenGrader =>
+  (assessmentId, students, first, opener, show, isWaiting = false) =>
     grading.grade({
       assessmentId,
       students: rowsOf(classId, students),
       row: students.indexOf(first),
       byGroup,
       show: isWaiting ? 'toGrade' : 'all',
+      listed: quizShow(show),
       from: opener.getBoundingClientRect(),
       onClosed: () => opener.focus({ preventScroll: true }),
     });
+
+/** What a quiz's page can list by: To Return keeps everyone. */
+const quizShow = (show: WorkShow | undefined): string | undefined =>
+  show === 'all' || show === 'toReturn' ? undefined : show;
 
 const check: Leads['check'] = plans => checkCopies(plans, 'Add');
 
@@ -210,8 +219,12 @@ function useLeads(classId: ClassId, linked: Linked) {
       {bank.box}
     </>
   );
-  const quizLine: Leads['quizLine'] = id => (
-    <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, { onlyChanged })} />
+  const quizLine: Leads['quizLine'] = (id, show) => (
+    <QuizLine
+      classId={classId}
+      assessmentId={id}
+      pageOf={onlyChanged => quizAt(classId, id, { onlyChanged, show: quizShow(show) })}
+    />
   );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   const { openResults } = results;
@@ -225,6 +238,7 @@ const resultWays = (classId: ClassId, { editPage }: Ways) => ({
   editPage,
   printPage: (print: AssessmentId) => printAt(classId, print),
   observationsPage: '/observations',
+  questionPage: (quiz: AssessmentId, question: QuestionId) => quizAt(classId, quiz, { question }),
 });
 
 function waysFrom(classId: ClassId, go: (href: string) => void): Ways {

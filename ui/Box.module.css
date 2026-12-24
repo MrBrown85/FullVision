@@ -54,6 +54,11 @@
   gap: var(--space-2) var(--space-3);
 }
 
+/* With only an × beside it, a long title goes onto a second line and the × stays in the corner. */
+.wide .head:has(> .title + button:last-child) {
+  flex-wrap: nowrap;
+}
+
 .head > :last-child:not(:first-child) {
   margin-left: auto;
 }

@@ -5,7 +5,6 @@ export const LABELS = {
   writeCommentsTip: 'Write and approve each student’s report comment.',
   printReports: 'Print Reports',
   printReportsTip: 'Build and print the class’s report cards.',
-  severalCourses: 'Reporting for a Class with Two or More Courses',
   report: 'Report',
   reportTip: 'The report you are working on. Each report keeps its own comments and attendance.',
   studentsReady: 'Students Ready',
