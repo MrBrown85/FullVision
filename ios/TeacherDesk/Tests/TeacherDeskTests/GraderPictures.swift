@@ -198,6 +198,18 @@ extension GradebookPictures {
     }
   }
 
+  /// The message with its Undo, on each kind of work with a box to type in.
+  @Test(.enabled(if: folder != nil), .serialized, arguments: GraderTests.messageWorks)
+  func takesTheGradersMessage(_ kind: String, _ work: String) async throws {
+    let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.benchmark)
+    defer { page.close() }
+    let grader = try await page.open(0, work)
+    try #require(page.sheet).beKey()
+    try await page.tell(with: grader)
+    try await Task.sleep(for: .milliseconds(400))
+    try take(try #require(page.sheet), "grader-message-\(kind)")
+  }
+
   /// A rubric's own six levels, in the smallest window.
   @Test(.enabled(if: folder != nil)) func takesSixLevels() async throws {
     let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.sixLevels, width: 800, height: 600)
