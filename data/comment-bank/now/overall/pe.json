@@ -1,0 +1,262 @@
+{
+  "group": "Overall",
+  "subjects": ["pe"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n688",
+          "text": "{His} strongest skill is explaining how to stay safe in an activity.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "safety" }
+        },
+        {
+          "id": "n689",
+          "text": "Before an activity, {he} can explain how to keep it safe for everyone.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "safety" }
+        },
+        {
+          "id": "n690",
+          "text": "{His} highest marks are for explaining how to stay safe in an activity.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "safety" }
+        },
+        {
+          "id": "n691",
+          "text": "The skill marked highest so far is describing a healthy choice and how it helps the body or mind.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "wellbeing" }
+        },
+        {
+          "id": "n692",
+          "text": "When {he} [names|name] a healthy choice, {he} can say how it helps the body or mind.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "wellbeing" }
+        },
+        {
+          "id": "n693",
+          "text": "The marks are highest where {he} [explains|explain] healthy choices and their effects.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "wellbeing" }
+        },
+        {
+          "id": "n694",
+          "text": "Of {his} skills, the strongest is encouraging teammates and including others in an activity.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "leading" }
+        },
+        {
+          "id": "n695",
+          "text": "In an activity, {he} [encourages|encourage] teammates and [includes|include] others.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "leading" }
+        },
+        {
+          "id": "n696",
+          "text": "{His} highest marks are for including others and encouraging the team.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "leading" }
+        },
+        {
+          "id": "n697",
+          "text": "So far, the skill {he} [has|have] shown most is setting a fitness goal and tracking progress toward it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "fitness" }
+        },
+        {
+          "id": "n698",
+          "text": "When {he} [sets|set] a fitness goal, {he} [tracks|track] progress toward it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "fitness" }
+        },
+        {
+          "id": "n699",
+          "text": "The highest marks so far are for fitness goals set and tracked over time.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "fitness" }
+        },
+        {
+          "id": "n700",
+          "text": "{His} strongest skill is practising a movement and using it in a game.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "movement" }
+        },
+        {
+          "id": "n701",
+          "text": "When {he} [practises|practise] a movement, {he} can use it in a game or activity.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "movement" }
+        },
+        {
+          "id": "n702",
+          "text": "Where {he} [uses|use] a practised movement in a game, {his} marks are highest.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "movement" }
+        }
+      ]
+    },
+    "strengths-more": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n769",
+          "text": "{He} can plan the route, the weather and the gear before an outdoor activity.",
+          "when": { "topSkill": "outdoor" }
+        },
+        {
+          "id": "n770",
+          "text": "Before an outdoor activity, {he} [checks|check] the route, the weather and the gear.",
+          "when": { "topSkill": "outdoor" }
+        },
+        {
+          "id": "n771",
+          "text": "Route, weather and gear are planned before each outdoor activity {he} [joins|join].",
+          "when": { "topSkill": "outdoor" }
+        },
+        {
+          "id": "n772",
+          "text": "{He} can read the play in a game and move to open space before the pass.",
+          "when": { "topSkill": "strategy" }
+        },
+        {
+          "id": "n773",
+          "text": "In a game, {he} [reads|read] the play and [moves|move] to open space before the pass arrives.",
+          "when": { "topSkill": "strategy" }
+        },
+        {
+          "id": "n774",
+          "text": "Game play is a strength: {he} [sees|see] the play and [finds|find] open space early.",
+          "when": { "topSkill": "strategy" }
+        },
+        {
+          "id": "n775",
+          "text": "{He} can plan a day of food and water that gives the body what an active day needs.",
+          "when": { "topSkill": "nutrition" }
+        },
+        {
+          "id": "n776",
+          "text": "When {he} [plans|plan] a day of eating, the food and water match what an active body needs.",
+          "when": { "topSkill": "nutrition" }
+        },
+        {
+          "id": "n777",
+          "text": "Planning food and water for an active day is a strength {he} [has|have] shown.",
+          "when": { "topSkill": "nutrition" }
+        },
+        {
+          "id": "n778",
+          "text": "{He} can describe what a healthy relationship looks like and where to find help.",
+          "when": { "topSkill": "relationships" }
+        },
+        {
+          "id": "n779",
+          "text": "When {he} [describes|describe] a healthy relationship, {he} [names|name] its signs and where help can be found.",
+          "when": { "topSkill": "relationships" }
+        },
+        {
+          "id": "n780",
+          "text": "The signs of a healthy relationship, and where to find help, are things {he} can describe.",
+          "when": { "topSkill": "relationships" }
+        },
+        {
+          "id": "n781",
+          "text": "{He} can explain the risks of a substance and practise a way to say no.",
+          "when": { "topSkill": "substances" }
+        },
+        {
+          "id": "n782",
+          "text": "When {he} [explains|explain] a substance, {he} [names|name] its risks and [shows|show] a way to say no.",
+          "when": { "topSkill": "substances" }
+        },
+        {
+          "id": "n783",
+          "text": "Both the risks of a substance and a way to say no are things {he} can explain.",
+          "when": { "topSkill": "substances" }
+        },
+        {
+          "id": "n784",
+          "text": "{He} can hold a steady pace for a whole run instead of starting fast and fading.",
+          "when": { "topSkill": "pacing" }
+        },
+        {
+          "id": "n785",
+          "text": "On a run, {his} pace stays even from the start to the end.",
+          "when": { "topSkill": "pacing" }
+        },
+        {
+          "id": "n786",
+          "text": "Pacing is a strength: {he} [runs|run] the whole distance at one speed.",
+          "when": { "topSkill": "pacing" }
+        },
+        {
+          "id": "n787",
+          "text": "{He} can name a way to lower stress and use it before a test or a game.",
+          "when": { "topSkill": "stress" }
+        },
+        {
+          "id": "n788",
+          "text": "Before a test or a game, {he} [uses|use] a way to lower stress that {he} can name.",
+          "when": { "topSkill": "stress" }
+        },
+        {
+          "id": "n789",
+          "text": "Using a named way to lower stress before a test or game is a strength {he} [has|have] shown.",
+          "when": { "topSkill": "stress" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        { "id": "n950", "text": "{He} can explain how to stay safe in an activity.", "when": { "topSkill": "safety" } },
+        {
+          "id": "n951",
+          "text": "How to stay safe in an activity is something {he} can explain.",
+          "when": { "topSkill": "safety" }
+        },
+        {
+          "id": "n952",
+          "text": "{He} can describe a healthy choice and how it helps the body or mind.",
+          "when": { "topSkill": "wellbeing" }
+        },
+        {
+          "id": "n953",
+          "text": "A healthy choice, and how it helps the body or mind, is something {he} can describe.",
+          "when": { "topSkill": "wellbeing" }
+        },
+        {
+          "id": "n954",
+          "text": "{He} can encourage teammates and include others in an activity.",
+          "when": { "topSkill": "leading" }
+        },
+        {
+          "id": "n955",
+          "text": "Teammates are encouraged and others included when {he} [plays|play].",
+          "when": { "topSkill": "leading" }
+        },
+        {
+          "id": "n956",
+          "text": "{He} can set a fitness goal and track progress toward it.",
+          "when": { "topSkill": "fitness" }
+        },
+        {
+          "id": "n957",
+          "text": "A fitness goal, with progress tracked toward it, is a strength of {his} work in PE.",
+          "when": { "topSkill": "fitness" }
+        },
+        {
+          "id": "n958",
+          "text": "{He} can practise a movement skill and use it in a game or activity.",
+          "when": { "topSkill": "movement" }
+        },
+        {
+          "id": "n959",
+          "text": "Movement skills {he} [practises|practise] appear in games and activities.",
+          "when": { "topSkill": "movement" }
+        }
+      ]
+    }
+  }
+}

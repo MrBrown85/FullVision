@@ -2,22 +2,18 @@
 import { may } from './access.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
-import {
-  _pageLocks,
-  _savedClassListFor,
-  COURSES,
-  getActiveCourse,
-  inDemoMode,
-  initAllCourses,
-  initData,
-  isSupabaseDegraded,
-  loadSeedIfNeeded,
-  migrateAllStudents,
-  resetDemoData,
-  startDemoMode,
-  switchActiveCourse,
-  v2Queue,
-} from './layer.ts';
+import './layer.ts';
+import { _pageLocks } from '../shared/data-class-bundle.ts';
+import { initData } from '../shared/data-class-loading.ts';
+import { getActiveCourse } from '../shared/data-course-list.ts';
+import { switchActiveCourse } from '../shared/data-courses-terms.ts';
+import { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
+import { _savedClassListFor, initAllCourses } from '../shared/data-landing.ts';
+import { migrateAllStudents } from '../shared/data-shape-upgrades.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { COURSES } from '../shared/data.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { startDemoMode } from '../shared/sign-in.ts';
 
 let started = false;
 /** The class list saved on this device, once it has opened ahead of the server's. */

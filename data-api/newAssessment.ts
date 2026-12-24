@@ -8,19 +8,15 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import { readCompetencies, readModules } from './competencies.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from './ids.ts';
 import { toAssessmentId, toCompetencyId, toRubricId } from './ids.ts';
-import {
-  COMPLETE_MAX_POINTS,
-  courseToday,
-  cssColor,
-  getAssessments,
-  getReturnSettings,
-  getRubricById,
-  getRubrics,
-  getSections,
-  rubricScoredTagIds,
-  saveAssessments,
-  uid,
-} from './layer.ts';
+import './layer.ts';
+import { rubricScoredTagIds } from '../shared/calc.ts';
+import { COMPLETE_MAX_POINTS } from '../shared/constants.ts';
+import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getSections } from '../shared/data-learning-map.ts';
+import { getRubricById, getRubrics } from '../shared/data-rubrics.ts';
+import { cssColor, uid } from '../shared/data-utilities.ts';
+import { courseToday } from '../shared/data.ts';
 
 /** Competencies is a level on each competency, with no rubric. It is stored as Rubric is, with none chosen. */
 export type NewScoring = 'rubric' | 'points' | 'complete' | 'competencies';

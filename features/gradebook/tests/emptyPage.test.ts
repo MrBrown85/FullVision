@@ -1,26 +1,54 @@
 import { expect, it } from 'vitest';
 import { emptyPage } from '../model/emptyPage.ts';
 
-const ALL = { problem: '', students: 2, assessments: 3, shownStudents: 2, shownAssessments: 3 };
+const ALL = {
+  problem: '',
+  state: 'here',
+  students: 2,
+  assessments: 3,
+  shownStudents: 2,
+  shownAssessments: 3,
+} as const;
+const NO_STUDENTS = { ...ALL, students: 0, shownStudents: 0 };
+const NO_WORK = { ...ALL, assessments: 0, shownAssessments: 0 };
+const NOTHING = { ...NO_STUDENTS, assessments: 0, shownAssessments: 0 };
 
 it('shows the grid when there is something in it', () => {
   expect(emptyPage(ALL, 'mia')).toBeNull();
 });
 
 it('never calls a class that could not be opened empty', () => {
-  const none = { students: 0, assessments: 0, shownStudents: 0, shownAssessments: 0 };
   const problem = 'This class could not be loaded.';
-  expect(emptyPage({ ...none, problem }, '')).toEqual({ text: problem, wayOut: null });
+  expect(emptyPage({ ...NOTHING, state: 'failed', problem }, '')).toEqual({ text: problem, wayOut: null });
 });
 
 it('says what the class is missing', () => {
-  const none = { ...ALL, students: 0, shownStudents: 0 };
-  expect(emptyPage({ ...none, assessments: 0, shownAssessments: 0 }, '')).toEqual({
+  expect(emptyPage(NOTHING, '')).toEqual({
     text: 'This class has no students or assessments yet.',
     wayOut: 'addStudents',
   });
-  expect(emptyPage(none, '')).toEqual({ text: 'No students in this class yet.', wayOut: 'addStudents' });
-  expect(emptyPage({ ...ALL, assessments: 0, shownAssessments: 0 }, '')?.wayOut).toBeNull();
+  expect(emptyPage(NO_STUDENTS, '')).toEqual({ text: 'No students in this class yet.', wayOut: 'addStudents' });
+  expect(emptyPage(NO_WORK, '')?.wayOut).toBeNull();
+});
+
+it.each([
+  ['coming', 'Loading this class…'],
+  ['unchecked', 'Checking for updates…'],
+  ['failed', 'This Class Didn’t Load'],
+] as const)('never says a class has none while it is %s', (state, text) => {
+  for (const none of [NOTHING, NO_STUDENTS, NO_WORK]) {
+    const empty = emptyPage({ ...none, state }, '');
+    expect(empty?.text).not.toMatch(/yet/);
+    expect(empty).toEqual({ text, wayOut: null });
+  }
+  // What is here shows, whatever is on its way.
+  expect(emptyPage({ ...ALL, state }, '')).toBeNull();
+});
+
+it('says an empty class is empty with no internet too', () => {
+  for (const none of [NOTHING, NO_STUDENTS, NO_WORK])
+    expect(emptyPage({ ...none, state: 'offline' }, '')).toEqual(emptyPage(none, ''));
+  expect(emptyPage({ ...NOTHING, state: 'offline' }, '')?.wayOut).toBe('addStudents');
 });
 
 it('offers the way back from filters, a search, and a link to students who left', () => {

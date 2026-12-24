@@ -16,14 +16,23 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 | `data-api/`              | The door: typed reads and saves over the data layer (`docs/data-api.md`) | `shared/`                            |
 | `features/<page>/model/` | Page rules. No screen code, no React, no browser                         | `data-api/`                          |
 | `features/<page>/web/`   | The page's React screens                                                 | its own `model/`, `data-api/`, `ui/` |
+| `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code       | its own page, `data-api/`            |
 | `features/<page>/tests/` | A test for each page rule, by the same name                              | its own page, `data-api/`, `ui/`     |
 | `ui/`                    | Shared React parts                                                       | nothing else                         |
 | `app/`                   | The frame that puts the pages together (`main.tsx`)                      | `features/`, `data-api/`, `ui/`      |
 
+## Lists Every Page Adds To
+
+Two pages' pull requests never edit the same line, so a page puts its own where only it writes:
+
+- What the Mac is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
+- A page: its row is already in `app/pages.ts` and its route in `app/routes.tsx`. Building it replaces what is in its own file (`app/DashboardPage.tsx`).
+- An icon (`ui/Icon.tsx`) or a shared word (`ui/labels.ts`): at its place in order of name, never at the end.
+
 ## What Is Checked
 
 - **Size.** A file at most 400 lines, a function 50.
-- **Structure.** The table above. No two files import each other in a circle. Nothing new on `window`. TypeScript only. No `utils`, `helpers`, `common` or `misc`.
+- **Structure.** The table above. No two files import each other in a circle. A `data-api/` file imports `./layer.ts` ahead of anything in `shared/`, so the data layer starts in order. Nothing new on `window`. TypeScript only. No `utils`, `helpers`, `common` or `misc`.
 - **Copies.** No block of 8 or more lines of code in two files: share it. Blank lines, comments, imports, lines of only brackets and lists of props (`readonly width: number;`) don't count. Tests and stories aren't compared.
 - **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`. A student's, class's or assessment's id has its own type, not `string`.
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
@@ -31,6 +40,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
 - **Tests.** Every file in `model/` has one. No test reads source as text.
+- **Ticks.** In a page's list (`docs/plans/*-parity.md`), a line ticked under Web is named in the title of a web test, `(A14, B2-B4)`, and one ticked under Mac in a Swift test's `@Test("A14: …")` or the comment right above it. Only a test that runs and checks something counts: not one that is skipped, commented out, expected to fail or empty. The list's "Its tests" line says which tests are its own; in another page's test, write `Gradebook G5`. `docs/plans/ticks-owed.json` holds the ticks still without one, and may only shrink.
 - **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.
 - **Switching a rule off** is for one line, with a reason: `// oxlint-disable-next-line rule-name -- why`.

@@ -1,0 +1,212 @@
+{
+  "group": "Overall",
+  "subjects": ["socials"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n601",
+          "text": "{His} strongest skill is judging a past event fairly, by what people knew at the time.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "ethical" }
+        },
+        {
+          "id": "n602",
+          "text": "When {he} [judges|judge] a choice made in the past, {he} [weighs|weigh] what people knew then.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "ethical" }
+        },
+        {
+          "id": "n603",
+          "text": "{His} highest marks are for fair judgments about past events and the people in them.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "ethical" }
+        },
+        {
+          "id": "n604",
+          "text": "The skill marked highest so far is explaining why an event mattered and who felt its effects.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "significance" }
+        },
+        {
+          "id": "n605",
+          "text": "When {he} [writes|write] about an event, {he} [says|say] why it mattered and who it changed.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "significance" }
+        },
+        {
+          "id": "n606",
+          "text": "The marks are highest where {he} [shows|show] why an event mattered and to whom.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "significance" }
+        },
+        {
+          "id": "n607",
+          "text": "Of {his} skills, the strongest is judging a source by who made it and why.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "perspective" }
+        },
+        {
+          "id": "n608",
+          "text": "When {he} [reads|read] a source, {he} [asks|ask] who made it and what that person wanted.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "perspective" }
+        },
+        {
+          "id": "n609",
+          "text": "{His} highest marks so far are for weighing who made a source and why.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "perspective" }
+        },
+        {
+          "id": "n610",
+          "text": "So far, the skill {he} [has|have] shown most is explaining what caused an event and what it led to.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "cause" }
+        },
+        {
+          "id": "n611",
+          "text": "When {he} [explains|explain] an event, {he} [links|link] each cause to its results.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "cause" }
+        },
+        {
+          "id": "n612",
+          "text": "The highest marks so far are for tracing an event from its causes to its results.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "cause" }
+        },
+        {
+          "id": "n613",
+          "text": "{His} strongest skill is showing what changed over time and what stayed the same.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "continuity" }
+        },
+        {
+          "id": "n614",
+          "text": "When {he} [compares|compare] two times, {he} [names|name] what changed and what did not.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "continuity" }
+        },
+        {
+          "id": "n615",
+          "text": "Where {he} [describes|describe] change over time alongside what stayed the same, {his} marks are highest.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "continuity" }
+        },
+        {
+          "id": "n616",
+          "text": "The skill marked highest so far is supporting each claim with evidence from a source.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "evidence" }
+        },
+        {
+          "id": "n617",
+          "text": "When {he} [makes|make] a claim about the past, {he} [gives|give] the source behind it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "evidence" }
+        },
+        {
+          "id": "n618",
+          "text": "{His} highest marks are for claims that rest on evidence from the sources.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "evidence" }
+        },
+        {
+          "id": "n619",
+          "text": "Of {his} skills, the strongest is asking a clear question and gathering sources to answer it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "inquiry" }
+        },
+        {
+          "id": "n620",
+          "text": "When {he} [starts|start] an inquiry, {he} [asks|ask] a question that sources can answer.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "inquiry" }
+        },
+        {
+          "id": "n621",
+          "text": "The marks are highest for the questions {he} can answer with the sources {he} [finds|find].",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "inquiry" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n892",
+          "text": "{He} can judge a past event fairly, by what people knew at the time.",
+          "when": { "topSkill": "ethical" }
+        },
+        {
+          "id": "n893",
+          "text": "Fair judgments about the past, resting on what people knew then, are a strength of {his} work.",
+          "when": { "topSkill": "ethical" }
+        },
+        {
+          "id": "n894",
+          "text": "{He} can explain why an event mattered and who it affected.",
+          "when": { "topSkill": "significance" }
+        },
+        {
+          "id": "n895",
+          "text": "Why an event mattered, and to whom, is something {he} [explains|explain] with care.",
+          "when": { "topSkill": "significance" }
+        },
+        {
+          "id": "n896",
+          "text": "{He} can judge a source by who created it and why.",
+          "when": { "topSkill": "perspective" }
+        },
+        {
+          "id": "n897",
+          "text": "Who created a source, and why, is a question {he} [asks|ask] of a source.",
+          "when": { "topSkill": "perspective" }
+        },
+        {
+          "id": "n898",
+          "text": "{He} can explain the causes of an event and its results.",
+          "when": { "topSkill": "cause" }
+        },
+        {
+          "id": "n899",
+          "text": "The causes of an event and its results are things {he} can explain in order.",
+          "when": { "topSkill": "cause" }
+        },
+        {
+          "id": "n900",
+          "text": "{He} can explain what changed over time and what stayed the same.",
+          "when": { "topSkill": "continuity" }
+        },
+        {
+          "id": "n901",
+          "text": "Change over time, and what stayed the same, is a strength of {his} work.",
+          "when": { "topSkill": "continuity" }
+        },
+        {
+          "id": "n902",
+          "text": "{He} can support each claim with evidence from a source.",
+          "when": { "topSkill": "evidence" }
+        },
+        {
+          "id": "n903",
+          "text": "Each claim in {his} work rests on evidence from a source.",
+          "when": { "topSkill": "evidence" }
+        },
+        {
+          "id": "n904",
+          "text": "{He} can ask a clear question and gather sources to answer it.",
+          "when": { "topSkill": "inquiry" }
+        },
+        {
+          "id": "n905",
+          "text": "A clear question, and the sources to answer it, is how {his} inquiries begin.",
+          "when": { "topSkill": "inquiry" }
+        }
+      ]
+    }
+  }
+}
