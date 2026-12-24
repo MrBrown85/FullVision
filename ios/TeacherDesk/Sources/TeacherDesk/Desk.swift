@@ -236,9 +236,10 @@ public final class Desk {
   }
 
   /// What the sync dot shows: where the saves are, and one that never reached the queue, which the data layer can't know.
-  var dot: Door.Saving? {
-    guard let saving, saving.state != .problem, !lost.isEmpty else { return saving }
-    return Door.Saving(state: .problem, words: "Some changes couldn’t be saved")
+  var dot: (state: Door.Saving.State, words: String)? {
+    guard let saving else { return nil }
+    if saving.state == .problem || lost.isEmpty { return (saving.state, saving.words) }
+    return (.problem, "Some changes couldn’t be saved")
   }
 
   func trySavingAgain() {
