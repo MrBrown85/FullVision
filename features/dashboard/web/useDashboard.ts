@@ -23,7 +23,7 @@ export function useDashboard(classId: ClassId): Dashboard {
   }, [classId, isWaiting, isReachable]);
   // Left open, it asks for new quiz answers as the class changes, as today's does each time it draws again.
   useEffect(() => {
-    
+    if (!isWaiting) lookForQuizAnswers(classId);
   }, [classId, isWaiting, rest]);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `rest` and `term` say when to count again
   const now = useMemo(() => readDashboard(classId), [rest, term, classId]);
