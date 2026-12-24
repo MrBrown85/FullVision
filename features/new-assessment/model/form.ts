@@ -21,6 +21,7 @@ import { readWorkAsked } from '../../../data-api/workAsked.ts';
 import type { AssessmentDraft, FormLink, Stop } from './draft.ts';
 import { draftOf, firstDraft, NO_LINK, stopOf } from './draft.ts';
 import { isWhole } from './ready.ts';
+import { rubricsFor } from './rubricChosen.ts';
 
 interface ClassOffer {
   readonly id: string;
@@ -100,7 +101,7 @@ function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
     ...draft,
     categoryId: held(readCategories(classId), draft.categoryId),
     moduleId: held(readModules(classId), draft.moduleId),
-    rubricId: held(readRubrics(classId), draft.rubricId),
+    rubricId: held(rubricsFor(classId, draft), draft.rubricId),
     competencyIds: draft.competencyIds.filter(id => held(choosable, id)),
   };
 }
@@ -110,7 +111,7 @@ function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
 export function withDraft(form: AssessmentForm, changed: AssessmentDraft): AssessmentForm {
   const draft = onClass(form.classId, changed);
   const isChosen = draft.rubricId !== form.draft.rubricId;
-  const own = isChosen && readRubrics(form.classId).find(({ id }) => id === draft.rubricId)?.competencyIds;
+  const own = isChosen && rubricsFor(form.classId, draft).find(({ id }) => id === draft.rubricId)?.competencyIds;
   return {
     ...form,
     draft: own ? { ...draft, competencyIds: own } : draft,
@@ -167,7 +168,8 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
     const unseen = before.filter(({ id }) => !known.some(offer => offer.id === id));
     return { ...form, classId, first: withMoved(form.first, now), draft, offers: [...known, ...unseen] };
   }
-  const left = [draft.categoryId, draft.moduleId, draft.rubricId, ...draft.competencyIds].filter(
+  const rubricId = draft.made?.rubric.id === draft.rubricId ? null : draft.rubricId; // one made here is in no class yet
+  const left = [draft.categoryId, draft.moduleId, rubricId, ...draft.competencyIds].filter(
     id => id && !known.some(offer => offer.id === id),
   );
   const names = before.filter(({ id }) => left.some(gone => gone === id)).map(({ name }) => name);

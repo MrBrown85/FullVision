@@ -17,6 +17,8 @@ import { handoutProblem, NO_HANDOUTS } from './handouts.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 import { readinessOf } from './ready.ts';
+import type { BlankRubric, MadeRubric } from './rubricChosen.ts';
+import { isWritten } from './rubricChosen.ts';
 import { isCloseEarly } from './studentWork.ts';
 
 export interface AssessmentDraft extends AssessmentChoices {
@@ -31,6 +33,12 @@ export interface AssessmentDraft extends AssessmentChoices {
   /** What students are asked to send. */
   readonly work: WorkAsked;
   readonly handouts: HandoutsDraft;
+  /** A rubric made for this work, saved with it. It is chosen while `rubricId` is its own. */
+  readonly made: MadeRubric | null;
+  /** The one being written, open or folded away. */
+  readonly blank: BlankRubric | null;
+  /** Rows of pair or group work the teacher ticked or cleared, by row: graded for each student. */
+  readonly each: Readonly<Record<string, boolean>>;
 }
 
 /** What a link to the form already chose. Days as YYYY-MM-DD, '' for none. */
@@ -74,6 +82,9 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
     together: ALONE,
     work: FIRST_WORK,
     handouts: NO_HANDOUTS,
+    made: null,
+    blank: null,
+    each: {},
   };
 }
 
@@ -84,14 +95,14 @@ export function draftOf(
   list: readonly Handout[] = [],
 ): AssessmentDraft {
   const points = String((choices.scoring === 'points' && outOf) || 100);
-  const handouts = { ...NO_HANDOUTS, list };
-  return { ...choices, points, followed: choices.assigned, isAsLast: false, factorTyped: null, work, handouts };
+  const typed = { points, followed: choices.assigned, isAsLast: false, factorTyped: null };
+  return { ...choices, ...typed, work, handouts: { ...NO_HANDOUTS, list }, made: null, blank: null, each: {} };
 }
 
 /** What the draft would be saved as. */
 export function workOf(draft: AssessmentDraft): NewAssessment {
   const { points, isAsLast: _isAsLast, followed: _followed, factorTyped: _typed, ...rest } = draft;
-  const { work: _work, handouts: _handouts, ...choices } = rest;
+  const { work: _work, handouts: _handouts, made: _made, blank: _blank, each: _each, ...choices } = rest;
   return { ...choices, outOf: pointsFrom(points) };
 }
 
@@ -110,7 +121,8 @@ export const isFromRubric = (draft: AssessmentDraft, rubrics: readonly Rubric[])
 export function isFilledIn(draft: AssessmentDraft, first: AssessmentDraft): boolean {
   const { isAsLast, followed, factorTyped } = first;
   const link = draft.handouts.link?.address.trim() ? draft.handouts.link : null; // an empty row for one is nothing
-  return !isSame({ ...draft, isAsLast, followed, factorTyped, handouts: { ...draft.handouts, link } }, first);
+  const { blank } = isWritten(draft.blank) ? draft : first;
+  return !isSame({ ...draft, isAsLast, followed, factorTyped, blank, handouts: { ...draft.handouts, link } }, first);
 }
 
 /** Before it is left. `isEdit`: only the changes are lost. */
@@ -118,7 +130,8 @@ export function discardQuestion(draft: AssessmentDraft, isEdit: boolean) {
   const title = draft.title.trim();
   if (isEdit)
     return { title: LABELS.discardChanges, message: `Your changes to ${title || 'this assessment'} aren’t saved.` };
-  return { title: LABELS.discardTitle, message: `${title || 'This assessment'} hasn’t been created.` };
+  const lost = draft.made ? ' The rubric you made for it isn’t kept either.' : '';
+  return { title: LABELS.discardTitle, message: `${title || 'This assessment'} hasn’t been created.${lost}` };
 }
 
 export const isDueEarly = (draft: AssessmentDraft): boolean =>
