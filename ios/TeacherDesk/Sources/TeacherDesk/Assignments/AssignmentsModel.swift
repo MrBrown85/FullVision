@@ -43,6 +43,8 @@ final class AssignmentsModel {
   var over: Over?
   /// The reading benchmark whose class sheet is on its way to the printer.
   var sheet: Door.AssessmentId?
+  /// A student's own page, at a piece of work.
+  var previewing: StudentPreview?
   var grader: Grader?
   var observing: Observing?
   let results: ClassResults

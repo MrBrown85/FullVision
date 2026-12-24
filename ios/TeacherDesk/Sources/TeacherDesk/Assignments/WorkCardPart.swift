@@ -16,6 +16,7 @@ struct WorkCardPart: View {
   @State private var isOver = false
   @State private var height: CGFloat = 0
   @FocusState private var isInActions: Bool
+  @Environment(\.isNarrowPage) private var isNarrow
 
   private var leads: Rules.CardLeads? { model.page?.cards[card.id] }
   private var landing: Landing.How? { model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil } }
@@ -69,9 +70,11 @@ struct WorkCardPart: View {
           .accessibilityHeading(level)
           .overlay { head.triangle(isOpen: card.isOpen) }
         about
+        // In a narrow window an open card's buttons have a row of their own.
+        if isNarrow, card.isOpen { actions }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      actions
+      if !isNarrow || !card.isOpen { actions }
       Chevron(isOpen: card.isOpen).foregroundStyle(Look.text3)
     }
     .padding(.horizontal, Look.space4)
@@ -182,7 +185,8 @@ struct CardMenu: View {
   @Environment(\.openURL) private var openURL
 
   private static let symbols = [
-    "results": "chart.bar", "print": "printer", "addWork": "plus.rectangle.on.folder", "edit": "pencil",
+    "results": "chart.bar", "print": "printer", "viewAs": "eye", "addWork": "plus.rectangle.on.folder",
+    "edit": "pencil",
     "duplicate": "plus.square.on.square", "copy": "doc.on.doc", "takeBack": "arrow.uturn.backward",
     "assign": "paperplane", "unassign": "eye.slash", "today": "arrow.up.forward.app",
   ]

@@ -17,14 +17,16 @@ final class StudentPreview: NSObject, Identifiable {
   @ObservationIgnored private let desk: Desk
   @ObservationIgnored private let classId: Door.ClassId
   @ObservationIgnored private let studentId: Door.StudentId
+  /// The piece of work it opens at. Nil for their page's own start.
+  @ObservationIgnored private let work: Door.AssessmentId?
   @ObservationIgnored private var loaded: CheckedContinuation<Bool, Never>?
   /// Opens a link the teacher has said yes to. The view's to give.
   @ObservationIgnored var follow: (URL) -> Void = { _ in }
 
   private static let page = "preview-page"
 
-  init(_ desk: Desk, _ classId: Door.ClassId, _ student: Door.Student) {
-    (self.desk, self.classId, studentId, name) = (desk, classId, student.id, student.name)
+  init(_ desk: Desk, _ classId: Door.ClassId, _ student: Door.Student, work: Door.AssessmentId? = nil) {
+    (self.desk, self.classId, studentId, name, self.work) = (desk, classId, student.id, student.name, work)
     let set = WKWebViewConfiguration()
     // Nothing of it stays on this Mac.
     set.websiteDataStore = .nonPersistent()
@@ -49,8 +51,8 @@ final class StudentPreview: NSObject, Identifiable {
       _ = try await call("for (const key in copies) localStorage.setItem(key, copies[key])", ["copies": copies])
       _ = try await view.evaluateJavaScript(script + "\n;0")
       let isOpen = try await call(
-        "return openPreviewHere(JSON.parse(memory), classId, studentId)",
-        ["memory": memory, "classId": classId.rawValue, "studentId": studentId.rawValue])
+        "return openPreviewHere(JSON.parse(memory), classId, studentId, work)",
+        ["memory": memory, "classId": classId.rawValue, "studentId": studentId.rawValue, "work": work?.rawValue ?? ""])
       return isOpen as? Bool == true
     } catch { return false }
   }

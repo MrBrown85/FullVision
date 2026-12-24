@@ -147,6 +147,7 @@ struct OverallComment: View {
     .textFieldStyle(.roundedBorder)
     .focused(at, equals: .box(box))
     .onExitCommand { at.wrappedValue = nil }
+    .accessibilityLabel("Overall comment, \(block.name)")
   }
 }
 

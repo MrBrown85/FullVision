@@ -96,3 +96,21 @@ export function gradeFrom(classId: ClassId, assessmentId: AssessmentId, studentI
   const order = roll.filter(({ stands }) => stands !== 'excused' && isOut(stands) === isOut(own)).map(({ id }) => id);
   return { assessmentId, studentId, studentIds: own === 'excused' ? [studentId] : order };
 }
+
+/** Names across: four, or as many as are 132 px. */
+export const rollColumns = (across: number): number => Math.max(2, Math.min(4, Math.floor((across + 10) / 142)));
+
+/** Which name an arrow, Home or End goes to. The names run down the columns. */
+export function rollStep(key: string, at: number, count: number, columns: number): number | null {
+  const rows = Math.max(1, Math.ceil(count / columns));
+  const by: Readonly<Record<string, number>> = {
+    ArrowDown: at + 1,
+    ArrowUp: at - 1,
+    ArrowRight: at + rows,
+    ArrowLeft: at - rows,
+    Home: 0,
+    End: count - 1,
+  };
+  const to = by[key];
+  return to === undefined || to < 0 || to >= count ? null : to;
+}

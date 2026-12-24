@@ -116,6 +116,8 @@ final class ObservationsModel {
     switch news {
     case .followedUp(let key, let isResolved): if isResolved, filters.openConcerns { staying.insert(key) }
     case .deleted: cardsGone += 1
+    // Hidden again, words that a search found are no longer looked in, and the card may go.
+    case .toggling(let card): press(card) {}
     }
   }
 
@@ -140,7 +142,7 @@ final class ObservationsModel {
       (self.seeking, revealed) = (nil, card.key)
     } else if !feed.more.isEmpty {
       showMore()
-    } else if feed.empty == nil {
+    } else if !cards.isEmpty {
       self.seeking = nil
     }
   }

@@ -33,6 +33,10 @@ public final class Desk {
   var place = Place.page(.dashboard)
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
+  /// What the Dashboard keeps while the class changes, or another page is on screen (Dashboard/DashboardKept.swift).
+  private(set) var dashboard = DashboardKept()
+  /// The files dropped for Add Work, until that page takes them.
+  @ObservationIgnored var filesForWork: [URL] = []
   /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
   @ObservationIgnored var workLink: WorkLink?
   var workVisit = 0
@@ -206,6 +210,7 @@ public final class Desk {
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
+    (dashboard, filesForWork) = (DashboardKept(), [])
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
     finish = {}
     stopIconCount()
@@ -235,7 +240,10 @@ public final class Desk {
 
   func openClass(_ id: Door.ClassId) async {
     guard id != classId else { return }
-    if case .student = place { place = .page(.dashboard) }
+    switch place {
+    case .student, .addWork: place = .page(.dashboard)
+    case .page, .classSettings, .starters: break
+    }
     commentOn = nil
     _ = try? await door.openClass(id)
     await changed()
@@ -278,6 +286,8 @@ enum Place: Hashable {
   /// A class's own settings, which needn't be the open class's.
   case classSettings(Door.ClassId, tab: String)
   case starters
+  /// Add Work for the Class, on one assessment.
+  case addWork(Door.AssessmentId)
 }
 
 /// The six pages, in the page switcher's order.

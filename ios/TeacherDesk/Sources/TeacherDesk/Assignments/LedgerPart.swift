@@ -57,6 +57,7 @@ private struct LedgerRow: View {
   let isPoints: Bool
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  @Environment(\.isNarrowPage) private var isNarrow
   /// What the score being typed would come to.
   @State private var typed: Door.ScoreBox?
 
@@ -67,14 +68,21 @@ private struct LedgerRow: View {
   private var focus: CardFocus { isPoints ? .box(box) : .row(block.studentId, nil) }
 
   var body: some View {
-    HStack(spacing: Look.space3) {
+    // In a narrow window the comment has a line of its own, and so has the name.
+    let row =
+      isNarrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space1))
+      : AnyLayout(HStackLayout(spacing: Look.space3))
+    row {
       HStack(spacing: Look.space2) {
         Text(block.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1).help(block.name)
         BlockMarks(block: block, id: id, model: model)
       }
-      .frame(width: 250, alignment: .leading)
-      if isPoints { score } else { marks }
-      if !block.isGroup { StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model) }
+      .frame(width: isNarrow ? nil : 250, alignment: .leading)
+      HStack(spacing: Look.space3) {
+        if isPoints { score } else { marks }
+        if !block.isGroup { StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model) }
+      }
       OverallComment(block: block, cell: cell, model: model, at: at)
     }
     .padding(.vertical, 2)
@@ -105,6 +113,7 @@ private struct LedgerRow: View {
         }
       )
       .labelsHidden()
+      .accessibilityLabel("Score for \(block.name)")
       .textFieldStyle(.roundedBorder)
       .multilineTextAlignment(.trailing)
       .frame(width: 64)

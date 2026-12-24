@@ -1,16 +1,6 @@
 import type { RefObject } from 'react';
 import { useLayoutEffect, useState } from 'react';
-
-/** What the middle row has to fit in, in pixels. */
-export interface Room {
-  readonly windowHeight: number;
-  /** Where the row starts with the page scrolled to its top. */
-  readonly top: number;
-  /** Across the inside of a tile of the left column, less its padding and border. */
-  readonly across: number;
-  /** The tiles are one under another. */
-  readonly isStacked: boolean;
-}
+import type { Room } from '../model/middleRow.ts';
 
 const TILE_SIDES = 42;
 const narrow = matchMedia('(max-width: 900px)');

@@ -15,7 +15,7 @@ struct FormHandouts: View {
 
   var body: some View {
     LabeledContent(Labels.handouts) {
-      VStack(alignment: .leading, spacing: Look.space2) {
+      VStack(alignment: .trailing, spacing: Look.space2) {
         ForEach(handouts.list, id: \.key) { one in
           HStack(spacing: Look.space2) {
             Image(systemName: one.isLink ? "link" : "doc").accessibilityHidden(true)
@@ -33,7 +33,7 @@ struct FormHandouts: View {
         }
         FormNote(problem: model.problem(at: "handouts"), hint: handouts.words)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(maxWidth: .infinity, alignment: .trailing)
     }
     .fileImporter(isPresented: $isPicking, allowedContentTypes: Self.takes, allowsMultipleSelection: true) {
       if case .success(let files) = $0 { model.read(files) }

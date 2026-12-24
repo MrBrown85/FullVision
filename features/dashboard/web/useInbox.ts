@@ -8,6 +8,7 @@ import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import type { GradeAsk, ToGradeView } from '../model/inbox.ts';
 import { firstWaiting, isTaking, readInboxView, readToGradeView } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
+import { openNow } from '../model/middleRow.ts';
 import { readRollShown } from '../model/rollCall.ts';
 import { useCounted } from './useCounted.ts';
 import type { FilesOver } from './useFileDrag.ts';
@@ -89,8 +90,7 @@ export function useInbox(props: {
   const state: InboxState = {
     tile,
     mode,
-    // One whose work is all graded has shut itself.
-    open: view.stacks.some(({ assessmentId, isQuiz }) => assessmentId === picked && !isQuiz) ? picked : null,
+    open: openNow(view, picked),
     setOpen,
     isAdding,
     setAdding: is => {

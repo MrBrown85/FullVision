@@ -22,6 +22,51 @@ extension GradebookPictures {
     }
   }
 
+  /// The row in each of its states, and the students as cards and as a table, in a window tall enough for all of it.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheWholeDashboard(_ look: NSAppearance.Name) async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    let (door, classId) = (desk.door, try #require(desk.classId))
+    let page = PageInWindow(desk, look: look, size: NSSize(width: 1440, height: 900))
+    defer { page.close() }
+    func shot(_ name: String) async throws {
+      try await Task.sleep(for: .seconds(2))
+      try take(page.spoken.window, "dash-\(name)-\(look == .aqua ? "light" : "dark")")
+    }
+    try await page.shows(try #require(try await page.rules().toGrade).spoken)
+    try await shot("top")
+    let asked = Rules.RowAsked(
+      windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
+    let inbox = try #require(try await door.rules.readMiddleRow(classId, asked: asked).inbox)
+    desk.dashboard.open(inbox.view.stacks.first { !$0.isQuiz }?.assessmentId, in: classId)
+    try await shot("open-stack")
+    desk.dashboard.open(nil, in: classId)
+    try await door.keepClassChoice(.inboxView, classId: classId, choice: "rollcall")
+    try await door.keepClassChoice(.compPage, classId: classId, choice: "core")
+    try await shot("roll-call")
+    try await door.keepClassChoice(.inboxView, classId: classId, choice: "stacks")
+    try await door.keepClassChoice(.compPage, classId: classId, choice: "curricular")
+    let scroll = try #require(
+      page.spoken.window.contentView?.all(NSScrollView.self).max {
+        ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0)
+      })
+    func toStudents() async throws {
+      try await Task.sleep(for: .seconds(1))
+      scroll.contentView.scroll(to: NSPoint(x: 0, y: 740))
+      scroll.reflectScrolledClipView(scroll.contentView)
+    }
+    try await toStudents()
+    try await shot("cards")
+    try await door.keepStudentsAs(.grid)
+    try await toStudents()
+    try await shot("grid")
+    try await door.keepStudentsAs(.cards)
+    page.spoken.window.setContentSize(NSSize(width: 800, height: 700))
+    try await shot("narrow")
+  }
+
   /// What To Grade says when some or all of it didn't load, with the student list shut.
   @Test(.enabled(if: folder != nil), arguments: ["list_quiz", "list_course_submissions_since"])
   func takesTheWorkNotLoaded(_ read: String) async throws {
