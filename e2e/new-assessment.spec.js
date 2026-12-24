@@ -281,6 +281,27 @@ test('Create stops once at a rubric deleted elsewhere, then goes on without one'
   expect(await madeNow(page)).not.toHaveProperty('rubricId');
 });
 
+test('Command+Enter pressed twice in a row stops at the deleted rubric too', async ({ page }) => {
+  await page.clock.install();
+  await openForm(page);
+  const before = (await works(page)).length;
+  await title(page).fill('Pond Life Study');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await button(page, 'Use It Again').click();
+  await page.evaluate(() => window.saveRubrics('sci8', []));
+  await expect(page.getByText('taken off here: Experimental Design Rubric')).toBeVisible();
+  // The page's clock is held, so the second press is soon after the first on any machine.
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(part(page, 'Rubric')).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  expect(await works(page)).toHaveLength(before);
+  await page.clock.runFor(600);
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await page.clock.resume();
+  await expect(column(page, 'Pond Life Study')).toBeVisible();
+});
+
 test('stays on Competencies when the last of them leaves the class, and Create stops', async ({ page }) => {
   await openForm(page);
   await title(page).fill('Pond Life Study');
@@ -458,6 +479,7 @@ test('says another class was opened, when one is while this one is on its way', 
     await window.switchActiveCourse(mine);
     window.__arrive();
   }, mine);
+  await expect(page.getByRole('heading', { name: 'This Page Didn’t Open' })).toBeVisible();
   await expect(page.getByText('Another class was opened while this one was on its way.')).toBeVisible();
   await expect(button(page, 'Try Again')).toBeVisible();
 });

@@ -7,6 +7,7 @@ import { parseHTML } from 'linkedom';
 import { createElement, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { NOT_OPEN } from '../app/notOpen.ts';
 import { useClassFor } from '../app/useClassFor.ts';
 import { openClass } from '../data-api/open.ts';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
@@ -76,6 +77,11 @@ it('says so when every class is archived, whichever the link names', async () =>
   shown = undefined;
   mount(() => useClassFor(OPEN));
   await vi.waitFor(() => expect(shown).toBe('archived'));
+});
+
+it('says a class can’t be opened only when trying again wouldn’t open it', () => {
+  const cant = Object.keys(NOT_OPEN).filter(why => NOT_OPEN[why].title === 'This Class Can’t Be Opened');
+  expect(cant).toEqual(['not theirs', 'archived']);
 });
 
 it('opens the class the address comes to name, and the one it goes back to', async () => {

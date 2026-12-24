@@ -11,20 +11,10 @@ import { Failed } from './Failed.tsx';
 import { goOut } from './goOut.ts';
 import { noteMade } from './justMade.ts';
 import { Opening } from './Opening.tsx';
+import { CHECK, NOT_LOADED, NOT_OPEN } from './notOpen.ts';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
-import type { NotOpen } from './useClassFor.ts';
 import { useClassFor } from './useClassFor.ts';
 import { useTitle } from './useTitle.ts';
-
-const NOT_LOADED = 'This Class Didn’t Load';
-const CHECK = 'Check your internet connection, then try again. Nothing you saved is lost.';
-const WHY: Readonly<Record<NotOpen, string>> = {
-  'not read': CHECK,
-  'not theirs': 'It was deleted, or it isn’t one of your classes.',
-  archived: 'This class is archived. Archived classes aren’t in the new FullVision yet.',
-  'another opened': 'Another class was opened while this one was on its way.',
-  failed: 'Something went wrong. Nothing you saved is lost.',
-};
 
 /** A new assessment for the class the address names, or the open one. It stays that class's while it is filled in. */
 export function NewAssessmentPage() {
@@ -34,11 +24,8 @@ export function NewAssessmentPage() {
   if (answer === 'opening') return <Opening />;
   if (typeof answer === 'string')
     return (
-      <Failed
-        title={answer === 'not read' || answer === 'failed' ? NOT_LOADED : 'This Class Can’t Be Opened'}
-        isLasting={answer === 'not theirs' || answer === 'archived'}
-      >
-        {WHY[answer]}
+      <Failed title={NOT_OPEN[answer].title} isLasting={answer === 'not theirs' || answer === 'archived'}>
+        {NOT_OPEN[answer].why}
       </Failed>
     );
   const linked = (competencies ?? '').split(',').filter(Boolean).map(toCompetencyId);
