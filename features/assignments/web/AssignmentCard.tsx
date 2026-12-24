@@ -136,10 +136,12 @@ function Actions({ card }: { readonly card: WorkCard }) {
 function ListenToAll({ card }: { readonly card: WorkCard }) {
   const { classId } = usePage();
   const deck = useDeck();
-  const owners = useDoor(() => toListenTo(classId, card.id, card.toGrade));
-  if (!owners.length) return null;
+  // The list is made afresh at each read, so only whether there is one is watched.
+  const read = () => toListenTo(classId, card.id, card.toGrade);
+  const hasAny = useDoor(() => read().length > 0);
+  if (!hasAny) return null;
   return (
-    <button type="button" className={css['main']} onClick={() => deck.listenToAll(card.id, owners)}>
+    <button type="button" className={css['main']} onClick={() => deck.listenToAll(card.id, read())}>
       <Icon name="play" />
       {LABELS.listenToAll}
     </button>
