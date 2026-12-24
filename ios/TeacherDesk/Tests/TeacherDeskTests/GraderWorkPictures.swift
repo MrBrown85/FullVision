@@ -21,7 +21,8 @@ extension GradebookPictures {
       }
     }
     let shots = [
-      Shot("pages", "sci8a4", { !$0.pages.isEmpty }), Shot("add", "sci8a4", { $0.add != nil }),
+      Shot("pages", "sci8a1", { !$0.pages.isEmpty }), Shot("add", "sci8a1", { $0.add != nil }),
+      Shot("writing", "sci8a4", { !$0.writings.isEmpty }),
       Shot("recording", "sci8a5", { $0.recording?.parts.isEmpty == false }),
       Shot("link", "sci8a5", { $0.recording?.link != nil }),
     ]

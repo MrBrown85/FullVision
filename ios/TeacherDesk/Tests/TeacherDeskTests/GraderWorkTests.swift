@@ -10,7 +10,7 @@ extension GraderTests {
   func marksAPage() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await page.open("sci8a4") { !$0.pages.isEmpty && $0.markUp != nil }
+    let grader = try await page.open("sci8a1") { !$0.pages.isEmpty && $0.markUp != nil }
     let look = grader.work.look
     let sheets: () -> [SheetView] = { page.sheet?.contentView?.all(SheetView.self) ?? [] }
     try await until { sheets().first?.picture != nil && sheets().first?.frame.width ?? 0 > 100 }
@@ -44,7 +44,7 @@ extension GraderTests {
   func addsWork() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await page.open("sci8a4") { $0.add != nil }
+    let grader = try await page.open("sci8a1") { $0.add != nil }
     let (cell, door) = (grader.shown.workCell, page.desk.door)
     let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
