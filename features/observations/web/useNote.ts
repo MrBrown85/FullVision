@@ -7,7 +7,7 @@ import { readStarters, readTags } from '../../../data-api/observations.ts';
 import { keepUnsaved } from '../../../data-api/saving.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useDoor, useWritingKept } from '../../../data-api/useDoor.ts';
 import type { Draft, Written } from '../model/draft.ts';
 import {
   draftAdded,
@@ -80,6 +80,7 @@ function useDraft(classId: ClassId, asked: About) {
     unsent = [...unsent.filter(each => !isThis(each)), ...(isKept ? [{ draft: next.draft, line }] : [])];
     keepUnsaved('observation', unsent.length > 0);
   };
+  useWritingKept(`observation|${keyOf(written.draft.about)}|${line ?? ''}`, written.draft.text);
   const follow = () => setWritten(({ draft }) => ({ draft: draftNow(draft), caret: null }));
   useEffect(() => onChange(({ moved }) => moved.length && follow()), []);
   return { box, written, write, focus: () => box.current?.focus() };

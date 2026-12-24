@@ -2,6 +2,7 @@
 // for as long as the answer says the same thing (changes.ts, kept), which is what lets React compare them.
 import { useEffect, useSyncExternalStore } from 'react';
 import { onChange } from './changes.ts';
+import { noteWriting } from './heldDraft.ts';
 import { keepUnsaved } from './saving.ts';
 
 /** `useDoor(() => readStudents(classId, 'lastName'))`. */
@@ -37,4 +38,10 @@ export function useUnsaved(about: string, isKept: boolean): void {
     keepUnsaved(about, isKept);
     return () => keepUnsaved(about, false);
   }, [about, isKept]);
+}
+
+/** `noteWriting` for the words in a box, while the box is on screen. */
+export function useWritingKept(about: string, text: string): void {
+  useEffect(() => noteWriting(about, text), [about, text]);
+  useEffect(() => () => noteWriting(about, null), [about]);
 }
