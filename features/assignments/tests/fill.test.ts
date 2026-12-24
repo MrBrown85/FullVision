@@ -2,6 +2,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { readBlocks } from '../../../data-api/blocks.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toRowId, toStudentId } from '../../../data-api/ids.ts';
+import { giveRowLevel } from '../../../data-api/marking.ts';
 import { readMark, setPoints, setStatus } from '../../../data-api/marks.ts';
 import { undoChange } from '../../../data-api/undo.ts';
 import type { Told } from '../model/told.ts';
@@ -47,6 +48,14 @@ it('Set Everyone To fills only cells with no score, and says how many and who is
   expect(markOf('lab', 's1').levels[toRowId('c2')]).toEqual({ level: 3, plusMinus: 0 });
   undo(told);
   expect(markOf('lab', 's1').levels).toEqual({});
+});
+
+it('Set Everyone To writes over no score a teacher gave, not one criterion of it (E12)', () => {
+  const lab = toAssessmentId('lab');
+  const cell = { classId, assessmentId: lab, studentId: toStudentId('s2') };
+  giveRowLevel(cell, toRowId('c1'), { level: 1, plusMinus: 1 });
+  everyoneSet(classId, lab, 3);
+  expect(markOf('lab', 's2').levels).toEqual({ c1: { level: 1, plusMinus: 1 }, c2: { level: 3, plusMinus: 0 } });
 });
 
 it('Fill Row says nothing for a student it passes over (G22)', () => {

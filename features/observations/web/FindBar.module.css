@@ -8,7 +8,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-5);
 }
 
 /* From and To, in line with the names of the rows over them, and small enough that the column never has to scroll. */

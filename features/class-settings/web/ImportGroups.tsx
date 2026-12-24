@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
-import { counted, nameSaid } from '../model/importPlan.ts';
+import { nameSaid } from '../model/importMatch.ts';
+import { counted } from '../model/importPlan.ts';
 import css from './Import.module.css';
 import parts from './Parts.module.css';
 import type { Importing } from './useImport.ts';

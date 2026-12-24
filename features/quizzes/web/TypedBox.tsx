@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useUnsaved } from '../../../data-api/useDoor.ts';
 
-/** A box for a number. It saves when it is left, or on Enter, and then says what was kept. */
+/** A box for a number. It saves when it is left, on Enter, and when the page goes with the cursor still in it, and then
+    says what was kept. */
 export function TypedBox(props: {
   readonly label: string;
   readonly text: string;
@@ -21,6 +22,9 @@ export function TypedBox(props: {
     setTyped(null);
     if (typed.trim() !== props.text) props.onSave(typed);
   };
+  const saveLast = useEffectEvent(save);
+  // Back takes the box away without its blur.
+  useEffect(() => () => saveLast(), []);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();

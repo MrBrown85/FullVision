@@ -6,7 +6,6 @@ import { setShowsStats } from '../../../data-api/rubricStats.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
-import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { SwitchRow } from '../../../ui/SwitchRow.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -144,9 +143,7 @@ function More(props: Props & { readonly shown: ShownRubric; readonly onRename: (
           { name: LABELS.duplicate, onChoose: duplicate },
           { name: LABELS.rename, onChoose: props.onRename },
         ]}
-      >
-        <Icon name="more" />
-      </ActionMenu>
+      />
       {isCopying && (
         <CopyBox classId={classId} rubricId={shown.id} tell={props.tell} onClose={() => setCopying(false)} />
       )}

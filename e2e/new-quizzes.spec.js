@@ -122,6 +122,30 @@ test.describe('in Demo Mode', () => {
     await expect(who(page, name)).toContainText('Incomplete');
   });
 
+  test('points and a comment still being typed are saved when Back, or a link, takes the page away (O5 O9)', async ({
+    page,
+  }) => {
+    await openQuiz(page, PLANT);
+    await who(page, 'Noor').click();
+    const points = page.getByRole('textbox', { name: /^Points for Question 8/ });
+    const comment = page.getByRole('textbox', { name: 'Comment for Noor on Question 8' });
+    // As Back does: the page goes with the cursor still in the box.
+    const leave = async () => {
+      const link = page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true });
+      await link.evaluate(each => each.click());
+      await expect(page.getByRole('article').first()).toBeVisible();
+      await openQuiz(page, PLANT);
+      await who(page, 'Noor').click();
+    };
+    await points.fill('1.5');
+    await leave();
+    await expect(points).toHaveValue('1.5');
+    await button(page, 'Add a Comment for Question 8').click();
+    await comment.fill('Say why.');
+    await leave();
+    await expect(comment).toHaveValue('Say why.');
+  });
+
   test('gives a student a later day, and takes it off with Missing (P1 P2 P6 P7)', async ({ page }) => {
     await openQuiz(page, PLANT);
     await who(page, 'Hannah').click();

@@ -81,13 +81,17 @@ function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Stud
   };
 }
 
-/** Students who tie keep last-name order. */
-export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] => {
+/** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
+export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
   const flags = fieldsOf(getFlags(classId));
   const byLast = sortStudents([...listOf(getStudents(classId))], 'lastName', classId);
   const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
   return listOf(rows).map(row => toStudent(row, flags));
-});
+}
+
+export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] =>
+  studentsInOrder(classId, order),
+);
 
 /** The whole class, by last name, for the reads that hand it back to calc.ts. Not for a screen. */
 export const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));

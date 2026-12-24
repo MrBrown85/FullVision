@@ -26,16 +26,19 @@ export function CoursePicker(props: {
   const flip = (key: string, isOn: boolean) => onPick(isOn ? [...picked, key] : picked.filter(each => each !== key));
   return (
     <div className={parts['stack']}>
-      <Segments
-        label={LABELS.grade}
-        kind="toggles"
-        segments={GRADES}
-        chosen={grade}
-        onChoose={to => {
-          setFind('');
-          onGrade(to);
-        }}
-      />
+      {/* No wider than its choices. */}
+      <div>
+        <Segments
+          label={LABELS.grade}
+          kind="toggles"
+          segments={GRADES}
+          chosen={grade}
+          onChoose={to => {
+            setFind('');
+            onGrade(to);
+          }}
+        />
+      </div>
       {isLong && (
         <SearchBox
           label={LABELS.findCourse}

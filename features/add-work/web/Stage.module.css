@@ -10,7 +10,7 @@
 }
 
 .students {
-  --add-work-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1.4fr);
+  --add-work-columns: minmax(0, 0.9fr) minmax(0, 2.4fr) minmax(0, 1.5fr);
 
   flex: 1;
   min-width: 0;

@@ -4,6 +4,7 @@ import { LABELS } from '../model/labels.ts';
 import css from './Competencies.module.css';
 import parts from './Parts.module.css';
 import { SavedInput } from './SavedInput.tsx';
+import { useSavedAsItGoes } from './useSavedOnLeaving.ts';
 
 /** I Can statements, typed in place. Reports print the first, so they can be dragged into order, or moved with ↑ and ↓. */
 export function ICanList(props: {
@@ -61,6 +62,7 @@ function NewICan({ onAdd }: { readonly onAdd: (text: string) => void }) {
     if (typed.trim()) onAdd(typed.trim());
     setTyped('');
   };
+  useSavedAsItGoes(add);
   return (
     <div className={css['iCan']}>
       <span aria-hidden="true">+</span>

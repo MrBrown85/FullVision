@@ -1,0 +1,33 @@
+.about {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.classes {
+  min-height: 80px;
+  max-height: 50vh;
+  padding: var(--space-3) 0;
+  overflow-y: auto;
+}
+
+.classes > label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 6px 0;
+  font-size: var(--text-base);
+}
+
+.classes small {
+  display: block;
+  color: var(--score-2-text);
+  font-size: var(--text-sm);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.use {
+  composes: main from '../../../ui/Button.module.css';
+}
