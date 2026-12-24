@@ -43,9 +43,10 @@ struct ObservationsFeed: View {
       AddObservation(note: note).onDisappear { Task { await model.added(note) } }
     }
     .task(id: model.asked) { await model.read() }
-    .onChange(of: model.cards.count) { _, count in
-      // The keyboard goes to the first of the new ones.
-      if let before, count > before { (at, self.before) = (model.cards[before].key, nil) }
+    .onChange(of: model.shown) {
+      // The keyboard goes to the first of the new ones, on the answer to that press and no later one.
+      if let before, model.cards.count > before { at = model.cards[before].key }
+      before = nil
     }
     .spoken(model.shown?.feed.empty.flatMap { $0.canTryAgain ? $0.title : nil })
   }

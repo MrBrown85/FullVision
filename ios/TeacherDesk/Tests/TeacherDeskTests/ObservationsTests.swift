@@ -136,9 +136,9 @@ struct ObservationsTests {
     // Never that there are none, while older ones are owed.
     try await page.shows("Observations Didn’t Load")
     #expect(!page.has("No Observations Yet"))
-    page.model?.showMore()
-    await desk.shown()
-    try await Task.sleep(for: .milliseconds(500))
+    let model = try #require(page.model)
+    model.showMore()
+    for _ in 0..<3 { await model.read() }
     #expect(asks == 2)
     desk.place = .page(.gradebook)
     try await until { !page.has("Didn’t Load") }
@@ -162,7 +162,7 @@ struct ObservationsTests {
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
     let opening = Task { await page.desk.openClass(next) }
     try await until { page.desk.classId == next && page.model?.classId == next }
-    try await Task.sleep(for: .milliseconds(500))
+    for _ in 0..<3 { await page.model?.read() }
     #expect(asks == 0)
     mac.server.letGo("get_class_bundle")
     await opening.value
@@ -186,7 +186,7 @@ struct ObservationsTests {
       await model.read()
       return model.cards.contains { $0.text == "Long ago." }
     }
-    try await Task.sleep(for: .milliseconds(300))
+    await page.model?.read()
     #expect(page.has("Only in the second.") && !page.has("Long ago.") && !page.has("The newest."))
   }
 
