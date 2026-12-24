@@ -9,6 +9,7 @@ import { noteChoice } from '../data-api/changes.ts';
 import { checkStudent, readOverallNow } from '../data-api/checkStudent.ts';
 import { addStudent } from '../data-api/enrolment.ts';
 import { readGradingSetup, saveLevelOrder, saveSetup } from '../data-api/gradingSetup.ts';
+import { dismissCategoryNotice, readCategoryNotice, readPercentSetup, savePercent } from '../data-api/percentSetup.ts';
 import { createClass } from '../data-api/newClass.ts';
 import { askForOptions, mayChangeStudents } from '../data-api/pageStudents.ts';
 import { readPageSwitches, setExtra } from '../data-api/pageSwitches.ts';
@@ -16,12 +17,26 @@ import {
   copyReflection,
   deleteReflection,
   readReflections,
+  setCloses,
   setFamilyWords,
   setQuestionCores,
+  turnOn,
 } from '../data-api/reflections.ts';
 import { withdrawnRecords } from '../data-api/withdrawnRecords.ts';
 import { untilChoices, untilSaid } from '../features/class-settings/model/cards.ts';
+import { partLines, planCopy, PARTS_AT_FIRST } from '../features/class-settings/model/copySetup.ts';
 import { askSetup } from '../features/class-settings/model/grading.ts';
+import { reflectCards } from '../features/class-settings/model/reflect.ts';
+import {
+  changeOf,
+  deletingCategory,
+  dropCategory,
+  editPercent,
+  moveWork,
+  savedOthers,
+  workIn,
+} from '../features/class-settings/model/percentDraft.ts';
+import { askDeleteOnly, noticeSaid } from '../features/class-settings/model/percentWords.ts';
 import { makeOwn, NEW_CLASS, typeName, wantedOf } from '../features/class-settings/model/newClass.ts';
 
 useDemoClass();
@@ -243,4 +258,76 @@ it('Download Records reads a score the same from this device and from the server
   } finally {
     server.signOut();
   }
+});
+
+it('moves a deleted category’s work with Save and not before, and the last one goes once asked (U19 U20)', async () => {
+  setStyle('letter');
+  const start = editPercent(CID);
+  const [labs, to] = start.categories;
+  const its = workIn(CID, start, labs.id).map(({ id }) => id);
+  expect(its.length).toBeGreaterThan(0);
+  expect(deletingCategory(CID, start, labs.id)).toBe('move');
+  expect(savedOthers(start, labs.id)[0].id).toBe(to.id);
+  const moved = dropCategory(moveWork(CID, start, labs.id, to.id), labs.id);
+  const inLabs = () => getAssessments(CID).filter(({ categoryId }) => categoryId === labs.id).length;
+  expect(inLabs()).toBe(its.length);
+  const rest = moved.categories.map((each, at) => ({ ...each, weight: at ? 0 : 100 }));
+  await savePercent(CID, changeOf({ ...moved, categories: rest }));
+  noteChoice();
+  expect(inLabs()).toBe(0);
+  const now = editPercent(CID);
+  expect(workIn(CID, now, to.id).map(({ id }) => id)).toEqual(expect.arrayContaining(its));
+
+  // One left, with every piece in it: asked first, then the % counts all work by its points.
+  let last = now;
+  for (const { id } of now.categories.slice(1)) last = dropCategory(moveWork(CID, last, id, to.id), id);
+  await savePercent(CID, changeOf({ ...last, categories: [{ ...last.categories[0], weight: 100 }] }));
+  noteChoice();
+  const only = editPercent(CID);
+  const work = workIn(CID, only, to.id).length;
+  expect(deletingCategory(CID, only, to.id)).toBe('ask');
+  expect(askDeleteOnly(work).words[0]).toMatch(
+    new RegExp(`^${work} assessments will have no category\\. .*it can change`),
+  );
+  await savePercent(CID, changeOf(dropCategory(only, to.id)));
+  noteChoice();
+  expect(readPercentSetup(CID).categories).toEqual([]);
+  expect(getCourseLetterData(CID, students()[0]).R).toBeGreaterThan(0);
+});
+
+it('a list an older FullVision kept is said and let go, and never saved by itself (U32)', () => {
+  const saved = getCategories(CID);
+  saveCategoryDraft(CID, { rows: [{ name: 'Mine', weight: 100, calcMode: 'points' }] });
+  noteChoice();
+  const notice = readCategoryNotice(CID);
+  expect(notice).toMatchObject({ kind: 'kept', typed: [{ name: 'Mine', weight: 100 }] });
+  expect(noticeSaid(notice)).toMatch(/^Your unsaved category changes were kept on this computer/);
+  expect(getCategories(CID)).toEqual(saved);
+  dismissCategoryNotice(CID);
+  expect([readCategoryNotice(CID), getCategories(CID)]).toEqual([null, saved]);
+});
+
+it('a class with no categories offers none to copy, and the other keeps its own (W15)', async () => {
+  const bare = await made('9', 'Philosophy 12');
+  const line = partLines(bare).find(({ id }) => id === 'categories');
+  expect(line).toMatchObject({ value: 'none in Philosophy 12', isOff: true });
+  expect(partLines(CID).find(({ id }) => id === 'categories').isOff).toBe(false);
+  const plan = planCopy(
+    bare,
+    CID,
+    PARTS_AT_FIRST.filter(id => id !== 'categories'),
+  );
+  expect([plan.categories, plan.removed, plan.work]).toEqual([[], [], []]);
+});
+
+it('a reflection past its date is Off, and On opens it again with no date (L10)', async () => {
+  await Questionnaires.load(CID);
+  noteChoice();
+  const { id } = readReflections(CID).find(({ state }) => state === 'open');
+  const card = () => reflectCards(CID, readReflections(CID), null).find(each => each.reflection?.id === id);
+  expect(card().isOn).toBe(true);
+  await setCloses(CID, id, '2020-02-01');
+  expect(card()).toMatchObject({ isOn: false, reflection: { state: 'closed', stateWords: 'Closed Feb 1' } });
+  await turnOn(CID, card().turnOn);
+  expect(card()).toMatchObject({ isOn: true, reflection: { closes: '' } });
 });
