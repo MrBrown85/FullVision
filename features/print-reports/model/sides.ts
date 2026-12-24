@@ -29,8 +29,8 @@ export interface PaperPiece {
   readonly to: number;
   /** Taller than a whole side: what runs past the foot does not print, so whoever prints has to say so. */
   readonly isTooLong: boolean;
-  /** For a list side by side: the row its right column starts at. */
-  readonly turn?: number;
+  /** For a list side by side: the row its right column starts at. Null for any other. */
+  readonly turn: number | null;
 }
 
 /** How tall a report came out drawn. */
@@ -77,7 +77,7 @@ const total = (rows: readonly DrawnRow[]): number =>
 function stand({ around, rows, under = 0, isHalves }: DrawnBlock, from: number, to: number) {
   const all = rows.slice(from, to);
   const rest = around + (to === rows.length ? under : 0);
-  if (!isHalves || all.length < 2) return { tall: rest + total(all) };
+  if (!isHalves || all.length < 2) return { tall: rest + total(all), turn: null };
   let best = { tall: Infinity, turn: to };
   for (let turn = 1; turn < all.length; turn++) {
     if (all[turn - 1]?.isHeading) continue;
@@ -106,10 +106,10 @@ function flow(blocks: readonly (DrawnBlock & { readonly at: number })[], first: 
     let from = 0;
     while (from < block.rows.length) {
       const to = endOf(block, from, left, side.length === 0);
-      const { tall, ...turn } = stand(block, from, to);
+      const { tall, turn } = stand(block, from, to);
       if (to > from) {
         left -= tall;
-        side.push({ block: block.at, from, to, isTooLong: left < 0, ...turn });
+        side.push({ block: block.at, from, to, isTooLong: left < 0, turn });
         left -= GAP;
       }
       from = to;
@@ -199,7 +199,7 @@ export function fillReport(drawn: DrawnStudent, size: PaperSize): readonly Fille
     ...report,
     ...(last ? [hasRoom ? { ...last, foot: foot.at } : last] : []),
     ...(foot && !hasRoom ? [side('report', [], { foot: foot.at })] : []),
-    ...tooTall.map(({ at }) => side('after', [{ block: at, from: 0, to: 1, isTooLong: true }])),
+    ...tooTall.map(({ at }) => side('after', [{ block: at, from: 0, to: 1, isTooLong: true, turn: null }])),
     ...fillColumns(drawn, size),
   ];
   return ended.length % 2 ? [...ended, side('blank')] : ended;
