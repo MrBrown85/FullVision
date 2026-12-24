@@ -3,8 +3,8 @@ import SQLite3
 
 /// Where the data layer keeps what the web page keeps in localStorage: the class copies, the queue of saves and the
 /// settings, by the same keys. One SQLite file in Application Support, which iOS never empties, locked while the phone
-/// is and left out of backups. Every write goes to the file before it returns, so nothing a teacher did is lost when
-/// the app is closed.
+/// is (a Mac's, until the teacher first logs in after a restart) and left out of backups. Every write goes to the file
+/// before it returns, so nothing a teacher did is lost when the app is closed.
 public final class Store: @unchecked Sendable {
   private var db: OpaquePointer?
   private let url: URL
@@ -14,6 +14,13 @@ public final class Store: @unchecked Sendable {
   private var values: [String: String] = [:]
   private var order: [String] = []
   private var listeners: [@Sendable (String?) -> Void] = []
+  // SQLite gives this to a file it makes, and to an older one it opens, with the two beside it. Why a Mac's differs:
+  // docs/decisions/2026-12-23-mac-store-while-locked.md.
+  #if os(macOS)
+    private static let protection = SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
+  #else
+    private static let protection = SQLITE_OPEN_FILEPROTECTION_COMPLETE
+  #endif
   let lock = NSLock()
 
   /// The store at `url`, made the first time. Nil if the file can't be opened. A damaged file keeps nothing written to
@@ -32,7 +39,7 @@ public final class Store: @unchecked Sendable {
   private func open() -> Bool {
     let folder = url.deletingLastPathComponent()
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let lock = locksWithScreen ? SQLITE_OPEN_FILEPROTECTION_COMPLETE : 0
+    let lock = locksWithScreen ? Self.protection : 0
     let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | lock
     guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK else { return false }
     exec("PRAGMA journal_mode = WAL")
@@ -101,10 +108,12 @@ public final class Store: @unchecked Sendable {
     }
   }
 
-  /// Everything gone, as signing out leaves it.
+  /// Everything gone, as signing out leaves it, and nothing of it left to read in the files: SQLite keeps deleted rows in
+  /// them until the store is written afresh and the newest writes are emptied.
   public func wipe() {
     clear()
     clearFiles()
+    lock.withLock { exec("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)") }
   }
 
   func clear() {

@@ -1,0 +1,21 @@
+.nothing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-12) var(--space-5);
+  color: var(--text-2);
+  font-size: var(--text-base);
+  text-align: center;
+}
+
+.why {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.again {
+  composes: outline from './Button.module.css';
+  margin-top: var(--space-3);
+}

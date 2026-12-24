@@ -2,7 +2,7 @@
 /* data-server-changes.ts — Changes arriving from the server: the subscription, waiting for a quiet moment, the reload, telling its own echo apart, coming back to the tab.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _classBundleEnabled } from './data-class-bundle.ts';
-import { _isUuid } from './data-utilities.ts';
+import { _demo, _isUuid } from './data-utilities.ts';
 import { retrySupabaseRecovery } from './data-landing.ts';
 import { _localWriteCount } from './data-state.ts';
 export let _courseSyncChannel: FvChannel | null = null;
@@ -49,15 +49,17 @@ export interface RefreshState {
   snapshot?: Record<string, number> | null;
   skipped?: boolean;
   records?: boolean;
+  otherTab?: boolean;
 }
 export var _refreshState: Record<string, RefreshState> = {}; // cid → { kind, running, snapshot, skipped }
 
 /* A course changed on the server (another device, another tab, or our own
-   writes landing). Refresh it once it's safe: see _localWrites above. */
-export function _handleExternalCourseUpdate(cid: string, kind: string) {
+   writes landing). Refresh it once it's safe: see _localWrites above. `otherTab`: another tab on this device said so. */
+export function _handleExternalCourseUpdate(cid: string, kind: string, otherTab?: boolean) {
   if (!cid) return Promise.resolve();
   var st = _refreshState[cid] || (_refreshState[cid] = {});
   st.kind = st.kind === 'gradebook' || kind === 'gradebook' ? 'gradebook' : 'student-records';
+  if (otherTab) st.otherTab = true;
   if (!st.running) st.running = _runCourseRefresh(cid, st);
   return st.running;
 }
@@ -73,6 +75,9 @@ export async function _runCourseRefresh(cid: string, st: RefreshState) {
       await _waitForQuietCourse(cid);
       var kind = st.kind;
       st.kind = null;
+      // Demo Mode's class has no version to compare, so another tab's word is taken for it.
+      const told = st.otherTab && _demo();
+      st.otherTab = false;
       st.snapshot = Object.assign({}, (_localWrites[cid] && _localWrites[cid].fields) || {});
       st.skipped = false;
       // The outbox has drained, so what this fetch brings back includes
@@ -94,7 +99,7 @@ export async function _runCourseRefresh(cid: string, st: RefreshState) {
       // would reset scroll position and open menus for no reason. A load can bring
       // the class's two switches, or goal dates and self-assessments (st.records), with no new version: those redraw too.
       const switched = (switchesBefore !== '' && _classSwitches(cid) !== switchesBefore) || st.records;
-      var changed = !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped || switched;
+      var changed = told || !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped || switched;
       if (changed) _invalidateAndRerender();
       if (st.skipped && !st.kind) st.kind = kind;
     }

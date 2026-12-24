@@ -3,6 +3,7 @@ curriculum_data.js
 curriculum_by_course.json
 shared/bank-comment.js
 shared/bank-sets.js
+shared/comment-bank.js
 node_modules/
 dist-vite/
 *.min.js
