@@ -22,7 +22,8 @@ extension PageInWindow {
 
   static func studentSays(_ desk: Desk, of id: Door.StudentId) async throws -> Rules.StudentPageShown {
     let link = Rules.StudentPageLink(tab: "", observation: "", hadWork: false)
-    return try #require(try await desk.door.rules.readStudentPage(studentClass, studentId: id, link: link).shown)
+    return try #require(
+      try await desk.door.rules.readStudentPage(desk.classId ?? studentClass, studentId: id, link: link).shown)
   }
 
   /// What the rules say of the student on screen, once the page shows it.
