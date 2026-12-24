@@ -22,7 +22,7 @@ struct GradebookUndoProofTests {
     let page = try await GridInWindow(mac)
     let (points, quiz) = (try page.column("sci8q12"), try page.column("sci8-quiz-growth-explain"))
     let blanks = page.sheet.rows.count { $0.marks[quiz].shown.kind == .none }
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter", "Escape")
     page.grid.menus.cellChose(.clear, try page.score(place(1, points)))
     try await page.settle()
@@ -57,7 +57,7 @@ struct GradebookUndoProofTests {
   @Test func undoIsKeptForItsOwnClass() async throws {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter", "Escape")
     let desk = page.desk
     let other = try #require(try await desk.door.engine.value(String.self, "createCourse({ name: 'Other' }).id"))
@@ -119,7 +119,7 @@ struct GradebookUndoProofTests {
   @Test func undoInTheBoxIsTheBoxsOwn() async throws {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter")
     // The box is on the next score, which is selected: 1 is typed over it.
     #expect(page.grid.field?.text.stringValue == "10")
@@ -143,14 +143,14 @@ struct GradebookUndoProofTests {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
     func score() async throws -> Double? { try await page.saved(0, points).points }
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter", "Escape")
     page.grid.menus.cellChose(.clear, try page.score(place(0, points)))
     try await page.settle()
     try await page.menuUndo()
     try await page.menuUndo()
     #expect(try await score() == 8)
-    try await page.click(2, points)
+    try await page.choose(2, points)
     try await page.menuRedo()
     #expect(try await score() == 9 && page.mark(0, points).shown.text == "9" && page.model.place == place(0, points))
     try await page.menuRedo()
@@ -160,7 +160,7 @@ struct GradebookUndoProofTests {
     #expect(try await score() == nil)
     // Something new is typed.
     try await page.menuUndo()
-    try await page.click(1, points)
+    try await page.choose(1, points)
     try await page.press("7", "Enter", "Escape")
     try await page.menuRedo()
     #expect(try await score() == 9)

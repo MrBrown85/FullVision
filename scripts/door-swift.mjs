@@ -261,13 +261,14 @@ export class Swift {
     return { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`, from) };
   }
 
-  /** `{ saved: true } | { saved: false; why }`: one shape, and what only some have may be missing. */
+  /** `{ saved: true } | { saved: false; why }`: one shape, and what only some have may be missing. Handed over, it is left
+   * out when nil: a rule asks `'why' in answer`. */
   either(parts, name, from) {
     const all = new Map();
     for (const field of parts.flatMap(p => p.members.map(m => this.field(m, name, from)))) {
       all.set(field.name, { ...field, times: (all.get(field.name)?.times ?? 0) + 1 });
     }
-    return [...all.values()].map(f => (f.times < parts.length ? { ...f, type: `${f.type}?` } : f));
+    return [...all.values()].map(f => (f.times < parts.length ? { ...f, type: `${f.type}?`, isLeftOut: true } : f));
   }
 
   /** What a call takes has to be written as JSON, and made by a screen. */
@@ -334,7 +335,13 @@ export class Swift {
     const isListed = fields.some(f => f.name === 'id');
     const traits = [isTaken ? 'Codable' : 'Decodable', 'Hashable', 'Sendable', ...(isListed ? ['Identifiable'] : [])];
     const own = fields.filter(f => f.words).flatMap(f => enumOf(f.type, f.words, '    '));
-    return [`  public struct ${name}: ${traits.join(', ')} {`, ...own, ...stored(fields, isTaken), '  }'];
+    return [
+      `  public struct ${name}: ${traits.join(', ')} {`,
+      ...own,
+      ...stored(fields, isTaken),
+      ...(isTaken ? handedOver(fields) : []),
+      '  }',
+    ];
   }
 
   /** The types that live in `home`, each written out, in order of name. */
@@ -359,6 +366,21 @@ function stored(fields, isMade, word = isMade ? 'var' : 'let') {
   if (!isMade) return values;
   const takes = fields.map(f => `${f.name}: ${f.type}`).join(', ');
   return [...values, `    public init(${takes}) {`, ...fields.map(f => `      self.${f.name} = ${f.name}`), '    }'];
+}
+
+/** Swift leaves out what is nil, and a rule that asks `date === null` would hear undefined. So a struct a screen hands over
+ * with a `| null` in it says null. */
+function handedOver(fields) {
+  if (!fields.some(f => f.type.endsWith('?') && !f.isLeftOut)) return [];
+  const lines = fields.map(
+    f => `      try values.${f.isLeftOut ? 'encodeIfPresent' : 'encode'}(${f.name}, forKey: .${f.name})`,
+  );
+  return [
+    '    public func encode(to encoder: any Encoder) throws {',
+    '      var values = encoder.container(keyedBy: CodingKeys.self)',
+    ...lines,
+    '    }',
+  ];
 }
 
 /** Both files, each whole, and what they are made from. The door is read first, so a type a rule borrows from it is written there. */

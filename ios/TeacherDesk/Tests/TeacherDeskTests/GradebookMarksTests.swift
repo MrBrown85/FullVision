@@ -14,8 +14,8 @@ struct GradebookMarksTests {
 
   private static let test = "sci8q12"
   /// Work some students are still to be graded on, with no rubric, and the class with nothing else in it.
-  private static let work = "sci8a21"
-  private static let only = """
+  static let work = "sci8a21"
+  static let only = """
     saveAssessments('sci8', getAssessments('sci8').filter(a => a.id === '\(work)').map(({ rubricId, ...a }) => a))
     """
 
@@ -37,7 +37,7 @@ struct GradebookMarksTests {
     try await page.settle()
     let students = page.sheet.rows
     let was = try await shown(page, students[2], Self.work)
-    try await page.click(0, 0)
+    try await page.choose(0, 0)
     try await page.press("3")
     try #require(page.sheet.rows.map(\.student.id) == students.dropFirst().map(\.student.id))
     #expect(page.model.place?.row == 0)
@@ -53,7 +53,7 @@ struct GradebookMarksTests {
     let column = try page.column(Self.test)
     let (typed, next) = (page.sheet.rows[3], page.sheet.rows[4])
     let was = try await shown(page, typed, Self.test)
-    try await page.click(3, column)
+    try await page.choose(3, column)
     try await page.press("9")
     try await page.run(takeOut(0, page))
     #expect(page.grid.field?.frame == page.grid.cells.box(2, column))
@@ -69,7 +69,7 @@ struct GradebookMarksTests {
     #expect(try await shown(page, next, Self.test) == "7")
   }
 
-  // A click and the keys after it, made while the rows are moving, are for the student who was under the pointer.
+  // A score gone to and the keys after it, and a click, made while the rows are moving, are for the student who was under the pointer.
   @Test func whatWaitsItsTurnLandsOnItsStudent() async throws {
     let page = try await GridInWindow(mac)
     let (column, student, script) = (try page.column(Self.test), page.sheet.rows[2], takeOut(0, page))
@@ -78,10 +78,17 @@ struct GradebookMarksTests {
       _ = try? await page.desk.door.engine.call(script)
       await page.model.read()
     }
-    try await page.click(2, column)
+    try await page.choose(2, column)
     try await page.press("6", "Escape", "6", "Enter")
     #expect(try await shown(page, student, Self.test) == "6")
     #expect(try await shown(page, page.sheet.rows[2], Self.test) == was)
+    let (clicked, again) = (page.sheet.rows[2], takeOut(0, page))
+    page.model.inTurn {
+      _ = try? await page.desk.door.engine.call(again)
+      await page.model.read()
+    }
+    try await page.click(2, column)
+    #expect(page.model.grading?.shown.cell.studentId == clicked.student.id)
   }
 
   // A level from another device takes a student off the page while their box is open: what was typed is saved, and is theirs.
@@ -90,7 +97,7 @@ struct GradebookMarksTests {
     page.model.show(.toGrade)
     try await page.settle()
     let student = page.sheet.rows[0]
-    try await page.click(0, 0)
+    try await page.choose(0, 0)
     try await page.press("4")
     try #require(page.grid.field != nil)
     _ = try await page.desk.door.typeLevel(page.page.cell(0, 0), level: 2)

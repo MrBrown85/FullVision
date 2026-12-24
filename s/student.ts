@@ -939,7 +939,7 @@ export var StudentPage = (function () {
        'locked'     this address has made too many wrong tries on cards;
        'unreached'  no answer the page can use (no internet, a server
                     error, a timeout).
-     After false, the code is no card: "That code didn't work." After the
+     After false, the code is no card: "This code was not recognized." After the
      other two it is not known what the code is, so the page speaks as
      neither (`unreached`).
      `from` is 'card' when the code was typed on one of the card's screens:

@@ -964,6 +964,9 @@ export async function mockAuth(page) {
         ).then(rows => ({ data: rows.flat(), error: null }));
       } else if (name === 'list_deleted_assessments') {
         res = { data: recentlyDeleted(params && params.p_course_id) };
+      } else if (name === 'list_course_grade_returns') {
+        // An object always, empty with nothing returned (migrations/2026121714). null is a failed load to the app.
+        res = { data: {} };
       } else if (/^(get|list)_/.test(name)) {
         // Reads the bundle replaced: nothing.
         res = { data: null };

@@ -1,0 +1,90 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.windows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.noGrade,
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.note,
+.notHere {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--notice-edge);
+  border-radius: var(--radius);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-base);
+}
+
+.notHere {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.box {
+  composes: surface from './Cards.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.name {
+  composes: name from './Cards.module.css';
+}
+
+.marks {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.mark {
+  min-width: 144px;
+  height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--seg-track);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.mark:hover:not([data-level]) {
+  background: var(--overlay-pressed);
+}
+
+.mark[data-level] {
+  background: var(--level);
+  color: var(--on-mark);
+}
+
+/* Missing or Excused: it takes nothing. */
+.graded[data-locked] {
+  opacity: 0.45;
+}

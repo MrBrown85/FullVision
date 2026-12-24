@@ -131,13 +131,17 @@ struct ClassResultsProofTests {
     try await until { page.grid.map { $0 !== grid && $0.marks.openOn == nil } == true }
   }
 
-  @Test("B2, Gradebook G5: View Class Results is first in a title's menu, with the average, and opens it")
+  @Test(
+    "B2, Gradebook G5: View Class Results is in a title's menu after Grade This Assessment, with the average, and opens it"
+  )
   func opensFromMenu() async throws {
     let page = try await GridInWindow(OneMac())
     let column = try page.column(Self.lab)
     let work = try #require(page.model.shown?.work(under: column))
     let asked = await page.model.titleMenu(work)
-    let line = try #require(asked.groups.first?.first)
+    let lines = try #require(asked.groups.first)
+    #expect(lines.map(\.id).prefix(2) == ["grade", "results"])
+    let line = lines[1]
     #expect(line.name == "View Class Results" && line.hint == "Avg 3.0")
     _ = await page.model.choose(.results, on: work)
     #expect(page.model.results.openOn?.rawValue == Self.lab)
@@ -242,7 +246,7 @@ struct ClassResultsProofTests {
     let bar = try #require(spread.bars.first { $0.words == "11 students scored 8" })
     results.pick(bar.key)
     try await until { results.shown?.lists.first?.students.count == 11 }
-    try await page.click(try page.row("Raj"), column)
+    try await page.choose(try page.row("Raj"), column)
     try await page.press("8", "Enter")
     #expect(results.shown?.lists.first?.students.count == 12 && results.shown?.picked == bar.key)
     try await page.run("saveAssessments('sci8', getAssessments('sci8').filter(a => a.id !== 'sci8q12'))")

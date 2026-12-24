@@ -11,6 +11,8 @@ import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { QuizResultsSame } from '../shared/quiz-results-same.ts';
+import { takeBackIds } from '../shared/data-take-back.ts';
+import { returnKeeps, takeBackPressed } from '../teacher/take-back-ui.ts';
 
 const LEVELS = 'sci8-quiz-light-review';
 const POINTS = 'sci8-quiz-points-check';
@@ -28,6 +30,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     const doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
+    globalThis.returnKeeps = returnKeeps; // the card's file is run as a script here, so its import is a global
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update'].forEach(f =>
       runInThisContext(appScript('teacher/' + f + '.ts'), { filename: 'teacher/' + f + '.ts' }),
@@ -50,6 +53,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     globalThis.document = stubDocument;
     globalThis.showConfirm = realConfirm;
     delete globalThis.CSS;
+    delete globalThis.returnKeeps;
     vi.useRealTimers();
     BuildFlags.on = realOn;
     window.isDemoMode = wasDemo;
@@ -176,6 +180,51 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     expect(GradeState.stateOf(cid, mover.sid, LEVELS)).toBe(GradeState.RETURNED);
     expect(document.querySelector('.quiz-grade-said').textContent).toMatch(/updated for \d+ student/);
     expect(read(LEVELS).split.changed).toHaveLength(0);
+  });
+
+  // Everyone returned, then a level moved: a student it moves (`mover`), one it doesn't (`other`), and the card's button.
+  const returnedThenMoved = async () => {
+    confirmAll(LEVELS);
+    const sids = read(LEVELS)
+      .m.students.filter(s => s.sug.tries.length)
+      .map(s => s.sid);
+    Grader.returnGrades(cid, LEVELS, GraderWork.draftsReturned(cid, LEVELS, sids));
+    // The tests above gave a question full points: marking it as it was moves those students back.
+    for (const q of read(LEVELS).m.questions.filter(x => Number(x.points) > 0)) {
+      await QuizCardOverride.everyone(read(LEVELS).m, q, null);
+      if (read(LEVELS).split.update.cells.length) break;
+      await moveSuggestions(LEVELS);
+      if (read(LEVELS).split.update.cells.length) break;
+    }
+    const moved = read(LEVELS).split.update.cells.map(c => c.sid);
+    const other = sids.find(sid => !moved.includes(sid) && takeBackIds(cid, LEVELS, [sid]).length);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(other).toBeTruthy();
+    const button = open(LEVELS).querySelector('[data-qu="update"]');
+    return { mover: moved[0], other, press: () => button.click() };
+  };
+  const stateOf = sid => GradeState.stateOf(cid, sid, LEVELS);
+  const message = () => document.getElementById('undo-toast')?.textContent ?? '';
+
+  it('Update and Return on a grade whose Take Back waits: it stays returned, and the message goes', async () => {
+    const { mover, press } = await returnedThenMoved();
+    takeBackPressed(cid, LEVELS, [mover], false);
+    expect(message()).toContain('Taking back');
+    press();
+    expect(asked.ok).toBe('Update and Return');
+    expect(stateOf(mover)).toBe(GradeState.RETURNED);
+    dismissUndoToast(); // its six seconds are up
+    expect(stateOf(mover)).toBe(GradeState.RETURNED);
+    expect(message()).toBe('');
+  });
+
+  it("Update and Return on someone else's grade leaves the waiting Take Back to finish", async () => {
+    const { mover, other, press } = await returnedThenMoved();
+    takeBackPressed(cid, LEVELS, [other], false);
+    press();
+    expect(asked.ok).toBe('Update and Return');
+    dismissUndoToast(); // its six seconds are up
+    expect([stateOf(other), stateOf(mover)]).toEqual([GradeState.DRAFT, GradeState.RETURNED]);
   });
 
   it('without the return held, Update asks and says students see it at once', async () => {
