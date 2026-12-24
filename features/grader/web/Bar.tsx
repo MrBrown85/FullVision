@@ -60,6 +60,12 @@ export function Bar(props: BarProps) {
           {bar.count && <span className={css['count']}>{bar.count}</span>}
         </div>
         <Step way="on" step={bar.next} goStep={goStep} />
+        {bar.printed && (
+          <span className={css['printed']} data-changed={bar.printed.isChanged || undefined} title={bar.printed.words}>
+            <Icon name="print" />
+            <span>{bar.printed.words}</span>
+          </span>
+        )}
         {bar.needsCategory && (
           <span className={css['needs']} title={LABELS.needsCategoryTip}>
             {LABELS.needsCategory}
