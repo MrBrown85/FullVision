@@ -91,6 +91,19 @@
   font-weight: 600;
 }
 
+.gradesTo {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.changed {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--score-2);
+}
+
 .ready {
   color: var(--score-3-text);
   font-size: var(--text-xs);

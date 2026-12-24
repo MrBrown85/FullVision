@@ -9,6 +9,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import type { CommentPlace } from '../../../data-api/commentSaved.ts';
 import { marksVersion, readSavedComment } from '../../../data-api/commentSaved.ts';
 import { readChecked } from './checks.ts';
+import { OUT_OF_DATE } from './comments.ts';
 import { deadlineOf } from './deadline.ts';
 import { readDesk } from './desk.ts';
 import { ratingOf } from './habits.ts';
@@ -42,7 +43,7 @@ function reasonsOf(place: CommentPlace): Reasons {
   const isOnTime = ratingOf(desk, 'completes') >= 3 && /\bhands?\s+in\b/i.test(withoutMissing(rows, words));
   const reasons = [
     path === 'ie' && !deadlineOf(desk) && 'IE Needs a Date',
-    isApproved && readChecked(place).changes.length > 0 && 'Sentence Out of Date',
+    isApproved && readChecked(place).changes.length > 0 && OUT_OF_DATE,
     isOnTime && facts.notHandedIn.count > 0 && !isNoteSettled(desk) && 'Habits and Missing Work Disagree',
   ];
   // Approving a comment is the teacher's word that it is done without one.

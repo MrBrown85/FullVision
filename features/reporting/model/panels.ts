@@ -7,7 +7,7 @@ import type { ObservationType } from '../../../data-api/observations.ts';
 import type { Desk } from './desk.ts';
 import { sinceReport } from './facts.ts';
 
-export interface SkillLine {
+interface SkillLine {
   readonly id: string;
   readonly name: string;
   /** "3.4 · 5 pieces" */
@@ -66,6 +66,8 @@ const TYPE_NAMES: Readonly<Record<NoteFilter, readonly [name: string, tip: strin
   all: ['All', 'Show all observations'],
 };
 
+export const typeName = (type: ObservationType | null): string => (type ? TYPE_NAMES[type][0] : '');
+
 export interface TypeCount {
   readonly id: NoteFilter;
   readonly name: string;
@@ -80,7 +82,7 @@ export const countTypes = (notes: readonly ClassObservation[]): readonly TypeCou
     return { id, name, tip, count: notes.filter(({ type }) => id === 'all' || type === id).length };
   });
 
-export interface NoteMonth {
+interface NoteMonth {
   readonly id: string;
   readonly name: string;
   readonly count: string;

@@ -1,17 +1,28 @@
 // Everything Add Work for the Class says: one rule answers for the whole page, on the web and on the Mac.
-import type { Receiver, WorkIn } from '../../../data-api/addWork.ts';
-import { readReceivers, readWorkInState } from '../../../data-api/addWork.ts';
+import { readWorkInState } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
-import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { studentIdNow } from '../../../data-api/ids.ts';
+import type { WorkPlace, SameWork } from '../../../data-api/sameAssessment.ts';
+import { readSameWork } from '../../../data-api/sameAssessment.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { StudentChoice } from './find.ts';
+import type { Done } from './done.ts';
+import { addedCount, goingCount, paperWords, readDone } from './done.ts';
 import { LABELS } from './labels.ts';
 import { whyWords } from './match.ts';
-import type { Pile, PileFile } from './pile.ts';
+import { footWords, mayTryAgain } from './notAdded.ts';
+import type { PileFile } from './pile.ts';
+import type { FileShown, TryAgain, WorkRow } from './rows.ts';
+import { fileShown, plural, rowOf } from './rows.ts';
+import type { Adding } from './run.ts';
+import { goingIds, refusedIn } from './run.ts';
+import { spotsOf } from './spots.ts';
+import { switchWords } from './twoClasses.ts';
+import type { PageStudent } from './where.ts';
+import { studentsOn, withClass } from './where.ts';
 
 /** The files still being read. */
 export interface BeingRead {
@@ -20,29 +31,10 @@ export interface BeingRead {
   readonly all: number;
   /** Whose own files are being read. */
   readonly studentIds: readonly StudentId[];
-}
-
-interface PlacedFile {
-  readonly id: string;
-  readonly name: string;
-  /** "3 Pages" */
-  readonly pages: string;
-}
-
-export interface WorkRow extends StudentChoice {
-  readonly shortName: string;
-  readonly files: readonly PlacedFile[];
-  readonly isReading: boolean;
-  /** What its button says. */
-  readonly choose: string;
-  /** The same, to a screen reader. */
-  readonly spoken: string;
-  /** The button's words while files, or a file from another row, are held over it. */
-  readonly addHere: string;
-  readonly moveHere: string;
-  readonly note: string;
-  /** "2 Photos, Oct 30" */
-  readonly alreadyIn: string;
+  /** A folder's files are still being found. */
+  readonly isLooking: boolean;
+  /** The other class, while it is being read. */
+  readonly className: string;
 }
 
 /** A student to press for a waiting file: "Yes, Mateo". */
@@ -52,7 +44,7 @@ interface FileOffer {
   readonly words: string;
 }
 
-export interface WaitingFile extends PlacedFile {
+export interface WaitingFile extends FileShown {
   readonly isRefused: boolean;
   readonly why: string;
   readonly note: string;
@@ -68,12 +60,27 @@ interface NobodyHere {
   readonly canTryAgain: boolean;
 }
 
+/** This Pile Has Two Classes. */
+export interface TwoClasses {
+  readonly isOn: boolean;
+  /** The other classes with the same assessment. With two or more there is a menu. */
+  readonly others: readonly SameWork[];
+  readonly words: string;
+}
+
+interface AddButton {
+  readonly words: string;
+  readonly isOff: boolean;
+}
+
 export interface AddWorkPage {
   /** "Cell Lab · Science 8 · 28 Students" */
   readonly about: string;
   readonly nobody: NobodyHere | null;
   /** What is already in didn't come, so no row says that nothing is. */
   readonly isWorkMissing: boolean;
+  /** Null when no other class has this assessment. */
+  readonly twoClasses: TwoClasses | null;
   readonly rows: readonly WorkRow[];
   readonly waiting: readonly WaitingFile[];
   /** "3 Files", '' for none. */
@@ -81,12 +88,19 @@ export interface AddWorkPage {
   readonly waitingHint: string;
   /** "Reading 3 of 28…" */
   readonly reading: string;
-  /** "3 ready to add · 2 files waiting · 12 students with nothing to add stay Not In" */
+  /** "3 ready to add · 2 files waiting · 1 to decide · 12 students with nothing to add stay Not In" */
   readonly counts: string;
+  /** "Add Work for 3 Students" */
+  readonly button: AddButton;
+  /** What the last press did, '' before the first and once all is well. */
+  readonly after: string;
+  /** Try Again beside it: null when no row can go again as it is. */
+  readonly tryAgain: TryAgain | null;
+  /** In place of the students once everything is added. */
+  readonly done: Done | null;
+  /** What leaving now would lose, '' for nothing. */
+  readonly loses: string;
 }
-
-/** A count on its own has a capital; one in a sentence has none. */
-const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 const NONE: NobodyHere = { title: 'No Students Yet', hint: 'Add students to the class first.', canTryAgain: false };
 const NOT_TAKEN: NobodyHere = {
@@ -111,89 +125,129 @@ function whyNobody(classId: ClassId): NobodyHere {
   return readClass(classId) && !readStudents(classId, 'lastName').length ? NONE : NOT_TAKEN;
 }
 
-function alreadyIn(work: WorkIn | null): string {
-  if (!work) return 'Nothing in';
-  const { isOnPaper, photos, links, day } = work;
-  if (isOnPaper) return 'Handed in on paper';
-  const what = photos ? plural(photos, 'Photo') : links ? plural(links, 'Link') : 'Handed in';
-  return day ? `${what}, ${day}` : what;
-}
-
-const placed = ({ id, name, pages }: PileFile): PlacedFile => ({
-  id,
-  name: name || 'File',
-  pages: pages ? plural(pages, 'Page') : '',
-});
-
 const offerTo = (studentId: StudentId, words: string): FileOffer => ({ key: rowKeyOf(studentId), studentId, words });
 
-function waitingFile(file: PileFile, byId: ReadonlyMap<StudentId, Receiver>): WaitingFile {
+function waitingFile(file: PileFile, byId: ReadonlyMap<StudentId, PageStudent>): WaitingFile {
   const { match, note, refusal } = file;
   const fit = refusal ? [] : (match?.studentIds ?? []).flatMap(id => byId.get(id) ?? []);
   const [first] = fit;
   // One student, and not placed: there was no room there, so it isn't offered there again.
   const isAsked = first !== undefined && match?.kind === 'close';
-  const offers = match?.kind === 'many' ? fit.map(({ studentId, name }) => offerTo(studentId, name)) : [];
+  const offers = match?.kind === 'many' ? fit.map(student => offerTo(student.studentId, withClass(student))) : [];
   return {
-    ...placed(file),
+    ...fileShown(file),
     isRefused: refusal !== '',
-    why: refusal || (match ? whyWords(match) : 'Choose where it goes.'),
+    // A piece of the scan has no name of its own to say anything of.
+    why: refusal || (match ? whyWords(match) : note ? '' : 'Choose where it goes.'),
     note,
-    ask: isAsked ? `Is this ${first.shortName}?` : '',
+    ask: isAsked ? `Is this ${withClass({ ...first, name: first.shortName })}?` : '',
     offers: isAsked ? [offerTo(first.studentId, `Yes, ${first.shortName}`)] : offers,
   };
 }
 
-function rowOf(receiver: Receiver, pile: Pile, isReading: boolean, isWorkKnown: boolean): WorkRow {
-  const { studentId, name, shortName, work } = receiver;
-  const files = pile.files.filter(file => file.studentId === studentId).map(placed);
-  const isEmpty = !files.length && !isReading;
-  return {
-    key: rowKeyOf(studentId),
-    studentId,
-    name,
-    shortName,
-    files,
-    isReading,
-    choose: isEmpty ? 'Drop here, or click to choose' : 'Add More…',
-    spoken: `${isEmpty ? 'Choose files' : 'Add more files'} for ${shortName}`,
-    addHere: `Drop to Add for ${shortName}`,
-    moveHere: `Drop to Move to ${shortName}`,
-    note: pile.notes.find(note => note.studentId === studentId)?.words ?? '',
-    alreadyIn: isWorkKnown || work ? alreadyIn(work) : '',
-  };
-}
-
-function countsOf(ready: number, waiting: number, notIn: number): string {
+function countsOf(ready: number, waiting: number, decide: number, notIn: number): string {
   const stay =
     notIn === 1 ? '1 student with nothing to add stays Not In' : `${notIn} students with nothing to add stay Not In`;
-  return [ready && `${ready} ready to add`, waiting && `${plural(waiting, 'file')} waiting`, notIn && stay]
+  return [
+    ready && `${ready} ready to add`,
+    waiting && `${plural(waiting, 'file')} waiting`,
+    decide && `${decide} to decide`,
+    notIn && stay,
+  ]
     .filter(Boolean)
     .join(' · ');
 }
 
-export function readAddWork(classId: ClassId, assessmentId: AssessmentId, pile: Pile, reading: BeingRead): AddWorkPage {
-  const receivers = readReceivers(classId, assessmentId) ?? [];
-  const byId = new Map(receivers.map(receiver => [receiver.studentId, receiver]));
-  const workState = readWorkInState(classId);
-  const isWorkKnown = workState === 'here';
-  const beingRead = new Set(reading.studentIds.map(studentIdNow));
-  const rows = receivers.map(each => rowOf(each, pile, beingRead.has(each.studentId), isWorkKnown));
-  // A student who has left the page gives their files back.
-  const waiting = pile.files.filter(({ studentId }) => !studentId || !byId.has(studentId));
-  const usable = waiting.filter(({ refusal }) => !refusal).length;
-  const notIn = isWorkKnown ? rows.filter(row => !row.files.length && !byId.get(row.studentId)?.work).length : 0;
-  const title = readAssessment(classId, assessmentId)?.title;
-  const people = receivers.length ? plural(receivers.length, 'Student') : '';
+function readingWords({ done, all }: BeingRead): string {
+  return all ? `Reading ${Math.min(done + 1, all)} of ${all}…` : '';
+}
+
+/** Everyone once, however many assessments they are ready in. Set to paper counts too. */
+function tallied(adding: Adding, listed: readonly PageStudent[]) {
+  const spots = listed.map(student => ({ student, spots: spotsOf(adding, student) }));
+  const isSet = new Set(adding.pile.onPaper);
   return {
-    about: [title, readClass(classId)?.name, people].filter(Boolean).join(' · '),
-    nobody: receivers.length ? null : whyNobody(classId),
-    isWorkMissing: receivers.length > 0 && workState === 'failed',
-    rows,
+    ready: spots.filter(
+      ({ student, spots: own }) =>
+        own.some(({ isReady }) => isReady) || (!student.work && isSet.has(student.studentId)),
+    ).length,
+    decide: spots.flatMap(({ spots: own }) => own.filter(({ mustChoose }) => mustChoose)).length,
+    notIn: spots.filter(
+      ({ student, spots: own }) => !student.work && !own[0]?.files.length && !isSet.has(student.studentId),
+    ).length,
+    mayGoAgain: spots.flatMap(({ spots: own }) =>
+      own.filter(({ refused }) => refused && (mayTryAgain(refused) || refused.why.endsWith('_full'))),
+    ),
+  };
+}
+
+function buttonOf({ run }: Adding, reading: BeingRead, ready: number): AddButton {
+  if (run.step) return { words: `Adding ${run.step.now} of ${run.step.all}…`, isOff: true };
+  if (reading.className) return { words: `Reading ${reading.className}…`, isOff: true };
+  const isReading = reading.all > 0 || reading.studentIds.length > 0 || reading.isLooking;
+  if (isReading) return { words: readingWords(reading) || 'Reading Files…', isOff: true };
+  return { words: `Add Work for ${ready === 1 ? '1 Student' : `${ready} Students`}`, isOff: !ready };
+}
+
+/** Files that aren't kept anywhere but here, and those set to paper and not saved. */
+function losesWords({ pile, run }: Adding): string {
+  const isOut = goingIds(run);
+  const files = pile.files.filter(({ id, refusal }) => !refusal && !isOut.has(id)).length;
+  if (files) return files === 1 ? '1 file is waiting.' : `${files} files are waiting.`;
+  return pile.onPaper.length ? `${paperWords(pile.onPaper.length)}.` : '';
+}
+
+function twoClassesOf(places: readonly WorkPlace[], title: string): TwoClasses | null {
+  const [first, second] = places;
+  if (!first) return null;
+  const others = readSameWork(first.classId, first.assessmentId);
+  const isOn = second !== undefined;
+  return isOn || others.length ? { isOn, others, words: switchWords(isOn, others, title) } : null;
+}
+
+/** `places`: the assessment, and the same one in a second class when the pile has two. */
+export function readAddWork(places: readonly WorkPlace[], adding: Adding, reading: BeingRead): AddWorkPage {
+  const listed = studentsOn(places);
+  const byId = new Map(listed.map(student => [student.studentId, student]));
+  const known = new Set(places.flatMap(({ classId }) => (readWorkInState(classId) === 'here' ? classId : [])));
+  const beingRead = new Set(reading.studentIds.map(studentIdNow));
+  // A student who has left the page gives their files back.
+  const waiting = adding.pile.files.filter(({ studentId }) => !studentId || !byId.has(studentId));
+  const usable = waiting.filter(({ refusal }) => !refusal).length;
+  const { ready, decide, notIn, mayGoAgain } = tallied(adding, listed);
+  const [first] = places;
+  const title = first ? (readAssessment(first.classId, first.assessmentId)?.title ?? '') : '';
+  const classes = places.map(({ classId }) => readClass(classId)?.name ?? '').join(' and ');
+  const refused = refusedIn(adding);
+  const going = goingCount(adding);
+  const paper = adding.run.onPaper.length;
+  const lost = adding.run.isPaperLost ? LABELS.paperLost : '';
+  const people = listed.length ? plural(listed.length, 'Student') : '';
+  return {
+    about: [title, classes, people].filter(Boolean).join(' · '),
+    nobody: listed.length || !first ? null : whyNobody(first.classId),
+    isWorkMissing: listed.length > 0 && places.some(({ classId }) => readWorkInState(classId) === 'failed'),
+    twoClasses: twoClassesOf(places, title),
+    rows: listed.map((each, at) => rowOf(each, listed[at - 1], { adding, beingRead, known })),
     waiting: waiting.map(file => waitingFile(file, byId)),
     waitingCount: usable ? plural(usable, 'File') : '',
     waitingHint: waiting.length ? LABELS.dragHint : LABELS.noneWaiting,
-    reading: reading.all ? `Reading ${Math.min(reading.done + 1, reading.all)} of ${reading.all}…` : '',
-    counts: countsOf(rows.filter(({ files }) => files.length).length, usable, notIn),
+    reading: readingWords(reading),
+    counts: countsOf(ready, usable, decide, known.size === places.length ? notIn : 0),
+    button: buttonOf(adding, reading, ready),
+    after: adding.run.hasRun
+      ? [footWords(addedCount(adding), going, refused), paper ? `${paperWords(paper)}.` : '', lost]
+          .filter(Boolean)
+          .join(' ')
+      : '',
+    tryAgain: mayGoAgain.length ? { isOff: !mayGoAgain.some(({ isReady }) => isReady) } : null,
+    done: readDone(adding, listed, places),
+    loses: losesWords(adding),
   };
 }
+
+/** The name of a file on the page. */
+export const fileNamed = ({ rows, waiting }: AddWorkPage, fileId: string): string => {
+  const placed = rows.flatMap(({ own, late }) => [own, ...late].flatMap(({ files }) => files));
+  return [...waiting, ...placed].find(({ id }) => id === fileId)?.name ?? '';
+};

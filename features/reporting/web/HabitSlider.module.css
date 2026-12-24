@@ -1,0 +1,35 @@
+/* Four bars, filled up to the rating. The room over and under them takes the press too. */
+.slider {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+  width: 128px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.stop {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--seg-track);
+}
+
+.stop[data-on] {
+  background: var(--part-habits);
+}
+
+@media (forced-colors: active) {
+  .stop {
+    border: 1px solid CanvasText;
+  }
+
+  .stop[data-on] {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

@@ -9,6 +9,8 @@ export interface StudentChoice {
   readonly key: string;
   readonly studentId: StudentId;
   readonly name: string;
+  /** Said after the name when there are two classes. '' with one. */
+  readonly className: string;
 }
 
 /** Any part of the name that starts with the letters fits. Nothing typed fits everyone. */

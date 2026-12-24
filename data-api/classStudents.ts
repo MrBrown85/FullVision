@@ -6,7 +6,7 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { studentIdNow, toStudentId } from './ids.ts';
 import './layer.ts';
-import { BC_DESIGNATIONS, PRONOUNS_OPTIONS } from '../shared/constants.ts';
+import { BC_DESIGNATIONS, PRONOUNS_OPTIONS, SUPPORT_FLAGS } from '../shared/constants.ts';
 import { getStudents, saveStudents } from '../shared/data-roster.ts';
 import { sortStudents } from '../shared/data-shape-upgrades.ts';
 import { fullName } from '../shared/data-utilities.ts';
@@ -117,6 +117,71 @@ export function saveStudentDetail(
     const now = { ...was, [key]: text };
     if (detail !== 'firstName' && detail !== 'lastName') return now;
     return { ...now, sortName: `${textOf(now['lastName'])} ${textOf(now['firstName'])}`.trim() };
+  });
+}
+
+/** All of a student's details at once, as Edit Student has them. `codes`: their designations and language supports. */
+export interface StudentDetails extends Readonly<Record<StudentDetail, string>> {
+  readonly codes: readonly string[];
+}
+
+/** A support flag or a designation there is to give, with what it means. */
+export interface GivenCode {
+  readonly code: string;
+  readonly name: string;
+  readonly about: string;
+}
+
+const codesIn = (all: Readonly<Record<string, unknown>>): readonly GivenCode[] =>
+  Object.entries(all).map(([code, value]) => {
+    const { name, desc } = fieldsOf(value);
+    return { code, name: textOf(name), about: textOf(desc) };
+  });
+
+/** The language supports, and the Ministry's designations. */
+export const readCodes = kept(() => ({
+  supports: codesIn(SUPPORT_FLAGS),
+  designations: codesIn(BC_DESIGNATIONS),
+}));
+
+/** Null when the student isn't in the class. */
+export const readStudentDetails = kept((classId: ClassId, studentId: StudentId): StudentDetails | null => {
+  const row = listOf(getStudents(classId))
+    .map(fieldsOf)
+    .find(({ id }) => id === studentId);
+  if (!row) return null;
+  const typed = (detail: StudentDetail) => textOf(row[TYPED[detail]]);
+  return {
+    lastName: typed('lastName'),
+    firstName: typed('firstName'),
+    preferred: typed('preferred'),
+    pronouns: typed('pronouns'),
+    number: typed('number'),
+    born: typed('born'),
+    codes: listOf(row['designations']).map(textOf),
+  };
+});
+
+/** Null when they are saved. */
+export function saveStudentDetails(
+  classId: ClassId,
+  studentId: StudentId,
+  { codes, ...details }: StudentDetails,
+): StudentRefusal | null {
+  return change(classId, studentId, ({ designation: _old, ...was }) => {
+    const [firstName, lastName] = [details.firstName.trim(), details.lastName.trim()];
+    if (!firstName) return 'blank first name';
+    return {
+      ...was,
+      firstName,
+      lastName,
+      preferred: details.preferred.trim(),
+      pronouns: details.pronouns.trim(),
+      studentNumber: details.number.trim(),
+      dateOfBirth: details.born.trim(),
+      designations: [...codes],
+      sortName: `${lastName} ${firstName}`.trim(),
+    };
   });
 }
 

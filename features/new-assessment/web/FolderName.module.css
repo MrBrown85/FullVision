@@ -1,0 +1,15 @@
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.name > input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--active-fill);
+  color-scheme: light dark;
+}

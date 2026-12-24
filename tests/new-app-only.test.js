@@ -21,7 +21,6 @@ describe('which specs need today’s app', () => {
       'new-app-demo-left-early.spec.js',
       'new-download-all-my-data.spec.js',
       'new-gradebook-scores.spec.js',
-      'new-gradebook-titles.spec.js',
       'new-grader-levels.spec.js',
       'new-student.spec.js',
     ]);
@@ -86,7 +85,7 @@ describe('which runs build the new app alone', () => {
       ['e2e/new-help.spec.js', '--workers', '2'],
       ['e2e/new-help.spec.js', '--ui'],
       ['e2e/new-help.spec.js', 'e2e/smoke.spec.js'],
-      ['e2e/new-help.spec.js', 'e2e/new-gradebook-titles.spec.js'],
+      ['e2e/new-help.spec.js', 'e2e/new-gradebook-scores.spec.js'],
       ['report.spec.js'],
       ['e2e/no-such.spec.js'],
     ])

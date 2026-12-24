@@ -89,7 +89,10 @@ function Scope({ page }: { readonly page: PrintReportsPage }) {
   const { setup, shown, view, scope } = page;
   const student = view === 'one' ? shown : null;
   const own = student ? changeCount(setup, student.id) : 0;
-  const whose = [{ id: 'class', name: LABELS.class }, ...(student ? [{ id: 'student', name: student.shortName }] : [])];
+  const whose = [
+    { id: 'class', name: LABELS.wholeClass },
+    ...(student ? [{ id: 'student', name: student.shortName }] : []),
+  ];
   return (
     <>
       <div className={css['scope']}>

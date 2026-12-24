@@ -33,6 +33,8 @@ test('left open, it asks about quizzes no more often than today’s, however oft
   expect(await changes()).toEqual(['list_quiz plain']);
   // Left, it asks nothing.
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
+  // A slow machine is still on the Dashboard for a moment.
+  await expect(cards(page)).toHaveCount(0);
   await page.clock.fastForward(400_000);
   expect(await changes()).toEqual([]);
 });
@@ -49,7 +51,7 @@ test('a quiz answer waiting on its own is asked for and counted, never All Caugh
 });
 
 const titles = page => cards(page).getByRole('link');
-const NO_TO_GRADE = [/^Class Average/, /^Missing and Late/];
+const NO_TO_GRADE = [/^Class Average/, /^Missing and Late/, /^Next Report/];
 
 test('with Send Work off a quiz answer waiting is counted, alone, and nothing shows before it', async ({ page }) => {
   // Work is in as well, from when Send Work was on.

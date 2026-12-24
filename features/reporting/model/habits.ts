@@ -104,7 +104,7 @@ interface Choice {
   readonly off: readonly string[];
 }
 
-export function choiceOf({ saved }: Pick<Desk, 'saved'>): Choice {
+function choiceOf({ saved }: Pick<Desk, 'saved'>): Choice {
   const { on, off } = commentBank().habitChoice.of(saved.record?.habit_choice);
   return { on, off };
 }

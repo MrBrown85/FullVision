@@ -22,7 +22,8 @@ test('opens Demo Mode with its class, and finds a student', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
   await expect(rows(page).first()).toContainText('Cece Adeyemi');
-  await page.getByLabel('Search students').fill('kaur');
+  // The Dashboard's Students has a search of its own.
+  await page.getByRole('complementary', { name: 'Student roster' }).getByLabel('Search students').fill('kaur');
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText('EXT');
 });

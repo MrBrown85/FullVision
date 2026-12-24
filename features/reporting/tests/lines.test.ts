@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest';
 import { loadCommentEngine } from '../../../data-api/commentEngine.ts';
-import { inGroups, inList, sheetOf } from '../model/lines.ts';
+import { gapsIn, inGroups, inList, sheetOf } from '../model/lines.ts';
 import { classRow, typedRow } from '../model/rows.ts';
 import { madeDesk } from './made.ts';
 
@@ -36,4 +36,9 @@ it('says whose each sentence is, and tells two that read alike apart (F2)', () =
     [false, 'closing'],
   ]);
   expect(new Set(drawn.map(({ key }) => key)).size).toBe(3);
+});
+
+it('keeps the comment’s own paragraphs (K28)', () => {
+  const said = ['A.', 'B.', 'C.'].map(text => ({ text }));
+  expect(gapsIn('A. B.\nC.', said)).toEqual(['', ' ', '\n']);
 });

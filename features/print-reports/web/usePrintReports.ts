@@ -7,7 +7,7 @@ import type { Report } from '../../../data-api/reportComments.ts';
 import { readReports, readReportShown } from '../../../data-api/reportComments.ts';
 import { readHasGrades } from '../../../data-api/reportReady.ts';
 import { askForReports } from '../../../data-api/reportSaid.ts';
-import { readRoster } from '../../../data-api/roster.ts';
+import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -109,9 +109,9 @@ interface Picking {
 
 function useClass(classId: ClassId) {
   const students = useDoor(() => readStudents(classId, 'lastName'));
-  const roster = useDoor(() => readRoster(classId));
   const reports = useDoor(() => readReports(classId));
   const report = useDoor(() => readReportShown(classId));
+  const roster = useDoor(() => readReportRoster(classId, report));
   const paper = useDoor(() => readKeptPrinting(classId).paper);
   const reportName = reports.find(({ number }) => number === report)?.name ?? '';
   const hasGrades = useDoor(() => readHasGrades(classId));

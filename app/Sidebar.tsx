@@ -1,6 +1,9 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { readReportBadges, readReportEnd, readReportRoster } from '../data-api/reportRoster.ts';
+import { shortDay } from '../data-api/classAssignments.ts';
+import { readToday } from '../data-api/classObservations.ts';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { studentIdNow, toStudentId } from '../data-api/ids.ts';
@@ -21,15 +24,20 @@ import { ChoiceMenu } from '../ui/ChoiceMenu.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { LevelBadge } from '../ui/LevelBadge.tsx';
 import { Picker } from '../ui/Picker.tsx';
+import { Segments } from '../ui/Segments.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
 import type { Badge } from '../features/print-reports/model/fit.ts';
+import type { RosterNote } from '../features/reporting/model/comments.ts';
 import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
 import { usePrintList, useTellFound } from './printList.ts';
 import css from './Sidebar.module.css';
+import { Days, Overdue } from './LastObserved.tsx';
 import { useCommentRoster } from './useCommentRoster.ts';
+import { goToNext, useLastObserved } from './useLastObserved.ts';
+import { useReportBeside } from './useReportBeside.ts';
 import { usePicked } from './usePicked.tsx';
 
 const ORDER_NAMES: Readonly<Record<RosterOrder, string>> = {
@@ -43,6 +51,8 @@ const ORDERS = (['firstName', 'lastName', 'gradeLow', 'missing', 'flagged'] as c
   id,
   name: ORDER_NAMES[id],
 }));
+const CHANGED =
+  'Approved, but a sentence no longer matches the gradebook or your class settings. Open the student to see what changed.';
 const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   grade: 'Grade',
   percent: 'Percentage',
@@ -60,19 +70,26 @@ function useShownStudent() {
   return { id: shown, tab: tabLinked(link.get('tab') ?? '', link.get('ob') ?? '') ?? '' };
 }
 
+/** The class's students with these letters in their names, in the teacher's order. */
+function useFound(classId: ClassId, report: number | null, typed: string): readonly Student[] {
+  const students = useDoor(() => (report === null ? readRoster(classId) : readReportRoster(classId, report)));
+  const wanted = typed.trim().toLowerCase();
+  return students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
+}
+
 /** The class, its students and the grade beside each. While any class is on its way only the picker, which names the
     one just `picked`, can be used: the students may still be the class before's. */
 export function Sidebar({ classId, picked }: { readonly classId: ClassId; readonly picked: ClassId }) {
   const classes = useDoor(() => readPicker(picked));
   const isWaiting = useDoor(isSwitching) || picked !== classId;
-  const students = useDoor(() => readRoster(classId));
+  const report = useReportBeside(classId);
   const [typed, setTyped] = useState('');
-  const wanted = typed.trim().toLowerCase();
-  const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
-  useTellFound(wanted ? found.map(({ id }) => id) : null);
+  const found = useFound(classId, report, typed);
+  useTellFound(typed.trim() ? found.map(({ id }) => id) : null);
   const navigate = useNavigate();
   const shown = useShownStudent();
   const comments = useCommentRoster(classId);
+  const observed = useLastObserved(classId);
   const open = async (id: ClassId) => {
     setTyped('');
     if (shown.id) await navigate({ to: '/dashboard' }); // the student isn't in the other class
@@ -94,12 +111,20 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
           text={typed}
           onType={setTyped}
         />
-        <div className={css['choices']} inert={isWaiting}>
-          <OrderMenu classId={classId} />
-          <ShowMenu classId={classId} />
-        </div>
+        <Choices classId={classId} hasGrades={!observed} isWaiting={isWaiting} />
+        {report !== null && <GradesTo classId={classId} report={report} />}
+        {observed && <Overdue {...observed} />}
+        {comments && comments.all > 0 && <LookSwitch comments={comments} />}
       </div>
-      <Names classId={classId} students={found} shown={shown} comments={comments} isWaiting={isWaiting} />
+      <Names
+        classId={classId}
+        students={found.filter(({ id }) => (observed?.isListed(id) ?? true) && (comments?.isIn(id) ?? true))}
+        shown={shown}
+        comments={comments}
+        observed={observed}
+        report={report}
+        isWaiting={isWaiting}
+      />
     </aside>
   );
 }
@@ -110,9 +135,12 @@ function Names(props: {
   readonly students: readonly Student[];
   readonly shown: ReturnType<typeof useShownStudent>;
   readonly comments: ReturnType<typeof useCommentRoster>;
+  readonly observed: ReturnType<typeof useLastObserved>;
+  /** Reporting's, null beside any other page. */
+  readonly report: number | null;
   readonly isWaiting: boolean;
 }) {
-  const { classId, comments } = props;
+  const { classId, comments, observed } = props;
   const list = useRef<HTMLUListElement>(null);
   const printing = usePrintList(classId);
   const shown = comments ? comments.shown : props.shown.id;
@@ -137,17 +165,51 @@ function Names(props: {
           isBeside={student.id === printing?.shown}
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
-          {!comments && <Badges classId={classId} of={student.id} sheets={printing?.badges.get(student.id)} />}
-          {comments?.notes.get(student.id)?.isReady && (
-            <span className={css['ready']} role="img" aria-label="Ready">
-              ✓
-            </span>
+          {!comments && !observed && (
+            <Badges classId={classId} of={student.id} report={props.report} sheets={printing?.badges.get(student.id)} />
           )}
+          {observed && <Days {...observed.of(student.id)} />}
+          {comments && <ReadyMark note={comments.notes.get(student.id)} />}
         </StudentRow>
       ))}
     </ul>
   );
 }
+
+type CommentRoster = NonNullable<ReturnType<typeof useCommentRoster>>;
+
+/** All the class, or only those with a reason to look. */
+const LookSwitch = ({ comments }: { readonly comments: CommentRoster }) => (
+  <Segments
+    label="Show Students"
+    kind="toggles"
+    segments={[
+      { id: 'all', name: `All ${comments.all}` },
+      { id: 'look', name: `Needs a Look ${comments.looks}` },
+    ]}
+    chosen={comments.isNarrowed ? 'look' : 'all'}
+    onChoose={id => comments.narrow(id === 'look')}
+  />
+);
+
+/** ✓ on an approved comment, or a dot once a sentence of it no longer holds. */
+function ReadyMark({ note }: { readonly note: RosterNote | undefined }) {
+  if (note?.hasChanged) {
+    return <span className={css['changed']} role="img" aria-label="Approved, Something Changed" title={CHANGED} />;
+  }
+  return note?.isReady ? (
+    <span className={css['ready']} role="img" aria-label="Ready">
+      ✓
+    </span>
+  ) : null;
+}
+
+const Choices = (props: { readonly classId: ClassId; readonly hasGrades: boolean; readonly isWaiting: boolean }) => (
+  <div className={css['choices']} inert={props.isWaiting}>
+    <OrderMenu classId={props.classId} />
+    {props.hasGrades && <ShowMenu classId={props.classId} />}
+  </div>
+);
 
 function OrderMenu({ classId }: { readonly classId: ClassId }) {
   const order = useDoor(() => readRosterOrder(classId));
@@ -200,12 +262,12 @@ function StudentRow(props: {
   readonly children: ReactNode;
 }) {
   const { classId, student } = props;
-  const { picked, setPicked } = usePicked(classId);
+  const { picked, press } = usePicked(classId);
   /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
   const pick = (event: MouseEvent) => {
     if (!picked) return;
     event.preventDefault();
-    setPicked(pickedWith(picked, student.id, event.shiftKey));
+    press(pickedWith(picked, student.id, event.shiftKey), event.shiftKey);
   };
   return (
     <li>
@@ -215,6 +277,7 @@ function StudentRow(props: {
         aria-current={props.isShown ? 'page' : props.isBeside || picked?.includes(student.id) || undefined}
         data-beside={props.isBeside || undefined}
         onClick={pick}
+        onKeyDown={picked ? goToNext : undefined}
       >
         <StudentPicture initials={student.initials} colour={student.colour} />
         <span className={css['name']}>
@@ -235,11 +298,14 @@ function StudentRow(props: {
 function Badges(props: {
   readonly classId: ClassId;
   readonly of: StudentId;
+  readonly report: number | null;
   /** Print Reports' own, in place of the grade. */
   readonly sheets: Badge | undefined;
 }) {
-  const { classId, of, sheets } = props;
-  const badges = useDoor(() => readRosterBadges(classId, of));
+  const { classId, of, report, sheets } = props;
+  const badges = useDoor(() =>
+    report === null ? readRosterBadges(classId, of) : readReportBadges(classId, of, report),
+  );
   if (sheets)
     return (
       <span className={css['sheets']} data-look={sheets.look} title={sheets.why || undefined}>
@@ -247,4 +313,17 @@ function Badges(props: {
       </span>
     );
   return badges.map(badge => <LevelBadge key={badge.text} {...badge} />);
+}
+
+/** Beside Reporting the grades stop at the report's last day, and the list says so. */
+function GradesTo({ classId, report }: { readonly classId: ClassId; readonly report: number }) {
+  const term = useDoor(() => readReportEnd(classId, report));
+  if (!term) return null;
+  const end = shortDay(term.ends, readToday(classId));
+  const tip = `The grades are the year to date as of ${term.name || 'the report'}’s end: all work dated on or before ${end}, and undated work.`;
+  return (
+    <p className={css['gradesTo']} title={tip}>
+      Grades to {end}
+    </p>
+  );
 }

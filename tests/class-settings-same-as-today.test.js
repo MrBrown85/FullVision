@@ -19,6 +19,7 @@ const CLASS = {
 /** The box today's page saves each from. */
 const BOXES = {
   name: 'cmUpdateName',
+  grade: 'cmUpdateGrade',
   block: 'cmBlockOtherBlur',
   description: 'cmUpdateDesc',
   lateWork: 'cmLateWorkPolicy',
@@ -52,6 +53,8 @@ it.each([
   ['name', '  Science 8 Honours '],
   ['name', 'Sciences & <b>Arts</b> é'],
   ['name', '   '],
+  ['grade', ' 10-12 '],
+  ['grade', '  '],
   ['block', ' b '],
   ['block', 'x2'],
   ['block', 'Lunch club'],

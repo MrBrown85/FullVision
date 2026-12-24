@@ -54,7 +54,7 @@ export const LABELS = {
   setup: 'Setup',
   setups: 'Setups',
   changesApplyTo: 'Changes Apply To',
-  class: 'Class',
+  wholeClass: 'Class',
   useClassSetting: 'Use Class Setting',
   onTheReport: 'On the Report',
   feedbackPages: 'Feedback Pages',

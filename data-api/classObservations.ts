@@ -4,6 +4,9 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassClock } from './classClock.ts';
 import { clockOf } from './classClock.ts';
+import { isDeleted } from './deletedObservation.ts';
+import type { FollowUp } from './followUps.ts';
+import { followUpsOf } from './followUps.ts';
 import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
@@ -39,6 +42,8 @@ export interface ClassObservation {
   readonly day: string;
   /** The time it was written, by the class's own clock: "9:05 p.m." */
   readonly time: string;
+  /** The oldest first. */
+  readonly followUps: readonly FollowUp[];
   /** The reports whose comment quotes it. Null for none. */
   readonly quotedIn: readonly number[] | null;
 }
@@ -110,7 +115,7 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
     const note = fieldsOf(row);
     const { id, studentId, competencyId } = note;
     const when = whenOf(note, clock);
-    if (!when) return [];
+    if (!when || isDeleted(toStudentId(studentId), toObservationId(id))) return [];
     return {
       id: toObservationId(id),
       studentId: toStudentId(studentId),
@@ -123,6 +128,7 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
       work: workOf(classId, note['assignmentContext']),
       mapLineId: competencyId ? toRowId(competencyId) : null,
       ...when,
+      followUps: followUpsOf(note),
       quotedIn: quotes.get(`${textOf(studentId)}|${textOf(id)}`) ?? null,
     };
   });

@@ -1,37 +1,53 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readClass } from '../../../data-api/classes.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import button from '../../../ui/Button.module.css';
-import { LABELS as SHARED } from '../../../ui/labels.ts';
-import { needsCategory } from '../model/draft.ts';
-import { goneWords } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
+import type { SavedWork } from '../model/afterSave.ts';
+import type { SaveAs } from '../model/saving.ts';
+import { scoredNote } from '../model/questions.ts';
 import { Competencies } from './Competencies.tsx';
 import { Details } from './Details.tsx';
+import { Foot } from './Foot.tsx';
 import css from './NewAssessment.module.css';
+import { Past } from './Past.tsx';
 import { Scoring } from './Scoring.tsx';
+import { StudentWork } from './StudentWork.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
-/** The form that makes an assessment. */
+/** What the page puts on the form for a quiz. */
+export interface QuizOn {
+  /** Null for an assessment with no quiz. */
+  readonly card: ReactNode;
+  readonly mayBeSaved: () => boolean;
+  /** '' while the teacher sets Max Points. */
+  readonly pointsSetBy: string;
+}
+
+/** The form that makes an assessment, or changes one. */
 export function NewAssessment(props: {
   readonly form: Form;
   /** Back to where the teacher came from. The page asks first when something would be lost. */
-  readonly onLeave: (isCreated: boolean) => void;
-  /** The same form in today's FullVision, which has the rest of its options. */
-  readonly fullForm: string;
+  readonly onLeave: () => void;
+  /** `isMore`: the form stays, for another. */
+  readonly onSaved: (work: SavedWork, isMore: boolean) => void;
+  /** The quiz on it, in place of what students send. */
+  readonly quiz: QuizOn;
   readonly categoriesPage: string;
   /** A press on a link to today's FullVision. */
   readonly onOut: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const { form, onLeave } = props;
+  const { form, onLeave, onSaved, quiz } = props;
   const page = useRef<HTMLElement>(null);
-  const create = () => {
-    if (form.create()) onLeave(true);
+  const save = (as: SaveAs) => {
+    if (!quiz.mayBeSaved()) return;
+    form
+      .save(as)
+      .then(saved => saved && onSaved(saved, as === 'another'))
+      .catch(reportError);
   };
-  const leave = () => onLeave(false);
-  useFormKeys(page, create, leave);
+  useFormKeys(page, isMore => save(form.editing ? 'save' : isMore ? 'another' : 'create'), onLeave);
   const out = (href: string, words: string) => (
     <a className={css['link']} href={href} onClick={props.onOut}>
       {words}
@@ -41,88 +57,65 @@ export function NewAssessment(props: {
     <section ref={page} className={css['page']} aria-labelledby="new-assessment">
       <div className={css['scroll']}>
         <div className={css['form']}>
-          <Head classId={form.classId} />
+          <Head form={form} />
           <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
-          <Scoring form={form} />
+          <Scoring form={form} pointsSetBy={quiz.pointsSetBy} />
           <Competencies form={form} />
+          {quiz.card ?? <StudentWork form={form} />}
         </div>
       </div>
-      <Foot form={form} fullForm={out(props.fullForm, LABELS.moreOptions)} onLeave={leave} onCreate={create} />
+      <Foot form={form} onLeave={onLeave} onSave={save} />
       {form.box}
     </section>
   );
 }
 
-function Head({ classId }: { readonly classId: ClassId }) {
-  const className = useDoor(() => readClass(classId))?.name;
+function Head({ form }: { readonly form: Form }) {
+  const className = useDoor(() => readClass(form.classId))?.name;
+  const note = scoredNote(form.form);
+  const [isPicking, setIsPicking] = useState(false);
   return (
     <header className={css['head']}>
       <h1 id="new-assessment" className={css['title']}>
-        {LABELS.newAssessment}
+        {form.editing ? LABELS.editAssessment : LABELS.newAssessment}
       </h1>
       <p className={css['class']}>{className}</p>
+      {note && <p className={css['class']}>{note}</p>}
+      {!form.editing && (
+        <button type="button" className={`${button['outline']} ${css['past']}`} onClick={() => setIsPicking(true)}>
+          {LABELS.startPast}
+        </button>
+      )}
+      {isPicking && (
+        <Past
+          classId={form.classId}
+          onClose={() => setIsPicking(false)}
+          onPick={(from, id) => {
+            setIsPicking(false);
+            form.startFrom(from, id);
+          }}
+        />
+      )}
     </header>
-  );
-}
-
-/** Always in view, whatever is scrolled. */
-function Foot(props: {
-  readonly form: Form;
-  readonly fullForm: ReactNode;
-  readonly onLeave: () => void;
-  readonly onCreate: () => void;
-}) {
-  const { form } = props;
-  const problem = form.problemAt('form');
-  const isLoose = useDoor(() => needsCategory(form.classId, form.draft));
-  return (
-    <footer className={css['foot']}>
-      <div className={css['form']}>
-        <p role="status" className={css['gone']}>
-          {goneWords(form.gone)}
-        </p>
-        {problem && (
-          <p role="alert" className={css['stop']}>
-            {problem}
-          </p>
-        )}
-        <p className={css['more']}>
-          {props.fullForm}
-          <span>{LABELS.startsAgain}</span>
-        </p>
-        {isLoose && <p className={css['needs']}>{LABELS.needsCategory}</p>}
-        <div className={css['answers']}>
-          <button type="button" className={button['outline']} onClick={props.onLeave}>
-            {SHARED.cancel}
-          </button>
-          <button
-            type="button"
-            className={button['main']}
-            // The second press of a double click must not take the keyboard from what the first stopped at.
-            onMouseDown={event => event.detail > 1 && event.preventDefault()}
-            onClick={props.onCreate}
-          >
-            {LABELS.create}
-          </button>
-        </div>
-      </div>
-    </footer>
   );
 }
 
 type Page = React.RefObject<HTMLElement | null>;
 
-/** Control or Command and Enter creates it, and Escape is Cancel. An open window or menu has Escape first. */
-function useFormKeys(page: Page, create: () => void, leave: () => void): void {
+/** Control or Command and Enter saves it, with Shift it adds another, and Escape is Cancel. An open window or menu has
+    Escape first. */
+function useFormKeys(page: Page, save: (isMore: boolean) => void, leave: () => void): void {
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
-      const isInside = event.target instanceof Node && page.current?.contains(event.target);
+      // On the page itself, what had the keyboard has gone.
+      const isOn = event.target === document.body;
+      const isInside = isOn || (event.target instanceof Node && page.current?.contains(event.target));
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && isInside) {
         event.preventDefault();
-        create();
+        save(event.shiftKey);
       }
-      if (event.key === 'Escape' && (isInside || event.target === document.body)) leave();
+      if (event.key === 'Escape' && isInside) leave();
     };
     document.addEventListener('keydown', press);
     return () => document.removeEventListener('keydown', press);

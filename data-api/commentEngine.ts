@@ -18,7 +18,6 @@ export type Provenance = CbProv;
 /** A sentence with its parts, so its name and pronouns can be said again. */
 export type Spoken = CbRaw;
 export type Draft = CbDraft;
-export type DraftOptions = CbOpts;
 export type Values = CbValues;
 export type RecordedSentence = CbMetaSentence;
 export type Stale = CbStale;

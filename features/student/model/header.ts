@@ -43,7 +43,7 @@ const fact = (kind: StudentFact['kind'], text: string): StudentFact => ({ kind, 
 export const factsOf = ({ pronouns, number }: Student, birthday: string): readonly StudentFact[] =>
   [fact('pronouns', pronouns), fact('number', number), fact('birthday', birthday)].filter(({ text }) => text);
 
-/** Write Comments in today's FullVision. */
+/** Write Comments, at this student. */
 export const commentsAddress = (classId: ClassId, id: StudentId): string =>
   `/reports?course=${encodeURIComponent(classId)}&tab=questionnaire&student=${encodeURIComponent(id)}`;
 

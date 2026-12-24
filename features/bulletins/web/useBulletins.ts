@@ -25,8 +25,9 @@ export function useGlide(column: RefObject<HTMLElement | null>, isHere: boolean,
   useEffect(() => {
     if (!isHere) return;
     const cards = [...(column.current?.querySelectorAll('article') ?? [])];
-    for (const { id, classList } of cards)
-      if (known.current && !known.current.has(id)) classList.add(css['glide'] ?? '');
-    known.current = new Set(cards.map(({ id }) => id));
+    const keyOf = ({ dataset }: HTMLElement) => dataset['key'] ?? '';
+    for (const card of cards)
+      if (known.current && !known.current.has(keyOf(card))) card.classList.add(css['glide'] ?? '');
+    known.current = new Set(cards.map(keyOf));
   }, [column, isHere, feed]);
 }

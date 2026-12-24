@@ -2,12 +2,13 @@
 // class once they are all approved. A kept sentence holds blanks where a student's own facts go.
 import { noteChoice } from './changes.ts';
 import type { Context, Facts } from './commentEngine.ts';
-import { engine } from './commentEngine.ts';
+import { engine, loadCommentEngine, readEngineState } from './commentEngine.ts';
 import { readOtherNames, rowOf } from './commentFacts.ts';
 import type { CommentPlace } from './commentSaved.ts';
 import { fieldsOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 
 const bank = () => engine().PersonalBank;
 const changed = <T>(answer: T): T => {
@@ -96,11 +97,22 @@ export function dropOwn(id: string): { readonly undo: () => void; readonly end: 
   return kept && { undo: () => void changed(bank().restore(kept)), end: () => bank().purge(kept) };
 }
 
+const HEIGHT = 'fv-browse-sentences-height';
+const [USUAL_HEIGHT, LEAST_HEIGHT] = [420, 160];
+
+/** How tall the Comment Bank's list was last made on this device. */
+export function readBankHeight(): number {
+  const height = Number(_safeParseLS(HEIGHT, 0));
+  return height >= LEAST_HEIGHT ? height : USUAL_HEIGHT;
+}
+export const saveBankHeight = (height: number): void => void _safeLSSet(HEIGHT, String(Math.round(height)));
+
 export const countOwn = (): number => bank().count();
 
 /** Asks the account for them, once. */
 export async function loadOwn(): Promise<void> {
-  if (await bank().load()) noteChoice();
+  await loadCommentEngine();
+  if (readEngineState() === 'here' && (await bank().load())) noteChoice();
 }
 
 /** A class's report whose comments are all approved. */

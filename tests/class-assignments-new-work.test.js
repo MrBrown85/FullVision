@@ -5,7 +5,8 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { askForSentWork } from '../data-api/classAssignments.ts';
-import { readWorkList, NOTHING_ASKED } from '../features/assignments/model/list.ts';
+import { NOTHING_ASKED } from '../features/assignments/model/asked.ts';
+import { readWorkList } from '../features/assignments/model/list.ts';
 import { U, clearClass, seedClass, serverSaysStudentPageOn, settle, signIn } from './helpers/pin-save-paths.js';
 
 const [Q, Q1] = [U(41), U(61)];

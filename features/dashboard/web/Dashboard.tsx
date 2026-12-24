@@ -1,19 +1,26 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { readEveryQuestion } from '../../../data-api/asking.ts';
 import { readPicker } from '../../../data-api/classes.ts';
-import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import { openClass } from '../../../data-api/open.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import type { GradingStart } from '../../../data-api/work.ts';
 import { lookForWork } from '../../../data-api/work.ts';
 import { ClassPicker } from '../../../ui/ClassPicker.tsx';
 import hidden from '../../../ui/Hidden.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
+import { firstWaiting } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
-import { Card, CardText } from './Card.tsx';
+import { OldPhotos } from './OldPhotos.tsx';
+import { QuestionsCard } from './Questions.tsx';
+import { Card, CardText, ReportCard } from './Card.tsx';
 import css from './Dashboard.module.css';
+import type { RowActs } from './MiddleRow.tsx';
+import { MiddleRow } from './MiddleRow.tsx';
+import { Students } from './Students.tsx';
 import { useDashboard } from './useDashboard.ts';
+import type { PicksKept } from './usePicks.ts';
 
 /** Where the page leads. The app knows the addresses. */
 export interface Ways {
@@ -21,16 +28,29 @@ export interface Ways {
   readonly narrowedTo: (students: readonly StudentId[], assessments: readonly AssessmentId[]) => string;
   readonly toGrade: string;
   readonly settings: string;
+  readonly settingsOf: (id: ClassId) => string;
   readonly addStudents: string;
-  readonly today: string;
+  readonly writeComments: string;
+  readonly student: (id: StudentId, tab?: string) => string;
+  readonly assignments: string;
+  readonly assignment: (id: AssessmentId) => string;
+  /** The work on one assessment, side by side; and the groups asking to work together on it. */
+  readonly workWall: (id: AssessmentId) => string;
+  readonly groups: (id: AssessmentId) => string;
+  readonly quiz: (id: AssessmentId) => string;
+  /** The Gradebook on one competency, and on these students when there are any. */
+  readonly onCompetency: (id: CompetencyId, students: readonly StudentId[]) => string;
+  readonly newAssessment: (competency: string) => string;
+  /** At one bulletin, at who has seen it, or with the box open: `open`, `seen` and `write`. */
+  readonly bulletins: (asks: Readonly<Record<string, string>>) => string;
+  readonly studentPageSettings: string;
 }
 
-interface Props {
+interface Props extends PicksKept, RowActs {
   readonly classId: ClassId;
   /** The class menu: only while the student list, which has one, is shut. */
   readonly hasPicker: boolean;
   readonly ways: Ways;
-  readonly onGrade: (start: GradingStart, card: HTMLElement) => void;
 }
 
 type Page = ReturnType<typeof useDashboard>;
@@ -43,6 +63,7 @@ export function Dashboard(props: Props) {
       <h1 className={hidden['heard']}>{LABELS.dashboard}</h1>
       <Toolbar {...props} />
       <div className={css['parts']}>
+        <OldPhotos classId={classId} settingsOf={ways.settingsOf} />
         {page.problem ? (
           <Box title={page.problem} text={page.problemText}>
             {page.canTryAgain && (
@@ -61,9 +82,11 @@ export function Dashboard(props: Props) {
             </a>
           </Box>
         )}
-        <p className={css['elsewhere']}>
-          {LABELS.elsewhere} <a href={ways.today}>{LABELS.openToday}</a>
-        </p>
+        {!page.problem && <MiddleRow {...props} />}
+        {!page.problem && !page.toGrade?.hasInbox && <Asked {...props} />}
+        {page.hasStudents && (
+          <Students classId={classId} picks={props.picks} pick={props.pick} studentPage={ways.student} />
+        )}
       </div>
     </div>
   );
@@ -81,15 +104,16 @@ function Toolbar({ classId, hasPicker, ways }: Props) {
   );
 }
 
-function Cards({ classId, ways, page, onGrade }: Props & { readonly page: Page }) {
+function Cards({ classId, ways, page, onGrade, onQuiz }: Props & { readonly page: Page }) {
   const { average, toGrade, missingLate } = page;
   const { students, assessments } = missingLate;
   const missingWay = students.length ? ways.narrowedTo(students, assessments) : ways.gradebook;
   return (
     <section className={css['cards']} aria-label={LABELS.glance}>
       <Card title={LABELS.classAverage} says={average} href={ways.gradebook} />
-      {toGrade && <WorkCard classId={classId} says={toGrade} href={ways.toGrade} onGrade={onGrade} />}
+      {toGrade && <WorkCard classId={classId} says={toGrade} href={ways.toGrade} onGrade={onGrade} onQuiz={onQuiz} />}
       <Card title={LABELS.missingAndLate} says={missingLate} href={missingWay} />
+      <ReportCard says={page.nextReport} href={ways.writeComments} />
     </section>
   );
 }
@@ -99,14 +123,36 @@ const keepFocus = (button: HTMLButtonElement | null): void => {
   if (document.activeElement === document.body) button?.focus({ preventScroll: true });
 };
 
-/** To Grade: its number, or that the work is loading or didn't load. */
-function WorkCard(props: {
-  readonly classId: ClassId;
+/** Brings the Inbox into view, with a ring round it for a moment. */
+function showInbox(): void {
+  const inbox = document.querySelector<HTMLElement>('[data-inbox]');
+  inbox?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  inbox?.focus({ preventScroll: true });
+  inbox?.animate([{ boxShadow: '0 0 0 3px var(--active)' }, { boxShadow: '0 0 0 3px var(--active)' }], 700);
+}
+
+/** What students ask, in a class with no Inbox to say so. */
+function Asked({ classId, onAnswer }: Props) {
+  const questions = useDoor(() => readEveryQuestion(classId));
+  return <QuestionsCard questions={questions} onAnswer={onAnswer} />;
+}
+
+interface WorkProps extends Pick<Props, 'classId' | 'onGrade' | 'onQuiz'> {
   readonly says: NonNullable<Page['toGrade']>;
   readonly href: string;
-  readonly onGrade: Props['onGrade'];
-}) {
-  const { load, start } = props.says;
+}
+
+/** Starts grading what waits. With nothing to grade it shows where what is left to return is. */
+function gradeWaiting({ classId, onGrade, onQuiz }: WorkProps, card: HTMLElement): void {
+  const first = firstWaiting(classId);
+  if (!first) showInbox();
+  else if ('quiz' in first) onQuiz(first.quiz);
+  else onGrade(first, card);
+}
+
+/** To Grade: its number, or that the work is loading or didn't load. */
+function WorkCard(props: WorkProps) {
+  const { load, hasInbox } = props.says;
   // Try Again stays while it reads, and the card it brings takes its place.
   const [isAgain, setIsAgain] = useState(false);
   const isReading = load === 'reading';
@@ -138,7 +184,7 @@ function WorkCard(props: {
       title={LABELS.toGrade}
       says={props.says}
       href={props.href}
-      onPress={start && (card => props.onGrade(start, card))}
+      onPress={hasInbox ? card => gradeWaiting(props, card) : null}
       takesFocus={isAgain}
     >
       {(load === 'partial' || load === 'more') && (

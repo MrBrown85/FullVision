@@ -64,7 +64,7 @@ export function PrintTab(props: {
 }
 
 function usePicks(classId: ClassId): { readonly picks: Picks; readonly pick: (picks: Picks) => void } {
-  const [listed, setListed] = usePicking(classId);
+  const { picked: listed, setPicked: setListed } = usePicking(classId);
   // The class list has no way to say nobody is ticked: with none picked there it is everyone.
   const [isNobody, setIsNobody] = useState(false);
   return {

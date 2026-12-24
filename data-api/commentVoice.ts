@@ -6,7 +6,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 
-export const ANSWERS = ['goal', 'good', 'hard', 'better', 'learns', 'private'] as const;
+const ANSWERS = ['goal', 'good', 'hard', 'better', 'learns', 'private'] as const;
 type AnswerKey = (typeof ANSWERS)[number];
 
 export interface Answer {
