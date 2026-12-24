@@ -17,9 +17,14 @@ it('names the columns when none holds names, and reads the one that is chosen', 
   expect(readClassList('list.csv', text, 1)).toMatchObject({ kind: 'read', title: '1 Row Read' });
 });
 
-it('counts the rows, and says what is left out and that no email is brought in (F13, F14)', () => {
+it('counts the rows, and says what is left out and shows no address (F13, F14)', () => {
   const card = readClassList('list.csv', 'Name,Grade,Email\nKit Marsh,8,k@home.example\n,8,r@home.example', null);
   expect(card).toMatchObject({ title: '2 Rows Read', after: ', with 1 student. Nothing is saved yet.' });
-  expect(card.hint).toContain('Left out: Grade. FullVision doesn’t keep them. Email addresses are not brought in.');
+  expect(card.hint).toContain('Left out: Grade. FullVision doesn’t keep them. To check');
   expect(JSON.stringify(card)).not.toContain('@');
+});
+
+it('doesn’t say that FullVision leaves out what may be designations (F14)', () => {
+  const { hint } = readClassList('list.csv', 'Name,Codes,Block\nKit Marsh,Q,A\nRowan Lee,P,A', null);
+  expect(hint).toContain('Left out: Block. FullVision doesn’t keep them.');
 });

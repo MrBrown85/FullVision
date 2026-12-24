@@ -1,6 +1,7 @@
 // Import Roster in the new Class Settings (features/class-settings/web/ImportRoster.tsx): choosing a class list and what
 // is said of it. Nothing is saved yet. Each test names the lines of docs/plans/class-settings-parity.md it holds. How a
 // file is read is held by tests/class-list-same-as-today.test.js.
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
@@ -62,9 +63,14 @@ test('a class with no students shows Add Your Students, and the ways to do it (F
     'https://fullvision.ca/help/get-a-class-list-from-myeducation-bc',
   );
   await expect(tab(page).getByRole('link', { name: 'Download Template' })).toHaveAttribute(
-    'href',
-    'https://fullvision.ca/roster-template.csv',
+    'download',
+    'roster-template.csv',
   );
+  const saving = page.waitForEvent('download');
+  await tab(page).getByRole('link', { name: 'Download Template' }).click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe('roster-template.csv');
+  expect(readFileSync(await saved.path(), 'utf8')).toMatch(/^Last Name,First Name,.*,ELL\n/);
   await expect(tab(page).getByRole('link', { name: 'Add Student' })).toHaveAttribute('href', TODAY);
 });
 
@@ -131,6 +137,15 @@ test('explains an Excel file, by name or by what is in it, and one with no rows 
   await expect(button(page, 'Choose File')).toBeFocused();
 });
 
+test('says that a file couldn’t be read, not that it is empty', async ({ page }) => {
+  await open(page, true);
+  await page.evaluate(() => (File.prototype.text = () => Promise.reject(new DOMException('gone', 'NotFoundError'))));
+  await choose(page, 'moved.csv', LIST);
+  await expect(title(page, 'That File Couldn’t Be Read')).toBeVisible();
+  await expect(tab(page).getByRole('alert')).toContainText('moved.csvTry another copy of it.');
+  await expect(button(page, 'Choose Another File')).toBeFocused();
+});
+
 test('says when no column holds names, and the ways on', async ({ page }) => {
   await open(page, true);
   await choose(page, 'numbers.csv', 'Pupil #,Homeroom\n1234567,12A\n');
@@ -151,9 +166,7 @@ test('says how many rows it read, and keeps nothing from the file anywhere', asy
   page.on('console', message => said.push(message.text()));
   await choose(page, 'list.csv', LIST);
   await expect(title(page, '2 Rows Read')).toBeVisible();
-  await expect(tab(page)).toContainText(
-    'Left out: Grade. FullVision doesn’t keep them. Email addresses are not brought',
-  );
+  await expect(tab(page)).toContainText('Left out: Grade. FullVision doesn’t keep them. To check and add');
   await expect(tab(page).getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute('href', TODAY);
   expect(await kept()).toBe(before);
   for (const words of [...sent, ...said, page.url(), await tab(page).textContent()])

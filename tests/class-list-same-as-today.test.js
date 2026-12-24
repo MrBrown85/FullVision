@@ -96,6 +96,13 @@ const FILES = {
     'Name,Reach\nKit Marsh,k@home.example\nRowan Fairweather,r@school.example\n',
   'more columns of emails than today has places for (F14)':
     'Name,One,Two,Three,Four\nKit Marsh,a@h.example,b@h.example,c@h.example,d@h.example\n',
+  'only the parents’ places filled, and a column of two addresses (F14)':
+    'Parent 2 Email,Thing,Ref 2\n,"k@a.example, m@b.example","k@a.example, m@b.example"\n',
+  'only the parents’ places filled, and addresses at two schools (F14)':
+    'Parent Email,Parent 2 Email,Thing\n,,k@a.example\n,,m@b.example\n',
+  'only the parents’ places filled, and a heading that says home (F14)':
+    'Parent Email,Parent 2 Email,Home\n,,k@a.example\n,,m@a.example\n',
+  'only the parents’ places filled, and home mail (F14)': 'Parent Email,Parent 2 Email,Thing\n,,k.marsh@gmail.com\n',
   'two addresses in a cell (F14)': 'Name,Home\nKit Marsh,"a@home.example; b@home.example"\n',
   'unknown headings, guessed from the values (F14)':
     'Learner,Ref,When,Says,Codes,Notes\n"Marsh, Kit",AB-1234,2012-05-15,they/them,"Q, G",Likes 1 thing\n"Fairweather, Rowan",AB-1235,2011-01-02,she/her,P,\n',
@@ -119,20 +126,44 @@ const FILES = {
   'words over words': 'Colour,Animal\nred,fox\n',
 };
 
-/** Every field of both. The one difference is named here, and held to what it is: today has three places for addresses,
-    so it leaves a fourth column of them unknown. The new page knows every one, so that it can be left out. */
+/** Whether today has no place left for a column of addresses: all three are filled, or the parents' two are and the
+    column can't be the student's own (teacher/cm-roster-file.ts, _rosterGuess). */
+function hasNoPlace(filled, heading, values) {
+  if (!filled.includes('parentEmail') || !filled.includes('parentEmail2')) return false;
+  const hasTwoInACell = values.some(value => /[\s,;]/.test(value));
+  const isAtOneSchool = new Set(values.map(value => value.split('@')[1])).size === 1 && !values.some(isHomeMail);
+  const isParents = /parent|guardian|family|home|contact/i.test(heading);
+  return filled.includes('email') || hasTwoInACell || !isAtOneSchool || isParents;
+}
+const isHomeMail = value => value.endsWith('@gmail.com');
+
+/** Every field of both. The one difference is named here, and held to what it is: today leaves a column of addresses
+    unknown when it has no place for it. The new page knows every one, so that it can be left out. */
 function expectSame(text) {
   const [now, before] = [ours(text), today(text)];
-  const isFull = new Set(CmRosterFile.rosterImportTable(text).map.filter(field => /email/i.test(field))).size === 3;
-  now.columns.forEach(({ holds, knownBy }, at) => {
+  const filled = CmRosterFile.rosterImportTable(text).map;
+  now.columns.forEach(({ heading, holds, knownBy }, at) => {
     const old = before.columns[at];
-    if (!isFull || holds !== 'email' || knownBy !== 'guess' || old.holds !== null) return;
+    if (holds !== 'email' || knownBy !== 'guess' || old.holds !== null) return;
     const values = now.cells.slice(1).flatMap(({ cells }) => cells[at] || []);
-    expect(values.every(value => value.includes('@'))).toBe(true);
+    expect(hasNoPlace(filled, heading, values), heading).toBe(true);
     Object.assign(old, { holds, knownBy });
   });
   expect(now).toEqual(before);
 }
+
+const FIVE = FILES['more columns of emails than today has places for (F14)'];
+
+it('leaves out a fourth column of email addresses, known as email (F14)', () => {
+  expect(ours(FIVE).columns.map(({ holds }) => holds)).toEqual(['fullName', 'email', 'email', 'email', 'email']);
+  expect(JSON.stringify(ours(FIVE).students)).not.toContain('@');
+});
+
+it('today keeps no address from a fourth column', () => {
+  const { rows } = CmRosterFile.rosterRowsFromTable(CmRosterFile.rosterImportTable(FIVE));
+  expect(JSON.stringify(rows)).toContain('c@h.example');
+  expect(JSON.stringify(rows)).not.toContain('d@h.example');
+});
 
 it.each(Object.entries(FILES))('reads the same: %s', (_what, text) => {
   expectSame(text);

@@ -204,6 +204,7 @@ extension Rules {
 
   public struct ClassListCard: Decodable, Hashable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
+      case notRead = "not read"
       case spreadsheet
       case empty
       case noNames = "no names"
@@ -1294,7 +1295,7 @@ extension Rules {
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func otherBlock(_ block: String) async throws -> String { try await ask("otherBlock", block) }
-  public func readClassList(_ fileName: String, text: String, namesIn: Double?) async throws -> ClassListCard { try await ask("readClassList", fileName, text, namesIn) }
+  public func readClassList(_ fileName: String, text: String?, namesIn: Double?) async throws -> ClassListCard { try await ask("readClassList", fileName, text, namesIn) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }

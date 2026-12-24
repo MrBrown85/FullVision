@@ -1,15 +1,11 @@
 import type { DragEvent, ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { ClassListCard } from '../model/classList.ts';
-import { readClassList } from '../model/classList.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ImportRoster.module.css';
-
-interface Read {
-  readonly fileName: string;
-  readonly card: ClassListCard;
-}
+import type { Read } from './listReader.ts';
+import { listReader } from './listReader.ts';
+import template from './roster-template.csv?url&no-inline';
 
 /** The class list a teacher chooses or drops. It is read on this device and goes nowhere: only what is said of it is
     held, and only while it is on screen. */
@@ -18,13 +14,13 @@ export function useClassList() {
   const [isOpen, setIsOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const [reader] = useState(listReader);
   const take = async (file: File | undefined) => {
-    if (!file) return;
-    // A folder has no words in it, so it reads as empty.
-    const text = await file.text().catch(() => '');
-    setRead({ fileName: file.name, card: readClassList(file.name, text, null) });
+    const now = file && (await reader.read(file));
+    if (now) setRead(now);
   };
   const cancel = () => {
+    reader.stop();
     flushSync(() => {
       setRead(null);
       setIsOpen(false);
@@ -88,8 +84,8 @@ function DropPlace(props: { readonly list: ClassList; readonly look: 'big' | 'st
   );
 }
 
-const Template = ({ today, look }: { readonly today: string; readonly look: 'link' | 'button' }) => (
-  <a className={css[look]} href={new URL('/roster-template.csv', today).href} download="roster-template.csv">
+const Template = ({ look }: { readonly look: 'link' | 'button' }) => (
+  <a className={css[look]} href={template} download="roster-template.csv">
     {LABELS.downloadTemplate}
   </a>
 );
@@ -140,7 +136,7 @@ export function ImportFirst({ list, today }: { readonly list: ClassList; readonl
         <div>
           <h3>{LABELS.noList}</h3>
           <p>{LABELS.aboutTemplate}</p>
-          <Template today={today} look="button" />
+          <Template look="button" />
         </div>
         <div className={css['few']}>
           <span>{LABELS.aFew}</span>
@@ -167,7 +163,7 @@ export function ImportAgain({ list, today }: { readonly list: ClassList; readonl
             {LABELS.matched} <Guide today={today}>{LABELS.getMyEdList}</Guide>
           </span>
         </div>
-        <Template today={today} look="link" />
+        <Template look="link" />
         <button type="button" className={css['button']} onClick={list.cancel}>
           {LABELS.cancel}
         </button>
@@ -185,7 +181,7 @@ function Card({ read, list, today }: { readonly read: Read; readonly list: Class
   const { kind, title, before, after, hint } = read.card;
   const heading = useRef<HTMLHeadingElement>(null);
   const another = useRef<HTMLButtonElement>(null);
-  const isProblem = kind === 'spreadsheet' || kind === 'empty';
+  const isProblem = kind !== 'read' && kind !== 'no names';
   useEffect(() => {
     const to: RefObject<HTMLElement | null> = isProblem ? another : heading;
     to.current?.focus();

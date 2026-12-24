@@ -5,7 +5,7 @@ import { hasNames, readColumns, withNames } from './listColumns.ts';
 import { studentsIn } from './listStudents.ts';
 
 export interface ClassListCard {
-  readonly kind: 'spreadsheet' | 'empty' | 'no names' | 'read';
+  readonly kind: 'not read' | 'spreadsheet' | 'empty' | 'no names' | 'read';
   readonly title: string;
   /** The words around the file's name, which is strong. */
   readonly before: string;
@@ -13,8 +13,17 @@ export interface ClassListCard {
   readonly hint: string;
 }
 
-/** `namesIn` is the column the teacher chose as the names, or null. */
-export function readClassList(fileName: string, text: string, namesIn: number | null): ClassListCard {
+const NOT_READ: ClassListCard = {
+  kind: 'not read',
+  title: 'That File Couldn’t Be Read',
+  before: '',
+  after: '',
+  hint: 'Try another copy of it.',
+};
+
+/** `text` is null when the file couldn't be read: it was moved, or it is a folder. `namesIn` is the column the teacher chose as the names, or null. */
+export function readClassList(fileName: string, text: string | null, namesIn: number | null): ClassListCard {
+  if (text === null) return NOT_READ;
   if (isSpreadsheet(fileName, text))
     return {
       kind: 'spreadsheet',
@@ -43,8 +52,8 @@ export function readClassList(fileName: string, text: string, namesIn: number | 
       hint: 'If one of them holds the names, choose it. If this is the wrong file, choose another.',
     };
   const { students } = studentsIn(list);
-  const isLeftOut = ({ heading, holds }: (typeof list.columns)[number], at: number) =>
-    heading && !holds && list.rows.some(({ cells }) => cells[at]);
+  const isLeftOut = ({ heading, holds, mayBeDesignations }: (typeof list.columns)[number], at: number) =>
+    heading && !holds && !mayBeDesignations && list.rows.some(({ cells }) => cells[at]);
   const leftOut = list.columns.filter(isLeftOut).map(({ heading }) => heading);
   return {
     kind: 'read',
@@ -53,7 +62,6 @@ export function readClassList(fileName: string, text: string, namesIn: number | 
     after: `, with ${counted(students.length, 'student', 'students')}. Nothing is saved yet.`,
     hint: [
       leftOut.length && `Left out: ${listed(leftOut)}. FullVision doesn’t keep them.`,
-      list.columns.some(({ holds }) => holds === 'email') && 'Email addresses are not brought in.',
       'To check and add the students, open today’s FullVision and choose the file again there.',
     ]
       .filter(Boolean)
