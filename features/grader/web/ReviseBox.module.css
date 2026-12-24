@@ -1,0 +1,13 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fields > p:empty {
+  display: none;
+}
+
+.fields > p {
+  color: var(--score-1-text);
+}

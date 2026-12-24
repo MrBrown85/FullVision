@@ -9,7 +9,7 @@ import { readInbox, readOpenStack } from '../../../data-api/inbox.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import { readDueWork } from '../../../data-api/recentWork.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { WorkLoad } from '../../../data-api/work.ts';
+import type { GradingStart, WorkLoad } from '../../../data-api/work.ts';
 import { readWorkLoad } from '../../../data-api/work.ts';
 import { LABELS } from './labels.ts';
 import { dueDay } from './recent.ts';
@@ -219,13 +219,29 @@ export interface GradeAsk {
   readonly assessmentId: AssessmentId;
   readonly studentId: StudentId;
   readonly studentIds: readonly StudentId[];
+  /** Every stack to grade after it, this one first: the last goes round to those above. */
+  readonly run?: readonly GradingStart[];
+}
+
+/** A quiz's stack opens its results, and is in no run. */
+function runFrom(classId: ClassId, assessmentId: AssessmentId): readonly GradingStart[] {
+  const stacks = readInbox(classId).stacks.filter(({ quiz }) => !quiz);
+  const at = Math.max(
+    0,
+    stacks.findIndex(each => each.assessmentId === assessmentId),
+  );
+  return [...stacks.slice(at), ...stacks.slice(0, at)].map(each => ({
+    assessmentId: each.assessmentId,
+    studentIds: each.studentIds,
+  }));
 }
 
 /** Where a press on a stack or a page starts grading: on this student, then the rest of the stack in the order it was
  * sent. */
 export function startAt(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): GradeAsk {
   const stack = readInbox(classId).stacks.find(each => each.assessmentId === assessmentId);
-  return { assessmentId, studentId, studentIds: stack?.studentIds ?? [studentId] };
+  if (!stack) return { assessmentId, studentId, studentIds: [studentId] };
+  return { assessmentId, studentId, studentIds: stack.studentIds, run: runFrom(classId, assessmentId) };
 }
 
 /** A place to drop files, or to press to add some. */
@@ -294,7 +310,7 @@ export function firstWaiting(classId: ClassId): GradeAsk | { readonly quiz: Asse
   const { stacks } = readInbox(classId);
   const first = stacks.find(({ quiz }) => !quiz);
   const [studentId] = first?.studentIds ?? [];
-  if (first && studentId) return { assessmentId: first.assessmentId, studentId, studentIds: first.studentIds };
+  if (first && studentId) return startAt(classId, first.assessmentId, studentId);
   return stacks[0] ? { quiz: stacks[0].assessmentId } : null;
 }
 

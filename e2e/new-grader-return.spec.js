@@ -43,7 +43,7 @@ const rowBox = (page, row, called = 'Comment on') => card(page, row).getByRole('
 /** One of the lines behind the foot's ▾. */
 async function fromMenu(page, name) {
   await foot(page)
-    .getByRole('button', { name: /^Return(ed.*)?$/ })
+    .getByRole('button', { name: /^(More Ways to Return|Returned.*)$/ })
     .click();
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
@@ -345,7 +345,8 @@ for (const [width, font] of SIZES)
     await page.setViewportSize({ width, height: 720 });
     await useFont(page, font);
     await expect(foot(page)).toContainText('The revision isn’t graded yet.');
-    const button = foot(page).getByRole('button').last();
+    // Return, or Return & Next once there is a grade to return.
+    const button = foot(page).getByRole('button', { name: /^Return( & Next)?$/ });
     await expect(button).toHaveText('Return');
     await expect(button).toBeDisabled();
     await expect(button).toHaveAccessibleDescription('');
@@ -440,7 +441,7 @@ test('a double click in the foot’s menu leaves the Grader open, on a large scr
   await page.setViewportSize({ width: 1920, height: 1080 });
   await draft(page);
   for (const [opens, line] of [
-    ['Return', 'Return'],
+    ['More Ways to Return', 'Return'],
     [/^Returned [A-Z]/, 'Take Back'],
   ]) {
     await foot(page).getByRole('button', { name: opens, exact: true }).click();
@@ -553,7 +554,8 @@ test('⌘Z while a grade is on its way back leaves it returned (Q22)', async ({ 
 test('a group’s Take Back asks first, naming them (Q12 Q23)', async ({ page }) => {
   await (await cell(page, NOOR, GROUP)).click();
   await level(page, 'Research Quality', 'Proficient').click();
-  await fromMenu(page, 'Return');
+  // Its work is a recording, so Return says how many it goes to.
+  await fromMenu(page, 'Return 8');
   await fromMenu(page, 'Take Back');
   await expect(question(page)).toContainText(/Take Back \d Grades\?/);
   await expect(question(page)).toContainText('Noor');
@@ -572,7 +574,7 @@ test('Show and the ▾ go round by keyboard, and give it back, to the ▾ in the
 }) => {
   await openGrader(page, HANNAH, RUBRIC);
   await draft(page);
-  const more = foot(page).getByRole('button', { name: 'Return', exact: true });
+  const more = foot(page).getByRole('button', { name: 'More Ways to Return' });
   for (const [opens, role] of [
     [show(page), 'menuitemradio'],
     [more, 'menuitem'],
@@ -597,8 +599,10 @@ test('Show and the ▾ go round by keyboard, and give it back, to the ▾ in the
   await expect(returned).toBeFocused();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: 'Take Back' }).press('Enter');
-  // No ▾ while it can still be undone: the words have the keyboard, and Tab goes on from there.
-  await expect(foot(page).getByRole('status').filter({ hasText: 'Returned' })).toBeFocused();
+  // While it can still be undone the ▾ has only Return for Revision, and the keyboard.
+  await expect(returned).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem')).toHaveText(['Return for Revision']);
 });
 
 test('a line written to one student alone is under their name, to read (N6 in part)', async ({ page }) => {
@@ -695,8 +699,8 @@ test('Take Back is in a Draft’s ▾ too, and nowhere in a class that holds no 
   });
   await openGrader(page, HANNAH, RUBRIC);
   await expect(foot(page)).toContainText('Grade');
-  await expect(foot(page)).not.toContainText('Return');
-  await expect(foot(page).getByRole('button')).toHaveCount(0);
+  // Nothing waits for a Return there: only another try can be asked for (R1).
+  await expect(foot(page).getByRole('button')).toHaveText(['Return for Revision']);
 });
 
 test('a single-point row has Work On and Went Beyond, and Missing takes neither (L18 N5)', async ({ page }) => {

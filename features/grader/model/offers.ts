@@ -38,7 +38,10 @@ const MOST = 3;
 /** Everyone's grades in the class's order, and which is open. `nameOf` is a student's first name, '' for a group. */
 function peopleOf(cell: Cell, door: OfferDoor) {
   const students = door.readStudents(cell.classId, 'lastName');
-  const units = unitsInOrder({ ...cell, order: students.map(({ id }) => id), byGroup: false, opened: null }, door);
+  const units = unitsInOrder(
+    { ...cell, order: students.map(({ id }) => id), byGroup: false, opened: null, run: null, isFirst: false },
+    door,
+  );
   const at = units.findIndex(({ members }) => members.includes(cell.studentId));
   const nameOf = ({ group, studentId }: GradeUnit) =>
     group ? '' : (students.find(({ id }) => id === studentId)?.shortName ?? '');
@@ -157,6 +160,31 @@ export function bankAt(cell: Cell, rowId: RowId | null, typed: string, door: Off
     canAdd: found.length >= 3 && !offers.length && !namesSomeone(blankName(found, name), students),
     isKept: !isEmpty && !found,
   };
+}
+
+/** Every comment kept on the work's rubric, its criteria's and its overall ones, the most used first: what a comment on the
+    writing can start from. Empty with no rubric, or none kept. */
+export function wholeBank(cell: Cell, door: OfferDoor = DOOR): readonly BankOffer[] {
+  const { classId, assessmentId } = cell;
+  const rows = door.readMarking(classId, assessmentId)?.rows ?? [];
+  const all = [...rows.map(({ id }) => id), '' as const].flatMap(
+    rowId => door.readKeptComments(classId, assessmentId, rowId) ?? [],
+  );
+  const { name } = peopleOf(cell, door);
+  return ranked(name ? all : all.filter(({ words }) => fillName(words, '-') === words), name);
+}
+
+/** Whether the work has a rubric to keep comments on. */
+export const hasBank = ({ classId, assessmentId }: Cell, door: OfferDoor = DOOR): boolean =>
+  door.readKeptComments(classId, assessmentId, '') !== null;
+
+/** Keeps a comment on the writing as one of the rubric's overall comments, a blank in place of the student's name. */
+export function pinBanked(cell: Cell, text: string, door: OfferDoor = DOOR): GraderTold | null {
+  const words = blankName(text, peopleOf(cell, door).name);
+  const isLong = tooLong(words);
+  if (isLong) return isLong;
+  const answer = door.keepComment(cell.classId, cell.assessmentId, null, 0, words);
+  return answer.saved || answer.why !== 'full' ? refusedOf(answer) : told(LABELS.bankFull);
 }
 
 /** The box's words once an offer is pressed: in place of the words typed to find it, or else after what is written. */

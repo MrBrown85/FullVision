@@ -1,11 +1,11 @@
 // Work done in pairs or groups: whose grade is given together.
 import { kept } from './changes.ts';
-import { textOf } from './check.ts';
+import { fieldsOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { _groupRowSplit } from '../shared/data-group-rows.ts';
-import { collabGroupLabel, groupGradingUnits } from '../shared/data-scoring.ts';
+import { collabGroupLabel, groupGradingUnits, isGroupWithheld } from '../shared/data-scoring.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';
@@ -29,19 +29,18 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
     everyone(classId).map(({ id }) => id),
   );
   if (!units) return null;
+  const found: unknown = _groupRowSplit(classId, pieceOf(classId, assessmentId));
+  const split = fieldsOf(found);
   return units.map(unit => {
     if (!unit.group) return { studentId: toStudentId(unit.sid), group: '', members: [toStudentId(unit.sid)] };
     const members = unit.linked.map(toStudentId);
-    return { studentId: toStudentId(unit.source), group: textOf(collabGroupLabel(unit.group)), members };
+    // Where some rows are a member's own, one who is with the group on every row: what is saved for them is copied.
+    const isApart = (id: StudentId) => Object.keys(fieldsOf(fieldsOf(split['apart'])[id])).length > 0;
+    const lead = members.find(id => found && !isApart(id) && !isGroupWithheld(classId, id, assessmentId));
+    return { studentId: lead ?? toStudentId(unit.source), group: textOf(collabGroupLabel(unit.group)), members };
   });
 });
 
 /** Everyone a save or a Return for this student reaches: the group still graded with them, or the student alone. */
 export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
-
-/** Some of a group's rows are graded for each student, or a member is apart on one. */
-export const hasRowsApart = kept(
-  (classId: ClassId, assessmentId: AssessmentId): boolean =>
-    _groupRowSplit(classId, pieceOf(classId, assessmentId)) !== null,
-);

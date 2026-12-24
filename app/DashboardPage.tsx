@@ -80,12 +80,13 @@ function useOpens(classId: ClassId) {
   const { box, grade } = useGrading(classId, useTold());
   const navigate = useNavigate();
   const go = (href: string) => void navigate({ href }).catch(reportError);
-  const onGrade: RowActs['onGrade'] = ({ assessmentId, studentId, studentIds }, from) => {
+  const onGrade: RowActs['onGrade'] = ({ assessmentId, studentId, studentIds, run }, from) => {
     const byId = new Map(readStudents(classId, 'lastName').map(student => [student.id, student]));
     const students = studentIds.flatMap(id => byId.get(id) ?? []);
     grade({
       assessmentId,
       students,
+      ...(run && { run: { pieces: run, show: 'toGrade' } }),
       row: Math.max(
         0,
         students.findIndex(({ id }) => id === studentId),

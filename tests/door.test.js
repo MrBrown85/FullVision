@@ -770,12 +770,12 @@ describe('typing in the Gradebook', () => {
     expect(door.typeRowLevel(cell, 'no-such-row', 3)).toMatchObject({ saved: false });
   });
 
-  it('marks only the blank cells it was asked about, and takes off only the ones that have not changed', () => {
+  it('marks only the blank cells it was asked about, and takes off only the ones that have not changed (Gradebook I6, Class Results F8)', () => {
     const { assessmentId } = on(a => a.scoring === 'points');
     const cell = studentId => ({ classId, studentId, assessmentId });
     const status = studentId => door.readMark(cell(studentId)).status;
     const ids = door.readStudents(classId, 'lastName').map(({ id }) => id);
-    const [scored, late, first, second, unasked] = ids;
+    const [scored, late, first, second, unasked, commented] = ids;
     for (const id of ids) {
       door.setStatus(cell(id), null);
       door.clearScore(cell(id));
@@ -783,10 +783,12 @@ describe('typing in the Gradebook', () => {
     }
     door.setPoints(cell(scored), 3);
     door.setStatus(cell(late), 'late');
-    const asked = [scored, late, first, second];
+    door.setComment(cell(commented), 'See me.');
+    const asked = [scored, late, first, second, commented];
     expect(door.hasMarkedBlanks(classId, assessmentId)).toBe(false);
     expect(door.markBlankCells(classId, assessmentId, asked, 'missing')).toBe(2);
     expect([scored, late, first, second, unasked].map(status)).toEqual([null, 'late', 'missing', 'missing', null]);
+    expect(door.readMark(cell(commented))).toMatchObject({ status: null, comment: 'See me.' });
     expect(plain(door.undoLast(classId))).toEqual({ cell: null });
     expect([first, second].map(status)).toEqual([null, null]);
     // Done again on the same cells, where they are still blank, and on no other.
@@ -807,10 +809,10 @@ describe('typing in the Gradebook', () => {
     expect(door.markBlankCells(classId, assessmentId, [scored], 'missing')).toBe(0);
   });
 
-  it('marks a student’s row by what its cells hold, and puts each cell back as it was', () => {
+  it('marks a student’s row by what its cells hold, and puts each cell back as it was (Gradebook D12, Gradebook I6)', () => {
     const [studentId] = door.readStudents(classId, 'lastName').map(({ id }) => id);
     const work = door.readAssessments(classId).filter(({ scoring }) => scoring === 'points');
-    const [blank, missing, late, scored, unasked] = work.map(({ id }) => id);
+    const [blank, missing, late, scored, unasked, commented] = work.map(({ id }) => id);
     const cell = assessmentId => ({ classId, studentId, assessmentId });
     const status = assessmentId => door.readMark(cell(assessmentId)).status;
     const all = () => [blank, missing, late, scored, unasked].map(status);
@@ -822,7 +824,8 @@ describe('typing in the Gradebook', () => {
     door.setStatus(cell(missing), 'missing');
     door.setStatus(cell(late), 'late');
     door.setPoints(cell(scored), 3);
-    const asked = [blank, missing, late, scored];
+    door.setComment(cell(commented), 'See me.');
+    const asked = [blank, missing, late, scored, commented];
     const holding = (...kinds) => [...door.readRowCells(classId, studentId, asked, kinds)].sort();
     expect([holding('blank'), holding('missing'), holding('late'), holding('excused')]).toEqual([
       [blank],
@@ -835,6 +838,7 @@ describe('typing in the Gradebook', () => {
     expect(door.hasMarkedRow(classId, studentId)).toBe(false);
     expect(door.markRowCells(classId, studentId, asked, ['blank', 'missing'], 'excused')).toBe(2);
     expect(all()).toEqual(['excused', 'excused', 'late', null, null]);
+    expect(door.readMark(cell(commented))).toMatchObject({ status: null, comment: 'See me.' });
     expect(plain(door.undoLast(classId))).toEqual({ cell: null });
     expect(all()).toEqual([null, 'missing', 'late', null, null]);
     expect(plain(door.redoLast(classId))).toEqual({ cell: null });
@@ -1574,7 +1578,7 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
     const { id } = door.readStudents(classId, 'lastName').find(each => each.lastName === lastName);
     return { classId, assessmentId, studentId: id };
   };
-  const shownFor = cell => plain(rules.readGrader({ ...cell, order: [], byGroup: false, opened: null })).work;
+  const shownFor = cell => plain(rules.readGraderOnMac({ ...cell, order: [], byGroup: false, opened: null })).work;
 
   const noor = at('Al-Rashid', 'sci8a1');
   const [page] = shownFor(noor).pages;
@@ -1590,7 +1594,7 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
 
   const fatima = at('Hassan', 'sci8a4');
   const [writing] = shownFor(fatima).writings;
-  expect(plain(await door.openWriting(fatima, writing.id))[0].lines[0].runs[0].text).not.toBe('');
+  expect(plain(await door.openWriting(fatima, writing.id)).blocks[0].lines[0].runs[0].text).not.toBe('');
   expect(await door.openWriting(noor, writing.id)).toBe(null);
 });
 

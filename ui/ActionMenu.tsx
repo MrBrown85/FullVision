@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { Fragment } from 'react';
 import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
 import css from './ActionMenu.module.css';
@@ -12,7 +12,8 @@ export interface Action {
   readonly isOn?: boolean;
   /** What to know about it, under its name. */
   readonly note?: string;
-  readonly icon?: ComponentProps<typeof Icon>['name'] | undefined;
+  /** One of the app's, by name, or the page's own. */
+  readonly icon?: ComponentProps<typeof Icon>['name'] | ReactElement | undefined;
   /** A line goes above it. */
   readonly startsGroup?: boolean;
   readonly onChoose: () => void;
@@ -77,7 +78,7 @@ function Item({ name, isDanger, isOn, note, icon, onChoose }: Action) {
       onAction={onChoose}
     >
       <Text slot="label" className={icon && css['named']}>
-        {icon && <Icon name={icon} />}
+        {typeof icon === 'string' ? <Icon name={icon} /> : icon}
         {name}
       </Text>
       {note && (

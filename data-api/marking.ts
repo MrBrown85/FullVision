@@ -22,6 +22,7 @@ import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setLevel } from './marks.ts';
 import { readAssessment } from './assessments.ts';
 import { pieceOf } from './piece.ts';
+import { isOwnRow } from './rowsApart.ts';
 import { typeRowComment, undoably } from './typed.ts';
 
 /** competencies: no rubric, or one that can't be found. */
@@ -201,7 +202,7 @@ export interface RowComments {
   /** Work On, on a single-point rubric. */
   readonly comment: string;
   readonly wentBeyond: string;
-  /** Under a group's comment, for this student alone. It is only read here. */
+  /** For this student alone, of a group. */
   readonly own: string;
 }
 
@@ -252,16 +253,19 @@ export const giveRowLevel = (cell: Cell, rowId: RowId, level: Level | null): Sav
   undoably(cell, () => setLevel(cell, rowId, level), rowId);
 
 /** Which of a row's comments. */
-export type RowComment = 'comment' | 'wentBeyond';
+export type RowComment = 'comment' | 'wentBeyond' | 'own';
 
 /** Saves a comment on a row, or with '' takes it off. The row's level stays as it is. */
 export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comment: string): Saved {
   const { classId, studentId, assessmentId } = cell;
   const marking = readMarking(classId, assessmentId);
   const isRow = marking?.takesComments && marking.rows.some(({ id }) => id === rowId);
-  const isThere = isRow && (which === 'comment' || marking.kind === 'singlePoint');
+  // One of a group can hold any of them on a row, from before it was their own.
+  const isHeld = marking?.kind === 'singlePoint' && which === 'wentBeyond';
+  const mayHold = isHeld || (marking?.kind !== 'competencies' && isOwnRow(cell, rowId));
+  const isThere = isRow && (which === 'comment' || mayHold);
   const onRow = marking?.kind === 'competencies' ? Grader.setCompetencyComment : Grader.setCriterionComment;
-  const give = which === 'comment' ? onRow : Grader.setWentBeyond;
+  const give = { comment: onRow, wentBeyond: Grader.setWentBeyond, own: Grader.setCriterionOwn }[which];
   const write = (): unknown => give(classId, studentId, assessmentId, rowId, comment);
   return typeRowComment(cell, rowId, which, () =>
     save(cell, refusal(cell, 'levels') ?? (isThere ? null : 'not found'), write),

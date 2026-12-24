@@ -3,11 +3,26 @@ import { LABELS } from '../model/labels.ts';
 
 /** Said in a sentence, or only to a screen reader. */
 const SAID = [
+  'rowsApart',
   'draftSaid',
   'scoreCleared',
   'benchmarkWindow',
   'noGrade',
-  'rowsApart',
+  'rowsUnknown',
+  'marksSaid',
+  'makingOther',
+  'noWords',
+  'yourComment',
+  'timeRefused',
+  'wantFileWhy',
+  'askFileFix',
+  'addComment',
+  'writeNote',
+  'marksChanged',
+  'marksOff',
+  'marksGone',
+  'marksFailed',
+  'sameAsGroup',
   'quizAnswers',
   'scoreHint',
   'markHint',
@@ -15,7 +30,10 @@ const SAID = [
   'workOpening',
   'nothingIn',
   'onPaper',
-  'othersIn',
+  'addWorkHint',
+  'youAsked',
+  'noChange',
+  'pickNew',
   'hasOther',
   'mayBeOther',
   'writingOpening',
@@ -29,7 +47,13 @@ const SAID = [
 it('writes every label in Title Case, and what it says in plain sentences', () => {
   for (const [name, words] of Object.entries(LABELS)) {
     const isSaid = SAID.includes(name) || name.endsWith('Tip');
-    const lower = words.split(' ').filter(word => /^[a-z]/.test(word) && !['a', 'for', 'the', 'to'].includes(word));
+    const lower = words
+      .split(' ')
+      .filter(
+        word =>
+          /^[a-z]/.test(word) &&
+          !['a', 'and', 'in', 'on', 'at', 'with', 'from', 'it', 'of', 'as', 'by', 'for', 'the', 'to'].includes(word),
+      );
     expect(lower.length > 0, name).toBe(isSaid);
   }
 });
