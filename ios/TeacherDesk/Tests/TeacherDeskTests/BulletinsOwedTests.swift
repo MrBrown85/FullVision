@@ -102,7 +102,8 @@ struct BulletinsOwedTests {
   @Test("P9: a bulletin goes to the open class and to no other")
   func goesToOneClass() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
-    let other = try #require(try await desk.door.duplicateClass(try #require(desk.classId), block: "").classId)
+    let id = try #require(desk.classId)
+    let other = try #require(try await desk.door.duplicateClass(id, block: "").classId)
     let model = try await opened(desk)
     model.open()
     try await until { model.isWriting }
