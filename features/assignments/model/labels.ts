@@ -82,6 +82,9 @@ export const LABELS = {
   deletedOffline: 'Recently Deleted needs a connection.',
   nothingDeleted: 'Nothing is here. A deleted assessment stays here for 30 days, then it is deleted for good.',
   restore: 'Restore',
+  deleteForever: 'Delete Forever',
+  delete: 'Delete…',
+  deleteModule: 'Delete Module',
   doneButton: 'Done',
   // Bulk Edit.
   listFilters: 'List filters',

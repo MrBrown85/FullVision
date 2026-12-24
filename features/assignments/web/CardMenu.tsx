@@ -17,6 +17,7 @@ import type { MenuDoes, MenuLine } from '../model/menu.ts';
 import { besideOf, menuOf } from '../model/menu.ts';
 import { askTakeBack, takenBack } from '../model/returning.ts';
 import css from './AssignmentCard.module.css';
+import type { PageShared } from './pageContext.ts';
 import { usePage } from './pageContext.ts';
 
 /** A card's ⋯: everything else there is to do with the work. */
@@ -54,6 +55,7 @@ const ICONS: Readonly<Partial<Record<MenuDoes, IconName>>> = {
   edit: 'edit',
   copy: 'copy',
   takeBack: 'undo',
+  delete: 'trash',
 };
 const iconOf = (does: MenuDoes) => (ICONS[does] ? { icon: ICONS[does] } : {});
 
@@ -88,6 +90,13 @@ function Lines(props: {
       onClose={props.onClose}
     />
   );
+}
+
+/** The keyboard goes on to the card after it, or the one before. */
+async function deleteCard(page: PageShared, id: AssessmentId, opener: HTMLElement | null): Promise<void> {
+  const own = opener?.closest('[data-work]');
+  const beside = own?.nextElementSibling ?? own?.previousElementSibling;
+  if (await page.deleteWork(id)) beside?.querySelector<HTMLElement>('[aria-expanded]')?.focus();
 }
 
 /** What each line does. */
@@ -135,6 +144,7 @@ function useChoose(id: AssessmentId, opener: { readonly current: HTMLElement | n
     unassign: () => void unassign(classId, id),
     takeBack: () => void takeBack().catch(reportError),
     today: () => ways.go(ways.todayPage(id)),
+    delete: () => void deleteCard(page, id, opener.current).catch(reportError),
   };
   return (line: MenuLine) => does[line.does](line.id.slice(line.id.indexOf(':') + 1));
 }

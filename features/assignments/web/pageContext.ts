@@ -37,6 +37,8 @@ export interface PageShared {
   readonly openResults: (id: AssessmentId, opener: HTMLElement) => void;
   /** On a quiz's card, how its answers stand, which leads to them. */
   readonly quizLine: (id: AssessmentId) => ReactNode;
+  /** Asks, then deletes it. True when it was. */
+  readonly deleteWork: (id: AssessmentId) => Promise<boolean>;
   readonly openPrint: (id: AssessmentId) => void;
   readonly openClass: (classId: ClassId, id: AssessmentId | null) => void;
 }

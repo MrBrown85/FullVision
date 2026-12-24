@@ -42,7 +42,7 @@ export function Top({ page, onMenu }: Props) {
         {page.shown.name}
       </h2>
       {arrow(1)}
-      <button type="button" className={css['tinted']} data-today onClick={page.goToday}>
+      <button type="button" className={css['tinted']} data-go-today onClick={page.goToday}>
         {LABELS.today}
       </button>
       <span className={piece ? css['heard'] : css['said']} role="status">

@@ -37,7 +37,8 @@ export type MenuDoes =
   | 'moveTo'
   | 'unassign'
   | 'takeBack'
-  | 'today';
+  | 'today'
+  | 'delete';
 
 export interface MenuLine {
   readonly id: string;
@@ -45,6 +46,8 @@ export interface MenuLine {
   readonly name: string;
   /** Why it can't be chosen: it is grey. */
   readonly off?: string;
+  /** It is red. */
+  readonly isDanger?: true;
   /** The list it opens beside it, in groups. */
   readonly lines?: readonly (readonly MenuLine[])[];
 }
@@ -151,5 +154,6 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
       ...(returned.length ? [line('takeBack', LABELS.takeBack)] : []),
     ],
     [line('today', LABELS.openInTodays)],
+    [line('delete', LABELS.delete, { isDanger: true })],
   ].filter(group => group.length);
 }
