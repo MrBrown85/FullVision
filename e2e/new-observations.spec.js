@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const cards = page => page.getByRole('article');
@@ -329,44 +329,91 @@ test.describe('signed in', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
-  test('asks once each visit for older notes a saved class may lack, until they are in (E1 E6)', async ({ page }) => {
+  /** A class saved here before its copy said whether it has every note. The older ones come once `olderIs` is told. */
+  async function openLackingOlder(page) {
     await openSignedIn(page, LATE);
     await expect(cards(page)).toHaveCount(1);
     await page.addInitScript(() => {
       const { rpc } = window._supabase;
       window._supabase.rpc = async (name, params) => {
+        if (!navigator.onLine) return { data: null, error: { message: 'Failed to fetch' } };
         if (name !== 'get_observations') return rpc(name, params);
         localStorage.setItem('asked', Number(localStorage.getItem('asked')) + 1);
         const rows = JSON.parse(localStorage.getItem('older'));
         return rows ? { data: { observations: rows, has_more: false } } : { error: { message: 'no answer' } };
       };
     });
-    const asked = () => page.evaluate(() => Number(localStorage.getItem('asked')));
-    const none = page.getByRole('alert').filter({ hasText: 'Didn’t Load' });
-    // As the app left it before the copy said whether it has them all.
     await page.evaluate(cid => {
       const { olderFrom: _, ...meta } = JSON.parse(localStorage.getItem('gb-bundle-meta-' + cid));
       localStorage.setItem('gb-bundle-meta-' + cid, JSON.stringify(meta));
     }, CID);
-    await page.reload();
-    await expect.poll(asked).toBe(1);
-    await page.getByRole('searchbox').fill('Long ago');
-    await expect(none).toBeVisible(); // not that none match
-    expect(await asked()).toBe(1);
-
-    await page.evaluate(sid => {
-      const row = { id: 'old', body: 'Long ago', created_at: '2026-09-10T17:00:00Z', enrollment_ids: [sid] };
-      localStorage.setItem('older', JSON.stringify([row]));
-    }, SID);
+  }
+  const olderIs = (page, body) =>
+    page.evaluate(row => localStorage.setItem('older', JSON.stringify([row])), {
+      id: 'old',
+      body,
+      created_at: '2026-09-10T17:00:00Z',
+      enrollment_ids: [SID],
+    });
+  const asked = page => page.evaluate(() => Number(localStorage.getItem('asked')));
+  async function leaveAndComeBack(page) {
     await tab(page, 'Gradebook').click();
     await expect(page.getByRole('grid')).toBeVisible();
     await tab(page, 'Observations').click();
+  }
+
+  test('asks once each visit for older notes a saved class may lack, until they are in (E1 E6)', async ({ page }) => {
+    await openLackingOlder(page);
+    await page.reload();
+    await expect.poll(() => asked(page)).toBe(1);
+    await page.getByRole('searchbox').fill('Long ago');
+    await expect(page.getByRole('alert')).toContainText('Didn’t Load'); // not that none match
+    expect(await asked(page)).toBe(1);
+
+    await olderIs(page, 'Long ago');
+    await leaveAndComeBack(page);
     await expect(card(page, 'Long ago')).toBeVisible();
-    expect(await asked()).toBe(2);
+    expect(await asked(page)).toBe(2);
     await page.reload();
     await expect(card(page, 'Long ago')).toBeVisible();
     await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
-    expect(await asked()).toBe(2);
+    expect(await asked(page)).toBe(2);
+  });
+
+  test('opened with no internet, asks for them when it comes back, with the page still open (E1 E6)', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+    await openLackingOlder(page);
+    await olderIs(page, 'Long ago');
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(card(page, 'From the server')).toBeVisible();
+    expect(await asked(page)).toBe(0);
+    await context.setOffline(false);
+    await expect(card(page, 'Long ago')).toBeVisible({ timeout: 15_000 });
+    expect(await asked(page)).toBe(1);
+  });
+
+  test('having asked before the internet went, asks again at the next visit (E1 E6)', async ({ page, context }) => {
+    await openLackingOlder(page);
+    await page.reload();
+    await expect.poll(() => asked(page)).toBe(1);
+    const checks = () =>
+      page.evaluate(() => window.__e2eRpcLog.filter(({ name }) => name === 'get_class_bundle').length);
+    const before = await checks();
+    await context.setOffline(true);
+    await olderIs(page, 'Long ago');
+    await context.setOffline(false);
+    await expect.poll(checks, { timeout: 15_000 }).toBeGreaterThan(before); // it has looked at the class again
+    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
+    expect(await asked(page)).toBe(1);
+    await leaveAndComeBack(page);
+    await expect(card(page, 'Long ago')).toBeVisible();
+    expect(await asked(page)).toBe(2);
   });
 
   test('adds a note with no internet, and keeps its time once it is sent (C8)', async ({ page, context }) => {
