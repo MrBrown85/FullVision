@@ -200,6 +200,7 @@ test('× takes an own sentence out of the bank, and Undo puts it back; the comme
   await row.getByRole('button', { name: 'Delete this sentence from your bank' }).click();
   await expect(row).toHaveCount(0);
   await expect(page.getByText('Removed from your bank.')).toBeVisible();
+  expect((await saved(page, 'st1')).narrative).toContain('asks good questions in class.');
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(row).toHaveCount(1);
   await sheet.getByRole('button', { name: 'Done' }).click();
@@ -208,6 +209,18 @@ test('× takes an own sentence out of the bank, and Undo puts it back; the comme
   await expect(comment(page)).toContainText('asks good questions in class.');
   await open(page, 'Strength');
   await expect(box(page, 'Strength')).toContainText('In My Bank');
+  // With no Undo it is gone once the message has closed, and the comment keeps it.
+  await button(page, 'Comment Bank').click();
+  await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
+  await row.getByRole('button', { name: 'Delete this sentence from your bank' }).click();
+  await expect(page.getByText('Removed from your bank.')).toHaveCount(0, { timeout: 10_000 });
+  await page.reload();
+  await toTerm2(page);
+  await expect(comment(page)).toContainText('asks good questions in class.');
+  await button(page, 'Comment Bank').click();
+  await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
+  await expect(sheet.getByRole('listitem').first()).toBeVisible();
+  await expect(row).toHaveCount(0);
 });
 
 test('+ Write Your Own adds a sentence to its box, and Other Ways puts another wording in its place (E16 F6)', async ({

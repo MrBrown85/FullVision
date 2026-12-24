@@ -306,7 +306,7 @@ it('an empty comment can be approved, and one approved with no record of its mak
   expect(readChecked(noor).changes).toEqual([]);
 });
 
-it('a sentence kept as approved is never checked again, however the marks move (M12 M29)', () => {
+it('a sentence kept as approved is never checked again, however the marks move (M29)', () => {
   const place = at(LETTER, 'Noor');
   generate(readDesk(place));
   approve(place);
@@ -355,7 +355,7 @@ it('lists the missing and late work oldest first, late work once it has a mark (
   expect(owed('Robin')).toEqual([['Current Events: Week 1', false]]);
 });
 
-it('the best piece shows its note, which the comment says only when it starts as a past tense (G9 G28 G29)', () => {
+it('the best piece shows its note, which the comment says only when it starts as a past tense (G9 G29)', () => {
   const [noor, robin] = [at(LETTER, 'Noor'), at(LETTER, 'Robin')];
   const noted = _cache.scores[LETTER][noor.studentId].find(({ reportNote }) => reportNote);
   noted.reportNote = 'Linked each claim to a source.';
@@ -369,7 +369,7 @@ it('the best piece shows its note, which the comment says only when it starts as
   expect(words(robin)).not.toContain('clear graphs');
 });
 
-it('an own sentence is said for each student it is true of, in classes of its kind, and flagged once it isn’t (L24 L57 L59)', () => {
+it('an own sentence is said for each student it is true of, in classes of its kind, and flagged once it isn’t (L57 L59)', () => {
   const [noor, sam] = [at(LETTER, 'Noor'), at(LETTER, 'Sam')];
   const own = readOwnSentence(
     'She asks good questions and takes her turn.',
@@ -471,4 +471,16 @@ it('old pronouns dismissed in a sentence of the teacher’s stay dismissed with 
   dismissPronouns(readDesk(place), readDesk(place).rows.length - 1);
   expect(isNoted().at(-1)).toBe(false);
   expect(stored(place).draftMeta.pronoun_ok).toEqual(['She sings.']);
+});
+
+it('says the grade sentence still holds when the mark moved and the letter didn’t (M12)', () => {
+  const place = at(LETTER, 'Noor');
+  generate(readDesk(place));
+  approve(place);
+  setMark(LETTER, 'Noor', 11, 3);
+  expect(box(place, 'grade').head).toMatch(/^B · (?!83%)/);
+  expect(readChecked(place)).toMatchObject({ gradeHolds: true, hasMoved: true });
+  expect(readChecked(place).changes.length).toBeGreaterThan(0);
+  for (let i = 0; i < 11; i += 1) if (i !== 5 && i !== 10) setMark(LETTER, 'Noor', i, 1);
+  expect(readChecked(place).gradeHolds).toBe(false);
 });
