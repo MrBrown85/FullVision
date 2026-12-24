@@ -33,6 +33,7 @@ for (const f of [
   'teacher/comment-realiser.ts',
   'teacher/comment-bank-habits.ts',
   'shared/work-habits.ts',
+  'teacher/comment-goal-lines.ts',
   'teacher/comment-bank.ts',
 ])
   vm.runInContext(appSource(resolve(f)), ctx, { filename: f }); // a module's text without its import and export words

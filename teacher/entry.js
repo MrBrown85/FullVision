@@ -224,6 +224,7 @@ import './comment-realiser.ts';
 import './comment-lint.ts';
 import '../shared/bank-comment.js';
 import './comment-bank-habits.ts';
+import './comment-goal-lines.ts';
 import './comment-bank.ts';
 import '../shared/server-copy.ts';
 import '../shared/data-bank-review.ts';

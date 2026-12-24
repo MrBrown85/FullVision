@@ -129,6 +129,7 @@ const FILES = [
   'shared/bank-sets.js',
   'teacher/comment-bank-habits.ts',
   'shared/work-habits.ts',
+  'teacher/comment-goal-lines.ts',
   'teacher/comment-bank.ts',
   'shared/questionnaire-templates.ts',
   'shared/questionnaires.ts',

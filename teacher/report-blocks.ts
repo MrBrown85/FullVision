@@ -23,7 +23,6 @@ import {
   tagMarksByAssessment,
 } from '../shared/calc.ts';
 import { ReportScores } from '../shared/report-scores.ts';
-
 export const ReportBlocks = (function () {
   'use strict';
 

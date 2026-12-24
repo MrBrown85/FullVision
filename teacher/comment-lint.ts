@@ -3,8 +3,7 @@
    tests/comment-bank-lint.test.js runs it over every word Generate can
    write (the bank, the skill table, the support checklist, the engine's
    phrases); the personal bank (teacher/comment-personal.js, plan PR 10)
-   runs it over each sentence a teacher could keep, so a sentence of their
-   own passes the same lint as the shared bank's.
+   runs it over each sentence a teacher could keep, by the same rules.
 
    It finds any phrasal verb, idiom, person-praise word, comparison with
    classmates, sentence over 20 words, or evaluative word outside the
@@ -14,7 +13,6 @@
    To add wording: if the lint flags a word that is right for the bank, add
    it to CONTROLLED with a reason; never to the lists of what is banned. */
 import { CommentRealiser } from './comment-realiser.ts';
-
 export const CommentLint = (function () {
   'use strict';
 
