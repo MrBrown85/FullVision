@@ -42,6 +42,16 @@ struct ClassMadeTests {
     #expect(try await desk.door.rules.openNewClass().courses.isEmpty)
   }
 
+  @Test("New Class shows its courses in Class Settings' place")
+  func showsNewClass() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let page = PageInWindow(desk, at: .classSettings(try #require(desk.classId), tab: ClassSettingsList.new))
+    defer { page.close() }
+    try await page.shows(Rules.ClassSettingsLabels.whatDoYouTeach)
+    try await page.shows(Rules.ClassSettingsLabels.yourClass)
+    try await page.shows("Grade 8")
+  }
+
   @Test("P5 P7 P10 P12: a copy has no students and its page off, and archiving keeps a class's students")
   func copiesAndArchives() async throws {
     let desk = try await PageInWindow.demoDesk(mac)

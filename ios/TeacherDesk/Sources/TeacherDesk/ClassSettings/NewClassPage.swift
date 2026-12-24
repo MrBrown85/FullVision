@@ -94,24 +94,28 @@ struct NewClassPage: View {
   var body: some View {
     VStack(spacing: 0) {
       OfflineLine()
-      ScrollView {
-        if let draft = model.draft, let now = model.now {
-          VStack(alignment: .leading, spacing: Look.space4) {
-            HStack(spacing: Look.space5) {
-              step(1, Labels.chooseCourses, draft.step)
-              step(2, Labels.nameYourClass, draft.step)
-            }
-            HStack(alignment: .top, spacing: Look.space4) {
-              VStack(spacing: Look.space4) {
-                if draft.step == 1 { courses(draft, now) } else { NameClass(model: model, draft: draft, now: now) }
-              }
-              yourClass(draft, now).frame(width: 300)
-            }
-          }
-          .padding(Look.space4)
+      if let draft = model.draft, let now = model.now {
+        HStack(spacing: Look.space5) {
+          step(1, Labels.chooseCourses, draft.step)
+          step(2, Labels.nameYourClass, draft.step)
+          Spacer(minLength: 0)
         }
+        .padding([.horizontal, .top], Look.space4)
+        HStack(alignment: .top, spacing: Look.space4) {
+          ScrollView {
+            VStack(spacing: Look.space4) {
+              if draft.step == 1 { courses(draft, now) } else { NameClass(model: model, draft: draft, now: now) }
+            }
+            .padding(.bottom, Look.space4)
+          }
+          yourClass(draft, now).frame(width: 300)
+        }
+        .padding([.horizontal, .top], Look.space4)
+        .frame(maxHeight: .infinity, alignment: .top)
+        foot(draft, now)
+      } else {
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      if let draft = model.draft, let now = model.now { foot(draft, now) }
     }
     .foregroundStyle(Look.text)
     .reads(model.asked) { try await model.read() }
