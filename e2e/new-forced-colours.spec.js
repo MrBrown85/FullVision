@@ -7,7 +7,7 @@ import { openDemo } from './new-app-demo.js';
 const styleOf = (part, name) => part.evaluate((element, asked) => getComputedStyle(element)[asked], name);
 const lineOf = part => styleOf(part, 'textDecorationLine');
 
-/** Only the chosen one of these has a line under it, and none has an edge of its own. */
+/** Only the chosen one of these has a line under it. */
 async function onlyChosen(parts, chosen) {
   await expect(parts.first()).toBeVisible();
   for (const part of await parts.all())
