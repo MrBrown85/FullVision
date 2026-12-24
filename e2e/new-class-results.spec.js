@@ -240,7 +240,7 @@ test('a score changes it at once, and it keeps its place and its pick (B8)', asy
   await expect(button(page, '8 students scored 8')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the same work in other classes, and another class closes it (B9 C8)', async ({ page }) => {
+test('the same work in other classes, and another class opens its Gradebook (B9 C8)', async ({ page }) => {
   await withMore(page);
   await open(page, LEVELS);
   await expect(panel(page)).toContainText(/Other Classes\s*This Class\s*3\.0/);
@@ -258,6 +258,14 @@ test('the same work in other classes, and another class closes it (B9 C8)', asyn
   await button(page, 'Science 8 Block B').click();
   await expect(page.getByLabel('Select course')).toHaveValue('sci8b');
   await expect(panel(page)).toHaveCount(0);
+  // From Assignments too.
+  await page.goto(`${NEW_APP}/assignments?course=sci8b`);
+  await page.getByRole('button', { name: LEVELS, exact: true }).hover();
+  await page.getByRole('button', { name: `More for ${LEVELS}` }).click();
+  await page.getByRole('menuitem', { name: 'Class Results' }).click();
+  await button(page, 'Science 8').click();
+  await expect(page).toHaveURL(/\/gradebook/);
+  await expect(page.getByLabel('Select course')).toHaveValue('sci8');
 });
 
 test('a reading benchmark: its latest window, each window, and who moved (A6 C3 G1 G2 G3 G4)', async ({ page }) => {

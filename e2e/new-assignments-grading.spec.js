@@ -122,6 +122,58 @@ test('a block’s Return can be undone before it goes, and a card’s asks and n
   await expect(card(page, LAB).getByText('To Return')).toHaveCount(0);
 });
 
+test('one student’s rubric work says it isn’t returned, returns in a click, and says what they still see (H20 H21)', async ({
+  page,
+}) => {
+  const LAB = 'Light Refraction Lab';
+  await page
+    .getByRole('complementary', { name: 'Student roster' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Maya' })
+    .click();
+  const lab = card(page, LAB);
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
+  await expect(lab).not.toContainText('Not returned yet.');
+  await page.reload();
+  await page
+    .getByRole('complementary', { name: 'Student roster' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Maya' })
+    .click();
+  await expect(lab).toContainText('Returned');
+  const row = lab.locator('[data-row]').first();
+  await row
+    .getByRole('button', { pressed: false })
+    .filter({ hasText: /ing$|Proficient/ })
+    .first()
+    .click();
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await expect(lab).toContainText('Maya still sees the grade you returned');
+});
+
+test('⌘Z takes a fill back while its message is up (G20)', async ({ page }) => {
+  await opener(page, RUBRIC).click();
+  const scores = async () => JSON.stringify((await held(page, 'scores')) ?? {});
+  const before = await scores();
+  const block = card(page, RUBRIC).locator('section').first();
+  const fill = async () => {
+    await block.getByRole('button', { name: 'Set this student’s levels' }).click();
+    await page.getByRole('menuitem', { name: 'Emerging' }).click();
+    await expect(message(page)).toContainText('Row filled');
+  };
+  await fill();
+  expect(await scores()).not.toBe(before);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(message(page)).toHaveCount(0);
+  const levels = text =>
+    Object.values(JSON.parse(text))
+      .flat()
+      .map(({ assessmentId, tagId, score }) => [assessmentId, tagId, score].join())
+      .sort();
+  await expect.poll(async () => levels(await scores())).toEqual(levels(before));
+});
+
 test('Show keeps only its work, what is graded stays listed, and one student is every card’s (C13 C18 C20 G2 G3)', async ({
   page,
 }) => {
