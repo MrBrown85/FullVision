@@ -83,8 +83,17 @@ extension AssignmentsModel {
 
   // MARK: The Grader
 
+  /// Grade Submissions: it opens on the first whose work waits, with Show on To Grade over the whole class.
+  func gradeWaiting(_ card: Rules.WorkCard) {
+    guard let first = card.toGrade.first else { return }
+    grade(card.id, from: first, only: card.toGrade, isWaiting: true)
+  }
+
   /// Opens it on a card's work, on this student, to go through those the card is for. What is typed is saved first.
-  func grade(_ id: Door.AssessmentId, from student: Door.StudentId? = nil, only: [Door.StudentId]? = nil) {
+  func grade(
+    _ id: Door.AssessmentId, from student: Door.StudentId? = nil, only: [Door.StudentId]? = nil,
+    isWaiting: Bool = false
+  ) {
     guard grader == nil else { return }
     inTurn { [self] in
       await boxes.finish()
@@ -93,10 +102,12 @@ extension AssignmentsModel {
       if await desk.opensQuiz(classId, id, on: student, show: show) { return }
       let shown = cards.first { $0.id == id }?.students
       var order = only ?? []
+      if isWaiting { order = ((try? await desk.door.readStudents(classId, order: .lastName)) ?? []).map(\.id) }
       if only == nil { order = (try? await rules.cardOrder(classId, assessmentId: id, shown: shown)) ?? [] }
       guard let first = student ?? order.first else { return }
       let place = Rules.GraderPlace(
-        classId: classId, assessmentId: id, studentId: first, order: order, byGroup: false, opened: nil, show: .all)
+        classId: classId, assessmentId: id, studentId: first, order: order, byGroup: false, opened: nil,
+        show: isWaiting ? .toGrade : .all)
       grader = await Grader.open(place, desk)
     }
   }

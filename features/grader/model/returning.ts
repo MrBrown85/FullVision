@@ -69,9 +69,11 @@ export interface GraderReturning {
   readonly words: string;
   /** Under them: "Leo still sees the grade you returned Nov 3." '' for nothing. */
   readonly stillSees: string;
+  /** It is with the student: `words` are a green mark beside the grade, and `menu` is on them, not on the button. */
+  readonly isReturned: boolean;
   /** Null for no button. */
   readonly button: ReturnButton | null;
-  /** Behind a ▾ beside the button, or beside the words when there is none. Empty for no ▾. */
+  /** Behind a ▾ beside the button, or on the words when there is none or it is returned. Empty for no ▾. */
   readonly menu: readonly ReturnLine[];
 }
 
@@ -108,20 +110,24 @@ export function returningOf(
   const back = count > 1 ? { ...RETURN, label: `${LABELS.returnOne} ${count}` } : RETURN;
   const isOpen = revision !== null && revision.stands !== 'returned';
   const revise: readonly ReturnLine[] = isOpen ? [WITHDRAW] : isOffered ? [REVISE] : [];
-  const nothing = { mark: '', words: '', stillSees: '' };
-  if (!state) return isOffered ? { ...nothing, button: { ...REVISE, ...PLAIN }, menu: [] } : null;
+  const nothing = { mark: '', words: '', stillSees: '', isReturned: false };
+  const reviseButton = { ...REVISE, ...PLAIN };
+  if (!state) return isOffered ? { ...nothing, button: reviseButton, menu: [] } : null;
   const { stands, day, isGiven, canTakeBack } = state;
-  const menu: readonly ReturnLine[] = [...revise, ...(canTakeBack ? [TAKE_BACK] : [])];
+  const takeBack = canTakeBack ? [TAKE_BACK] : [];
+  const menu: readonly ReturnLine[] = [...revise, ...takeBack];
   switch (stands) {
     case 'draft': {
       const stillSees = isGiven ? `${onDay(`${name} still sees the grade you returned`, day)}.` : '';
-      const said = { mark: LABELS.draft, words: LABELS.draftSaid, stillSees };
+      const said = { ...nothing, mark: LABELS.draft, words: LABELS.draftSaid, stillSees };
       return { ...said, button: RETURN_NEXT, menu: [back, ...menu] };
     }
     case 'marks':
       return { ...nothing, mark: LABELS.draft, words: LABELS.marksSaid, button: RETURN_NEXT, menu: [back, ...menu] };
-    case 'returned':
-      return { ...nothing, words: onDay(LABELS.returned, day), button: null, menu };
+    case 'returned': {
+      const said = { ...nothing, words: onDay(LABELS.returned, day), isReturned: true };
+      return isOpen || !isOffered ? { ...said, button: null, menu } : { ...said, button: reviseButton, menu: takeBack };
+    }
     case 'revising':
       return { ...nothing, mark: LABELS.revising, words: revisingWords(revision), button: null, menu };
     case 'empty':

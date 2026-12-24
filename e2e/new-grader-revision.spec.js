@@ -38,7 +38,7 @@ test('asks for another try, takes it back, and grades what comes: the student ke
   await page.setViewportSize({ width: 1440, height: 900 });
   const box = page.getByRole('dialog', { name: 'Return for Revision' });
   const ask = async () => {
-    await more(page, 'Return for Revision');
+    await foot(page).getByRole('button', { name: 'Return for Revision' }).click();
     await box.getByLabel('What to Fix').fill('Label the parts.');
     await box.getByRole('button', { name: 'Return for Revision' }).click();
     await expect(box).toHaveCount(0);

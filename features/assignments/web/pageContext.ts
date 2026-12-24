@@ -13,6 +13,8 @@ export type OpenGrader = (
   opener: HTMLElement,
   /** What the page shows now, for a quiz, which has a page of its own. */
   show?: WorkShow,
+  /** Only the work waiting: the Grader's Show is on To Grade, over these students. */
+  isWaiting?: boolean,
 ) => void;
 
 /** Where the page leads. The app says. */

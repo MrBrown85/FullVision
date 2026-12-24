@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { undoChange } from '../data-api/undo.ts';
 import type { OnGrade } from '../features/gradebook/web/gridContext.ts';
-import type { GraderPlace, GradingRun } from '../features/grader/model/queue.ts';
+import type { GraderPlace, GradingRun, WhoShown } from '../features/grader/model/queue.ts';
 import { ToldMessage } from '../features/grader/web/ToldMessage.tsx';
 import type { Telling, UndoOne } from '../features/grader/web/useTold.ts';
 import { GraderOver } from './GraderOver.tsx';
@@ -15,19 +15,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
-/** With `run`, › goes on into the Inbox's next stack. `byGroup`: Assignments goes group by group. */
-type Grade = (asked: Parameters<OnGrade>[0] & { readonly run?: GradingRun; readonly byGroup?: boolean }) => void;
+/** With `run`, › goes on into the Inbox's next stack. `byGroup`: Assignments goes group by group. `show`: what Show is on,
+    All when left out. */
+type Grade = (
+  asked: Parameters<OnGrade>[0] & {
+    readonly run?: GradingRun;
+    readonly byGroup?: boolean;
+    readonly show?: WhoShown;
+  },
+) => void;
 
 /** The same page, as it is. */
 const HERE = { to: '.', search: true, hash: true, resetScroll: false } as const;
 
 /** Null where there is no such row. */
 function placeOf(classId: ClassId, asked: Parameters<Grade>[0]): GraderPlace | null {
-  const { assessmentId, students, row, run = null, byGroup = false } = asked;
+  const { assessmentId, students, row, run = null, byGroup = false, show = 'all' } = asked;
   const order = students.map(({ id }) => id);
   const studentId = order[row];
   return studentId
-    ? { classId, assessmentId, studentId, order, byGroup, opened: null, show: run?.show ?? 'all', run, isFirst: false }
+    ? { classId, assessmentId, studentId, order, byGroup, opened: null, show: run?.show ?? show, run, isFirst: false }
     : null;
 }
 

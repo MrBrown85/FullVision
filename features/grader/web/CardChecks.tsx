@@ -8,8 +8,8 @@ export function Checks({ grading, shown, cell, isLocked, card, width }: Omit<Car
   const levels = isNarrow ? card.levels.filter(({ checks }) => checks.length) : card.levels;
   return (
     <div className={css['checks']} data-narrow={isNarrow || undefined}>
-      {levels.map(({ key, name, checks }) => (
-        <div key={key} role="group" aria-label={name}>
+      {levels.map(({ key, level, name, checks }) => (
+        <div key={key} role="group" aria-label={name} data-level={level}>
           {isNarrow && <p className={css['level']}>{name}</p>}
           {checks.map(({ id, words, isTicked }) => (
             <label key={id} className={css['check']}>

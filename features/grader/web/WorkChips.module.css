@@ -65,3 +65,10 @@
     display: none;
   }
 }
+
+/* One letter of it is no use, and the work is there to see. One that opens the work stays. */
+@media (max-width: 359px) {
+  .chip:not([aria-expanded]) {
+    display: none;
+  }
+}

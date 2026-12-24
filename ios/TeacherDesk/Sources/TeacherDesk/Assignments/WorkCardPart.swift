@@ -122,7 +122,7 @@ struct WorkCardPart: View {
     return HStack(spacing: Look.space2) {
       if card.isOpen, card.mayGradeWork {
         Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
-          model.grade(card.id, only: card.toGrade)
+          model.gradeWaiting(card)
         }
       }
       if let returns = leads?.returns {

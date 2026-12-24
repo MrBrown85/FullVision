@@ -12,6 +12,7 @@ import { MomentChip } from './audio/MomentChip.tsx';
 import { Checks } from './CardChecks.tsx';
 import { Comments, hasWords, MemberComments } from './CardComments.tsx';
 import css from './Cards.module.css';
+import { Drawn } from './Drawn.tsx';
 import { LevelPick } from './LevelPick.tsx';
 import { MemberLines } from './MemberLines.tsx';
 import { useShortNames } from './useSize.ts';
@@ -118,7 +119,12 @@ function Buttons(props: CardProps & { readonly isTicking: boolean; readonly isCo
     <>
       <MomentChip session={props.grading.listening} rowId={card.rowId} />
       {checklist && (
-        <Toggle aria-label={checklist.spoken} aria-expanded={isTicking} onClick={props.onChecks}>
+        <Toggle
+          aria-label={checklist.spoken}
+          aria-expanded={isTicking}
+          data-marked={isTicking || undefined}
+          onClick={props.onChecks}
+        >
           <Icon name="check" />
           {checklist.text}
         </Toggle>
@@ -131,6 +137,7 @@ function Buttons(props: CardProps & { readonly isTicking: boolean; readonly isCo
           disabled={props.isLocked}
           onClick={props.onComment}
         >
+          <Drawn name="note" size={12} />
           {comment.label}
         </Toggle>
       )}
@@ -152,7 +159,7 @@ function Criterion(props: CardProps) {
   const isGroups = !card.own || card.own.savesFor !== null;
   return (
     <Card name={card.name} look="card">
-      <div className={css['top']}>
+      <div className={css['top']} data-checks={card.checklist ? '' : undefined}>
         <h3 className={css['name']}>{card.name}</h3>
         <Buttons
           {...{ ...props, isTicking, isCommenting }}
@@ -165,8 +172,8 @@ function Criterion(props: CardProps) {
       {props.hasWords && (
         <div className={css['words']}>
           {card.levels.map(({ key, words, isChosen }) => (
-            <p key={key} data-chosen={isChosen || undefined}>
-              {words}
+            <p key={key} data-chosen={isChosen || undefined} data-words={words}>
+              <span>{words}</span>
             </p>
           ))}
         </div>

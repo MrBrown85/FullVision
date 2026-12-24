@@ -1,7 +1,8 @@
 import SwiftUI
 import TeacherKit
 
-/// Where the grade stands with the student, and Return or Take Back.
+/// Where the grade stands with the student, and Return or Take Back. Once it is returned that is a green tag beside the
+/// grade, with Take Back on it.
 struct GraderReturning: View {
   let returning: Rules.GraderReturning
   let grader: Grader
@@ -21,14 +22,14 @@ struct GraderReturning: View {
       .font(.system(size: Look.textSm))
       .foregroundStyle(Look.text2)
       // By its button, so a longer grade moves neither.
-      .frame(maxWidth: .infinity, alignment: .trailing)
+      .frame(maxWidth: .infinity, alignment: returning.isReturned ? .leading : .trailing)
       if let button = returning.button {
         HStack(spacing: Look.space1) {
           Button(button.label) { [page = grader.place] in grader.give(button.action, on: page) }
             .blue(!button.isOff)
             .disabled(button.isOff)
             .help(button.tip)
-          if !returning.menu.isEmpty {
+          if !returning.menu.isEmpty, !returning.isReturned {
             // Words, so it is as tall as the button beside it: a menu that is only a picture is shorter.
             Menu {
               menu
@@ -50,7 +51,27 @@ struct GraderReturning: View {
     if !returning.mark.isEmpty {
       DraftMark(words: returning.mark)
     }
-    if returning.button == nil, !returning.menu.isEmpty {
+    if returning.isReturned {
+      Group {
+        if returning.menu.isEmpty {
+          Text(returning.words)
+        } else {
+          Menu {
+            menu
+          } label: {
+            Text("\(returning.words) \(Image(systemName: "chevron.down"))")
+          }
+          .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+          .accessibilityLabel(returning.words)
+        }
+      }
+      .fixedSize()
+      .font(.system(size: Look.textXs, weight: .semibold))
+      .foregroundStyle(Look.score3Text)
+      .padding(.horizontal, Look.space2)
+      .frame(height: 24)
+      .background(Look.score3Bg, in: .rect(cornerRadius: Look.radiusSm))
+    } else if returning.button == nil, !returning.menu.isEmpty {
       Menu(returning.words) { menu }.menuStyle(.button).buttonStyle(.borderless).fixedSize()
     } else {
       Text(returning.words)
