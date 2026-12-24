@@ -2,9 +2,12 @@ import { useRef, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
+import { LABELS } from '../model/labels.ts';
 import css from './Owed.module.css';
 
 const GAP = 6;
+/** As many as the pointer's card has room for. It can't be scrolled from the count: a press opens them all. */
+const MOST = 8;
 const place: Place = (count, card) => centredAt(count.bottom + GAP, count, card);
 
 /** How much of their work is this, if any. Pointing at it shows the titles; a press opens them, and they stay. */
@@ -12,13 +15,6 @@ export function Owed({ name, titles }: { readonly name: string; readonly titles:
   const count = useRef<HTMLButtonElement>(null);
   const [isPointedAt, setIsPointedAt] = useState(false);
   if (!titles.length) return null;
-  const list = (
-    <ul className={css['titles']}>
-      {titles.map((title, at) => (
-        <li key={at}>{title}</li>
-      ))}
-    </ul>
-  );
   return (
     <DialogTrigger onOpenChange={() => setIsPointedAt(false)}>
       <Button
@@ -32,8 +28,8 @@ export function Owed({ name, titles }: { readonly name: string; readonly titles:
         <b>{titles.length}</b> {name}
       </Button>
       <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8}>
-        <Dialog className={css['inside'] ?? ''} aria-label={`${name} Work`}>
-          {list}
+        <Dialog className={css['inside'] ?? ''} aria-label={`${name} ${LABELS.work}`}>
+          <Titles of={titles} />
         </Dialog>
       </Popover>
       {isPointedAt && (
@@ -44,9 +40,19 @@ export function Owed({ name, titles }: { readonly name: string; readonly titles:
           isGoneOnScroll
           onGone={() => setIsPointedAt(false)}
         >
-          {list}
+          <Titles
+            of={titles.length > MOST ? [...titles.slice(0, MOST), `${titles.length - MOST} ${LABELS.more}`] : titles}
+          />
         </HoverCard>
       )}
     </DialogTrigger>
   );
 }
+
+const Titles = ({ of }: { readonly of: readonly string[] }) => (
+  <ul className={css['titles']}>
+    {of.map((title, at) => (
+      <li key={at}>{title}</li>
+    ))}
+  </ul>
+);
