@@ -1,4 +1,4 @@
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { FeedbackShown, SaidCard } from '../model/feedbackSaid.ts';
 import { readFeedbackShown, SAID_FILTERS } from '../model/feedbackSaid.ts';
@@ -19,7 +19,7 @@ export function FeedbackSaid(props: {
   const { classId, studentId, shortName } = useWays();
   const { filter, onFilter } = props.view;
   const sent = props.hasSent ? 'here' : '';
-  const said = useDoor(() => readFeedbackShown(classId, studentId, shortName, filter, sent));
+  const said = useCalm(() => readFeedbackShown(classId, studentId, shortName, filter, sent));
   if (!said || said.isWaiting !== (props.place === 'first')) return null;
   return (
     <section className={css['said']}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { setSelfAssessment } from '../../../data-api/selfAssessments.ts';
-import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
+import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { Field } from '../../../ui/Field.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { Segments } from '../../../ui/Segments.tsx';
@@ -18,7 +19,7 @@ export function CoreSelf({ view, hasAnswers }: { readonly view: ProfileView; rea
   const { classId, studentId, shortName } = useWays();
   const [editing, setEditing] = useState<string | null>(null);
   const term = view.term === null ? '' : String(view.term);
-  const core = useDoor(() => readCoreSelf(classId, studentId, term, hasAnswers ? 'here' : ''));
+  const core = useCalm(() => readCoreSelf(classId, studentId, term, hasAnswers ? 'here' : ''));
   return (
     <section className={css['core']}>
       <header className={css['head']}>
