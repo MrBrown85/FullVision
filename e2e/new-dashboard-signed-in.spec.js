@@ -100,8 +100,15 @@ test('a class whose load is refused says it didn’t load, and comes once it is 
   await chosen(page).selectOption('Art 9');
   const title = page.locator('main').getByRole('heading', { level: 2 });
   await expect(title).toHaveText('This Class Didn’t Load');
-  await page.evaluate(() => (window.__isUp = true));
-  await page.locator('main').getByRole('button', { name: 'Try Again' }).click();
+  // The press alone brings it: not the retry FullVision makes by itself after 15 seconds.
+  await page.evaluate(() => {
+    clearTimeout(window._loadRetryTimer);
+    window.__isUp = true;
+  });
+  const box = page
+    .locator('main section')
+    .filter({ has: page.getByRole('heading', { name: 'This Class Didn’t Load' }) });
+  await box.getByRole('button', { name: 'Try Again' }).click({ timeout: 5000 });
   await expect(page.getByText('This Class Didn’t Load')).toHaveCount(0);
   await expect(card(page, 'Missing and Late')).toContainText('Nothing is missing or late.');
 });
