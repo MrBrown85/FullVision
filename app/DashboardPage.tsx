@@ -1,10 +1,10 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { use, useEffect, useEffectEvent } from 'react';
+import { use, useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import type { StudentQuestion } from '../data-api/asking.ts';
 import { firstIdOf } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
-import { openClass, openClassId } from '../data-api/open.ts';
+import { leaveArchived, openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import type { Ways } from '../features/dashboard/web/Dashboard.tsx';
 import { Dashboard } from '../features/dashboard/web/Dashboard.tsx';
@@ -26,6 +26,9 @@ export function DashboardPage() {
   const isAsked = useAddress();
   const kept = usePicks();
   useTitle('FullVision — Dashboard');
+  useLayoutEffect(() => {
+    if (!isAsked) leaveArchived();
+  }, [isAsked, classId]);
   if (isAsked) return <Opening />;
   return classId && <ClassDashboard key={firstIdOf(classId)} classId={classId} {...kept} />;
 }

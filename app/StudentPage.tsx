@@ -18,7 +18,7 @@ import { LABELS as SHARED } from '../ui/labels.ts';
 import { Failed } from './Failed.tsx';
 import { Notice } from './Notice.tsx';
 import { Opening } from './Opening.tsx';
-import { studentAt, todayAt } from './pages.ts';
+import { studentAt } from './pages.ts';
 import { useStudentWays } from './useStudentWays.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -52,14 +52,11 @@ function OfClass(props: {
   const [hadWork, setHadWork] = useState(false);
   const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
   const page = useDoor(() => readStudentPage(props.classNamed, props.studentId, link));
-  const { classId, state, today, shown } = page;
+  const { classId, state, shown } = page;
   if (shown?.figures.work && !hadWork) setHadWork(true);
-  useOpened(classId, state !== 'notFound' && state !== 'archived', shown !== null);
+  useOpened(classId, state !== 'notFound', shown !== null);
   useTitle(`FullVision — ${shown?.student.name ?? LABELS.student}`);
   if (state === 'notFound') return <NoStudent />;
-  if (state === 'archived') {
-    return <Notice text={LABELS.archived} way={LABELS.openToday} href={todayAt(today)} />;
-  }
   if (state === 'failed') {
     return (
       <Failed title={SHARED.classFailed} onTryAgain={trySavingAgain}>

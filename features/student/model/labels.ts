@@ -4,8 +4,6 @@ export const LABELS = {
   notFound: 'Student not found',
   notFoundWhy: 'This student may have been removed or the link is outdated.',
   toDashboard: 'Back to Dashboard',
-  archived: 'This class is archived. Archived classes aren’t in the new FullVision yet.',
-  openToday: 'Open It in Today’s FullVision',
   checking: 'Checking for updates…',
   /** After a tab's name, where its figure goes: "Work, Not Loaded". */
   notLoaded: 'Not Loaded',
