@@ -3,6 +3,10 @@ declare module '*.module.css' {
   export default names;
 }
 declare module '*.css';
+declare module '*.csv?url&no-inline' {
+  const address: string;
+  export default address;
+}
 declare module '*.svg' {
   const address: string;
   export default address;

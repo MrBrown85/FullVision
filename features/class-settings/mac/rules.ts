@@ -1,4 +1,5 @@
 export { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/blocks.ts';
+export { readClassList } from '../model/classList.ts';
 export {
   designationCell,
   readStudentTab,

@@ -11,14 +11,9 @@
   composes: main from '../../../ui/Button.module.css';
 }
 
-.link {
-  color: var(--link);
-  font-weight: 500;
-}
-
 /* A finger's room, on an upright iPad and a touch laptop. */
 @media (pointer: coarse) {
-  .buttons > a {
+  .buttons > * {
     min-height: 44px;
   }
 }
