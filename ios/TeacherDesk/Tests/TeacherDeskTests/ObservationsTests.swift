@@ -109,6 +109,8 @@ struct ObservationsTests {
     let empty = try #require(try await page.rules().feed.empty)
     try await page.shows(empty.title)
     #expect(empty.title == "No Observations Yet" && page.has(empty.hint) && !page.spoken.canPress(Labels.tryAgain))
+    // Fails until the made Swift hands a rule its empty values: no date chosen must not count as a filter.
+    #expect(try #require(page.model?.shown).isFiltered == false)
   }
 
   @Test func aClassThatDidNotLoadCanBeTriedAgain() async throws {
