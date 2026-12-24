@@ -314,6 +314,12 @@ export const RecordingDataLive = (function () {
       var r = find(cid, aid, sid);
       return r ? r.transcript || r.teacher_transcript || null : null;
     },
+    /** The teacher's own, whether or not the students sent one: `transcript` stops answering with it once they have. The
+        new app asks this (data-api/transcripts.ts). */
+    ownTranscript: function (cid: string, aid: string, sid: string) {
+      var r = find(cid, aid, sid);
+      return (r && r.teacher_transcript) || null;
+    },
     saveTranscript: function (cid: string, aid: string, sid: string, t: RecTranscript) {
       var r = find(cid, aid, sid);
       if (!r) return Promise.reject(new Error('not_found'));

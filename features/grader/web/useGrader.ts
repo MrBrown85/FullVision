@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { Ref, ReactNode } from 'react';
 import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
 import type { ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
@@ -54,6 +54,8 @@ export interface GraderProps {
   readonly from: DOMRect | null;
   /** Opens the print box over it, on this student. */
   readonly onPrint: (cell: Cell) => void;
+  /** Over the grading of a quiz: how its answers stand, which leads to this student's. */
+  readonly quizLine: (cell: Cell) => ReactNode;
   /** Opens the rubric's editor over it. */
   readonly onEditRubric: (cell: Cell) => void;
   readonly tell: (told: GraderTold | null) => void;
@@ -176,6 +178,7 @@ export function useGrader(props: GraderProps) {
     ...returning,
     onUnsubmit: unsubmitting.onUnsubmit,
     openPrint: opensOver(leave, shown, props.onPrint),
+    quizLine: props.quizLine,
     editRubric: opensOver(leave, shown, props.onEditRubric),
     close,
     ...undoing,
