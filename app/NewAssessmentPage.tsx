@@ -9,9 +9,9 @@ import { CLASS_NOT_READ } from '../data-api/notRead.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { NO_LINK } from '../features/new-assessment/model/draft.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
-import { lostWords } from '../features/new-assessment/model/handouts.ts';
 import { isWhole } from '../features/new-assessment/model/ready.ts';
-import type { Saved } from '../features/new-assessment/model/saving.ts';
+import type { SavedWork } from '../features/new-assessment/model/afterSave.ts';
+import { followSave } from '../features/new-assessment/web/AfterSave.tsx';
 import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx';
 import type { Form, FormFor } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
@@ -83,12 +83,12 @@ function useLeave(form: Form) {
     if (router.history.canGoBack()) router.history.back();
     else router.navigate({ to: '/gradebook', replace: true }).catch(reportError);
   };
-  const leaveSaved = ({ words, undo, lost }: Saved) => {
+  const leaveSaved = (work: SavedWork, isMore: boolean) => {
     if (isSaved.current) return; // it is going already
+    followSave(work, say);
+    if (isMore) return;
     isSaved.current = true;
     if (!form.editing) noteMade(form.draft.id);
-    if (words) say({ words, undo });
-    lost.then(names => names.length && say({ words: lostWords(names), undo: null })).catch(reportError);
     leave();
   };
   return { leave, leaveSaved };

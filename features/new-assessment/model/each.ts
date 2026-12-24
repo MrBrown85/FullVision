@@ -7,6 +7,7 @@ import { backToGroup, readEachRows } from '../../../data-api/eachStudent.ts';
 import type { ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import { toRowId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import type { WholeRubric } from '../../../data-api/wholeRubric.ts';
 import type { AssessmentForm } from './form.ts';
 import type { SaveQuestion } from './questions.ts';
 import { MOVES_GRADES } from './questions.ts';
@@ -34,13 +35,13 @@ const savedOf = ({ classId, editing }: AssessmentForm) =>
   editing ? readEachRows(classId, editing.id) : { rows: [], owned: [], isKnown: true };
 
 /** Each row with its tick: the rubric's, or the competencies' with none. A row the work already has keeps the work's own
-    setting. Any other starts as its rubric has it. */
-export function eachTicks(form: AssessmentForm): readonly EachTick[] {
+    setting. Any other starts as its rubric has it. `written` is a rubric still being written on the form. */
+export function eachTicks(form: AssessmentForm, written: WholeRubric | null = null): readonly EachTick[] {
   if (!hasEach(form)) return [];
   const { classId, draft } = form;
   const { rows, owned } = savedOf(form);
   const tick = (id: RowId, name: string, was: boolean) => ({ id, name, was, isOn: draft.each[id] ?? was });
-  const rubric = draft.scoring === 'rubric' ? chosenRubric(classId, draft) : null;
+  const rubric = draft.scoring === 'rubric' ? (written ?? chosenRubric(classId, draft)) : null;
   if (rubric)
     return rubric.rows.map(({ id, name, isEach }) => {
       const first = firstOf(form, id);

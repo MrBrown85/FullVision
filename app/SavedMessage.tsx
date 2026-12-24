@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ChangeId } from '../data-api/ids.ts';
 import { undoChange } from '../data-api/undo.ts';
+import { AfterSave } from '../features/new-assessment/web/AfterSave.tsx';
 import { UndoMessage } from '../ui/UndoMessage.tsx';
 
 interface Said {
@@ -22,8 +23,15 @@ function listen(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Over whichever page is open. */
-export function SavedMessage() {
+/** Over whichever page is open, with the windows for the teacher's other classes. */
+export const SavedMessage = () => (
+  <>
+    <AfterSave />
+    <Message />
+  </>
+);
+
+function Message() {
   const now = useSyncExternalStore(listen, () => said);
   if (!now) return null;
   const { words, undo } = now;

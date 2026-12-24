@@ -37,15 +37,18 @@ const bare = (rubric: WholeRubric): WholeRubric => ({
 /** As it would arrive, to look at. */
 export const asCopied = (rubric: WholeRubric, isSame: boolean): WholeRubric => (isSame ? rubric : bare(rubric));
 
-/** With its competencies matched by name in the class it comes to. */
-export function broughtTo(to: ClassId, from: ClassId, rubric: WholeRubric): WholeRubric {
-  const found = asCopied(rubric, isSameCurriculum(to, from));
+/** A copy with its competencies matched by name in the class it comes to. */
+export function clonedTo(to: ClassId, from: ClassId, rubric: WholeRubric, name = rubric.name): WholeRubric {
   const match = (tagIds: WholeRubric['tagIds']) => matchTags(from, to, tagIds).ids;
   const matched = {
-    ...found,
-    tagIds: match(found.tagIds),
-    rows: found.rows.map(row => ({ ...row, tagIds: match(row.tagIds) })),
+    ...rubric,
+    tagIds: match(rubric.tagIds),
+    rows: rubric.rows.map(row => ({ ...row, tagIds: match(row.tagIds) })),
   };
-  const { rubric: copy }: RubricCopy = copyRubric(matched, freeName(to, rubric.name));
+  const { rubric: copy }: RubricCopy = copyRubric(matched, name);
   return copy;
 }
+
+/** The one a teacher picks from another class: its competencies come only from the same curriculum. */
+export const broughtTo = (to: ClassId, from: ClassId, rubric: WholeRubric): WholeRubric =>
+  clonedTo(to, from, asCopied(rubric, isSameCurriculum(to, from)), freeName(to, rubric.name));

@@ -130,7 +130,7 @@ it('makes the work in a class the server names while its form is filled in', asy
   _onCourseCreated({ kind: 'course', localId: 'cabc123', cid: 'cabc123', entryId: 'e1' }, NAMED);
   await vi.waitFor(() => expect(shown.classId).toBe(NAMED));
   expect(shown.draft.title).toBe('Quiz');
-  expect(await shown.save('create')).toMatchObject({ stop: null });
+  expect(await shown.save('create')).toMatchObject({ saved: { stop: null } });
   expect(getAssessments(NAMED)).toEqual([expect.objectContaining({ title: 'Quiz' })]);
 });
 
@@ -148,7 +148,7 @@ it('takes a second press right after the stop for a deleted rubric as the same o
   await vi.waitFor(() => expect(shown.problemAt('rubric')).toMatch(/taken off here: Lab\.$/));
   expect(await shown.save('create')).toBeNull();
   await new Promise(done => setTimeout(done, 510));
-  expect(await shown.save('create')).toMatchObject({ stop: null });
+  expect(await shown.save('create')).toMatchObject({ saved: { stop: null } });
   expect(getAssessments(NAMED)).toHaveLength(1);
 });
 

@@ -1,14 +1,17 @@
 import type { MouseEvent } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readClass } from '../../../data-api/classes.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import button from '../../../ui/Button.module.css';
 import { LABELS } from '../model/labels.ts';
-import type { SaveAs, Saved } from '../model/saving.ts';
+import type { SavedWork } from '../model/afterSave.ts';
+import type { SaveAs } from '../model/saving.ts';
 import { scoredNote } from '../model/questions.ts';
 import { Competencies } from './Competencies.tsx';
 import { Details } from './Details.tsx';
 import { Foot } from './Foot.tsx';
 import css from './NewAssessment.module.css';
+import { Past } from './Past.tsx';
 import { Scoring } from './Scoring.tsx';
 import { StudentWork } from './StudentWork.tsx';
 import type { Form } from './useNewAssessment.tsx';
@@ -18,7 +21,8 @@ export function NewAssessment(props: {
   readonly form: Form;
   /** Back to where the teacher came from. The page asks first when something would be lost. */
   readonly onLeave: () => void;
-  readonly onSaved: (saved: Saved) => void;
+  /** `isMore`: the form stays, for another. */
+  readonly onSaved: (work: SavedWork, isMore: boolean) => void;
   readonly categoriesPage: string;
   /** A press on a link to today's FullVision. */
   readonly onOut: (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -28,7 +32,7 @@ export function NewAssessment(props: {
   const save = (as: SaveAs) => {
     form
       .save(as)
-      .then(saved => saved && as !== 'another' && onSaved(saved))
+      .then(saved => saved && onSaved(saved, as === 'another'))
       .catch(reportError);
   };
   useFormKeys(page, isMore => save(form.editing ? 'save' : isMore ? 'another' : 'create'), onLeave);
@@ -57,6 +61,7 @@ export function NewAssessment(props: {
 function Head({ form }: { readonly form: Form }) {
   const className = useDoor(() => readClass(form.classId))?.name;
   const note = scoredNote(form.form);
+  const [isPicking, setIsPicking] = useState(false);
   return (
     <header className={css['head']}>
       <h1 id="new-assessment" className={css['title']}>
@@ -64,6 +69,21 @@ function Head({ form }: { readonly form: Form }) {
       </h1>
       <p className={css['class']}>{className}</p>
       {note && <p className={css['class']}>{note}</p>}
+      {!form.editing && (
+        <button type="button" className={`${button['outline']} ${css['past']}`} onClick={() => setIsPicking(true)}>
+          {LABELS.startPast}
+        </button>
+      )}
+      {isPicking && (
+        <Past
+          classId={form.classId}
+          onClose={() => setIsPicking(false)}
+          onPick={(from, id) => {
+            setIsPicking(false);
+            form.startFrom(from, id);
+          }}
+        />
+      )}
     </header>
   );
 }

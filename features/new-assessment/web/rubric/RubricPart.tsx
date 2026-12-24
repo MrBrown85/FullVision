@@ -112,7 +112,7 @@ function Blank(props: {
       rubric={blank.now}
       onChange={change}
       isAsked={props.isAsked}
-      each={row => <EachRow form={form} id={row.id} />}
+      each={row => <EachRow form={form} id={row.id} written={blank.now} />}
       onSave={rubric => onUse({ made: madeOf(rubric, made), id: rubric.id })}
       onCancel={() => void cancel().catch(reportError)}
     />

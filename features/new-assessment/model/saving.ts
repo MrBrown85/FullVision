@@ -5,6 +5,7 @@ import { storedPiece } from '../../../data-api/assessmentFields.ts';
 import type { AlsoNew } from '../../../data-api/newAssessment.ts';
 import { createAssessment } from '../../../data-api/newAssessment.ts';
 import { setEachRows } from '../../../data-api/eachStudent.ts';
+import type { Fields } from '../../../data-api/check.ts';
 import type { Move } from '../../../data-api/gradeMoves.ts';
 import { movesOf, undoGrading } from '../../../data-api/gradeMoves.ts';
 import { saveHandouts } from '../../../data-api/handouts.ts';
@@ -17,7 +18,7 @@ import { stopOf, workOf } from './draft.ts';
 import { eachQuestion, eachSettings, eachTicks, eachWords, hasEach } from './each.ts';
 import type { AssessmentForm } from './form.ts';
 import { withDraft } from './form.ts';
-import { withLink } from './handouts.ts';
+import { lostWords, withLink } from './handouts.ts';
 import { LABELS } from './labels.ts';
 import type { SaveQuestion } from './questions.ts';
 import { gradeChanged, gradeQuestion, rubricQuestion } from './questions.ts';
@@ -74,8 +75,15 @@ export interface Saved {
   readonly words: string;
   /** Takes back what moved grades, and not the rest of the save. */
   readonly undo: ChangeId | null;
-  /** The names of any handouts that could not be kept, once the last has been tried. */
-  readonly lost: Promise<readonly string[]>;
+  /** The work as it was and as it is now. Null for a new one. */
+  readonly pieces: SavedPieces | null;
+  /** What to say of handouts that could not be kept, once the last has been tried. '' when all were. */
+  readonly lost: Promise<string>;
+}
+
+interface SavedPieces {
+  readonly before: Fields;
+  readonly after: Fields;
 }
 
 /** A rubric written here starts pair and group work as this work does. A copy keeps what it was copied with. */
@@ -108,7 +116,7 @@ async function withRubricSaved(form: AssessmentForm): Promise<{ form: Assessment
 export async function formSaved(form: AssessmentForm, as: SaveAs, more: AlsoNew = {}): Promise<Saved> {
   const { classId, draft, first, editing } = form;
   const id = editing?.id ?? draft.id;
-  const stopped = (stop: Stop): Saved => ({ stop, id, words: '', undo: null, lost: Promise.resolve([]) });
+  const stopped = (stop: Stop): Saved => ({ stop, id, words: '', undo: null, pieces: null, lost: Promise.resolve('') });
   const stop = stopOf(classId, draft, editing && first);
   if (stop) return stopped(stop);
   const [settings, ticks] = [eachSettings(form), eachTicks(form)];
@@ -131,7 +139,7 @@ export async function formSaved(form: AssessmentForm, as: SaveAs, more: AlsoNew 
   });
   const moves = pieces ? movesOf(classId, pieces.before, pieces.after) : [];
   const words = [gradeChanged(first.title, moves), eachWords(classId, rows.back, ticks)].filter(Boolean).join(' ');
+  const lost = saveHandouts(classId, id, first.handouts.list, withLink(draft.handouts).list).then(lostWords);
   const undo = pieces && words ? undoGrading(classId, pieces.before, pieces.after, rows.takeBack) : null;
-  const lost = saveHandouts(classId, id, first.handouts.list, withLink(draft.handouts).list);
-  return { stop: null, id, words, undo, lost };
+  return { stop: null, id, words, undo, pieces, lost };
 }

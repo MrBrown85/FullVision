@@ -12,6 +12,8 @@ import { readStudents } from '../../../data-api/students.ts';
 import type { HandInAsked } from '../../../data-api/workAsked.ts';
 import { FIRST_WORK } from '../../../data-api/workAsked.ts';
 import type { Handout } from '../../../data-api/handouts.ts';
+import type { ClassesDraft } from './classes.ts';
+import { firstClasses, JUST_HERE } from './classes.ts';
 import type { HandoutsDraft } from './handouts.ts';
 import { handoutProblem, NO_HANDOUTS } from './handouts.ts';
 import { LABELS } from './labels.ts';
@@ -37,6 +39,8 @@ export interface AssessmentDraft extends WorkChoices {
   readonly made: MadeRubric | null;
   /** The one being written, open or folded away. */
   readonly blank: BlankRubric | null;
+  /** The classes it goes to beside this one. */
+  readonly classes: ClassesDraft;
   /** Rows of pair or group work the teacher ticked or cleared, by row: graded for each student. */
   readonly each: Readonly<Record<string, boolean>>;
 }
@@ -85,6 +89,7 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
     made: null,
     blank: null,
     each: {},
+    classes: firstClasses(classId),
   };
 }
 
@@ -96,13 +101,22 @@ export function draftOf(
 ): AssessmentDraft {
   const points = String((choices.scoring === 'points' && outOf) || 100);
   const typed = { points, followed: choices.assigned, isAsLast: false, factorTyped: null };
-  return { ...choices, ...typed, work, handouts: { ...NO_HANDOUTS, list }, made: null, blank: null, each: {} };
+  const own = { made: null, blank: null, each: {}, classes: JUST_HERE };
+  return { ...choices, ...typed, work, handouts: { ...NO_HANDOUTS, list }, ...own };
 }
 
 /** What the draft would be saved as. */
 export function workOf(draft: AssessmentDraft): NewAssessment {
   const { points, isAsLast: _isAsLast, followed: _followed, factorTyped: _typed, ...rest } = draft;
-  const { work: _work, handouts: _handouts, made: _made, blank: _blank, each: _each, ...choices } = rest;
+  const {
+    work: _work,
+    handouts: _handouts,
+    made: _made,
+    blank: _blank,
+    each: _each,
+    classes: _classes,
+    ...choices
+  } = rest;
   return { ...choices, outOf: pointsFrom(points) };
 }
 
@@ -182,7 +196,7 @@ export function stopOf(classId: ClassId, draft: AssessmentDraft, opened: Assessm
   if (needsCategory(classId, draft))
     return {
       at: 'category',
-      words: 'This class has categories, so each assignment needs one to count toward the grade.',
+      words: LABELS.needsCategory,
     };
   if (isForNobody(classId, draft)) return { at: 'students', words: LABELS.noStudents };
   if (draft.scoring === 'points' && pointsFrom(draft.points) === null)

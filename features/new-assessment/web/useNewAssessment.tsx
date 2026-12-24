@@ -9,10 +9,13 @@ import type { Ask } from '../../../ui/useQuestion.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { AssessmentDraft, FormLink, Stop } from '../model/draft.ts';
 import { discardQuestion, isFilledIn, stopOf } from '../model/draft.ts';
+import type { SavedWork } from '../model/afterSave.ts';
+import { savedWork } from '../model/afterSave.ts';
 import type { AssessmentForm } from '../model/form.ts';
 import { another, openEdit, openForm, stopOfForm, withDraft, withNews } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
 import { isWhole, readinessOf } from '../model/ready.ts';
+import { startedFrom } from '../model/past.ts';
 import type { SaveAs, Saved } from '../model/saving.ts';
 import { formSaved, questionsBefore, settled } from '../model/saving.ts';
 import type { SaveQuestion } from '../model/questions.ts';
@@ -69,16 +72,30 @@ export function useNewAssessment(about: FormFor) {
     problemAt: stops.problemAt,
     change,
     ...askedChanges(form, ask, change),
+    startFrom: (from: ClassId, id: AssessmentId) => startFrom(change, form, from, id),
     /** Null when it was not saved: a question was answered No, or something is missing. */
-    save: async (as: SaveAs): Promise<Saved | null> => {
+    save: async (as: SaveAs): Promise<SavedWork | null> => {
       const saved = await save(as);
-      if (!saved || as !== 'another') return saved;
+      if (!saved) return null;
+      const work = savedWork(classId, draft, saved);
+      if (as !== 'another') return work;
       setSaid(`Created ${draft.title.trim()}.`);
       setForm(another(openForm(classId), draft));
-      document.querySelector<HTMLElement>('[data-title] input')?.focus();
-      return saved;
+      titleBox()?.focus();
+      return work;
     },
   };
+}
+
+const titleBox = () => document.querySelector<HTMLInputElement>('[data-title] input');
+
+/** Fills in what a past one brings, with its title chosen to type over. */
+function startFrom(change: (change: Change) => void, form: AssessmentForm, from: ClassId, id: AssessmentId): void {
+  change(startedFrom(form, from, id));
+  requestAnimationFrame(() => {
+    titleBox()?.focus();
+    titleBox()?.select();
+  });
 }
 
 /** Changes that ask first on scored work. */

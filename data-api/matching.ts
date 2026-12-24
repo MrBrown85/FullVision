@@ -15,7 +15,8 @@ interface Tag {
   readonly section: string;
 }
 
-function tagsOf(classId: ClassId): readonly Tag[] {
+/** Every competency of a class, once for each section it is in. */
+export function tagsOf(classId: ClassId): readonly Tag[] {
   return listOf(getSections(classId)).flatMap(row => {
     const section = fieldsOf(row);
     return listOf(section['tags']).map(each => {

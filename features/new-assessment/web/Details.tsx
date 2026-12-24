@@ -11,6 +11,7 @@ import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { isDueEarly, seenFrom, withAssigned } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
+import { Classes } from './Classes.tsx';
 import css from './NewAssessment.module.css';
 import { Handouts } from './Handouts.tsx';
 import { Kind } from './Kind.tsx';
@@ -60,6 +61,7 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
         </Labelled>
         <Dates form={form} />
       </div>
+      <Classes form={form} />
       <Students form={form} />
     </Card>
   );
