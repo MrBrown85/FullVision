@@ -89,8 +89,8 @@ const painted = element =>
     probe.style.cssText = 'forced-color-adjust: none; background: Canvas; border: 1px solid ButtonBorder';
     const { backgroundColor: page, borderTopColor: buttonEdge } = getComputedStyle(probe);
     probe.remove();
-    const { backgroundColor: fill, borderTopColor, borderTopStyle, stroke } = getComputedStyle(el);
-    return { page, buttonEdge, fill, edge: borderTopStyle === 'none' ? 'none' : borderTopColor, stroke };
+    const { backgroundColor: fill, outlineColor, outlineStyle, stroke } = getComputedStyle(el);
+    return { page, buttonEdge, fill, edge: outlineStyle === 'none' ? 'none' : outlineColor, stroke };
   });
 
 /** Each level that has scores is drawn, no two of them alike. */
@@ -178,6 +178,10 @@ for (const colorScheme of ['light', 'dark']) {
       const after = await middleOf(count);
       expect(after.x).toBeCloseTo(before.x, 0);
       expect(after.y).toBeCloseTo(before.y, 0);
+      await count.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect(count).toBeFocused();
+      await expect(count).toHaveCSS('outline-width', '2px'); // the keyboard's ring, over the edge
     });
 
   test(`in High Contrast another class’s average shows how full it is (C8, ${colorScheme})`, async ({ page }) => {
