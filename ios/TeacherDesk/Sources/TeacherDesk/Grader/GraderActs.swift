@@ -6,9 +6,17 @@ extension Grader {
   /// lock it.
   func act(_ cell: Door.Cell, _ rule: @escaping (Rules, Door.Cell) async throws -> Rules.GraderTold?) {
     leave()
-    inTurn { [self] in
+    change { [self] in
       tell(try? await rule(rules, cell))
       await load(place)
+    }
+  }
+
+  private func change(_ work: @escaping @MainActor () async -> Void) {
+    changing += 1
+    inTurn { [self] in
+      defer { changing -= 1 }
+      await work()
     }
   }
 
@@ -69,20 +77,23 @@ extension Grader {
 
   // MARK: Undo
 
-  /// Takes back the last change made here, and shows whose it was.
-  func undo() {
-    inTurn { [self] in await show(try? await desk.door.undoSince(place.classId, since: since)) }
-  }
+  var canUndo: Bool { hasUndo || changing > 0 || typed != nil || focus == .box(.comment) }
 
-  /// Does again what the last Undo took back.
-  func redo() {
-    inTurn { [self] in await show(try? await desk.door.redoSince(place.classId, since: since)) }
+  /// Takes back the last change made here, and shows whose it was. Or does again what the last Undo took back. A box
+  /// being typed in has its own, and the comment's always.
+  func undo(again isRedo: Bool = false) {
+    if isTyped || focus == .box(.comment), let box = editor?.undoManager { return isRedo ? box.redo() : box.undo() }
+    change { [self] in
+      let (door, classId) = (desk.door, place.classId)
+      await show(
+        try? await (isRedo ? door.redoSince(classId, since: since) : door.undoSince(classId, since: since)))
+    }
   }
 
   /// Undo on what is said.
   func takeBack(_ change: Door.ChangeId) {
     leave()
-    inTurn { [self] in await show(try? await desk.door.undoChange(change)) }
+    self.change { [self] in await show(try? await desk.door.undoChange(change)) }
   }
 
   private func show(_ undone: Door.Undone??) async {

@@ -39,6 +39,8 @@ final class Grader: Identifiable {
   var stepping = 0
   /// There is a change made here to take back. ⌘Z stops there: one from before is not on this page.
   private(set) var hasUndo = false
+  /// Changes asked for here, and not on the page yet. ⌘Z pressed meanwhile is for the last of them.
+  var changing = 0
   var isDone = false
   /// Nil until the Grader is on screen: SwiftUI gives the keyboard to nothing before.
   var focus: Focus? {
@@ -50,8 +52,10 @@ final class Grader: Identifiable {
   private var flipped: Set<Door.RowId> = []
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
+  /// What takes its keys, in the order pressed.
+  @ObservationIgnored weak var keys: GraderKeys.KeyTaker?
   /// The window it is in. Another can have a box of its own, as Settings does.
-  @ObservationIgnored weak var window: NSWindow?
+  private var window: NSWindow? { keys?.window }
   /// The box being typed in, as AppKit has it.
   var editor: NSTextView? { window?.firstResponder as? NSTextView }
 

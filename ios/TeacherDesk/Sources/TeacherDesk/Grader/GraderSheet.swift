@@ -40,8 +40,8 @@ struct GraderSheet: View {
     .focused($focus, equals: .page)
     .onChange(of: focus) { grader.went(to: focus) }
     .onChange(of: grader.focus) { focus = grader.focus }
-    .onCommand(Selector(("undo:")), perform: canUndo ? { undo() } : nil)
-    .onCommand(Selector(("redo:"))) { undo(again: true) }
+    .onCommand(Selector(("undo:")), perform: grader.canUndo ? { grader.keys?.undo() } : nil)
+    .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
     .spoken(grader.told?.words)
@@ -76,20 +76,6 @@ struct GraderSheet: View {
     if let told = grader.told {
       UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
     }
-  }
-
-  // MARK: Undo, in the Edit menu
-
-  /// A box being typed in has its own, and the comment's always.
-  private var boxs: UndoManager? {
-    grader.isTyped || focus == .box(.comment) ? grader.editor?.undoManager : nil
-  }
-
-  private var canUndo: Bool { grader.hasUndo || grader.typed != nil || focus == .box(.comment) }
-
-  private func undo(again isRedo: Bool = false) {
-    if let boxs { return isRedo ? boxs.redo() : boxs.undo() }
-    if isRedo { grader.redo() } else { grader.undo() }
   }
 }
 

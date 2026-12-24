@@ -130,6 +130,28 @@ final class GraderInWindow {
     return false
   }
 
+  /// ⌘Z as the app hands it out: to what watches the keys, and what they leave to the Edit menu.
+  func pressUndo() throws {
+    let (app, edit) = (NSApplication.shared, EditMenu(self))
+    let (bar, menu, was) = (NSMenu(), NSMenu(), app.mainMenu)
+    bar.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = menu
+    menu.addItem(withTitle: "Undo", action: #selector(EditMenu.choose), keyEquivalent: "z").target = edit
+    app.mainMenu = bar
+    defer { app.mainMenu = was }
+    let event = NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+      windowNumber: try #require(sheet).windowNumber, context: nil, characters: "z", charactersIgnoringModifiers: "z",
+      isARepeat: false, keyCode: 6)
+    // A menu's line doesn't keep what it calls.
+    try withExtendedLifetime(edit) { app.sendEvent(try #require(event)) }
+  }
+
+  @MainActor private final class EditMenu: NSObject {
+    let page: GraderInWindow
+    init(_ page: GraderInWindow) { self.page = page }
+    @objc func choose() { _ = try? page.edit("undo") }
+  }
+
   /// Changes the class another way, as another device's change arrives.
   func run(_ script: String) async throws { _ = try await desk.door.engine.call(script) }
 
