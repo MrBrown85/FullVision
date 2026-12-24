@@ -10,6 +10,7 @@ import type { AssessmentId, CategoryId, ClassId, CompetencyId, FolderId, Student
 import { studentIdNow, toAssessmentId, toCategoryId, toCompetencyId, toFolderId } from './ids.ts';
 import './layer.ts';
 import {
+  anyLevelWord,
   _assessmentDate,
   assessmentCellValue,
   assessmentGroupGrade,
@@ -21,7 +22,6 @@ import {
   getOverallProficiency,
   getSectionProficiency,
   levelFigure,
-  levelWord,
   nearestScoreLevelName,
   readAsOfTerm,
   roundLevel,
@@ -39,8 +39,8 @@ import { getStudents } from '../shared/data-roster.ts';
 import { printedStudentName } from '../shared/data-utilities.ts';
 import { ReportScores } from '../shared/report-scores.ts';
 import { headerOf } from './printGrades.ts';
-import type { CompetencyWork, Earlier, Standings } from './reportStandings.ts';
-import { rankedWork, standingsOf } from './reportStandings.ts';
+import type { CompetencyWork, Earlier, ReportFocus, Standings } from './reportStandings.ts';
+import { rankedWork, standingsOf, wordOf } from './reportStandings.ts';
 
 interface ReportHeader {
   /** '' unless the class's terms are that school's own. */
@@ -63,10 +63,9 @@ interface ReportHeader {
 /** A level as the class prints it. */
 interface ReportLevel extends Earlier {
   readonly name: string;
-  /** "Proficient", "Proficient · 80%" or "80%". '' with no evidence. A Letter class's Proficiency Word is not here: today
-   * it is rounded outside calc.ts (teacher/report-blocks.ts, _profWord). */
+  /** "Proficient", "Proficient · 80%" or "80%". '' with no evidence. */
   readonly now: string;
-  /** `now` without its percent. '' in a Letter class, which prints only that. */
+  /** `now` as its word alone. A Letter class prints it only with its Proficiency Word on. */
   readonly word: string;
   /** For Lowest First, never to print: it goes by what is printed, so a word's is the whole level. Null with no evidence. */
   readonly sortsBy: number | null;
@@ -112,6 +111,8 @@ export interface ReportWork {
   readonly outOf: string;
   /** '' in a Proficiency class, which prints none. */
   readonly percent: string;
+  /** "Proficient": a Letter class's Proficiency Word, for a level or points. '' in any other. */
+  readonly word: string;
 }
 
 export interface ReportCard {
@@ -124,6 +125,8 @@ export interface ReportCard {
   readonly overallBefore: Earlier;
   /** What the earlier level is from: "Report 1", or "Start of Term". */
   readonly beforeTitle: string;
+  /** Null when no competency has a level. */
+  readonly focus: ReportFocus | null;
   /** The work with a level, in the order Strongest Now names it, and the order Next Focus does. */
   readonly bestFirst: readonly AssessmentId[];
   readonly lowestFirst: readonly AssessmentId[];
@@ -192,7 +195,7 @@ function competenciesOf(
   const levelOf = (name: unknown, level: number) => ({
     name: textOf(name),
     now: textOf(studentLevelText(classId, level, '')),
-    word: isLetter || !(level > 0) ? '' : textOf(levelWord(classId, level)),
+    word: wordOf(classId, level),
     sortsBy: level > 0 ? (isLetter ? level : roundLevel(level)) : null,
   });
   const competencyOf = (row: unknown): ReportCompetency => {
@@ -237,8 +240,8 @@ function categoriesOf(classId: ClassId, studentId: StudentId, pieces: readonly F
   });
 }
 
-type Mark = Pick<ReportWork, 'score' | 'outOf' | 'percent'>;
-const NO_MARK: Mark = { score: '', outOf: '', percent: '' };
+type Mark = Pick<ReportWork, 'score' | 'outOf' | 'percent' | 'word'>;
+const NO_MARK: Mark = { score: '', outOf: '', percent: '', word: '' };
 
 function markOf(classId: ClassId, studentId: StudentId, piece: Fields, cell: Fields): Mark {
   const style = courseGradeMode(classId);
@@ -248,14 +251,26 @@ function markOf(classId: ClassId, studentId: StudentId, piece: Fields, cell: Fie
   if (cell['kind'] === 'points') {
     const own = numberOf(cell['outOf']); // a total of the student's own
     const { score, outOf, percent } = fieldsOf(studentPointsReading(classId, studentId, piece, value, own));
-    return { score: textOf(score), outOf: textOf(outOf), percent: style === 'proficiency' ? '' : textOf(percent) };
+    return {
+      score: textOf(score),
+      outOf: textOf(outOf),
+      percent: style === 'proficiency' ? '' : textOf(percent),
+      word: style === 'letter' ? textOf(anyLevelWord(numberOf(cell['level']) ?? 0)) : '',
+    };
   }
   if (cell['kind'] !== 'level') return NO_MARK;
-  if (style === 'letter') return { score: levelFigure(value), outOf: '4', percent: textOf(cell['percentText']) };
+  if (style === 'letter')
+    return {
+      score: levelFigure(value),
+      outOf: '4',
+      percent: textOf(cell['percentText']),
+      word: textOf(anyLevelWord(value)),
+    };
   return {
     score: textOf(nearestScoreLevelName(value)),
     outOf: '',
     percent: style === 'both' ? textOf(cell['percentText']) : '',
+    word: '',
   };
 }
 
@@ -289,7 +304,7 @@ function cardOf(classId: ClassId, studentId: StudentId, report: string, today: s
   const gradingStyle = courseGradeMode(classId);
   const courseGrade = textOf(studentGradeText(classId, studentId, `term-${report}`).text);
   const isWords = gradingStyle === 'proficiency';
-  const standings = standingsOf(classId, studentId);
+  const standings = standingsOf(classId, studentId, Number(report));
   const work = pieces.filter(piece => !isDibelsScored(piece));
   return {
     gradingStyle,
@@ -298,6 +313,7 @@ function cardOf(classId: ClassId, studentId: StudentId, report: string, today: s
     overall: isWords ? textOf(studentLevelText(classId, getOverallProficiency(classId, studentId), '')) : courseGrade,
     overallBefore: standings.overall,
     beforeTitle: standings.beforeTitle,
+    focus: standings.focus,
     bestFirst: rankedWork(classId, studentId, work, 'best'),
     lowestFirst: rankedWork(classId, studentId, work, 'lowest'),
     categories: categoriesOf(classId, studentId, pieces),
