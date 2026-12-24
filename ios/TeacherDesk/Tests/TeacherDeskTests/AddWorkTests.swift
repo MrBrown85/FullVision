@@ -154,7 +154,11 @@ struct AddWorkTests {
     next.give([try file("scan 9.jpg", ["Lab"])], to: nil)
     try await until { next.page?.waiting.map(\.name) == ["scan 9.jpg"] }
     try await settled(next)
-    #expect(next.page?.rows.isEmpty == false)
+    // However late the first one's close comes, it takes nothing from this one.
+    await desk.closingWork?.value
+    await next.read()
+    #expect(next.page?.rows.isEmpty == false && next.page?.waiting.count == 1)
+    #expect(try await desk.door.hasUnsaved())
   }
 
   // A pile of the class in one PDF: blank backs are left out, and each piece goes only to the student named on it.
