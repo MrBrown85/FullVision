@@ -4,20 +4,17 @@ import { kept, keptForStudent, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
-import {
-  _classRevisions,
-  formatShortDate,
-  getQuestionsWaiting,
-  getReflectOnFeedback,
-  getReturnSettings,
-  getStudentSubmission,
-  GraderQuiz,
-  GraderWork,
-  GradeState,
-  peekStudentWork,
-  QuizPiece,
-  WritingWork,
-} from './layer.ts';
+import './layer.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
+import { _classRevisions } from '../shared/data-revisions.ts';
+import { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
+import { formatShortDate } from '../shared/data-utilities.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { GraderQuiz } from '../shared/grader-quiz.ts';
+import { GraderWork } from '../shared/grader.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
+import { WritingWork } from '../shared/writing-work.ts';
 import { readAssessments } from './assessments.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';

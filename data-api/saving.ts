@@ -2,17 +2,14 @@
 import { fieldsOf, textOf } from './check.ts';
 import { noteChoice } from './changes.ts';
 import { askForOlder } from './classObservations.ts';
-import {
-  _autoUpdate,
-  _isUuid,
-  courseLoadFailed,
-  ensureClassFresh,
-  getSyncDotState,
-  holdUpdate,
-  inDemoMode,
-  retryFromSyncDot,
-  v2Queue,
-} from './layer.ts';
+import './layer.ts';
+import { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
+import { ensureClassFresh } from '../shared/data-class-bundle.ts';
+import { courseLoadFailed } from '../shared/data-class-loading.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { getSyncDotState, retryFromSyncDot } from '../shared/data-sync-status.ts';
+import { _isUuid } from '../shared/data-utilities.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 import { openClassId } from './open.ts';
 
 export interface Saving {

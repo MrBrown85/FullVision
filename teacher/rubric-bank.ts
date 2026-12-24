@@ -290,12 +290,11 @@ export const RubricBank = (function () {
      use it (or the one `aid`): per criterion, one level per student per
      assessment, read the way the printed sheet reads it, so a criterion
      linked to two competencies counts once. A + or − does not move the
-     level; excused and unscored students are left out. A custom-criteria
-     rubric also counts each student's overall level, rounded as the sheet's
-     Overall rounds it. */
+     level; Drafts, excused and unscored students are left out. A custom-criteria
+     rubric also counts each student's overall level, as the sheet's Overall. */
   function classStats(cid: string, rubric: FvRubric, aid: string): RbStats {
     var uses = usesOf(cid, rubric.id).filter(function (a) {
-      return !aid || a.id === aid;
+      return !a.isDraft && (!aid || a.id === aid);
     });
     var students = ((typeof getStudents === 'function' && getStudents(cid)) || []) as FvStudent[];
     var scores = (typeof getScores === 'function' && getScores(cid)) || {};
@@ -848,6 +847,7 @@ export const RubricBank = (function () {
   function _statsLineHtml(cid: string, rubric: FvRubric, stats: RbStats, uses: FvAssessment[]) {
     if (!_s) return '';
     var s = _s;
+    uses = uses.filter(a => !a.isDraft);
     var on = _statsOn();
     var html = '<div class="rb-stats"><span class="rb-stats-label">Class So Far</span>';
     if (on) {

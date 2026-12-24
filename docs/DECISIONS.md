@@ -982,7 +982,7 @@ Colin: "i don't want the desktop app changed. it's perfect."
 1. **The state is Draft and the action is Assign,** as in Teams.
 2. **Save as Draft is a footer button** in the New Assessment form; the other buttons keep their names and assign as before.
 3. **No new scheduled date.** Date Assigned already does that.
-4. **A Draft is on the Assignments page only.** No student, grade or report sees it; `calc.js` is unchanged.
+4. **A Draft is on the Assignments page only.** No student, grade or report sees it; how grades leave it out: `decisions/2026-12-23-drafts-count-toward-no-grade.md`.
 5. **Unassign is in the card's ⋯ menu** until a student has work or a grade.
 6. **The List view** shows Drafts with a filter and Assign.
 
