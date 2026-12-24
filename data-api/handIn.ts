@@ -7,9 +7,14 @@ import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { levelOrderFor, PROF_LABELS } from '../shared/constants.ts';
 import { getStudents } from '../shared/data-roster.ts';
+import {
+  addStudentWorkLink,
+  getStudentSubmission,
+  getStudentWorkGroup,
+  studentWorkLinksOffered,
+} from '../shared/data-student-work.ts';
 import { displayNameFirst } from '../shared/data-utilities.ts';
 import { getWritingComments } from '../shared/data-writing-comments.ts';
-import { getStudentSubmission, getStudentWorkGroup } from '../shared/data-student-work.ts';
 import { GraderWork } from '../shared/grader.ts';
 import type { Cell, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save } from './marks.ts';
@@ -35,6 +40,29 @@ export async function addFiles({ classId, studentId, assessmentId }: Cell, files
   } catch {
     return FAILED;
   }
+}
+
+/** Whether a link can be added as a student's work. Only Demo Mode can keep one: the server has no place for it yet. */
+export const offersWorkLinks = (classId: ClassId): boolean => Boolean(studentWorkLinksOffered(classId));
+
+const LINK_PROBLEMS: Readonly<Record<string, string>> = {
+  empty: 'Paste a web address first.',
+  not_web: 'That isn’t a web address. Copy it from the browser’s address bar.',
+  too_long: 'That address is too long to add.',
+  on_paper: 'This was handed in on paper.',
+  not_found: 'This student is no longer in this class.',
+};
+
+/** Adds a web address as a student's work, under its name or, with none, the address. '' once it is in, or why it isn't. */
+export async function addWorkLink(cell: Cell, address: string, name: string): Promise<string> {
+  const { classId, studentId, assessmentId } = cell;
+  if (!may(classId, 'edit')) return LINK_PROBLEMS['not_found'] ?? '';
+  const answer = fieldsOf(await addStudentWorkLink(classId, studentId, assessmentId, address, name));
+  noteChoice();
+  const result = textOf(answer['result']);
+  if (result === 'sent') return '';
+  const problem = LINK_PROBLEMS[result === 'invalid' ? textOf(answer['reason']) : result];
+  return problem ?? 'Links can be added in Demo Mode only for now.';
 }
 
 /** A level Set To offers. */

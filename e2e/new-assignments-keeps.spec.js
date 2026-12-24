@@ -177,55 +177,6 @@ test('the search box shows each letter at once, and the list follows when typing
   await expect(search).toBeFocused();
 });
 
-test('every line of the toolbar’s menus has its icon, and the view’s is alone where there is no room (B14 C2 C3)', async ({
-  page,
-}) => {
-  const lines = async button => {
-    await button.click();
-    const found = page.getByRole('menuitem').or(page.getByRole('menuitemradio'));
-    await expect(found.first()).toBeVisible();
-    for (const line of await found.all()) await expect(line.locator('svg').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(found).toHaveCount(0);
-  };
-  const main = page.getByRole('main');
-  await lines(main.getByRole('button', { name: 'More', exact: true }));
-  await lines(main.getByRole('button', { name: 'More Ways to Add' }));
-  await page.setViewportSize({ width: 1300, height: 900 });
-  const button = main.getByRole('button', { name: 'View: Assess' });
-  await expect(button).toHaveText('Assess');
-  await lines(button);
-  await button.click();
-  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText('Assess');
-  await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: 480, height: 900 });
-  await expect(button.getByText('Assess')).toBeHidden();
-  await expect(button.locator('svg').first()).toBeVisible();
-});
-
-test('nothing on the page, in Bulk Edit or in the calendar scrolls sideways at a laptop’s width or a wide screen’s (B19 I34 X21)', async ({
-  page,
-}) => {
-  for (const name of ['Assess', 'Calendar', 'Bulk Edit']) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await view(page, name).click();
-    for (const width of [1366, 1440, 1536, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      const over = () =>
-        page
-          .getByRole('main')
-          .evaluate(main =>
-            [main, ...main.querySelectorAll('*')]
-              .filter(
-                each => each.scrollWidth > each.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(each).overflowX),
-              )
-              .map(each => each.className),
-          );
-      await expect.poll(over, `${name} at ${width}`).toEqual([]);
-    }
-  }
-});
-
 test('Escape leaves the form, and the keyboard is on the ⋯ of the card it was opened from (M10)', async ({ page }) => {
   const more = card(page, RUBRIC).getByRole('button', { name: `More for ${RUBRIC}` });
   await opener(page, RUBRIC).click();

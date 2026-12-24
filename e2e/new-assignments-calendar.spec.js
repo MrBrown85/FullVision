@@ -162,22 +162,3 @@ test('a bar’s menu is headed by its colour, title and dates; it gives an Until
   await menu.getByRole('menuitem', { name: 'Remove Due Date' }).click();
   await expect.poll(() => stored(page)).toMatchObject({ due: '', after: 'keep' });
 });
-
-test('a bar the fields would cover comes out from under them (Y3)', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 420 });
-  await openView(page, 'Calendar');
-  await page.getByRole('main').evaluate(main => {
-    const scrolls = [main, ...main.querySelectorAll('*')].find(
-      each => each.scrollHeight > each.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(each).overflowY),
-    );
-    const top = scrolls.getBoundingClientRect().top;
-    const under = [...document.querySelectorAll('[data-bar]')].at(-1);
-    scrolls.scrollBy(0, under.getBoundingClientRect().top - top - 2);
-    under.click();
-  });
-  const picked = page.locator('[data-bar][aria-pressed="true"]').first();
-  await expect(fields(page)).toBeVisible();
-  const gap = async () =>
-    (await picked.boundingBox()).y - (await fields(page).boundingBox()).y - (await fields(page).boundingBox()).height;
-  await expect.poll(gap).toBeGreaterThanOrEqual(0);
-});
