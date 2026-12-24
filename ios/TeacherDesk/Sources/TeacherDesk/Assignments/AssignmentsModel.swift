@@ -60,6 +60,8 @@ final class AssignmentsModel {
   var made: Door.ModuleId?
   /// What a link to the page asked for, brought into view once.
   private(set) var linked: Door.AssessmentId?
+  /// A card another page asked to print. How is the card's to say, once it is here.
+  @ObservationIgnored private var toPrint: Door.AssessmentId?
   /// What is dragged, by its grip, and where it would land.
   var moved: MovedWork?
   var landing: Landing?
@@ -97,7 +99,7 @@ final class AssignmentsModel {
     if let id = link?.open, let opened = link?.wall {
       wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
     }
-    if let print = link?.print { over = .print(PrintWork(classId: classId, assessmentId: print)) }
+    toPrint = link?.print
   }
 
   var shown: Rules.WorkList? { page?.list }
@@ -132,6 +134,10 @@ final class AssignmentsModel {
         ask = now.asked
         if page != now { page = now }
       } while !waiting.isEmpty
+      if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
+        toPrint = nil
+        choose("print", on: card)
+      }
       await letGo()
     }
     last = read

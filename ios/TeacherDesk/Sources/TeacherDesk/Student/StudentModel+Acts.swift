@@ -14,9 +14,9 @@ extension StudentModel {
 
   // MARK: Ways
 
-  /// An assessment's place in today's Assignments, at this student.
-  func assessmentPage(_ id: Door.AssessmentId) -> URL {
-    classId.today("/assignments", ["open": id.rawValue, "student": student?.id.rawValue ?? ""])
+  /// An assessment's card in Assignments, at this student.
+  func openAssessment(_ id: Door.AssessmentId) {
+    desk.openWork(WorkLink(classId: classId, open: id, student: student?.id))
   }
 
   func openGradebook() {

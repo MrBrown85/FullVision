@@ -34,7 +34,7 @@ final class PrintRubricsModel {
   private(set) var picture: NSImage?
   private(set) var isPrinting = false
   let talking: Talking
-  @ObservationIgnored private var paper: ReportPaper?
+  @ObservationIgnored private(set) var paper: ReportPaper?
   /// The page on its way: one, however often a change has the box read again.
   @ObservationIgnored private var opening: Task<ReportPaper?, Never>?
   @ObservationIgnored private var drawn = ""
