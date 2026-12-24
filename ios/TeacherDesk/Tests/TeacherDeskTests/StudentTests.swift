@@ -20,6 +20,7 @@ struct StudentTests {
       mac,
       setUp: """
         updateCourse('sci8', { gradingSystem: '\(style)' }),
+        saveStudents('sci8', getStudents('sci8').map(one => one.id === 'st1' ? { ...one, designations: ['Q'] } : one)),
         addQuickOb('sci8', 'st1', 'Private words here', [], 'concern', null)
         """)
     defer { page.close() }
