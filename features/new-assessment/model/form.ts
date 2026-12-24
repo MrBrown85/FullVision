@@ -114,7 +114,7 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
     first: onClass(classId, withMoved(form.first, now)),
     draft: onClass(classId, draft),
     offers: known,
-    gone: [...form.gone, ...names],
+    gone: form.gone,
     isRubricLost: form.isRubricLost || left.some(id => id === draft.rubricId),
   };
 }

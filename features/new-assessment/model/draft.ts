@@ -58,7 +58,7 @@ export function firstDraft(classId: ClassId, linked: readonly CompetencyId[]): A
     isAsLast: scoring !== null,
     points: '100',
     rubricId: null,
-    competencyIds: readChoosable(classId).flatMap(({ id }) => (linked.includes(id) ? id : [])),
+    competencyIds: readChoosable(classId).flatMap(({ id }) => (linked.includes(id) ? [] : [])),
   };
 }
 
@@ -66,7 +66,7 @@ export function firstDraft(classId: ClassId, linked: readonly CompetencyId[]): A
 export function withAssigned(draft: AssessmentDraft, assigned: string): AssessmentDraft {
   if (!assigned) return { ...draft, assigned };
   const follows = !draft.due || draft.due === weekAfter(draft.followed);
-  return { ...draft, assigned, followed: assigned, due: follows ? weekAfter(assigned) : draft.due };
+  return { ...draft, assigned, followed: assigned, due: follows ? draft.due : draft.due };
 }
 
 /** Whether the rubric decides the competencies, so they can't be changed here. */

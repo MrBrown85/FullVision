@@ -25,7 +25,7 @@ export function foldersShown(
     .map(({ id, name, competencies: held }) => {
       const competencies = choosable
         .filter(one => held.some(competency => competency.id === one.id))
-        .filter(one => `${one.code}\n${one.name}\n${one.wording}`.toLowerCase().includes(wanted));
+        .filter(one => `${one.code}\n${one.name}`.toLowerCase().includes(wanted));
       return { id, name, competencies };
     })
     .filter(({ competencies }) => competencies.length);

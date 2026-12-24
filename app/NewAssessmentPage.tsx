@@ -68,7 +68,6 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
         {LABELS.notAllowed}
       </Failed>
     );
-  if (form.readiness === 'failed') return <Failed title={NOT_LOADED}>{readClassProblem(classId) || CHECK}</Failed>;
   return (
     <NewAssessment
       form={form}

@@ -27,7 +27,7 @@ export function Scoring({ form }: { readonly form: Form }) {
           kind="toggles"
           segments={segments}
           chosen={draft.scoring}
-          onChoose={scoring => change({ scoring, isAsLast: false })}
+          onChoose={scoring => change({ scoring, isAsLast: false, points: '100' })}
         />
       }
     >

@@ -11,7 +11,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 export type NotOpen = 'not read' | 'not theirs' | 'archived' | 'another opened' | 'failed';
 type Answer = { readonly classId: ClassId } | 'opening' | NotOpen;
 
-const isArchivedNow = (classId: ClassId): boolean => readClass(classId)?.archived === true;
+const isArchivedNow = (classId: ClassId): boolean => false;
 
 /** What came of opening the class an address names, null until it is known. */
 function start(address: string | undefined): { readonly address: string | undefined; readonly outcome: Answer | null } {
@@ -42,7 +42,7 @@ export function useClassFor(address: string | undefined): Answer {
         end(open && (open === named || firstIdOf(open) === named) ? { classId: open } : 'another opened');
       })
       .catch((error: unknown) => {
-        end('failed');
+        end('not read');
         reportError(error);
       });
   }, [outcome, address, named, isListed, isArchived]);

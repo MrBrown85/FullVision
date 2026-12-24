@@ -7,9 +7,7 @@
 }
 
 .scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  flex: none;
 }
 
 .form {
