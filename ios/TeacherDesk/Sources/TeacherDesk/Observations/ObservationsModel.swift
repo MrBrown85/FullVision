@@ -9,21 +9,17 @@ final class ObservationsModel {
   /// What a read is asked for. A change in any of it reads again.
   struct Asked: Hashable {
     let version: Int
-    let limit: Double
+    let limit: Double?
     let uncovered: Set<String>
     let filters: Rules.NoteFilters
   }
 
-  /// How many show at first, and how many more each time (model/feed.ts, STEP).
-  static let step = 50.0
-
   let desk: Desk
   let classId: Door.ClassId
   private(set) var shown: Rules.ObservationsPage?
-  private(set) var typeNames: [Rules.ObservationType: String] = [:]
-  private(set) var limit = ObservationsModel.step
-  private(set) var filters = ObservationsModel.everything
-  private static let everything = Rules.NoteFilters(
+  /// How many show, once Show More has been pressed. Nil is as many as the page opens with.
+  private(set) var limit: Double?
+  private(set) var filters = Rules.NoteFilters(
     search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
   /// The pointer or the keyboard rests on Open Concerns while it is off: the cards it would hide fade.
   var isPreviewing = false
@@ -33,6 +29,8 @@ final class ObservationsModel {
   var observing: Observing?
   /// Who was flagged from it, said once it has closed.
   private(set) var flagged: (students: [Door.Student], words: String)?
+  /// What the page asks as it opens (model/feed.ts, openFeed).
+  @ObservationIgnored private var opened: Rules.FeedAsked?
   @ObservationIgnored private var isOpening = false
   @ObservationIgnored private var hasAskedForOlder = false
   @ObservationIgnored private var turn: Task<Void, Never>?
@@ -47,10 +45,8 @@ final class ObservationsModel {
   /// Throws when it can't be read, which the page says (Parts/PageReads.swift). What was on screen stays under that.
   func read() async throws {
     let rules = desk.door.rules
-    if typeNames.isEmpty { try await readTypes(rules) }
     try await askForOlder()
-    let asked = Rules.FeedAsked(limit: limit, uncovered: Array(uncovered), filters: filters)
-    let now = try await rules.readObservations(classId, asked: asked)
+    let now = try await rules.readObservations(classId, asked: try await toAsk(rules))
     if !Task.isCancelled, shown != now { shown = now }
   }
 
@@ -64,10 +60,10 @@ final class ObservationsModel {
     }
   }
 
-  /// A card has its type's id. The names are Add Observation's.
-  private func readTypes(_ rules: Rules) async throws {
-    let box = try await rules.noteShown(try await rules.openDraft(about, kept: nil))
-    typeNames = Dictionary(uniqueKeysWithValues: box.types.map { ($0.id, $0.name) })
+  private func toAsk(_ rules: Rules) async throws -> Rules.FeedAsked {
+    let first = if let opened { opened } else { try await rules.openFeed() }
+    opened = first
+    return Rules.FeedAsked(limit: limit ?? first.limit, uncovered: Array(uncovered), filters: filters)
   }
 
   /// Covered until the teacher asks, and from the moment they press Hide, whatever the last answer held.
@@ -77,7 +73,14 @@ final class ObservationsModel {
 
   func toggle(_ card: Rules.NoteCard) { uncovered.formSymmetricDifference([card.key]) }
 
-  func showMore() { limit += Self.step }
+  func showMore() {
+    inTurn { [self] in
+      let rules = desk.door.rules
+      guard let now = try? await toAsk(rules), let more = try? await rules.showMore(now) else { return }
+      // A search typed meanwhile starts at its own newest.
+      if filters == now.filters { limit = more.limit }
+    }
+  }
 
   /// Asks again for a class, or its older notes, that didn't load: the door's own Try Again asks for both.
   func tryAgain() async { try? await desk.door.trySavingAgain() }
@@ -87,25 +90,31 @@ final class ObservationsModel {
   /// Why nothing shows, once a search or a filter has emptied the list: VoiceOver says it when it changes. A page that
   /// didn't load says so itself.
   var noMatch: String? {
-    guard filters != Self.everything, let empty = shown?.feed.empty, !empty.canTryAgain else { return nil }
+    guard filters != opened?.filters, let empty = shown?.feed.empty, !empty.canTryAgain else { return nil }
     return "\(empty.title). \(empty.hint)"
   }
 
   /// What is typed. A new search starts again at the newest, as a new filter does.
   var search: String {
     get { filters.search }
-    set { if newValue != filters.search { (filters.search, limit) = (newValue, Self.step) } }
+    set { if newValue != filters.search { (filters.search, limit) = (newValue, nil) } }
   }
 
   /// Changes the filters as the page rules say (model/filters.ts), one change at a time so that none is lost. What is
   /// typed meanwhile stays.
   func filter(_ change: @escaping @MainActor (Rules, Rules.NoteFilters) async throws -> Rules.NoteFilters) {
+    inTurn { [self] in
+      guard var next = try? await change(desk.door.rules, filters) else { return }
+      next.search = filters.search
+      if next != filters { (filters, limit) = (next, nil) }
+    }
+  }
+
+  private func inTurn(_ work: @escaping @MainActor () async -> Void) {
     let last = turn
     turn = Task {
       await last?.value
-      guard var next = try? await change(desk.door.rules, filters) else { return }
-      next.search = filters.search
-      if next != filters { (filters, limit) = (next, Self.step) }
+      await work()
     }
   }
 

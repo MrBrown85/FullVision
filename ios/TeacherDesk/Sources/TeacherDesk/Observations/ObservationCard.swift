@@ -11,7 +11,7 @@ struct ObservationCard: View {
   var body: some View {
     HStack(alignment: .top, spacing: Look.space3) {
       if let kind = card.type {
-        let does = "\(Labels.filterBy) \(model.typeNames[kind] ?? "")"
+        let does = "\(Labels.filterBy) \(card.typeName)"
         Button {
           model.filter(type: kind)
         } label: {
@@ -54,7 +54,7 @@ struct ObservationCard: View {
   /// A fixed width, so the names line up.
   private var type: some View {
     let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
-    return Text(card.type.flatMap { model.typeNames[$0] } ?? "")
+    return Text(card.typeName)
       .font(.system(size: Look.textXs, weight: .bold))
       .foregroundStyle(card.type == .note ? Look.obsNoteOn : Look.onMark)
       .frame(width: 74, height: 22)

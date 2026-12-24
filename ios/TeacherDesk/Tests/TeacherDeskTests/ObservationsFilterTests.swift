@@ -35,8 +35,9 @@ struct ObservationsFilterTests {
     let (page, model) = try await page()
     defer { page.close() }
     model.showMore()
+    try await until { model.limit == 100 }
     model.search = "  LAB skills "
-    #expect(model.limit == ObservationsModel.step)
+    #expect(model.limit == nil)
     try await model.read()
     #expect(!model.cards.isEmpty)
     #expect(model.cards.allSatisfy { $0.isCovered || $0.text.localizedCaseInsensitiveContains("lab skills") })
