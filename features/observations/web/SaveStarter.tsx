@@ -2,11 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { NewStarter } from '../../../data-api/observations.ts';
 import { Answers, Box } from '../../../ui/Box.tsx';
 import { starterOf } from '../model/draft.ts';
-import { contextName, typeName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import { forWhom } from '../model/note.ts';
-import { Dot } from './Options.tsx';
 import css from './SaveStarter.module.css';
+import { StarterPills } from './StarterPills.tsx';
 import type { Writing } from './useNote.ts';
 
 /** Keeps the note as a sentence starter, with its type, context and tags. The note itself waits for Add. */
@@ -59,20 +58,7 @@ function Sets({ starter, tags }: { readonly starter: NewStarter; readonly tags: 
   return (
     <div className={css['sets']}>
       <span className={css['setsName']}>It will set</span>
-      {type && (
-        <span className={css['pill']} data-type={type}>
-          {typeName(type)}
-        </span>
-      )}
-      {context && <span className={css['pill']}>{contextName(context)}</span>}
-      {tagIds
-        .flatMap(id => tags.find(tag => tag.id === id) ?? [])
-        .map(({ id, name, colour }) => (
-          <span key={id} className={css['tag']}>
-            <Dot colour={colour} />
-            {name}
-          </span>
-        ))}
+      <StarterPills type={type} context={context} tags={tagIds.flatMap(id => tags.find(tag => tag.id === id) ?? [])} />
     </div>
   );
 }

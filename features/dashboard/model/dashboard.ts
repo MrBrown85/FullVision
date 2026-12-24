@@ -31,7 +31,7 @@ export interface AverageCard extends Card {
 }
 
 interface ToGradeCard extends Card {
-  /** The number is shown when `ready`, and when `partial` with a warning beside it: it may leave quiz answers out. */
+  /** The number is shown when `ready`, and when `partial` or `more` with words beside it: it may leave quiz answers out. */
   readonly load: WorkLoad;
   readonly start: GradingStart | null;
 }
@@ -104,7 +104,7 @@ function spoken(counts: string, notes: readonly CardNote[], does: string): strin
 function toGradeCard(work: WorkSummary, load: WorkLoad, unsure: string): ToGradeCard {
   const { toGrade, start } = work;
   if (unsure && !toGrade && !work.notReturned && !work.questions) return { ...unsureCard(unsure), load, start };
-  const isWhole = load !== 'partial';
+  const isWhole = load !== 'partial' && load !== 'more';
   const notes = workNotes(work, isWhole);
   const says = spoken(
     `${toGrade} to grade${isWhole ? '' : ' so far'}`,

@@ -264,10 +264,12 @@ test('while a class is on its way its list does nothing to the one before, and a
     await page.getByRole('menuitemradio', { name }).click();
     await expect(list.getByRole('button', { name: `Sort: ${name}` })).toBeVisible();
   };
-  await order('Flagged First');
+  await press(list.getByRole('button', { name: /^Sort:/ }));
   await page.evaluate(() => window.__arrive());
   await expect(main).not.toHaveAttribute('inert');
   await isEnglish();
+  await expect(page.getByRole('menu')).toHaveCount(0); // one that opened late would still be open
+  await order('Flagged First');
   // And on to another.
   await holdNext();
   await pick('New Class');

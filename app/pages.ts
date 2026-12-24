@@ -68,6 +68,9 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   return TODAY + path + (query && `?${query}`);
 }
 
+/** My Sentence Starters. Reached from Edit My Starters… in any observation box, not a tab. */
+export const STARTERS_PAGE = '/observations/starters';
+
 /** The tab to light at an address, or at one below it: none in Settings. */
 export const tabOf = (address: string): string | undefined =>
   LIGHTS.find(([start]) => address === start || address.startsWith(`${start}/`))?.[1];

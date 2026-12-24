@@ -221,6 +221,7 @@ Already in both new apps: typing with `@` for a student, `#` for a tag, `!` for 
 | K14 | Each of the six carries a type and a tag: five Strength, and Needed additional support is Growth                                                                                                                                                                | None found                                                          |     |     |
 | K15 | When this device can't keep it: "Couldn’t save on this device. Its storage is full."                                                                                                                                                                            | None found                                                          |     |     |
 | K16 | One starter is edited at a time. Pressing Edit or Add Starter on another, or leaving the page, drops the unsaved one without asking                                                                                                                             | None found                                                          |     |     |
+| K17 | Starters: Add Starter shows once the list has loaded; today's page offers it even when the list didn't load.                                                                                                                                                    | New                                                                 |     |     |
 
 ## Observations: Keyboard, Screen Readers, iPad and Dark Mode
 

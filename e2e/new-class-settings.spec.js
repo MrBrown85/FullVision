@@ -106,11 +106,14 @@ test('opens on the open class and Details, and the address keeps the class and t
   await expect(page).toHaveTitle('FullVision — Dashboard');
 });
 
-test('old links to sentence starters and New Class go to today’s pages (A4)', async ({ page }) => {
+test('an old link to sentence starters goes to its new page, and one to New Class to today’s (A4)', async ({
+  page,
+}) => {
   await page.route('https://fullvision.ca/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await signIn(page);
   await page.goto(`${NEW_APP}/dashboard?manage=starters`);
-  await expect(page).toHaveURL('https://fullvision.ca/observations/starters');
+  // Until My Sentence Starters was built here, this went to today's page. It changed on purpose.
+  await expect(page).toHaveURL(`${NEW_APP}/observations/starters`);
   await page.goto(`${NEW_APP}/dashboard?manage=new`);
   await expect(page).toHaveURL('https://fullvision.ca/dashboard?manage=new');
 });

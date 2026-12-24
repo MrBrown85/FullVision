@@ -10,7 +10,7 @@ import { useGradebook } from '../features/gradebook/web/useGradebook.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { studentAt, todayAt } from './pages.ts';
+import { STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -33,7 +33,7 @@ const waysFrom = (classId: ClassId): Ways => ({
 
 /** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
-  const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
+  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const page = useGradebook(classId);
   const { offer, telling } = useMessages(classId);
   const grading = useGrading(classId, telling);

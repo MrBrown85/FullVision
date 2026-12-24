@@ -4,6 +4,7 @@
  * same in a browser, and ios/TeacherKit's tests in the Mac's own engine.
  */
 import { readFileSync } from 'node:fs';
+import { runInContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
 import { packedFiles } from '../scripts/build-teacher-pack.mjs';
@@ -898,11 +899,12 @@ describe('observations and flags', () => {
       use_count: 4,
     },
   ];
-  let host, door, classId, studentId, blank;
+  let host, door, rules, classId, studentId, blank;
 
   beforeEach(async () => {
     host = serverWith({ ...syntheticClass(), observation_templates: STARTERS });
-    door = (await run({ host })).FullVisionDoor;
+    const ctx = await run({ host });
+    [door, rules] = [ctx.FullVisionDoor, ctx.FullVisionRules];
     classId = await door.openFullVision();
     studentId = door.readStudents(classId, 'lastName')[0].id;
     blank = {
@@ -1007,6 +1009,135 @@ describe('observations and flags', () => {
       expect.objectContaining({ p_course_id: classId, p_label: 'Leadership' }),
     ]);
     expect(sent('upsert_observation_template')).toHaveLength(1);
+  });
+
+  const mine = () => plain(rules.readStartersPage(classId));
+
+  it('lists the teacher’s starters in their own order, and moves, changes and deletes one', async () => {
+    const texts = () => mine().starters.map(s => s.text);
+    const [first, second] = STARTERS;
+    expect(mine().starters).toMatchObject([
+      { id: first.id, key: first.id, text: 'Asked for help', uses: 3 },
+      { id: second.id, key: second.id, text: 'Helped a classmate', uses: 4 },
+    ]);
+    expect(door.moveStarter(second.id, -1)).toBe(true);
+    expect(texts()).toEqual(['Helped a classmate', 'Asked for help']);
+    const starter = { text: ' Asked twice ', type: 'note', context: null, tagIds: ['respect'] };
+    expect(door.changeStarter(first.id, starter)).toBe(true);
+    expect(door.removeStarter(second.id)).toBe(true);
+    expect(texts()).toEqual(['Asked twice']);
+    await saved();
+    expect(sent('upsert_observation_template').at(-1)).toMatchObject({
+      p_id: first.id,
+      p_body: 'Asked twice',
+      p_default_sentiment: 'note',
+      p_default_dims: ['respect'],
+    });
+    expect(sent('delete_observation_template')).toEqual([expect.objectContaining({ p_id: second.id })]);
+
+    door.removeStarter(first.id);
+    expect(mine().suggested).toHaveLength(6);
+    expect(door.addSuggestedStarters()).toBe(true);
+    expect(texts()[0]).toBe('Strong collaboration with peers');
+  });
+
+  it('keeps a new starter’s row when the server names it, and changes it by the id it had', async () => {
+    host.answers.upsert_observation_template = body => body.p_id ?? 'f1000000-0000-4000-8000-000000000003';
+    const starter = { text: 'Kept trying', type: null, context: null, tagIds: [] };
+    const id = door.addStarter(starter);
+    const made = () => mine().starters.find(s => s.key === id);
+    expect(made().id).toBe(id);
+    await saved();
+    expect(made().id).not.toBe(id);
+    expect(door.changeStarter(id, { ...starter, text: 'Kept trying longer' })).toBe(true);
+    expect(door.moveStarter(id, -1)).toBe(true);
+    expect(made().text).toBe('Kept trying longer');
+    expect(mine().starters[1].key).toBe(id);
+    expect(door.removeStarter(id)).toBe(true);
+    expect(made()).toBe(undefined);
+  });
+
+  /** The class again, on a server that keeps the starters: in their order, then by when they were made, as the live one. */
+  async function openKept() {
+    const rows = STARTERS.map((row, at) => ({ ...row, display_order: at, at }));
+    const inOrder = () => [...rows].sort((a, b) => a.display_order - b.display_order || a.at - b.at);
+    const server = serverWith(syntheticClass());
+    const kept = { host: server, isDown: false, bodies: () => inOrder().map(({ body }) => body) };
+    Object.assign(server.answers, {
+      get_class_bundle: () => ({ ...syntheticClass(), observation_templates: inOrder() }),
+      upsert_observation_template: ({ p_id, p_body, p_display_order }) => {
+        const id = p_id ?? `f1000000-0000-4000-8000-00000000000${rows.length + 1}`;
+        const row = rows.find(each => each.id === id) ?? { id, use_count: 0, at: rows.length };
+        if (!rows.includes(row)) rows.push(row);
+        Object.assign(row, { body: p_body, display_order: p_display_order });
+        return id;
+      },
+    });
+    const { request } = server;
+    server.request = (json, done, file) => {
+      if (!kept.isDown || !/get_class_bundle$/.test(JSON.parse(json).path)) return request(json, done, file);
+      return setTimeout(() => done(500, '{"message":"down"}'), 0);
+    };
+    return kept;
+  }
+  const NEW = { text: 'Kept trying', type: null, context: null, tagIds: [] };
+
+  it('keeps a starter added while the list is lost, sends it once, and replaces none of the server’s', async () => {
+    const server = await openKept();
+    server.isDown = true;
+    const ctx = await run({ host: server.host });
+    const page = async () => plain(await ctx.FullVisionRules.readStartersPage(classId));
+    await ctx.FullVisionDoor.openFullVision();
+    await settle(50);
+    expect(await page()).toMatchObject({ starters: [], isLost: true, canAdd: false });
+    // Save as Starter in an observation box can still add one. The page goes on saying that the list is lost.
+    expect(ctx.FullVisionDoor.addStarter(NEW)).toEqual(expect.any(String));
+    await until(() => server.bodies().length === 3);
+    expect(await page()).toMatchObject({ starters: [{ text: NEW.text }], isLost: true, canAdd: false });
+
+    server.isDown = false;
+    ctx.FullVisionDoor.trySavingAgain();
+    await until(() => plain(ctx.FullVisionRules.readStartersPage(classId)).starters.length === 3);
+    expect(await page()).toMatchObject({ isLost: false, canAdd: true });
+    const saves = server.host.requests.filter(({ path }) => /_observation_template$/.test(path));
+    expect(saves.map(({ body }) => [body.p_id, body.p_body])).toEqual([[null, NEW.text]]);
+    // A known fault of today's data layer: it lands second, not last. The two others keep their order.
+    expect(server.bodies()).toEqual(['Asked for help', NEW.text, 'Helped a classmate']);
+  });
+
+  it('doesn’t take a class just made for word that there are none, when the list was lost', async () => {
+    const server = await openKept();
+    server.isDown = true;
+    server.host.answers.create_course = () => 'f2000000-0000-4000-8000-000000000001';
+    const ctx = await run({ host: server.host });
+    const door = ctx.FullVisionDoor;
+    await door.openFullVision();
+    await settle(50);
+    await door.openClass(ctx.createCourse({ name: 'Science 9' }).id);
+    const page = () => plain(ctx.FullVisionRules.readStartersPage(door.openClassId()));
+    const lost = { starters: [], suggested: [], isLost: true, canAdd: false };
+    expect(door.readClassState(door.openClassId())).toBe('here');
+    expect(page()).toMatchObject(lost);
+    await until(() => door.openClassId().startsWith('f2'));
+    expect(page()).toMatchObject(lost);
+
+    server.isDown = false;
+    door.trySavingAgain();
+    await until(() => page().starters.length === 2);
+    expect(page()).toMatchObject({ isLost: false, canAdd: true });
+  });
+
+  it('puts a new starter last when a later check of the list fails', async () => {
+    const server = await openKept();
+    const ctx = await run({ host: server.host });
+    await ctx.FullVisionDoor.openFullVision();
+    server.isDown = true;
+    ctx.FullVisionDoor.trySavingAgain();
+    await settle(100);
+    expect(plain(ctx.FullVisionRules.readStartersPage(classId))).toMatchObject({ isLost: false, canAdd: true });
+    ctx.FullVisionDoor.addStarter(NEW);
+    await until(() => server.bodies().length === 3);
+    expect(server.bodies()).toEqual(['Asked for help', 'Helped a classmate', NEW.text]);
   });
 
   it('flags a student and takes the flag off, and sends only a change', async () => {
@@ -1130,7 +1261,7 @@ describe('the work students sent', () => {
       await door.lookForWork(classId);
       return [door.readWorkLoad(classId), door.readWorkSummary(classId)?.toGrade];
     };
-    return { door, classId, look, setOnline: ctx.FullVisionTeacher.setOnline };
+    return { ctx, door, classId, look, setOnline: ctx.FullVisionTeacher.setOnline };
   }
 
   it.each(Object.keys(workServer().parts))('is ready only once %s has come, and stays so', async part => {
@@ -1202,6 +1333,85 @@ describe('the work students sent', () => {
     });
     const { look } = await openOn(host);
     expect(await look()).toEqual(['off', undefined]);
+  });
+
+  it('says nothing of a class whose Send Work goes off while its quizzes are read', async () => {
+    const host = workServer();
+    const { list_course_submissions_since: work } = host.parts;
+    Object.assign(host.answers, host.parts);
+    const { ctx, door, classId, look } = await openOn(host);
+    const { request } = host;
+    const waiting = [];
+    host.request = (json, done, file) =>
+      json.includes('/rpc/list_quiz') ? waiting.push([json, done, file]) : request(json, done, file);
+    const looked = look();
+    await vi.waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+    host.answers.list_course_submissions_since = () => ({ ...work(), course: { send_work: false } });
+    await ctx.refreshStudentWork(classId, { force: true });
+    host.request = request;
+    for (const each of waiting) request(...each);
+    await looked;
+    expect(door.readWorkSummary(classId)).toBe(null);
+  });
+
+  /** Send Work off, and 23 more pieces that may be quizzes: more than are asked about in a minute. */
+  function manyPieces() {
+    const made = workServer();
+    const { list_course_submissions_since: work } = made.parts;
+    const { gradebook } = made.answers.get_class_bundle();
+    const [, quiz] = gradebook.assessments;
+    const more = Array.from({ length: 23 }, (_, i) => ({
+      ...quiz,
+      id: `0000000${i % 10}-0000-4000-8000-0000000000${10 + i}`,
+      date_assigned: '2027-01-01',
+    }));
+    gradebook.assessments.push(...more);
+    Object.assign(made.answers, made.parts, {
+      list_course_submissions_since: () => {
+        const sent = work();
+        const kinds = more.map(({ id }) => ({ id, students_send: 'nothing' }));
+        return { ...sent, assessments: [...sent.assessments, ...kinds], course: { send_work: false } };
+      },
+    });
+    return Object.assign(made, { course: gradebook.course });
+  }
+
+  it('asks about each piece once where the device has no room to keep the answers', async () => {
+    const [host, storage] = [manyPieces(), new Map()];
+    const keep = storage.set.bind(storage);
+    storage.set = (key, value) => {
+      if (key.startsWith('fv-quiz-seen-')) throw new DOMException('full', 'QuotaExceededError');
+      return keep(key, value);
+    };
+    const { ctx, look } = await openOn(host, storage);
+    expect((await look())[0]).toBe('more');
+    // Whether the server keeps quizzes at all, then 20 pieces.
+    expect(host.asked('list_quiz')).toBe(21);
+    const clock = runInContext('Date', ctx);
+    const { now } = clock;
+    clock.now = () => now() + 61_000;
+    expect((await look())[0]).toBe('off');
+    expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([25, 1]);
+    // Later only the quiz is read again, however often it is called.
+    clock.now = () => now() + 200_000;
+    for (let i = 0; i < 3; i++) await look();
+    await settle(50);
+    expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([26, 2]);
+  });
+
+  it('asks about no more than 20 pieces when the Student Page is turned on during the visit', async () => {
+    const host = manyPieces();
+    host.course.student_page_enabled = false;
+    const { ctx, door, classId, look } = await openOn(host);
+    expect((await look())[0]).toBe('off');
+    expect(host.asked('list_quiz')).toBe(0);
+    host.course.student_page_enabled = true;
+    expect(await ctx.saveReturnSettings(classId, { student_page_enabled: true })).toMatchObject({ ok: true });
+    for (let i = 0; i < 2; i++) {
+      await look();
+      await settle(100); // for all it asks to be answered
+    }
+    expect([door.readWorkLoad(classId), host.asked('list_quiz')]).toEqual(['more', 21]);
   });
 
   it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {

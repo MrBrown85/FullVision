@@ -38,7 +38,7 @@ export function Observations(props: {
   /** Resting on Open Concerns: the cards it would hide fade (ObservationCard.module.css). */
   const [isPreviewing, setIsPreviewing] = useState(false);
   return (
-    <Page ref={cards} title={LABELS.observations} isFading={isPreviewing}>
+    <Page ref={cards} title={LABELS.observations} isPreviewing={isPreviewing}>
       <div className={css['bar']}>
         <button type="button" className={css['add']} onClick={event => props.onAdd(event.currentTarget)}>
           + {LABELS.addObservation}

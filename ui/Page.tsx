@@ -6,13 +6,13 @@ export function Page(props: {
   readonly title: string;
   /** The column, for a page that moves the keyboard within it. */
   readonly ref?: Ref<HTMLDivElement>;
-  /** Marks the column while a choice is tried, so what it would hide can fade (`[data-preview]`). */
-  readonly isFading?: boolean;
+  /** The pointer rests on a filter: what it would hide fades. */
+  readonly isPreviewing?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <div className={css['page']}>
-      <div ref={props.ref} className={css['column']} data-preview={props.isFading || undefined}>
+      <div ref={props.ref} className={css['column']} data-preview={props.isPreviewing || undefined}>
         <h1 className={css['title']}>{props.title}</h1>
         {props.children}
       </div>

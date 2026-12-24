@@ -76,6 +76,11 @@
   line-height: 20px;
 }
 
+/* Nothing is wrong: the rest is on its way. */
+.some.more {
+  color: var(--text-2);
+}
+
 .again[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;

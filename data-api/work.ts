@@ -5,6 +5,7 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
 import './layer.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
 import { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
@@ -16,23 +17,43 @@ import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { courseDayOf, courseToday } from '../shared/data.ts';
 import { GraderQuiz } from '../shared/grader-quiz.ts';
 import { GraderWork } from '../shared/grader.ts';
-import { readQuizAnswers } from './quizAnswers.ts';
+import {
+  QUIZ_EVERY_MS,
+  hasQuizzesLeft,
+  mayHaveQuiz,
+  readLaterAnswers,
+  readMoreQuizzes,
+  readQuizAnswers,
+} from './quizAnswers.ts';
 import { pieceOf } from './piece.ts';
 import { isLocked } from './open.ts';
 import { isOffline } from './saving.ts';
 import { everyone } from './students.ts';
 
-/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't, `off`
- * for a class that takes no work. The work is never kept on the device, so offline there may be none. */
-export type WorkLoad = 'off' | 'reading' | 'failed' | 'partial' | 'ready';
+/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't,
+ * `more` when some pieces are still to be asked about, `off` when all has for a class that takes no work, whose quizzes
+ * still count. The work is never kept on the device, so offline there may be none. */
+export type WorkLoad = 'off' | 'reading' | 'failed' | 'partial' | 'more' | 'ready';
 
 const loads = new Map<ClassId, WorkLoad>();
-/** It takes work now, and didn't when it was looked at. */
-const isTurnedOn = (classId: ClassId): boolean => loads.get(classId) === 'off' && GraderWork.workOnInClass(classId);
+const hasPage = (classId: ClassId): boolean => Boolean(getReturnSettings(classId).student_page);
+/** Took no work when it was looked at, and whether it had a Student Page: without one nothing was read. */
+const tookNone = new Map<ClassId, boolean>();
+const isTurnedOn = (classId: ClassId): boolean =>
+  tookNone.has(classId) && (GraderWork.workOnInClass(classId) || (!tookNone.get(classId) && hasPage(classId)));
+/** Took no work, and its quiz answers didn't all come. Until they have, it says so. */
+const owed = new Set<ClassId>();
+
+/** All that has been asked for has come. */
+const isWhole = (load: WorkLoad | undefined): boolean => load === 'ready' || load === 'off';
 
 /** The counts of a class that isn't `ready` may leave work out. */
-export const readWorkLoad = (classId: ClassId): WorkLoad =>
-  inDemoMode() ? 'ready' : isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
+export function readWorkLoad(classId: ClassId): WorkLoad {
+  if (inDemoMode()) return 'ready';
+  const load = isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
+  return isWhole(load) && hasQuizzesLeft(classId) ? 'more' : load;
+}
+const hasAll = (classId: ClassId): boolean => inDemoMode() || (isWhole(loads.get(classId)) && !isTurnedOn(classId));
 
 /** Whether one kind of read has ever answered for the class. */
 const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
@@ -42,26 +63,73 @@ const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(
 async function readParts(classId: ClassId): Promise<WorkLoad> {
   await refreshStudentWork(classId);
   // It also says whether the class takes work, and which pieces may be quizzes. Without a student page nothing is read.
-  if (!hasCome(_workRead, classId) && getReturnSettings(classId).student_page) return 'failed';
-  if (!GraderWork.workOnInClass(classId)) return 'off';
+  if (!hasCome(_workRead, classId) && hasPage(classId)) return 'failed';
+  if (!hasPage(classId)) return 'off';
+  const takesWork = GraderWork.workOnInClass(classId);
   const [hasQuizzes] = await Promise.all<unknown>([
     readQuizAnswers(classId),
     refreshCourseFeedback(classId, {}),
     _gradeReturnsLoaded(classId) || _refreshGradeReturnsSoon(classId),
   ]);
-  if (!hasCome(_fbRead, classId) || !_gradeReturnsLoaded(classId)) return 'failed';
-  return hasQuizzes === true ? 'ready' : 'partial';
+  if ((takesWork && !hasCome(_fbRead, classId)) || !_gradeReturnsLoaded(classId)) return 'failed';
+  if (hasQuizzes === true) return takesWork ? 'ready' : 'off';
+  return withoutSome(classId);
+}
+
+/** Some quiz answers didn't come. With Send Work off and none known to wait, there is no count to show without them. */
+const withoutSome = (classId: ClassId): WorkLoad =>
+  GraderWork.workOnInClass(classId) || countWork(classId).tograde ? 'partial' : 'failed';
+
+/** What the class says once a round of reading has ended. */
+function settle(classId: ClassId, load: WorkLoad): void {
+  loads.set(classId, load);
+  quizzesReadAt.set(classId, Date.now());
+  const takesNone = !GraderWork.workOnInClass(classId);
+  if (takesNone) tookNone.set(classId, hasPage(classId));
+  if (takesNone && (load === 'failed' || load === 'partial') && mayHaveQuiz(classId)) owed.add(classId);
+  else owed.delete(classId);
+}
+
+/** When a class's quiz answers were last read all at once, which GraderQuiz's own pace doesn't count. */
+const quizzesReadAt = new Map<ClassId, number>();
+
+/** Whether pieces are still to be asked about, in a class whose work has come. */
+export const hasMoreToAsk = (classId: ClassId): boolean =>
+  !inDemoMode() &&
+  (loads.get(classId) ?? 'reading') !== 'reading' &&
+  hasCome(_workRead, classId) &&
+  hasQuizzesLeft(classId);
+
+/** Asks about the next pieces. A look at the whole class that began meanwhile says what came of it. */
+async function askMore(classId: ClassId): Promise<void> {
+  const hasThem = await readMoreQuizzes(classId);
+  const load = loads.get(classId) ?? 'reading';
+  if (hasThem === null || load === 'reading') return;
+  // More than quizzes didn't come.
+  const isLost = load === 'failed' && (GraderWork.workOnInClass(classId) || !_gradeReturnsLoaded(classId));
+  settle(classId, (hasThem && isWhole(load)) || isLost ? load : withoutSome(classId));
+  noteChoice();
+}
+
+/** Asks for later quiz answers, for a page left open: once all the work has come, and at GraderQuiz's pace, however often
+ * it is called. Sent work needs no asking, as it is read again with the class. */
+export async function lookForQuizAnswers(classId: ClassId): Promise<void> {
+  if (hasMoreToAsk(classId)) return askMore(classId);
+  if (!hasAll(classId)) return;
+  if (Date.now() - (quizzesReadAt.get(classId) ?? 0) >= QUIZ_EVERY_MS) readLaterAnswers(classId, noteChoice);
 }
 
 async function look(classId: ClassId): Promise<void> {
-  if (readWorkLoad(classId) === 'ready') {
-    // Later answers, and a quiz added on another device.
-    GraderQuiz.load(classId, noteChoice);
-    await Promise.all([refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
+  if (hasAll(classId)) {
+    // Later answers, and a quiz added on another device. GraderQuiz has its own count of the pieces it asks about.
+    const isMore = hasMoreToAsk(classId);
+    if (!isMore) readLaterAnswers(classId, noteChoice);
+    await Promise.all([isMore && askMore(classId), refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
   } else {
     loads.set(classId, 'reading');
+    tookNone.delete(classId);
     noteChoice();
-    loads.set(classId, await readParts(classId));
+    settle(classId, await readParts(classId));
   }
   noteChoice();
 }
@@ -75,7 +143,7 @@ export async function lookForWork(classId: ClassId): Promise<void> {
   const running = looks.get(classId);
   if (running) {
     await running;
-    if (readWorkLoad(classId) !== 'ready') await lookForWork(classId);
+    if (!hasAll(classId)) await lookForWork(classId);
     return;
   }
   const own = look(classId).finally(() => looks.delete(classId));
@@ -83,7 +151,7 @@ export async function lookForWork(classId: ClassId): Promise<void> {
   await own;
 }
 
-// Send Work can be turned on elsewhere, or in Class Settings.
+// Send Work and the Student Page can be turned on elsewhere, or in Class Settings.
 onChange(({ data }) => {
   if (!data || isLocked()) return;
   for (const classId of loads.keys())
@@ -156,17 +224,29 @@ function startOf(classId: ClassId, pieces: readonly { readonly aid: string; read
   return first ? { assessmentId: first.assessmentId, studentIds: first.studentIds } : null;
 }
 
-/** Null while the class takes no work: its Send Work or its Student Page is off. */
-export const readWorkSummary = kept((classId: ClassId): WorkSummary | null => {
-  if (!GraderWork.workOnInClass(classId)) return null;
+/** With Send Work off only its quizzes are to grade, and every grade not returned still counts. */
+function countWork(classId: ClassId) {
   const ids = everyone(classId).map(({ id }) => id);
-  const counts = GraderWork.classWorkCounts(classId, ids);
+  const all = GraderWork.classWorkCounts(classId, ids);
+  if (GraderWork.workOnInClass(classId)) return all;
+  const quizzes = listOf(getAssessments(classId))
+    .map(piece => textOf(fieldsOf(piece)['id']))
+    .filter(id => GraderQuiz.work(classId, id));
+  return { ...GraderWork.classWorkCounts(classId, ids, quizzes), toreturn: all.toreturn };
+}
+
+/** Null with nothing to say: the Student Page is off, or Send Work is and no quiz answer is known to wait. */
+export const readWorkSummary = kept((classId: ClassId): WorkSummary | null => {
+  if (!hasPage(classId)) return null;
+  const takesWork = GraderWork.workOnInClass(classId);
+  const counts = countWork(classId);
+  if (!takesWork && !owed.has(classId) && (readWorkLoad(classId) === 'reading' || !counts.tograde)) return null;
   return {
     toGrade: counts.tograde,
     groups: counts.groups,
     revised: counts.revised,
     notReturned: counts.toreturn,
-    questions: getQuestionsWaiting(classId).length,
+    questions: takesWork ? getQuestionsWaiting(classId).length : 0,
     returnedThisWeek: GraderWork.returnedThisWeek(classId),
     oldestDays: daysSince(classId, counts.oldest),
     start: startOf(classId, counts.pieces),

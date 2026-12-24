@@ -7,7 +7,7 @@ npm run check:new              # every rule, as a pull request runs it
 npm run check:new -- --fast    # all but unused code, as an edit and a commit run it
 ```
 
-`tests/new-code-rules.test.js` plants a mistake for each rule and checks it is caught. A new rule goes in only on Colin's word.
+`tests/new-code-rules.test.js` plants a mistake for each rule and checks it is caught. A new rule comes with its own.
 
 ## Where Code Goes
 
@@ -17,7 +17,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 | `features/<page>/model/` | Page rules. No screen code, no React, no browser                         | `data-api/`                          |
 | `features/<page>/web/`   | The page's React screens                                                 | its own `model/`, `data-api/`, `ui/` |
 | `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code       | its own page, `data-api/`            |
-| `features/<page>/tests/` | The page's tests                                                         | its own page, `data-api/`, `ui/`     |
+| `features/<page>/tests/` | A test for each page rule, by the same name                              | its own page, `data-api/`, `ui/`     |
 | `ui/`                    | Shared React parts                                                       | nothing else                         |
 | `app/`                   | The frame that puts the pages together (`main.tsx`)                      | `features/`, `data-api/`, `ui/`      |
 
@@ -31,15 +31,27 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 
 ## What Is Checked
 
-- **Size.** A file at most 400 lines, a function 50 (`docs/DECISIONS.md`, "Size limits for new code").
-- **Structure.** The table above. No two files import each other in a circle. A `data-api/` file imports `./layer.ts` ahead of anything in `shared/`, so the data layer starts in order. Nothing new on `window`. TypeScript only.
-- **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`.
+- **Size.** A file at most 400 lines, a function 50.
+- **Structure.** The table above. No two files import each other in a circle. A `data-api/` file imports `./layer.ts` ahead of anything in `shared/`, so the data layer starts in order. Nothing new on `window`. TypeScript only. No `utils`, `helpers`, `common` or `misc`.
+- **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`. A student's, class's or assessment's id has its own type, not `string`.
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
+- **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
-- **Tests.** No test reads source as text.
+- **Tests.** Every file in `model/` has one. No test reads source as text.
+- **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.
 - **Switching a rule off** is for one line, with a reason: `// oxlint-disable-next-line rule-name -- why`.
+- **A temporary switch** says when it ends: `// TEMPORARY until 2027-02-28: what it is for`. The check fails after that day.
+
+## What No Tool Checks
+
+- One main thing in a file, named for what it does.
+- Every bug fix starts with a test that fails.
+- A comment says why, not what.
+- A page uses the `ui/` part for a button, a plain text box or a React Aria `Dialog` too, when one fits.
+- A margin, padding or gap uses a `--space-*` token where one fits. Advice, not a rule: today's screens also use sizes between the tokens.
+- When a page is built, it gets its accessibility check in the browser and its speed check.
 
 ## The Tools
 

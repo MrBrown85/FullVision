@@ -1,4 +1,4 @@
-import type { ChangeEvent, FocusEvent, ReactNode } from 'react';
+import type { ChangeEvent, FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import css from './Field.module.css';
 
@@ -24,6 +24,8 @@ interface Props {
   readonly problem?: string | undefined;
   /** Without it, the words are only to read. */
   readonly onType?: ((text: string) => void) | undefined;
+  /** Escape, but not one that ends an accent or a character still being put together. */
+  readonly onEscape?: () => void;
   readonly onLeave?: (box: HTMLElement) => void;
 }
 
@@ -46,6 +48,8 @@ export function Field(props: Props) {
     'aria-describedby': said || undefined,
     value: props.text,
     onChange: (event: ChangeEvent<Box>) => props.onType?.(event.target.value),
+    onKeyDown: ({ key, nativeEvent }: KeyboardEvent<Box>) =>
+      key === 'Escape' && !nativeEvent.isComposing && props.onEscape?.(),
     onBlur: (event: FocusEvent<Box>) => props.onLeave?.(event.currentTarget),
   };
   return (

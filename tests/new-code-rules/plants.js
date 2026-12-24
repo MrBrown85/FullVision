@@ -117,6 +117,7 @@ export const PLANTS = [
     `export { useState } from 'react';\n`,
     'may not import React',
   ),
+  plant('a file named for nothing', 'ui/helpers.ts', `export const x = 1;\n`, 'Name a file for what it does'),
   plant('a new file in JavaScript', 'ui/plain.js', `export const y = 1;\n`, 'New code is TypeScript'),
 
   // Types
@@ -162,6 +163,12 @@ export const PLANTS = [
     'ui/quietFile.ts',
     `/* oxlint-disable eqeqeq -- it was in the way today */\nexport const same = (a: string, b: string): boolean => a == b;\n`,
     'never a whole file',
+  ),
+  plant(
+    'an id typed as plain text',
+    'data-api/plainId.ts',
+    `export const open = (studentId: string): string => studentId;\n`,
+    'its own id type',
   ),
   plant(
     "a class's id used as a student's",
@@ -245,6 +252,13 @@ export const PLANTS = [
   ),
 
   // Tests
+  plant('a shared part with no story', 'ui/NoStory.tsx', component('  return null;'), 'A shared part needs its story'),
+  plant(
+    'a page rule with no test',
+    'features/sample/model/untested.ts',
+    `export const z = 1;\n`,
+    'A page rule needs its test',
+  ),
   plant(
     'a test that reads the source',
     'features/sample/tests/reads.test.ts',
@@ -270,6 +284,18 @@ export const PLANTS = [
     `import 'postcss';
 `,
     'postcss',
+  ),
+  plant(
+    'a temporary switch with no end',
+    'ui/endless.ts',
+    `// TEMPORARY: the old list\nexport const old = true;\n`,
+    'Write a temporary switch as',
+  ),
+  plant(
+    'a temporary switch past its end',
+    'ui/ended.ts',
+    `// TEMPORARY until 2026-01-31: the old list\nexport const old = true;\n`,
+    'ended on 2026-01-31',
   ),
   plant(
     'two values compared loosely',

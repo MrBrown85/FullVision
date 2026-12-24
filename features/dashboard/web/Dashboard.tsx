@@ -134,16 +134,16 @@ function WorkCard(props: {
   return (
     // Drawn again when the last answers come, so the keyboard goes from Try Again to it.
     <Card
-      key={load}
+      key={String(load === 'partial')}
       title={LABELS.toGrade}
       says={props.says}
       href={props.href}
       onPress={start && (card => props.onGrade(start, card))}
       takesFocus={isAgain}
     >
-      {load === 'partial' && (
-        <p className={css['some']} role="status">
-          {LABELS.someNotLoaded} {again}
+      {(load === 'partial' || load === 'more') && (
+        <p className={load === 'more' ? `${css['some']} ${css['more']}` : css['some']} role="status">
+          {load === 'more' ? LABELS.loading : LABELS.someNotLoaded} {load === 'partial' && again}
         </p>
       )}
     </Card>
