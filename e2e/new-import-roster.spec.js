@@ -21,7 +21,11 @@ const LIST = 'Legal Surname,Legal First Name,Grade,Student Email\nMarsh,Kit,8,k.
 /** The Students tab in Demo Mode, with its own class or with nobody in it. */
 async function open(page, isEmpty = false) {
   await openDemo(page);
-  if (isEmpty) await page.evaluate(() => localStorage.setItem('gb-students-sci8', '[]'));
+  if (isEmpty)
+    await page.evaluate(() => {
+      localStorage.setItem('gb-students-sci8', '[]');
+      localStorage.setItem('gb-data-wiped', '1'); // or Demo Mode puts its students back
+    });
   await page.goto(`${NEW_APP}/class-settings?manage=students`);
   await expect(isEmpty ? title(page, 'Add Your Students') : button(page, 'Import Roster')).toBeVisible();
 }
