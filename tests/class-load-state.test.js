@@ -14,7 +14,7 @@ const whenOnline = [];
 const { addEventListener } = globalThis;
 globalThis.addEventListener = (type, listener) => type === 'online' && whenOnline.push(listener);
 const { onChange } = await import('../data-api/changes.ts');
-const { readClassDetails, readEveryClass } = await import('../data-api/classDetails.ts');
+const { readClassAgain, readClassDetails, readEveryClass } = await import('../data-api/classDetails.ts');
 const { readClassState } = await import('../data-api/classes.ts');
 const { trySavingAgain } = await import('../data-api/saving.ts');
 globalThis.addEventListener = addEventListener;
@@ -152,6 +152,40 @@ it('says a check that ended with no answer failed, and Try Again checks again', 
   answer({ data: { not_modified: true }, error: null });
   await vi.advanceTimersByTimeAsync(0);
   expect(readClassState(CID)).toBe('here');
+});
+
+it('reads a class again, and is done when the server has answered: a load or a check that failed', async () => {
+  for (const isSaved of [false, true]) {
+    answer({ data: { gradebook: {} }, error: isSaved ? null : { message: 'no answer' } });
+    await (isSaved ? openSaved([]) : initData(CID));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(readClassState(CID)).toBe('failed');
+    ask();
+    const done = vi.fn();
+    const again = readClassAgain(CID).then(done);
+    await vi.advanceTimersByTimeAsync(3100);
+    expect([done.mock.calls.length, _pageLocks.checking]).toEqual([0, 0]);
+    answer({ data: { not_modified: true }, error: null });
+    await vi.advanceTimersByTimeAsync(0);
+    await again;
+    expect(readClassState(CID)).toBe('here');
+  }
+});
+
+it('reads a class again when the app started with no connection and left the server out', async () => {
+  ClassCopies.set('students', CID, '[]');
+  _cache.students[CID] = [];
+  _useSupabase = false;
+  _supabaseDegraded = true;
+  const asked = [];
+  globalThis.getSupabase = () => ({
+    rpc: async name => (asked.push(name), { data: null, error: { message: 'no answer' } }),
+  });
+  const again = readClassAgain(CID);
+  await vi.advanceTimersByTimeAsync(60_000);
+  await again;
+  expect(asked.length).toBeGreaterThan(0);
+  expect(readClassState(CID)).toBe('failed');
 });
 
 it('is checking a copy too old to trust, kept while changes wait to be sent, until they are sent', async () => {

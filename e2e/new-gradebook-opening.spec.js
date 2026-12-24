@@ -389,6 +389,101 @@ test('a class not on this device is loading until the server answers, not empty 
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute('href', new RegExp(`course=${next}`));
 });
 
+const [HERE, LATE] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000002${n}`);
+/** Two classes; the server can't be reached for the second, which is the one open at the end. */
+async function openFailed(page) {
+  await mockAuth(page);
+  await page.addInitScript(
+    ([here, late]) => {
+      const { rpc } = window._supabase;
+      window.__e2eFailReads = [late];
+      window._supabase.rpc = async (name, asks) => {
+        if (name === 'get_class_bundle' && asks.p_course_id === late && window.answer) {
+          window.asked += 1;
+          await window.answered;
+        }
+        return rpc(name, asks);
+      };
+      const courses = { [here]: { id: here, name: 'First Class' }, [late]: { id: late, name: 'Late Class' } };
+      localStorage.setItem('gb-courses', JSON.stringify(courses));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: here }));
+    },
+    [HERE, LATE],
+  );
+  await page.goto(NEW_APP + '/gradebook');
+  await classes(page).selectOption('Late Class');
+  await expect(failure(page)).toBeVisible();
+}
+const failure = page => page.getByRole('main').getByRole('alert').filter({ hasText: /load/i });
+const tryAgain = page => page.getByRole('main').getByRole('button', { name: 'Try Again' });
+/** Presses Try Again from the keyboard, this many times. The server is slow: it answers when `answer` is called. */
+async function pressTryAgain(page, times = 1) {
+  await page.evaluate(() => {
+    window.asked = 0;
+    window.answered = new Promise(resolve => (window.answer = resolve));
+  });
+  await tryAgain(page).focus();
+  for (let n = 0; n < times; n++) await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.asked)).toBe(1);
+}
+const answer = (page, parts) =>
+  page.evaluate(
+    ([late, held]) => {
+      if (held) window.__e2eFailReads = null;
+      for (const [part, value] of Object.entries(held ?? {}))
+        localStorage.setItem(`gb-${part}-${late}`, JSON.stringify(value));
+      window.answer();
+    },
+    [LATE, parts],
+  );
+const ARRIVED = { students: [AVA], assessments: [quiz] };
+
+test('Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)', async ({ page }) => {
+  await openFailed(page);
+  await pressTryAgain(page, 2);
+  await expect(tryAgain(page)).toBeFocused();
+  await expect(tryAgain(page)).toHaveAttribute('aria-disabled', 'true');
+  await answer(page, ARRIVED);
+  await expect(names(page)).toHaveText([/^Ava/]);
+  expect(await page.evaluate(() => window.asked)).toBe(1);
+  await expect(tryAgain(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Gradebook', level: 1 })).toBeFocused();
+});
+
+test('Try Again that fails too says so again, and can be pressed again (A8)', async ({ page }) => {
+  await openFailed(page);
+  const words = await failure(page).textContent();
+  await failure(page).evaluate(element => (element.dataset.before = ''));
+  await pressTryAgain(page);
+  await answer(page, null);
+  await expect(tryAgain(page)).toHaveAttribute('aria-disabled', 'false');
+  // A new alert, so a screen reader says the same words again.
+  await expect(failure(page)).not.toHaveAttribute('data-before');
+  await expect(failure(page)).toHaveText(words);
+  await expect(tryAgain(page)).toBeFocused();
+  await pressTryAgain(page);
+  await answer(page, ARRIVED);
+  await expect(names(page)).toHaveText([/^Ava/]);
+});
+
+test('an answer to Try Again that comes after another class was picked leaves that class alone (A8)', async ({
+  page,
+}) => {
+  await openFailed(page);
+  await pressTryAgain(page);
+  await classes(page).selectOption('First Class');
+  const isEmpty = page.getByText('This class has no students or assessments yet.');
+  await expect(isEmpty).toBeVisible();
+  await classes(page).focus();
+  await answer(page, ARRIVED);
+  await expect.poll(() => page.evaluate(id => window.getStudents(id).length, LATE)).toBe(1);
+  await expect(isEmpty).toBeVisible();
+  await expect(classes(page)).toBeFocused();
+  await expect(classes(page)).toHaveValue(HERE);
+  await classes(page).selectOption('Late Class');
+  await expect(names(page)).toHaveText([/^Ava/]);
+});
+
 test('a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)', async ({
   page,
   context,

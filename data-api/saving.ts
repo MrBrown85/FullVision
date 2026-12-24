@@ -38,6 +38,9 @@ export const isOffline = (): boolean => fieldsOf(v2Queue.stats())['online'] === 
 export const isSignedOut = (): boolean =>
   !inDemoMode() && (fieldsOf(v2Queue.stats())['signedOut'] === true || !v2Queue.savedUser());
 
+/** Whether asking the server again may bring what didn't load. */
+export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
+
 /** A click on the dot when there is a problem, or Try Again on a page. The dot asks for a class whose load failed, not for
     one whose check ended with no answer. */
 export const trySavingAgain = (): void => {

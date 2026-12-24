@@ -259,7 +259,7 @@ export { AppBadge } from '../shared/app-badge.ts';
 export { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText, _classUnavailable } from '../shared/class-state.ts';
-export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
+export { _removeLocalKeys, initAllCourses, retrySupabaseRecovery } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';

@@ -9,11 +9,15 @@ import {
   _classUnavailable,
   COURSES,
   courseBlockLabel,
+  courseLoadFailed,
+  ensureClassFresh,
   getActiveCourse,
   initData,
   isCourseArchived,
+  isSupabaseDegraded,
   loadClass,
   normalizeCourseBlock,
+  retrySupabaseRecovery,
   sortCoursesByBlock,
   tellData,
   updateCourse,
@@ -86,9 +90,12 @@ export async function readClassesIn(first: ClassId): Promise<void> {
   }
 }
 
-/** For a class that did not load (`problem`). */
+/** For a class that did not load (`problem`, or the state `failed`). Ends when the server has answered, or hasn't. */
 export async function readClassAgain(classId: ClassId): Promise<void> {
-  await initData(classId);
+  await retrySupabaseRecovery(); // the server was left out since the start: nothing else asks it
+  if (!isSupabaseDegraded())
+    // Its saved copy is here and only the check of it failed: opening it again would lock the page and not wait.
+    await (isClassRead(classId) && !courseLoadFailed(classId) ? ensureClassFresh(classId) : initData(classId));
   tellData('data');
 }
 

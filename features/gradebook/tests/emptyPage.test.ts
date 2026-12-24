@@ -4,6 +4,7 @@ import { emptyPage } from '../model/emptyPage.ts';
 const ALL = {
   problem: '',
   state: 'here',
+  canTryAgain: true,
   students: 2,
   assessments: 3,
   shownStudents: 2,
@@ -19,7 +20,7 @@ it('shows the grid when there is something in it', () => {
 
 it('never calls a class that could not be opened empty', () => {
   const problem = 'This class could not be loaded.';
-  expect(emptyPage({ ...NOTHING, state: 'failed', problem }, '')).toEqual({ text: problem, wayOut: null });
+  expect(emptyPage({ ...NOTHING, state: 'failed', problem }, '')).toEqual({ text: problem, wayOut: 'tryAgain' });
 });
 
 it('says what the class is missing', () => {
@@ -32,17 +33,23 @@ it('says what the class is missing', () => {
 });
 
 it.each([
-  ['coming', 'Loading this class…'],
-  ['unchecked', 'Checking for updates…'],
-  ['failed', 'This Class Didn’t Load'],
-] as const)('never says a class has none while it is %s', (state, text) => {
+  ['coming', 'Loading this class…', null],
+  ['unchecked', 'Checking for updates…', null],
+  ['failed', 'This Class Didn’t Load', 'tryAgain'],
+] as const)('never says a class has none while it is %s', (state, text, wayOut) => {
   for (const none of [NOTHING, NO_STUDENTS, NO_WORK]) {
     const empty = emptyPage({ ...none, state }, '');
     expect(empty?.text).not.toMatch(/yet/);
-    expect(empty).toEqual({ text, wayOut: null });
+    expect(empty).toEqual({ text, wayOut });
   }
   // What is here shows, whatever is on its way.
   expect(emptyPage({ ...ALL, state }, '')).toBeNull();
+});
+
+it('offers Try Again only where asking may help: not with no internet, nor once the sign-in has ended', () => {
+  const failed = { ...NOTHING, state: 'failed', canTryAgain: false } as const;
+  for (const problem of ['', 'This class needs a connection.'])
+    expect(emptyPage({ ...failed, problem }, '')?.wayOut).toBeNull();
 });
 
 it('says an empty class is empty with no internet too', () => {

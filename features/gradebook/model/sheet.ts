@@ -16,6 +16,7 @@ import { readClassAverage, readClassOverall, readOverall, readRowAverage } from 
 import { readToReturn } from '../../../data-api/returns.ts';
 import type { PointsShown, RowShown } from '../../../data-api/rowGrades.ts';
 import { readPointsShown, readRowShown } from '../../../data-api/rowGrades.ts';
+import { canTryAgain } from '../../../data-api/saving.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { CellWaiting } from '../../../data-api/waiting.ts';
@@ -50,6 +51,7 @@ const DOOR = {
   readWaiting,
   takesRevisions,
   readOverall,
+  canTryAgain,
   readClassProblem,
   readClassState,
   readClassOverall,
@@ -311,6 +313,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
   const counts = {
     problem: door.readClassProblem(classId),
     state: door.readClassState(classId),
+    canTryAgain: door.canTryAgain(),
     students: everyone.length,
     assessments: everything.length,
     shownStudents: found.length,

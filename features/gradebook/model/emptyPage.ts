@@ -2,7 +2,7 @@
 import type { ClassState } from '../../../data-api/classes.ts';
 
 /** What its button does; null for no button. */
-type WayOut = 'addStudents' | 'clearFilters' | 'clearSearch' | 'showAllStudents';
+type WayOut = 'addStudents' | 'clearFilters' | 'clearSearch' | 'showAllStudents' | 'tryAgain';
 
 export interface EmptyPage {
   readonly text: string;
@@ -15,6 +15,8 @@ interface Counts {
   readonly problem: string;
   /** Whether what is here is all there is. */
   readonly state: ClassState;
+  /** Whether asking the server again may help. */
+  readonly canTryAgain: boolean;
   readonly students: number;
   readonly assessments: number;
   readonly shownStudents: number;
@@ -32,9 +34,10 @@ const NOT_KNOWN = {
 } as const;
 
 export function emptyPage(counts: Counts, search: string): EmptyPage | null {
-  if (counts.problem) return { text: counts.problem, wayOut: null };
+  const wayOut = counts.state === 'failed' && counts.canTryAgain ? 'tryAgain' : null;
+  if (counts.problem) return { text: counts.problem, wayOut };
   const notKnown = NOT_KNOWN[counts.state];
-  if (notKnown && !(counts.students && counts.assessments)) return { text: notKnown, wayOut: null };
+  if (notKnown && !(counts.students && counts.assessments)) return { text: notKnown, wayOut };
   const words = search.trim();
   if (!counts.students)
     return {

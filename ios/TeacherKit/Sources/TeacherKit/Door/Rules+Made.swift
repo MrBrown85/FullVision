@@ -954,6 +954,7 @@ extension Rules {
     case clearFilters
     case clearSearch
     case showAllStudents
+    case tryAgain
   }
 
   public struct WindowShown: Decodable, Hashable, Sendable {

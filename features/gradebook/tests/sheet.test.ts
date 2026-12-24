@@ -33,6 +33,7 @@ function door(more: Partial<Reads> = {}): Reads {
   return {
     readClassProblem: () => '',
     readClassState: () => 'here',
+    canTryAgain: () => true,
     readTermShown: () => null,
     showTerm: () => undefined,
     readStudents: () => [zed, young, xu],
