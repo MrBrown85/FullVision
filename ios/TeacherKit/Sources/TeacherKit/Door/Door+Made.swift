@@ -231,6 +231,13 @@ extension Door {
     }
   }
 
+  public struct CheckId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
   public struct ClassChoice: Decodable, Hashable, Sendable, Identifiable {
     public let id: ClassId
     public let name: String
@@ -390,6 +397,17 @@ extension Door {
     public let words: String
   }
 
+  public struct GradeUnit: Codable, Hashable, Sendable {
+    public var studentId: StudentId
+    public var group: String
+    public var members: [StudentId]
+    public init(studentId: StudentId, group: String, members: [StudentId]) {
+      self.studentId = studentId
+      self.group = group
+      self.members = members
+    }
+  }
+
   public enum GradingStyle: String, Codable, CaseIterable, Sendable {
     case proficiency
     case letter
@@ -447,6 +465,12 @@ extension Door {
   public struct LevelPart: Decodable, Hashable, Sendable {
     public let level: Double
     public let count: Double
+  }
+
+  public enum LevelWords: String, Codable, CaseIterable, Sendable {
+    case auto
+    case show
+    case hide
   }
 
   public struct LinePoint: Decodable, Hashable, Sendable {
@@ -605,6 +629,13 @@ extension Door {
     public let readers: [Reader]
   }
 
+  public enum ReadingField: String, Codable, CaseIterable, Sendable {
+    case orfWrc
+    case orfErrors
+    case mazeCorrect
+    case mazeIncorrect
+  }
+
   public struct ReadingLevel: Decodable, Hashable, Sendable {
     public let level: Double
     public let name: String
@@ -628,6 +659,12 @@ extension Door {
     public let words: String
     public let accuracy: String
     public let levels: [ReadingCount]
+  }
+
+  public struct ReadingWindowName: Decodable, Hashable, Sendable {
+    public let key: WindowKey
+    public let name: String
+    public let isPicked: Bool
   }
 
   public enum Refusal: String, Codable, CaseIterable, Sendable {
@@ -747,6 +784,13 @@ extension Door {
     public let name: String
     public let gradingStyle: GradingStyle
     public let archived: Bool
+  }
+
+  public struct ScoreBox: Decodable, Hashable, Sendable {
+    public let text: String
+    public let outOf: String
+    public let percent: String
+    public let factored: String
   }
 
   public struct ScoreSpread: Decodable, Hashable, Sendable {
@@ -982,14 +1026,23 @@ extension Door {
     case lateWork
   }
 
-  public struct Undone: Decodable, Hashable, Sendable {
-    public let cell: RowCell?
+  public struct Undone: Codable, Hashable, Sendable {
+    public var cell: RowCell?
+    public init(cell: RowCell?) {
+      self.cell = cell
+    }
   }
 
   public struct Waiting: Decodable, Hashable, Sendable {
     public let toGrade: Count?
     public let toReturn: Count?
     public let questions: Count?
+  }
+
+  public enum WindowKey: String, Codable, CaseIterable, Sendable {
+    case boy
+    case moy
+    case eoy
   }
 
   public struct WorkCopy: Codable, Hashable, Sendable {
@@ -1010,7 +1063,9 @@ extension Door {
   public func addObservation(_ classId: ClassId, observation: NewObservation) async throws -> Added { try await ask("addObservation", classId, observation) }
   public func addStarter(_ starter: NewStarter) async throws -> StarterId? { try await ask("addStarter", starter) }
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
+  public func beginUndo() async throws -> Double { try await ask("beginUndo") }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
+  public func canUndoSince(_ classId: ClassId, since: Double) async throws -> Bool { try await ask("canUndoSince", classId, since) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
@@ -1036,6 +1091,7 @@ extension Door {
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
   public func openFullVision() async throws -> ClassId? { try await ask("openFullVision") }
   public func openSignedIn() async throws -> ClassId? { try await ask("openSignedIn") }
+  public func pickWindow(_ assessmentId: AssessmentId, window: WindowKey) async throws { try await tell("pickWindow", assessmentId, window) }
   public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }
   public func readAccount() async throws -> Account? { try await ask("readAccount") }
@@ -1102,6 +1158,7 @@ extension Door {
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
+  public func redoSince(_ classId: ClassId, since: Double) async throws -> Undone? { try await ask("redoSince", classId, since) }
   public func refreshBulletins(_ classId: ClassId) async throws { try await tell("refreshBulletins", classId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
@@ -1113,6 +1170,7 @@ extension Door {
   public func setDesignation(_ classId: ClassId, studentId: StudentId, code: String, has: Bool) async throws -> StudentRefusal? { try await ask("setDesignation", classId, studentId, code, has) }
   public func setFlagged(_ classId: ClassId, studentId: StudentId, flagged: Bool) async throws { try await tell("setFlagged", classId, studentId, flagged) }
   public func setLevel(_ cell: Cell, rowId: RowId, level: Level?) async throws -> Saved { try await ask("setLevel", cell, rowId, level) }
+  public func setLevelWords(_ words: LevelWords) async throws { try await tell("setLevelWords", words) }
   public func setNamesWidth(_ width: Double?) async throws { try await tell("setNamesWidth", width) }
   public func setNewestFirst(_ newestFirst: Bool) async throws { try await tell("setNewestFirst", newestFirst) }
   public func setPoints(_ cell: Cell, points: Double?) async throws -> Saved { try await ask("setPoints", cell, points) }
@@ -1135,6 +1193,7 @@ extension Door {
   public func typeRowLevel(_ cell: Cell, rowId: RowId, level: Int?) async throws -> Saved { try await ask("typeRowLevel", cell, rowId, level) }
   public func undoChange(_ id: ChangeId) async throws -> Undone? { try await ask("undoChange", id) }
   public func undoLast(_ classId: ClassId) async throws -> Undone? { try await ask("undoLast", classId) }
+  public func undoSince(_ classId: ClassId, since: Double) async throws -> Undone? { try await ask("undoSince", classId, since) }
   public func unmarkBlankCells(_ classId: ClassId, assessmentId: AssessmentId) async throws { try await tell("unmarkBlankCells", classId, assessmentId) }
   public func unmarkRowCells(_ classId: ClassId, studentId: StudentId) async throws { try await tell("unmarkRowCells", classId, studentId) }
 }

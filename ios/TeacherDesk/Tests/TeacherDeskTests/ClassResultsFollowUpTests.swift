@@ -27,9 +27,9 @@ struct ClassResultsFollowUpTests {
     #expect(results.shown?.others.map(\.text) == ["7.4/10 · 74%", "7.4/10 · 74%"])
     let panel = PanelInWindow(page)
     defer { panel.close() }
-    // The first two are links: Edit Assessment Details, and Print.
-    try await until { panel.buttons.count > 2 }
-    try panel.press(panel.buttons[2])
+    // The first three are Grade This Assessment, Edit Assessment Details and Print.
+    try await until { panel.buttons.count > 3 }
+    try panel.press(panel.buttons[3])
     try await until { page.desk.classId?.rawValue == "sci8b" }
   }
 

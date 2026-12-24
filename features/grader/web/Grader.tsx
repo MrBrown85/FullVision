@@ -1,0 +1,77 @@
+import type { RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import type { StudentId } from '../../../data-api/ids.ts';
+import type { GraderShown } from '../model/grader.ts';
+import { Bar } from './Bar.tsx';
+import { Foot } from './Foot.tsx';
+import css from './Grader.module.css';
+import { fadeIn, growFrom } from './motion.ts';
+import type { GraderProps, Grading } from './useGrader.ts';
+import { useGrader } from './useGrader.ts';
+import { useKeys } from './useKeys.ts';
+import { useOpeningPress } from './useOpeningPress.ts';
+import { useWidth } from './useSize.ts';
+import { Work } from './Work.tsx';
+
+/** The Grader, over the page: one student's grade on one piece of work, then the next student's. */
+export function Grader(props: GraderProps) {
+  const grading = useGrader(props);
+  const { shown, close } = grading;
+  if (!shown) return null;
+  return (
+    <ModalOverlay
+      className={css['behind'] ?? ''}
+      isOpen
+      isDismissable
+      // Escape leaves a box first (model/keys.ts).
+      isKeyboardDismissDisabled
+      onOpenChange={close}
+    >
+      <Page grading={grading} shown={shown} from={props.from} />
+    </ModalOverlay>
+  );
+}
+
+function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: Grading; shown: GraderShown }) {
+  const card = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLElement>(null);
+  const work = useRef<HTMLDivElement>(null);
+  const width = useWidth(work);
+  const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
+  useKeys(page, grading);
+  useOpeningPress();
+  useLayoutEffect(() => {
+    if (card.current && from) growFrom(card.current, from);
+  }, [from]);
+  useStep(shown.cell.studentId, page, work);
+  return (
+    <Modal ref={card} className={css['card'] ?? ''}>
+      <Dialog ref={page} className={css['page'] ?? ''}>
+        <Bar grading={grading} shown={shown} hasWords={hasWords} />
+        <div ref={work} className={css['work']}>
+          <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+        </div>
+        <Foot grading={grading} shown={shown} />
+      </Dialog>
+    </Modal>
+  );
+}
+
+/** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */
+function useStep(studentId: StudentId, page: RefObject<HTMLElement | null>, work: RefObject<HTMLElement | null>): void {
+  const last = useRef(studentId);
+  // The keyboard starts on the first criterion, so 1 to 4 grade it at once, or in the first box.
+  useEffect(() => {
+    const first = work.current?.querySelector<HTMLElement>('[data-keys]:not(:disabled)');
+    (first ?? page.current)?.focus();
+  }, [page, work]);
+  useEffect(() => {
+    if (last.current === studentId || !work.current) return;
+    last.current = studentId;
+    work.current.scrollTo(0, 0);
+    fadeIn(work.current);
+    // What had it is gone, as a box is.
+    if (!page.current?.contains(document.activeElement)) page.current?.focus();
+  }, [studentId, page, work]);
+}

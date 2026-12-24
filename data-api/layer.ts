@@ -191,6 +191,7 @@ export {
   levelToPercent,
   wholePercent,
 } from '../shared/calc.ts';
+export { assessmentCourseWorth } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export {
   _AVATAR_COLORS,
@@ -198,7 +199,17 @@ export {
   designationInfo,
   isScoreEntered,
   PROF_CODES,
+  PROF_LABELS,
   PRONOUNS_OPTIONS,
+} from '../shared/constants.ts';
+export {
+  DIBELS_CUTS,
+  dibelsAccuracy,
+  dibelsLevel,
+  dibelsMazeAdjusted,
+  dibelsPeriodFor,
+  factoredPoints,
+  levelOrderFor,
 } from '../shared/constants.ts';
 export {
   CORE_COMPETENCIES,
@@ -222,8 +233,14 @@ export {
 export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
-export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
-export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
+export {
+  isCompletionScored,
+  isDibelsScored,
+  isPointsScored,
+  scoreTagIds,
+  UNLINKED_TAG_ID,
+} from '../shared/constants.ts';
+export { getAssessments, getAssignedAssessments, saveAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -285,15 +302,26 @@ export {
   getBulletinsMeta,
   refreshBulletins,
 } from '../shared/data-bulletins.ts';
-export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
+export { _groupRowSplit } from '../shared/data-group-rows.ts';
+export { getRubricById, getRubricCheckIds, rubricStyle } from '../shared/data-rubrics.ts';
+export { RubricChecks } from '../shared/rubric-checks.ts';
+export { RubricScale } from '../shared/rubric-scale.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
-export { _saveScoresOnce } from '../shared/data-local-copies.ts';
+export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents, saveStudents } from '../shared/data-roster.ts';
 export {
+  _groupWrite,
+  _holdsGroupCopy,
+  _syncGroupFrom,
+  backToGroupGradeSource,
+  collabGroupLabel,
   getAssignmentStatus,
+  getAssignmentStatuses,
   getCompletionMark,
   getPointsScore,
+  groupGradingUnits,
   isGradedSeparately,
+  isGroupWithheld,
   isLinkedGroupMember,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
@@ -321,7 +349,7 @@ export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/da
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { _resolveKnownId } from '../shared/data-pending-ids.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
-export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
+export { DIBELS_PERIODS, getDibelsScore, loadDibelsScores } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
