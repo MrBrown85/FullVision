@@ -149,7 +149,7 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
   const pages = sent?.pages ?? [];
   return {
     load,
-    isIn: sent !== null,
+    isIn: false,
     chip,
     late: lateOf(work, chip, status),
     said: saidOf(work, whose),
