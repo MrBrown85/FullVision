@@ -108,3 +108,12 @@ export {
   setNewTerms,
 } from './newClass.ts';
 export { lookAtBackup, restoreBackup, restoreSays, wasRestoreTaken } from './restore.ts';
+export {
+  askClassDeleted,
+  askReflectionDeleted,
+  askStudentDeleted,
+  dropSubject,
+  importUndone,
+  reflectionDeleted,
+  subjectRemoved,
+} from './deletes.ts';

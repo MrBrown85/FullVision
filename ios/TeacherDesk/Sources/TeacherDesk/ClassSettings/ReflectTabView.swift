@@ -41,7 +41,7 @@ struct ReflectTabView: View {
 }
 
 /// One reflection: its switch, who has answered, and what can be done with it
-/// (features/class-settings/web/ReflectCardView.tsx). Deleting one waits for Colin's review.
+/// (features/class-settings/web/ReflectCardView.tsx).
 private struct ReflectCardPart: View {
   let model: ReflectModel
   let card: Rules.ReflectLine
@@ -142,6 +142,7 @@ private struct ReflectCardPart: View {
       Menu(Labels.copyTo) { ForEach(others) { other in Button(other.name) { model.copy(card, to: other) } } }
         .fixedSize()
     }
+    Button(Labels.delete) { Task { await model.delete(card) } }
   }
 }
 

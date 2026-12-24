@@ -220,7 +220,7 @@ private struct CompetencyCard: View {
   }
 
   /// Its folder, its course in a combined class, and its colour.
-  private var belongs: some View {
+  @ViewBuilder private var belongs: some View {
     HStack(spacing: Look.space3) {
       if !now.map.folders.isEmpty {
         Picker(
@@ -236,7 +236,8 @@ private struct CompetencyCard: View {
         }
         .fixedSize()
       }
-      if now.map.subjects.count > 1 {
+      let courses = now.map.subjects.filter { !$0.isGone }
+      if courses.count > 1 {
         Picker(
           Labels.course,
           selection: Binding {
@@ -244,7 +245,7 @@ private struct CompetencyCard: View {
           } set: {
             model.press(Act.act(.course, [id], subject: $0))
           }
-        ) { ForEach(now.map.subjects) { Text($0.name).tag(Door.SubjectId?.some($0.id)) } }
+        ) { ForEach(courses) { Text($0.name).tag(Door.SubjectId?.some($0.id)) } }
         .fixedSize()
       }
       Spacer(minLength: 0)

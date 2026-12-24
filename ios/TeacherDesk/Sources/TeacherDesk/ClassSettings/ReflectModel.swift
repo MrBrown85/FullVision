@@ -103,6 +103,18 @@ final class ReflectModel {
     }
   }
 
+  /// Only one of the teacher's own, and only while nobody has answered.
+  func delete(_ card: Rules.ReflectLine) async {
+    guard let asked = try? await rules.askReflectionDeleted(classId, id: card.id) else { return }
+    guard let asks = asked.asks else { return said[card.key] = asked.says }
+    await talk.ask(asks, isDanger: true) { [weak self] in
+      guard let self else { return }
+      let why = (try? await rules.reflectionDeleted(classId, id: card.id)) ?? Labels.cantDelete
+      said[card.key] = why.isEmpty ? nil : why
+      try? await read()
+    }
+  }
+
   func openStudent(_ id: Door.StudentId) {
     Task {
       await desk.openClass(classId)

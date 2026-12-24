@@ -110,7 +110,7 @@ struct ClassSettingsPage: View {
           }
         }
       }
-      ClassActionsMenu(desk: desk, classId: model.classId, talk: talk, today: today)
+      ClassActionsMenu(desk: desk, classId: model.classId, talk: talk)
     }
   }
 
@@ -137,7 +137,7 @@ struct ClassSettingsPage: View {
   @ViewBuilder private func panel(_ details: Door.ClassDetails) -> some View {
     switch tab {
     case "details": ScrollView { ClassDetailsTab(details: details, model: model).padding(.bottom, Look.space5) }
-    case "students": ClassStudentsTab(model: students, today: today)
+    case "students": ClassStudentsTab(model: students)
     case "grading": GradingTabView(model: grading)
     case "terms": TermsTabView(model: terms)
     case "questionnaires": ReflectTabView(model: reflect, className: details.name)
