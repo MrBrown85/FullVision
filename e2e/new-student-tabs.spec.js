@@ -115,3 +115,21 @@ test('View as Student draws the student’s own page, and Escape gives the keybo
   await expect(preview).toHaveCount(0);
   await expect(button(page, 'View as Student')).toBeFocused();
 });
+
+test('View as Student closes when the Student Page goes off, or another class is opened (AA9)', async ({ page }) => {
+  await openTab(page, 'overview');
+  const preview = page.getByRole('dialog', { name: /Previewing as/ });
+  await expect(button(page, 'View as Student')).toBeVisible();
+  const other = { id: 'other', name: 'Math 9', gradingSystem: 'proficiency' };
+  await page.evaluate(math => window.saveCourses({ ...window.COURSES, other: math }), other);
+  await button(page, 'View as Student').click();
+  await page.evaluate(() => window.setStudentPageSwitch('sci8', true));
+  await expect(preview).toContainText('Noor Al-Rashid');
+  await page.evaluate(() => window.switchActiveCourse('other'));
+  await expect(preview).toHaveCount(0);
+  await openTab(page, 'overview');
+  await button(page, 'View as Student').click();
+  await expect(preview).toContainText('Noor Al-Rashid');
+  await page.evaluate(() => window.setStudentPageSwitch('sci8', false));
+  await expect(preview).toHaveCount(0);
+});

@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { readReportBadges, readReportEnd, readReportRoster } from '../data-api/reportRoster.ts';
@@ -36,6 +36,7 @@ import { usePrintList, useTellFound } from './printList.ts';
 import css from './Sidebar.module.css';
 import { Days, Overdue } from './LastObserved.tsx';
 import { useCommentRoster } from './useCommentRoster.ts';
+import { useLastStudent } from './useLastStudent.ts';
 import { goToNext, useLastObserved } from './useLastObserved.ts';
 import { useReportBeside } from './useReportBeside.ts';
 import { usePicked } from './usePicked.tsx';
@@ -60,11 +61,14 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   none: 'None',
 };
 
-/** The student on screen, and their tab, which the next one opens on too. */
-function useShownStudent() {
+/** The student on screen, and their tab, which the next one opens on too. Beside Bulletins, the one selected: View as
+    Student opens as them. */
+function useShownStudent(classId: ClassId) {
   const { id, tab = '', ob = '' } = useSearch({ from: `/frame${STUDENT_PAGE}`, shouldThrow: false }) ?? {};
   const shown = useDoor(() => (id ? studentIdNow(id) : null));
-  return { id: shown, tab: tabLinked(tab, ob) ?? '' };
+  const isOnBulletins = useLocation({ select: ({ pathname }) => pathname === '/bulletins' });
+  const last = useLastStudent(classId);
+  return { id: shown, selected: isOnBulletins ? last : null, tab: tabLinked(tab, ob) ?? '' };
 }
 
 /** The class's students with these letters in their names, in the teacher's order. */
@@ -84,7 +88,7 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
   const found = useFound(classId, report, typed);
   useTellFound(typed.trim() ? found.map(({ id }) => id) : null);
   const navigate = useNavigate();
-  const shown = useShownStudent();
+  const shown = useShownStudent(classId);
   const comments = useCommentRoster(classId);
   const observed = useLastObserved(classId);
   const open = async (id: ClassId) => {
@@ -160,6 +164,7 @@ function Names(props: {
           href={comments?.at(student.id) ?? studentAt(classId, student.id, props.shown.tab)}
           isShown={student.id === shown}
           beside={printing?.shown ?? null}
+          isSelected={student.id === props.shown.selected}
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
           {!comments && !observed && (
@@ -246,6 +251,12 @@ function ShowMenu({ classId }: { readonly classId: ClassId }) {
   );
 }
 
+const Flag = () => (
+  <span className={css['flag']} role="img" aria-label="Flagged">
+    ⚑
+  </span>
+);
+
 function StudentRow(props: {
   readonly classId: ClassId;
   readonly student: Student;
@@ -253,6 +264,8 @@ function StudentRow(props: {
   readonly isShown: boolean;
   /** Whose report is on screen, among several picked: they alone are the current one. */
   readonly beside: StudentId | null;
+  /** Beside Bulletins, whom View as Student opens as. */
+  readonly isSelected: boolean;
   /** What stands under the name. */
   readonly note: string;
   /** What stands beside it. */
@@ -272,7 +285,7 @@ function StudentRow(props: {
       <a
         className={css['row']}
         href={props.href}
-        aria-current={props.isShown ? 'page' : (props.beside ? isBeside : isPicked) || undefined}
+        aria-current={props.isShown ? 'page' : (props.beside ? isBeside : isPicked || props.isSelected) || undefined}
         data-picked={isPicked || undefined}
         data-beside={isBeside || undefined}
         onClick={pick}
@@ -281,11 +294,7 @@ function StudentRow(props: {
         <StudentPicture initials={student.initials} colour={student.colour} />
         <span className={css['who']}>
           <span className={css['name']} title={student.name}>
-            {student.flagged && (
-              <span className={css['flag']} role="img" aria-label="Flagged">
-                ⚑
-              </span>
-            )}
+            {student.flagged && <Flag />}
             {student.name}
           </span>
           {props.note && <span className={css['note']}>{props.note}</span>}

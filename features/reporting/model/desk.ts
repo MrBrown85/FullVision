@@ -141,7 +141,8 @@ export function recordOf(desk: Desk, rows: readonly Row[], approvedAt = ''): Com
   const isMoved = before?.pronouns?.subj && !isSamePronouns(before.pronouns, facts.pronouns);
   // Until it is approved again, a comment written with other pronouns keeps the record that says so.
   if (!approvedAt && isMoved) return { v: 1, sentences: [], ...before, name, ...own };
-  if (!approvedAt && !rows.some(row => row.sentence)) return { v: 1, ...before, sentences: [], name, ...own };
+  const isRecorded = rows.some(({ sentence, isEdited, step }) => sentence || (isEdited && step));
+  if (!approvedAt && !isRecorded) return { v: 1, ...before, sentences: [], name, ...own };
   const at = approvedAt || before?.approved_at;
   const full = asOfReport(place.classId, place.report, () =>
     commentBank().draftMeta(linesOf(rows), facts, {

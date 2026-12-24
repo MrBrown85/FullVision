@@ -53,6 +53,9 @@ test('with no choice made neither way is marked, and looking chooses nothing (H6
   expect(await stored()).toBeNull();
   await button(page, 'When I Return Them').click();
   await expect(ways.getByRole('button', { pressed: true })).toHaveText('When I Return Them');
+  // As it was kept, not as the open page has it.
+  await page.reload();
+  await expect(ways.getByRole('button', { pressed: true })).toHaveText('When I Return Them');
   expect(await stored()).toBe('on_return');
 });
 

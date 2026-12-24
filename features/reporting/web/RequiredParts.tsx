@@ -60,7 +60,7 @@ function WriteIt({ part, box }: { readonly part: RequiredPart; readonly box: Box
       <button
         type="button"
         className={css['write']}
-        onClick={event => openBank(partOfStep(part.step) ?? 'grade', event.currentTarget)}
+        onClick={() => openBank(partOfStep(part.step) ?? 'grade', part.step)}
       >
         {LABELS.browse}
       </button>

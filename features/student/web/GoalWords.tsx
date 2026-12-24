@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { sendHeld } from '../../../data-api/heldSave.ts';
 import type { GoalCard } from '../model/goals.ts';
 import { saveGoal, saveReflection, STEPS } from '../model/goals.ts';
 import { LABELS } from '../model/labels.ts';
@@ -67,7 +68,7 @@ function GoalBox({ card, onClose }: { readonly card: GoalCard; readonly onClose:
   const save = (typed: string) => {
     const { undo } = saveGoal(classId, studentId, card.id, typed);
     onClose();
-    if (undo) say(LABELS.goalRemoved, undo);
+    if (undo) say(LABELS.goalRemoved, undo, { onGone: sendHeld });
   };
   return (
     <WordsBox

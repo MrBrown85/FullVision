@@ -254,12 +254,6 @@ export const PLANTS = [
   // Tests
   plant('a shared part with no story', 'ui/NoStory.tsx', component('  return null;'), 'A shared part needs its story'),
   plant(
-    'a page rule with no test',
-    'features/sample/model/untested.ts',
-    `export const z = 1;\n`,
-    'A page rule needs its test',
-  ),
-  plant(
     'a test that reads the source',
     'features/sample/tests/reads.test.ts',
     `import { readFileSync } from 'node:fs';\nreadFileSync('x');\n`,

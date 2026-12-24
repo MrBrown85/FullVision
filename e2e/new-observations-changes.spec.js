@@ -212,3 +212,84 @@ test('the edit window and a follow-up pass the accessibility check, but for the 
     .analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
 });
+
+const stored = (page, key) => page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
+const notesKept = async page => Object.values(await stored(page, 'gb-quick-obs-sci8')).flat();
+const noteBox = page => page.getByRole('region', { name: 'Add Observation' }).getByRole('textbox');
+
+test('a note the filters leave out is saved, and shown once they are cleared (C9)', async ({ page }) => {
+  await openWith(page, NOTE);
+  await button(cards(page).first(), 'Filter by Strength').click();
+  await noteBox(page).fill('@Cece Needs a hand !growth ');
+  await noteBox(page).press('End');
+  await page.keyboard.press('Enter');
+  await expect(noteBox(page)).toHaveValue('');
+  expect((await notesKept(page)).map(({ sentiment }) => sentiment).sort()).toEqual(['growth', 'strength']);
+  await expect(cards(page)).toHaveCount(1);
+  await page.getByRole('button', { name: /^Remove Filter/ }).click();
+  await expect(card(page, 'Needs a hand')).toHaveCount(1);
+});
+
+test('Flag on a concern from this page’s box flags the student, and Undo takes it off (C13)', async ({ page }) => {
+  const [cece] = await openWith(page, NOTE);
+  const isFlagged = async () => Boolean((await stored(page, 'gb-flags-sci8'))?.[cece]);
+  expect(await isFlagged()).toBe(false);
+  await noteBox(page).pressSequentially('@Cece !concern Left early');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^Flag Cece/ }).click();
+  await expect.poll(isFlagged).toBe(true);
+  await expect(roster(page).getByRole('link', { name: /Cece/ }).getByRole('img', { name: 'Flagged' })).toBeVisible();
+  await expect(page.getByText('Cece flagged')).toBeVisible();
+  await button(page, 'Undo').click();
+  await expect.poll(isFlagged).toBe(false);
+});
+
+test('a follow-up saved in the edit window stays when the edit is cancelled (H11)', async ({ page }) => {
+  await openWith(page, NOTE);
+  await page.getByRole('button', { name: /^Edit observation for/ }).press('Enter');
+  await expect(editing(page)).toContainText('None yet.');
+  await words(page).fill('Never saved');
+  await button(editing(page), '+ Follow Up').click();
+  await button(following(page), 'Called Home').click();
+  await button(following(page), 'Save').click();
+  await button(editing(page), 'Cancel').click();
+  const [note] = await notesKept(page);
+  expect(note).toMatchObject({ text: 'Led the lab', followUps: [{ kind: 'called_home' }] });
+});
+
+test('the same window changes and deletes a note from the student’s own page (G16)', async ({ page }) => {
+  const [cece] = await openWith(page, NOTE);
+  await page.goto(`${NEW_APP}/student?id=${cece}&course=sci8&tab=evidence`);
+  const open = page.getByRole('button', { name: /^Edit observation for/ });
+  await open.first().press('Enter');
+  await words(page).fill('Led the lab well');
+  await button(editing(page), 'Save').click();
+  await expect(page.getByText('Led the lab well')).toBeVisible();
+  expect((await notesKept(page)).map(({ text }) => text)).toEqual(['Led the lab well']);
+  await open.first().press('Enter');
+  await button(editing(page), 'Delete').click();
+  await expect(open).toHaveCount(0);
+  await page.goto(NEW_APP + '/observations'); // loading the app afresh ends Undo
+  await expect(page.getByText('No Observations Yet')).toBeVisible();
+  expect(await notesKept(page)).toEqual([]);
+});
+
+test('a follow-up’s words are on no comment, report or student’s page (H13)', async ({ page }) => {
+  const SECRET = 'Zebra call notes';
+  const [cece] = await openWith(page, { ...NOTE, followUps: [{ id: 'f', kind: 'called_home', text: SECRET }] });
+  await page.getByRole('button', { name: /^1 Follow-Up/ }).click();
+  await expect(page.getByText(SECRET)).toBeVisible(); // here, for the teacher
+  const says = async () => page.evaluate(() => document.body.innerText);
+  await page.goto(`${NEW_APP}/reports?course=sci8&tab=questionnaire&student=${cece}`);
+  await page.getByRole('button', { name: /^Observations Only You 1/ }).click();
+  await expect(page.getByText('Led the lab').first()).toBeVisible(); // the note is offered to the comment
+  expect(await says()).not.toContain(SECRET);
+  await page.goto(`${NEW_APP}/reports?course=sci8&tab=progress&student=${cece}`);
+  await expect(page.getByRole('button', { name: /Print/ }).first()).toBeVisible();
+  expect(await says()).not.toContain(SECRET);
+  await page.goto(`${NEW_APP}/student?id=${cece}&course=sci8`);
+  await button(page, 'View as Student').click();
+  const preview = page.getByRole('dialog', { name: /Previewing as/ });
+  await expect(preview).toContainText('My Learning');
+  expect(await preview.innerHTML()).not.toContain(SECRET);
+});
