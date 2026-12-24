@@ -23,7 +23,7 @@ struct ObservationsFilterTests {
   }
 
   @Test func searchFindsByWordAndStartsAtTheNewest() async throws {
-    let (page, model) = try await PageInWindow.filtering(mac)
+    let (page, model) = try await PageInWindow.filtering(mac, all: true)
     defer { page.close() }
     model.showMore()
     try await until { model.limit == 100 }
@@ -205,22 +205,22 @@ struct ObservationsFilterTests {
 
   // Leaving is the way out of every filter.
   @Test func theNextVisitStartsWithNone() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.observations))
+    let page = try await PageInWindow.demo(mac, at: .page(.observations), setUp: PageInWindow.fewNotes)
     defer { page.close() }
-    try await page.shows(Labels.showMore)
     let (type, chip) = ("\(Labels.filterBy) Growth", "\(Labels.removeFilter): Growth")
+    try await page.shows(type)
     try page.spoken.press(type)
     try await until { page.spoken.canPress(chip) }
     page.desk.place = .page(.gradebook)
     try await until { !page.has(Labels.addObservation) }
     page.desk.place = .page(.observations)
-    try await page.shows(Labels.showMore)
+    try await page.shows(type)
     #expect(!page.spoken.canPress(chip))
   }
 
   // The same card can be the first new one twice.
   @Test func showMoreMovesTheKeyboardAgainAfterASearch() async throws {
-    let (page, model) = try await PageInWindow.filtering(mac)
+    let (page, model) = try await PageInWindow.filtering(mac, all: true)
     defer { page.close() }
     func showMore() async throws {
       try page.spoken.press(Labels.showMore)
@@ -255,7 +255,7 @@ struct ObservationsFilterTests {
   }
 
   @Test func theMenuLinesAreDimmedElsewhereAndWhileLocked() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
+    let desk = try await PageInWindow.demoDesk(mac, setUp: PageInWindow.fewNotes)
     desk.place = .page(.observations)
     let page = PageInWindow(desk, showing: Lines())
     defer { page.close() }

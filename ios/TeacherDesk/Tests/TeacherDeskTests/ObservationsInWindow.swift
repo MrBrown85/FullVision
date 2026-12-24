@@ -5,12 +5,25 @@ import Testing
 @testable import TeacherKit
 
 extension PageInWindow {
-  /// Observations by itself, once its first notes are up, on a model the test holds.
-  static func filtering(_ mac: OneMac) async throws -> (PageInWindow, ObservationsModel) {
-    let desk = try await demoDesk(mac)
+  /// Leaves the sample class its newest three notes of each type: a window of fifty takes a while to read out.
+  static let fewNotes = """
+    (() => {
+      const all = getQuickObs('sci8');
+      const newest = Object.values(all).flat().sort((a, b) => b.created.localeCompare(a.created));
+      const kept = new Set(['strength', 'growth', 'concern', 'note']
+        .flatMap(type => newest.filter(note => note.sentiment === type).slice(0, 3)));
+      saveQuickObs('sci8', Object.fromEntries(
+        Object.entries(all).map(([student, notes]) => [student, notes.filter(note => kept.has(note))])));
+    })()
+    """
+
+  /// Observations by itself, once its first notes are up, on a model the test holds. `all` is every sample note.
+  static func filtering(_ mac: OneMac, all: Bool = false) async throws -> (PageInWindow, ObservationsModel) {
+    let desk = try await demoDesk(mac, setUp: all ? nil : fewNotes)
     let model = ObservationsModel(desk, try #require(desk.classId))
     let page = PageInWindow(desk, showing: ObservationsFeed(model: model))
-    try await page.shows(Rules.ObservationsLabels.showMore)
+    try await until { model.cards.count == (all ? 50 : 12) }
+    try await page.shows(all ? Rules.ObservationsLabels.showMore : Shared.hidden)
     return (page, model)
   }
 
