@@ -14,13 +14,28 @@ struct StudentTabPart: View {
   private var id: Door.StudentId { shown.student.id }
 
   var body: some View {
-    switch shown.tab {
-    case .overview: overview
-    case .comps: competencies
-    case .grades: grades
-    case .work: work
-    case .evidence: notes
-    case .profile: profile
+    VStack(spacing: 0) {
+      switch shown.tab {
+      case .overview: overview
+      case .comps: competencies
+      case .grades: grades
+      case .work: work
+      case .evidence: notes
+      case .profile: profile
+      }
+    }
+    .task(id: shown.figures.work) { await askForFirstPictures() }
+  }
+
+  /// The first screen of the Work tab's pictures are here before it is opened, unless the Mac is saving power.
+  private func askForFirstPictures() async {
+    guard shown.figures.work != nil, !ProcessInfo.processInfo.isLowPowerModeEnabled,
+      let tab = try? await rules.readWorkPicked(model.classId, studentId: id, picks: StudentVisit.allWork)
+    else { return }
+    for card in tab.cards.prefix(18) where card.handIn.writing.isEmpty {
+      guard let page = card.handIn.pages.first, page.hasThumb else { continue }
+      let cell = Door.Cell(classId: model.classId, studentId: id, assessmentId: card.id)
+      model.pictures.ask(.init(cell: cell, id: page.id, size: .thumb))
     }
   }
 

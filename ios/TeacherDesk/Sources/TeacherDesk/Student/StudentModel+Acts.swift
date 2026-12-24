@@ -58,7 +58,8 @@ extension StudentModel {
   func graded(_ grader: Grader) async {
     await grader.finish()
     guard let told = grader.told else { return }
-    say(told.words, undo: told.change.map { change in { grader.takeBack(change) } })
+    guard let change = told.change else { return say(told.words, undo: nil) }
+    say(told.words) { grader.takeBack(change) }
   }
 
   /// A box to write observations of this student in and, when it is given, of one competency.

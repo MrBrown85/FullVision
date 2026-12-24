@@ -134,7 +134,7 @@ struct RubricCardShown: View {
   }
 
   private func level(_ cell: Rules.RubricCardCell) -> some View {
-    let level = card.levels.first { $0.key == cell.key }?.level ?? 0
+    let level = Double(card.levels.first { $0.key == cell.key }?.level ?? 0)
     let checks = cell.checks.map { "\($0.isTicked ? "☑" : "☐") \($0.words)" }
     let words = ([(cell.isOn ? "✓ " : "") + cell.words] + checks).joined(separator: "\n")
     return self.cell(

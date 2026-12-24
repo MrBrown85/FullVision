@@ -46,9 +46,10 @@ struct YourWorkPart: View {
 /// All, Assessed and Missing, with their counts when they are given.
 @MainActor
 func pieceChips(_ count: (Rules.PieceFilter) -> Double? = { _ in nil }) -> [ShowChips<Rules.PieceFilter>.Chip] {
-  [(.all, Labels.all), (.assessed, Labels.assessed), (.missing, Labels.missing)].map {
-    ShowChips.Chip(id: $0.0, name: $0.1, count: count($0.0))
+  func chip(_ id: Rules.PieceFilter, _ name: String) -> ShowChips<Rules.PieceFilter>.Chip {
+    ShowChips.Chip(id: id, name: name, count: count(id))
   }
+  return [chip(.all, Labels.all), chip(.assessed, Labels.assessed), chip(.missing, Labels.missing)]
 }
 
 private struct PieceToRead: View {

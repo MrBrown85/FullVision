@@ -31,7 +31,8 @@ final class StudentVisit {
   var openPiece: Door.AssessmentId?
 
   // Work.
-  var picks = Rules.WorkPicks(competency: "", category: "", show: .all, sort: .new)
+  static let allWork = Rules.WorkPicks(competency: "", category: "", show: .all, sort: .new)
+  var picks = allWork
 
   // Observations: what narrows them, what is done to one and which private ones show, and the box for the next.
   var asks = Rules.NoteAsks(type: .all, line: "", search: "")
