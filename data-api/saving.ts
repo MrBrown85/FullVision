@@ -48,7 +48,7 @@ export const trySavingAgain = (): void => {
   retryFromSyncDot();
   const open = openClassId();
   if (!open || !_isUuid(open) || courseLoadFailed(open) || _classFresh[open] || isOffline()) return;
-  readClassAgain(open).catch(reportError);
+  readClassAgain(open).catch(() => {}); // a load that fails is on the dot already
   noteChoice(); // the check that starts is told by nothing else
 };
 

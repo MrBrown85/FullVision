@@ -203,6 +203,7 @@ it('reads a class again when the app started with no connection and left the ser
   const asked = [];
   globalThis.getSupabase = () => ({
     rpc: async name => (asked.push(name), { data: null, error: { message: 'no answer' } }),
+    auth: { getSession: async () => (asked.push('sign-in'), { data: { session: null }, error: null }) },
   });
   const again = readClassAgain(CID);
   await vi.advanceTimersByTimeAsync(60_000);
