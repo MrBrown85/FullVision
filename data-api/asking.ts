@@ -4,7 +4,7 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { readClass } from './classes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId, toClassId } from './ids.ts';
+import { toAssessmentId, toClassId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { getQuiz } from '../shared/data-quizzes.ts';
 import { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
@@ -14,7 +14,7 @@ import '../shared/team-groups.ts';
 import '../shared/data-teams-demo.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { COURSES, courseDayOf } from '../shared/data.ts';
-import { readStudents } from './students.ts';
+import { colourOf, readStudents } from './students.ts';
 
 /** A question with no answer yet, in the student's own words. */
 export interface StudentQuestion {
@@ -72,12 +72,18 @@ export const readEveryQuestion = kept((classId: ClassId): readonly StudentQuesti
 });
 
 /** Groups that students made themselves, waiting for the teacher's OK. */
+/** One of a group that is asking, as the class list draws them. */
+interface AskingMember {
+  readonly initials: string;
+  readonly colour: string;
+}
+
 export interface GroupsAsking {
   readonly assessmentId: AssessmentId;
   readonly title: string;
   readonly count: number;
   /** Up to three of the first group's members. */
-  readonly initials: readonly string[];
+  readonly members: readonly AskingMember[];
 }
 
 const asking = new Map<ClassId, readonly GroupsAsking[]>();
@@ -92,11 +98,11 @@ export async function lookForGroupsAsking(classId: ClassId): Promise<void> {
     const [first] = listOf(groups).map(fieldsOf);
     // A quiz is done alone.
     if (!first || fieldsOf(getQuiz(classId, textOf(assessmentId)))['quiz']) return [];
-    const initials = listOf(first['members']).map(member => textOf(fieldsOf(member)['initials']));
+    const members = listOf(first['members'])
+      .map(fieldsOf)
+      .map(({ id, initials }) => ({ initials: textOf(initials), colour: colourOf(toStudentId(id)) }));
     const count = listOf(groups).length;
-    return [
-      { assessmentId: toAssessmentId(assessmentId), title: textOf(title), count, initials: initials.slice(0, 3) },
-    ];
+    return [{ assessmentId: toAssessmentId(assessmentId), title: textOf(title), count, members: members.slice(0, 3) }];
   });
   asking.set(classId, found);
   noteChoice();

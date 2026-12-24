@@ -13,7 +13,7 @@
 }
 
 .form {
-  width: min(100%, 1040px);
+  width: min(100%, 1160px);
   margin: 0 auto;
   padding: 0 var(--space-4);
 }
@@ -73,8 +73,8 @@
 
 .row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-4) var(--space-3);
 }
 
 .link {

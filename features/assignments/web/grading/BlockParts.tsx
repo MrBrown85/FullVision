@@ -30,9 +30,7 @@ export function Members(props: { readonly assessmentId: AssessmentId; readonly s
                 <ActionMenu
                   label={`More for ${name}`}
                   actions={[{ name: LABELS.gradeSeparately, onChoose: () => gradeSeparately(cell) }]}
-                >
-                  <Icon name="more" />
-                </ActionMenu>
+                />
               </>
             )}
           </div>

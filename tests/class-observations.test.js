@@ -11,10 +11,12 @@ import {
   readOlderComing,
   readToday,
 } from '../data-api/classObservations.ts';
-import { onChange } from '../data-api/changes.ts';
+import { noteChoice, onChange } from '../data-api/changes.ts';
 import { readClassState } from '../data-api/classes.ts';
 import { followed } from '../data-api/useUncovered.ts';
+import { saveFollowUp } from '../data-api/followUps.ts';
 import { addObservation, readObservationsOn } from '../data-api/observations.ts';
+import { readNote } from '../features/observations/model/edit.ts';
 
 const cid = 'noticed';
 const late = { id: 'late', text: 'Stayed to help', dims: ['respect'], created: '2026-10-17T04:00:00.000Z' }; // 9 pm on the 16th in BC
@@ -70,6 +72,21 @@ it('keeps a note from a reflection private, whatever type it is given (F6)', () 
     expect(isPrivate(note)).toBe(true);
   }
   expect(isPrivate(only({ sentiment: 'strength', context: 'discussion' }))).toBe(false);
+});
+
+it('keeps a concern a concern, and says none of its words or its follow-ups’ until Show (F5 G1 H4)', () => {
+  saveQuickObs(cid, {});
+  const about = { type: 'concern', context: 'discussion', tagIds: ['respect'], assessmentId: null, mapLineId: null };
+  addObservation(cid, { ...about, starterId: null, studentId: 'ana', text: 'Cried at lunch' });
+  const [note] = readClassObservations(cid);
+  expect(note).toMatchObject({ type: 'concern', context: 'discussion', tags: [{ id: 'respect' }] });
+  saveFollowUp(cid, note.id, null, { kind: 'called_home', text: 'Mum will ring' });
+  noteChoice();
+  const covered = readNote(cid, 'ana', note.id, []);
+  expect(covered.card).toMatchObject({ isCovered: true, text: '', typeName: 'Concern' });
+  expect(JSON.stringify(covered.card)).not.toMatch(/Cried|Mum/);
+  const key = `ana|${note.id}`;
+  expect(JSON.stringify(readNote(cid, 'ana', note.id, [key]).card)).toMatch(/Cried.*Mum/);
 });
 
 it('says so of one about a piece of work too', () => {

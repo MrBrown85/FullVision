@@ -43,3 +43,4 @@ export const ACountOfNone: Story = {
   },
 };
 export const Off: Story = { args: { kind: 'toggles', isOff: true } };
+export const Small: Story = { args: { kind: 'toggles', isSmall: true } };

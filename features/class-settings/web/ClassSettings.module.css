@@ -36,7 +36,7 @@
 }
 
 .name {
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
