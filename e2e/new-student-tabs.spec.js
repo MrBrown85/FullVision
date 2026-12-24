@@ -119,6 +119,7 @@ test('View as Student draws the student’s own page, and Escape gives the keybo
 test('View as Student closes when the Student Page goes off, or another class is opened (AA9)', async ({ page }) => {
   await openTab(page, 'overview');
   const preview = page.getByRole('dialog', { name: /Previewing as/ });
+  await expect(button(page, 'View as Student')).toBeVisible();
   const other = { id: 'other', name: 'Math 9', gradingSystem: 'proficiency' };
   await page.evaluate(math => window.saveCourses({ ...window.COURSES, other: math }), other);
   await button(page, 'View as Student').click();
