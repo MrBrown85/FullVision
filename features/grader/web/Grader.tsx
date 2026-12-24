@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { lookForHandIns } from '../../../data-api/studentWork.ts';
+import { lookAgain } from '../../../data-api/studentWork.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { Bar } from './Bar.tsx';
 import { Foot } from './Foot.tsx';
@@ -45,16 +45,16 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
   const { studentId, assessmentId, classId } = shown.cell;
-  const { isBeside, letChange } = useSide(`${studentId} ${assessmentId}`, shown.work !== null);
+  const { isBeside, asked, answered } = useSide(`${studentId} ${assessmentId}`, shown.work !== null);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
   useOpeningPress();
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
-  const lookAgain = () => {
-    letChange();
-    lookForHandIns(classId);
+  const tryAgain = () => {
+    asked();
+    lookAgain(classId).then(answered, answered);
   };
   useStep(studentId, page, work);
   return (
@@ -75,7 +75,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
             {/* Under the cards, so it moves none of them as it comes and goes. */}
             {shown.workFailed && (
               <div className={css['failed']}>
-                <Said words={shown.workFailed} onAgain={lookAgain} />
+                <Said words={shown.workFailed} onAgain={tryAgain} />
               </div>
             )}
             <Foot grading={grading} shown={shown} />

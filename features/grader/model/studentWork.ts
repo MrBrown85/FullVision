@@ -102,10 +102,15 @@ function chipIn(sent: HandIn, whose: Whose): WorkChip {
 const daysLate = (days: number, one: string, more: string): string =>
   days > 0 ? `${days} ${days === 1 ? one : more}` : '';
 
-/** With nothing in. Null when it may only be that it isn't here. */
-function chipOut(work: StudentWork, status: Mark['status']): WorkChip | null {
+/** Nothing sent is not nothing in: a recording or a link doesn't show here. */
+const mayHaveOther = ({ isOtherIn, takesOther }: StudentWork): boolean => isOtherIn || takesOther;
+
+/** With nothing in. Null when it may only be that it isn't here, or when the line says another of the group has work in:
+    the bar names the group, and this is one member's. */
+function chipOut(work: StudentWork, status: Mark['status'], { areOthersIn }: Whose): WorkChip | null {
+  if (areOthersIn && work.load === 'ready') return null;
   if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
-  if (status !== 'missing' && (work.load !== 'ready' || work.mayHaveOther)) return null;
+  if (status !== 'missing' && (work.load !== 'ready' || mayHaveOther(work))) return null;
   const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
   const due = daysLate(work.daysLate, 'day late', 'days late') || (work.due && `Due ${work.due}`);
   return { words, line: joined([words, due], ' · ') };
@@ -116,11 +121,12 @@ function lateOf({ sent, daysLate: days }: StudentWork, chip: WorkChip | null, st
   return chip && status !== 'excused' ? daysLate(days, 'Day Late', 'Days Late') : '';
 }
 
-function saidOf({ load, sent, mayHaveOther }: StudentWork, { areOthersIn }: Whose): string {
+function saidOf(work: StudentWork, { areOthersIn }: Whose): string {
+  const { load, sent } = work;
   if (load === 'failed') return LABELS.workFailed;
   if (load === 'reading') return LABELS.workOpening;
   if (areOthersIn) return LABELS.othersIn;
-  if (!sent) return mayHaveOther ? LABELS.mayBeOther : LABELS.nothingIn;
+  if (!sent) return mayHaveOther(work) ? LABELS.mayBeOther : LABELS.nothingIn;
   if (sent.hasOther) return LABELS.hasOther;
   if (sent.pages.length || sent.writings.length) return '';
   return sent.how === 'paper' ? LABELS.onPaper : LABELS.hasOther;
@@ -135,7 +141,7 @@ function noteOf(sent: HandIn, whose: Whose): WorkNote | null {
 /** The work's side of the Grader. */
 export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose): GraderWorkSide {
   const { load, sent } = work;
-  const chip = sent ? chipIn(sent, whose) : chipOut(work, status);
+  const chip = sent ? chipIn(sent, whose) : chipOut(work, status, whose);
   const writings = sent?.writings ?? [];
   const pages = sent?.pages ?? [];
   return {

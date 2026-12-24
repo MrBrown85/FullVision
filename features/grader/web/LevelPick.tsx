@@ -1,29 +1,9 @@
 import type { MouseEvent } from 'react';
-import { useRef } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './LevelPick.module.css';
-
-/** A − or + this soon after its level was picked, and this near the same place, is a second press on the level: they come
-    up under the pointer. From the keyboard, a click has no detail, and is never one. */
-const AGAIN = { ms: 1000, px: 4, fingerPx: 10 };
-
-const isFinger = ({ nativeEvent }: MouseEvent): boolean =>
-  'pointerType' in nativeEvent && nativeEvent.pointerType === 'touch';
-
-interface Picked {
-  readonly press: MouseEvent;
-  readonly key: number;
-  readonly studentId: StudentId;
-}
-
-const isAgain = (press: MouseEvent, last: MouseEvent): boolean =>
-  last.detail > 0 &&
-  press.detail > 0 &&
-  press.timeStamp - last.timeStamp < AGAIN.ms &&
-  Math.hypot(press.clientX - last.clientX, press.clientY - last.clientY) <=
-    (isFinger(press) ? AGAIN.fingerPx : AGAIN.px);
+import { usePickedAgain } from './usePickedAgain.ts';
 
 /** The levels in one bar. The chosen one has its − and + beside its name. */
 export function LevelPick(props: {
@@ -35,15 +15,11 @@ export function LevelPick(props: {
 }) {
   const { studentId, card } = props;
   const { levels, signs, barLabel } = card;
-  const picked = useRef<Picked>(null);
-  const press = (key: number, sign: -1 | 1) => (event: MouseEvent) => {
-    const last = picked.current;
-    if (last?.key === key && last.studentId === studentId && isAgain(event, last.press)) props.onPick(key);
-    else props.onSign(sign);
-    picked.current = null;
-  };
+  const again = usePickedAgain(studentId);
+  const press = (key: number, sign: -1 | 1) => (event: MouseEvent) =>
+    again.takeAgain(event, key) ? props.onPick(key) : props.onSign(sign);
   return (
-    <div role="group" aria-label={barLabel} className={css['bar']}>
+    <div role="group" aria-label={barLabel} className={css['bar']} onPointerDown={again.onPointerDown}>
       {levels.map(({ key, name, short, number, level, isChosen, spoken, tip }) => (
         // One place to press, though − and + come up in it: a double press on it is never two different buttons.
         <div key={key} className={css['level']} data-level={isChosen ? level : undefined} data-one-press>
@@ -55,7 +31,8 @@ export function LevelPick(props: {
             aria-disabled={props.isLocked}
             title={tip}
             onClick={event => {
-              picked.current = isChosen ? null : { press: event, key, studentId };
+              if (isChosen) again.clear();
+              else again.pick(event, key);
               props.onPick(key);
             }}
           >

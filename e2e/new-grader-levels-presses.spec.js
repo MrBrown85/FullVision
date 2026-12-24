@@ -75,9 +75,10 @@ for (const width of [400, 1024, 1440])
       expect(wrong).toEqual([]);
     });
 
-for (const [by, isTouch, near] of [
-  ['mouse', false, 4],
-  ['finger', true, 10],
+for (const [by, isTouch, near, saysSo] of [
+  ['mouse', false, 4, true],
+  ['finger', true, 10, true],
+  ['finger, in a browser whose click doesn’t say so', true, 10, false],
 ])
   test.describe(`a second press, by ${by}`, () => {
     test.use({ hasTouch: isTouch });
@@ -87,6 +88,10 @@ for (const [by, isTouch, near] of [
     }) => {
       await page.clock.install({ time: new Date('2026-12-22T12:00:00-08:00') });
       await openAt(page, 400, 'page');
+      if (!saysSo)
+        await page.evaluate(() =>
+          document.addEventListener('click', event => Object.defineProperty(event, 'pointerType', { value: '' }), true),
+        );
       await page.clock.pauseAt(new Date('2026-12-22T12:30:00-08:00'));
       const pressTwice = async (where, ms, off) => {
         await startFrom(page, '');

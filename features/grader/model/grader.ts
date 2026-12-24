@@ -203,15 +203,18 @@ function gradingOf({ classId, studentId, assessmentId }: Cell, piece: Assessment
   } as const;
 }
 
-/** The work's side, and what is said when work that takes none here may have some in. */
-function workOf(cell: Cell, unit: GradeUnit, status: Mark['status'], students: readonly Student[], door: GraderReads) {
+/** The work's side, with its own student's status, and what is said when work that takes none here may have some in. */
+function workOf(cell: Cell, unit: GradeUnit, students: readonly Student[], door: GraderReads) {
   const { classId, assessmentId } = cell;
   const work = door.readStudentWork(classId, cell.studentId, assessmentId);
   if (!work) return { work, workFailed: door.didWorkFail(classId) ? LABELS.workFailed : '' };
-  const isIn = (id: StudentId) => Boolean(door.readStudentWork(classId, id, assessmentId)?.sent);
-  const others = work.sent?.forGroup ? [] : unit.members.filter(id => id !== cell.studentId);
+  const isIn = (id: StudentId) => {
+    const theirs = door.readStudentWork(classId, id, assessmentId);
+    return theirs !== null && (theirs.sent !== null || theirs.isOtherIn);
+  };
+  const others = work.isTogether ? [] : unit.members.filter(id => id !== cell.studentId);
   const whose = { students, isInGroup: unit.members.length > 1, areOthersIn: others.some(isIn) };
-  return { work: workSideOf(work, status, whose), workFailed: '' };
+  return { work: workSideOf(work, door.readMark(cell).status, whose), workFailed: '' };
 }
 
 /** Null once the assessment, the student or the group is gone, which closes it. */
@@ -233,7 +236,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     workCell,
     endsOn: endsOn(place, unit),
     bar: barOf(place, unit, piece, student.name, door),
-    ...workOf(workCell, unit, mark.status, students, door),
+    ...workOf(workCell, unit, students, door),
     notHere,
     note: door.hasQuiz(classId, assessmentId) ? LABELS.quizAnswers : '',
     statuses: statuses.map(each => ({ ...each, isOn: each.status === mark.status })),
