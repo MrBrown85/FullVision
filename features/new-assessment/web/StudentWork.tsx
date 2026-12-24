@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { hasQuiz } from '../../../data-api/grading.ts';
+import { lookForHandIns } from '../../../data-api/studentWork.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { HandInAsked, WorkKind, WorkOffer } from '../../../data-api/workAsked.ts';
 import { readWorkOffer, termEnd } from '../../../data-api/workAsked.ts';
@@ -36,6 +37,7 @@ export function StudentWork({ form }: { readonly form: Form }) {
   const offer = useDoor(() => readWorkOffer(classId));
   const isQuiz = useDoor(() => editing !== null && hasQuiz(classId, editing.id));
   const [lit, setLit] = useState<WorkKind | null>(null);
+  useEffect(() => lookForHandIns(classId), [classId]); // what each piece asks for comes with the work
   const { work } = draft;
   const set: SetWork = change => form.change(now => ({ work: change(now.work) }));
   if (!offer.isOffered || isQuiz) return null;

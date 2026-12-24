@@ -5,8 +5,10 @@ import type { CompetencyId } from '../../../data-api/ids.ts';
 import { folderTick } from '../../../data-api/ticks.ts';
 import type { ChoosingFolder } from '../model/choosing.ts';
 import { LABELS } from '../model/labels.ts';
+import { folderTip } from '../model/tips.ts';
 import css from './Codes.module.css';
 import { FolderName } from './FolderName.tsx';
+import { Tip } from './Tip.tsx';
 
 /** Every competency as a chip to press, in its folder, with the whole of the one pointed at in a box under them. The
     arrows move between them. */
@@ -33,7 +35,9 @@ export function Codes(props: {
         {folders.map(folder => (
           <div key={folder.id ?? ''} className={css['folder']}>
             {folder.course && <h3 className={css['course']}>{folder.course}</h3>}
-            <FolderName folder={folder} tick={folderTick(folder, chosen)} onToggle={() => onToggle(folder)} />
+            <Tip words={() => folderTip(folder, more)}>
+              <FolderName folder={folder} tick={folderTick(folder, chosen)} onToggle={() => onToggle(folder)} />
+            </Tip>
             <div className={css['chips']}>
               {folder.competencies.map(one => (
                 <button

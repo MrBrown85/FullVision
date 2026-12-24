@@ -18,3 +18,9 @@
   margin-top: var(--space-1);
   font-weight: 600;
 }
+
+/* Over a window too, which it can be in. */
+.tip.tip {
+  z-index: 10003;
+  max-width: 340px;
+}

@@ -137,7 +137,12 @@ function useClassHere(classId: ClassId, isTyped: boolean) {
 function useStops(form: AssessmentForm) {
   const [stopped, setStopped] = useState<Stop | null>(null);
   useEffect(() => {
-    if (stopped) document.querySelector<HTMLElement>('[aria-invalid=true], [data-wrong] > button')?.focus();
+    if (stopped)
+      document
+        .querySelector<HTMLElement>(
+          '[aria-invalid=true], [data-wrong] > button, [data-wrong] [role=tab]:not(:disabled)',
+        )
+        ?.focus();
   }, [stopped]);
   return {
     stop: setStopped,

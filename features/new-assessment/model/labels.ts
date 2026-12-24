@@ -210,8 +210,6 @@ export const LABELS = {
   notWhole:
     'This assessment wasn’t created, because the class didn’t load. Check your internet connection, then try again.',
   notAllowed: 'You can’t add assessments to this class.',
-  moreOptions: 'More Options in Today’s FullVision',
-  startsAgain: 'What you typed here doesn’t go with it.',
   create: 'Create Assessment',
   another: 'Create and Add Another',
   anotherTip: 'Ctrl/⌘+Shift+Enter',

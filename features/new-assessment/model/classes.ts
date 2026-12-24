@@ -60,7 +60,7 @@ export const targetsOf = (draft: AssessmentDraft, today: string): readonly Targe
     return { classId, assigned: assigned || today, due };
   });
 
-export function listed(names: readonly string[]): string {
+function listed(names: readonly string[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
 }
 

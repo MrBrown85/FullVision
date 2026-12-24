@@ -10,7 +10,7 @@ import type { AssessmentForm } from './form.ts';
 import { LABELS } from './labels.ts';
 import { scoringWays } from './scoring.ts';
 
-export interface PastRow {
+interface PastRow {
   readonly classId: ClassId;
   readonly id: AssessmentId;
   readonly title: string;

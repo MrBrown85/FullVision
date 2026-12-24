@@ -63,7 +63,6 @@ const SENTENCES = new Set([
   'notFound',
   'notWhole',
   'notAllowed',
-  'startsAgain',
   'draftTip',
 ]);
 

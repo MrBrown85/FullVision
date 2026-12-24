@@ -16,14 +16,14 @@ import { RubricComments } from '../shared/rubric-comments.ts';
 export type RubricStyle = 'standard' | 'advanced' | 'single_point';
 
 /** A box to tick while grading. */
-export interface RubricBox {
+interface RubricBox {
   readonly id: CheckId;
   readonly level: number;
   readonly label: string;
 }
 
 /** A comment kept to give again. */
-export interface KeptComment {
+interface KeptComment {
   readonly level: number;
   readonly text: string;
 }
@@ -48,7 +48,7 @@ export interface RubricRow {
 }
 
 /** One of a rubric's own levels, lowest first. `mod`: 1 for +, -1 for −. */
-export interface OwnLevel {
+interface OwnLevel {
   readonly k: number;
   readonly name: string;
   readonly level: number;

@@ -16,7 +16,7 @@ import type { AssessmentDraft } from './draft.ts';
 import type { Saved } from './saving.ts';
 
 /** What the page says of it. */
-export interface Said {
+interface Said {
   readonly words: string;
   readonly undo: ChangeId | null;
 }

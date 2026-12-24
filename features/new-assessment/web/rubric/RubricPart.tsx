@@ -33,40 +33,62 @@ export function RubricPart({ form }: { readonly form: Form }) {
     setOpen(open === id ? null : id);
   };
   const problem = form.problemAt('rubric');
-  const body = {
-    blank: () => <Blank form={form} isAsked={isAsked} onDone={() => setOpen(null)} onUse={use} />,
-    choose: () => (
-      <ChooseRubric
-        form={form}
-        onClose={() => setOpen(null)}
-        onUse={id => use({ made: draft.made?.rubric.id === id ? draft.made : null, id })}
-      />
-    ),
-    copy: () => (
-      <CopyRubric
-        form={form}
-        onClose={() => setOpen(null)}
-        onUse={rubric => use({ made: { rubric, from: null, keepsEach: true }, id: rubric.id })}
-      />
-    ),
-  };
+  const close = () => setOpen(null);
+  const body = (id: StartId) => <OpenStart id={id} form={form} isAsked={isAsked} onClose={close} onUse={use} />;
   if (chosen)
     return open === 'blank' || open === 'choose' ? (
-      body[open]()
+      body(open)
     ) : (
       <Chosen form={form} rubric={chosen} onOpen={press} onUse={use} />
     );
   return (
     <div className={css['part']} data-wrong={!!problem || undefined}>
-      <StartsHere form={form} open={open} panel={panel} onPress={press} />
-      {problem && <p className={text['problem']}>{problem}</p>}
+      <StartsHere
+        form={form}
+        open={open}
+        panel={panel}
+        aria-describedby={problem && `${panel}-problem`}
+        onPress={press}
+      />
+      {problem && (
+        <p id={`${panel}-problem`} className={text['problem']}>
+          {problem}
+        </p>
+      )}
       {open && (
         <div id={panel} role="tabpanel" aria-labelledby={`${panel}-${open}`}>
-          {body[open]()}
+          {body(open)}
         </div>
       )}
       {(!open || open === 'blank') && <LastUsed form={form} onUse={id => use({ made: null, id })} />}
     </div>
+  );
+}
+
+function OpenStart(props: {
+  readonly id: StartId;
+  readonly form: Form;
+  readonly isAsked: boolean;
+  readonly onClose: () => void;
+  readonly onUse: (used: RubricUsed) => void;
+}) {
+  const { id, form, onClose, onUse } = props;
+  const { made } = form.draft;
+  if (id === 'blank') return <Blank form={form} isAsked={props.isAsked} onDone={onClose} onUse={onUse} />;
+  if (id === 'choose')
+    return (
+      <ChooseRubric
+        form={form}
+        onClose={onClose}
+        onUse={chosen => onUse({ made: made?.rubric.id === chosen ? made : null, id: chosen })}
+      />
+    );
+  return (
+    <CopyRubric
+      form={form}
+      onClose={onClose}
+      onUse={rubric => onUse({ made: { rubric, from: null, keepsEach: true }, id: rubric.id })}
+    />
   );
 }
 
@@ -123,6 +145,7 @@ function StartsHere(props: {
   readonly form: Form;
   readonly open: StartId | null;
   readonly panel: string;
+  readonly 'aria-describedby': string | undefined;
   readonly onPress: (id: StartId) => void;
 }) {
   const { classId } = props.form;
@@ -145,7 +168,8 @@ function StartsHere(props: {
       isOff: !others,
     },
   ];
-  return <Starts starts={starts} open={props.open} panel={props.panel} onPress={props.onPress} />;
+  const { form: _form, ...rest } = props;
+  return <Starts {...rest} starts={starts} />;
 }
 
 function LastUsed({ form, onUse }: { readonly form: Form; readonly onUse: (id: RubricId) => void }) {

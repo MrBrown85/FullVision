@@ -6,7 +6,7 @@ import { readRubrics } from '../../../data-api/newAssessment.ts';
 import { readRubricUses } from '../../../data-api/wholeRubric.ts';
 import { LABELS } from './labels.ts';
 
-export interface PickRow {
+interface PickRow {
   readonly id: RubricId;
   readonly name: string;
   /** "C1 C2" */
