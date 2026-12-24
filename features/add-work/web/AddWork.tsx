@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { lookForWorkIn } from '../../../data-api/addWork.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -9,6 +9,7 @@ import { LABELS } from '../model/labels.ts';
 import type { AddWorkPage } from '../model/page.ts';
 import css from './AddWork.module.css';
 import { ChooseFiles } from './ChooseFiles.tsx';
+import type { Dropped } from './drops.ts';
 import { useDrops } from './drops.ts';
 import { StudentRow } from './StudentRow.tsx';
 import { usePile } from './usePile.ts';
@@ -21,11 +22,14 @@ interface Props {
   readonly backPage: string;
   /** Today's FullVision, which can save the work and split a scan. */
   readonly todayPage: string;
+  /** Files dropped on the page it opened from. */
+  readonly dropped?: Promise<readonly Dropped[]> | null;
 }
 
 /** A pile of work put on the students of one assessment, each file on the one it is named for. */
-export function AddWork({ classId, assessmentId, backPage, todayPage }: Props) {
+export function AddWork({ classId, assessmentId, backPage, todayPage, dropped = null }: Props) {
   const { page, ...files } = usePile(classId, assessmentId);
+  useDropped(dropped, files.give);
   const over = useDrops(!page.nobody, files.give, files.move);
   const { nobody } = page;
   const tryAgain = () => {
@@ -67,6 +71,18 @@ export function AddWork({ classId, assessmentId, backPage, todayPage }: Props) {
       )}
     </div>
   );
+}
+
+/** Takes the files that came with the page, once. */
+function useDropped(dropped: Props['dropped'], give: ReturnType<typeof usePile>['give']): void {
+  const take = useEffectEvent((found: readonly Dropped[]) => give(found, null));
+  useEffect(() => {
+    let isHere = true;
+    dropped?.then(found => isHere && take(found)).catch(reportError);
+    return () => {
+      isHere = false;
+    };
+  }, [dropped]);
 }
 
 const WorkMissing = ({ onTryAgain }: { readonly onTryAgain: () => void }) => (

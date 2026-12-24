@@ -91,6 +91,12 @@ export function useDrops(
   return over;
 }
 
+/** What was dropped on another page. Call it during the drop. */
+export function filesDropped(data: DataTransfer): Promise<readonly Dropped[]> {
+  const entries = [...data.items].flatMap(item => item.webkitGetAsEntry() ?? []);
+  return entries.some(entry => entry.isDirectory) ? filesIn(entries) : Promise.resolve(foundFrom([...data.files]));
+}
+
 /** One more than are read at a time, so the page knows there were more. */
 const ENOUGH = 301;
 const isFolder = (entry: FileSystemEntry): entry is FileSystemDirectoryEntry => entry.isDirectory;

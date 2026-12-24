@@ -1,0 +1,99 @@
+.tile {
+  composes: paper from './Dashboard.module.css';
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+}
+
+.head h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.head a,
+.hint a {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tile ul {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile li {
+  border-bottom: 1px solid var(--divider-medium);
+}
+
+.tile li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 39px;
+  color: var(--text);
+}
+
+.tile li a:hover .title {
+  text-decoration: underline;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.coming h3 {
+  display: flex;
+  align-items: flex-end;
+  height: 32px;
+  padding-bottom: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.coming .title {
+  font-weight: 400;
+}
+
+.none {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 96px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.hint {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}

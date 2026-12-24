@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { Fragment, useEffect, useRef } from 'react';
 import { Icon } from '../../../ui/Icon.tsx';
-import type { AverageCard, Dashboard, MissingLateCard, CardNote } from '../model/dashboard.ts';
+import type { AverageCard, BandShown, CardNote, Dashboard, MissingLateCard } from '../model/dashboard.ts';
+import type { NextReportCard } from '../model/nextReport.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './Card.module.css';
 
 type Says = AverageCard | MissingLateCard | NonNullable<Dashboard['toGrade']>;
@@ -54,15 +56,7 @@ export function Card(props: {
         {title}
         <Icon name="next" />
       </span>
-      <span className={css['value']}>
-        {says.value}
-        {'word' in says && says.word && (
-          <span className={css['word']} data-level={says.level}>
-            {says.word}
-          </span>
-        )}
-      </span>
-      {says.notes.length > 0 && <Notes notes={says.notes} />}
+      <Figures says={says} />
     </a>
   );
   if (!children) return card;
@@ -73,6 +67,80 @@ export function Card(props: {
     </div>
   );
 }
+
+const Figures = ({ says }: { readonly says: Says }) => (
+  <>
+    <span className={css['value']}>
+      {says.value}
+      {'word' in says && says.word && (
+        <span className={css['word']} data-level={says.level}>
+          {says.word}
+        </span>
+      )}
+    </span>
+    {'change' in says && says.change && (
+      <span className={css['change']} data-up={says.change.isUp || undefined}>
+        {says.change.text} Since {says.change.since}
+      </span>
+    )}
+    {'bands' in says && says.bands.length > 0 && <Bands bands={says.bands} />}
+    {says.notes.length > 0 && <Notes notes={says.notes} />}
+  </>
+);
+
+/** How many are at each level, as a bar and as counts. Resting on a part of the bar lists its students. */
+const Bands = ({ bands }: { readonly bands: readonly BandShown[] }) => (
+  <>
+    <span className={css['bar']}>
+      {bands.map(({ level, name, students }) => (
+        <span key={name} className={css['band']} data-level={level} style={{ flexGrow: students.length }}>
+          <span className={css['names']} aria-hidden="true">
+            <b>{name}</b>
+            {students.map((student, i) => (
+              <span key={i}>{student}</span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </span>
+    <span className={css['notes']}>
+      {bands.map(({ name, students }, i) => (
+        <Fragment key={name}>
+          {i > 0 && ' · '}
+          <span className={css['note']}>
+            <b>{students.length}</b> {name}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  </>
+);
+
+/** The next report: how many of its comments are approved, and when it ends. It opens Write Comments. */
+export const ReportCard = ({ says, href }: { readonly says: NextReportCard; readonly href: string }) => (
+  <a className={css['link']} href={href} aria-label={says.spoken}>
+    <span className={css['title']}>
+      {LABELS.nextReport}
+      <Icon name="next" />
+    </span>
+    <span className={css['value']}>
+      {says.value}
+      {says.after && <span className={css['word']}>{says.after}</span>}
+    </span>
+    <span className={css['bar']} data-track="">
+      <span className={css['done']} style={{ width: `${says.fill}%` }} />
+    </span>
+    <span className={css['notes']}>
+      <b className={css[says.day ? 'report' : 'noReport']}>
+        {says.name}
+        {says.day && ' · '}
+      </b>
+      {says.ends}
+      <span className={css['weekday']}>{says.weekday}</span>
+      {says.day}
+    </span>
+  </a>
+);
 
 const Notes = ({ notes }: { readonly notes: readonly CardNote[] }) => (
   <span className={css['notes']}>

@@ -1,0 +1,208 @@
+import type { RefObject } from 'react';
+import { useRef } from 'react';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import { keepClassChoice } from '../../../data-api/dashboardChoices.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import { Icon } from '../../../ui/Icon.tsx';
+import { Segments } from '../../../ui/Segments.tsx';
+import type { ToGradeView } from '../model/inbox.ts';
+import { cardsShown, readChips, readNextTaking } from '../model/inbox.ts';
+import { LABELS } from '../model/labels.ts';
+import type { StacksFit } from '../model/rowFit.ts';
+import { questionLines } from '../model/rowFit.ts';
+import css from './Inbox.module.css';
+import type { InboxActs } from './inboxActs.ts';
+import type { OnAnswer } from './Questions.tsx';
+import { QuestionLines } from './Questions.tsx';
+import { RollCall } from './RollCall.tsx';
+import { Stacks } from './Stacks.tsx';
+import { Targets } from './Targets.tsx';
+import type { InboxState } from './useInbox.ts';
+
+export interface InboxProps {
+  readonly classId: ClassId;
+  readonly view: ToGradeView;
+  readonly state: InboxState;
+  /** With stacks to size. */
+  readonly fit: StacksFit | null;
+  readonly height: number;
+  readonly across: number;
+  /** Nothing waits, and Bulletins has the room. */
+  readonly isLine: boolean;
+  readonly acts: InboxActs;
+  readonly onAnswer: OnAnswer;
+}
+
+/** The work waiting for the teacher: To Grade in stacks, or Roll Call for one assessment. */
+export function Inbox(props: InboxProps) {
+  const { view, state, isLine } = props;
+  const title = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    state.setAdding(false);
+    // Once Add Work is there again.
+    requestAnimationFrame(() => title.current?.focus());
+  };
+  return (
+    <section
+      ref={state.tile}
+      className={css['tile']}
+      data-line={isLine || undefined}
+      data-inbox=""
+      tabIndex={-1}
+      aria-labelledby="dashboard-inbox"
+    >
+      <Head {...props} addWork={title} />
+      {!isLine && <Body {...props} onClose={close} />}
+      {state.mode === 'rollcall' && state.over && <Cover title={state.dropTitle} />}
+      {state.mode === 'stacks' && state.over && view.stacks.length + view.piles.length + view.groups.length > 0 && (
+        <div className={css['over']}>
+          <Places {...props} isForFiles />
+        </div>
+      )}
+    </section>
+  );
+}
+
+type HeadProps = InboxProps & { readonly addWork: RefObject<HTMLButtonElement | null> };
+
+function Head(props: HeadProps) {
+  const { classId, view, state, fit, isLine, acts } = props;
+  const isToGrade = state.mode === 'stacks';
+  // Groups are first in the row, and the count is of the stacks left out.
+  const hidden = fit && !state.open ? Math.max(0, view.stacks.length + view.groups.length - cardsShown(view, fit)) : 0;
+  return (
+    <div className={css['head']}>
+      <h2 id="dashboard-inbox">{LABELS.inbox}</h2>
+      <Segments
+        kind="toggles"
+        label={LABELS.inboxShows}
+        segments={[
+          { id: 'stacks', name: LABELS.toGrade },
+          { id: 'rollcall', name: LABELS.rollCall },
+        ]}
+        chosen={state.mode}
+        onChoose={mode => keepClassChoice('inbox-view', classId, mode)}
+      />
+      {isToGrade && hidden > 0 && (
+        <a
+          className={css['more']}
+          href={acts.ways.toGrade}
+          aria-label={`${hidden} more to grade: open To Grade on Assignments`}
+        >
+          + {hidden} More
+        </a>
+      )}
+      {isToGrade && view.isQuiet && (
+        <span className={css['caughtUp']}>
+          <Icon name="check" />
+          {LABELS.allCaughtUp}
+        </span>
+      )}
+      {isLine && <Chips classId={classId} onPick={acts.showRollCall} />}
+      <Buttons {...props} />
+    </div>
+  );
+}
+
+/** Add Work, what to do with what waits, and the way to Assignments. */
+function Buttons(props: HeadProps) {
+  const { view, state, acts, addWork } = props;
+  const isToGrade = state.mode === 'stacks';
+  return (
+    <span className={css['acts']}>
+      <button ref={addWork} type="button" className={css['button']} onClick={() => state.setAdding(true)}>
+        {LABELS.addWork}
+      </button>
+      {isToGrade && view.button === 'start' && (
+        <button type="button" className={css['button']} onClick={event => state.start(event.currentTarget)}>
+          {LABELS.startGrading}
+        </button>
+      )}
+      {isToGrade && view.button === 'returnAll' && (
+        <button type="button" className={css['returnAll']} onClick={() => acts.giveBack(null)}>
+          {view.returnAll}
+        </button>
+      )}
+      <a href={acts.ways.assignments}>{LABELS.toAssignments}</a>
+    </span>
+  );
+}
+
+/** Who to ask after, when nothing waits. Each opens Roll Call. */
+function Chips({ classId, onPick }: { readonly classId: ClassId; readonly onPick: (id: AssessmentId) => void }) {
+  const chips = useDoor(() => readChips(classId));
+  return (
+    <span className={css['chips']}>
+      {chips.map(({ assessmentId, title, notIn }) => (
+        <button
+          key={assessmentId}
+          type="button"
+          title={title}
+          aria-label={`${title}, ${notIn}. See Who.`}
+          onClick={() => onPick(assessmentId)}
+        >
+          <span>{title}</span> <b>{notIn}</b>
+        </button>
+      ))}
+    </span>
+  );
+}
+
+function Body(props: InboxProps & { readonly onClose: () => void }) {
+  const { classId, view, state, fit, height, across, acts } = props;
+  const lines = fit?.lines ?? questionLines(height - 128, view.questions.length);
+  // What the questions leave of the tile.
+  const asked = view.questions.length ? 12 + lines * 48 : 0;
+  const hasCards = view.stacks.length + view.piles.length + view.groups.length > 0;
+  return (
+    <div className={css['body']}>
+      <QuestionLines classId={classId} questions={view.questions} lines={lines} onAnswer={props.onAnswer} />
+      {state.isAdding ? (
+        <Places {...props} isForFiles={false} />
+      ) : state.mode === 'rollcall' ? (
+        <RollCall classId={classId} across={across} acts={acts} />
+      ) : hasCards && fit ? (
+        <Stacks classId={classId} view={view} fit={fit} height={height - asked} open={state.open} acts={acts} />
+      ) : (
+        <>
+          {view.questions.length > 0 && <NextTaking classId={classId} acts={acts} />}
+          <Places {...props} onClose={null} isForFiles={state.over !== null} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Places(props: InboxProps & { readonly isForFiles: boolean; readonly onClose?: (() => void) | null }) {
+  const { classId, state, acts, isForFiles, onClose = null } = props;
+  return (
+    <Targets
+      classId={classId}
+      over={state.over ? state.over.target : null}
+      isForFiles={isForFiles}
+      said={state.said}
+      others={acts.ways.assignments}
+      onPick={state.add}
+      onClose={onClose}
+    />
+  );
+}
+
+function NextTaking({ classId, acts }: { readonly classId: ClassId; readonly acts: InboxActs }) {
+  const next = useDoor(() => readNextTaking(classId));
+  return (
+    next && (
+      <p className={css['next']}>
+        {LABELS.nextTaking} {next.words} <a href={acts.ways.workWall(next.assessmentId)}>{LABELS.workWall}</a>
+      </p>
+    )
+  );
+}
+
+/** Files are held over Roll Call: where they would go. */
+const Cover = ({ title }: { readonly title: string }) => (
+  <div className={css['cover']} aria-hidden="true">
+    <b>{title ? `Drop to Add to ${title}` : LABELS.nowhere}</b>
+    {title && <span>{LABELS.filesHint}</span>}
+  </div>
+);

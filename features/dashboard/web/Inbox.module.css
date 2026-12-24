@@ -1,0 +1,174 @@
+.tile {
+  composes: paper from './Dashboard.module.css';
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+  outline: none;
+}
+
+.tile[data-line] {
+  justify-content: center;
+  padding-block: 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: 32px;
+  white-space: nowrap;
+}
+
+.head h2 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.head a {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.head a:hover {
+  text-decoration: underline;
+}
+
+.more {
+  flex: none;
+}
+
+.acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+/* The Dashboard has no filled blue button. */
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+  color: var(--text);
+  font-weight: 600;
+}
+
+.returnAll {
+  composes: outline from '../../../ui/Button.module.css';
+  border-color: transparent;
+  background: var(--score-3-dark);
+  color: var(--on-mark);
+  font-weight: 600;
+}
+
+.returnAll:hover {
+  background: var(--score-3-dark);
+  color: var(--on-mark);
+  filter: brightness(0.92);
+}
+
+.caughtUp {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  color: var(--score-3-text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* A title is cut, and then the last is left out: it wraps to a second line that is never shown. The count never is cut. */
+.chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 36px;
+  overflow: hidden;
+}
+
+.chips button {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 250px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--text-3);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.chips button:hover {
+  background: var(--active-light);
+}
+
+.chips button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chips b {
+  flex: none;
+  color: var(--link);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.over {
+  position: absolute;
+  inset: 60px 0 0;
+  z-index: 5;
+  display: flex;
+  padding: 0 var(--space-5) var(--space-4);
+  background: var(--surface);
+}
+
+.cover {
+  position: absolute;
+  inset: 60px var(--space-5) var(--space-4);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 2px dashed var(--active);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--active) 8%, var(--surface));
+  text-align: center;
+  pointer-events: none;
+}
+
+.cover span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.next {
+  margin-top: var(--space-3);
+  font-size: var(--text-base);
+}
+
+.next a {
+  color: var(--link);
+  font-weight: 600;
+  white-space: nowrap;
+}

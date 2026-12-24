@@ -1,0 +1,336 @@
+.tile {
+  composes: paper from './Dashboard.module.css';
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.pick {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+}
+
+.tab {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.tab:hover,
+.tab[data-selected] {
+  color: var(--text);
+}
+
+.tab[data-selected] {
+  background: var(--seg-thumb);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+}
+
+.window {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pages {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  transition: transform 220ms var(--ease-out);
+}
+
+.pages[data-page='core'] {
+  transform: translateX(-50%);
+}
+
+.page {
+  display: flex;
+  flex: 0 0 50%;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The page out of sight takes no focus, once it has slid away. */
+.page[data-inert] {
+  visibility: hidden;
+  transition: visibility 0s linear 220ms;
+}
+
+/* The pages change in place, and the one that comes fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .pages {
+    transition: none;
+  }
+
+  .page {
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+
+  .page[data-inert] {
+    opacity: 0;
+  }
+}
+
+.under {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-bottom: var(--space-2);
+}
+
+.way {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--link);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.way:hover {
+  text-decoration: underline;
+}
+
+.counted {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 6 px past the tile's padding on each side, given back inside: a scroller would cut a tick's ring at its edge. */
+.listBox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-inline: -6px;
+}
+
+.listBox::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.listBox[data-more]::after {
+  opacity: 1;
+}
+
+.list {
+  height: 100%;
+  padding: 0 6px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.list:focus-visible {
+  outline-offset: -2px;
+}
+
+.soFar {
+  margin-bottom: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.folder h3 {
+  margin: var(--space-3) 0 2px;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--divider-subtle);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.folder:first-child h3 {
+  margin-top: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px var(--space-3);
+  padding: 7px 0;
+}
+
+.name {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.name:hover {
+  text-decoration: underline;
+}
+
+.count {
+  min-width: 20px;
+  font-size: var(--text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* One assessment is thin coverage. */
+.count[data-one] {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+/* They share the row's whole width, whatever the class's size. */
+.ticks {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+
+.tick {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 2.5px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
+.tick::after {
+  position: absolute;
+  inset: -6px 0;
+  content: '';
+}
+
+.tick[data-level='1'] {
+  background: var(--score-1);
+  box-shadow: none;
+}
+
+.tick[data-level='2'] {
+  background: var(--score-2);
+  box-shadow: none;
+}
+
+.tick[data-level='3'] {
+  background: var(--score-3);
+  box-shadow: none;
+}
+
+.tick[data-level='4'] {
+  background: var(--score-4);
+  box-shadow: none;
+}
+
+.ticks > .tick:hover,
+.ticks > .tick[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--divider-subtle);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--text);
+}
+
+.none {
+  margin-top: var(--space-3);
+  font-size: var(--text-md);
+}
+
+.quiet {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-base);
+}
+
+.quiet button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: var(--space-3) 0 2px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.quiet svg {
+  transition: transform 150ms var(--ease-out);
+}
+
+.quiet button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.quiet ul {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiet li {
+  padding: 5px 0;
+  font-weight: 500;
+}
+
+.quiet a {
+  color: var(--text);
+}
+
+.quiet a:hover {
+  text-decoration: underline;
+}
