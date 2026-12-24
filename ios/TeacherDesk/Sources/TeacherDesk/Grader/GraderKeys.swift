@@ -14,6 +14,7 @@ extension Grader {
       give(.returnNext, on: place)
       return true
     }
+    if held.isEmpty, !key.shift, await offers(key) { return true }
     let hasModifier = !held.isDisjoint(with: [.command, .control, .option])
     let (cell, card) = (shown.cell, shown.cards.first { focus == .card($0.rowId) })
     let does = try? await rules.graderKeyDoes(
@@ -33,6 +34,18 @@ extension Grader {
     case .undo: undo()
     case .redo: undo(again: true)
     }
+    return true
+  }
+
+  /// ↓ and ↑ in an empty comment go through what it offers, each whole in grey, and Return takes the one there.
+  private func offers(_ key: GridKey) async -> Bool {
+    guard case .box(let box) = focus, box.isComment, text(in: box).isEmpty else { return false }
+    if key.name == "Enter", !grey.isEmpty {
+      take(grey, in: box)
+      return true
+    }
+    guard let next = (try? await rules.greyAfter(key.name, grey: grey, texts: offered)) ?? nil else { return false }
+    grey = next
     return true
   }
 

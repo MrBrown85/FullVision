@@ -35,6 +35,9 @@ public final class Desk {
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
+  /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
+  var isPrintingReports = false
+  var commentOn: Door.StudentId?
   /// New Assessment is open, over whichever page.
   var making: NewAssessmentModel?
   /// The assessment just made, until the Gradebook has shown its column.
@@ -186,7 +189,7 @@ public final class Desk {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
-    (making, newest) = (nil, nil)
+    (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     finish = {}
     stopIconCount()
   }
@@ -215,6 +218,7 @@ public final class Desk {
   func openClass(_ id: Door.ClassId) async {
     guard id != classId else { return }
     if case .student = place { place = .page(.dashboard) }
+    commentOn = nil
     _ = try? await door.openClass(id)
     await changed()
   }

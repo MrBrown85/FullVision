@@ -8,6 +8,7 @@ import { onChange } from '../../../data-api/changes.ts';
 import { readClass, readClassProblem } from '../../../data-api/classes.ts';
 import { readCompetencies, readModules } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId, ModuleId, RubricId } from '../../../data-api/ids.ts';
+import { CLASS_NOT_READ } from '../../../data-api/notRead.ts';
 import type { Choosable } from '../../../data-api/newAssessment.ts';
 import { readChoosable, readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
@@ -99,7 +100,7 @@ function shownOf({ classId, draft, first, gone }: AssessmentForm): FormShown {
   return {
     isAllowed: may(classId, 'edit'),
     readiness: readinessOf(classId),
-    problem: readClassProblem(classId),
+    problem: readClassProblem(classId) === 'offline' ? CLASS_NOT_READ.offline.title : '',
     className: readClass(classId)?.name ?? '',
     isWhole: isWhole(classId),
     studentsSee,

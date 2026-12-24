@@ -200,6 +200,8 @@ private struct GraderFoot: View {
           CommentBox(
             grader: grader, focus: focus, box: .comment, placeholder: comment.placeholder,
             spoken: Labels.overallComment)
+          // They show while the keyboard is in it.
+          if focus.wrappedValue == .box(.comment) { CommentOffers(grader: grader, box: .comment, rowId: nil) }
         }
       }
       HStack(spacing: Look.space2) {
@@ -244,7 +246,9 @@ extension Grader {
     return Binding {
       was
     } set: {
-      self.type($0, was: was, in: box, on: place)
+      self.grey = ""
+      // A criterion's comment holds as many letters as a kept one.
+      self.type(box.isRow ? Self.cut($0, over: was) : $0, was: was, in: box, on: place)
     }
   }
 }

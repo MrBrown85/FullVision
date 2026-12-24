@@ -73,6 +73,9 @@ final class Grader: Identifiable {
   private var commenting: [Door.RowId: Door.StudentId] = [:]
   /// The one just opened, until its box is on screen.
   @ObservationIgnored private var opening: Box?
+  /// The comment offered that shows whole in grey in the empty box, and all the box offers.
+  var grey = ""
+  @ObservationIgnored var offered: [String] = []
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
   /// What takes its keys, in the order pressed.
@@ -237,6 +240,20 @@ final class Grader: Identifiable {
     }
   }
 
+  /// Puts words offered for a box in it, and saves them at once. The keyboard stays there.
+  func take(_ text: String, in box: Box) {
+    grey = ""
+    let place = place
+    inTurn { [self] in
+      if let refused = (try? await rules.tooLong(text)) ?? nil { return tell(refused) }
+      resting?.cancel()
+      typed = Typed(box: box, place: place, text: text, was: text)
+      await save(text, in: box, on: place)
+      await load(self.place)
+      if typed?.text == text { typed = nil }
+    }
+  }
+
   /// The words saved go back in the box, which is left.
   func putBack() {
     typed = nil
@@ -259,6 +276,7 @@ final class Grader: Identifiable {
 
   /// The keyboard has gone somewhere: the box it was in is left.
   func went(to now: Focus?) {
+    if now != focus { grey = "" }
     focus = now
     if let typed, now != .box(typed.box) { leave() }
   }

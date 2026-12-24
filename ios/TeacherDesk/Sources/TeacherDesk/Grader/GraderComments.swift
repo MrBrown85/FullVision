@@ -34,9 +34,11 @@ struct RowComments: View {
       if !card.isCommentClosed {
         Text(comment.label).font(.system(size: Look.textSm, weight: .semibold)).accessibilityHidden(true)
       }
-      CommentBox(
-        grader: grader, focus: focus, box: .row(card.rowId, comment.which), placeholder: comment.placeholder,
-        spoken: comment.spoken)
+      let box = Grader.Box.row(card.rowId, comment.which)
+      if card.isCommentClosed { LastTimeLine(grader: grader, rowId: card.rowId) }
+      CommentBox(grader: grader, focus: focus, box: box, placeholder: comment.placeholder, spoken: comment.spoken)
+      // A criterion's own comment has its offers too.
+      if card.isCommentClosed, !grader.shown.isLocked { CommentOffers(grader: grader, box: box, rowId: card.rowId) }
     }
   }
 }
@@ -66,7 +68,8 @@ struct CommentBox: View {
   let spoken: String
 
   var body: some View {
-    TextField(placeholder, text: grader.binding(to: box), axis: .vertical)
+    let isGrey = focus.wrappedValue == .box(box) && !grader.grey.isEmpty
+    TextField(isGrey ? grader.grey : placeholder, text: grader.binding(to: box), axis: .vertical)
       .textFieldStyle(.plain)
       .lineLimit(1...3)
       .focused(focus, equals: .box(box))

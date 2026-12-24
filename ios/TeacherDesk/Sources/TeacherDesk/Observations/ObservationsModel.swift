@@ -142,6 +142,12 @@ final class ObservationsModel {
     }
   }
 
+  /// Only these students' notes: the ones picked in the student list.
+  func pick(_ students: Set<Door.StudentId>) {
+    guard students != Set(filters.students) else { return }
+    (filters.students, limit) = (Array(students), nil)
+  }
+
   func filter(type: Rules.ObservationType) { filter { try await $0.typeTicked($1, type: type) } }
   func filter(tag: Door.TagId) { filter { try await $0.tagTicked($1, id: tag) } }
 

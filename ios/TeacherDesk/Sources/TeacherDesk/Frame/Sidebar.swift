@@ -29,19 +29,46 @@ struct Sidebar: View {
   }
 
   @Environment(Desk.self) private var desk
+  /// Observations, while it is on screen: a name there narrows it to that student.
+  @FocusedValue(ObservationsModel.self) private var observations
   @State private var roster = Roster()
   @State private var typed = ""
+  /// Where each comment stands, while Write Comments is on screen: a name there opens that student's.
+  @State private var notes: [Door.StudentId: Rules.StudentNote]?
+
+  private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
 
   private var chosen: Binding<Door.StudentId?> {
     Binding {
-      if case .student(let id) = desk.place { id } else { nil }
+      if case .student(let id) = desk.place { id } else { notes == nil ? nil : desk.commentOn }
     } set: { id in
-      if let id { desk.place = .student(id) }
+      guard let id else { return }
+      if notes == nil { desk.place = .student(id) } else { desk.commentOn = id }
     }
   }
 
+  @ViewBuilder private var names: some View {
+    if let observations, desk.place == .page(.observations) {
+      List(
+        roster.found(typed),
+        selection: Binding {
+          Set(observations.filters.students)
+        } set: {
+          observations.pick($0)
+        }
+      ) { StudentRow(row: $0) }
+    } else {
+      List(roster.found(typed), selection: chosen) { StudentRow(row: $0, note: notes?[$0.student.id]) }
+    }
+  }
+
+  private struct NotesAsked: Equatable {
+    let version: Int
+    let isOn: Bool
+  }
+
   var body: some View {
-    List(roster.found(typed), selection: chosen) { StudentRow(row: $0) }
+    names
       .listStyle(.sidebar)
       .safeAreaInset(edge: .top, spacing: 0) {
         if let classId = desk.classId { top(classId) }
@@ -51,6 +78,13 @@ struct Sidebar: View {
           return
         }
         if roster != now { roster = now }
+      }
+      .task(id: NotesAsked(version: desk.version, isOn: isOnComments)) {
+        guard isOnComments, let classId = desk.classId else { return notes = nil }
+        let read = (try? await desk.door.rules.readStudentNotes(classId)) ?? nil
+        if !Task.isCancelled {
+          notes = read.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.studentId, $0) }) }
+        }
       }
       .onChange(of: desk.classId) { typed = "" }
   }
@@ -100,6 +134,8 @@ extension Door.RosterRow: @retroactive Identifiable {
 
 private struct StudentRow: View {
   let row: Door.RosterRow
+  /// On Write Comments, where their comment stands, in place of the grade.
+  var note: Rules.StudentNote?
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -110,9 +146,21 @@ private struct StudentRow: View {
           .foregroundStyle(Look.priority)
           .accessibilityLabel("Flagged")
       }
-      Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
+        if let words = note?.words, !words.isEmpty {
+          Text(words).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+        }
+      }
       Spacer(minLength: Look.space1)
-      ForEach(row.badges, id: \.text) { LevelBadge(badge: $0) }
+      if let note {
+        if note.isReady {
+          Image(systemName: "checkmark").foregroundStyle(Look.score3)
+            .accessibilityLabel(Rules.ReportingLabels.ready)
+        }
+      } else {
+        ForEach(row.badges, id: \.text) { LevelBadge(badge: $0) }
+      }
     }
     .padding(.vertical, 2)
   }
