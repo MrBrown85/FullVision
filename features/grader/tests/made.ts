@@ -172,6 +172,8 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   readReturned: () => ({ students: [], names: [] }),
   readReturnLists: () => null,
   readReturnState: () => null,
+  readRevision: () => null,
+  mayRevise: () => false,
   readToReturn: () => null,
   returnWords: count => ({ label: `Return ${count} Graded`, question: `Return ${count} Grades Now?` }),
   returnGrade: () => true,

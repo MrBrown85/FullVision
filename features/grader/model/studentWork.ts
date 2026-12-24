@@ -70,6 +70,13 @@ interface SamePhoto {
   readonly tip: string;
 }
 
+/** New and First: which try's work shows. */
+interface WorkVersion {
+  readonly isFirst: boolean;
+  /** "First · Oct 30". */
+  readonly name: string;
+}
+
 export interface GraderWorkSide {
   /** reading, failed: the class's work isn't here, and `said` says so over whatever is. */
   readonly load: StudentWorkLoad;
@@ -88,6 +95,9 @@ export interface GraderWorkSide {
   readonly files: readonly WorkFile[];
   readonly links: readonly WorkLink[];
   readonly add: AddWork | null;
+  /** The one that shows is `isFirst`'s, which is only to look at. Empty with one version. */
+  readonly versions: readonly WorkVersion[];
+  readonly isFirst: boolean;
   /** Whose can be shown. Empty for the only one. */
   readonly whose: readonly WhoseWork[];
   readonly samePhotos: readonly SamePhoto[];
@@ -197,35 +207,47 @@ function noteOf(sent: HandIn, whose: Whose): WorkNote | null {
   return { title: `${by}’s Note, Sent ${sent.forGroup ? 'for the Group' : 'With the Work'}`, text: sent.note };
 }
 
-/** The work's side of the Grader. */
-export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose): GraderWorkSide {
-  const { load, sent } = work;
+const versionsOf = (first: HandIn, sent: HandIn): readonly WorkVersion[] => [
+  { isFirst: false, name: joined(['New', sent.day], ' · ') },
+  { isFirst: true, name: joined(['First', first.day], ' · ') },
+];
+
+/** What of a hand-in shows. */
+const contentsOf = (sent: HandIn | null, whose: Whose) => ({
+  writings: (sent?.writings ?? []).map(({ id, studentId }, _at, all) => ({
+    id,
+    by: all.length > 1 ? `${find(whose, studentId)?.name ?? LABELS.aStudent}’s Writing` : '',
+  })),
+  pages: (sent?.pages ?? []).map(({ id, shape }, at, all) => ({
+    id,
+    name: `Page ${at + 1} of ${all.length}`,
+    shape: shape ?? LETTER,
+  })),
+  files: (sent?.files ?? []).map(file => ({
+    ...file,
+    line: `It can’t be marked up in FullVision. Download it to read it in ${file.app}.`,
+  })),
+  links: sent?.links ?? [],
+});
+
+/** The work's side of the Grader. `isFirst`: the first try's, while a second is in. */
+export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose, isFirst = false): GraderWorkSide {
+  const { load, sent, first } = work;
   const chip = sent ? chipIn(sent, whose) : chipOut(work, status, whose);
-  const writings = sent?.writings ?? [];
-  const pages = sent?.pages ?? [];
+  const shown = isFirst && first ? first : sent;
   return {
     load,
     isIn: sent !== null,
     chip,
     late: lateOf(work, chip, status),
-    said: saidOf(work),
+    said: shown === first && first ? '' : saidOf(work),
     offersAgain: load === 'failed',
-    writings: writings.map(({ id, studentId }) => ({
-      id,
-      by: writings.length > 1 ? `${find(whose, studentId)?.name ?? LABELS.aStudent}’s Writing` : '',
-    })),
-    pages: pages.map(({ id, shape }, at) => ({
-      id,
-      name: `Page ${at + 1} of ${pages.length}`,
-      shape: shape ?? LETTER,
-    })),
-    note: sent && noteOf(sent, whose),
-    files: (sent?.files ?? []).map(file => ({
-      ...file,
-      line: `It can’t be marked up in FullVision. Download it to read it in ${file.app}.`,
-    })),
-    links: sent?.links ?? [],
+    ...contentsOf(shown, whose),
+    // A revision's note is on its card, over the grading.
+    note: shown && !shown.isRevision ? noteOf(shown, whose) : null,
     add: addOf(work, whose),
+    versions: sent && first ? versionsOf(first, sent) : [],
+    isFirst: shown !== null && shown === first,
     whose: whose.each.map(id => ({ studentId: id, name: find(whose, id)?.shortName ?? '' })),
     samePhotos: sameOf(whose),
   };

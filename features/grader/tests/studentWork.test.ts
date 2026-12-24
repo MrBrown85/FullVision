@@ -30,6 +30,7 @@ const madeHandIn = (more: Partial<HandIn> = {}): HandIn => ({
 const madeStudentWork = (more: Partial<StudentWork> = {}): StudentWork => ({
   load: 'ready',
   sent: null,
+  first: null,
   daysLate: 0,
   due: '',
   isOtherIn: false,

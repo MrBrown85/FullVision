@@ -21,6 +21,8 @@ export interface GraderPlace {
   readonly opened: GradeUnit | null;
   /** What Show is on. Left out, it is All. */
   readonly show?: WhoShown;
+  /** The first try's work shows, while a second is in. It goes back to the new one with another student. */
+  readonly isFirst?: boolean;
 }
 
 /** Whose grades ‹ and › go through: everyone's, or those whose work waits to be graded, to be returned, is returned, or
@@ -50,7 +52,7 @@ export function openUnit({ classId, assessmentId, studentId, opened }: GraderPla
 /** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now.
     An undo on the grade already open leaves whose work shows as it is. */
 export function openOn(place: GraderPlace, studentId: StudentId, door: QueueReads = DOOR): GraderPlace {
-  const from = { ...place, studentId, opened: null };
+  const from = { ...place, studentId, opened: null, isFirst: false };
   const opened = openUnit(from, door);
   const isSame = place.opened !== null && opened !== null && isStill(place.opened, opened);
   return { ...from, studentId: isSame ? place.studentId : studentId, opened };

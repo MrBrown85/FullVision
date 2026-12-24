@@ -51,6 +51,15 @@ function Levels({ grading, shown, card }: CardProps) {
   );
 }
 
+/** What it was on the first try. */
+const Was = ({ card: { was } }: Pick<CardProps, 'card'>) =>
+  was && (
+    <div className={css['was']}>
+      <p>{was.words}</p>
+      {was.isToPick && <p>{LABELS.pickNew}</p>}
+    </div>
+  );
+
 const Toggle = (props: ComponentProps<'button'>) => <button type="button" className={css['toggle']} {...props} />;
 
 /** A criterion's comment, open for this student only, with the cursor after its words. */
@@ -97,6 +106,7 @@ function Criterion(props: CardProps) {
         )}
       </div>
       <Levels {...props} />
+      <Was card={card} />
       {hasWords && (
         <div className={css['words']}>
           {card.levels.map(({ key, words, isChosen }) => (
@@ -238,6 +248,7 @@ function Competency(props: CardProps) {
       </div>
       <div className={css['pick']}>
         <Levels {...props} />
+        <Was card={props.card} />
         <Comments {...props} />
       </div>
     </Card>

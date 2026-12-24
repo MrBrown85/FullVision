@@ -10,7 +10,6 @@ import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.t
 import { toHandInId, toPageId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { RecordingData } from '../shared/data-recordings.ts';
-import { getRevisionRequest } from '../shared/data-revisions.ts';
 import {
   _workCourseRow,
   _workOnServer,
@@ -28,11 +27,10 @@ import { getStudentSubmission } from '../shared/data-student-work.ts';
 import { _isUuid, formatShortDate } from '../shared/data-utilities.ts';
 import { courseToday } from '../shared/data.ts';
 import { GraderWork } from '../shared/grader.ts';
-import './layer.ts';
-import { WritingModel } from '../shared/writing-model.ts';
 import { WritingWork } from '../shared/writing-work.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
+import { firstSentOf, isRevisionIn, requestOf } from './revisions.ts';
 import type { KeptWorkFile, WorkLink } from './workFiles.ts';
 import { keptIn, linksIn } from './workFiles.ts';
 
@@ -83,6 +81,8 @@ export interface StudentWork {
   readonly load: StudentWorkLoad;
   /** The newest hand-in. */
   readonly sent: HandIn | null;
+  /** The first try, to look back at, while a second is in. */
+  readonly first: HandIn | null;
   /** Days past the due day, today. 0 when it isn't due yet, or has no due day. */
   readonly daysLate: number;
   /** "Oct 30", or ''. */
@@ -131,9 +131,15 @@ export function lookForHandIns(classId: ClassId): void {
 const isTogether = ({ classId, studentId, assessmentId }: Cell): boolean =>
   getStudentWorkGroup(classId, studentId, assessmentId) !== null;
 
-/** Every hand-in the student is graded on: their own newest, or each group member's, the first sent first. */
-function handInsOf(cell: Cell): readonly Fields[] {
+/** Every hand-in the student is graded on: their own newest, or each group member's, the first sent first. `isFirst`: the
+    first try, while a second is in. */
+export function handInsOf(cell: Cell, isFirst = false): readonly Fields[] {
   const { classId, studentId, assessmentId } = cell;
+  if (isFirst) {
+    const asked = isTogether(cell) ? null : requestOf(cell);
+    const first = isRevisionIn(asked) ? firstSentOf(cell, asked) : null;
+    return first && first['id'] !== asked?.['revision_submission_id'] ? [first] : [];
+  }
   if (!isTogether(cell)) {
     const own: unknown = getStudentSubmission(classId, studentId, assessmentId);
     return own ? [fieldsOf(own)] : [];
@@ -144,15 +150,15 @@ function handInsOf(cell: Cell): readonly Fields[] {
 }
 
 /** Their pages, each with whose it is: a group's in the group's own order. */
-function filesOf(cell: Cell): readonly Fields[] {
+function filesOf(cell: Cell, isFirst = false): readonly Fields[] {
   const { classId, studentId, assessmentId } = cell;
   if (isTogether(cell)) return listOf(getGroupWorkFiles(classId, studentId, assessmentId)).map(fieldsOf);
-  return handInsOf(cell).flatMap(one =>
+  return handInsOf(cell, isFirst).flatMap(one =>
     listOf(one['files']).map(file => ({ ...fieldsOf(file), enrollment_id: one['enrollment_id'] })),
   );
 }
 
-const hasWriting = (one: Fields): boolean => (numberOf(fieldsOf(one['writing'])['chars']) ?? 0) > 0;
+export const hasWriting = (one: Fields): boolean => (numberOf(fieldsOf(one['writing'])['chars']) ?? 0) > 0;
 
 function pageOf(file: Fields): WorkPage {
   const [width, height] = [numberOf(file['width']) ?? 0, numberOf(file['height']) ?? 0];
@@ -169,11 +175,11 @@ function hasRecording({ classId, studentId, assessmentId }: Cell): boolean {
 }
 
 /** When the revision came in, if this hand-in is one. */
-function revisedAt({ classId, studentId, assessmentId }: Cell, one: Fields): string {
-  if (!GraderWork.revisionsOnInClass(classId)) return '';
-  const asked = fieldsOf(getRevisionRequest(classId, studentId, assessmentId));
-  const isIn = asked['revision_submission_id'] === one['id'] && !oneOf(asked['state'], ['open', 'cancelled']);
-  return isIn ? textOf(asked['revision_sent_at'] || one['sent_at']) : '';
+function revisedAt(cell: Cell, one: Fields): string {
+  const asked = requestOf(cell);
+  return isRevisionIn(asked) && asked['revision_submission_id'] === one['id']
+    ? textOf(asked['revision_sent_at'] || one['sent_at'])
+    : '';
 }
 
 /** When it came, by the class's clock: a day to compare, and "8:41 pm". */
@@ -194,11 +200,11 @@ function wordsFor(parts: readonly Fields[], files: readonly Fields[]): string {
     .join(' · ');
 }
 
-function handInOf(cell: Cell, dueDay: string): HandIn | null {
-  const parts = handInsOf(cell);
+function handInOf(cell: Cell, dueDay: string, isFirst = false): HandIn | null {
+  const parts = handInsOf(cell, isFirst);
   const first = parts[0];
   if (!first) return null;
-  const files = filesOf(cell);
+  const files = filesOf(cell, isFirst);
   const forGroup = isTogether(cell);
   const revised = forGroup ? '' : revisedAt(cell, first);
   const { day, time } = whenAt(cell.classId, revised || textOf(first['sent_at'] || first['created_at']));
@@ -247,6 +253,7 @@ export const readStudentWork = kept(
     return {
       load,
       sent: handInOf(cell, dueDay),
+      first: handInOf(cell, dueDay, true),
       daysLate: Math.max(0, past),
       due: dueDay && textOf(formatShortDate(dueDay)),
       isOtherIn: hasRecording(cell),
@@ -266,7 +273,7 @@ const pathsOf = (file: Fields) => ({ path: textOf(file['path']), thumb_path: tex
 
 /** The page, if it is among what this student is graded on now. */
 function pageFor(cell: Cell, pageId: PageId): Fields | null {
-  const file = filesOf(cell).find(({ id }) => id === pageId);
+  const file = [...filesOf(cell), ...filesOf(cell, true)].find(({ id }) => id === pageId);
   if (!file) return null;
   return Object.values(pathsOf(file)).every(path => isTheirs(path, cell, file['enrollment_id'])) ? file : null;
 }
@@ -294,77 +301,4 @@ export async function openPicture(cell: Cell, pageId: PageId, size: PictureSize)
 export function letGo(address: string): void {
   lettingGo.get(address)?.();
   lettingGo.delete(address);
-}
-
-/** Words that look the same all through. */
-export interface WritingRun {
-  readonly text: string;
-  readonly isBold: boolean;
-  readonly isItalic: boolean;
-  readonly isUnderlined: boolean;
-  /** Superscript or subscript. */
-  readonly raised: 'sup' | 'sub' | 'none';
-  readonly highlight: 'y' | 'g' | 'b' | 'p' | 'none';
-  /** It was a link. It is never one to follow. */
-  readonly isLink: boolean;
-}
-
-export interface WritingLine {
-  /** How far in it is, in a list: 0 for the outside. */
-  readonly depth: number;
-  readonly runs: readonly WritingRun[];
-}
-
-export interface WritingBlock {
-  readonly kind: 'p' | 'h1' | 'h2' | 'ul' | 'ol' | 'table';
-  /** One for a paragraph or a heading, and each item of a list. */
-  readonly lines: readonly WritingLine[];
-  /** A table's rows, each a list of cells. */
-  readonly rows: readonly (readonly WritingLine[])[];
-}
-
-function runOf(value: unknown): WritingRun {
-  const run = fieldsOf(value);
-  return {
-    text: textOf(run['x']),
-    isBold: Boolean(run['b']),
-    isItalic: Boolean(run['i']),
-    isUnderlined: Boolean(run['u']),
-    raised: run['sup'] ? 'sup' : run['sub'] ? 'sub' : 'none',
-    highlight: oneOf(run['h'], ['y', 'g', 'b', 'p']) ?? 'none',
-    isLink: Boolean(run['a']),
-  };
-}
-
-function lineOf(value: unknown): WritingLine {
-  const line = fieldsOf(value);
-  return { depth: numberOf(line['lvl']) ?? 0, runs: listOf(line['c']).map(runOf) };
-}
-
-function blockOf(value: unknown): WritingBlock {
-  const block = fieldsOf(value);
-  const kind = oneOf(block['t'], ['h1', 'h2', 'ul', 'ol', 'table']) ?? 'p';
-  const isList = kind === 'ul' || kind === 'ol';
-  return {
-    kind,
-    lines: kind === 'table' ? [] : (isList ? listOf(block['items']) : [block]).map(lineOf),
-    rows: kind === 'table' ? listOf(block['rows']).map(row => listOf(row).map(lineOf)) : [],
-  };
-}
-
-const writingFor = (cell: Cell, id: HandInId): Fields | null =>
-  handInsOf(cell).find(one => one['id'] === id && hasWriting(one)) ?? null;
-
-/** The one kind there is so far (shared/writing-model.ts). */
-const isWriting = (body: unknown): body is Parameters<typeof WritingModel.isEmpty>[0] =>
-  fieldsOf(body)['v'] === 1 && Array.isArray(fieldsOf(body)['blocks']);
-
-/** A student's whole writing. Null when it can't be had, or when by the time it comes it is no longer this student's. */
-export async function openWriting(cell: Cell, id: HandInId): Promise<readonly WritingBlock[] | null> {
-  const one = writingFor(cell, id);
-  const opened: unknown = one && (await WritingWork.load(cell.classId, one));
-  const body = fieldsOf(opened)['body'];
-  // The list says it has words: with none it hasn't come whole.
-  if (!isWriting(body) || WritingModel.isEmpty(body) || !writingFor(cell, id)) return null;
-  return body.blocks.map(blockOf);
 }

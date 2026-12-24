@@ -247,3 +247,17 @@
 .notScored[data-hidden] {
   visibility: hidden;
 }
+
+.was {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-sm);
+}
+
+.was > p:first-child {
+  font-weight: 600;
+}

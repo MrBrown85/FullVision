@@ -8,6 +8,7 @@ import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
+import { ReviseBox } from './ReviseBox.tsx';
 import { Said } from './Said.tsx';
 import { EdgeHandle } from './pane/EdgeHandle.tsx';
 import { NoWork, StudentWork } from './pane/StudentWork.tsx';
@@ -104,6 +105,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
           </div>
         </div>
         {grading.question}
+        {grading.revising && <ReviseBox {...grading.revising} onClose={grading.stopRevising} />}
       </Dialog>
     </Modal>
   );
@@ -156,6 +158,7 @@ function WorkSide(props: {
       pictures={pictures}
       tell={grading.tell}
       pickWhose={grading.showWork}
+      showFirst={grading.showFirst}
       {...room}
     />
   );

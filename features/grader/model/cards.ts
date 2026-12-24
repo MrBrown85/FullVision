@@ -2,7 +2,10 @@
 import type { CheckId, RowId } from '../../../data-api/ids.ts';
 import type { Marked, Marking, MarkingLevel, MarkingRow, RowComment } from '../../../data-api/marking.ts';
 import type { Mark } from '../../../data-api/marks.ts';
+import type { Revision } from '../../../data-api/revisions.ts';
 import { LABELS } from './labels.ts';
+import type { CardWas } from './revision.ts';
+import { wasOn } from './revision.ts';
 
 interface CardCheck {
   readonly id: CheckId;
@@ -84,6 +87,8 @@ export interface GraderCard {
       or under a competency's levels. */
   readonly isCommentClosed: boolean;
   readonly ownLine: CardOwnLine | null;
+  /** What it was on the first try, while a second is in. */
+  readonly was: CardWas | null;
 }
 
 const SIGN_WORDS = { '-1': ' −', 0: '', 1: ' +' } as const;
@@ -143,7 +148,13 @@ function commentsOf(row: MarkingRow, marking: Marking, marked: Marked): readonly
 }
 
 /** `firstName`: whose mark is on the page. */
-function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked, firstName: string): GraderCard {
+function cardOf(
+  row: MarkingRow,
+  marking: Marking,
+  mark: Mark,
+  marked: Marked,
+  firstName: string,
+): Omit<GraderCard, 'was'> {
   const chosen = marking.levels.find(({ key }) => key === marked.keys[row.id]);
   const levels = marking.levels.map(at => levelOn(at, row, marking, at === chosen, mark, marked));
   const isSingle = marking.kind === 'singlePoint';
@@ -165,8 +176,14 @@ function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked, f
   };
 }
 
-export const cardsOf = (marking: Marking, mark: Mark, marked: Marked, firstName: string): readonly GraderCard[] =>
-  marking.rows.map(row => cardOf(row, marking, mark, marked, firstName));
+export const cardsOf = (
+  marking: Marking,
+  mark: Mark,
+  marked: Marked,
+  firstName: string,
+  revision: Revision | null = null,
+): readonly GraderCard[] =>
+  marking.rows.map(row => ({ ...cardOf(row, marking, mark, marked, firstName), was: wasOn(revision, row.id) }));
 
 /** Only a Standard rubric on the four levels shows its words under them: an Advanced one has boxes there. */
 export const hasLevelWords = ({ kind, hasOwnLevels, rows }: Marking): boolean =>

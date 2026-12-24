@@ -107,7 +107,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
         <div key={button.action} className={css['return']}>
           <button
             type="button"
-            className={css['main']}
+            className={css[button.isMain || button.isOff ? 'main' : 'other']}
             data-joined={actions.length > 0 || undefined}
             title={button.tip || undefined}
             disabled={button.isOff}

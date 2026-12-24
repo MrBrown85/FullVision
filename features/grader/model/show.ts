@@ -33,10 +33,17 @@ interface ReturnAll {
   readonly tip: string;
 }
 
+interface WaitingName {
+  readonly studentId: StudentId;
+  /** The student's, or the group's. */
+  readonly name: string;
+  readonly isOpen: boolean;
+}
+
 interface WaitingNames {
   /** "Students to Grade", or "Groups to Grade". */
   readonly title: string;
-  readonly names: readonly { readonly studentId: StudentId; readonly name: string; readonly isOpen: boolean }[];
+  readonly names: readonly WaitingName[];
 }
 
 export interface GraderShow {

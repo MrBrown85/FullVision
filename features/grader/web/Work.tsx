@@ -6,6 +6,7 @@ import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import { Benchmark } from './Benchmark.tsx';
 import { Cards } from './Cards.tsx';
+import { RevisionCard } from './RevisionCard.tsx';
 import { Score } from './Score.tsx';
 import type { Grading } from './useGrader.ts';
 import css from './Work.module.css';
@@ -26,6 +27,7 @@ export function Work(props: WorkProps) {
     <>
       <Head {...props} />
       {shown.note && <p className={css['note']}>{shown.note}</p>}
+      {shown.revision && <RevisionCard revision={shown.revision} />}
       {shown.notHere ? (
         <p className={css['notHere']}>{shown.notHere}</p>
       ) : (

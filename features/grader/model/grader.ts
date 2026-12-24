@@ -20,6 +20,7 @@ import type { Cell, Mark, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { lookForReadings, readReadings } from '../../../data-api/readings.ts';
 import { readReturnLists, readReturnState, readToReturn, returnWords } from '../../../data-api/returns.ts';
+import { mayRevise, readRevision } from '../../../data-api/revisions.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -31,6 +32,8 @@ import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
 import { endsOn, openUnit, studentsOf, worksOwner } from './queue.ts';
+import type { GraderRevision } from './revision.ts';
+import { revisionOf } from './revision.ts';
 import type { GraderReturning } from './returning.ts';
 import { returningOf } from './returning.ts';
 import type { GraderShow } from './show.ts';
@@ -40,6 +43,7 @@ import { workSideOf } from './studentWork.ts';
 
 const DOOR = {
   didWorkFail,
+  mayRevise,
   hasQuiz,
   hasRowsApart,
   hidesChecklists,
@@ -56,6 +60,7 @@ const DOOR = {
   readReadings,
   readReturnLists,
   readReturnState,
+  readRevision,
   readSamePhoto,
   readScoreBox,
   readStudents,
@@ -172,6 +177,8 @@ export interface GraderShown {
   readonly grade: GraderGrade | null;
   /** The rest of the foot's row. Null where there is nothing to return: students see each save, or there is only a status. */
   readonly returning: GraderReturning | null;
+  /** Over the cards: another try that has come in. Null for none. */
+  readonly revision: GraderRevision | null;
   /** In ⋯: what it asks, before `unsubmitted`. Null where there is no work of one student's own to put back. */
   readonly unsubmit: UnsubmitAsk | null;
   /** In ⋯. Null on a reading benchmark. */
@@ -244,7 +251,13 @@ function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string,
     ...none,
     kind: marking.kind,
     heading: marking.kind === 'competencies' ? LABELS.competencies : marking.name || LABELS.rubric,
-    cards: cardsOf(marking, mark, door.readMarked(classId, studentId, assessmentId), firstName),
+    cards: cardsOf(
+      marking,
+      mark,
+      door.readMarked(classId, studentId, assessmentId),
+      firstName,
+      door.readRevision(classId, studentId, assessmentId),
+    ),
     offersLevelWords,
     levelWords: offersLevelWords ? WORDS_SHOWN[door.readLevelWords()] : 'never',
   } as const;
@@ -288,10 +301,10 @@ function workOf(place: GraderPlace, cell: Cell, unit: GradeUnit, students: reado
     samePhotos: work.sent ? door.readSamePhoto(classId, studentId, assessmentId, studentsOf(place, door)) : [],
   };
   return {
-    work: workSideOf(work, door.readMark(cell).status, whose),
+    work: workSideOf(work, door.readMark(cell).status, whose, place.isFirst),
     workFailed: '',
     noWork: '',
-    unsubmit: work.sent ? door.readUnsubmit(classId, studentId, assessmentId) : null,
+    unsubmit: work.sent && !place.isFirst ? door.readUnsubmit(classId, studentId, assessmentId) : null,
   };
 }
 
@@ -308,14 +321,19 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const mark = door.readMark(cell);
   const isBenchmark = piece.scoring === 'dibels';
   const notHere = door.hasRowsApart(classId, assessmentId) ? LABELS.rowsApart : '';
-  const state = notHere ? null : door.readReturnState(classId, unit.studentId, assessmentId);
-  const returning = state && returningOf(state, unit.group || student.shortName);
+  const revision = unit.group ? null : door.readRevision(classId, unit.studentId, assessmentId);
+  const standing = {
+    state: door.readReturnState(classId, unit.studentId, assessmentId),
+    revision,
+    mayRevise: door.mayRevise(classId, unit.studentId, assessmentId),
+  };
+  const returning = notHere ? null : returningOf(standing, unit.group || student.shortName);
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
     cell,
     workCell,
     endsOn: endsOn(place, unit),
-    bar: { ...barOf(place, unit, piece, student.name, door), isDoneGrey: returning?.button?.isOff === false },
+    bar: { ...barOf(place, unit, piece, student.name, door), isDoneGrey: returning?.button?.isMain === true },
     show: showOf(place, door),
     ...workOf(place, workCell, unit, students, door),
     notHere,
@@ -335,6 +353,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
         },
     grade: isBenchmark ? null : gradeOf(cell, mark, door),
     returning,
+    revision: revisionOf(revision, student.shortName),
     print: printOf(cell, piece),
     ...(isBenchmark && { workFailed: '' }),
     ...(notHere && { work: null, unsubmit: null, workFailed: '', noWork: '', cards: [], comment: null, grade: null }),

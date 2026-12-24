@@ -2,6 +2,7 @@
 // first where it should, and says who the page opens next.
 import type { Cell } from '../../../data-api/marks.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
+import type { Revision } from '../../../data-api/revisions.ts';
 import type { ReturnState } from '../../../data-api/returns.ts';
 import {
   readReturned,
@@ -21,6 +22,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
 import { calledOf } from './act.ts';
+import { revisingWords } from './revision.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
 import { openUnit, studentsOf } from './queue.ts';
@@ -42,8 +44,9 @@ const DOOR = {
 };
 export type ReturnDoor = typeof DOOR;
 
-/** returnAll is Return N Graded, in Show. */
-export type ReturnAction = 'return' | 'returnNext' | 'returnAll' | 'takeBack';
+/** returnAll is Return N Graded, in Show. revise is Return for Revision, which the screen opens its box for, and
+    takeBackRevision withdraws one at once: neither is asked of returnChose. */
+export type ReturnAction = 'return' | 'returnNext' | 'returnAll' | 'takeBack' | 'revise' | 'takeBackRevision';
 
 interface ReturnLine {
   readonly action: ReturnAction;
@@ -54,6 +57,8 @@ interface ReturnButton extends ReturnLine {
   /** What it does, or why it is grey. '' where the words beside it say so. */
   readonly tip: string;
   readonly isOff: boolean;
+  /** Blue: the thing to do now. */
+  readonly isMain: boolean;
 }
 
 export interface GraderReturning {
@@ -63,40 +68,57 @@ export interface GraderReturning {
   readonly words: string;
   /** Under them: "Leo still sees the grade you returned Nov 3." '' for nothing. */
   readonly stillSees: string;
-  /** Blue, or grey when `isOff`. Null for no button. */
+  /** Null for no button. */
   readonly button: ReturnButton | null;
   /** Behind a ▾ beside the button, or beside the words when there is none. Empty for no ▾. */
   readonly menu: readonly ReturnLine[];
 }
 
+const PLAIN = { tip: '', isOff: false, isMain: false } as const;
+const TAKE_BACK = { action: 'takeBack', label: LABELS.takeBack } as const;
 const RETURN = { action: 'return', label: LABELS.returnOne } as const;
 const RETURN_NEXT = {
   action: 'returnNext',
   label: LABELS.returnNext,
   tip: LABELS.returnNextTip,
   isOff: false,
+  isMain: true,
 } as const;
+const REVISE = { action: 'revise', label: LABELS.returnForRevision } as const;
+const WITHDRAW = { action: 'takeBackRevision', label: LABELS.takeBack } as const;
 
 const onDay = (words: string, day: string): string => (day ? `${words} ${day}` : words);
 
-/** `name`: the student's first name, or the group's. */
-export function returningOf({ stands, day, isGiven, canTakeBack }: ReturnState, name: string): GraderReturning {
-  const takeBack: readonly ReturnLine[] = canTakeBack ? [{ action: 'takeBack', label: LABELS.takeBack }] : [];
-  const none = { mark: '', words: '', stillSees: '', button: null, menu: takeBack };
+/** What the foot is made from. `state` is null where nothing is returned. */
+interface Standing {
+  readonly state: ReturnState | null;
+  readonly revision: Revision | null;
+  /** Return for Revision is offered. */
+  readonly mayRevise: boolean;
+}
+
+/** `name`: the student's first name, or the group's. Null for no row at all. */
+export function returningOf({ state, revision, mayRevise: isOffered }: Standing, name: string): GraderReturning | null {
+  const isOpen = revision !== null && revision.stands !== 'returned';
+  const revise: readonly ReturnLine[] = isOpen ? [WITHDRAW] : isOffered ? [REVISE] : [];
+  const nothing = { mark: '', words: '', stillSees: '' };
+  if (!state) return isOffered ? { ...nothing, button: { ...REVISE, ...PLAIN }, menu: [] } : null;
+  const { stands, day, isGiven, canTakeBack } = state;
+  const menu: readonly ReturnLine[] = [...revise, ...(canTakeBack ? [TAKE_BACK] : [])];
   switch (stands) {
     case 'draft': {
       const stillSees = isGiven ? `${onDay(`${name} still sees the grade you returned`, day)}.` : '';
       const said = { mark: LABELS.draft, words: LABELS.draftSaid, stillSees };
-      return { ...said, button: RETURN_NEXT, menu: [RETURN, ...takeBack] };
+      return { ...said, button: RETURN_NEXT, menu: [RETURN, ...menu] };
     }
     case 'returned':
-      return { ...none, words: onDay(LABELS.returned, day) };
+      return { ...nothing, words: onDay(LABELS.returned, day), button: null, menu };
     case 'revising':
-      return { ...none, mark: LABELS.revising, words: LABELS.returnedForRevision };
+      return { ...nothing, mark: LABELS.revising, words: revisingWords(revision), button: null, menu };
     case 'empty':
-      return { ...none, button: { ...RETURN, tip: LABELS.emptyTip, isOff: true } };
+      return { ...nothing, button: { ...RETURN, ...PLAIN, tip: LABELS.emptyTip, isOff: true }, menu };
     case 'revised':
-      return { ...none, words: LABELS.revisedTip, button: { ...RETURN, tip: '', isOff: true } };
+      return { ...nothing, words: LABELS.revisedTip, button: { ...RETURN, ...PLAIN, isOff: true }, menu };
   }
 }
 
@@ -177,6 +199,7 @@ export function returnAgreed(place: GraderPlace, action: ReturnAction, door: Ret
     door.returnGrades(classId, assessmentId, studentsOf(place, door));
     return done;
   }
+  if (action === 'revise' || action === 'takeBackRevision') return done; // not a Return
   if (action !== 'takeBack') {
     door.returnGrade(cellOf(place, open));
     return action === 'returnNext' ? { ...done, opens: stepsShown(place, door)[1].studentId } : done;

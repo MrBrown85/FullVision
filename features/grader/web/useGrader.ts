@@ -70,6 +70,8 @@ function usePlace(asked: GraderPlace) {
     open: (to: StudentId, who = place.show) => setPlace(openOn(who ? { ...place, show: who } : place, to)),
     /** Another member's own work, beside the same grade. */
     openWork: (studentId: StudentId) => setPlace({ ...place, studentId }),
+    /** The first try's work, or the new one's. */
+    showFirst: (isFirst: boolean) => setPlace({ ...place, isFirst }),
   };
 }
 
@@ -104,14 +106,14 @@ function useUndo(place: GraderPlace, goTo: GoTo, { tell, ref }: Pick<GraderProps
 /** Whose grade is open, what is being typed, and the ways on from it. */
 export function useGrader(props: GraderProps) {
   const { tell, todayAt, onClose } = props;
-  const { place, shown, open, openWork } = usePlace(props.place);
+  const { place, shown, open, openWork, showFirst } = usePlace(props.place);
   const typed = useTyped(tell);
   useNewest(place.classId);
   const goTo = (to: StudentId | null, who = place.show) => {
     typed.leave();
     if (to) open(to, who);
   };
-  const { question, onReturn } = useReturning({ place, leave: typed.leave, open, tell });
+  const { question, ...returning } = useReturning({ place, leave: typed.leave, open, tell });
   const unsubmitting = useUnsubmit();
   const undoing = useUndo(place, goTo, props);
   const close = () => {
@@ -136,7 +138,8 @@ export function useGrader(props: GraderProps) {
       typed.leave();
       openWork(studentId);
     },
-    onReturn,
+    showFirst,
+    ...returning,
     onUnsubmit: unsubmitting.onUnsubmit,
     openPrint: ({ page, asks }: GraderPrint) => window.open(todayAt(page, asks), '_blank', 'noopener'),
     close,

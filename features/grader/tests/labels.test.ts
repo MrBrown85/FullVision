@@ -16,6 +16,9 @@ const SAID = [
   'nothingIn',
   'onPaper',
   'addWorkHint',
+  'youAsked',
+  'noChange',
+  'pickNew',
   'hasOther',
   'mayBeOther',
   'writingOpening',
@@ -31,7 +34,7 @@ it('writes every label in Title Case, and what it says in plain sentences', () =
     const isSaid = SAID.includes(name) || name.endsWith('Tip');
     const lower = words
       .split(' ')
-      .filter(word => /^[a-z]/.test(word) && !['a', 'by', 'for', 'the', 'to'].includes(word));
+      .filter(word => /^[a-z]/.test(word) && !['a', 'and', 'by', 'for', 'the', 'to'].includes(word));
     expect(lower.length > 0, name).toBe(isSaid);
   }
 });

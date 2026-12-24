@@ -26,13 +26,16 @@ export interface StudentWorkProps extends PaneRoom {
   readonly pictures: Pictures;
   readonly look: Look;
   readonly tell: (told: GraderTold | null) => void;
+  /** The first try's work, or the new one's. */
+  readonly showFirst: (isFirst: boolean) => void;
   /** Another member of the group's own work. */
   readonly pickWhose: (studentId: StudentId) => void;
 }
 
 /** What the student handed in, every page at once, under a tool bar for how it is shown. Made afresh for each student, so
     it opens at its top. */
-export function StudentWork({ cell, work, pictures, look, width, covered, tell, pickWhose }: StudentWorkProps) {
+export function StudentWork(props: StudentWorkProps) {
+  const { cell, work, pictures, look, width, covered, tell, pickWhose } = props;
   const at = useWorkPane(work, look, { width, covered });
   const { pane, bar } = at.refs;
   const pan = usePan(pane, '');
@@ -49,6 +52,7 @@ export function StudentWork({ cell, work, pictures, look, width, covered, tell, 
           onRotate={at.fit === 'all' || !work.pages.length ? null : () => at.rotate()}
           onStep={at.step}
           onZoom={at.choose}
+          before={<Versions {...props} />}
         />
       )}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the pointer moves the work, as its
@@ -74,6 +78,18 @@ export function StudentWork({ cell, work, pictures, look, width, covered, tell, 
     </div>
   );
 }
+
+/** New and First, while a second try is in. */
+const Versions = ({ work: { versions, isFirst }, showFirst }: StudentWorkProps) =>
+  versions.length > 0 && (
+    <Segments
+      label={LABELS.version}
+      kind="toggles"
+      segments={versions.map(({ isFirst: first, name }) => ({ id: first ? 'first' : 'new', name }))}
+      chosen={isFirst ? 'first' : 'new'}
+      onChoose={id => showFirst(id === 'first')}
+    />
+  );
 
 /** The members of a group where each hands in their own, to see each one's. */
 const Whose = ({ cell, work, pickWhose }: Pick<StudentWorkProps, 'cell' | 'work' | 'pickWhose'>) =>
