@@ -3,7 +3,7 @@ import type { AssessmentId, ModuleId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import { addModule } from '../../../data-api/workOrder.ts';
 import { Nothing } from '../../../ui/Nothing.tsx';
-import type { Show } from '../model/asked.ts';
+import type { WorkShow } from '../model/asked.ts';
 import { clearAll, UNGROUPED } from '../model/asked.ts';
 import type { WorkCard } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
@@ -19,7 +19,7 @@ import { useMoving } from './useMoving.ts';
 export function Cards(props: {
   readonly list: WorkList;
   /** The pointer rests on this choice of Show's: what it would hide fades. */
-  readonly preview: Show | null;
+  readonly preview: WorkShow | null;
   /** Opened by a link, and brought into view. */
   readonly linked: AssessmentId | null;
   readonly onFolder: (folder: WorkFolder) => void;

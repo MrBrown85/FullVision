@@ -6,7 +6,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
-import type { Show } from '../model/asked.ts';
+import type { WorkShow } from '../model/asked.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Assignments.module.css';
 import { Cards } from './Cards.tsx';
@@ -76,7 +76,7 @@ function Views(
   const { classId, asks, student, onOver, page } = props;
   const { list } = page;
   const [view, setView] = useView(asks);
-  const [preview, setPreview] = useState<Show | null>(null);
+  const [preview, setPreview] = useState<WorkShow | null>(null);
   return (
     <div className={css['page']}>
       <h1 className={css['heard']}>{LABELS.assignments}</h1>

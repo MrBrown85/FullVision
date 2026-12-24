@@ -6,7 +6,7 @@ import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { AssessmentId, CategoryId, StudentId } from '../../../data-api/ids.ts';
 import type { CopyThere } from '../../../data-api/otherClasses.ts';
 import type { ShowLists } from '../../../data-api/showLists.ts';
-import type { Show } from './asked.ts';
+import type { WorkShow } from './asked.ts';
 import { LABELS } from './labels.ts';
 
 const SHOWS = ['submitted', 'toGrade', 'toReturn', 'notIn'] as const;
@@ -65,7 +65,7 @@ export interface WorkCard {
   /** Whose. */
   readonly toGrade: readonly StudentId[];
   /** The choices of Show's that would keep it on the page, to dim it while the pointer rests on another. */
-  readonly fits: readonly Show[];
+  readonly fits: readonly WorkShow[];
 }
 
 /** What a card is made from besides its work. */

@@ -4,7 +4,7 @@ import type { AssessmentId, CategoryId, StudentId } from '../../../data-api/ids.
 import { assessmentIdNow } from '../../../data-api/ids.ts';
 
 /** submitted: work sent in, graded or not. toGrade: waiting to be graded. toReturn: with a draft. notIn: nothing sent. */
-export type Show = 'all' | 'submitted' | 'toGrade' | 'toReturn' | 'notIn';
+export type WorkShow = 'all' | 'submitted' | 'toGrade' | 'toReturn' | 'notIn';
 
 /** What Show has put on the page since it was pressed, by assessment: grading takes none of it away until Show changes. */
 type Listed = Readonly<Record<AssessmentId, readonly StudentId[]>>;
@@ -16,7 +16,7 @@ export interface WorkAsked {
   readonly search: string;
   readonly categories: readonly CategoryId[];
   readonly isUngradedOnly: boolean;
-  readonly show: Show;
+  readonly show: WorkShow;
   readonly listed: Listed;
   /** The one student every card is for. */
   readonly student: StudentId | null;
@@ -102,7 +102,10 @@ export const UNGROUPED = '__none__';
 interface PressedFolder {
   readonly key: string;
   readonly isOpen: boolean;
-  readonly cards: readonly { readonly id: AssessmentId }[];
+  readonly cards: readonly PressedCard[];
+}
+interface PressedCard {
+  readonly id: AssessmentId;
 }
 
 export const searchFor = (asked: WorkAsked, search: string): WorkAsked => settled({ ...asked, search });
@@ -124,7 +127,7 @@ export const clearAll = (asked: WorkAsked): WorkAsked =>
   settled({ ...clearFilters(asked), search: '', show: 'all', listed: {} });
 
 /** The lit choice pressed again lets go, as All does. */
-export const pressShow = (asked: WorkAsked, show: Show): WorkAsked =>
+export const pressShow = (asked: WorkAsked, show: WorkShow): WorkAsked =>
   settled({ ...asked, show: show === asked.show ? 'all' : show, listed: {} });
 
 /** A student picked in the class list, or null for the whole class again. Cards already open stay open. */

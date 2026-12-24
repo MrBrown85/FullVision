@@ -14,7 +14,7 @@ import { FilterPanel, Tick, TickList } from '../../../ui/FilterPanel.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { SearchFilter } from '../../../ui/SearchFilter.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import type { Show } from '../model/asked.ts';
+import type { WorkShow } from '../model/asked.ts';
 import {
   clearFilters,
   hasFilters,
@@ -38,7 +38,7 @@ export function Toolbar(props: {
   /** The student list isn't beside the page, so the class is picked here. */
   readonly hasPicker: boolean;
   /** The choice of Show's that the pointer rests on. */
-  readonly onPreview: (show: Show | null) => void;
+  readonly onPreview: (show: WorkShow | null) => void;
   /** Null for the whole class again. */
   readonly onStudent: (student: null) => void;
   readonly onRubrics: () => void;
@@ -148,7 +148,7 @@ const BADGES = {
 
 function ShowControl(props: {
   readonly show: NonNullable<WorkList['show']>;
-  readonly onPreview: (show: Show | null) => void;
+  readonly onPreview: (show: WorkShow | null) => void;
 }) {
   const { show, onPreview } = props;
   const { change } = usePage();

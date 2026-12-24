@@ -5,7 +5,7 @@ import { isLocked } from '../../../data-api/open.ts';
 import { isOffline } from '../../../data-api/saving.ts';
 import { classTakesWork } from '../../../data-api/showLists.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
-import type { Show, WorkAsked } from '../model/asked.ts';
+import type { WorkShow, WorkAsked } from '../model/asked.ts';
 import { NOTHING_ASKED, openCard, opensFolders, pickStudent, pressFolder, pressShow } from '../model/asked.ts';
 import type { WorkFolder } from '../model/list.ts';
 import { matching, readListed, readWorkList } from '../model/list.ts';
@@ -14,7 +14,7 @@ import { keepListed } from '../model/show.ts';
 /** What a link to the page asks for as it opens. */
 export interface Asks {
   readonly open: AssessmentId | null;
-  readonly show: Show | null;
+  readonly show: WorkShow | null;
 }
 
 function begun({ open, show }: Asks): WorkAsked {

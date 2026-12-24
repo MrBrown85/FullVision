@@ -3,12 +3,12 @@
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
 import type { ShowLists } from '../../../data-api/showLists.ts';
-import type { Show, WorkAsked } from './asked.ts';
+import type { WorkShow, WorkAsked } from './asked.ts';
 
 export type Lists = Readonly<Record<AssessmentId, ShowLists>>;
 
-interface ShowChoice {
-  readonly id: Show;
+interface WorkShowChoice {
+  readonly id: WorkShow;
   readonly name: string;
   /** What it does, or how to let it go. '' for All. */
   readonly tip: string;
@@ -17,9 +17,9 @@ interface ShowChoice {
 }
 
 /** What Show offers, and what is on. Null where there is nothing but All. */
-export interface ShowBar {
-  readonly chosen: Show;
-  readonly choices: readonly ShowChoice[];
+export interface WorkShowBar {
+  readonly chosen: WorkShow;
+  readonly choices: readonly WorkShowChoice[];
 }
 
 const TIPS = {
@@ -31,20 +31,25 @@ const TIPS = {
 const NAMES = { submitted: 'Submitted', toGrade: 'To Grade', toReturn: 'To Return', notIn: 'Not In' } as const;
 
 const NOBODY: readonly StudentId[] = [];
-const listOf = (lists: Lists, id: AssessmentId, show: Show): readonly StudentId[] =>
+const listOf = (lists: Lists, id: AssessmentId, show: WorkShow): readonly StudentId[] =>
   show === 'all' ? NOBODY : (lists[id]?.[show] ?? NOBODY);
 
 /** What is really on: To Return lets go by itself once the last draft is returned, and a choice the class has lost goes. */
-export function showNow(work: readonly Assignment[], lists: Lists, asked: WorkAsked, takesWork: boolean): Show {
+export function showNow(work: readonly Assignment[], lists: Lists, asked: WorkAsked, takesWork: boolean): WorkShow {
   if (asked.show === 'toReturn') return work.some(({ id }) => lists[id]?.toReturn.length) ? 'toReturn' : 'all';
   return takesWork ? asked.show : 'all';
 }
 
-export function barOf(work: readonly Assignment[], lists: Lists, chosen: Show, takesWork: boolean): ShowBar | null {
+export function barOf(
+  work: readonly Assignment[],
+  lists: Lists,
+  chosen: WorkShow,
+  takesWork: boolean,
+): WorkShowBar | null {
   const total = (count: (own: ShowLists) => number) =>
     work.reduce((sum, { id }) => sum + (lists[id] ? count(lists[id]) : 0), 0);
   const toReturn = total(own => own.toReturn.length);
-  const choice = (id: Exclude<Show, 'all'>, count: number | null = null): ShowChoice => ({
+  const choice = (id: Exclude<WorkShow, 'all'>, count: number | null = null): WorkShowChoice => ({
     id,
     name: NAMES[id],
     tip: id === chosen ? 'Click again to show everything.' : TIPS[id],
@@ -67,14 +72,14 @@ export function barOf(work: readonly Assignment[], lists: Lists, chosen: Show, t
 }
 
 /** Whether a choice keeps this assessment on the page. */
-export const isListed = (id: AssessmentId, lists: Lists, show: Show, asked: WorkAsked): boolean =>
+export const isListed = (id: AssessmentId, lists: Lists, show: WorkShow, asked: WorkAsked): boolean =>
   show === 'all' || listOf(lists, id, show).length > 0 || (show !== 'toReturn' && asked.listed[id] !== undefined);
 
 /** The students an open card is for. Null for all of them. To Return keeps the whole card. */
 export function studentsShown(
   id: AssessmentId,
   lists: Lists,
-  show: Show,
+  show: WorkShow,
   asked: WorkAsked,
 ): readonly StudentId[] | null {
   if (show === 'all' || show === 'toReturn') return null;

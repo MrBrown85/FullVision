@@ -15,12 +15,12 @@ import type { CopyThere } from '../../../data-api/otherClasses.ts';
 import { readCopiesThere } from '../../../data-api/otherClasses.ts';
 import { classTakesWork, readShowLists } from '../../../data-api/showLists.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { Show, WorkAsked } from './asked.ts';
+import type { WorkShow, WorkAsked } from './asked.ts';
 import { hasFilters, isCardOpen, NOTHING_ASKED, opensFolders, UNGROUPED } from './asked.ts';
 import type { WorkCard } from './card.ts';
 import { plural, toCard } from './card.ts';
 import { LABELS } from './labels.ts';
-import type { Lists, ShowBar } from './show.ts';
+import type { Lists, WorkShowBar } from './show.ts';
 import { barOf, isListed, showNow, studentsShown } from './show.ts';
 
 /** The class as it is now. */
@@ -81,7 +81,7 @@ export interface WorkList {
   /** A quiz is for students with a page to take it on. */
   readonly mayMakeQuiz: boolean;
   /** Null when it offers nothing but All. */
-  readonly show: ShowBar | null;
+  readonly show: WorkShowBar | null;
   readonly filters: readonly FilterOn[];
   /** Something hides work, so modules can't be added or moved for now. */
   readonly isNarrowed: boolean;
@@ -147,7 +147,7 @@ function filtersOn({ categories }: WorkListed, asked: WorkAsked): readonly Filte
   ];
 }
 
-const cardFor = (listed: WorkListed, asked: WorkAsked, show: Show) => (work: Assignment) =>
+const cardFor = (listed: WorkListed, asked: WorkAsked, show: WorkShow) => (work: Assignment) =>
   toCard(work, {
     today: listed.today,
     studentsHavePage: listed.studentsHavePage,

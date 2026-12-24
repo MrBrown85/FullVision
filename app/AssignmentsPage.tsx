@@ -7,7 +7,7 @@ import { assessmentIdNow, toAssessmentId, toClassId, toStudentId } from '../data
 import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
-import type { Show } from '../features/assignments/model/asked.ts';
+import type { WorkShow } from '../features/assignments/model/asked.ts';
 import type { Leads } from '../features/assignments/web/Assignments.tsx';
 import { Assignments } from '../features/assignments/web/Assignments.tsx';
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
@@ -23,7 +23,7 @@ import { ListOpen } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
 
 /** The words another page, and today's FullVision, put in the address: `?open=<id>`, `?student=<id>`, `?show=tograde`. */
-const SHOWS: Readonly<Record<string, Show>> = {
+const SHOWS: Readonly<Record<string, WorkShow>> = {
   tograde: 'toGrade',
   submitted: 'submitted',
   notin: 'notIn',
@@ -57,7 +57,7 @@ export function AssignmentsPage() {
 function ClassAssignments(props: {
   readonly classId: ClassId;
   readonly open: AssessmentId | null;
-  readonly show: Show | null;
+  readonly show: WorkShow | null;
   readonly student: StudentId | null;
 }) {
   const { classId, open, show } = props;
