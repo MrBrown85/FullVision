@@ -22,7 +22,7 @@ extension GraderTests {
     #expect(boxes.count >= 2)
     for box in boxes { #expect(!box.intersects(message), "\(kind): \(box) \(message)") }
     let button = page.returning
-    #expect((button == nil) == (kind == "benchmark") && button?.intersects(message) != true, "\(page.seen)")
+    #expect((button == nil) == (kind == "benchmark") && button?.intersects(message) != true)
   }
 
   enum Under: CaseIterable { case levelsAtTop, levelsAtBottom, boxAtTop }
@@ -129,7 +129,7 @@ extension GraderInWindow {
   func expectClear(of part: () -> NSRect?, sourceLocation: SourceLocation = #_sourceLocation) throws {
     let (places, message) = (spoken.places, try #require(message))
     for place in [part(), places[Rules.GraderLabels.overallComment], returning] {
-      let place = try #require(place, "\(seen)", sourceLocation: sourceLocation)
+      let place = try #require(place, sourceLocation: sourceLocation)
       #expect(!place.intersects(message), "\(place) \(message)", sourceLocation: sourceLocation)
     }
   }
@@ -143,19 +143,12 @@ extension GraderInWindow {
     try await say(with: grader)
   }
 
-  /// TEMPORARY: what there is.
-  var seen: String {
-    let menus = (sheet?.contentView?.all(NSPopUpButton.self) ?? []).map {
-      "\($0.menu?.lines ?? []) \($0.title) \($0.accessibilityLabel() ?? "-")"
-    }
-    return
-      "RETURNING \(String(describing: grader?.shown.returning)) MENUS \(menus) PLACES \(spoken.places.keys.filter { $0.contains("eturn") }) "
-  }
-
   /// Where Return is, or the menu that says Returned in its place once the grade has gone.
   var returning: NSRect? {
     if let place = spoken.places[Rules.GraderLabels.returnOne] { return place }
-    guard let menu = menuButton(with: Rules.GraderLabels.takeBack) else { return nil }
+    // A grade given before returns were kept can't be taken back, only sent back to revise.
+    let lines = [Rules.GraderLabels.takeBack, Rules.GraderLabels.returnForRevision]
+    guard let menu = lines.lazy.compactMap(menuButton).first else { return nil }
     return menu.window?.convertToScreen(menu.convert(menu.bounds, to: nil))
   }
 
