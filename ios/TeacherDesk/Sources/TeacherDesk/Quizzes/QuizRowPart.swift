@@ -41,10 +41,15 @@ struct QuizRowPart: View {
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)
     .background(Look.bg, in: .rect(cornerRadius: 10))
+    .onHover { model.desk.lit = $0 ? students : [] }
+    .onDisappear { model.desk.lit.subtract(students) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(row.words)
     .sheet(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
   }
+
+  /// Who gave it, in the class list too while it is pointed at.
+  private var students: Set<Door.StudentId> { Set(row.who.map(\.id) + row.others.map(\.student)) }
 
   private var answer: some View {
     Wrapping(across: Look.space3, down: Look.space1) {
