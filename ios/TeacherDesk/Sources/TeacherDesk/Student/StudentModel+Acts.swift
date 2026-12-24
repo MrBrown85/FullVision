@@ -14,9 +14,9 @@ extension StudentModel {
 
   // MARK: Ways
 
-  /// An assessment's place in today's Assignments, at this student.
-  func assessmentPage(_ id: Door.AssessmentId) -> URL {
-    classId.today("/assignments", ["open": id.rawValue, "student": student?.id.rawValue ?? ""])
+  /// An assessment's card in Assignments, at this student.
+  func openAssessment(_ id: Door.AssessmentId) {
+    desk.openWork(WorkLink(classId: classId, open: id, student: student?.id))
   }
 
   func openGradebook() {
@@ -155,24 +155,35 @@ extension StudentModel {
 
   func saveGoal(_ competency: Door.CompetencyId, _ text: String) async {
     guard let id = student?.id else { return }
-    visit.typing[.goal(competency)] = nil
-    if (try? await rules.goalSaved(classId, studentId: id, id: competency, typed: text)) == true {
-      say(Labels.goalRemoved, undo: takeBackLast)
+    let (visit, typed) = (visit, visit.typing.removeValue(forKey: .goal(competency)))
+    do {
+      if try await rules.goalSaved(classId, studentId: id, id: competency, typed: text) {
+        say(Labels.goalRemoved, undo: takeBackLast)
+      }
+    } catch {
+      // Still in its box.
+      if visit.typing[.goal(competency)] == nil { visit.typing[.goal(competency)] = typed }
     }
   }
 
   func saveReflection(_ competency: Door.CompetencyId, _ typed: WordsTyped) async {
     guard let id = student?.id else { return }
+    let visit = visit
     visit.typing[.reflection(competency)] = nil
-    _ = try? await rules.reflectionSaved(
-      classId, studentId: id, id: competency, words: typed.text, confidence: typed.confidence)
+    do {
+      _ = try await rules.reflectionSaved(
+        classId, studentId: id, id: competency, words: typed.text, confidence: typed.confidence)
+    } catch { if visit.typing[.reflection(competency)] == nil { visit.typing[.reflection(competency)] = typed } }
   }
 
   /// `said` is nil for Clear. With nothing changed there is nothing of the teacher's to save.
   func saveSelf(_ core: String, term: Double?, _ said: Door.SelfSaid?) async {
     guard let id = student?.id, let typed = visit.selfTyped else { return }
+    let visit = visit
     visit.selfTyped = nil
     guard said != typed.start else { return }
-    _ = try? await rules.selfAssessmentSaved(classId, studentId: id, term: term, core: core, entered: said)
+    do {
+      _ = try await rules.selfAssessmentSaved(classId, studentId: id, term: term, core: core, entered: said)
+    } catch { if visit.selfTyped == nil { visit.selfTyped = typed } }
   }
 }

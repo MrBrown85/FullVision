@@ -250,7 +250,12 @@ final class WriteCommentsModel {
     typing.rest?.cancel()
     visit.caret = typing.caret
     await typing.begun.value
-    if let said = try? await rules.typingEnded(typing.place, text: typing.text, isKept: isKept) { tell(said) }
+    do {
+      if let said = try await rules.typingEnded(typing.place, text: typing.text, isKept: isKept) { tell(said) }
+    } catch {
+      guard isKept, visit.typing == nil, place == typing.place else { return }
+      beginTyping(typing.text)  // still in the box, to be saved again
+    }
   }
 
   /// The page is going: another student, another page, or the app is quitting. It is saved, and nothing is said.

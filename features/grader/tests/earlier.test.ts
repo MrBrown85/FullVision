@@ -18,12 +18,12 @@ const recording: Recording = {
 
 it('moves the comments made on the first sending to where they fall now, once (J37)', () => {
   const kept: readonly Moment[] = [{ id: toMomentId('a'), at: 1500, rowId: null, text: 'Slower.' }];
-  let earlier: EarlierMoments | null = null;
+  let earlier: EarlierMoments = { moments: kept, areMoved: false };
   const door = {
     readMoments: () => kept,
     readEarlier: () => earlier,
-    keepEarlier: (_cell: unknown, _owner: unknown, was: EarlierMoments) => {
-      earlier = was;
+    keepEarlier: (_cell: unknown, _owner: unknown, _sentAt: string, moments: readonly Moment[]) => {
+      earlier = { moments, areMoved: true };
     },
   };
   expect(readOpened(cell, recording, false, door)).toMatchObject({ moments: [{ at: 1000 }], isMoved: true });

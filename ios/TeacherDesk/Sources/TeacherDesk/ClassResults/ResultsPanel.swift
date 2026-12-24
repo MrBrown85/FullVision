@@ -78,8 +78,10 @@ struct ResultsPanel: View {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
           .buttonStyle(.borderedProminent)
           .disabled(page?.canGradeFromResults != true)
-        Link(Labels.edit, destination: work.details)
-        if !shown.prints.isEmpty { Button(shown.prints) { Task { await desk.print(work) } } }
+        Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
+        if !shown.prints.isEmpty {
+          Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
+        }
       }
       .buttonStyle(.bordered).controlSize(.large)
     }

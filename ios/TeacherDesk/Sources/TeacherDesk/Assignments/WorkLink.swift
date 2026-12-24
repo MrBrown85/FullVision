@@ -1,8 +1,8 @@
 import Foundation
 import TeacherKit
 
-/// What another page asks of Assignments as it opens it: a card to open, a student to pick, or a choice of Show's. The
-/// page takes it as it opens.
+/// What another page asks of Assignments as it opens it: a card to open, a student to pick, a choice of Show's, or a print
+/// box. The page takes it as it opens.
 struct WorkLink {
   enum Wall { case opened, afterAddWork }
 
@@ -10,6 +10,7 @@ struct WorkLink {
   var open: Door.AssessmentId?
   var student: Door.StudentId?
   var show: Rules.WorkShow?
+  var print: Door.AssessmentId?
   /// The groups asking to work together on the card it opens.
   var isAsking = false
   /// The Work Wall of the card it opens. After Add Work, the keyboard is back on that button.
@@ -29,13 +30,5 @@ extension Desk {
       place = .page(.assignments)
       workVisit += 1
     }
-  }
-}
-
-extension Desk {
-  /// Its own print box, over the page. A score still in its box is saved first, and prints.
-  func print(_ work: Rules.Work) async {
-    await finish()
-    printing = PrintWork(classId: work.classId, assessmentId: work.assessmentId)
   }
 }

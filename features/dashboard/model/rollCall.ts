@@ -89,12 +89,17 @@ export const readRollShown = kept((classId: ClassId): RollShown => {
   };
 });
 
+export interface RollCover {
+  readonly title: string;
+  readonly hint: string;
+}
+
 /** What files held over Roll Call are told: the assessment they would go to, or that nothing takes work. Null when only the
  * one shown takes none: there are no words for that yet, and it is refused by the pointer alone. */
 export function coverFor(
   now: Pick<RollAssessment, 'id' | 'title'> | null,
   taking: readonly Pick<Taking, 'assessmentId'>[],
-): { readonly title: string; readonly hint: string } | null {
+): RollCover | null {
   if (now && taking.some(({ assessmentId }) => assessmentId === now.id))
     return { title: `Drop to Add to ${now.title}`, hint: LABELS.filesHint };
   return taking.length ? null : { title: LABELS.nowhere, hint: '' };

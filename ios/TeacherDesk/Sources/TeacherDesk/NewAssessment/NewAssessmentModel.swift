@@ -69,6 +69,10 @@ final class NewAssessmentModel: Identifiable {
   }
 
   var classId: Door.ClassId { shown.classId }
+  /// "New Assessment", or "Edit Assessment".
+  var formName: String {
+    shown.isEdit ? Rules.NewAssessmentLabels.editAssessment : Rules.NewAssessmentLabels.newAssessment
+  }
   private var rules: Rules { desk.door.rules }
 
   // MARK: Reading
@@ -177,7 +181,23 @@ extension Desk {
     openForm(NewAssessmentModel.Asked(edit: id, isAtClasses: atClasses))
   }
 
+  /// To the Grading tab of the form's class. The form waits, with all that is typed in it.
+  func leaveForCategories(_ form: NewAssessmentModel) {
+    leftForm = (form, place)
+    making = nil
+    place = .classSettings(form.classId, tab: "grading")
+  }
+
+  /// Class Settings has been left, by the way back or any other: the form is up again, as it was.
+  func bringBackForm() {
+    guard let left = leftForm else { return }
+    if case .classSettings = place { return }
+    (leftForm, making) = (nil, left.form)
+  }
+
   private func openForm(_ asked: NewAssessmentModel.Asked) {
+    // There is one form at a time, and that one waits.
+    if let left = leftForm { return place = left.over }
     guard making == nil, let classId else { return }
     Task {
       let model = await NewAssessmentModel.open(classId, asked, self)

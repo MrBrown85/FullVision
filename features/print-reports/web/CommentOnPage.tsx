@@ -101,7 +101,10 @@ export function CommentEditor(props: {
       </p>
       <Typing
         words={typed}
-        onType={setTyped}
+        onType={words => {
+          setTyped(words);
+          comments.type(words);
+        }}
         onCancel={() => {
           comments.end(null);
           pane.current?.querySelector<HTMLElement>('[data-edit-comment]')?.focus({ preventScroll: true });
@@ -173,7 +176,8 @@ export function CommentFrame(props: {
   readonly children: ReactNode;
 }) {
   const { comments, student, children } = props;
-  const draft = comments.draftOf(student.id);
+  // The editor is over it while they are typed.
+  const draft = comments.editing ? null : comments.draftOf(student.id);
   return (
     <div className={css['frame']} data-changed={draft !== null || undefined}>
       {children}

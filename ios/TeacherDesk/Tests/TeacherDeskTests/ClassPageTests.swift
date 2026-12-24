@@ -71,9 +71,16 @@ struct ClassPageTests {
     try await model.read()
     let who = try #require(model.now?.students.first)
     var printed: [Rules.CardFaceNow] = []
+    // Each press lands as the page looks at the cards again, which it does every minute.
+    func looking() async {
+      Task { await model.readCards() }
+      while model.doing != .reading { await Task.yield() }
+    }
+    await looking()
     await model.make(.many, [who.id]) { printed = $0 }
     let asked = try #require(model.talk.asked)
     #expect(asked.isDanger && printed.isEmpty)
+    await looking()
     await asked.yes()
     let face = try #require(printed.first)
     #expect(printed.count == 1 && face.name == who.name)

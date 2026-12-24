@@ -5,7 +5,7 @@ import Foundation
 /// when there was no answer, which the data layer reads as offline and keeps the save.
 public enum Network {
   public static func send(
-    _ json: String, file: Data? = nil, token: String?, session: URLSession = .shared
+    _ json: String, file: Data? = nil, token: String?, session: URLSession
   ) async -> (status: Int, text: String) {
     guard let request = request(json, file: file, token: token),
       let (data, response) = try? await session.data(for: request),
