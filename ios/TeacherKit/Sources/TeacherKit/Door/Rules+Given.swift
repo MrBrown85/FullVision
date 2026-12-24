@@ -21,3 +21,7 @@ extension Rules.CalendarDone {
     Self(words: words, change: change, title: title, piece: nil)
   }
 }
+
+extension Rules.PageLook {
+  public static func of(photo: String, thumb: String) -> Self { Self(photo: photo, thumb: thumb) }
+}

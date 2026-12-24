@@ -192,8 +192,11 @@ test('a group where each hands in their own opens on the work of the member pres
   });
   // Noor sent none: none of Mateo's is under Noor.
   await (await cell(page, NOOR, GROUP)).click();
-  await expect(side(page)).toContainText('Others in this group have work in.');
+  await expect(side(page)).toContainText('Add Work for Noor');
   await expect(side(page).getByRole('figure')).toHaveCount(0);
+  // A press on Mateo shows his.
+  await side(page).getByRole('button', { name: 'Mateo', exact: true }).click();
+  await expect(side(page)).toContainText('From Cruz');
   await grader(page).getByRole('button', { name: 'Done' }).click();
   await (await cell(page, MATEO, GROUP)).click();
   await expect(nameShown(page)).not.toHaveText(MATEO);

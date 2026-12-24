@@ -21,16 +21,36 @@ export interface GraderPlace {
   readonly opened: GradeUnit | null;
   /** What Show is on. Left out, it is All. */
   readonly show?: WhoShown;
+  /** The Inbox's stacks, to go through one after another. This assessment is one of them. */
+  readonly run?: GradingRun | null;
+  /** The first try's work shows, while a second is in. It goes back to the new one with another student. */
+  readonly isFirst: boolean;
 }
 
-/** Whose grades ‹ and › go through: everyone's, those waiting to be returned, or those returned. */
-export type WhoShown = 'toReturn' | 'returned' | 'all';
+/** Whose grades ‹ and › go through: everyone's, or those whose work waits to be graded, to be returned, is returned, or
+    isn't in. */
+export type WhoShown = 'toGrade' | 'toReturn' | 'returned' | 'notIn' | 'all';
+
+interface RunPiece {
+  readonly assessmentId: AssessmentId;
+  readonly studentIds: readonly StudentId[];
+}
+
+/** Every piece opens on the Show the run began with. */
+export interface GradingRun {
+  readonly pieces: readonly RunPiece[];
+  readonly show: WhoShown;
+}
 
 /** One of ‹ and ›. */
 export interface GraderStep {
   readonly label: string;
   /** Who it opens. Null at the first or the last. */
   readonly studentId: StudentId | null;
+  /** In a run, the piece it goes on to, or back to. Null for the same one. */
+  readonly piece: AssessmentId | null;
+  /** The last of a run's: it ends in All Caught Up. */
+  readonly isFinish: boolean;
 }
 
 const alone = (studentId: StudentId): GradeUnit => ({ studentId, group: '', members: [studentId] });
@@ -49,7 +69,7 @@ export function openUnit({ classId, assessmentId, studentId, opened }: GraderPla
 /** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now.
     An undo on the grade already open leaves whose work shows as it is. */
 export function openOn(place: GraderPlace, studentId: StudentId, door: QueueReads = DOOR): GraderPlace {
-  const from = { ...place, studentId, opened: null };
+  const from = { ...place, studentId, opened: null, isFirst: false };
   const opened = openUnit(from, door);
   const isSame = place.opened !== null && opened !== null && isStill(place.opened, opened);
   return { ...from, studentId: isSame ? place.studentId : studentId, opened };
@@ -108,7 +128,12 @@ export function stepsFrom(
   const at = units.findIndex(({ studentId }) => studentId === open?.studentId);
   const before = units.slice(0, Math.max(at, 0)).filter(isListed).at(-1);
   const after = at < 0 ? undefined : units.slice(at + 1).find(isListed);
-  const step = (label: string, to: GradeUnit | undefined) => ({ label, studentId: to?.studentId ?? null });
+  const step = (label: string, to: GradeUnit | undefined) => ({
+    label,
+    studentId: to?.studentId ?? null,
+    piece: null,
+    isFinish: false,
+  });
   return [
     step(open?.group ? LABELS.previous : LABELS.previousStudent, before),
     step(open?.group ? LABELS.next : LABELS.nextStudent, after),

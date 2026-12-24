@@ -87,6 +87,27 @@ test.describe('in Demo Mode', () => {
     await expect(dashed).toHaveCount(before);
   });
 
+  test('opens from Grade Submissions, and Return gives back what was confirmed', async ({ page }) => {
+    await page.goto(`${NEW_APP}/assignments?course=sci8&open=sci8-quiz-journal-check`);
+    const card = page.getByRole('article', { name: 'Growth Journal Check-In' });
+    await card.getByRole('button', { name: 'Grade Submissions' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Growth Journal Check-In');
+    await page.getByRole('button', { name: /^Confirm \d+ Students$/ }).click();
+    await answerYes(page, /^Confirm/);
+    const give = button(page, 'Return 5 Graded');
+    await give.click();
+    await expect(page.getByRole('alertdialog')).toContainText('5 drafts:');
+    await answerYes(page, 'Return 5 Graded');
+    await expect(give).toHaveCount(0);
+    await page.goto(`${NEW_APP}/assignments?course=sci8&open=sci8-quiz-journal-check`);
+    await expect(card).toContainText('Returned');
+    // A click on a quiz's score in the Gradebook opens it too, on that student.
+    await page.goto(`${NEW_APP}/gradebook`);
+    await page.getByRole('gridcell', { name: /^Noor Al-Rashid, Growth Journal Check-In/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Growth Journal Check-In');
+    await expect(list(page).locator('[aria-current]')).toContainText('Noor');
+  });
+
   test('gives points to everyone who gave an answer, drops a question and puts it back (R11 R13 S4 S6 S7)', async ({
     page,
   }) => {

@@ -2,10 +2,11 @@
 // or null for nothing. A key asks here too, once keys.ts has said what it means.
 import { readPoints } from '../../../data-api/grading.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
+import { readPaperLevels, setFromPaper } from '../../../data-api/handIn.ts';
 import type { ChangeId, CheckId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { RowComment } from '../../../data-api/marking.ts';
 import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
-import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
+import type { Cell, LevelNumber, Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, refusedWords } from '../../../data-api/marks.ts';
 import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
 import { typeReading } from '../../../data-api/readings.ts';
@@ -25,8 +26,10 @@ const DOOR = {
   readMark,
   readMarked,
   readMarking,
+  readPaperLevels,
   readPoints,
   readStudents,
+  setFromPaper,
   typeComment,
   typeComplete,
   typePoints,
@@ -83,6 +86,17 @@ export const boxTicked = (
   isOn: boolean,
   door: GraderActs = DOOR,
 ): GraderTold | null => refusedOf(door.typeTick(cell, rowId, checkId, isOn));
+
+/** Set Dee To: a level for each row with none, for work graded from paper. */
+export function setToPicked(cell: Cell, level: LevelNumber, door: GraderActs = DOOR): GraderTold | null {
+  const saved = door.setFromPaper(cell, level);
+  if (!saved.saved) return refusedOf(saved);
+  const name = door
+    .readPaperLevels(cell.classId, cell.studentId, cell.assessmentId)
+    .find(at => at.level === level)?.name;
+  const words = `${calledOf(cell, door)} set to ${name ?? ''}`;
+  return { words, lasts: CLEARED_LASTS, change: door.lastChange(cell.classId) };
+}
 
 /** Complete or Incomplete. The one that is on comes off. */
 export const markPicked = (cell: Cell, isComplete: boolean, door: GraderActs = DOOR): GraderTold | null =>

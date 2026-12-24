@@ -155,7 +155,7 @@ test('a student still with a group opens the group, and a level goes to every me
   await expect(nameShown(page)).toHaveText(/Group|Noor/);
   await expect(nameShown(page)).not.toHaveText(NOOR);
   await expect(grader(page).getByRole('button', { name: /^(Previous|Next)$/ })).toHaveCount(2);
-  await expect(grader(page).getByRole('group', { name: 'Status' })).toHaveCount(0);
+  await expect(grader(page).getByRole('group', { name: 'Status', exact: true })).toHaveCount(0);
   await card(page, 'Research Quality').focus();
   await page.keyboard.press('2');
   await comment(page).fill('Shared the reading well');

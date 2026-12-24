@@ -135,23 +135,6 @@ extension GraderTests {
     try await until { try await page.saved(0, Self.rubric).levels[card.rowId]?.level == 4 }
   }
 
-  @Test("Work partly graded for each student says so, and takes nothing here")
-  func saysWhatIsNotHere() async throws {
-    let page = try await GraderInWindow(
-      mac,
-      setUp: """
-        saveAssessments('sci8', getAssessments('sci8').map(a =>
-          a.id === 'sci8a21' ? { ...a, eachStudent: ['crit_sci8_lab_inquiry'] } : a))
-        """)
-    defer { page.close() }
-    let grader = try await page.open(0, "sci8a21")
-    let was = try await page.saved(0, "sci8a21")
-    #expect(page.spoken.words.contains(Rules.GraderLabels.rowsApart) && grader.shown.cards.isEmpty)
-    try page.press("3", "1", "Escape")
-    try await page.isClosed()
-    #expect(try await page.saved(0, "sci8a21") == was)
-  }
-
   @Test(
     "A16: a grade that takes its student off the page leaves the score it opened from chosen, or none, as on the web")
   func closesOnNobody() async throws {

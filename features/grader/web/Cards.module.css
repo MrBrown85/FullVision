@@ -247,3 +247,35 @@
 .notScored[data-hidden] {
   visibility: hidden;
 }
+
+.was {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-sm);
+}
+
+.was > p:first-child {
+  font-weight: 600;
+}
+
+/* Whose levels, checklist or row it is. */
+.for {
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.member {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.member > .name {
+  font-size: var(--text-sm);
+}

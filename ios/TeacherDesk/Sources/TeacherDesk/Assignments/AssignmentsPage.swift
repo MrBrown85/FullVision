@@ -225,6 +225,13 @@ private struct WorkOver: View {
     case .deleted: DeletedWork(classId: model.classId)
     case .bringIn: BringIn(classId: model.classId) { model.bring($0) }
     case .rubrics: RubricBank(model: model)
+    case .asking(let id):
+      GroupsAsking(classId: model.classId, assessmentId: id) { model.over = .change(id, asked: $0) }
+    case .change(let id, let asked):
+      // Back to the list it was opened from, for any still asking.
+      ChangeGroups(classId: model.classId, assessmentId: id, asked: asked) {
+        model.over = asked == nil ? nil : .asking(id)
+      }
     case .print(let work): PrintRubricsBox(work: work) { model.tell($0) }
     }
   }

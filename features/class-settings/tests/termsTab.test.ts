@@ -15,12 +15,12 @@ const fourth = term(4, '2027-04-16', '2027-06-30');
 
 it('says which reports the terms are (X2, X8, X17, X19)', () => {
   expect(reportsSaid([])).toBe('No terms: every page shows the whole year.');
-  expect(reportsSaid([third])).toBe('Report 3 on the Reports page matches these terms.');
-  expect(reportsSaid([third, fourth])).toBe('Report 3–4 on the Reports page match these terms.');
+  expect(reportsSaid([third])).toBe('Report 3 on the Reporting page matches these terms.');
+  expect(reportsSaid([third, fourth])).toBe('Report 3–4 on the Reporting page match these terms.');
   expect(reportsSaid([term(1, '2026-09-08', '2026-11-20'), third])).toBe(
-    'Report 1, 3 on the Reports page match these terms.',
+    'Report 1, 3 on the Reporting page match these terms.',
   );
-  expect(reportsSaid([fourth, third])).toBe('Report 3–4 on the Reports page match these terms.');
+  expect(reportsSaid([fourth, third])).toBe('Report 3–4 on the Reporting page match these terms.');
   expect(reportsSaid([third, { ...fourth, starts: '' }])).toBe('Every term needs a start date and an end date.');
 });
 

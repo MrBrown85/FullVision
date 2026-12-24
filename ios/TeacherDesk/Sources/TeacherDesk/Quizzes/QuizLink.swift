@@ -15,6 +15,8 @@ extension Desk {
   func openQuiz(_ link: QuizLink) {
     Task {
       if link.classId != classId { await openClass(link.classId) }
+      // Add Work may have kept the class, with files still to put away.
+      guard link.classId == classId else { return }
       place = .quiz(link)
     }
   }

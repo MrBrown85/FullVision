@@ -107,7 +107,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
         <div key={button.action} className={css['return']}>
           <button
             type="button"
-            className={css['main']}
+            className={css[button.isMain || button.isOff ? 'main' : 'other']}
             data-joined={actions.length > 0 || undefined}
             title={button.tip || undefined}
             disabled={button.isOff}
@@ -117,7 +117,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
             {button.label}
           </button>
           {actions.length > 0 && (
-            <ActionMenu label={LABELS.returnOne} actions={actions} isJoined opensUp>
+            <ActionMenu label={LABELS.moreReturn} actions={actions} isJoined opensUp>
               <Icon name="chevron" />
             </ActionMenu>
           )}

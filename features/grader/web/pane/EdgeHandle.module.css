@@ -1,0 +1,41 @@
+.handle {
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--divider-strong),
+    var(--shadow-sm);
+  color: var(--text-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.handle:hover {
+  color: var(--text);
+}
+
+/* Where a finger catches it, 44px across. */
+.handle::before {
+  position: absolute;
+  inset: -4px -12px;
+  content: '';
+}
+
+.handle[data-small] svg {
+  transform: scaleX(-1);
+}
+
+/* One over the other, there is no edge to move. */
+@media (max-width: 900px) {
+  .handle {
+    display: none;
+  }
+}

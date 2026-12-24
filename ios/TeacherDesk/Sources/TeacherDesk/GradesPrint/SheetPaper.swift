@@ -12,6 +12,8 @@ final class SheetPaper: NSObject, WKNavigationDelegate {
   private var opened: CheckedContinuation<Bool, Never>?
   /// The page is not there: the Mac ended the process WebKit draws it in, as it does when it is short of room.
   private var isLost = false
+  /// One load at a time: two fills that both find it lost wait for the same one.
+  private var loading: Task<Bool, Never>?
 
   private init(_ page: URL) { self.page = page }
 
@@ -26,11 +28,17 @@ final class SheetPaper: NSObject, WKNavigationDelegate {
   }
 
   private func load() async -> Bool {
-    isLost = false
-    return await withCheckedContinuation {
-      opened = $0
-      view.loadFileURL(page, allowingReadAccessTo: page)
+    if let loading { return await loading.value }
+    let one = Task {
+      isLost = false
+      return await withCheckedContinuation {
+        opened = $0
+        _ = view.loadFileURL(page, allowingReadAccessTo: page)
+      }
     }
+    loading = one
+    defer { loading = nil }
+    return await one.value
   }
 
   private func answer(_ isOpen: Bool) {

@@ -25,7 +25,8 @@ export const sign = (page, criterion, name) => card(page, criterion).getByRole('
 export const foot = page => grader(page).locator('footer');
 export const comment = page => grader(page).getByLabel('Overall Comment');
 export const scoreBox = page => grader(page).getByRole('textbox', { name: /^Score, out of/ });
-export const status = (page, name) => grader(page).getByRole('group', { name: 'Status' }).getByRole('button', { name });
+export const status = (page, name) =>
+  grader(page).getByRole('group', { name: 'Status', exact: true }).getByRole('button', { name });
 export const step = (page, name) => grader(page).getByRole('button', { name: `${name} Student` });
 
 /** The Gradebook, once Demo Mode has made its class: big enough to draw every row and column. `change` changes the saved
@@ -92,13 +93,15 @@ export const saved = (page, who, work) =>
     [who, work],
   );
 
-/** Chooses a cell with the keyboard on it, for a test that types there: a click opens the Grader, and Escape closes it. */
+/** Chooses a cell with the keyboard on it, for a test that types there. By its menu: a click opens the Grader, or on a
+    quiz the quiz's own page. */
 export async function chooseCell(cell) {
   const page = cell.page();
-  await cell.click();
-  await expect(grader(page)).toBeVisible();
+  const menu = page.getByRole('menu', { name: /^Score for / });
+  await cell.click({ button: 'right' });
+  await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(grader(page)).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
   await expect(cell).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('grid')).toBeFocused();
 }

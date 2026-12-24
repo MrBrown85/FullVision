@@ -1,0 +1,47 @@
+import TeacherKit
+
+/// Add Work for the Class holds files that are nowhere else, so leaving it asks first, however it is left.
+extension Desk {
+  /// Where the teacher is now is next. Add Work opens over the page it was opened from.
+  func go(to next: Place) {
+    guard next != placed else { return }
+    Task {
+      guard await mayLeaveWork() else { return }
+      let from = placed
+      if case .addWork(let id) = next, let classId { work = AddWorkModel(self, classId, id, from: from) }
+      placed = next
+    }
+  }
+
+  /// Whether Add Work, if it is open, may be left. It is closed when it may.
+  func mayLeaveWork() async -> Bool {
+    guard let work else { return true }
+    guard await work.mayLeave() else { return false }
+    closeWork()
+    return true
+  }
+
+  func closeWork() {
+    work?.close()
+    work = nil
+  }
+
+  /// Back to the page underneath, drawn again. Assignments opens on the card it was opened from.
+  func backFromWork() {
+    guard let left = work else { return }
+    Task {
+      guard await mayLeaveWork() else { return }
+      if left.from == .page(.assignments) {
+        openWork(WorkLink(classId: left.classId, open: left.assessmentId))
+      } else {
+        place = left.from
+      }
+    }
+  }
+}
+
+extension Desk {
+  /// Whether the app may quit: files waiting on Add Work would be lost.
+  public func mayQuit() async -> Bool { await mayLeaveWork() }
+  public var isAddingWork: Bool { work != nil }
+}

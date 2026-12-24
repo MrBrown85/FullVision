@@ -75,8 +75,8 @@ struct FindPanel: View {
     // With the bar above it and the foot, this keeps it inside a window 600 points high.
     .frame(height: 320)
     .onKeyPress(.space) {
-      guard let chosen else { return .ignored }
-      tick(chosen)
+      // With nothing chosen it is still taken: left to the list, it is AppKit's own click.
+      if let chosen { tick(chosen) }
       return .handled
     }
   }

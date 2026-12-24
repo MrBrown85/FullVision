@@ -127,7 +127,7 @@ struct WorkCardPart: View {
           .help(returns.tip)
           .accessibilityLabel("\(returns.label), \(card.title)")
       }
-      if !card.asking.isEmpty, !card.isDraft { Link(card.asking, destination: model.today(open: card)) }
+      if !card.asking.isEmpty, !card.isDraft { Button(card.asking) { model.over = .asking(card.id) } }
       if card.isDraft {
         Button(Labels.assign) { _ = model.choose("assign", on: card) }
           .buttonStyle(.borderedProminent)
@@ -187,6 +187,8 @@ struct CardMenu: View {
 
   private static let symbols = [
     "results": "chart.bar", "print": "printer", "viewAs": "eye", "addWork": "plus.rectangle.on.folder",
+    "changeGroups": "person.2",
+    "workWall": "square.grid.2x2",
     "edit": "pencil",
     "duplicate": "plus.square.on.square", "copy": "doc.on.doc", "takeBack": "arrow.uturn.backward",
     "assign": "paperplane", "unassign": "eye.slash", "today": "arrow.up.forward.app",

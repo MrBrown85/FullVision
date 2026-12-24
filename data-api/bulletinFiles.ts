@@ -102,7 +102,7 @@ export async function makeBulletinFile(file: File): Promise<NewBulletinFile | { 
 }
 
 /** One page the Mac app has made and keeps itself: here it is only named (scripts/teacher-pack/files.mjs). */
-interface MadePage {
+interface MadeBulletinPage {
   readonly picture: string;
   readonly pictureBytes: number;
   readonly thumb: string;
@@ -121,7 +121,7 @@ function fromApp(name: string, bytes: number): Blob {
 export function holdBulletinFile(
   fileName: string,
   kind: BulletinFileKind,
-  pages: readonly MadePage[],
+  pages: readonly MadeBulletinPage[],
 ): NewBulletinFile {
   return hold(
     fileName,
