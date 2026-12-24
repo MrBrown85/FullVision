@@ -2,7 +2,7 @@
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
 import { toRubricId } from './ids.ts';
 import './layer.ts';
 import { getRubrics, saveRubrics } from '../shared/data-rubrics.ts';
@@ -11,7 +11,8 @@ import { _isUuid } from '../shared/data-utilities.ts';
 import { Grader } from '../shared/grader.ts';
 import { learnFrom } from './levelWording.ts';
 import type { WholeRubric } from './wholeRubric.ts';
-import { newBoxId, newRowId, newRubricId, toStored, toWhole } from './wholeRubric.ts';
+import { lastChange, remember } from './undo.ts';
+import { readRowsScored, newBoxId, newRowId, newRubricId, toStored, toWhole } from './wholeRubric.ts';
 
 /** Which part of the first each part of a copy came from, by the copy's own ids. */
 export interface CopiedFrom {
@@ -88,3 +89,19 @@ export function moveScoresTo(classId: ClassId, id: AssessmentId, copy: RubricCop
 /** The same, with nothing waiting for the server: what uses it takes its lasting id when that comes. */
 export const saveRubricBehind = (classId: ClassId, rubric: WholeRubric): void =>
   void saveRubric(classId, rubric).catch(() => {}); // the sync dot says so
+
+/** Keeps a change to a rubric to take back, once it is saved. Not after a row added since has been scored: that score
+    would go with it. */
+export function undoRubric(classId: ClassId, was: WholeRubric): ChangeId | null {
+  const stands = () => {
+    const kept = was.rows.map(({ id }) => String(id));
+    const scored = Object.entries(readRowsScored(classId, was.id));
+    return scored.length > 0 && scored.every(([id, count]) => !count || kept.includes(id));
+  };
+  const takeBack = () => {
+    saveRubricBehind(classId, was);
+    return () => false;
+  };
+  remember({ classId, cell: null, stands, takeBack });
+  return lastChange(classId);
+}

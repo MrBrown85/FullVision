@@ -194,6 +194,15 @@ export const readRowsScored = kept((classId: ClassId, id: RubricId): Readonly<Re
   );
 });
 
+/** How many students have a level on any of its rows. */
+export const readStudentsScored = kept((classId: ClassId, id: RubricId): number => {
+  const uses: readonly string[] = readRubricUses(classId, id).map(use => use.id);
+  const rows = listOf(fieldsOf(getRubricById(classId, id))['criteria']).map(row => fieldsOf(row)['id']);
+  const isScore = (entry: Fields) =>
+    uses.includes(textOf(entry['assessmentId'])) && rows.includes(entry['tagId']) && textOf(entry['score']) !== '';
+  return Object.values(fieldsOf(getScores(classId))).filter(list => listOf(list).map(fieldsOf).some(isScore)).length;
+});
+
 /** How many students have been given each comment kept with a row, by "3|its words". */
 export const readCommentUses = kept(
   (classId: ClassId, id: RubricId, rowId: RowId): Readonly<Record<string, number>> => {

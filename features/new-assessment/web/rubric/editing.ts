@@ -8,7 +8,7 @@ export type OpenPart =
   /** A row's Weight and Points. */
   | { readonly what: 'row'; readonly id: RowId }
   /** Competencies, for a row, for the whole rubric (null), or for a new row. */
-  | { readonly what: 'tags'; readonly id: RowId | 'new' | null };
+  | { readonly what: 'tags'; readonly id: RowId | 'new' | null; readonly isUp: boolean };
 
 /** What every part of the editor is given. */
 export interface Editing {
@@ -33,4 +33,12 @@ export function useEditing(): Editing {
   const editing = use(EditingContext);
   if (!editing) throw new Error('A part of the rubric editor is outside it.');
   return editing;
+}
+
+const ROOM = 340;
+
+/** Whether a list opens over its button: there is no room under it. */
+export function opensUp(button: HTMLElement): boolean {
+  const { top, bottom } = button.getBoundingClientRect();
+  return window.innerHeight - bottom < ROOM && top > ROOM;
 }

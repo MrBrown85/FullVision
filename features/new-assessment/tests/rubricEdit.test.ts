@@ -4,6 +4,8 @@ import { withLevel, withLevelNamed, withoutLevel } from '../../../data-api/rubri
 import { toClassId } from '../../../data-api/ids.ts';
 import type { RubricRow } from '../../../data-api/wholeRubric.ts';
 import {
+  canTakeBack,
+  movesPast,
   newRubric,
   pointsAt,
   pointsNote,
@@ -97,4 +99,19 @@ it('says when new points move grades already given, and only on a row with score
   const now = withRow(blank, first.id, row => withPoints(row, 4, '5'));
   expect(pointsNote(blank, now, { [first.id]: 3 })).toMatch(/^Top value changed for “Criterion 1” \(4 to 5 points\)\./);
   expect(pointsNote(blank, now, {})).toBe('');
+});
+
+it('asks before past grades move, and only then, and offers Undo only while every score is there', () => {
+  const twoRows = withNewRow(blank);
+  const words = withRow(twoRows, first.id, row => ({ ...row, words: { ...row.words, 3: 'Clear' } }));
+  const heavier = withRow(twoRows, first.id, row => ({ ...row, weight: 2 }));
+  expect([movesPast(twoRows, words, 5), movesPast(twoRows, heavier, 0), movesPast(twoRows, heavier, 5)]).toEqual([
+    false,
+    false,
+    true,
+  ]);
+  const shorter = withoutRow(twoRows, first.id);
+  expect(canTakeBack(twoRows, heavier, { [first.id]: 3 })).toBe(true);
+  expect(canTakeBack(twoRows, shorter, { [first.id]: 3 })).toBe(false);
+  expect(canTakeBack(twoRows, shorter, {})).toBe(true);
 });

@@ -22,6 +22,17 @@
   font-size: var(--text-sm);
 }
 
+/* Every box of a row is as tall as its tallest. */
+.grid td {
+  height: 1px;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .rowName {
   width: calc(100% + 9px);
   margin-left: -9px; /* its words are level with what is under them */
@@ -76,7 +87,7 @@
 }
 
 .words {
-  height: 100%;
+  flex: 1 0 auto;
   min-height: 88px;
   border-color: var(--border);
   background: var(--surface);

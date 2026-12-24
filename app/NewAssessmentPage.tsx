@@ -95,7 +95,7 @@ function useLeave(form: Form) {
 }
 
 function ForClass(props: FormFor) {
-  const form = useNewAssessment(props);
+  const form = useNewAssessment({ ...props, say });
   const { leave, leaveSaved } = useLeave(form);
   const { classId } = props;
   if (form.readiness === 'coming') return <Opening />;

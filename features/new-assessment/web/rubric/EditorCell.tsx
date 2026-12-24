@@ -14,15 +14,17 @@ export function EditorCell({ row, level }: { readonly row: RubricRow; readonly l
   const type = (text: string) => changeRow(row.id, now => ({ ...now, words: { ...now.words, [k]: text } }));
   return (
     <td>
-      <textarea
-        className={css['words']}
-        aria-label={`${row.name || LABELS.criterion}, ${name}`}
-        placeholder={`What does ${name.toLowerCase()} look like?`}
-        value={row.words[k] ?? ''}
-        onChange={event => type(event.target.value)}
-      />
-      {rubric.style === 'advanced' && <Boxes row={row} level={k} />}
-      <RowComments row={row} level={k} />
+      <div className={css['cell']}>
+        <textarea
+          className={css['words']}
+          aria-label={`${row.name || LABELS.criterion}, ${name}`}
+          placeholder={`What does ${name.toLowerCase()} look like?`}
+          value={row.words[k] ?? ''}
+          onChange={event => type(event.target.value)}
+        />
+        {rubric.style === 'advanced' && <Boxes row={row} level={k} />}
+        <RowComments row={row} level={k} />
+      </div>
     </td>
   );
 }
