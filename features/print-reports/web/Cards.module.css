@@ -1,0 +1,276 @@
+/* The cards after a report, black on white: they are photocopied. */
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid;
+  font-size: 12px;
+  line-height: 24px;
+}
+
+.head b {
+  font-size: 20px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 16px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 352px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px 8px;
+  border: 1.5px solid;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1.5px solid;
+  margin: 0 -8px;
+  background: color-mix(in srgb, CanvasText 7%, Canvas);
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.number {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 4px;
+  border: 1.5px solid;
+  border-radius: 4px;
+  margin-right: 6px;
+  background: Canvas;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.marks {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.grade {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: CanvasText;
+  color: Canvas;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.status {
+  padding: 0 5px;
+  border: 1px solid;
+  background: Canvas;
+  font-weight: 700;
+}
+
+.rubric {
+  width: 100%;
+  border: 1px solid;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--rubric-type, 9px);
+  line-height: 1.25;
+  table-layout: fixed;
+}
+
+.rubric th,
+.rubric td {
+  padding: 3px;
+  border: 0 solid;
+  border-top-width: 1px;
+  border-left-width: 1px;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rubric :is(th, td):first-child {
+  width: 23%;
+  border-left-width: 0;
+  font-weight: 700;
+}
+
+.rubric thead th {
+  border-top-width: 0;
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+  font-size: calc(var(--rubric-type, 9px) + 0.5px);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Of a single-point rubric. */
+.rubric .workOn {
+  width: 24%;
+}
+
+.rubric .standard {
+  width: 30%;
+}
+
+.rubric .chosen {
+  position: relative;
+  background: color-mix(in srgb, CanvasText 11%, Canvas);
+  outline: 2.5px solid;
+  outline-offset: -2.5px;
+}
+
+.rubric .ticked {
+  padding-top: 16px;
+}
+
+.mark {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: CanvasText;
+  color: Canvas;
+  font-weight: 700;
+}
+
+.rubric td.note {
+  padding: 2px 4px 3px;
+  border-top-style: dashed;
+  font-size: 9.5px;
+  font-weight: 400;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 3px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 40%, Canvas);
+  margin-top: 4px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.check i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid;
+  margin-top: 1px;
+  background: Canvas;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 9px;
+  text-align: center;
+}
+
+.check[data-on] i,
+.done[data-on] i {
+  background: CanvasText;
+  color: Canvas;
+}
+
+.feedback {
+  padding: 4px 6px;
+  border: 1px solid;
+  font-size: 11px;
+}
+
+.feedback p + p {
+  padding-top: 3px;
+  border-top: 1px dashed;
+  margin-top: 3px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 12px;
+}
+
+.score {
+  padding: 6px 8px;
+  border: 1px solid;
+}
+
+.score b {
+  font-size: 22px;
+  line-height: 26px;
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.done i {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 15px;
+  text-align: center;
+}
+
+.recording {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 5px;
+  border-top: 1px solid;
+}
+
+.light {
+  color: color-mix(in srgb, CanvasText 80%, Canvas);
+  font-size: 9.5px;
+}
+
+.observation {
+  padding: 3px 0;
+  border-bottom: 1px dashed;
+  white-space: pre-line;
+}
+
+.observation:last-child {
+  border-bottom: 0;
+}

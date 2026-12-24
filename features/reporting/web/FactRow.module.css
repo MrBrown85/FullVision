@@ -1,0 +1,193 @@
+.wrap {
+  container-type: inline-size;
+}
+
+.fact {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 10px;
+  min-height: 34px;
+  padding: 3px 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.fact[data-lit] {
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--active-fill) 45%, transparent);
+}
+
+/* A habit keeps one line, so the six bars stand under each other. */
+.fact[data-habit] {
+  flex-wrap: nowrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.fact[data-habit] .value {
+  min-width: 11ch;
+}
+
+.name {
+  display: grid;
+  flex: 1 1 170px;
+  gap: 1px;
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.value {
+  flex: none;
+  min-width: 60px;
+  font-size: var(--text-base);
+  font-weight: 700;
+  text-align: right;
+}
+
+.bar {
+  display: flex;
+  flex: 0 1 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--control-fill);
+  overflow: hidden;
+}
+
+.bar > span {
+  background: var(--part);
+}
+
+.button {
+  composes: button from './SentenceLine.module.css';
+}
+
+.say {
+  flex: none;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.say:hover {
+  filter: brightness(0.95);
+}
+
+.wanting {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.see {
+  composes: button from './SentenceLine.module.css';
+  margin-bottom: var(--space-2);
+}
+
+.piece {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-base);
+}
+
+.piece > :first-child {
+  flex: 1;
+}
+
+.shared {
+  flex: 1 1 100%;
+  padding-bottom: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.shared span {
+  color: var(--text-2);
+}
+
+.switch {
+  display: flex;
+  flex: none;
+}
+
+/* One that can't be moved yet is as clear as the rest. */
+.switch > input:disabled {
+  opacity: 1;
+}
+
+/* No room for a habit on one line: its name, then its bars, word and switch. */
+@container (max-width: 480px) {
+  .fact[data-habit] {
+    flex-wrap: wrap;
+  }
+
+  .fact[data-habit] > .name {
+    flex-basis: 100%;
+  }
+
+  .fact[data-habit] > [role='slider'] {
+    flex: 1 1 80px;
+    min-width: 0;
+    max-width: 128px;
+  }
+
+  .fact[data-habit] > .value {
+    margin-left: auto;
+  }
+}
+
+/* A skill in a narrow box takes two lines: its name, bar and level, then its chips and what to press. */
+@container (max-width: 819px) {
+  .fact:has(> .bar) > .name {
+    flex: 1 1 0;
+  }
+
+  .fact:has(> .bar) > .bar {
+    flex: 0 0 120px;
+    order: 1;
+  }
+
+  .fact:has(> .bar) > .value {
+    order: 2;
+  }
+
+  .fact:has(> .bar)::after {
+    flex-basis: 100%;
+    order: 3;
+    height: 0;
+    content: '';
+  }
+
+  .fact:has(> .bar) > :not(.name, .bar, .value) {
+    order: 4;
+  }
+
+  .fact:has(> .bar) > .value + * {
+    margin-left: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+
+  .bar > span {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

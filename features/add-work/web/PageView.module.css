@@ -1,0 +1,90 @@
+.behind {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6);
+  background: var(--behind-box);
+}
+
+.box {
+  display: flex;
+  width: min(1000px, 100%);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.inside,
+.keys {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.title {
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.steps {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.next,
+.back,
+.close {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.back svg {
+  transform: rotate(180deg);
+}
+
+.close:last-child:not(.steps + .close) {
+  margin-left: auto;
+}
+
+.picture {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-4);
+  text-align: center;
+}
+
+.picture img {
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hint {
+  flex: none;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+}

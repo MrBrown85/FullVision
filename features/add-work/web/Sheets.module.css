@@ -1,0 +1,91 @@
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sheet,
+.out {
+  position: relative;
+  width: 84px;
+  height: 112px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+}
+
+.sheet {
+  cursor: grab;
+}
+
+.sheet[data-upside] {
+  border: 2px solid var(--late);
+}
+
+.sheet img,
+.out img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.out img {
+  opacity: 0.35;
+}
+
+.outWords,
+.upside,
+.leave {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 2px;
+  background: var(--message);
+  color: var(--on-fill);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.no {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--message);
+  color: var(--on-fill);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.acts {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.turn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.menu > button {
+  width: 26px;
+  height: 26px;
+}
+
+.turn[aria-disabled] {
+  opacity: 0.5;
+}

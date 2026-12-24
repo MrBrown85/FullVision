@@ -1,0 +1,26 @@
+.switch {
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 12px, var(--on-fill) 9px, transparent 9.5px) var(--divider-heavy);
+  cursor: pointer;
+  appearance: none;
+}
+
+.switch:checked {
+  background: radial-gradient(circle at 28px, var(--on-fill) 9px, transparent 9.5px) var(--active);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* High Contrast takes the colours away. */
+@media (forced-colors: active) {
+  .switch {
+    border: 1px solid ButtonBorder;
+    appearance: auto;
+  }
+}

@@ -7,3 +7,5 @@ const meta = { component: Card, args: { title: 'Class Details', children: <p>Roo
 export default meta;
 
 export const WithATitle: StoryObj<typeof meta> = {};
+export const SomethingBeside: StoryObj<typeof meta> = { args: { beside: <button type="button">Change</button> } };
+export const NoTitle: StoryObj<typeof meta> = { render: () => <Card>Room 204</Card> };

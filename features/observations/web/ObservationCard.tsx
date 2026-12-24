@@ -1,25 +1,51 @@
 import { Icon } from '../../../ui/Icon.tsx';
+import { Dot } from '../../../ui/Options.tsx';
 import { PrivateWords } from '../../../ui/PrivateWords.tsx';
-import type { Card } from '../model/feed.ts';
-import { typeName } from '../model/kinds.ts';
+import type { FollowUpId, TagId } from '../../../data-api/ids.ts';
+import type { ObservationType } from '../../../data-api/observations.ts';
+import type { NoteCard } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
+import { CardFollowUps } from './FollowUps.tsx';
 import css from './ObservationCard.module.css';
-import { Dot } from './Options.tsx';
+
+/** What a press on a card's type, or on one of its tags, does: `from` is the button pressed. */
+export interface FilterBy {
+  readonly type: (type: ObservationType, from: HTMLElement) => void;
+  readonly tag: (tag: TagId, from: HTMLElement) => void;
+}
+
+interface Props {
+  readonly card: NoteCard;
+  readonly onToggle: () => void;
+  readonly by: FilterBy;
+  readonly isFollowUpsOpen: boolean;
+  /** A link led to it. */
+  readonly isRevealed: boolean;
+  readonly on: CardActions;
+}
+
+/** What a press on the card does. `from` is the button pressed. */
+export interface CardActions {
+  readonly edit: (card: NoteCard, from: HTMLElement) => void;
+  readonly remove: (card: NoteCard) => void;
+  readonly followUp: (card: NoteCard, id: FollowUpId | null, from: HTMLElement) => void;
+  readonly toggleFollowUps: (card: NoteCard) => void;
+}
 
 /** One note about one student. */
-export function ObservationCard({ card, onToggle }: { readonly card: Card; readonly onToggle: () => void }) {
-  const { name, type, privacy, isCovered } = card;
+export function ObservationCard({ card, onToggle, by, on, isFollowUpsOpen, isRevealed }: Props) {
+  const { name, privacy, isCovered } = card;
   return (
-    <article className={css['card']} aria-label={name} tabIndex={-1}>
-      <span className={css['type']} data-type={type}>
-        {type && typeName(type)}
-      </span>
+    <article
+      className={css['card']}
+      aria-label={name}
+      tabIndex={-1}
+      data-open={card.isOpenConcern || undefined}
+      data-revealed={isRevealed || undefined}
+    >
+      <Type card={card} by={by} />
       <div className={css['main']}>
-        <header className={css['head']}>
-          <h3 className={css['name']}>{name}</h3>
-          {card.others && <span className={css['others']}>{card.others}</span>}
-          <time className={css['time']}>{card.time}</time>
-        </header>
+        <Head card={card} on={on} />
         <p className={css['words']}>
           {privacy ? (
             <PrivateWords name={name} text={card.text} isCovered={isCovered} onToggle={onToggle} />
@@ -27,14 +53,69 @@ export function ObservationCard({ card, onToggle }: { readonly card: Card; reado
             card.text
           )}
         </p>
-        <About card={card} />
+        <About card={card} by={by} />
+        <CardFollowUps
+          shown={card.followUps}
+          isCovered={isCovered}
+          onOpen={(id, from) => on.followUp(card, id, from)}
+          isOpen={isFollowUpsOpen}
+          onToggle={() => on.toggleFollowUps(card)}
+        />
       </div>
     </article>
   );
 }
 
+function Type({ card, by }: Pick<Props, 'card' | 'by'>) {
+  const { type } = card;
+  if (!type) return <span className={css['type']} />;
+  const filterBy = `${LABELS.filterBy} ${card.typeName}`;
+  return (
+    <button
+      type="button"
+      className={css['type']}
+      data-type={type}
+      title={filterBy}
+      aria-label={filterBy}
+      onClick={event => by.type(type, event.currentTarget)}
+    >
+      {card.typeName}
+    </button>
+  );
+}
+
+/** Whom it is about and when, with Edit under the whole card and Delete at its end. */
+function Head({ card, on }: Pick<Props, 'card' | 'on'>) {
+  const { name } = card;
+  return (
+    <header className={css['head']}>
+      <h3 className={css['name']}>
+        <button
+          type="button"
+          className={css['edit']}
+          aria-label={`${LABELS.editFor} ${name}`}
+          onClick={event => on.edit(card, event.currentTarget)}
+        >
+          {name}
+        </button>
+      </h3>
+      {card.others && <span className={css['others']}>{card.others}</span>}
+      <time className={css['time']}>{card.time}</time>
+      <button
+        type="button"
+        className={css['delete']}
+        title={LABELS.delete}
+        aria-label={LABELS.deleteObservation}
+        onClick={() => on.remove(card)}
+      >
+        <Icon name="trash" />
+      </button>
+    </header>
+  );
+}
+
 /** What goes with the note: whether it is private, what it is about, its tags, and the reports that quote it. */
-function About({ card }: { readonly card: Card }) {
+function About({ card, by }: Pick<Props, 'card' | 'by'>) {
   const { privacy, context, work, competency, tags, quoted } = card;
   if (!(privacy || context || work || competency || tags.length || quoted)) return null;
   return (
@@ -46,17 +127,27 @@ function About({ card }: { readonly card: Card }) {
         </span>
       )}
       {context && <span className={css['context']}>{context}</span>}
-      {work && <span className={css['work']}>{work}</span>}
+      {work && (
+        <span className={css['work']} title={work}>
+          {work}
+        </span>
+      )}
       {competency && (
         <span className={css['work']} title={LABELS.linkedCompetency}>
           {competency}
         </span>
       )}
       {tags.map(tag => (
-        <span key={tag.id} className={css['tag']}>
+        <button
+          key={tag.id}
+          type="button"
+          className={css['tag']}
+          title={LABELS.filterByTag}
+          onClick={event => by.tag(tag.id, event.currentTarget)}
+        >
           <Dot colour={tag.colour} />
           {tag.name}
-        </span>
+        </button>
       ))}
       {quoted && <span className={css['quoted']}>{quoted}</span>}
     </div>

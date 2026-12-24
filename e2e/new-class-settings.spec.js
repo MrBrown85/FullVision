@@ -67,14 +67,14 @@ test('lists every class in block order, archived ones apart, each with its stude
   page,
 }) => {
   await signIn(page);
-  await expect(list(page).getByRole('button')).toHaveText([
+  await expect(list(page).getByRole('listitem').getByRole('button')).toHaveText([
     /^A\s*Science 8\s*Block A · 2 Students$/,
     /^B\s*Art 9\s*Block B · 2 Students$/,
     /^C\s*Chess\s*Lunch club · 2 Students$/,
     /^C\s*Science 8 Last Year\s*Archived$/,
   ]);
   await expect(list(page).getByRole('heading', { name: 'Archived' })).toBeVisible();
-  await expect(list(page).getByRole('link')).toHaveText(['+ New Class', 'Restore from Backup']);
+  await expect(list(page).getByRole('link')).toHaveCount(0);
 });
 
 test('opens on the open class and Details, and the address keeps the class and the tab (A1-A3, A7, B9)', async ({
@@ -82,6 +82,8 @@ test('opens on the open class and Details, and the address keeps the class and t
 }) => {
   await signIn(page);
   await expect(page).toHaveTitle('FullVision — Class Settings');
+  const switcher = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(switcher.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
   await expect(heading(page, 'Science 8')).toBeVisible();
   await expect(page.getByText(/^Block A · Grade 8 · 2 Students · 0 Assessments · \d+ Competenc(y|ies)$/)).toBeVisible();
   await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
@@ -92,11 +94,6 @@ test('opens on the open class and Details, and the address keeps the class and t
   await page.reload();
   await expect(heading(page, 'Art 9')).toBeVisible();
   await expect(tab(page, 'Grading')).toHaveAttribute('aria-selected', 'true');
-  // Not built here: today's page, on the same class and tab.
-  await expect(page.getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute(
-    'href',
-    `https://fullvision.ca/dashboard?manage=grading&class=${ART}`,
-  );
   await page.goto(`${NEW_APP}/dashboard?manage=nothing&course=${CLUB}`);
   await expect(heading(page, 'Chess')).toBeVisible();
   await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
@@ -104,16 +101,20 @@ test('opens on the open class and Details, and the address keeps the class and t
   await expect(page).toHaveTitle('FullVision — Dashboard');
 });
 
-test('old links to sentence starters and New Class go to today’s pages (A4)', async ({ page }) => {
-  await page.route('https://fullvision.ca/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
+test('an old link to sentence starters goes to its new page, and one to New Class opens it here (A4)', async ({
+  page,
+}) => {
   await signIn(page);
   await page.goto(`${NEW_APP}/dashboard?manage=starters`);
-  await expect(page).toHaveURL('https://fullvision.ca/observations/starters');
+  // Until My Sentence Starters was built here, this went to today's page. It changed on purpose.
+  await expect(page).toHaveURL(`${NEW_APP}/observations/starters`);
   await page.goto(`${NEW_APP}/dashboard?manage=new`);
-  await expect(page).toHaveURL('https://fullvision.ca/dashboard?manage=new');
+  await expect(page).toHaveURL(`${NEW_APP}/class-settings?manage=new`);
 });
 
-test('looking at a class, an archived one too, opens it nowhere and notes nothing (A10)', async ({ page }) => {
+test('looking at a class, an archived one too, makes it the open one nowhere, and is noted once a day (A8, A10)', async ({
+  page,
+}) => {
   await signIn(page);
   await row(page, 'Science 8 Last Year').click();
   await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
@@ -122,8 +123,16 @@ test('looking at a class, an archived one too, opens it nowhere and notes nothin
   await expect(description(page)).toBeEditable();
   await row(page, 'Art 9').click();
   await expect(heading(page, 'Art 9')).toBeVisible();
-  const noted = (await calls(page, 'note_course_opened')).map(each => each.p_course_id);
-  expect(noted.filter(cid => cid !== SCIENCE)).toEqual([]);
+  // Picking a class here keeps its photos another year (DECISIONS, "Photos stay with the class", 5).
+  await row(page, 'Science 8 Last Year').click();
+  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
+  const ids = await page.evaluate(() =>
+    Object.fromEntries(Object.values(window.COURSES).map(({ id, name }) => [name, id])),
+  );
+  const noted = async () => (await calls(page, 'note_course_opened')).map(each => each.p_course_id);
+  await expect
+    .poll(async () => (await noted()).filter(cid => cid !== SCIENCE).sort())
+    .toEqual([ids['Art 9'], ids['Science 8 Last Year']].sort());
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click();
   await expect(page.getByLabel('Select course')).toHaveValue(SCIENCE);
 });
@@ -159,11 +168,11 @@ test('a class made a moment ago keeps what is being typed as the server names it
     window.createCourse({ name: 'Drama', description: 'Stage' });
   }, id(5));
   await row(page, 'Drama').click();
-  await expect(page).toHaveURL(/class=c/);
+  await expect(page).toHaveURL(/course=c/);
   await description(page).fill('Room 12, the stage');
   await description(page).evaluate(box => box.setSelectionRange(7, 7));
   await page.evaluate(() => window.__name());
-  await expect(page).toHaveURL(new RegExp(`class=${id(5)}$`));
+  await expect(page).toHaveURL(new RegExp(`course=${id(5)}$`));
   await expect(description(page)).toBeFocused();
   await page.keyboard.type(' now');
   await expect(description(page)).toHaveValue('Room 12 now, the stage');
@@ -196,7 +205,10 @@ test('a class picked before it is read says it is loading, with nothing to edit 
 test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
   await signIn(page, { unread: [ART] });
   await row(page, 'Art 9').click();
-  await expect(page.getByRole('alert').locator('p')).toHaveText('This class could not be loaded.');
+  await expect(page.getByRole('alert').locator('p')).toHaveText([
+    'This Class Didn’t Load',
+    'Check your internet connection, then try again. Nothing you saved is lost.',
+  ]);
   await expect(row(page, 'Art 9')).toContainText('Not Loaded');
   await expect(description(page)).toHaveCount(0);
   await page.evaluate(() => {
@@ -258,18 +270,10 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
   await expect(name(page)).not.toHaveCSS('border-color', red);
 });
 
-test('Grade Level and Class Actions are changed in today’s FullVision, and the Dashboard opens this page (P1)', async ({
-  page,
-}) => {
+test('the Dashboard opens this page (P1)', async ({ page }) => {
   await signIn(page);
-  await row(page, 'Art 9').click();
-  for (const link of ['Change in Today’s FullVision', 'Class Actions'])
-    await expect(page.getByRole('link', { name: link })).toHaveAttribute(
-      'href',
-      `https://fullvision.ca/dashboard?manage=details&class=${ART}`,
-    );
   await page.goto(`${NEW_APP}/dashboard`);
-  await page.locator('main').getByRole('link', { name: 'Class Settings' }).click();
+  await page.locator('main').getByRole('link', { name: 'Class Settings', exact: true }).click();
   await expect(heading(page, 'Science 8')).toBeVisible();
 });
 
@@ -361,6 +365,77 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
   await expect(name(page)).toBeFocused();
 });
 
+const menu = async (page, item) => {
+  await page.getByRole('button', { name: 'Class Actions' }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+};
+
+test('a class is archived and put back, and a copy opens in its block (P2, P5, P7, P9, P10, P14)', async ({ page }) => {
+  await signIn(page);
+  await expect(description(page)).toHaveValue('Room 204');
+  await menu(page, 'Archive Class');
+  await expect(row(page, 'Science 8 2 Students · Archived')).toBeVisible();
+  await menu(page, 'Unarchive Class');
+  await expect(row(page, 'Science 8 Block A')).toBeVisible();
+  await page.evaluate(serverId => {
+    const { rpc } = window._supabase;
+    window._supabase.rpc = async (name, asks) =>
+      name === 'create_course' || name.startsWith('upsert_')
+        ? { data: name === 'create_course' ? serverId : crypto.randomUUID(), error: null }
+        : rpc(name, asks);
+  }, id(6));
+  await menu(page, 'Duplicate Class');
+  const box = page.getByRole('dialog', { name: 'Duplicate Block A · Science 8' });
+  await box.getByRole('button', { name: 'D', exact: true }).click();
+  await box.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(page.getByText(/^Block D · Grade 8 · 0 Students/)).toBeVisible();
+  await expect(description(page)).toHaveValue('Room 204');
+});
+
+test('a backup makes a new class, and a wrong file says so (Q1, Q5, Q7, Q8, Q11, Q18)', async ({ page }) => {
+  await signIn(page);
+  await expect(description(page)).toHaveValue('Room 204');
+  const saving = page.waitForEvent('download');
+  await menu(page, 'Download Class Backup');
+  const file = await saving;
+  expect(file.suggestedFilename()).toMatch(new RegExp(`^gradebook-${SCIENCE}-\\d{4}-\\d\\d-\\d\\d\\.json$`));
+  await list(page).getByRole('button', { name: 'Restore from Backup' }).click();
+  const box = page.getByRole('dialog', { name: 'Restore Class from Backup' });
+  await box
+    .getByLabel('Backup File')
+    .setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(box.getByRole('status')).toHaveText(
+    "This file isn't a class backup. Choose the .json file Download Class Backup saved.",
+  );
+  await box.getByLabel('Backup File').setInputFiles(await file.path());
+  await expect(box.getByRole('status')).toContainText('2 Students · 0 Assessments · Saved');
+  await box.getByLabel('Class Name').fill('Science 8 Again');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Science 8 Again')).toBeVisible();
+  await expect(row(page, 'Science 8 Block A')).toBeVisible();
+  await expect.poll(async () => (await calls(page, 'import_json_restore')).length).toBe(1);
+});
+
+test('terms are typed, checked and saved to another class too (X9, X11, X12, X16, X18, X22)', async ({ page }) => {
+  await signIn(page, { asks: '?manage=terms' });
+  await page.getByRole('button', { name: 'Create New' }).click();
+  await expect(page.getByLabel('Term name')).toHaveCount(4);
+  const save = page.getByRole('button', { name: 'Save Terms' });
+  await page.getByRole('button', { name: '2 Semesters' }).click();
+  await page.getByLabel('End date').first().fill('2030-01-01');
+  await expect(save).toBeDisabled();
+  await page.getByRole('button', { name: '2 Semesters' }).click();
+  // What is typed is there after another tab.
+  await tab(page, 'Details').click();
+  await tab(page, 'Reporting Terms').click();
+  await expect(page.getByLabel('Term name')).toHaveCount(2);
+  await page.getByRole('button', { name: 'B · Art 9' }).click();
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
+  await row(page, 'Art 9').click();
+  await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
+});
+
 test.describe('in Demo Mode', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(NEW_APP + '/login.html?demo=1');
@@ -369,11 +444,14 @@ test.describe('in Demo Mode', () => {
     await expect(description(page)).toBeVisible();
   });
 
-  test('keeps a change on this device (A12, AB10)', async ({ page }) => {
+  test('keeps a change on this device, with nothing sent (A12, AB10)', async ({ page }) => {
+    const sent = [];
+    page.on('request', request => /^http(?!:..localhost)/.test(request.url()) && sent.push(request.url()));
     await description(page).fill('Room 204');
     await description(page).blur();
     await page.reload();
     await expect(description(page)).toHaveValue('Room 204');
+    expect(sent).toEqual([]);
   });
 
   for (const colorScheme of ['light', 'dark'])
@@ -399,7 +477,7 @@ test.describe('in Demo Mode', () => {
               .map(each => each.className),
           );
         expect(over, `${width} px`).toEqual([]);
-        await expect(list(page).getByRole('link', { name: '+ New Class' })).toBeInViewport({ ratio: 1 });
+        await expect(list(page).getByRole('button', { name: '+ New Class' })).toBeInViewport({ ratio: 1 });
       }
     });
 });

@@ -4,6 +4,7 @@
  */
 import './setup.js';
 import { beforeEach, expect, it } from 'vitest';
+import { readAssessmentCount, readAssessments } from '../data-api/assessments.ts';
 import { readClassDetails, readClassesIn, saveClassDetail } from '../data-api/classDetails.ts';
 
 const CID = 'c1';
@@ -18,6 +19,7 @@ const CLASS = {
 /** The box today's page saves each from. */
 const BOXES = {
   name: 'cmUpdateName',
+  grade: 'cmUpdateGrade',
   block: 'cmBlockOtherBlur',
   description: 'cmUpdateDesc',
   lateWork: 'cmLateWorkPolicy',
@@ -51,6 +53,8 @@ it.each([
   ['name', '  Science 8 Honours '],
   ['name', 'Sciences & <b>Arts</b> é'],
   ['name', '   '],
+  ['grade', ' 10-12 '],
+  ['grade', '  '],
   ['block', ' b '],
   ['block', 'x2'],
   ['block', 'Lunch club'],
@@ -87,6 +91,16 @@ it('puts the name and the block where a student’s page and a report read them,
   // course.name and course.block: student_submit.page, and teacher/report-blocks.ts.
   expect(stored).toEqual({ ...CLASS, name: 'Science 9', block: 'B' });
   expect(readClassDetails(CID)).toMatchObject({ name: 'Science 9', block: 'B', blockLabel: 'Block B' });
+});
+
+it('counts drafts in the header’s line, as today’s getAssessments(cid).length does', () => {
+  saveCourses({ [CID]: { ...CLASS } });
+  saveAssessments(CID, [
+    { id: 'a1', title: 'Lab', type: 'summative', tagIds: [] },
+    { id: 'a2', title: 'Quiz', type: 'formative', tagIds: [], isDraft: true },
+  ]);
+  expect(readAssessmentCount(CID)).toBe(getAssessments(CID).length);
+  expect([readAssessmentCount(CID), readAssessments(CID).length]).toEqual([2, 1]);
 });
 
 it('reads the picked class, then the others not yet read, even once this device is full, as today’s page does', async () => {

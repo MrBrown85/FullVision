@@ -437,7 +437,11 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
-                "properties": { "p_id": { "type": "string" } },
+                "properties": {
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
                 "required": ["p_id"],
                 "type": "object"
               }
@@ -445,7 +449,7 @@
           },
           "required": true
         },
-        "responses": { "200": { "description": "Nothing comes back." } },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
         "summary": "delete_rubric"
       }
     },
@@ -1534,7 +1538,8 @@
                 "properties": {
                   "p_assessment_id": { "type": "string" },
                   "p_comment": { "type": "string" },
-                  "p_enrollment_id": { "type": "string" }
+                  "p_enrollment_id": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
                 },
                 "required": ["p_assessment_id", "p_comment", "p_enrollment_id"],
                 "type": "object"
@@ -1739,6 +1744,7 @@
                   "p_assessment_id": { "type": "string" },
                   "p_check_id": { "type": "string" },
                   "p_enrollment_id": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
                   "p_on": { "type": "boolean" }
                 },
                 "required": ["p_assessment_id", "p_check_id", "p_enrollment_id", "p_on"],
@@ -1768,6 +1774,7 @@
                 "properties": {
                   "p_assessment_id": { "type": "string" },
                   "p_enrollment_id": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
                   "p_status": { "type": "string" }
                 },
                 "required": ["p_assessment_id", "p_enrollment_id", "p_status"],
@@ -2274,6 +2281,7 @@
                   "p_comment": { "type": "string" },
                   "p_criterion_id": { "type": "string" },
                   "p_enrollment_id": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
                   "p_modifier": { "type": "number" },
                   "p_own_comment": { "type": "string" },
                   "p_value": { "type": "number" }
@@ -2302,6 +2310,7 @@
                 "properties": {
                   "p_assessment_id": { "type": "string" },
                   "p_enrollment_id": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
                   "p_modifier": { "type": "number" },
                   "p_out_of": { "type": "number" },
                   "p_value": { "type": "number" }
@@ -2450,6 +2459,7 @@
                   "p_assessment_id": { "type": "string" },
                   "p_comment": { "type": "string" },
                   "p_enrollment_id": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
                   "p_modifier": { "type": "number" },
                   "p_tag_id": { "type": "string" },
                   "p_value": { "type": "number" }

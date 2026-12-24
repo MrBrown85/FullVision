@@ -6,7 +6,7 @@ import { ObsCapture } from '../shared/obs-capture.ts';
 import { PageAssignments } from './page-assignments.ts';
 import { WritingWork } from '../shared/writing-work.ts';
 import { esc } from '../shared/html.ts';
-import { gradebookTakeBackHtml } from './take-back-ui.ts';
+import { gradebookTakeBackHtml, returnKeeps } from './take-back-ui.ts';
 import { tellRefusedPoints } from '../shared/points-typed.ts';
 
 export type GradebookStatusMark = { sid: string; status: string };
@@ -1034,7 +1034,7 @@ export const PageGradebook = (function () {
     var tograde = !!(state._work.byAid[a.id] && state._work.byAid[a.id].indexOf(sid) >= 0);
     if (!sub) return null;
     var n = (sub.files || []).length;
-    var day = sub.sent_at || sub.created_at ? formatShortDate(String(sub.sent_at || sub.created_at).slice(0, 10)) : '';
+    var day = formatShortDate(courseDayOf(cid, String(sub.sent_at || sub.created_at || '')));
     var what = sub.on_paper
       ? 'Handed in on paper'
       : (sub.sent_by === 'teacher' ? 'Added by you' : 'Sent') +
@@ -1092,7 +1092,7 @@ export const PageGradebook = (function () {
   // When the question waiting was asked: a follow-up's day, or the reflection's.
   function _askedOn(r: FvQuestionRow) {
     var at = r.follow_up && !r.follow_up_answer ? r.sense_now_at || r.sent_at : r.sent_at;
-    return at ? formatShortDate(String(at).slice(0, 10)) : '';
+    return at ? formatShortDate(courseDayOf(state.activeCourse, String(at))) : '';
   }
 
   // The student ids of the rows on screen, top to bottom.
@@ -1113,7 +1113,7 @@ export const PageGradebook = (function () {
     if (!klass.student_page || !GradeState.holds(klass)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, _rowIds() as string[]);
     if (!waiting.length) return false;
-    Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
+    returnKeeps(aid, Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting)).enrollment_ids);
     render();
     return true;
   }

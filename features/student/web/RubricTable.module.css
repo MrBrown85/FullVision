@@ -1,0 +1,84 @@
+.rubric {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.rubric h3 {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  font-size: var(--text-lg);
+}
+
+.scroll {
+  overflow-x: auto;
+  padding: 0 var(--space-4);
+}
+
+.scroll table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.scroll :is(th, td) {
+  min-width: 72px;
+  padding: var(--space-2);
+  text-align: center;
+}
+
+.scroll tr > :first-child {
+  min-width: 150px;
+  padding-left: 0;
+  text-align: left;
+}
+
+.scroll thead th {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.scroll tbody tr {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.title {
+  display: block;
+  max-width: 140px;
+  margin: 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scroll small {
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.score {
+  display: inline-block;
+  min-width: 34px;
+  padding: 4px var(--space-2);
+  border-radius: 7px;
+  background: var(--level-soft);
+  color: var(--level-words);
+  font-weight: 700;
+}
+
+.score[data-level='0'] {
+  background: none;
+}
+
+.moved {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.moved[data-way='down'] {
+  color: var(--notice-text);
+}

@@ -1,3 +1,23 @@
-import { NotBuilt } from './NotBuilt.tsx';
+import { useSearch } from '@tanstack/react-router';
+import type { ClassId } from '../data-api/ids.ts';
+import { openClassId } from '../data-api/open.ts';
+import { useDoor } from '../data-api/useDoor.ts';
+import type { Ways } from '../features/bulletins/web/Bulletins.tsx';
+import { Bulletins } from '../features/bulletins/web/Bulletins.tsx';
+import { settingsAt } from './pages.ts';
+import { useAskedOnce } from './useAskedOnce.ts';
+import { useTitle } from './useTitle.ts';
 
-export const BulletinsPage = () => <NotBuilt path="/bulletins" name="Bulletins" />;
+const waysFrom = (course: ClassId): Ways => ({
+  settings: settingsAt(course, 'student-page'),
+  assessment: open => `/assignments?${new URLSearchParams({ course, open })}`,
+});
+
+/** The Bulletins of the open class. Another class starts it afresh. */
+export function BulletinsPage() {
+  const classId = useDoor(openClassId);
+  const { isOpening, asks } = useAskedOnce('/bulletins', useSearch({ from: '/frame/bulletins' }));
+  useTitle('FullVision — Bulletins');
+  if (isOpening) return null;
+  return classId && <Bulletins key={classId} classId={classId} ways={waysFrom(classId)} asks={asks} />;
+}

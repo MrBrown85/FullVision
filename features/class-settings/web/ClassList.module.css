@@ -23,7 +23,7 @@
 }
 
 .new {
-  composes: outline from '../../../ui/Button.module.css';
+  composes: tinted from '../../../ui/Button.module.css';
 }
 
 .lists {
@@ -81,6 +81,19 @@
 .row[aria-current] .name {
   color: var(--link);
   font-weight: 600;
+}
+
+/* High Contrast: the chosen one's line is under its name, with room for it, and not under every word (app/base.css). */
+@media (forced-colors: active) {
+  .row[aria-current] {
+    text-decoration: none;
+  }
+
+  .row[aria-current] .name {
+    padding-bottom: var(--space-1);
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 3px;
+  }
 }
 
 .line {

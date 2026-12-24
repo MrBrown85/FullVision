@@ -38,9 +38,12 @@ final class GridInWindow {
     try await settle()
   }
 
-  /// Waits for the page to finish, reads the class again as the app does at each change, and shows it.
+  /// Waits for the page to finish, reads the class again as the app does at each change, and shows it. A Grader on its way
+  /// was asked for after the key that opens it, so it comes after a wait begun with that key.
   func settle() async throws {
-    repeat { await withCheckedContinuation { done in model.inTurn { done.resume() } } } while grid.isBusy
+    repeat {
+      await withCheckedContinuation { done in model.inTurn { done.resume() } }
+    } while grid.isBusy || model.early != nil
     await model.read()
     grid.show(page.shown, over: model.over)
   }
@@ -75,6 +78,14 @@ final class GridInWindow {
             with: .leftMouseDown, location: part.convert(point, to: nil), modifierFlags: [], timestamp: 0,
             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: click, pressure: 1)))
     }
+    try await settle()
+  }
+
+  /// Goes to a score as the arrow keys do: a click opens the Grader on it. A box left open is saved.
+  func choose(_ row: Int, _ column: Int) async throws {
+    window.makeFirstResponder(grid)
+    grid.choose(Rules.Place(row: Double(row), column: Double(column)))
+    grid.answer()
     try await settle()
   }
 

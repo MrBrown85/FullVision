@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const chosen = page => page.getByRole('gridcell', { selected: true });
@@ -76,7 +77,7 @@ test('sorts by name and Overall, and turns the order of the work (C3 C4 C5)', as
 
 test('typing saves and moves on, and a slip is not saved (C15 E12 E13 E14 I2 I3)', async ({ page }) => {
   const level = await column(page, 'level');
-  await cellAt(page, 2, level).click();
+  await chooseCell(cellAt(page, 2, level));
   const shown = await cellAt(page, 2, level).innerText();
   await page.keyboard.press(shown.startsWith('3') ? '2' : '3');
   await page.keyboard.press('Enter');
@@ -86,16 +87,18 @@ test('typing saves and moves on, and a slip is not saved (C15 E12 E13 E14 I2 I3)
   await expect(box(page)).toHaveCount(0);
 
   const points = await column(page, 'points');
-  await cellAt(page, 5, points).click();
+  await chooseCell(cellAt(page, 5, points));
   await page.keyboard.press('9');
   await page.keyboard.press('Tab');
   await expect(cellAt(page, 5, points)).toContainText('9');
   await expect(chosen(page)).toHaveAttribute('data-column', String(points + 1));
-  await cellAt(page, 5, points).click();
+  await chooseCell(cellAt(page, 5, points));
   await page.keyboard.press('9');
   await page.keyboard.press('9');
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/99 was not saved\. This is out of 10, and extra credit stops at 20\./)).toBeVisible();
+  await expect(
+    page.getByRole('grid').getByText(/99 was not saved\. This is out of 10, and extra credit stops at 20\./),
+  ).toBeVisible();
   await expect(cellAt(page, 5, points)).toContainText('9');
   await expect(cellAt(page, 5, points)).not.toContainText('99');
 });
@@ -104,7 +107,7 @@ test('undo takes scores back one at a time, and shows which (J1 J2 J7)', async (
   const points = await column(page, 'points');
   const [one, two] = [cellAt(page, 6, points), cellAt(page, 7, points)];
   const before = [await one.innerText(), await two.innerText()];
-  await one.click();
+  await chooseCell(one);
   for (const digit of ['1', '2']) {
     await page.keyboard.press(digit);
     await page.keyboard.press('Enter');
@@ -124,7 +127,7 @@ test('undo takes scores back one at a time, and shows which (J1 J2 J7)', async (
 
 test('the menu on a score marks it Missing and takes that off, and keeps the score (F3)', async ({ page }) => {
   const cell = cellAt(page, 0, await column(page, 'points'));
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.press('7');
   await page.keyboard.press('Escape');
   await page.keyboard.press('7');
@@ -140,7 +143,7 @@ test('the menu on a score marks it Missing and takes that off, and keeps the sco
   await expect(cell).toHaveAttribute('aria-selected', 'true');
   await expect(grid(page)).toBeFocused();
   await page.keyboard.press('5');
-  await expect(page.getByText(/^Marked Missing\./)).toBeVisible();
+  await expect(grid(page).getByText(/^Marked Missing\./)).toBeVisible();
   await pick('Excuse');
   await expect(cell).toHaveText('EXC');
   await pick('Undo Excuse');
@@ -153,7 +156,7 @@ test('the menu on a score marks it Missing and takes that off, and keeps the sco
 
 test('Clear Score says so, and Undo or ⌘Z puts it back (F2)', async ({ page }) => {
   const cell = cellAt(page, 0, await column(page, 'points'));
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.press('7');
   await page.keyboard.press('Enter');
   const clear = async () => {
@@ -179,7 +182,7 @@ test('Clear Score says so, and Undo or ⌘Z puts it back (F2)', async ({ page })
 
 test('the menu opens from the keyboard, and Edit Score opens the box on the score (F1)', async ({ page }) => {
   const cell = cellAt(page, 1, await column(page, 'points'));
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.press('6');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
@@ -202,7 +205,7 @@ test('the menu opens from the keyboard, and Edit Score opens the box on the scor
 });
 
 test('is one Tab stop the arrows move through, and says each cell (C1 K1 K3 K8)', async ({ page }) => {
-  await cellAt(page, 0, 0).click();
+  await chooseCell(cellAt(page, 0, 0));
   await expect(grid(page)).toBeFocused();
   await expect(chosen(page)).toHaveAccessibleName(/.+, .+/);
   await page.keyboard.press('ArrowLeft');

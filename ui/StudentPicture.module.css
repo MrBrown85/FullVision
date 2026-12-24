@@ -17,3 +17,17 @@
   font-family: inherit;
   font-size: 9px;
 }
+
+.picture[data-large] {
+  width: 44px;
+  height: 44px;
+  font-size: var(--text-lg);
+}
+
+.picture[data-square] {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: var(--text-md);
+}

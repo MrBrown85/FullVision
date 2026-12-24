@@ -1,0 +1,30 @@
+.choices {
+  margin-top: var(--space-1);
+}
+
+/* On two lines where there is no room for one. */
+.choices > * {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.warning,
+.said {
+  composes: note from './File.module.css';
+}
+
+.warning {
+  margin-top: var(--space-1);
+}
+
+.adding {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.again {
+  composes: outline from '../../../ui/Button.module.css';
+  height: 28px;
+  background: var(--surface);
+  font-size: var(--text-xs);
+}

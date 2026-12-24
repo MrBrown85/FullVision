@@ -21,8 +21,20 @@ const AS_WRITTEN = [
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',
+  // Started by address: a recording this device can't play is converted here (shared/audio-squeeze.ts), and a transcript
+  // is made here (shared/transcribe.ts).
+  ...['worker', 'pcm', 'stream', 'resample', 'webm', 'read', 'opus'].map(part => `shared/audio-squeeze-${part}.js`),
+  'shared/transcribe-worker.js',
+  'vendor/opus/opus.wasm',
+  'vendor/transformers/ort-wasm-simd-threaded.js',
+  // The sticker reader, asked for by address with the first scan of a class that has stickers (shared/scan-label-pool.ts).
+  'shared/scan-label-worker.js',
+  'shared/scan-label-look.js',
+  'vendor/jsqr/jsQR.js',
+  'vendor/qrcode.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
+  'curriculum_crosswalk.json',
   'favicon.svg',
 ];
 const copyAsWritten = {
@@ -35,6 +47,11 @@ const copyAsWritten = {
     }
     // By the names app/manifest.json has for them. Not in assets/, where a name changes with its file.
     cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
+    // Read by address with the first PDF, and its fonts and decoders as one needs them (shared/photo-readers.ts).
+    cpSync(resolve(ROOT, 'vendor/pdfjs'), resolve(OUT, 'vendor/pdfjs'), { recursive: true });
+    // Demo Mode's sample hand-ins, recordings and bulletin pictures, asked for by address.
+    for (const folder of ['assets/sample-work', 'assets/sample-audio', 'assets/sample-bulletins'])
+      cpSync(resolve(ROOT, folder), resolve(OUT, folder), { recursive: true });
     copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },

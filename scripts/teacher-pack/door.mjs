@@ -31,13 +31,7 @@ import {
 import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
-import {
-  readClassAgain,
-  readClassDetails,
-  readClassesIn,
-  readEveryClass,
-  saveClassDetail,
-} from '../../data-api/classDetails.ts';
+import { readClassDetails, readClassesIn, readEveryClass, saveClassDetail } from '../../data-api/classDetails.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
@@ -62,7 +56,16 @@ import {
   setPoints,
   setStatus,
 } from '../../data-api/marks.ts';
-import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import {
+  isDemo,
+  isLocked,
+  leaveArchived,
+  openClass,
+  openClassId,
+  openDemo,
+  openFullVision,
+  resetDemo,
+} from '../../data-api/open.ts';
 import {
   addObservation,
   addStarter,
@@ -97,6 +100,7 @@ import {
 } from '../../data-api/roster.ts';
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
+import { readClassAgain } from '../../data-api/readAgain.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
@@ -138,6 +142,7 @@ globalThis.FullVisionDoor = {
   markBlankCells,
   markRowCells,
   onChange,
+  leaveArchived,
   openClass,
   openClassId,
   openDemo,

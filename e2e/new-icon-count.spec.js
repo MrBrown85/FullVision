@@ -22,7 +22,7 @@ test('a browser tab has no switch (I1)', async ({ page }) => {
 test('installed, it asks only when pressed, and the icon says what is To Grade (I1 I2 I3)', async ({ page }) => {
   await page.addInitScript(installedApp, { answer: 'granted' });
   await openDemo(page);
-  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
   const [toGrade] = (await page.getByRole('button', { name: /^To Grade/ }).innerText()).match(/\d+/);
   await openMenu(page);
   await expect(count(page)).not.toBeChecked();
@@ -119,8 +119,8 @@ test('FullVision can be installed, and a push to its worker puts the number on t
   });
   const did = () => worker.evaluate(() => did.splice(0));
   for (const [data, does] of [
-    ['{"count":4,"kind":"teacher"}', ['FullVision | 4 to grade | fv-count', 4]],
-    ['{"count":0,"kind":"teacher"}', ['FullVision | 0 to grade | fv-count', 'clear']],
+    ['{"count":4,"kind":"teacher"}', ['FullVision | 4 To Grade | fv-count', 4]],
+    ['{"count":0,"kind":"teacher"}', ['FullVision | 0 To Grade | fv-count', 'clear']],
     ['not a number', ['FullVision |  | fv-count']],
   ]) {
     await tools.send('ServiceWorker.deliverPushMessage', { origin: NEW_APP, registrationId, data });

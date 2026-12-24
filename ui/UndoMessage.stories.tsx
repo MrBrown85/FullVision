@@ -11,4 +11,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithUndo: Story = { args: { onUndo: noop } };
+export const AnotherButton: Story = {
+  args: { words: 'Your draft is here.', button: 'Copy Draft', lasts: null, onUndo: noop },
+};
 export const WordsOnly: Story = { args: { words: 'Taking back from Mateo' } };

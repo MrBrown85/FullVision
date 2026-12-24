@@ -53,7 +53,9 @@ function labelsSwift() {
     .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
   return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
     const labels = declared(file).words.get('LABELS') ?? [];
-    const lines = labels.map(({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`);
+    const lines = labels.map(
+      ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
+    );
     return ['', `  public enum ${name}Labels {`, ...lines, '  }'];
   });
 }
@@ -128,6 +130,9 @@ function packGives(body, pack) {
     return { name: key.name, path: source.path };
   });
 }
+
+/** The types a Swift type names: `[String: ClassDates]?` names two. */
+const namesIn = type => type.match(/\w+/g) ?? [];
 
 export class Swift {
   constructor() {
@@ -242,6 +247,10 @@ export class Swift {
     return this.made.get(name).swift;
   }
 
+  borrow(name) {
+    if (this.made.get(name)?.home === 'Door') this.borrowed.add(name);
+  }
+
   keep(name, file, what) {
     this.made.set(name, { swift: name, path: file.path, home: homeOf(file.path), ...what });
     return name;
@@ -250,33 +259,44 @@ export class Swift {
   fields(node, name, from) {
     const above = node.extends.flatMap(({ expression }) => {
       this.named(expression.name, from);
-      return this.made.get(expression.name).fields;
+      const { fields } = this.made.get(expression.name);
+      // What a rule's type has from a door's names the door's types, as its own fields do.
+      if (this.isRules) for (const { type } of fields) for (const each of namesIn(type)) this.borrow(each);
+      return fields;
     });
     return [...above, ...node.body.body.map(field => this.field(field, name, from))];
   }
 
-  field({ key, typeAnnotation }, name, from) {
+  field({ key, typeAnnotation, optional }, name, from) {
     const words = this.words(typeAnnotation.typeAnnotation, from);
-    if (words) return { name: key.name, type: capital(key.name), words };
-    return { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`, from) };
+    const field = words
+      ? { name: key.name, type: capital(key.name), words }
+      : { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`, from) };
+    // `isDanger?: true` may not be there. Asked for all the same, it would lose Swift the whole answer it is in.
+    // One that may be null as well is handed over as null.
+    return optional && !field.type.endsWith('?') ? { ...field, type: `${field.type}?`, isLeftOut: true } : field;
   }
 
-  /** `{ saved: true } | { saved: false; why }`: one shape, and what only some have may be missing. */
+  /** `{ saved: true } | { saved: false; why }`: one shape, and what only some have may be missing. Handed over, it is left
+   * out when nil: a rule asks `'why' in answer`. */
   either(parts, name, from) {
     const all = new Map();
     for (const field of parts.flatMap(p => p.members.map(m => this.field(m, name, from)))) {
       all.set(field.name, { ...field, times: (all.get(field.name)?.times ?? 0) + 1 });
     }
-    return [...all.values()].map(f => (f.times < parts.length ? { ...f, type: `${f.type}?` } : f));
+    return [...all.values()].map(f =>
+      f.times < parts.length && !f.isLeftOut ? { ...f, type: `${f.type}?`, isLeftOut: true } : f,
+    );
   }
 
   /** What a call takes has to be written as JSON, and made by a screen. */
   markTaken(type) {
-    const name = type.replace(/[^A-Za-z]/g, '');
-    const what = this.made.get(name);
-    if (!what || this.taken.has(name)) return;
-    this.taken.add(name);
-    for (const field of what.fields ?? []) this.markTaken(field.type);
+    for (const name of namesIn(type)) {
+      const what = this.made.get(name);
+      if (!what || this.taken.has(name)) continue;
+      this.taken.add(name);
+      for (const field of what.fields ?? []) this.markTaken(field.type);
+    }
   }
 
   call(name, path) {
@@ -333,8 +353,14 @@ export class Swift {
     if (kind === 'words') return enumOf(name, words, '  ');
     const isListed = fields.some(f => f.name === 'id');
     const traits = [isTaken ? 'Codable' : 'Decodable', 'Hashable', 'Sendable', ...(isListed ? ['Identifiable'] : [])];
-    const own = fields.filter(f => f.words).flatMap(f => enumOf(f.type, f.words, '    '));
-    return [`  public struct ${name}: ${traits.join(', ')} {`, ...own, ...stored(fields, isTaken), '  }'];
+    const own = fields.filter(f => f.words).flatMap(f => enumOf(f.type.replace('?', ''), f.words, '    '));
+    return [
+      `  public struct ${name}: ${traits.join(', ')} {`,
+      ...own,
+      ...stored(fields, isTaken),
+      ...(isTaken ? handedOver(fields) : []),
+      '  }',
+    ];
   }
 
   /** The types that live in `home`, each written out, in order of name. */
@@ -361,13 +387,32 @@ function stored(fields, isMade, word = isMade ? 'var' : 'let') {
   return [...values, `    public init(${takes}) {`, ...fields.map(f => `      self.${f.name} = ${f.name}`), '    }'];
 }
 
+/** Swift leaves out what is nil, and a rule that asks `date === null` would hear undefined. So a struct a screen hands over
+ * with a `| null` in it says null. */
+function handedOver(fields) {
+  if (!fields.some(f => f.type.endsWith('?') && !f.isLeftOut)) return [];
+  const lines = fields.map(
+    f => `      try values.${f.isLeftOut ? 'encodeIfPresent' : 'encode'}(${f.name}, forKey: .${f.name})`,
+  );
+  return [
+    '    public func encode(to encoder: any Encoder) throws {',
+    '      var values = encoder.container(keyedBy: CodingKeys.self)',
+    ...lines,
+    '    }',
+  ];
+}
+
 /** Both files, each whole, and what they are made from. The door is read first, so a type a rule borrows from it is written there. */
 export function madeSwift() {
   const swift = new Swift();
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
   const ruleCalls = swift.calls(pagesOwn('rules'));
-  const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
+  // Another name for a plain value is written as that value, so the door has no type of that name.
+  const borrowed = [...swift.borrowed]
+    .filter(name => swift.made.get(name).kind)
+    .sort()
+    .map(name => `  public typealias ${name} = Door.${name}`);
   const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
     '// swift-format-ignore-file',

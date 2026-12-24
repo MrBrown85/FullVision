@@ -1,8 +1,6 @@
 // @ts-check
-/* comment-realiser.js — the realiser (plan PR 9, "Sentence grammar"). Every
-   Generate draft passes through it after selection and before verify
-   (teacher/comment-bank.js); it fills a bank template's slots by the
-   plan's rules:
+/* The realiser (plan PR 9, "Sentence grammar"). Every Generate draft passes through it after selection and before
+   verify (teacher/comment-bank.ts); it fills a bank template's slots by the plan's rules:
 
    - Name and pronouns. The student is named in the first sentence that
      mentions them; later sentences use their pronouns, or they/them/their
@@ -26,8 +24,9 @@
    A template: text with {slots}; {He} {he} {him} {His} {his} {himself}
    are the student, in that role; {name} is always the name; [a|b] is the
    verb for one person (he, she, the name) | for they. Slot values go in as
-   written: a note or an answer holding "{name}" or "[a|b]" is never read
-   as a slot. */
+   written: a note or an answer holding "{name}" or "[a|b]" is never read as a slot. Only a skill in the bank's words is. */
+import { SkillWords } from '../shared/comment-skill-words.ts';
+
 export type Pronouns = { subj: string; obj: string; poss: string; [field: string]: string | boolean | undefined };
 export type Who = { name?: string; p?: Pronouns | null; onFile?: boolean };
 export type Piece = { verb?: string[]; ref?: string; name?: boolean; value?: string; title?: boolean };
@@ -211,6 +210,7 @@ export const CommentRealiser = (function () {
       else if (k === 'name') out.push({ name: true });
       else {
         var v = get ? get(k) : '';
+        if (SkillWords.isSkill(k) && SkillWords.hasCode(v)) v = tokens(v);
         if (Array.isArray(v)) out.push.apply(out, v);
         else out.push({ value: v == null ? '' : String(v), title: !!TITLE_SLOTS[k] });
       }

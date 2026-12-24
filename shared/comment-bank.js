@@ -323,7 +323,7 @@ export var COMMENT_BANK = {
     {"id":"gr31","part":"now","group":"Grade","text":"The {course} work {he} [has|have] done so far is minimally acceptable: a C-, close to a C.","when":{"grade":"cminusClose"},"generate":false,"claims":["grade"],"src":"new"},
     {"id":"gr32","part":"now","group":"Grade","text":"{He} [is|are] close to a C: {his} mark so far is a C-, minimally acceptable work.","when":{"grade":"cminusClose"},"generate":false,"claims":["grade"],"src":"new"},
     {"id":"gr33","part":"now","group":"Grade","text":"The work marked so far puts {him} at {gradeWord}.","needs":["gradeWord"],"when":{"grade":"proficiency"},"generate":false,"claims":["grade"],"src":"new"},
-    {"id":"gr34","part":"now","group":"Grade","text":"{He} [is|are] {gradeWord} in {course} so far,.","needs":["gradeWord"],"when":{"grade":"proficiency"},"generate":false,"claims":["grade"],"src":"new"},
+    {"id":"gr34","part":"now","group":"Grade","text":"{He} [is|are] {gradeWord} in {course} so far.","needs":["gradeWord"],"when":{"grade":"proficiency"},"generate":false,"claims":["grade"],"src":"new"},
     {"id":"gr35","part":"now","group":"Grade","text":"{gradeWord} is where {his} work in {course} sits so far.","needs":["gradeWord"],"when":{"grade":"proficiency"},"generate":false,"claims":["grade"],"src":"new"},
     {"id":"gr36","part":"now","group":"Grade","text":"{His} work in {course} so far is {gradeWord}.","needs":["gradeWord"],"when":{"grade":"proficiency"},"generate":false,"claims":["grade"],"src":"new"},
     {"id":"gr37","part":"now","group":"Grade","text":"Judged on the work marked so far, {he} [is|are] {gradeWord}.","needs":["gradeWord"],"when":{"grade":"proficiency"},"generate":false,"claims":["grade"],"src":"new"},

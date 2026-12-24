@@ -1790,6 +1790,41 @@ export type Database = {
         }
         Relationships: []
       }
+      mark_change: {
+        Row: {
+          assessment_id: string
+          changed_at: string
+          enrollment_id: string
+          part: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          changed_at: string
+          enrollment_id: string
+          part: string
+        }
+        Update: {
+          assessment_id?: string
+          changed_at?: string
+          enrollment_id?: string
+          part?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mark_change_assessment_id_fkey"
+            columns: ["assessment_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mark_change_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       markup: {
         Row: {
           assessment_id: string
@@ -3588,6 +3623,8 @@ export type Database = {
           copy_group: string | null
           course_id: string
           created_at: string
+          deleted_at: string | null
+          deleted_changed_at: string | null
           id: string
           name: string
           overall_comments: NonNullable<Json>
@@ -3600,6 +3637,8 @@ export type Database = {
           copy_group?: string | null
           course_id: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_changed_at?: string | null
           id?: string
           name: string
           overall_comments?: NonNullable<Json>
@@ -3611,6 +3650,8 @@ export type Database = {
           copy_group?: string | null
           course_id?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_changed_at?: string | null
           id?: string
           name?: string
           overall_comments?: NonNullable<Json>
@@ -3668,6 +3709,44 @@ export type Database = {
             columns: ["enrollment_id", "course_id"]
             referencedRelation: "enrollment"
             referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
+      rubric_deleted_mark: {
+        Row: {
+          assessment_id: string
+          levels: NonNullable<Json>
+          rubric_id: string
+          ticks: NonNullable<Json>
+          was_on: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          levels: NonNullable<Json>
+          rubric_id: string
+          ticks: NonNullable<Json>
+          was_on: boolean
+        }
+        Update: {
+          assessment_id?: string
+          levels?: NonNullable<Json>
+          rubric_id?: string
+          ticks?: NonNullable<Json>
+          was_on?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rubric_deleted_mark_assessment_id_fkey"
+            columns: ["assessment_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rubric_deleted_mark_rubric_id_fkey"
+            columns: ["rubric_id"]
+            referencedRelation: "rubric"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5603,16 +5682,24 @@ export type Database = {
         Returns: Json
       }
       clear_column_scores: {
-        Args: { p_assessment_id: string }
+        Args: { p_assessment_id: string; p_made_ms_ago?: number }
         Returns: number
       }
       clear_data: { Args: Record<PropertyKey, never>; Returns: Json }
       clear_row_scores: {
-        Args: { p_course_id: string; p_enrollment_id: string }
+        Args: {
+          p_course_id: string
+          p_enrollment_id: string
+          p_made_ms_ago?: number
+        }
         Returns: number
       }
       clear_score: {
-        Args: { p_assessment_id: string; p_enrollment_id: string }
+        Args: {
+          p_assessment_id: string
+          p_enrollment_id: string
+          p_made_ms_ago?: number
+        }
         Returns: undefined
       }
       clear_section_override: {
@@ -5790,7 +5877,18 @@ export type Database = {
         Args: { p_id: string; p_idempotency_key?: string }
         Returns: Json
       }
-      delete_rubric: { Args: { p_id: string }; Returns: undefined }
+      delete_rubric: {
+        Args: {
+          p_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: Json
+      }
+      delete_rubric_forever: {
+        Args: { p_deleted_at: string; p_id: string; p_idempotency_key?: string }
+        Returns: Json
+      }
       delete_section: { Args: { p_id: string }; Returns: undefined }
       delete_subject: { Args: { p_id: string }; Returns: undefined }
       delete_submission: {
@@ -6072,6 +6170,7 @@ export type Database = {
         Returns: Json
       }
       list_deleted_assessments: { Args: { p_course_id: string }; Returns: Json }
+      list_deleted_rubrics: { Args: { p_course_id: string }; Returns: Json }
       list_no_school_days: { Args: { p_course_id: string }; Returns: Json }
       list_questionnaire_templates: {
         Args: Record<PropertyKey, never>
@@ -6251,6 +6350,14 @@ export type Database = {
         }
         Returns: Json
       }
+      restore_rubric: {
+        Args: {
+          p_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: Json
+      }
       restore_section: {
         Args: { p_id: string; p_idempotency_key?: string }
         Returns: Json
@@ -6401,6 +6508,7 @@ export type Database = {
           p_assessment_id: string
           p_comment: string
           p_enrollment_id: string
+          p_made_ms_ago?: number
         }
         Returns: string
       }
@@ -6571,6 +6679,7 @@ export type Database = {
           p_assessment_id: string
           p_check_id: string
           p_enrollment_id: string
+          p_made_ms_ago?: number
           p_on: boolean
         }
         Returns: boolean
@@ -6589,6 +6698,7 @@ export type Database = {
         Args: {
           p_assessment_id: string
           p_enrollment_id: string
+          p_made_ms_ago?: number
           p_status: string
         }
         Returns: string
@@ -6900,6 +7010,7 @@ export type Database = {
           p_comment?: string
           p_criterion_id: string
           p_enrollment_id: string
+          p_made_ms_ago?: number
           p_modifier?: number
           p_own_comment?: string
           p_value: number
@@ -6910,6 +7021,7 @@ export type Database = {
         Args: {
           p_assessment_id: string
           p_enrollment_id: string
+          p_made_ms_ago?: number
           p_modifier?: number
           p_out_of?: number
           p_value: number
@@ -6968,6 +7080,7 @@ export type Database = {
           p_assessment_id: string
           p_comment?: string
           p_enrollment_id: string
+          p_made_ms_ago?: number
           p_modifier?: number
           p_tag_id: string
           p_value: number

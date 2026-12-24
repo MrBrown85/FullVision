@@ -5,7 +5,7 @@ import { Grader } from '../shared/grader.ts';
 import { MCritOwn } from './crit-own.ts';
 import { MGradeLook } from './grade-look.ts';
 import { MGradeQuiz } from './grade-quiz.ts';
-import { phoneTakeBackHtml } from './grade-take-back.ts';
+import { phoneReturnKeeps, phoneTakeBackHtml } from './grade-take-back.ts';
 import { MGroupMoves } from './grade-group-moves.ts';
 import { MGroupRows } from './grade-group-rows.ts';
 import { QuizPiece } from '../shared/quiz-piece.ts';
@@ -186,7 +186,7 @@ export const MGrade = (function () {
       if (!_holdsGrades(cid)) return false;
       var waiting = GraderWork.draftsIn(cid, aid, sids);
       if (!waiting.length) return false;
-      Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
+      phoneReturnKeeps(aid, Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting)).enrollment_ids);
       return true;
     }
 

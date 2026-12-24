@@ -1,0 +1,94 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+}
+
+.card:hover {
+  border-color: var(--active);
+  box-shadow: 0 0 0 1px var(--active);
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  height: 220px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--divider-medium);
+  background: var(--bg);
+}
+
+.noPage {
+  place-self: center;
+  padding: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.pages {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--message);
+  color: var(--on-fill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: var(--space-2) 10px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--level-soft);
+  color: var(--level-words);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.mark[data-level='0'] {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.mark[data-to-grade] {
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.mark[data-draft] {
+  border: 1px dashed currentcolor;
+}
+
+.rubric {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+}

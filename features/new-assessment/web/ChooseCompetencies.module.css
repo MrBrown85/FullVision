@@ -1,0 +1,96 @@
+.count {
+  composes: hint from '../../../ui/Labelled.module.css';
+  font-variant-numeric: tabular-nums;
+}
+
+.count ~ :last-child {
+  width: 240px;
+}
+
+.list {
+  flex: 0 1 480px; /* the same, however little a search finds */
+  min-height: 0;
+  margin: 0 calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-5);
+  border-block: 1px solid var(--divider-medium);
+  overflow: auto;
+  font-size: var(--text-base);
+}
+
+.none {
+  padding-left: var(--space-1); /* level with the title */
+  color: var(--text-2);
+}
+
+.folder {
+  min-width: 0;
+  border: 0;
+}
+
+.folder + .folder {
+  margin-top: var(--space-5);
+}
+
+.course {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.folderName {
+  margin-bottom: var(--space-1);
+  padding-left: calc(var(--space-2) + 3px);
+}
+
+.line {
+  border-left: 3px solid;
+}
+
+.line:hover {
+  background: var(--overlay-hover);
+}
+
+.competency {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 6px var(--space-2);
+  cursor: pointer;
+}
+
+.competency input {
+  flex: none;
+  align-self: flex-start;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  accent-color: var(--active-fill);
+  color-scheme: light dark;
+}
+
+.statements {
+  padding: 0 var(--space-2) var(--space-2) 84px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.statements > summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+.statements > ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.competency b {
+  flex: none;
+  min-width: 44px;
+  font-weight: 600;
+}
+
+.wording {
+  composes: hint from '../../../ui/Labelled.module.css';
+  display: block;
+}

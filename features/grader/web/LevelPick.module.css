@@ -1,0 +1,126 @@
+.bar {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--seg-track);
+}
+
+.level {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.level[data-level] {
+  background: var(--level);
+  box-shadow: var(--shadow-sm);
+  color: var(--on-mark);
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* All as wide as the widest, so a level chosen takes the same room as the last one did, and its edges stay round the press. */
+.name[data-short] {
+  min-width: 35px;
+  font-size: 0;
+  text-align: center;
+}
+
+.name[data-short]::after {
+  font-size: var(--text-base);
+  content: attr(data-name);
+}
+
+.level:not([data-level]) > .pick:hover {
+  background: var(--overlay-hover);
+}
+
+/* On a phone even a short name with its − and + needs more than its quarter. */
+.level[data-level]:has(> .signs):has([data-short]) {
+  min-width: max-content;
+}
+
+.signs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: 1px;
+}
+
+/* Beside a short name, one at each side: a second press in the same place is on the name again. */
+.level:has([data-short]) > .signs {
+  display: contents;
+}
+
+.level:has([data-short]) .sign:first-child {
+  order: -1;
+  margin-left: 1px;
+}
+
+.level:has([data-short]) .sign:last-child {
+  margin-right: 1px;
+}
+
+.sign {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sign:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* On: the bar's two colours change places. */
+.sign[aria-pressed='true'] {
+  background: var(--on-mark);
+  color: var(--level);
+}
+
+.sign[aria-disabled='true'] {
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* With them beside it, its name needs no edge on that side. */
+.pick:not(:last-child) {
+  padding-right: 0;
+}
+
+.pick:not(:last-child):has([data-short]) {
+  padding-left: 0;
+}
+
+.level :focus-visible {
+  outline-offset: 0;
+}
+
+.pick[aria-disabled='true'] {
+  cursor: default;
+}

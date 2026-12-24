@@ -1,0 +1,59 @@
+.finder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  scroll-margin-bottom: var(--space-3);
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: var(--text-sm);
+}
+
+.list {
+  max-height: 180px;
+  padding: 2px;
+  overflow: auto;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--divider-medium);
+  list-style: none;
+}
+
+.student {
+  width: 100%;
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 5px;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.student:hover,
+.student:focus-visible {
+  background: var(--active-light);
+}
+
+.none {
+  padding: 6px var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.said {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.said:empty {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .list {
+    border: 1px solid CanvasText;
+  }
+}

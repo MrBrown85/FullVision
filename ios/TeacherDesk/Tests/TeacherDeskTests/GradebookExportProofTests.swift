@@ -14,11 +14,7 @@ struct GradebookExportProofTests {
   init() throws { mac = try OneMac() }
 
   /// A folder of the test's own to save in.
-  private func folder() throws -> URL {
-    let made = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
-    return made
-  }
+  private func folder() throws -> URL { try Scratch.made() }
 
   private func cells(_ line: String) -> [String] {
     line.dropFirst().dropLast().components(separatedBy: "\",\"")
@@ -94,7 +90,7 @@ struct GradebookExportProofTests {
 
     try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
     let column = try page.column("sci8q12")
-    try await page.click(0, column)
+    try await page.choose(0, column)
     try await page.press("7")
     try #require(page.model.box != nil)
     page.model.export(in: chosen)

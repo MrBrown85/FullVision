@@ -1,0 +1,7 @@
+/* Nothing in it shows past its own pages, wherever its styles put it, so it can't cover what is around it. The room is for
+   the pages' shadows. */
+@media screen {
+  .apart {
+    clip-path: inset(-24px);
+  }
+}

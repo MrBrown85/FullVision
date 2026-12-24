@@ -174,7 +174,20 @@ create table rubric (
   style      text        not null default 'standard',                 -- standard | advanced: checkboxes inside each level cell (20261022_advanced_rubric_checks) | single_point: the Proficient standard only, with Work On and Went Beyond notes (20261027_single_point_rubric)
   overall_comments jsonb not null default '[]',                     -- the teacher's overall comment bank: [text], at most 40; teacher-only, never on the student page (2026112601_rubric_comment_bank)
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,                                             -- in Recently Deleted since; hidden from every read by the row rule on rubric and by get_class_bundle; purged after 30 days, once no assessment is on it (2026122401)
+  deleted_changed_at timestamptz                                      -- when the newest delete or restore was made, as assessment.deleted_changed_at (2026122401)
+);
+
+-- What a rubric's delete took from each assessment in the class, for its restore. Only delete_rubric and
+-- fv_private.rubric_comes_back touch it: no client role may read or write it (2026122401_rubric_recently_deleted).
+create table rubric_deleted_mark (
+  rubric_id     uuid    not null references rubric(id)     on delete cascade,
+  assessment_id uuid    not null references assessment(id) on delete cascade,
+  was_on        boolean not null,                                     -- the assessment was scored on the rubric
+  levels        jsonb   not null,                                     -- its rubric_score rows, whole
+  ticks         jsonb   not null,                                     -- its rubric_check_score rows, whole
+  primary key (rubric_id, assessment_id)
 );
 
 create table criterion (
@@ -1326,6 +1339,10 @@ create table push_subscription (
 -- restore_assessment(id, key, age): { restored }, { restored: false, gone: true } once deleted for good, false when a newer delete stands (2026121716)
 -- delete_assessment_forever(id, deleted_at, key): deletes a hidden piece now, only with the deleted_at the list showed; { deleted } (2026121716)
 -- list_deleted_assessments(course): the class's Recently Deleted, newest first: id, title, deleted_at, gone_after (2026121716)
+-- delete_rubric(id, key, age): hides the rubric in Recently Deleted; the class's assessments lose it and its marks, kept in rubric_deleted_mark; { deleted } (2026122401)
+-- restore_rubric(id, key, age): brings it back with its assessments and marks; { restored }, gone: true when it was deleted for good (2026122401). restore_assessment brings its rubric back too
+-- delete_rubric_forever(id, deleted_at, key): deletes a hidden rubric now; { deleted: false, needed: true } while an assessment in Recently Deleted is on it (2026122401)
+-- list_deleted_rubrics(course): newest first: id, name, deleted_at, gone_after, needed (2026122401)
 
 -- ─── Triggers ───────────────────────────────────────────────────────────────
 -- `category_weight_sum_check(_update)` deferred constraint triggers on category → fv_check_category_weight_sum()

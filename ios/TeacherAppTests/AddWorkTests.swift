@@ -10,14 +10,14 @@ import UIKit
 /// A scanned stack of Demo Mode's papers (assets/sample-work, made into one PDF here) becomes each student's own pages,
 /// kept through a restart; and Replace Them and Add as More Pages touch only the student they are for.
 @MainActor
+@Suite(.noInternet)
 struct AddWorkTests {
   static let lab = "sci8a21"  // Light Refraction Lab: six students in, the rest not
   let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
 
   func demo() async throws -> Teacher {
-    let teacher = Teacher(account: Account(), store: store)
+    let teacher = Teacher(account: .nobody(), store: store)
     await teacher.startDemo()
-    UserDefaults.standard.removeObject(forKey: "teacher-demo-mode")
     #expect(teacher.classID == "sci8")
     return teacher
   }

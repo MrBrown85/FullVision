@@ -1,0 +1,74 @@
+.row {
+  display: grid;
+  grid-template-columns: var(--add-work-columns);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 54px;
+  padding: var(--space-2) var(--space-4);
+  box-shadow: inset 0 -0.5px 0 var(--divider-subtle);
+}
+
+.row[data-over='true'],
+.card[data-over='true'] {
+  background: var(--active-light);
+}
+
+.heading {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  background: var(--bg);
+}
+
+.heading,
+.classCard {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.classCard {
+  grid-column: 1 / -1;
+}
+
+/* Whole, never cut: two students can share the start of a name. */
+.name {
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.in {
+  min-width: 0;
+}
+
+.had {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--divider-medium);
+}
+
+.large {
+  composes: picture from './File.module.css';
+  height: 190px;
+  padding: 0;
+}
+
+/* High Contrast draws no shadows. */
+@media (forced-colors: active) {
+  .row {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .card {
+    border: 1px solid CanvasText;
+  }
+}

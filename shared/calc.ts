@@ -1543,17 +1543,17 @@ export function getRubricAssessmentScore(
 
 /* A rubric assessment's points for one student, for the course %: each
    scored criterion's value out of its top value, times its weight. Excused
-   is null; not submitted is 0 out of every criterion's top value.
+   is null; not submitted is 0 out of every criterion's top value. `kept` asks for the grade under either instead.
    Undefined when the assessment isn't rubric-scored. */
-export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment) {
+export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry: CalcEntry) {
     return entry.assessmentId === assessment.id;
   });
   var scored = _rubricScoredCriteria(cid, assessment, entries, true);
   if (scored === undefined) return undefined;
   var status = _scoreRead.status(cid, studentId, assessment.id);
-  if (status === 'EXC') return null;
-  if (status === 'NS') {
+  if (status === 'EXC' && !kept) return null;
+  if (status === 'NS' && !kept) {
     var full = _rubricFullPoints(cid, assessment).possible;
     return full > 0 ? { earned: 0, possible: full } : null;
   }
@@ -1976,15 +1976,15 @@ export function isScoreOutOfRange(
    3+ = 83.3%). Each assessment's points earned and possible are multiplied
    by its Factor (4/6 at 4x counts as 16/24). Returns { pct, count }
    (count = graded assessments), or null when nothing in the group is graded.
-   calcMode 'percent' (a category set to Average of Percentages,
-   categoryCalcMode): each assessment becomes its own percent first, and the
-   percents are averaged, each counted its Factor times, so a 20-point
-   rubric and an 8-point one count the same. */
+   calcMode 'percent' (a category set to Average of Percentages, categoryCalcMode): each assessment becomes its own
+   percent first, and the percents are averaged, each counted its Factor times, so a 20-point rubric and an 8-point
+   one count the same. `kept`: a rubric's grade under Missing or Excused (only for showing that grade). */
 export function getAssessmentGroupPercentage(
   cid: string,
   studentId: string,
   assessments: CalcAssessment[],
   calcMode?: string,
+  kept?: boolean,
 ) {
   var averaged = calcMode === 'percent';
   var earned = 0;
@@ -1993,7 +1993,7 @@ export function getAssessmentGroupPercentage(
   var factors = 0;
   var count = 0;
   (assessments || []).forEach(function (assessment) {
-    var pts = _assessmentEarnedPossible(cid, studentId, assessment);
+    var pts = _assessmentEarnedPossible(cid, studentId, assessment, kept);
     if (!pts) return;
     var factor = getAssessmentWeight(assessment);
     if (averaged) {
@@ -2131,9 +2131,9 @@ export function _categoryMode(category: FvCategory) {
    or null when it doesn't count (not graded, excused). Points work counts
    its points, rubric work its criteria's points (6 of 10 = 60%), not a
    level; other proficiency work its level as points out of 4. */
-export function _assessmentEarnedPossible(cid: string, studentId: string, assessment: CalcAssessment) {
+export function _assessmentEarnedPossible(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   if (isPointsScored(assessment)) return _assessmentPoints(cid, studentId, assessment) || null;
-  var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment);
+  var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment, kept);
   if (rubricPts !== undefined) return rubricPts || null;
   var level = getAssessmentOverallScore(cid, studentId, assessment.id);
   if (level == null) return null;
@@ -3856,7 +3856,7 @@ export function assessmentCellValue(cid: string, sid: string, assessment: CalcAs
       out.text = formatPoints(val);
       return out;
     }
-    var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a]) : null;
+    var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a], undefined, ignoreStatus) : null;
     out.percent = own && own.pct != null ? own.pct : levelToPercent(cid, val);
     out.percentText = _wholePercent(out.percent as number) + '%';
     out.text = _levelAtPercent(cid, val, out.percent as number);
@@ -3870,6 +3870,50 @@ export function assessmentCellValue(cid: string, sid: string, assessment: CalcAs
 export function levelWord(cid: string, value: number | null | undefined) {
   if (!((value as number) > 0) || courseGradeMode(cid) === 'letter') return '';
   return PROF_LABELS[roundLevel(value) as 0 | 1 | 2 | 3 | 4] || '';
+}
+
+/* The proficiency word for any level, in any class: a Letter class prints it
+   beside a figure when its Proficiency Word is on (levelWord gives such a
+   class none). The level's printed figure rounded, never past Emerging or
+   Extending. */
+export function anyLevelWord(value: number) {
+  return value > 0 ? PROF_LABELS[_wordLevel(value) as 0 | 1 | 2 | 3 | 4] : '';
+}
+
+/* How far a Letter class's course % moved between two reports: the
+   difference of the two %s to one decimal ("+4.3%", "\u22121%", "0%"). "—"
+   when either report had none. */
+export function coursePercentChange(before: number | null, after: number | null) {
+  if (before == null || after == null) return '\u2014';
+  const d = Math.round((after - before) * 10) / 10;
+  return (d > 0 ? '+' : d < 0 ? '\u2212' : '') + Math.abs(d) + '%';
+}
+
+/* Which competency a report follows when the teacher picked none: the one
+   whose level moved most, up or down, by the printed tenths; of those that
+   moved alike, the lowest now, then the first. One with no earlier level
+   comes last. `moved` is false when none did, so it is only the lowest now.
+   Takes only competencies with a level now; null for none. */
+export function biggestLevelChange<T extends { before: number; now: number }>(rows: readonly T[]) {
+  const tenths = (v: number) => Math.round(printedLevel(v) * 10);
+  const change = (r: T) => (r.before > 0 ? Math.abs(tenths(r.now) - tenths(r.before)) : -1);
+  const first = rows.slice().sort((a, b) => change(b) - change(a) || a.now - b.now)[0];
+  return first ? { row: first, moved: change(first) > 0 } : null;
+}
+
+/* A competency's mark on each piece of work, by the piece's id. A competency
+   can hold several standards: each has its own mark on the piece
+   (tagMarksByAssessment), and where they disagree the highest is the
+   competency's. */
+export function competencyMarksByAssessment(cid: string, studentId: string, tagIds: readonly string[]) {
+  const best: Record<string, number> = {};
+  tagIds.forEach(function (tagId) {
+    tagMarksByAssessment(cid, studentId, tagId).forEach(function (s) {
+      const score = s.score as number;
+      if (score > 0 && (best[s.assessmentId] == null || score > best[s.assessmentId])) best[s.assessmentId] = score;
+    });
+  });
+  return best;
 }
 
 /* A student's or competency's level (an average) as the class describes it

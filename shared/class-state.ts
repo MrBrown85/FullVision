@@ -11,6 +11,7 @@ import { CACHED_CLASS_COPIES } from './storage-kinds.ts';
 
 export const _classUnavailable: Record<string, 'offline' | 'failed'> = {};
 let shown = '';
+let notKept: (cid: string) => void = () => {};
 
 export function _classStateText(cid: string) {
   const kind = _classUnavailable[cid];
@@ -62,8 +63,15 @@ export function commitClassCopy(cid: string, version: number) {
     const value = (_cache as CacheByField)[field] && (_cache as CacheByField)[field][cid];
     texts[part] = value === undefined ? undefined : JSON.stringify(value);
   });
-  return ClassCopies.commit(cid, { owner: _teacherId || '', version, texts, unsent: _hasUnsentWrites() });
+  const unsent = _hasUnsentWrites();
+  const store = ClassCopies.commit(cid, { owner: _teacherId || '', version, texts, unsent });
+  if (!store && unsent) notKept(cid);
+  return store;
 }
+
+/** A class was downloaded and no copy kept, because saves were waiting. The new app asks to hear (data-api/keptCopy.ts);
+ * nothing else does. */
+export const onCopyNotKept = (heard: (cid: string) => void): void => void (notKept = heard);
 
 /* The download of a class, ended in every case: committed by _recordClassSaved (shared/data-class-bundle.js), or
    abandoned here (a skipped field, a throw), which drops what the cache staged. */

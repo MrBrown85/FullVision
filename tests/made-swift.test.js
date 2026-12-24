@@ -13,7 +13,7 @@ import { lookSwift, MADE as LOOK } from '../scripts/tokens-swift.mjs';
 describe('the Swift made from the web', () => {
   it('has every read, save and page rule the Mac is given, and only those', () => {
     const { door, rules } = madeSwift();
-    const calls = text => [...text.matchAll(/public func (\w+)\(/g)].map(m => m[1]).sort();
+    const calls = text => [...text.matchAll(/^ {2}public func (\w+)\(/gm)].map(m => m[1]).sort();
     const listed = (list, own = []) => {
       const files = readdirSync('features').map(page => `features/${page}/mac/${list}.ts`);
       const lists = [...own, ...files.filter(existsSync)];
@@ -76,6 +76,67 @@ describe('the Swift made from the web', () => {
         'Put what planted can do without after',
       );
       expect(() => made('...all: string[]')).toThrow('Give each argument of planted a name');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('hands over a nil as null where the type says so, and leaves out what only some shapes have', () => {
+    const { door, rules } = madeSwift();
+    const struct = (text, name) => text.match(new RegExp(`  public struct ${name}: [^]*?\\n  }`))?.[0] ?? '';
+    const cell = struct(door, 'RowCell');
+    expect(cell).toContain('try values.encode(rowId, forKey: .rowId)');
+    expect(cell).toContain('try values.encode(classId, forKey: .classId)');
+    // `{ change } | { takingBack }`: a rule asks `'change' in undoes`, so Swift's own way is right.
+    expect(struct(rules, 'Undoes')).toContain('public var change: ChangeId?');
+    expect(struct(rules, 'Undoes')).not.toContain('func encode');
+    // Only read, never handed over.
+    expect(struct(door, 'Waiting')).not.toContain('func encode');
+  });
+
+  it('borrows from the door only what it has, and every type a draft holds can be handed over', () => {
+    const { door, rules } = madeSwift();
+    const borrowed = [...rules.matchAll(/typealias (\w+) = Door/g)].map(m => m[1]);
+    expect(borrowed.filter(name => !new RegExp(`^  public (struct|enum) ${name}\\b`, 'm').test(door))).toEqual([]);
+    expect(borrowed).toContain('WorkTogether'); // only named by what AssessmentDraft has from WorkChoices
+    expect(rules).toContain('public struct ClassDates: Codable'); // inside a [String: ClassDates]
+  });
+
+  it('writes both kinds in one struct', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
+    const file = path.join(folder, 'planted.ts');
+    const shape = '{ day: string | null; from: string } | { day: string | null; to: string }';
+    writeFileSync(
+      file,
+      `export type Asked = ${shape};\nexport function planted(asked: Asked): number {\n  return 1;\n}\n`,
+    );
+    try {
+      const swift = new Swift();
+      swift.call('planted', file);
+      const made = swift.write('Asked', swift.made.get('Asked')).join('\n');
+      expect(made).toContain('try values.encode(day, forKey: .day)');
+      expect(made).toContain('try values.encodeIfPresent(from, forKey: .from)');
+      expect(made).toContain('try values.encodeIfPresent(to, forKey: .to)');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('may be without a field that may not be there: asked for all the same, it loses the whole answer', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
+    const file = path.join(folder, 'planted.ts');
+    writeFileSync(
+      file,
+      `export interface Line { name: string; isDanger?: true; look?: 'red' | 'blue'; day?: string | null }
+export function planted(): Line {\n  return { name: '' };\n}\n`,
+    );
+    try {
+      const swift = new Swift();
+      swift.call('planted', file);
+      const made = swift.write('Line', swift.made.get('Line')).join('\n');
+      for (const field of ['name: String', 'isDanger: Bool?', 'look: Look?', 'day: String?'])
+        expect(made).toMatch(new RegExp(`let ${field.replace('?', '\\?')}$`, 'm'));
+      expect(made).toContain('public enum Look: String');
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

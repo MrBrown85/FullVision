@@ -9,6 +9,12 @@
   background: var(--seg-track);
 }
 
+.track[data-wraps] {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
 .segment {
   position: relative;
   display: inline-flex;
@@ -26,6 +32,12 @@
 
 .track[role='tablist'] > .segment {
   padding: 5px 14px;
+}
+
+.track[data-small] > .segment {
+  padding: var(--space-1) 10px;
+  font-size: var(--text-xs);
+  line-height: 18px;
 }
 
 .segment:hover:where(:not(:disabled)) {
@@ -105,8 +117,20 @@
   color: var(--demo-pill-text);
 }
 
+.badge[data-hidden] {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .segment:active:where(:not(:disabled)) {
     transform: translateY(1px);
+  }
+}
+
+/* High Contrast takes the pill away. A tab's line is in app/base.css. */
+@media (forced-colors: active) {
+  .segment[aria-pressed='true'] {
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 4px;
   }
 }

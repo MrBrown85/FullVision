@@ -14,7 +14,7 @@
   font-weight: 600;
 }
 
-.again {
+.way {
   margin-top: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
@@ -22,4 +22,11 @@
   color: var(--on-fill);
   font-size: var(--text-base);
   font-weight: 600;
+}
+
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .again {
+    border: 1px solid ButtonBorder;
+  }
 }

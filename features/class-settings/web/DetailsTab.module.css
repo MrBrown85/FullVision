@@ -5,7 +5,7 @@
 }
 
 .block {
-  composes: label from '../../../ui/Field.module.css';
+  composes: label from '../../../ui/Labelled.module.css';
   display: grid;
   align-content: start;
   justify-items: start;

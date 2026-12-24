@@ -1,12 +1,12 @@
-// An observation's types and contexts, in their order and words.
+// An observation's types and contexts, in their order and words. A type's colour is its dot's in a list.
 import type { ObservationContext, ObservationType } from '../../../data-api/observations.ts';
 
 export const TYPES = [
-  { id: 'strength', name: 'Strength' },
-  { id: 'growth', name: 'Growth' },
-  { id: 'concern', name: 'Concern' },
-  { id: 'note', name: 'Note' },
-] as const satisfies readonly { readonly id: ObservationType; readonly name: string }[];
+  { id: 'strength', name: 'Strength', colour: 'var(--score-3)' },
+  { id: 'growth', name: 'Growth', colour: 'var(--active)' },
+  { id: 'concern', name: 'Concern', colour: 'var(--score-2)' },
+  { id: 'note', name: 'Note', colour: 'var(--obs-note)' },
+] as const satisfies readonly { readonly id: ObservationType; readonly name: string; readonly colour: string }[];
 
 export const CONTEXTS = [
   { id: 'whole-class', name: 'Whole class' },

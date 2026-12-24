@@ -13,11 +13,13 @@ import type { Show } from '../model/waiting.ts';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
 import css from './Grid.module.css';
-import type { Results } from './gridContext.ts';
+import type { OnGrade, Results } from './gridContext.ts';
 import { Menus } from './Menus.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
 import { Sheet } from './Sheet.tsx';
 import type { GridSheet } from './useChosen.ts';
+import type { Newest } from './useStaysInView.ts';
+import { useShowsNew } from './useStaysInView.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import type { Edge } from './useGridSizes.ts';
 import { useMenus } from './useMenus.ts';
@@ -32,11 +34,13 @@ export interface ViewProps {
   readonly waiting: Waiting;
   /** The kind of work Show's pointer rests on: everything else dims. */
   readonly preview: Show;
+  readonly newest: Newest;
   readonly order: RowOrder;
   readonly onOrder: (order: RowOrder) => void;
   readonly studentPage: (studentId: StudentId) => string;
   readonly only: Only;
   readonly onObserve: OnObserve;
+  readonly onGrade: OnGrade;
   readonly offer: ReturnType<typeof useOffer>;
   readonly results: Results;
   /** Today's Assignments, open on the work's form or its print box. */
@@ -64,9 +68,10 @@ interface Props extends Pick<ComponentProps<typeof Sheet>, 'label' | 'Cell' | 'h
 
 /** Either view: its sheet, which scrolls under the corner over the names, the names' edge, which drags, and the menus. */
 export function Grid({ page, view, step, frame, names, sheet, picker, head, children, ...own }: Props) {
-  const { offer } = page;
+  const { offer, onGrade } = page;
   const box = useRef<HTMLDivElement>(null);
-  const keys = useGridKeys(box, sheet, { view, step, offer });
+  const keys = useGridKeys(box, sheet, { view, step, offer, onGrade });
+  useShowsNew(box, sheet, page.newest, own.headingAt ? sheet.titles : 0);
   const menus = useMenus(sheet, keys, page);
   return (
     <div ref={frame} className={css['grid']} data-preview={page.preview}>

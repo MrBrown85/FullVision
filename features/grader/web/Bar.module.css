@@ -1,0 +1,285 @@
+.bar {
+  display: grid;
+  flex: none;
+  /* The title gives way first, then the name. */
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--divider-strong);
+  background: var(--surface);
+}
+
+.who,
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.who {
+  max-width: min(560px, 58vw);
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+/* Whose, and "3 of 27", which the name gives way to. */
+.whose {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.count {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 10px;
+  background: var(--divider-subtle);
+}
+
+.step:hover {
+  background: var(--overlay-pressed);
+}
+
+.step[aria-disabled='true'] {
+  background: var(--divider-subtle);
+  color: var(--text-3);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.step[data-words] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: auto;
+  max-width: 220px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.step > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step svg {
+  flex: none;
+}
+
+.step[data-way='back'] svg {
+  transform: scaleX(-1);
+}
+
+.printed {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.printed[data-changed] {
+  color: var(--score-2-text);
+}
+
+/* No room beside the name: the printer alone, and its words when pointed at. Hidden as .what is. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .printed > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.needs {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: 9px;
+  background: var(--demo-pill-bg);
+  color: var(--demo-pill-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.what {
+  min-width: 0;
+  text-align: center;
+}
+
+.title,
+.countsAs {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.countsAs {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.done {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+/* Over the shared button's own, whichever of the two is loaded last. */
+.end > .done {
+  border-radius: 10px;
+  font-size: var(--text-base);
+}
+
+/* A Return waits: only one button is blue. */
+.end > .done[data-grey] {
+  background: var(--control-fill);
+  color: var(--text);
+}
+
+.end > .done[data-grey]:hover {
+  background: var(--control-fill-hover);
+}
+
+/* Whose grades ‹ and › go through, blue as today. */
+.end > button[data-large] {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+}
+
+.end > button[data-large]:hover {
+  background: var(--btn-tint);
+  filter: brightness(0.95);
+}
+
+@media (max-width: 900px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .who {
+    max-width: none;
+  }
+
+  /* Still what the window is called. Hidden only in a narrow window, where `composes` can't take ui/Hidden.module.css. */
+  .what {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 600px) {
+  .bar,
+  .who,
+  .end {
+    gap: var(--space-1);
+  }
+
+  .bar {
+    padding: 0 var(--space-2);
+  }
+
+  .end {
+    gap: 0;
+  }
+
+  /* ⋯ gives its edge to the name. */
+  .end > button[aria-haspopup]:not([data-large]) {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  .end > .done {
+    padding: 0 var(--space-2);
+  }
+
+  .end > button[data-large] {
+    padding: 0 var(--space-1);
+  }
+
+  /* The name has a line to itself, with the count and what came in under it. */
+  .who {
+    display: grid;
+    grid-template: 22px 20px / auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    row-gap: 0;
+  }
+
+  .step {
+    grid-row: 1 / 3;
+  }
+
+  .step[data-way='back'] {
+    grid-column: 1;
+  }
+
+  .step[data-way='on'] {
+    grid-column: 4;
+  }
+
+  .whose {
+    display: grid;
+    grid-row: 1 / 3;
+    grid-column: 2 / 4;
+    grid-template: subgrid / subgrid;
+    align-items: center;
+    justify-items: start;
+    gap: 0 var(--space-1);
+  }
+
+  .name {
+    grid-column: 1 / 3;
+    max-width: 100%;
+    font-size: var(--text-lg);
+    line-height: 22px;
+  }
+
+  .printed,
+  .needs {
+    display: none;
+  }
+}

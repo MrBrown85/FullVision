@@ -1,0 +1,39 @@
+.pieces {
+  max-height: 40vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pieces > li {
+  display: grid;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider-medium);
+  font-size: var(--text-sm);
+}
+
+.pieces span,
+.why {
+  color: var(--text-2);
+}
+
+.why {
+  padding: var(--space-3) 0;
+  font-size: var(--text-sm);
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.give {
+  composes: main from '../../../ui/Button.module.css';
+  justify-content: center;
+}
+
+.without,
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+  justify-content: center;
+}

@@ -4,7 +4,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 
 **A change to today's Class Results adds or edits its line here in the same pull request.** **Web** and **Mac** take a ✓ when the line works there and a test proves it. `e/` is `e2e/` and `u/` is `tests/`. n/a: the Mac's Help is the help site (B10), and it prints the grades table by itself (B11). The rebuilt panel leaves out Grade This Assessment (C2) until the grader is built, and Print (C3) until printing is.
 
-**Its tests:** `e2e/new-class-results.spec.js`, `features/class-results/tests/*.ts`, `tests/class-results-*.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{ClassResults,AddObservation}*.swift`.
+**Its tests:** `e2e/new-class-results*.spec.js`, `features/class-results/tests/*.ts`, `tests/class-results-*.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{ClassResults,AddObservation}*.swift`.
 
 ## The Average Card
 
@@ -40,7 +40,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | #   | What it does                                                                                              | Today's proof                                  | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --- | --- |
 | C1  | The title, then its category, total, share of the course grade and due date, each only if it has one      | `e/class-results`, `u/class-results-calc`      | ✓   | ✓   |
-| C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     |     |     |
+| C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     | ✓   |     |
 | C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   | ✓   |
 | C4  | Levels: Class Average, Median, Range and Scored, then the level bar and counts                            | `u/class-average-percents`                     | ✓   | ✓   |
 | C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` | ✓   | ✓   |
@@ -95,7 +95,7 @@ These come with the Quizzes page, whose rules they use. Until then the rebuilt p
 
 | #   | What it does                                                                         | Today's proof                                  | Web | Mac |
 | --- | ------------------------------------------------------------------------------------ | ---------------------------------------------- | --- | --- |
-| H1  | Results by Question: Right, Partly Right and Not Right for each, and the share right | `u/class-results-quiz`, `e/class-results-quiz` |     |     |
-| H2  | The wrong answer picked most, and how many are still to assess                       | `u/class-results-quiz`                         |     |     |
-| H3  | Questions by level, dropped, with full points, under a passage or with a picture     | `u/class-results-quiz`                         |     |     |
-| H4  | A question opens the quiz on it                                                      | `e/class-results-quiz`                         |     |     |
+| H1  | Results by Question: Right, Partly Right and Not Right for each, and the share right | `u/class-results-quiz`, `e/class-results-quiz` | ✓   |     |
+| H2  | The wrong answer picked most, and how many are still to assess                       | `u/class-results-quiz`                         | ✓   |     |
+| H3  | Questions by level, dropped, with full points, under a passage or with a picture     | `u/class-results-quiz`                         | ✓   |     |
+| H4  | A question opens the quiz on it                                                      | `e/class-results-quiz`                         | ✓   |     |

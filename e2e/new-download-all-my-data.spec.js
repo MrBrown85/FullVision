@@ -102,7 +102,8 @@ test('saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8
   await page.goto(NEW_APP + '/gradebook');
   await expect(page.getByRole('grid')).toBeVisible();
   // The page brings none of what makes the file.
-  expect(await page.evaluate(() => [typeof ExcelJS, typeof StudentVoice])).toEqual(['undefined', 'undefined']);
+  const brought = () => performance.getEntriesByType('resource').filter(({ name }) => /all-my-data|exceljs/.test(name));
+  expect(await page.evaluate(brought)).toEqual([]);
   const [ours] = await Promise.all([page.waitForEvent('download'), choose(page)]);
   await expect(words(page)).toHaveCount(0);
 

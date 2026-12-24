@@ -1,0 +1,37 @@
+.days {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.days[data-overdue] {
+  color: var(--score-2-text);
+  font-weight: 700;
+}
+
+.overdue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 10px 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.overdue[aria-pressed='true'] {
+  background: var(--score-2);
+  color: var(--on-mark);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

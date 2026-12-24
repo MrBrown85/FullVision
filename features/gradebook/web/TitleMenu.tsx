@@ -6,6 +6,7 @@ import type { useTitleMenu } from './useTitleMenu.ts';
 
 const ICONS = {
   return: 'send',
+  grade: 'grade',
   results: 'results',
   edit: 'edit',
   print: 'print',
@@ -13,6 +14,7 @@ const ICONS = {
   excused: 'excused',
   undoBlanks: 'undo',
   takeBack: 'undo',
+  delete: 'trash',
 } as const satisfies Record<TitleAction, string>;
 
 /** The menu open on an assessment's title. */

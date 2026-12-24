@@ -27,14 +27,14 @@ async function reportsFrom(page) {
   return sent;
 }
 
-/** Reporting, which isn't built yet, throws as it is drawn, with a student's name and address in the message. */
+/** Reporting throws as it is drawn, with a student's name and address in the message. It is a file of its own. */
 const breakReporting = page =>
-  page.route(/\/assets\/index-.*\.js$/, async route => {
+  page.route(/\/assets\/ReportingPage-.*\.js$/, async route => {
     const answer = await route.fetch();
     const code = await answer.text();
     const broken = code.replace(
-      /`FullVision — \$\{(\w+)\}`/,
-      '($1===`Reporting`?(()=>{throw new Error(`No mark for "Maya Okafor" maya@school.ca`)})():$&)',
+      '`FullVision — Reporting`',
+      '(()=>{throw new Error(`No mark for "Maya Okafor" maya@school.ca`)})()',
     );
     expect(broken).not.toBe(code);
     return route.fulfill({ response: answer, body: broken });
@@ -74,4 +74,20 @@ test('works the same where a blocker stops the reports', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('This Page Didn’t Open');
   await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+});
+
+test('a student who came in the wrong shape shows as a blank, and is told by the field alone', async ({ page }) => {
+  const sent = await reportsFrom(page);
+  await page.goto(NEW_APP + '/login.html?demo=1');
+  await expect(roster(page)).toHaveCount(27);
+  await page.evaluate(() => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    students[0].pronouns = { said: 'Maya Okafor' };
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+  });
+  await page.reload();
+  await expect(roster(page)).toHaveCount(27);
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toContain('The field \\"pronouns\\" came as a set of fields, not words.');
+  expect(sent[0]).not.toMatch(/Maya|Okafor/);
 });

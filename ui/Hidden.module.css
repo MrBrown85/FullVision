@@ -1,0 +1,8 @@
+/* Said to a screen reader, and not shown: what is on screen says it to everyone else. */
+.heard {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}

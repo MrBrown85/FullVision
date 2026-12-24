@@ -1,7 +1,8 @@
 import type { ComponentType, DOMAttributes, PointerEvent, ReactNode, RefObject } from 'react';
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
+import hidden from '../../../ui/Hidden.module.css';
 import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
@@ -37,13 +38,24 @@ interface Props extends GridSheet {
   readonly results: Results;
 }
 
+/** Whether a click is the second of a double click whose first was on what was here before, as New Assessment's Create. It
+    chooses a score, and opens nothing. Asked of every click, by how many there have been in that place. */
+function useLeftover(): (count: number) => boolean {
+  const isFirstHere = useRef(false);
+  return count => {
+    if (count < 2) isFirstHere.current = true; // 0 by the keyboard
+    return !isFirstHere.current;
+  };
+}
+
 /** What the pointer and the keys do on the sheet: the column they light, the cell they choose, and the card and the menu
     on a name. */
 function useHands({ keys, students, menus, headingAt }: Props) {
   const [lit, setLit] = useState<number | null>(null);
-  const { place, choose, onKeyDown } = keys;
+  const { place, choose, press, onKeyDown } = keys;
   const card = useNameCard(students, place);
   const [isReached, setReached] = useState(false);
+  const isLeftover = useLeftover();
   // Asked once what came with the focus is drawn: an undo chooses its own cell as it brings the keyboard here.
   const chooseFirst = useEffectEvent(() => {
     if (!place) choose({ row: 0, column: 0 });
@@ -79,18 +91,26 @@ function useHands({ keys, students, menus, headingAt }: Props) {
     },
     onClick: event => {
       card.close();
-      menus.name.open(event);
-      const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
-      if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
+      const cell = cellUnder(event.target);
+      const isWhole = !isLeftover(event.detail);
+      if (isWhole) menus.name.open(event);
+      if (cell) (isWhole ? press : choose)(cell);
     },
   };
   return { lit, card, on };
 }
 
+/** The score that is pressed. A press in the box being typed in is the box's own. */
+function cellUnder(target: EventTarget): Place | null {
+  const on = target instanceof Element && !(target instanceof HTMLInputElement) && target.closest('[role="gridcell"]');
+  if (!(on instanceof HTMLElement) || !on.dataset['row']) return null;
+  return { row: Number(on.dataset['row']), column: Number(on.dataset['column']) };
+}
+
 /** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */
 export function Sheet(props: Props) {
   const { classId, students, columns, box, menus } = props;
-  const { place } = props.keys;
+  const { place, tip } = props.keys;
   const { lit, card, on } = useHands(props);
   // Asked here, not in Drawn: a part inside the box is ready before the box is, and would measure nothing.
   const seen = useOnScreen(box, props);
@@ -114,6 +134,10 @@ export function Sheet(props: Props) {
       >
         <Drawn {...props} seen={seen} lit={heldBy(menus)?.column ?? lit} />
       </div>
+      {/* Always here, and outside the grid: a screen reader says only what changes in a part it already has. */}
+      <p role="status" className={hidden['heard']}>
+        {tip && <span key={tip.turn}>{tip.words}</span>}
+      </p>
       {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
       <NameMenu menu={menus.name} studentPage={props.studentPage} />
     </>

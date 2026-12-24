@@ -1,0 +1,102 @@
+.read,
+.type {
+  width: 100%;
+  padding: 10px var(--space-3);
+  border-radius: 9px;
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.read {
+  box-shadow: inset 0 0 0 1px var(--border);
+  white-space: pre-line;
+  cursor: text;
+}
+
+.type {
+  border: 0;
+  outline: none;
+  display: block;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--active-fill);
+  resize: none;
+  overflow: hidden;
+}
+
+.sentence {
+  padding: 2px 0;
+  border-radius: 4px;
+  transition: background-color var(--duration-micro);
+}
+
+.read[data-picked='grade'] {
+  --part: var(--part-grade);
+}
+
+.read[data-picked='best'] {
+  --part: var(--part-best);
+}
+
+.read[data-picked='strength'] {
+  --part: var(--part-strength);
+}
+
+.read[data-picked='habits'] {
+  --part: var(--part-habits);
+}
+
+.read[data-picked='attendance'] {
+  --part: var(--part-attendance);
+}
+
+.read[data-picked='voice'] {
+  --part: var(--part-voice);
+}
+
+.read[data-picked='missing'] {
+  --part: var(--part-missing);
+}
+
+.read[data-picked='next'] {
+  --part: var(--part-next);
+}
+
+.read[data-picked='class'] {
+  --part: var(--part-class);
+}
+
+.read[data-picked='yours'] {
+  --part: var(--part-yours);
+}
+
+.sentence[data-last] {
+  box-shadow: inset 0 -2px 0 var(--amber-line);
+}
+
+.sentence[data-picked] {
+  background: color-mix(in srgb, var(--part) 18%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--part) 70%, transparent);
+}
+
+.sentence[data-lit] {
+  background: color-mix(in srgb, var(--active-fill) 14%, transparent);
+}
+
+.empty {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  width: 100%;
+  padding: 22px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  text-align: center;
+  cursor: text;
+}
+
+.empty strong {
+  font-size: var(--text-md);
+}

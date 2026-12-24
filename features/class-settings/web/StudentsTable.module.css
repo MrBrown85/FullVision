@@ -1,0 +1,85 @@
+.new {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--active-light);
+  color: var(--link);
+  font-weight: 600;
+  font-size: var(--text-xs);
+}
+
+/* A box looks like plain words until the pointer or the cursor is in its row. */
+.box {
+  width: calc(100% + var(--space-4));
+  min-width: 0;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+.box::placeholder {
+  color: var(--link);
+  font-weight: 600;
+}
+
+:where(:hover) > * > .box {
+  border-color: var(--divider-medium);
+}
+
+.box:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.box:focus {
+  border-color: var(--active);
+  outline: none;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--active-light);
+}
+
+.box[aria-invalid='true'] {
+  border-color: var(--score-1);
+  box-shadow: 0 0 0 3px var(--priority-light);
+}
+
+.tick {
+  justify-self: center;
+  display: flex;
+}
+
+.tick > input {
+  width: 16px;
+  height: 16px;
+}
+
+.none {
+  position: sticky;
+  left: var(--space-3);
+  width: max-content;
+  padding: var(--space-5) var(--space-3);
+  color: var(--text-2);
+}
+
+/* On a line of its own, in sight however far the table is scrolled. */
+.unsaved {
+  position: sticky;
+  left: var(--space-3);
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-bottom: var(--space-2);
+  color: var(--score-1-text);
+  font-size: var(--text-sm);
+}

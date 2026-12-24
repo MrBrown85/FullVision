@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -50,8 +51,7 @@ struct AllMyDataProofTests {
 
   /// Asks for the file as the menu does, and opens it.
   private func made(_ desk: Desk) async throws -> (name: String, book: Workbook) {
-    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let folder = try Scratch.made()
     defer { try? FileManager.default.removeItem(at: folder) }
     var file: URL?
     let panel = SavePanel(

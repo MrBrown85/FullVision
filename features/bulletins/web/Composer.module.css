@@ -1,0 +1,219 @@
+.place {
+  margin-bottom: var(--space-6);
+}
+
+.bar,
+.box {
+  composes: surface from '../../../ui/Card.module.css';
+  border-radius: var(--radius);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+}
+
+.write {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  overflow: hidden;
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  background: var(--seg-track);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.write:hover {
+  color: var(--text);
+}
+
+.tinted {
+  composes: tinted from '../../../ui/Button.module.css';
+}
+
+/* The feed slides down under the box as it opens. */
+.box {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: open 200ms var(--motion-ease);
+}
+
+@keyframes open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    animation: appear var(--motion-fast) var(--motion-ease);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 14px var(--space-4);
+  border: 0;
+}
+
+.set:disabled {
+  opacity: 0.7;
+}
+
+.set > [role='group'] > button {
+  flex: 1;
+  justify-content: center;
+}
+
+.words {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  min-height: 84px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.count {
+  align-self: flex-end;
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.count[data-over] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pair > * {
+  flex: 1;
+  min-width: 180px;
+}
+
+.files {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pages,
+.hint,
+.problem,
+.remove {
+  font-size: var(--text-sm);
+}
+
+.pages,
+.hint {
+  color: var(--text-2);
+}
+
+.problem,
+.remove {
+  color: var(--danger);
+}
+
+.problem:empty {
+  display: none;
+}
+
+.remove:hover {
+  text-decoration: underline;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+  margin-left: auto;
+}
+
+.post {
+  composes: main from '../../../ui/Button.module.css';
+  justify-content: center;
+  min-width: 80px;
+}
+
+/* One that came back, under the box. */
+.returned {
+  composes: surface from '../../../ui/Card.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+}
+
+.act {
+  color: var(--link);
+  font-size: var(--text-sm);
+}
+
+.act:hover {
+  text-decoration: underline;
+}
+
+/* On an iPad every button and field is a finger tall. */
+@media (pointer: coarse) {
+  .bar button,
+  .set > [role='group'] > button,
+  .pair :is(input, select),
+  .buttons button {
+    min-height: 44px;
+  }
+}

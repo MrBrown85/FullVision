@@ -2,25 +2,28 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
+import { firstIdOf, isClassRead, readClassState } from './classes.ts';
+import type { GradeMove } from './classMoves.ts';
+import { gradeMoves } from './classMoves.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
-import { initData, loadClass } from '../shared/data-class-loading.ts';
+import { loadClass } from '../shared/data-class-loading.ts';
 import { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
 import {
   courseBlockLabel,
   normalizeCourseBlock,
   sortCoursesByBlock,
   updateCourse,
+  noteClassOpenedSoon,
 } from '../shared/data-courses-terms.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { COURSES } from '../shared/data.ts';
+import { hasSavedCopy } from './readAgain.ts';
+import type { NotRead } from './notRead.ts';
 import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
-
-type NotRead = 'offline' | 'failed';
 
 export interface ClassDetails {
   readonly id: ClassId;
@@ -69,6 +72,9 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
 });
 
 /** The classes in use, in block order, then the archived ones. */
+/** Looking at a class here, archived or not, keeps its photos another year. Told once a day; nothing in Demo Mode. */
+export const noteOpened = (classId: ClassId): void => noteClassOpenedSoon(classId, true);
+
 export const readEveryClass = kept((): readonly ClassDetails[] => {
   const ids = Object.keys(COURSES).map(toClassId);
   const all = ids.flatMap(id => readClassDetails(id) ?? []);
@@ -85,14 +91,9 @@ export async function readClassesIn(first: ClassId): Promise<void> {
   }
 }
 
-/** For a class that did not load (`problem`). */
-export async function readClassAgain(classId: ClassId): Promise<void> {
-  await initData(classId);
-  tellData('data');
-}
-
-/** What the teacher types about a class. Its grade level is not here: it can change how a percent rounds. */
-export type TypedDetail = 'name' | 'block' | 'description' | 'lateWork';
+/** What the teacher types about a class. A new grade level can move grades: `movesOfGradeLevel` says whose, and is asked
+    first. */
+export type TypedDetail = 'name' | 'grade' | 'block' | 'description' | 'lateWork';
 export type DetailRefusal = 'not allowed' | 'blank name';
 
 /** Null when it is saved, trimmed. Everything but the name can be emptied. */
@@ -101,7 +102,12 @@ export function saveClassDetail(classId: ClassId, detail: TypedDetail, typed: st
   const text = typed.trim();
   if (detail === 'name' && !text) return 'blank name';
   if (detail === 'block') updateCourse(classId, { block: normalizeCourseBlock(text) });
+  else if (detail === 'grade') updateCourse(classId, { gradeLevel: text });
   else if (detail === 'lateWork') updateCourse(classId, { lateWorkPolicy: text || null });
   else updateCourse(classId, { [detail]: text });
   return null;
 }
+
+/** Whose grades would change with this grade level: Show the % As follows it until a teacher sets it. */
+export const movesOfGradeLevel = (classId: ClassId, typed: string): readonly GradeMove[] | null =>
+  gradeMoves(classId, { course: { gradeLevel: typed.trim() } });

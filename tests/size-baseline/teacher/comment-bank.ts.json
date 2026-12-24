@@ -1,5 +1,5 @@
 {
-  "lines": 8645,
+  "lines": 8632,
   "functions": {
     "_composeNow": 310,
     "_composeNow > forEach callback 3": 225,
@@ -23,7 +23,7 @@
     "staleness": 102,
     "strength": 94,
     "valuesIn": 55,
-    "verify": 88,
-    "verify > forEach callback 3": 66
+    "verify": 86,
+    "verify > forEach callback 3": 64
   }
 }

@@ -1,0 +1,120 @@
+.bar {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--seg-track);
+}
+
+.bar[data-locked] {
+  opacity: 0.45;
+}
+
+.level {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  border-radius: 7px;
+}
+
+.level + .level:not([data-level]) {
+  background: linear-gradient(var(--divider-heavy), var(--divider-heavy)) left / 1px 50% no-repeat;
+}
+
+.level[data-level] + .level {
+  background: none;
+}
+
+.level[data-level] {
+  background: var(--level);
+  color: var(--on-mark);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Its criteria disagree. */
+.level[data-mixed] {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 3px,
+    color-mix(in srgb, var(--on-mark) 20%, transparent) 3px,
+    color-mix(in srgb, var(--on-mark) 20%, transparent) 5px
+  );
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-1);
+  border-radius: 7px;
+  font-size: var(--text-base);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Where it doesn't fit (useShortNames.ts). A rubric's own level has no short name: its number stands alone. */
+.name[data-short] {
+  overflow: visible;
+  font-size: 0;
+}
+
+.name[data-short]::after {
+  font-size: var(--text-base);
+  content: attr(data-name);
+}
+
+/* On a phone even a short name with its − and + needs more than its quarter. */
+.level[data-level]:has([data-short]) {
+  min-width: max-content;
+}
+
+.pick:disabled {
+  cursor: default;
+}
+
+.level[data-level] > .pick {
+  font-weight: 700;
+}
+
+.level:not([data-level]) > .pick:hover:not(:disabled) {
+  background: var(--overlay-hover);
+}
+
+.signs {
+  display: flex;
+  flex: none;
+  padding-right: 3px;
+}
+
+.sign {
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sign:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.sign[aria-pressed='true'] {
+  background: var(--on-mark);
+  color: var(--level);
+}
+
+.sign:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

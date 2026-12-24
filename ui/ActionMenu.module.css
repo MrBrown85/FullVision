@@ -7,7 +7,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--text-2);
+  color: var(--text);
   font-size: var(--text-sm);
   line-height: normal;
   white-space: nowrap;
@@ -24,6 +24,25 @@
 /* The words shorten; an icon keeps its size. */
 .button svg {
   flex: none;
+}
+
+.more {
+  composes: more from './Button.module.css';
+}
+
+.joined {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: var(--control-h);
+  margin-left: 1px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.joined:hover {
+  background: var(--btn-hover-blue);
 }
 
 .menu {
@@ -88,4 +107,23 @@
   color: var(--text-2);
   font-size: var(--text-xs);
   font-weight: 400;
+}
+
+.named {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.parting {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+
+.foot {
+  max-width: 240px;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
 }

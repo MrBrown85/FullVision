@@ -1,19 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
-import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import css from './AddObservation.module.css';
 import { LABELS } from '../model/labels.ts';
 import { aboutWords } from '../model/note.ts';
-import { AddChip, Parting, PickedChip, RowName } from './Chips.tsx';
-import { StudentList } from './lists.tsx';
-import { NoteBox } from './NoteBox.tsx';
-import { NoteDetails } from './NoteDetails.tsx';
-import { SaveStarter } from './SaveStarter.tsx';
-import { TypeChips } from './TypeChips.tsx';
-import type { About, Writing } from './useNote.ts';
+import { NoteStrip } from './NoteStrip.tsx';
+import type { About } from './useNote.ts';
 import { useNote } from './useNote.ts';
 
 interface Props {
@@ -52,108 +45,9 @@ export function AddObservation(props: Props) {
 
 function Strip({ classId, about, startersPage, onFlag, onClose }: Props) {
   const writing = useNote(classId, about, onClose);
-  const [isSaving, setIsSaving] = useState(false);
   // In a tab of its own, so the note isn't lost.
   const editStarters = () => void window.open(startersPage, '_blank', 'noopener');
   return (
-    <div className={css['strip']}>
-      <Who writing={writing} />
-      <NoteBox writing={writing} onEditStarters={editStarters} />
-      <NoteDetails
-        classId={classId}
-        writing={writing}
-        onEditStarters={editStarters}
-        onSaveStarter={() => setIsSaving(true)}
-      />
-      <After writing={writing} onFlag={onFlag} onDone={onClose} />
-      {isSaving && <SaveStarter writing={writing} onClose={() => setIsSaving(false)} />}
-    </div>
-  );
-}
-
-/** Whom it is about, and what type it is. */
-function Who({ writing }: { readonly writing: Writing }) {
-  const { who, note, set, focus } = writing;
-  const row = useRef<HTMLDivElement>(null);
-  const add = useRef<HTMLSpanElement>(null);
-  const [at, setAt] = useState({ left: 0, top: 0 });
-  // Under its button, which goes along the row, and down it, as names are added.
-  useLayoutEffect(() => {
-    const [on, box] = [add.current?.getBoundingClientRect(), row.current?.getBoundingClientRect()];
-    if (who.isPicking && on && box) setAt({ left: on.left - box.left, top: on.bottom - box.top + 4 });
-  }, [who.isPicking, who.students]);
-  const close = (to: 'note' | 'button' | null) => {
-    who.setIsPicking(false);
-    if (to === 'note') focus();
-    if (to === 'button') add.current?.querySelector('button')?.focus();
-  };
-  return (
-    <div ref={row} className={css['who']}>
-      <RowName>{LABELS.student}</RowName>
-      {who.students.map(student => (
-        <PickedChip
-          key={student.id}
-          kind="student"
-          name={student.name}
-          picture={<StudentPicture {...student} isSmall />}
-          {...(who.canChange && { onRemove: () => who.toggle(student) })}
-        />
-      ))}
-      {who.canChange && (
-        <>
-          <span ref={add}>
-            <AddChip
-              name={LABELS.student}
-              label={who.students.length ? 'Add a student' : LABELS.selectStudents}
-              isOpen={who.isPicking}
-              onPress={() => who.setIsPicking(!who.isPicking)}
-            />
-          </span>
-          <span className={css['hint']}>or type @name</span>
-        </>
-      )}
-      <Parting />
-      <TypeChips chosen={note.type} onChoose={type => set({ type })} />
-      {who.isPicking && <StudentList writing={writing} at={at} onClose={close} />}
-    </div>
-  );
-}
-
-/** What is said once it is added: why it wasn't, or, after a concern, whether to flag each student. */
-function After(props: {
-  readonly writing: Writing;
-  readonly onFlag: (student: Student) => void;
-  readonly onDone: () => void;
-}) {
-  const { problem, toFlag, setToFlag, focus } = props.writing;
-  if (problem?.words)
-    return (
-      <p role="alert" className={css['problem']}>
-        {problem.words}
-      </p>
-    );
-  if (!toFlag.length) return null;
-  const flag = (student: Student) => {
-    const left = toFlag.filter(({ id }) => id !== student.id);
-    props.onFlag(student);
-    setToFlag(left);
-    if (!left.length) props.onDone();
-  };
-  const notNow = () => {
-    setToFlag([]);
-    focus();
-  };
-  return (
-    <div role="status" className={css['after']}>
-      {LABELS.concernAdded}
-      {toFlag.map(student => (
-        <button key={student.id} type="button" className={css['flag']} onClick={() => flag(student)}>
-          {LABELS.flag} {student.shortName}
-        </button>
-      ))}
-      <button type="button" className={css['notNow']} onClick={notNow}>
-        {LABELS.notNow}
-      </button>
-    </div>
+    <NoteStrip classId={classId} writing={writing} onEditStarters={editStarters} onFlag={onFlag} onFlagged={onClose} />
   );
 }

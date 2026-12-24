@@ -1,17 +1,23 @@
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { readEveryClass } from '../../../data-api/classDetails.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
+import { LABELS } from '../model/labels.ts';
 import { classBadge, classLine } from '../model/words.ts';
 import css from './ClassList.module.css';
 
-/** Every class, in block order, with the archived ones under their own heading. */
-export function ClassList(props: {
-  readonly chosen: ClassId;
+interface Props {
+  /** Null in New Class. */
+  readonly chosen: ClassId | null;
   readonly onChoose: (classId: ClassId) => void;
-  readonly todayAt: (path: string, asks: Readonly<Record<string, string>>) => string;
-}) {
+  readonly onRestore: () => void;
+  readonly onNew: () => void;
+}
+
+/** Every class, in block order, with the archived ones under their own heading. */
+export function ClassList(props: Props) {
   const classes = useDoor(readEveryClass);
   const archived = classes.filter(each => each.archived);
   const row = (of: ClassDetails) => (
@@ -25,31 +31,52 @@ export function ClassList(props: {
         <StudentPicture initials={classBadge(of)} colour={of.colour} />
         <span className={css['words']}>
           <span className={css['name']}>{of.name}</span>
-          <span className={css['line']}>{classLine(of)}</span>
+          <Line of={of} />
         </span>
       </button>
     </li>
   );
   return (
-    <aside className={css['side']} aria-label="Classes">
+    <aside className={css['side']} aria-label={LABELS.classes}>
       <header className={css['top']}>
-        <h2 className={css['title']}>Classes</h2>
-        <a className={css['new']} href={props.todayAt('/dashboard', { manage: 'new' })}>
-          + New Class
-        </a>
+        <h2 className={css['title']}>{LABELS.classes}</h2>
+        <button type="button" className={css['new']} onClick={props.onNew}>
+          {LABELS.newClass}
+        </button>
       </header>
       <div className={css['lists']}>
-        <ul>{classes.filter(each => !each.archived).map(row)}</ul>
+        <ul>
+          {props.chosen === null && <Making />}
+          {classes.filter(each => !each.archived).map(row)}
+        </ul>
         {archived.length > 0 && (
           <>
-            <h3 className={css['group']}>Archived</h3>
+            <h3 className={css['group']}>{LABELS.archived}</h3>
             <ul>{archived.map(row)}</ul>
           </>
         )}
       </div>
-      <a className={css['restore']} href={props.todayAt('/dashboard', { manage: 'details' })}>
-        Restore from Backup
-      </a>
+      <button type="button" className={css['restore']} onClick={props.onRestore}>
+        {LABELS.restore}
+      </button>
     </aside>
   );
 }
+
+function Line({ of }: { readonly of: ClassDetails }) {
+  const state = useDoor(() => readClassState(of.id));
+  return <span className={css['line']}>{classLine(of, state)}</span>;
+}
+
+/** While New Class is open. */
+const Making = () => (
+  <li>
+    <span className={css['row']} aria-current="true">
+      <StudentPicture initials="+" colour="" />
+      <span className={css['words']}>
+        <span className={css['name']}>{LABELS.newClassName}</span>
+        <span className={css['line']}>{LABELS.makingCopy}</span>
+      </span>
+    </span>
+  </li>
+);

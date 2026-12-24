@@ -1,0 +1,74 @@
+import type { MouseEvent } from 'react';
+import type { StudentId } from '../../../data-api/ids.ts';
+import type { GraderCard } from '../model/cards.ts';
+import { LABELS } from '../model/labels.ts';
+import css from './LevelPick.module.css';
+import { usePickedAgain } from './usePickedAgain.ts';
+
+/** The levels in one bar. The chosen one has its − and + beside its name. */
+export function LevelPick(props: {
+  readonly studentId: StudentId;
+  readonly card: GraderCard;
+  readonly isLocked: boolean;
+  readonly onPick: (key: number) => void;
+  readonly onSign: (sign: -1 | 1) => void;
+}) {
+  const { studentId, card } = props;
+  const { levels, signs, barLabel } = card;
+  const again = usePickedAgain(studentId);
+  const press = (key: number, sign: -1 | 1) => (event: MouseEvent) =>
+    again.takeAgain(event, key) ? props.onPick(key) : props.onSign(sign);
+  return (
+    <div role="group" aria-label={barLabel} className={css['bar']} onPointerDown={again.onPointerDown}>
+      {levels.map(({ key, name, short, number, level, isChosen, spoken, tip }) => (
+        // One place to press, though − and + come up in it: a double press on it is never two different buttons.
+        <div key={key} className={css['level']} data-level={isChosen ? level : undefined} data-one-press>
+          <button
+            type="button"
+            className={css['pick']}
+            aria-pressed={isChosen}
+            aria-label={spoken}
+            aria-disabled={props.isLocked}
+            title={tip}
+            onClick={event => {
+              if (isChosen) again.clear();
+              else again.pick(event, key);
+              props.onPick(key);
+            }}
+          >
+            {number && <b>{number}</b>}
+            <span className={css['name']} data-name={short}>
+              {name}
+            </span>
+          </button>
+          {isChosen && signs && (
+            <span role="group" aria-label={signs.label} className={css['signs']}>
+              <Sign {...signs.minus} words={LABELS.lower} onPress={press(key, -1)} />
+              <Sign {...signs.plus} words={LABELS.higher} onPress={press(key, 1)} />
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const Sign = (props: {
+  readonly label: string;
+  readonly isOn: boolean;
+  readonly isOff: boolean;
+  readonly words: string;
+  readonly onPress: (event: MouseEvent) => void;
+}) => (
+  <button
+    type="button"
+    className={css['sign']}
+    aria-label={props.label}
+    aria-pressed={props.isOn}
+    aria-disabled={props.isOff}
+    title={props.label}
+    onClick={props.onPress}
+  >
+    {props.words}
+  </button>
+);

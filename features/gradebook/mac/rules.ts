@@ -8,8 +8,8 @@ export {
   cellMenuAt,
   returnAsked,
   returnConfirmed,
-  takeBackConfirmed,
   titleChose,
+  titleConfirmed,
   titleMenuAt,
 } from '../model/menuActs.ts';
 export { headingAfter, stepped } from '../model/moves.ts';

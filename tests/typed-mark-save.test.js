@@ -4,16 +4,17 @@
  */
 import { runInThisContext } from 'node:vm';
 import './setup.js';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
 import { readAssessments } from '../data-api/assessments.ts';
 import { readStudents } from '../data-api/students.ts';
-import { typeLevel } from '../data-api/typed.ts';
+import { typeLevel, typeStatus } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
 import { hearData } from '../shared/data-heard.ts';
 import { syntheticClass } from './eval-fixture.js';
 import { appScript } from './helpers/app-source.js';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { clearClass, seedClass, signIn, U } from './helpers/pin-save-paths.js';
 import { runPack, serverWith } from './helpers/teacher-pack.js';
 
 const KEY = /^s\d{13}[a-z0-9]+$/; // the queue's own; these saves carry no p_idempotency_key
@@ -132,8 +133,9 @@ describe('a signed-in teacher, offline so the queue can be read', () => {
     expect(disk.writes).toHaveLength(4);
     door.undoLast(cid);
     expect(saved(group)).toEqual(before);
-    const back = members.flatMap(id => group.tag_ids.map(tag => row(tag, 3, id, group)));
-    expect(rows().slice(6)).toEqual([...back, ...back]);
+    // One member at a time, each of their rows twice.
+    const back = members.flatMap(id => [...group.tag_ids, ...group.tag_ids].map(tag => row(tag, 3, id, group)));
+    expect(rows().slice(6)).toEqual(back);
   });
 
   it('keeps what it can when the disk is full, says so, and still sends both rows', () => {
@@ -218,5 +220,78 @@ describe('Demo Mode, in a class that holds grades', () => {
     undoLast(cid);
     expect(own()).toEqual(was);
     expect(JSON.parse(localStorage.getItem('gb-scores-' + cid))[sid]).toEqual(getScores(cid)[sid]);
+  });
+});
+
+/* A mark's rows can hold its Overall Comment on some and not on others: comment on one competency's level, then give the
+   other. The server keeps one comment for the mark. Here the partner has only the second competency's level, and taking
+   Missing off gives the student that instead of their own (a known fault: tests/gradebook-odd-marks.test.js). */
+describe('⌘Z of Missing taken off a mark of their own, with the Overall Comment on one row', () => {
+  const [cid, sid, partner, aid, T1, T2] = [1, 101, 102, 31, 51, 52].map(U);
+  const SAYS = 'Say more.';
+  const cell = { classId: cid, studentId: sid, assessmentId: aid };
+  const level = (tagId, note = '', score = 4) => ({
+    id: tagId,
+    assessmentId: aid,
+    tagId,
+    score,
+    mod: -1,
+    note,
+    date: '2026-10-01',
+    type: 'formative',
+  });
+  const rowsNow = () => getScores(cid)[sid].map(({ tagId, score, mod, note }) => [tagId, score, mod, note]).sort(); // prettier-ignore
+  let session;
+  // Without the queue, each write goes straight to the recording client, in order (tests/helpers/pin-save-paths.js).
+  beforeEach(() => vi.stubGlobal('v2Queue', undefined));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    session.signOut();
+    clearClass(cid);
+    localStorage.clear();
+  });
+  /** The student's own rows, under Missing, which comes off, then `since`, then ⌘Z. */
+  function offAndUndone(own, since = () => {}) {
+    const work = { id: aid, title: 'Lab', type: 'formative', scoreMode: 'proficiency', date: '', tagIds: [T1, T2] };
+    seedClass(cid, {
+      students: [sid, partner].map(id => ({ id, firstName: 'S', lastName: id })),
+      assessments: [{ ...work, collaboration: 'pair', pairs: [[sid, partner]] }],
+      scores: { [sid]: own, [partner]: [level(T2)] },
+      statuses: { [sid + ':' + aid]: 'NS' },
+    });
+    session = signIn();
+    const had = rowsNow();
+    typeStatus(cell, null);
+    expect(rowsNow(), 'KNOWN FAULT: their own mark is lost').toEqual([[T2, 4, -1, '']]);
+    since();
+    expect(undoLast(cid)).not.toBe(null);
+    expect(getAssignmentStatus(cid, sid, aid)).toBe('NS');
+    return had;
+  }
+  /** What the server holds for the student after every write so far, folded in order. */
+  function onServer() {
+    const held = { [T1]: null, [T2]: null, comment: null };
+    for (const [name, p] of session.sent().filter(([, params]) => params.p_enrollment_id === sid)) {
+      if (name === 'save_score_comment') held.comment = p.p_comment;
+      if (name === 'upsert_tag_score') held[p.p_tag_id] = [p.p_value, p.p_modifier];
+    }
+    return held;
+  }
+
+  it.each([
+    ['first', [level(T1, SAYS), level(T2)]],
+    ['second', [level(T1), level(T2, SAYS)]],
+  ])('puts each row back as it was, and the comment on the server: on the %s row', (_, own) => {
+    const had = offAndUndone(own);
+    expect(rowsNow()).toEqual(had);
+    expect(onServer()).toMatchObject({ [T1]: [4, -1], comment: SAYS });
+    expect([null, [4, -1]]).toContainEqual(onServer()[T2]); // never sent, or sent as it was
+  });
+
+  it('keeps a row changed since, and puts the comment back', () => {
+    offAndUndone([level(T1, SAYS), level(T2)], () => Grader.setLevel(cid, sid, aid, T2, 2));
+    expect(rowsNow().map(row => row.slice(0, 2))).toEqual([[T1, 4], [T2, 2]]); // prettier-ignore
+    expect(getScoreComment(cid, sid, aid)).toBe(SAYS);
+    expect(onServer()).toMatchObject({ [T1]: [4, -1], [T2]: [2, 0], comment: SAYS });
   });
 });

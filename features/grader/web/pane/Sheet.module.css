@@ -1,0 +1,80 @@
+.sheet {
+  position: relative;
+  flex: none;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-md);
+}
+
+/* It keeps its own shape, and turns inside its sheet. */
+.page {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  user-select: none;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.picture[data-here] {
+  visibility: visible;
+}
+
+/* What is said of a page, over whatever of it is there. */
+.failed {
+  position: absolute;
+  inset: var(--space-4) var(--space-4) auto;
+}
+
+.open {
+  position: absolute;
+  inset: 0;
+  cursor: zoom-in;
+}
+
+.turn {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+}
+
+.sheet:hover > .turn,
+.turn:focus-visible {
+  opacity: 1;
+}
+
+/* No pointer to rest on it. */
+@media (hover: none) {
+  .turn {
+    opacity: 1;
+  }
+}
+
+/* A zoom, a fit or a turn is eased (hold.ts). A window made another size is not. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-glide] .sheet {
+    transition:
+      width 180ms var(--ease-out),
+      height 180ms var(--ease-out);
+  }
+
+  [data-glide] .page {
+    transition:
+      width 180ms var(--ease-out),
+      height 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+}

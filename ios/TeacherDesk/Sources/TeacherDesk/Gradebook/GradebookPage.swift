@@ -8,6 +8,7 @@ struct GradebookPage: View {
   @Environment(\.savePanel) private var savePanel
   @Environment(\.accessibilityReduceMotion) private var isStill
   @State private var model: GradebookModel
+  @State private var size = CGSize.zero
   @FocusState private var isSearching: Bool
 
   private typealias Labels = Rules.GradebookLabels
@@ -57,8 +58,16 @@ struct GradebookPage: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
+    .sheet(item: Bindable(model).grading) { grader in
+      GraderSheet(grader: grader, room: size).onDisappear { model.graded(grader) }
+    }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      size = $0
+    }
     .onGeometryChange(for: Bool.self) {
       $0.size.height + $0.safeAreaInsets.top <= 700
     } action: {
@@ -77,6 +86,8 @@ struct GradebookPage: View {
         .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
         .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
+    // For the boxes on the page, and in the sheets over it.
+    .modifier(HearsUndo())
     // SwiftUI slides it even under Reduce Motion.
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(\.findStudents) { isSearching = true }
@@ -274,6 +285,8 @@ private struct EmptyGradebook: View {
       Button(Labels.clearFilters) { model.clearFilters() }
     case .showAllStudents:
       Button(Labels.showAllStudents) { model.narrow(to: []) }
+    case .tryAgain:
+      Button(Rules.SharedLabels.tryAgain) { Task { await model.tryAgain() } }
     case nil:
       EmptyView()
     }

@@ -1,0 +1,82 @@
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 0.5px solid var(--divider-medium);
+  background: var(--surface);
+}
+
+.line {
+  color: var(--score-3-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.over {
+  color: var(--score-2-text);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-left: auto;
+}
+
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+}
+
+.zoom > button:not([aria-haspopup]) {
+  width: 30px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.zoom > button:disabled {
+  opacity: 0.35;
+}
+
+/* As wide as its longest choice, so nothing beside it moves. */
+.now {
+  min-width: 78px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+.panels {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.tools > .panels {
+  height: 30px;
+  font-size: var(--text-sm);
+}
+
+/* No taller than the line beside them. */
+.steps {
+  display: flex;
+}
+
+.steps button {
+  height: 24px;
+}
+
+/* The bar has them there (PrintBar.module.css). */
+@media (max-width: 900px) {
+  .steps {
+    display: none;
+  }
+}

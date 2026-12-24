@@ -1,0 +1,81 @@
+.reflections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.head h3 {
+  font-size: var(--text-xl);
+}
+
+.head span,
+.reflections p,
+.reflections small {
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 400;
+}
+
+.reflections article {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.reflections article + article {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.reflections h4 {
+  font-size: var(--text-lg);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.group h5 {
+  font-size: var(--text-md);
+}
+
+.group figcaption {
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.step {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.steps span {
+  padding: var(--space-1) var(--space-3);
+  background: var(--seg-track);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.steps span[data-on] {
+  background: var(--text);
+  color: var(--surface);
+  font-weight: 700;
+}

@@ -1,0 +1,19 @@
+.path {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.path a {
+  color: var(--link);
+}
+
+.path a:hover {
+  text-decoration: underline;
+}
+
+.here {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -40,6 +40,12 @@ final class GradebookModel {
   var printing: PrintGradesModel?
   /// Add Observation, while it is open.
   var observing: Observing?
+  /// The Grader, while it is open.
+  var grading: Grader?
+  /// The column it was opened in, and whether the student it ends on is to be chosen there.
+  @ObservationIgnored var gradedFrom: (rowId: Door.RowId?, isChosen: Bool) = (nil, false)
+  /// The keys pressed since it was asked for, until it is open.
+  @ObservationIgnored var early: [GridKey]?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.
@@ -53,8 +59,11 @@ final class GradebookModel {
 
   /// Saves the score still being typed: the rows and columns are about to change under its box.
   @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
+  /// Whether a key pressed in the grid is still being answered, or waits its turn.
+  @ObservationIgnored var isAnswering: @MainActor () -> Bool = { false }
 
   @ObservationIgnored private var read: Read?
+  @ObservationIgnored private var isTrying = false
   /// The sizes the teacher dragged the names and the titles to, or is dragging them to now.
   @ObservationIgnored var kept = GridMeasure.Kept()
   @ObservationIgnored var isDragging = false
@@ -94,9 +103,17 @@ final class GradebookModel {
   var view: Rules.View {
     get { choices?.view ?? .scores }
     set {
-      choose(view: newValue)
-      chosen = nil
+      // Changing it lets go of the cell. Keys still being answered were pressed on that cell, so they are saved first.
+      guard isAnswering() else { return turn(to: newValue) }
+      Task {
+        await finish()
+        turn(to: newValue)
+      }
     }
+  }
+  private func turn(to view: Rules.View) {
+    choose(view: view)
+    chosen = nil
   }
   var search: String {
     get { choices?.search ?? "" }
@@ -118,7 +135,8 @@ final class GradebookModel {
     choose(
       filters: Rules.Filters(
         categories: categories ?? now.categories, competencies: competencies ?? now.competencies,
-        modules: modules ?? now.modules, students: students ?? now.students))
+        modules: modules ?? now.modules, students: students ?? now.students,
+        assessments: now.assessments))
   }
 
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
@@ -143,6 +161,15 @@ final class GradebookModel {
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
     await results.read()
+  }
+
+  /// Asks again for a class that didn't load, once at a time.
+  func tryAgain() async {
+    guard !isTrying, let classId = desk.classId else { return }
+    isTrying = true
+    defer { isTrying = false }
+    try? await desk.door.readClassAgain(classId)
+    await read()
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
@@ -180,6 +207,7 @@ final class GradebookModel {
 
   /// Saves the score still in its box, and waits for everything asked, with the keys that are waiting on it.
   func finish() async {
+    await grading?.finish()
     await turnsTaken()
     leaveBox()
     await turnsTaken()

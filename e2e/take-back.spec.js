@@ -264,3 +264,70 @@ test('Demo Mode: Take Back, then Return, with no server', async ({ page }) => {
   await c.click();
   await expect(page.locator('#grader-overlay .grader-returned')).toBeVisible();
 });
+
+test('Demo Mode: a grade returned again while its Take Back waits stays returned; another Take Back finishes', async ({
+  page,
+}) => {
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
+  await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0, null, {
+    timeout: 15000,
+  });
+  // Two grades out of points in the sample class (Science 8 holds grades: When I Return Them), both returned.
+  const { aid, sids } = await page.evaluate(() => {
+    const piece = getAssessments('sci8').find(a => a.scoreMode === 'points' && a.evidenceType !== 'quiz' && !a.isDraft);
+    const pair = getStudents('sci8')
+      .slice(0, 2)
+      .map(s => s.id);
+    pair.forEach(sid => setPointsScore('sci8', sid, piece.id, 3));
+    Grader.returnGrades('sci8', piece.id, pair);
+    return { aid: piece.id, sids: pair };
+  });
+  // The six seconds run on a fake clock, stopped once the page is up, so a slow machine cannot use them up.
+  await page.clock.install();
+  await page.goto('/gradebook');
+  await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5000);
+  const step = () => page.clock.runFor(300);
+  const cellOf = sid => page.locator('.gb-scores-cell[data-sid="' + sid + '"][data-aid="' + aid + '"]');
+  const stateOf = sid => page.evaluate(([s, a]) => GradeState.stateOf('sci8', s, a), [sid, aid]);
+  const toast = page.locator('#undo-toast');
+  const takeBack = async sid => {
+    await cellOf(sid).scrollIntoViewIfNeeded();
+    await cellOf(sid).click({ button: 'right' });
+    await page.locator('.gb-ctx-menu [data-take-back]').click();
+    await step();
+    await expect(toast).toContainText('Taking back');
+    expect(await stateOf(sid)).toBe('returned');
+  };
+
+  await takeBack(sids[0]);
+  const before = await cellOf(sids[0]).innerText();
+  await cellOf(sids[0]).click();
+  await step();
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await dialog.locator('.grdp-input').fill('4');
+  await dialog.locator('.grader-done').click();
+  await step();
+  await expect(dialog).toHaveCount(0);
+  await expect(toast).toBeVisible();
+  const changed = await cellOf(sids[0]).innerText();
+  expect(changed).not.toBe(before);
+  // The column's menu from the keyboard: the slanted names overlap, so a right-click could land on the next one.
+  await page.locator('.gb-grid-colhead[data-aid="' + aid + '"] .gb-grid-colhead-label').focus();
+  await page.keyboard.press('Shift+F10');
+  await page.locator('.gb-ctx-menu .gb-ctx-return').click();
+  await step();
+  expect(await stateOf(sids[0])).toBe('returned');
+  await page.clock.runFor(7000);
+  expect(await stateOf(sids[0])).toBe('returned');
+  expect(await cellOf(sids[0]).innerText()).toBe(changed);
+  await expect(toast).toHaveCount(0);
+
+  await takeBack(sids[1]);
+  await page.clock.runFor(7000);
+  await expect(toast).toHaveCount(0);
+  expect(await stateOf(sids[1])).toBe('draft');
+  expect(await stateOf(sids[0])).toBe('returned');
+});

@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Text } from 'react-aria-components';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { Fragment } from 'react';
+import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
 import css from './ActionMenu.module.css';
+import { Icon } from './Icon.tsx';
 
 export interface Action {
   readonly name: string;
@@ -10,25 +12,41 @@ export interface Action {
   readonly isOn?: boolean;
   /** What to know about it, under its name. */
   readonly note?: string;
+  /** One of the app's, by name, or the page's own. */
+  readonly icon?: ComponentProps<typeof Icon>['name'] | ReactElement | undefined;
+  /** A line goes above it. */
+  readonly startsGroup?: boolean;
   readonly onChoose: () => void;
 }
 
-/** An outlined button that opens a menu of things to do. */
+/** A button that opens a menu of things to do: outlined round its words, or ⋯ with none. */
 export function ActionMenu(props: {
   readonly label: string;
   readonly actions: readonly Action[];
-  readonly children: ReactNode;
+  /** Joined to the blue button at its left (`main`, with `data-joined`): more ways to do what that does. */
+  readonly isJoined?: boolean;
+  /** For one at the bottom of its page. */
+  readonly opensUp?: boolean;
+  /** Words under the actions. */
+  readonly foot?: string | undefined;
+  readonly children?: ReactNode;
 }) {
   return (
     <MenuTrigger>
-      <Button className={css['button'] ?? ''} aria-label={props.label}>
-        {props.children}
+      <Button
+        className={css[props.isJoined ? 'joined' : props.children ? 'button' : 'more'] ?? ''}
+        aria-label={props.label}
+      >
+        {props.children ?? <Icon name="more" />}
       </Button>
-      <Popover className={css['menu'] ?? ''} placement="bottom end" offset={4}>
+      <Popover className={css['menu'] ?? ''} placement={props.opensUp ? 'top end' : 'bottom end'} offset={4}>
         <Menu className={css['list'] ?? ''} aria-label={props.label}>
           {props.actions.map(action =>
             action.isOn === undefined ? (
-              <Item key={action.name} {...action} />
+              <Fragment key={action.name}>
+                {action.startsGroup && <Separator className={css['parting'] ?? ''} />}
+                <Item {...action} />
+              </Fragment>
             ) : (
               <MenuSection
                 key={action.name}
@@ -41,12 +59,13 @@ export function ActionMenu(props: {
             ),
           )}
         </Menu>
+        {props.foot && <p className={css['foot']}>{props.foot}</p>}
       </Popover>
     </MenuTrigger>
   );
 }
 
-function Item({ name, isDanger, isOn, note, onChoose }: Action) {
+function Item({ name, isDanger, isOn, note, icon, onChoose }: Action) {
   const isSwitch = isOn !== undefined;
   return (
     <MenuItem
@@ -58,7 +77,10 @@ function Item({ name, isDanger, isOn, note, onChoose }: Action) {
       shouldCloseOnSelect={!isSwitch}
       onAction={onChoose}
     >
-      <Text slot="label">{name}</Text>
+      <Text slot="label" className={icon && css['named']}>
+        {typeof icon === 'string' ? <Icon name={icon} /> : icon}
+        {name}
+      </Text>
       {note && (
         <Text slot="description" className={css['note'] ?? ''}>
           {note}

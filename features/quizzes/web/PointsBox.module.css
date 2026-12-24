@@ -1,0 +1,53 @@
+.points {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--seg-track);
+}
+
+.step {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.step:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.box {
+  width: 48px;
+  height: 40px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.box[data-dashed]:not(:focus) {
+  outline: 1.5px dashed var(--active);
+  outline-offset: -1.5px;
+  box-shadow: none;
+}
+
+.worth {
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

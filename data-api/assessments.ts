@@ -12,8 +12,9 @@ import {
   isDibelsScored,
   isPointsScored,
   scoreTagIds,
+  UNLINKED_TAG_ID,
 } from '../shared/constants.ts';
-import { getAssignedAssessments } from '../shared/data-assessments.ts';
+import { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 import { getSectionForTag } from '../shared/data-learning-map.ts';
 import { scoreKeyInfo } from '../shared/data-lookups.ts';
@@ -29,7 +30,7 @@ interface Row {
   readonly name: string;
 }
 
-type Together = 'pair' | 'group';
+export type Together = 'pair' | 'group';
 
 export interface Assessment {
   readonly id: AssessmentId;
@@ -78,7 +79,7 @@ export interface Category {
   readonly weight: number;
 }
 
-function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
+export function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
   if (isDibelsScored(piece)) return 'dibels';
   if (isCompletionScored(piece)) return 'complete';
   return isPointsScored(piece) ? 'points' : 'levels';
@@ -87,11 +88,11 @@ function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
 function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): readonly Row[] {
   const rubric = piece['rubricId'] ? fieldsOf(getRubricById(classId, textOf(piece['rubricId']))) : {};
   const criteria = listOf(rubric['criteria']);
-  const ids: readonly unknown[] = criteria.length ? criteria.map(c => fieldsOf(c)['id']) : scoreTagIds(piece, classId);
-  return ids.map(id => {
-    const row = toRowId(id);
-    return { id: row, name: textOf(fieldsOf(scoreKeyInfo(classId, piece, row))['label']) };
-  });
+  const nameOf = (id: unknown) => textOf(fieldsOf(scoreKeyInfo(classId, piece, textOf(id)))['label']);
+  // Work whose rubric is gone can still list a competency the class no longer has.
+  const linked = () => listOf(scoreTagIds(piece, classId)).filter(id => scoreKeyInfo(classId, piece, textOf(id)));
+  const ids = criteria.length ? criteria.map(c => fieldsOf(c)['id']) : linked();
+  return (ids.length ? ids : [UNLINKED_TAG_ID]).map(id => ({ id: toRowId(id), name: nameOf(id) }));
 }
 
 function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
@@ -133,6 +134,9 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
 export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
   listOf(getAssignedAssessments(classId)).map(piece => toAssessment(classId, piece)),
 );
+
+/** How many there are, with the drafts `readAssessments` leaves out. */
+export const readAssessmentCount = kept((classId: ClassId): number => listOf(getAssessments(classId)).length);
 
 export const readAssessment = kept(
   (classId: ClassId, assessmentId: AssessmentId): Assessment | null =>

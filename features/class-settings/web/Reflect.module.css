@@ -1,0 +1,80 @@
+.card {
+  composes: card from '../../../ui/Card.module.css';
+}
+
+/* Off, it is flat and grey: students don't see it. */
+.card[data-off] {
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  box-shadow: none;
+}
+
+.card[data-off] h3 {
+  color: var(--text-2);
+}
+
+.name {
+  font-weight: 600;
+  font-size: var(--text-md);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  font-size: var(--text-base);
+}
+
+.facts > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.track {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--divider-subtle);
+}
+
+.track > span {
+  display: block;
+  width: var(--share);
+  height: 100%;
+  background: var(--active);
+}
+
+.questions {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.questions > li {
+  list-style: none;
+}
+
+.asked {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--divider-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.words {
+  composes: input from './Parts.module.css';
+  width: 100%;
+  height: auto;
+  padding: var(--space-2) 10px;
+  field-sizing: content;
+}
+
+@media (max-width: 760px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

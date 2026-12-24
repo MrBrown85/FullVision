@@ -1,7 +1,7 @@
 // A class's students as every screen lists them, and the flag beside a name.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -12,10 +12,14 @@ import { getFlags, toggleFlag } from '../shared/data-student-records.ts';
 import { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
 
 /** A Ministry designation or a support flag. */
-interface Designation {
+export interface Designation {
   readonly code: string;
+  readonly name: string;
   /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */
   readonly words: string;
+  readonly isLowIncidence: boolean;
+  readonly needsIep: boolean;
+  readonly isModified: boolean;
 }
 
 export interface Student {
@@ -44,12 +48,15 @@ export function colourOf(id: StudentId | ClassId): string {
   return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
 }
 
-function toDesignations(codes: unknown): readonly Designation[] {
+/** Those of `codes` there are. */
+export function toDesignations(codes: unknown): readonly Designation[] {
   return listOf(codes).flatMap(value => {
     const code = textOf(value);
-    const { name, iep, modified } = fieldsOf(designationInfo(code));
-    const words = [`${code} — ${textOf(name)}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
-    return name ? [{ code, words }] : [];
+    const { level, iep, modified, ...info } = fieldsOf(designationInfo(code));
+    const name = textOf(info['name']);
+    const marks = { needsIep: Boolean(iep), isModified: Boolean(modified) };
+    const words = [`${code} — ${name}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
+    return name ? [{ code, name, words, isLowIncidence: (numberOf(level) ?? 0) > 0, ...marks }] : [];
   });
 }
 
@@ -74,13 +81,17 @@ function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Stud
   };
 }
 
-/** Students who tie keep last-name order. */
-export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] => {
+/** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
+export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
   const flags = fieldsOf(getFlags(classId));
   const byLast = sortStudents([...listOf(getStudents(classId))], 'lastName', classId);
   const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
   return listOf(rows).map(row => toStudent(row, flags));
-});
+}
+
+export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] =>
+  studentsInOrder(classId, order),
+);
 
 /** The whole class, by last name, for the reads that hand it back to calc.ts. Not for a screen. */
 export const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));

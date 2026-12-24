@@ -1,0 +1,60 @@
+/* Large words, to read from across a desk. In a window with a mouse they are smaller. */
+.overview {
+  --read: 1.1875rem;
+  --huge: 4.75rem;
+  --big: 2.125rem;
+  --room: var(--space-6);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--room);
+  padding-top: var(--space-4);
+  background: var(--surface);
+}
+
+@media (min-width: 1025px) and (hover: hover) {
+  .overview:not([data-full]) {
+    --read: var(--text-md);
+    --huge: 3rem;
+    --big: 1.375rem;
+    --room: var(--space-4);
+  }
+}
+
+/* Over the whole page, its bars too. What only the teacher sees is behind it. */
+.overview[data-full] {
+  position: fixed;
+  z-index: var(--z-top);
+  inset: 0;
+  align-content: start;
+  overflow-y: auto;
+  padding: var(--space-8, 32px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.head h2 {
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+}
+
+.full {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.foot {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+@media (hover: none) {
+  .full {
+    min-height: 44px;
+  }
+}

@@ -132,10 +132,11 @@ struct AddObservationTests {
     let students = list.students.map(\.student)
     let panel = PanelInWindow(page)
     defer { panel.close() }
-    // The one wide button under the list, before the names of those with it Missing.
+    // Grade This Assessment, Print on the line under it, and the one wide button under the list, before the names of
+    // those with it Missing.
     func buttons() -> [NSRect] { panel.buttons.filter { $0.height >= 26 && $0.minX < 40 } }
-    try await until { buttons().count == 2 }
-    try panel.press(buttons()[1])
+    try await until { buttons().count == 3 }
+    try panel.press(buttons()[2])
     try await until { page.model.observing != nil }
     let note = try #require(page.model.observing)
     #expect(note.about == "\(note.shown.work.first { $0.id == Self.quiz }?.name ?? "") · \(students.count) students")
