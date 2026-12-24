@@ -7,7 +7,9 @@ import './setup.js';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
 import { loadCommentEngine } from '../data-api/commentEngine.ts';
+import { readOwedWork } from '../data-api/commentFacts.ts';
 import { readAttendance, readSavedComment } from '../data-api/commentSaved.ts';
+import { keepOwn, readOwnSentence, readReview } from '../data-api/ownSentences.ts';
 import {
   approve,
   changeSentence,
@@ -20,6 +22,7 @@ import {
   takeNewSentence,
   writeSentence,
 } from '../features/reporting/model/act.ts';
+import { readBank, putFromBank } from '../features/reporting/model/bank.ts';
 import { basisSwitch, chooseBasis } from '../features/reporting/model/basis.ts';
 import { boxView } from '../features/reporting/model/boxes.ts';
 import { readChecked, stopsApproval } from '../features/reporting/model/checks.ts';
@@ -34,7 +37,9 @@ import {
 } from '../features/reporting/model/classLines.ts';
 import { readDesk } from '../features/reporting/model/desk.ts';
 import { sheetOf } from '../features/reporting/model/lines.ts';
+import { aboutDesk } from '../features/reporting/model/own.ts';
 import { skillsPanel } from '../features/reporting/model/panels.ts';
+import { noteApproved } from '../features/reporting/model/review.ts';
 import { dropClasses, seedClasses, TODAY } from './helpers/comment-engine-classes.js';
 
 const [PROF, LETTER, BOTH] = ['engine-prof', 'engine-letter', 'engine-both'];
@@ -330,4 +335,106 @@ it('a new name is put right in every sentence at once but the ones kept, which a
   expect(stored(place).narrative).toContain('I will miss Nora.');
   // The one kept, and no sentence says the old name again.
   expect(stored(place).narrative.match(/Noor\b/g)).toHaveLength(1);
+});
+
+it('lists the missing and late work oldest first, late work once it has a mark (J24)', () => {
+  const owed = who => readOwedWork(LETTER, `${LETTER}-${who}`, '2').map(({ title, isMissing }) => [title, isMissing]);
+  expect(owed('Chris')).toEqual([
+    ['What Makes a Good Source?', true],
+    ['Current Events: Week 3', true],
+    ['Current Events: Week 4', true],
+  ]);
+  _cache.statuses[LETTER][`${LETTER}-Robin:a7`] = 'LATE';
+  _cache.scores[LETTER][`${LETTER}-Robin`] = _cache.scores[LETTER][`${LETTER}-Robin`].filter(
+    ({ assessmentId }) => assessmentId !== 'a7',
+  );
+  clearProfCache();
+  noteChoice();
+  expect(owed('Robin')).toEqual([['Current Events: Week 1', false]]);
+});
+
+it('the best piece shows its note, which the comment says only when it starts as a past tense (G9 G28 G29)', () => {
+  const [noor, robin] = [at(LETTER, 'Noor'), at(LETTER, 'Robin')];
+  const noted = _cache.scores[LETTER][noor.studentId].find(({ reportNote }) => reportNote);
+  noted.reportNote = 'Linked each claim to a source.';
+  clearProfCache();
+  noteChoice();
+  const quoted = place => box(place, 'best').facts.flatMap(({ quote }) => quote || []);
+  expect(quoted(noor)).toEqual(['Note for the report: “Linked each claim to a source.”']);
+  expect(quoted(robin)).toEqual(['Note for the report: “clear graphs”']);
+  for (const place of [noor, robin]) generate(readDesk(place));
+  expect(words(noor)).toMatch(/linked each claim to a source(\.| )(?!\.)/);
+  expect(words(robin)).not.toContain('clear graphs');
+});
+
+it('an own sentence is said for each student it is true of, in classes of its kind, and flagged once it isn’t (L24 L57 L59)', () => {
+  const [noor, sam] = [at(LETTER, 'Noor'), at(LETTER, 'Sam')];
+  const own = readOwnSentence(
+    'She asks good questions and takes her turn.',
+    { step: 'habits', when: { part: 4 }, group: 'Work Habits' },
+    aboutDesk(readDesk(noor)),
+  );
+  const id = keepOwn(own.template);
+  const line = place => {
+    const { cases } = readBank(readDesk(place), { part: 'habits', isAll: true, search: 'good questions' }, '');
+    return cases.flatMap(each => each.lines).find(each => each.id === id);
+  };
+  for (const place of [noor, sam]) rate(readDesk(place), 'part', 4);
+  expect(line(noor)).toMatchObject({ isYours: true, fits: true });
+  expect(line(sam)).toMatchObject({ text: 'They ask good questions and take their turn.', fits: true });
+  rate(readDesk(sam), 'part', 1);
+  expect(line(sam).fits).toBe(false);
+  rate(readDesk(at(PROF, 'Noor')), 'part', 4);
+  expect(line(at(PROF, 'Noor'))?.fits ?? false).toBe(false);
+  putFromBank(readDesk(noor), line(noor), null);
+  expect(readChecked(noor).changes).toEqual([]);
+  rate(readDesk(noor), 'part', 1);
+  expect(readChecked(noor).changes.map(({ before }) => before)).toEqual([
+    'Noor asks good questions and takes her turn.',
+  ]);
+});
+
+it('a sensitive topic is in the bank to choose, and never in what Generate writes (K56 L48)', () => {
+  const place = at(BOTH, 'Noor');
+  const { cases } = readBank(readDesk(place), { part: 'strengths', isAll: true, search: 'substance' }, '');
+  expect(cases.flatMap(({ lines }) => lines).length).toBeGreaterThan(0);
+  const own = _cache.scores[BOTH][place.studentId];
+  own.forEach(mark => (mark.score = mark.tagId === 't1' ? 4 : 2));
+  clearProfCache();
+  noteChoice();
+  for (let i = 0; i < 4; i += 1) {
+    generate(readDesk(place));
+    expect(words(place)).toMatch(/\w/);
+    expect(words(place)).not.toMatch(/substance/i);
+  }
+});
+
+it('never offers other students a sentence with a classmate in it, and says why (L50 L51)', () => {
+  const place = at(LETTER, 'Noor');
+  Object.assign(
+    _cache.students[LETTER].find(({ firstName }) => firstName === 'Ari'),
+    { firstName: 'J', lastName: 'B' },
+  );
+  noteChoice();
+  generate(readDesk(place));
+  const texts = {
+    example: 'She helped Chris plan the poster with care.',
+    habits: 'She worked with J on every map this term.',
+    nextStep: 'She can finish Part B of the project with care.',
+  };
+  for (const [step, text] of Object.entries(texts))
+    changeSentence(
+      readDesk(place),
+      readDesk(place).rows.findIndex(row => row.step === step),
+      text,
+    );
+  approve(place);
+  noteApproved(readDesk(place), { name: 'Noor' });
+  const { leftOut } = readReview({ classId: LETTER, report: 2 }, [place.studentId]);
+  const why = text => leftOut.find(each => each.text === text)?.reason ?? '';
+  expect([why(texts.example), why(texts.habits), why(texts.nextStep)]).toEqual([
+    'another student: Chris',
+    'another student: J',
+    'unknown word: Part',
+  ]);
 });
