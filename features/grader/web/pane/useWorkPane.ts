@@ -41,7 +41,8 @@ export function useWorkPane(work: GraderWorkSide, look: Look, { width, covered }
   const bar = useRef<HTMLDivElement>(null);
   const count = work.pages.length + work.writings.length;
   const fit = fitNow(look.view.fit, count);
-  const tall = useFitBar(bar, count ? width - covered - EDGE : 0);
+  const barRoom = width - covered - EDGE;
+  const tall = useFitBar(bar, count ? barRoom : 0);
   const barHeight = count ? tall : 0;
   const { zoom } = look.view;
   const { hold, room, spare } = usePane(pane, { zoom, barHeight, covered: fit === 'width' ? 0 : covered });
@@ -56,6 +57,7 @@ export function useWorkPane(work: GraderWorkSide, look: Look, { width, covered }
   return {
     refs: { pane, bar },
     count,
+    barRoom,
     fit,
     zoom,
     room,

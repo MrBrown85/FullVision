@@ -1,22 +1,29 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { useLayoutEffect } from 'react';
 import type { StudentId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import { lookForHandIns } from '../../../../data-api/studentWork.ts';
+import { Icon } from '../../../../ui/Icon.tsx';
 import { Segments } from '../../../../ui/Segments.tsx';
 import type { GraderTold } from '../../model/act.ts';
 import { LABELS } from '../../model/labels.ts';
 import type { GraderWorkSide } from '../../model/studentWork.ts';
+import { Drawn } from '../Drawn.tsx';
 import { fadeIn } from '../motion.ts';
 import type { Pictures } from '../pictures.ts';
 import { Said } from '../Said.tsx';
 import { AddWork } from './AddWork.tsx';
 import { Files } from './Files.tsx';
+import { MarkTray } from './MarkTray.tsx';
 import { Pages } from './Pages.tsx';
 import css from './StudentWork.module.css';
 import type { Look } from './useLook.ts';
+import type { Marking } from './useMarking.ts';
+import { useMarking } from './useMarking.ts';
+import { useMarkTray } from './useMarkTray.ts';
 import { usePan } from './usePan.ts';
-import type { PaneRoom } from './useWorkPane.ts';
+import type { Tools } from './useTools.ts';
+import type { PaneRoom, WorkPane } from './useWorkPane.ts';
 import { useWorkPane } from './useWorkPane.ts';
 import { WorkBar } from './WorkBar.tsx';
 
@@ -25,6 +32,7 @@ export interface StudentWorkProps extends PaneRoom {
   readonly work: GraderWorkSide;
   readonly pictures: Pictures;
   readonly look: Look;
+  readonly tools: Tools;
   readonly tell: (told: GraderTold | null) => void;
   /** The first try's work, or the new one's. */
   readonly showFirst: (isFirst: boolean) => void;
@@ -37,45 +45,96 @@ export interface StudentWorkProps extends PaneRoom {
 export function StudentWork(props: StudentWorkProps) {
   const { cell, work, pictures, look, width, covered, tell, pickWhose } = props;
   const at = useWorkPane(work, look, { width, covered });
-  const { pane, bar } = at.refs;
-  const pan = usePan(pane, '');
+  const { pane } = at.refs;
+  const marking = useMarking(cell, props.tools);
+  const { isDown, tool } = props.tools;
+  const pan = usePan(pane, isDown ? tool : '');
+  const tray = useMarkTray({ pane, marking, isOffered: work.markUp !== null, room: at.barRoom });
   useLayoutEffect(() => {
     if (pane.current) fadeIn(pane.current);
   }, [pane]);
   return (
     <div className={css['side']} style={at.styles}>
-      {at.count > 0 && (
-        <WorkBar
-          ref={bar}
-          look={look}
-          pages={at.count}
-          onRotate={at.fit === 'all' || !work.pages.length ? null : () => at.rotate()}
-          onStep={at.step}
-          onZoom={at.choose}
-          before={<Versions {...props} />}
-        />
-      )}
+      {at.count > 0 && <Bars {...props} at={at} tray={tray} marking={marking} />}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the pointer moves the work, as its
           scroll bars do */}
       <section
         ref={pane}
         className={css['pane']}
         aria-label={LABELS.studentWork}
-        data-tool=""
+        data-tool={isDown ? tool : ''}
         data-hand={pan.isHand || undefined}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls, and the keyboard has to reach it
         tabIndex={0}
-        onPointerDownCapture={pan.onDown}
-        onPointerMove={pan.onMove}
-        onPointerUp={pan.onUp}
-        onPointerCancel={pan.stop}
+        {...bothOf(pan, marking.pointer)}
         onKeyDown={sideways}
       >
         <Whose {...{ cell, work, pickWhose }} />
-        {at.room && at.count > 0 && <Pages {...{ cell, work, pictures, look, at }} room={at.room} />}
+        {at.room && at.count > 0 && <Pages {...{ cell, work, pictures, look, at, marking }} room={at.room} />}
         <Under cell={cell} work={work} tell={tell} />
       </section>
     </div>
+  );
+}
+
+/** The pointer moves the work, or marks it with the tool in hand: never both. */
+const bothOf = (pan: ReturnType<typeof usePan>, pointer: Marking['pointer']) => ({
+  onPointerDownCapture: (event: PointerEvent<HTMLElement>) => {
+    if (!pan.onDown(event)) pointer.onDown(event);
+  },
+  onPointerMove: (event: PointerEvent<HTMLElement>) => {
+    pan.onMove(event);
+    pointer.onMove(event);
+  },
+  onPointerUp: (event: PointerEvent<HTMLElement>) => {
+    pan.onUp();
+    pointer.onUp(event);
+  },
+  onPointerCancel: () => {
+    pan.stop();
+    pointer.onCancel();
+  },
+});
+
+/** The work's tool bar, and Mark Up's under it. */
+function Bars(
+  props: StudentWorkProps & {
+    readonly at: WorkPane;
+    readonly tray: ReturnType<typeof useMarkTray>;
+    readonly marking: Marking;
+  },
+) {
+  const { work, look, at, tray, marking, tools } = props;
+  const { markUp } = work;
+  return (
+    <>
+      <WorkBar
+        ref={at.refs.bar}
+        look={look}
+        pages={at.count}
+        onRotate={at.fit === 'all' || !work.pages.length ? null : () => at.rotate()}
+        onStep={at.step}
+        onZoom={at.choose}
+        before={<Versions {...props} />}
+      >
+        {markUp && (
+          <button
+            ref={tray.button}
+            type="button"
+            className={css['markUp']}
+            aria-expanded={tools.isDown}
+            aria-label={LABELS.markUp}
+            title={LABELS.markUp}
+            onClick={tools.toggle}
+          >
+            <Drawn name="pen" />
+            <span>{LABELS.markUp}</span>
+            <Icon name="chevron" />
+          </button>
+        )}
+      </WorkBar>
+      {markUp && tools.isDown && <MarkTray ref={tray.tray} marking={marking} shown={markUp} />}
+    </>
   );
 }
 

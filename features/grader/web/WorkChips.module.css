@@ -41,7 +41,6 @@
 
 /* The name and one chip keep their room. */
 @media (max-width: 900px) {
-  .late,
   .same {
     display: none;
   }
@@ -59,6 +58,7 @@
     grid-column: 3;
     overflow: hidden;
     max-width: 100%;
+    padding: 2px 6px;
   }
 
   .late {

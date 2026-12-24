@@ -111,6 +111,8 @@ export function returningOf({ state, revision, mayRevise: isOffered }: Standing,
       const said = { mark: LABELS.draft, words: LABELS.draftSaid, stillSees };
       return { ...said, button: RETURN_NEXT, menu: [RETURN, ...menu] };
     }
+    case 'marks':
+      return { ...nothing, mark: LABELS.draft, words: LABELS.marksSaid, button: RETURN_NEXT, menu: [RETURN, ...menu] };
     case 'returned':
       return { ...nothing, words: onDay(LABELS.returned, day), button: null, menu };
     case 'revising':

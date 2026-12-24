@@ -96,6 +96,24 @@
   }
 }
 
+/* Mark Up, at the end of the work's bar. */
+.markUp {
+  composes: tool from './WorkBar.module.css';
+}
+
+.pane:is(
+    [data-tool='pen'],
+    [data-tool='highlight'],
+    [data-tool='note'],
+    [data-tool='tick'],
+    [data-tool='cross'],
+    [data-tool='eraser']
+  ):not([data-hand])
+  [data-page] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
 .note {
   composes: card from '../Said.module.css';
 }

@@ -39,7 +39,7 @@ export interface SheetProps {
   /** In degrees. */
   readonly turn: number;
   /** In Side by Side: what a press on it and its own Rotate do. */
-  readonly tile: { readonly onOpen: () => void; readonly onRotate: () => void } | null;
+  readonly tile: { readonly onOpen: (() => void) | null; readonly onRotate: () => void } | null;
   /** The picture's own shape, once it is here. */
   readonly onShape: (shape: number) => void;
   /** Over the picture, turning with it. */
@@ -55,6 +55,7 @@ export function Sheet({ cell, page, pictures, size, turn, tile, onShape, childre
       <div
         className={css['page']}
         data-page={page.id}
+        data-turn={turn}
         style={{ ...size.page, transform: `translate(-50%, -50%) rotate(${turn}deg)` }}
       >
         {address && (
@@ -78,20 +79,24 @@ export function Sheet({ cell, page, pictures, size, turn, tile, onShape, childre
           <Said words={LABELS.pageFailed} onAgain={again} />
         </div>
       )}
-      {tile && !hasFailed && (
-        <>
-          <button type="button" className={css['open']} data-page-press aria-label={page.name} onClick={tile.onOpen} />
-          <button
-            type="button"
-            className={css['turn']}
-            aria-label={`${LABELS.rotate} ${page.name}`}
-            title={LABELS.rotate}
-            onClick={tile.onRotate}
-          >
-            <Drawn name="rotate" size={16} />
-          </button>
-        </>
-      )}
+      {tile && !hasFailed && <TilePresses name={page.name} tile={tile} />}
     </figure>
   );
 }
+
+const TilePresses = ({ name, tile }: { readonly name: string; readonly tile: NonNullable<SheetProps['tile']> }) => (
+  <>
+    {tile.onOpen && (
+      <button type="button" className={css['open']} data-page-press aria-label={name} onClick={tile.onOpen} />
+    )}
+    <button
+      type="button"
+      className={css['turn']}
+      aria-label={`${LABELS.rotate} ${name}`}
+      title={LABELS.rotate}
+      onClick={tile.onRotate}
+    >
+      <Drawn name="rotate" size={16} />
+    </button>
+  </>
+);

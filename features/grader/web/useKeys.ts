@@ -11,7 +11,7 @@ import type { Grading } from './useGrader.ts';
 /** What `data-keys` on a part can say, for what the keys do in it. */
 const PARTS: readonly GraderFocus[] = ['card', 'score', 'comment', 'number', 'check', 'question'];
 
-function focusOf(target: Element, page: HTMLElement): GraderFocus {
+export function focusOf(target: Element, page: HTMLElement): GraderFocus {
   // A menu or a question is drawn over the page, outside it.
   if (target !== document.body && !page.contains(target)) return 'question';
   const part = target.closest<HTMLElement>('[data-keys]')?.dataset['keys'];

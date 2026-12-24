@@ -28,7 +28,7 @@ function useSpace(): boolean {
       target instanceof Element && target.closest('input, textarea, button, a, [role^="menuitem"], [role="separator"]');
     const press = (event: KeyboardEvent) => {
       // A tool just picked still has the keyboard, and Space is the Hand from there too.
-      const isTool = event.target instanceof Element && event.target.closest('[data-tool]');
+      const isTool = event.target instanceof Element && event.target.closest('[data-mark-tool]');
       const hasOther = event.metaKey || event.ctrlKey || event.altKey;
       if (event.key !== ' ' || hasOther || (isTaken(event.target) && !isTool)) return;
       event.preventDefault();

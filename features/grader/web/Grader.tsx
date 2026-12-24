@@ -15,6 +15,8 @@ import { NoWork, StudentWork } from './pane/StudentWork.tsx';
 import { useEdge } from './pane/useEdge.ts';
 import type { Look } from './pane/useLook.ts';
 import { useLook } from './pane/useLook.ts';
+import type { Tools } from './pane/useTools.ts';
+import { useTools } from './pane/useTools.ts';
 import { useGrader } from './useGrader.ts';
 import { useToldHere } from './ToldMessage.tsx';
 import { useKeys } from './useKeys.ts';
@@ -57,12 +59,20 @@ function useHalves(shown: GraderShown, total: number) {
   const { studentId, assessmentId, classId } = shown.cell;
   const side = useSide(classId, `${studentId} ${assessmentId}`, shown.work);
   const look = useLook();
+  const tools = useTools();
+  const hasPages = Boolean(shown.work?.markUp);
+  const { isDown, close } = tools;
+  // With no pages to mark they go away, and the next student with some opens without them.
+  useEffect(() => {
+    if (isDown && !hasPages) close();
+  }, [isDown, hasPages, close]);
   const edge = useEdge(look, total);
   const hasEdge = side.isBeside && total + MARGIN > STACKED;
   const isOver = hasEdge && edge.at.place === 'over';
   return {
     ...side,
     look,
+    tools,
     edge: hasEdge ? edge : null,
     over: hasEdge ? { isOn: isOver, onToggle: edge.toggleOver } : null,
     room: { width: hasEdge && !isOver ? total - edge.width : total, covered: isOver ? edge.width + OFF_EDGE : 0 },
@@ -74,7 +84,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const page = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
   const width = useWidth(work);
-  const { isBeside, wasBeside, tryAgain, openWork, look, edge, over, room } = useHalves(shown, useWidth(card));
+  const { isBeside, wasBeside, tryAgain, openWork, look, tools, edge, over, room } = useHalves(shown, useWidth(card));
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   // Whoever is open: a piece shows work for all of the class or for nobody.
   const isShort = !wasBeside && SHORT.includes(shown.kind);
@@ -98,7 +108,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
       <Dialog ref={page} className={css['page'] ?? ''}>
         <Bar grading={grading} shown={shown} hasWords={hasWords} onOpenWork={openWork} over={over} />
         <div className={css['sides']}>
-          {isBeside && <WorkSide grading={grading} shown={shown} look={look} {...room} />}
+          {isBeside && <WorkSide grading={grading} shown={shown} look={look} tools={tools} {...room} />}
           <div className={css['grading']}>
             {edge && <EdgeHandle edge={edge} view={look.view} />}
             <GradingSide {...{ grading, shown, work, width, hasWords, isShort, tryAgain }} />
@@ -143,6 +153,7 @@ function WorkSide(props: {
   readonly grading: Grading;
   readonly shown: GraderShown;
   readonly look: Look;
+  readonly tools: Tools;
   readonly width: number;
   readonly covered: number;
 }) {

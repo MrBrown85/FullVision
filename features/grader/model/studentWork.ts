@@ -11,6 +11,7 @@ import type { HandIn, StudentWork, StudentWorkLoad } from '../../../data-api/stu
 import { readStudentWork } from '../../../data-api/studentWork.ts';
 import type { KeptWorkFile, WorkLink } from '../../../data-api/workFiles.ts';
 import { LABELS } from './labels.ts';
+import type { MarkUpShown } from './markUp.ts';
 import type { GraderPlace } from './queue.ts';
 import { stepsShown } from './show.ts';
 
@@ -98,6 +99,8 @@ export interface GraderWorkSide {
   /** The one that shows is `isFirst`'s, which is only to look at. Empty with one version. */
   readonly versions: readonly WorkVersion[];
   readonly isFirst: boolean;
+  /** Null where the pages take no marks: none is in, the first try is only to look at, or the class keeps none. */
+  readonly markUp: MarkUpShown | null;
   /** Whose can be shown. Empty for the only one. */
   readonly whose: readonly WhoseWork[];
   readonly samePhotos: readonly SamePhoto[];
@@ -120,6 +123,8 @@ interface Whose {
   readonly isSentByOther?: boolean;
   /** The group's members, there. */
   readonly each: readonly StudentId[];
+  /** Null where the class keeps no marks. */
+  readonly markUp: MarkUpShown | null;
   /** What Add Work calls them: "Dee", or "Group 1". */
   readonly addFor: string;
   readonly paperLevels: readonly PaperLevel[];
@@ -254,6 +259,7 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
     add: addOf(work, whose),
     versions: sent && first ? versionsOf(first, sent) : [],
     isFirst: shown !== null && shown === first,
+    markUp: shown?.pages.length && shown !== first ? whose.markUp : null,
     whose: whose.each.map(id => ({ studentId: id, name: find(whose, id)?.shortName ?? '' })),
     samePhotos: sameOf(whose),
   };

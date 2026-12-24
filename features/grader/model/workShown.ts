@@ -6,11 +6,13 @@ import { readPaperLevels, readSamePhoto, readUnsubmit } from '../../../data-api/
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
+import { keepsMarks, readWhoSees } from '../../../data-api/pageMarks.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { didWorkFail, readOwnWork, readStudentWork, whatIsIn } from '../../../data-api/studentWork.ts';
 import { LABELS } from './labels.ts';
+import { markUpOf } from './markUp.ts';
 import type { GraderPlace } from './queue.ts';
 import { studentsOf } from './queue.ts';
 import type { GraderWorkSide } from './studentWork.ts';
@@ -18,6 +20,7 @@ import { workSideOf } from './studentWork.ts';
 
 export const WORK_DOOR = {
   didWorkFail,
+  keepsMarks,
   readGradeUnits,
   readMark,
   readPaperLevels,
@@ -27,6 +30,7 @@ export const WORK_DOOR = {
   readRowsApart,
   readStudentWork,
   readUnsubmit,
+  readWhoSees,
   whatIsIn,
 };
 type WorkReads = typeof WORK_DOOR;
@@ -75,13 +79,15 @@ export function workOf(
   };
   const isInGroup = unit.members.length > 1;
   const each = isInGroup && !work.isTogether ? unit.members : [];
+  const addFor = (work.isTogether && unit.group) || (students.find(({ id }) => id === studentId)?.shortName ?? '');
   const whose = {
     students,
     isInGroup,
     each,
     areOthersIn: each.some(id => id !== studentId && isIn(id)),
     isSentByOther: isSplit && Boolean(door.readStudentWork(classId, studentId, assessmentId)?.sent),
-    addFor: (work.isTogether && unit.group) || (students.find(({ id }) => id === studentId)?.shortName ?? ''),
+    addFor,
+    markUp: door.keepsMarks(classId) ? markUpOf(door.readWhoSees(classId, assessmentId), addFor) : null,
     // A level here is the whole group's.
     paperLevels: each.length ? [] : door.readPaperLevels(classId, studentId, assessmentId),
     samePhotos: work.sent ? door.readSamePhoto(classId, studentId, assessmentId, studentsOf(place, door)) : [],
