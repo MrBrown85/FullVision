@@ -56,7 +56,16 @@ import {
   setPoints,
   setStatus,
 } from '../../data-api/marks.ts';
-import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import {
+  isDemo,
+  isLocked,
+  leaveArchived,
+  openClass,
+  openClassId,
+  openDemo,
+  openFullVision,
+  resetDemo,
+} from '../../data-api/open.ts';
 import {
   addObservation,
   addStarter,
@@ -133,6 +142,7 @@ globalThis.FullVisionDoor = {
   markBlankCells,
   markRowCells,
   onChange,
+  leaveArchived,
   openClass,
   openClassId,
   openDemo,

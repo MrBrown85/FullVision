@@ -4,7 +4,7 @@
 import { may } from '../../../data-api/access.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import { firstIdOf, readClass, readClassState } from '../../../data-api/classes.ts';
+import { firstIdOf, readClassState } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { studentIdNow } from '../../../data-api/ids.ts';
 import { openClassId } from '../../../data-api/open.ts';
@@ -17,9 +17,9 @@ import { commentsAddress, factsOf, pageAddress, tagsOf } from './header.ts';
 import type { StudentPageLink, StudentTab, StudentTabId } from './tabs.ts';
 import { openTab, tabsOf } from './tabs.ts';
 
-/** notFound: no such class or student. archived: its class is. closed: another class is open, so open this one. coming:
- * on its way. failed: it didn't load. */
-type StudentPageState = 'found' | 'notFound' | 'archived' | 'closed' | 'coming' | 'failed';
+/** notFound: no such class or student. closed: another class is open, so open this one, archived or not. coming: on its
+ * way. failed: it didn't load. */
+type StudentPageState = 'found' | 'notFound' | 'closed' | 'coming' | 'failed';
 
 type StudentNotice = 'failed' | 'unchecked';
 
@@ -79,13 +79,13 @@ function shownOf(classId: ClassId, studentId: StudentId, isWhole: boolean, link:
   };
 }
 
-type NotOpen = 'notFound' | 'archived' | 'closed';
+type NotOpen = 'notFound' | 'closed';
 
 const pageOf = kept(
   (classId: ClassId, studentId: StudentId, now: ClassState | NotOpen, ...link: readonly string[]): StudentPageRead => {
     // As ClassState has it: only these two may say there is none, a student among them.
     const isWhole = now === 'here' || now === 'offline';
-    const isOpen = now !== 'notFound' && now !== 'archived' && now !== 'closed';
+    const isOpen = now !== 'notFound' && now !== 'closed';
     const shown = isOpen ? shownOf(classId, studentId, isWhole, link) : null;
     const absent = isWhole ? 'notFound' : now === 'unchecked' ? 'coming' : now;
     return {
@@ -104,8 +104,6 @@ export function readStudentPage(classNamed: ClassId, studentId: StudentId, link:
   const classId = open && firstIdOf(open) === classNamed ? open : classNamed;
   const now = (): ClassState | NotOpen => {
     if (!may(classId, 'view')) return 'notFound';
-    // Never the open one (shared/data-course-list.ts, getActiveCourse), so it would never be done opening.
-    if (readClass(classId)?.archived) return 'archived';
     return classId === open ? readClassState(classId) : 'closed';
   };
   // What follows can change with no change to the data, so it is asked each time and not kept.

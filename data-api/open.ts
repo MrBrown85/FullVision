@@ -5,10 +5,10 @@ import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './keptCopy.ts';
 import './layer.ts';
-import { _pageLocks } from '../shared/data-class-bundle.ts';
+import { _pageLocks, setPageLock } from '../shared/data-class-bundle.ts';
 import { initData } from '../shared/data-class-loading.ts';
-import { getActiveCourse } from '../shared/data-course-list.ts';
-import { switchActiveCourse } from '../shared/data-courses-terms.ts';
+import { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
+import { noteClassOpenedSoon, switchActiveCourse } from '../shared/data-courses-terms.ts';
 import { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
 import { _savedClassListFor, initAllCourses } from '../shared/data-landing.ts';
 import { migrateAllStudents } from '../shared/data-shape-upgrades.ts';
@@ -21,8 +21,13 @@ let started = false;
 /** The class list saved on this device, once it has opened ahead of the server's. */
 let savedList: unknown = null;
 
+/** An archived class the teacher opened. It is open until another is, or FullVision closes: `getActiveCourse` never says
+    one, and the class saved as last open stays the one before it. */
+let archivedOpen: ClassId | null = null;
+
 /** The class last open. Null when the teacher has none. */
 export function openClassId(): ClassId | null {
+  if (archivedOpen && isCourseArchived(archivedOpen)) return archivedOpen;
   const active: unknown = getActiveCourse();
   return active ? toClassId(active) : null;
 }
@@ -67,8 +72,10 @@ async function arrive(classId: ClassId): Promise<boolean> {
   const call = Symbol();
   arriving = call;
   broken.delete(classId);
+  archivedOpen = isCourseArchived(classId) ? classId : null;
   try {
-    return await switchActiveCourse(classId);
+    const isLast = archivedOpen ? await readArchived(archivedOpen) : await switchActiveCourse(classId);
+    return isLast && arriving === call;
   } catch (failure) {
     broken.add(classId);
     throw failure;
@@ -78,6 +85,25 @@ async function arrive(classId: ClassId): Promise<boolean> {
       noteChoice();
     }
   }
+}
+
+/** Loads it as `switchActiveCourse` loads the others. Opening it keeps its photos another year, as theirs does. */
+async function readArchived(classId: ClassId): Promise<true> {
+  setPageLock('switching', true);
+  try {
+    await initData(classId);
+  } finally {
+    setPageLock('switching', false);
+  }
+  noteClassOpenedSoon(classId, true);
+  return true;
+}
+
+/** For the Dashboard, which never shows an archived class: the one open before it is open again. */
+export function leaveArchived(): void {
+  if (!archivedOpen) return;
+  archivedOpen = null;
+  noteChoice();
 }
 
 /** Demo Mode. It wipes FullVision's data from this device and makes the sample class, so ask the teacher first. Only in

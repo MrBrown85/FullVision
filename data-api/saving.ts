@@ -6,6 +6,7 @@ import './layer.ts';
 import { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 import { _classFresh } from '../shared/data-class-bundle.ts';
 import { courseLoadFailed } from '../shared/data-class-loading.ts';
+import { getActiveCourse } from '../shared/data-course-list.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { getSyncDotState, retryFromSyncDot } from '../shared/data-sync-status.ts';
 import { _isUuid } from '../shared/data-utilities.ts';
@@ -45,7 +46,8 @@ export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
 export const trySavingAgain = (): void => {
   retryFromSyncDot();
   const open = openClassId();
-  if (!open || !_isUuid(open) || courseLoadFailed(open)) return;
+  // The dot asks for the class last open that isn't archived.
+  if (!open || !_isUuid(open) || (courseLoadFailed(open) && open === getActiveCourse())) return;
   if (!_classFresh[open] && !isOffline()) readClassAgain(open).catch(() => {}); // a load that fails is on the dot already
   askForOlder(open);
   noteChoice(); // the check that starts is told by nothing else

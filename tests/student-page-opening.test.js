@@ -6,7 +6,7 @@ import './setup.js';
 import { syntheticClass } from './eval-fixture.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { readClassState } from '../data-api/classes.ts';
-import { couldNotOpen, openClass } from '../data-api/open.ts';
+import { couldNotOpen, leaveArchived, openClass, openClassId } from '../data-api/open.ts';
 import { readClassAgain } from '../data-api/readAgain.ts';
 import { trySavingAgain } from '../data-api/saving.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
@@ -88,4 +88,26 @@ it('is not a failure when another class is picked before this one comes (A7)', a
   const [first] = await Promise.all([openClass(CID), openClass(OTHER)]);
   expect(first).toBe(false);
   expect(seen()).toEqual(['closed', null]);
+});
+
+it('opens an archived class as any other, with the class saved as last open left alone', async () => {
+  saveCourses({ [CID]: { id: CID, name: 'History 12', archived: true }, [OTHER]: { id: OTHER, name: 'Math 9' } });
+  await openClass(OTHER);
+  expect(seen()).toEqual(['closed', null]);
+  let isRefused = true;
+  server.fake.on('get_class_bundle', () =>
+    isRefused
+      ? { data: null, error: { message: 'no', code: '504' } }
+      : { data: { ...syntheticClass(), version: 1 }, error: null },
+  );
+  expect(await openClass(CID)).toBe(true);
+  expect(seen()).toEqual(['failed', 'failed']);
+  isRefused = false;
+  await tryAgain();
+  expect(seen()).toEqual(['found', null]);
+  expect([openClassId(), getActiveCourse(), getConfig().activeCourse]).toEqual([CID, OTHER, OTHER]);
+  leaveArchived();
+  expect(openClassId()).toBe(OTHER);
+  const [archived] = await Promise.all([openClass(CID), openClass(OTHER)]);
+  expect([archived, openClassId()]).toEqual([false, OTHER]);
 });

@@ -136,11 +136,39 @@ test('leaving while another class loads stays left (A7)', async ({ page }) => {
   await expect(page).toHaveURL(`${NEW_APP}/observations`);
 });
 
-test('says so when the link is to an archived class, and leads to today’s page (A1)', async ({ page }) => {
+// As on today's page, everything about them shows and can still be changed, and the pages it leads to stay in the class.
+test('an archived class’s student has that class’s marks, and changes save to it alone (A1)', async ({ page }) => {
+  const picked = page.getByLabel('Select course').getByRole('option', { selected: true });
+  const panel = page.getByRole('tabpanel');
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'grades' }));
+  await expect(panel).toContainText('Course Grade');
+  const marks = await panel.innerText();
   await addTwin(page, true);
+  await page.evaluate(() => localStorage.setItem('gb-scores-sci8', '{}'));
+  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'grades' }));
+  await expect(panel).toContainText('Course Grade');
+  expect(await panel.innerText()).not.toBe(marks);
+
   await page.goto(at({ id: 'st1', course: 'twin', tab: 'grades' }));
-  await expect(main(page)).toContainText('This class is archived.');
-  await expect(main(page).getByRole('link')).toHaveAttribute('href', /\/student\?course=twin&id=st1&tab=grades$/);
+  await expect(picked).toHaveText('Second Class');
+  await expect.poll(() => panel.innerText()).toBe(marks);
+  await tab(page, /^Competencies/).click();
+  await panel.getByRole('button', { name: /^Sustained Inquiry/ }).click();
+  await button('Override Proficiency').click();
+  await button('4 Extending').click();
+  await page.getByLabel('Reason (required)').fill('Seen in class');
+  await button('Save Override').click();
+  await expect(button('Edit Override')).toBeVisible();
+  const kept = await page.evaluate(() => ['twin', 'sci8'].map(id => JSON.stringify(window.getOverrides(id))));
+  expect(kept.map(words => words.includes('Seen in class'))).toEqual([true, false]);
+
+  await tab(page, /^Grades/).click();
+  await panel.getByRole('link', { name: 'Open in Gradebook' }).click();
+  await expect(page).toHaveURL(`${NEW_APP}/gradebook`);
+  await expect(picked).toHaveText('Second Class');
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }).first().click();
+  await expect(picked).toHaveText('First Class');
 });
 
 test('counts the year so far, whatever term was in view (A8)', async ({ page }) => {
