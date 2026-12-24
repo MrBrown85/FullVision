@@ -9,6 +9,8 @@ struct BuilderView: View {
   @Bindable var model: BuilderModel
   @State private var isPreviewing = false
   @FocusState private var focus: BuilderModel.Box?
+  /// Hears ⌘Z outside a box, which has its own.
+  @State private var keys: Any?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -40,6 +42,19 @@ struct BuilderView: View {
       if let box = model.goTo { (focus, model.goTo) = (box, nil) }
     }
     .onAppear { if model.draft.title.isEmpty { focus = BuilderModel.Box(key: "", name: "title") } }
+    .onAppear {
+      keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak model] event in
+        let isUndo =
+          event.charactersIgnoringModifiers == "z"
+          && event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command
+        guard isUndo, !(event.window?.firstResponder is NSTextView), model?.undo() == true else { return event }
+        return nil
+      }
+    }
+    .onDisappear {
+      if let keys { NSEvent.removeMonitor(keys) }
+      keys = nil
+    }
     .sheet(isPresented: $isPreviewing) { BuilderPreview(model: model) }
   }
 

@@ -205,10 +205,11 @@ struct RestoreClass: View {
       return problem = Labels.cantRestore
     }
     dismiss()
+    desk.classSettings.says = "Restored \(restored.name)."
     desk.place = .classSettings(id, tab: "details")
     // Refused, the class is taken away again.
     guard (try? await rules.wasRestoreTaken()) == false else { return }
-    if let open = desk.classId { desk.place = .classSettings(open, tab: "details") }
     desk.classSettings.says = "Couldn’t restore \(restored.name). The backup file is unchanged; try again."
+    if let open = desk.classId { desk.place = .classSettings(open, tab: "details") }
   }
 }
