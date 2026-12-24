@@ -35,10 +35,19 @@ struct GraderHalves<Grading: View>: View {
   }
 
   @ViewBuilder private func work(covered: Double) -> some View {
-    if grader.shown.work?.recording == nil {
-      StudentWorkPane(grader: grader, covered: covered)
-    } else {
-      RecordingPane(grader: grader, covered: covered)
+    Group {
+      if grader.shown.work?.recording == nil {
+        StudentWorkPane(grader: grader, covered: covered)
+      } else {
+        RecordingPane(grader: grader, covered: covered)
+      }
+    }
+    // Over the bottom of the work, it is over nothing being typed in or pressed.
+    .overlay(alignment: .bottom) {
+      if let told = grader.told {
+        UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
+          .padding(.trailing, covered)
+      }
     }
   }
 

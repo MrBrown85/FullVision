@@ -31,7 +31,7 @@ struct GraderSheet: View {
       GraderHalves(grader: grader, total: width, focus: $focus) {
         VStack(spacing: 0) {
           grading.overlayPreferenceValue(KeptClear.self) {
-            GraderMessage(grader: grader, clear: $0, covered: covered)
+            if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
           }
           Divider()
           GraderFoot(grader: grader, focus: $focus, covers: $covered)
