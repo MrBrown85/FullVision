@@ -75,7 +75,9 @@ extension GradebookModel {
     guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return nil }
     if let told = chose.told { tell(told) }
     if let question = chose.question {
-      asked = MenuQuestion(question: question) { [desk] in try? await desk.door.rules.takeBackConfirmed(work) }
+      asked = MenuQuestion(question: question) { [self] in
+        if let told = try? await desk.door.rules.titleConfirmed(work, action: action) { tell(told) }
+      }
     }
     switch chose.opens {
     case .grade: gradeFromTop(work.assessmentId)

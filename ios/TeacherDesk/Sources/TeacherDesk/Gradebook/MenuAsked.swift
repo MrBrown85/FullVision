@@ -61,7 +61,7 @@ struct MenuAsked: Equatable {
     "late": "clock", "observe": "eye", "takeBack": "arrow.uturn.backward", "return": "paperplane",
     "grade": "checkmark.square", "results": "chart.bar", "undoBlanks": "arrow.uturn.backward",
     "page": "person.crop.square",
-    "print": "printer",
+    "print": "printer", "delete": "trash",
     "only": "line.3.horizontal.decrease", "copy": "doc.on.doc", "excuse": "minus.circle",
     "undo": "arrow.uturn.backward",
   ]

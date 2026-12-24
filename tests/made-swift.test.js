@@ -127,6 +127,26 @@ describe('the Swift made from the web', () => {
     }
   });
 
+  it('may be without a field that may not be there: asked for all the same, it loses the whole answer', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
+    const file = path.join(folder, 'planted.ts');
+    writeFileSync(
+      file,
+      `export interface Line { name: string; isDanger?: true; look?: 'red' | 'blue'; day?: string | null }
+export function planted(): Line {\n  return { name: '' };\n}\n`,
+    );
+    try {
+      const swift = new Swift();
+      swift.call('planted', file);
+      const made = swift.write('Line', swift.made.get('Line')).join('\n');
+      for (const field of ['name: String', 'isDanger: Bool?', 'look: Look?', 'day: String?'])
+        expect(made).toMatch(new RegExp(`let ${field.replace('?', '\\?')}$`, 'm'));
+      expect(made).toContain('public enum Look: String');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it('has the look as it is: if not, run node scripts/tokens-swift.mjs', () => {
     expect(readFileSync(LOOK, 'utf8')).toBe(lookSwift());
   });

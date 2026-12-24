@@ -293,10 +293,14 @@ export class Swift {
     return [...above, ...node.body.body.map(field => this.field(field, name, from))];
   }
 
-  field({ key, typeAnnotation }, name, from) {
+  field({ key, typeAnnotation, optional }, name, from) {
     const words = this.words(typeAnnotation.typeAnnotation, from);
-    if (words) return { name: key.name, type: capital(key.name), words };
-    return { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`, from) };
+    const field = words
+      ? { name: key.name, type: capital(key.name), words }
+      : { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`, from) };
+    // `isDanger?: true` may not be there. Asked for all the same, it would lose Swift the whole answer it is in.
+    // One that may be null as well is handed over as null.
+    return optional && !field.type.endsWith('?') ? { ...field, type: `${field.type}?`, isLeftOut: true } : field;
   }
 
   /** `{ saved: true } | { saved: false; why }`: one shape, and what only some have may be missing. Handed over, it is left
@@ -306,7 +310,9 @@ export class Swift {
     for (const field of parts.flatMap(p => p.members.map(m => this.field(m, name, from)))) {
       all.set(field.name, { ...field, times: (all.get(field.name)?.times ?? 0) + 1 });
     }
-    return [...all.values()].map(f => (f.times < parts.length ? { ...f, type: `${f.type}?`, isLeftOut: true } : f));
+    return [...all.values()].map(f =>
+      f.times < parts.length && !f.isLeftOut ? { ...f, type: `${f.type}?`, isLeftOut: true } : f,
+    );
   }
 
   /** What a call takes has to be written as JSON, and made by a screen. */
@@ -373,7 +379,7 @@ export class Swift {
     if (kind === 'words') return enumOf(name, words, '  ');
     const isListed = fields.some(f => f.name === 'id');
     const traits = [isTaken ? 'Codable' : 'Decodable', 'Hashable', 'Sendable', ...(isListed ? ['Identifiable'] : [])];
-    const own = fields.filter(f => f.words).flatMap(f => enumOf(f.type, f.words, '    '));
+    const own = fields.filter(f => f.words).flatMap(f => enumOf(f.type.replace('?', ''), f.words, '    '));
     return [
       `  public struct ${name}: ${traits.join(', ')} {`,
       ...own,
