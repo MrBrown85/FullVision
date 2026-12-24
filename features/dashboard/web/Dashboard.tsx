@@ -142,7 +142,7 @@ function WorkCard(props: {
       takesFocus={isAgain}
     >
       {(load === 'partial' || load === 'more') && (
-        <p className={css['some']} role="status">
+        <p className={load === 'more' ? `${css['some']} ${css['more']}` : css['some']} role="status">
           {load === 'more' ? LABELS.loading : LABELS.someNotLoaded} {load === 'partial' && again}
         </p>
       )}

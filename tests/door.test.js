@@ -4,6 +4,7 @@
  * same in a browser, and ios/TeacherKit's tests in the Mac's own engine.
  */
 import { readFileSync } from 'node:fs';
+import { runInContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
 import { packedFiles } from '../scripts/build-teacher-pack.mjs';
@@ -1168,6 +1169,66 @@ describe('the work students sent', () => {
     for (const each of waiting) request(...each);
     await looked;
     expect(door.readWorkSummary(classId)).toBe(null);
+  });
+
+  /** Send Work off, and 23 more pieces that may be quizzes: more than are asked about in a minute. */
+  function manyPieces() {
+    const made = workServer();
+    const { list_course_submissions_since: work } = made.parts;
+    const { gradebook } = made.answers.get_class_bundle();
+    const [, quiz] = gradebook.assessments;
+    const more = Array.from({ length: 23 }, (_, i) => ({
+      ...quiz,
+      id: `0000000${i % 10}-0000-4000-8000-0000000000${10 + i}`,
+      date_assigned: '2027-01-01',
+    }));
+    gradebook.assessments.push(...more);
+    Object.assign(made.answers, made.parts, {
+      list_course_submissions_since: () => {
+        const sent = work();
+        const kinds = more.map(({ id }) => ({ id, students_send: 'nothing' }));
+        return { ...sent, assessments: [...sent.assessments, ...kinds], course: { send_work: false } };
+      },
+    });
+    return Object.assign(made, { course: gradebook.course });
+  }
+
+  it('asks about each piece once where the device has no room to keep the answers', async () => {
+    const [host, storage] = [manyPieces(), new Map()];
+    const keep = storage.set.bind(storage);
+    storage.set = (key, value) => {
+      if (key.startsWith('fv-quiz-seen-')) throw new DOMException('full', 'QuotaExceededError');
+      return keep(key, value);
+    };
+    const { ctx, look } = await openOn(host, storage);
+    expect((await look())[0]).toBe('more');
+    // Whether the server keeps quizzes at all, then 20 pieces.
+    expect(host.asked('list_quiz')).toBe(21);
+    const clock = runInContext('Date', ctx);
+    const { now } = clock;
+    clock.now = () => now() + 61_000;
+    expect((await look())[0]).toBe('off');
+    expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([25, 1]);
+    // Later only the quiz is read again, however often it is called.
+    clock.now = () => now() + 200_000;
+    for (let i = 0; i < 3; i++) await look();
+    await settle(50);
+    expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([26, 2]);
+  });
+
+  it('asks about no more than 20 pieces when the Student Page is turned on during the visit', async () => {
+    const host = manyPieces();
+    host.course.student_page_enabled = false;
+    const { ctx, door, classId, look } = await openOn(host);
+    expect((await look())[0]).toBe('off');
+    expect(host.asked('list_quiz')).toBe(0);
+    host.course.student_page_enabled = true;
+    expect(await ctx.saveReturnSettings(classId, { student_page_enabled: true })).toMatchObject({ ok: true });
+    for (let i = 0; i < 2; i++) {
+      await look();
+      await settle(100); // for all it asks to be answered
+    }
+    expect([door.readWorkLoad(classId), host.asked('list_quiz')]).toEqual(['more', 21]);
   });
 
   it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {

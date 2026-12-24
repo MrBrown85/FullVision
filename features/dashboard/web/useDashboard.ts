@@ -30,7 +30,7 @@ export function useDashboard(classId: ClassId): Dashboard {
     ask();
     if (!hasMoreToAsk(classId)) return;
     const timer = setInterval(ask, NEW_EVERY_MS);
-    return () => void timer;
+    return () => clearInterval(timer);
   }, [classId, isWaiting, isReachable, rest]);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `rest` and `term` say when to count again
   const now = useMemo(() => readDashboard(classId), [rest, term, classId]);
