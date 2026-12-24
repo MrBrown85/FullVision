@@ -722,8 +722,16 @@ function readFile(p, src, rpcs) {
   const imports = new Map();
   const owners = new Set();
   const quoted = new Set();
-  const make = (name, isTop) => {
-    const n = { p, name, isTop, refs: [], calls: [], words: [] };
+  const make = (name, isTop, at) => {
+    const n = {
+      p,
+      name,
+      isTop,
+      refs: [],
+      calls: [],
+      words: [],
+      span: at && (!isTop || at.type === 'FunctionDeclaration') ? [at.start, at.end] : null,
+    };
     nodes.push(n);
     return n;
   };
@@ -784,7 +792,7 @@ function readFile(p, src, rpcs) {
             imports.set(keyName(s.exported), { from: n.source.value, name: keyName(s.local) });
         return walk(n.declaration, at, ctx);
       case 'FunctionDeclaration': {
-        const f = make(n.id?.name || 'default', at === top);
+        const f = make(n.id?.name || 'default', at === top, n);
         if (!n.id) at.refs.push({ node: f });
         else if (at === top) owners.add(n.id.name);
         walk(n.params, f);
@@ -796,7 +804,7 @@ function readFile(p, src, rpcs) {
             ? [n.id.name]
             : (n.id.properties || []).map(x => keyName(x.value?.left || x.value)).filter(Boolean);
         if (at === top || (isFn(n.init) && n.id.type === 'Identifier')) {
-          const f = make(names[0] || '?', at === top);
+          const f = make(names[0] || '?', at === top, n);
           f.also = names.slice(1);
           if (at === top) names.forEach(x => owners.add(x));
           return walk(n.init, f, { isOwner: at === top });
@@ -809,7 +817,7 @@ function readFile(p, src, rpcs) {
         const isWindow = n.left.type === 'MemberExpression' && /^(window|W|globalThis)$/.test(n.left.object.name || '');
         if (isWindow && at === top) owners.add(name);
         if (isFn(n.right) || (isWindow && at === top && n.right.type !== 'Identifier')) {
-          const f = make(name, at === top);
+          const f = make(name, at === top, n);
           if (at !== top) at.refs.push({ node: f });
           return walk(n.right, f, { isOwner: at === top });
         }
@@ -824,7 +832,7 @@ function readFile(p, src, rpcs) {
         if (n.computed) walk(n.key, at, ctx);
         const fn = isFn(n) ? n : isFn(n.value) ? n.value : null;
         if (!fn) return walk(n.value, at, { key: name });
-        const f = make(name, false);
+        const f = make(name, false, n);
         if (!ctx.isOwner) at.refs.push({ node: f });
         walk(fn.params, f);
         return walk(fn.body, f);
@@ -1009,6 +1017,37 @@ export function appInventory({ root = process.cwd(), entries, own, types = 'type
     named.set(f.p, names);
     for (const o of f.owners) ownerIn.set(o, [...(ownerIn.get(o) || []), f.p]);
   }
+  /* A function nobody names but the line that makes it, and the list its file hands out, draws nothing (rowSource in
+     teacher/report-questionnaire.ts). One behind a switch that is always off still counts: only a person can tell. */
+  const dead = new Set();
+  const isDead = n => dead.has(n);
+  const srcs = new Map(files.map(f => [f.p, read(join(root, f.p))]));
+  for (let found = 1; found;) {
+    const uses = new Map();
+    const count = (name, n) => uses.set(name, (uses.get(name) || 0) + n);
+    for (const [p, src] of srcs) {
+      const text = p.endsWith('.html') ? src : code(src);
+      for (const m of text.matchAll(/[A-Za-z_$][\w$]*/g)) count(m[0], 1);
+      for (const m of text.matchAll(/\bfunction\s*\*?\s+([\w$]+)|\b(?:const|let|var)\s+([\w$]+)\s*=/g))
+        count(m[1] || m[2], -1);
+      for (const m of text.matchAll(/\b([\w$]+)\s*:\s*\1\b|\bwindow\.([\w$]+)\s*=\s*\2\b/g)) count(m[1] || m[2], -2);
+      for (const m of text.matchAll(
+        /^\s*(?:async\s+)?([\w$]+)(?:,$|\s*:\s*(?:async\s*)?function|\s*\([^()]*\)\s*\{$)/gm,
+      ))
+        count(m[1], -1);
+    }
+    // What only a dead function names is dead too: its text goes, and the rest is counted again.
+    const gone = files
+      .flatMap(f => f.nodes)
+      .filter(n => n.span && !dead.has(n) && String(n.name).length > 3 && uses.has(n.name) && uses.get(n.name) <= 0);
+    found = gone.length;
+    for (const n of gone) {
+      dead.add(n);
+      const src = srcs.get(n.p);
+      const [a, b] = n.span;
+      srcs.set(n.p, src.slice(0, a) + src.slice(a, b).replace(/[^\n]/g, ' ') + src.slice(b));
+    }
+  }
   const target = (f, from) => relative(root, resolve(root, dirname(f.p), from));
   const isWide = name =>
     !!name && name.length > 4 && /.[A-Z_]/.test(name) && !GENERIC.has(name) && !/^on[A-Z]/.test(name);
@@ -1070,14 +1109,15 @@ export function appInventory({ root = process.cwd(), entries, own, types = 'type
   for (const page of [...PAGES.map(([name]) => name), 'Shared']) {
     const starts = files
       .filter(f => pageOf(f.p) === page && (page !== 'Shared' || own.test(f.p)))
-      .flatMap(f => f.nodes);
+      .flatMap(f => f.nodes)
+      .filter(n => !isDead(n));
     const from = new Map(starts.map(n => [n, null]));
     let edge = starts;
     for (let hop = 0; hop < reach && edge.length; hop++) {
       const more = [];
       for (const n of edge)
         for (const to of next(n)) {
-          if (from.has(to) || (isOwn(to.p) && pageOf(to.p) !== page)) continue;
+          if (from.has(to) || isDead(to) || (isOwn(to.p) && pageOf(to.p) !== page)) continue;
           from.set(to, n);
           more.push(to);
         }
