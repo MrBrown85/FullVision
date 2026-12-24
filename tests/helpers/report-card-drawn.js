@@ -48,16 +48,16 @@ function overallToday(CID, sid, drawn, beforeTitle, report) {
   return all.filter(cell => cell !== undefined).join(' | ');
 }
 
-/** In a Letter class today's two lines name as tied competencies that print one figure out of 4 but not one percent, with
- * the first one's percent. The new lines name only those that print the same percent, as the table does. */
+/** Today's two lines name as tied competencies that print one figure out of 4 (in a Both class, one word) but not one
+ * percent, with the first one's percent. The new lines name only those that print the same percent, as the table does. */
 function hasUnevenTie(CID, sid) {
-  if (courseGradeMode(CID) !== 'letter') return false;
+  const reads = courseGradeMode(CID) === 'letter' ? printedLevel : roundLevel;
   const levels = ReportScores.withReportScores('progress', () => [
     ...getSections(CID).map(({ id }) => getSectionProficiency(CID, sid, id)),
     ...getGroupedSections(CID).groups.map(({ group }) => getGroupProficiency(CID, sid, group.id)),
   ]);
   return levels.some(a =>
-    levels.some(b => printedLevel(a) === printedLevel(b) && studentLevelText(CID, a) !== studentLevelText(CID, b)),
+    levels.some(b => reads(a) === reads(b) && studentLevelText(CID, a) !== studentLevelText(CID, b)),
   );
 }
 

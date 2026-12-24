@@ -69,6 +69,8 @@ interface ReportLevel extends Earlier {
   readonly word: string;
   /** For Lowest First, never to print: it goes by what is printed, so a word's is the whole level. Null with no evidence. */
   readonly sortsBy: number | null;
+  /** For naming the highest and lowest, never to print: the level itself where a percent prints, else as `sortsBy`. */
+  readonly ranksBy: number | null;
 }
 
 export interface ReportCompetency extends ReportLevel, CompetencyWork {
@@ -189,12 +191,13 @@ function competenciesOf(
   studentId: StudentId,
   standings: Standings,
 ): Pick<ReportCard, 'folders' | 'loose'> {
-  const isLetter = courseGradeMode(classId) === 'letter';
+  const style = courseGradeMode(classId);
   const levelOf = (name: unknown, level: number) => ({
     name: textOf(name),
     now: textOf(studentLevelText(classId, level, '')),
     word: wordOf(classId, level),
-    sortsBy: level > 0 ? (isLetter ? level : roundLevel(level)) : null,
+    sortsBy: level > 0 ? (style === 'letter' ? level : roundLevel(level)) : null,
+    ranksBy: level > 0 ? (style === 'proficiency' ? roundLevel(level) : level) : null,
   });
   const competencyOf = (row: unknown): ReportCompetency => {
     const section = fieldsOf(row);
