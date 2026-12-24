@@ -29,6 +29,7 @@ struct AddObservation: View {
       .padding(Look.space4)
     }
     .frame(width: 640)
+    .modifier(AsksPassword(isOverSheet: true))
     .onChange(of: note.isDone) { if note.isDone { dismiss() } }
   }
 }

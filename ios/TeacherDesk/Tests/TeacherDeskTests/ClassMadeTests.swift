@@ -33,11 +33,11 @@ struct ClassMadeTests {
     try await until { try await desk.door.rules.openNewClass().courses == [course.key] }
     let before = try await classes(desk).count
     await model.create()
-    guard case .classSettings(let made, "details") = desk.place else {
+    guard case .classSettings(let made, "students") = desk.place else {
       Issue.record("It didn't open the class: \(desk.place)")
       return
     }
-    #expect(try await classes(desk).count == before + 1)
+    #expect(try await classes(desk).count == before + 1 && desk.classId == made)
     #expect(try await desk.door.rules.readMapNow(made).map.competencies.isEmpty == false)
     #expect(try await desk.door.rules.openNewClass().courses.isEmpty)
   }
@@ -63,6 +63,39 @@ struct ClassMadeTests {
     try await page.shows(Rules.ClassSettingsLabels.whatDoYouTeach)
     try await page.shows(Rules.ClassSettingsLabels.yourClass)
     try await page.shows("Grade 8")
+  }
+
+  @Test("K1 A6: with no classes the first screen makes one, on its Students tab, and links to the guide")
+  func theFirstClass() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let door = desk.door
+    try await door.loadCurriculum()
+    for row in try await classes(desk) { _ = try await door.deleteClass(row.details.id) }
+    try await until { desk.classId == nil }
+    let page = PageInWindow(desk, at: .page(.dashboard))
+    defer { page.close() }
+    try await page.shows("No Classes Yet")
+    #expect(!page.has("Open Demo Mode"))
+    try page.spoken.press("Getting Started Guide")
+    try await until { page.opened == ["https://fullvision.ca/help/create-a-class"] }
+    try page.spoken.press("Create a Class")
+    typealias Labels = Rules.ClassSettingsLabels
+    try await page.shows(Labels.whatDoYouTeach)
+    try page.spoken.press(Labels.makeYourOwn)
+    try await page.shows(Labels.enterName)
+    var draft = try await door.rules.openNewClass()
+    try await until {
+      draft = try await door.rules.openNewClass()
+      return draft.step == 2
+    }
+    let model = NewClassModel(desk, SettingsTalk())
+    try await model.read()
+    model.change { try await $0.nameNewClass($1, name: "Band") }
+    await model.create()
+    let made = try #require(desk.classId)
+    #expect(desk.place == .classSettings(made, tab: "students"))
+    #expect(try await door.readClassDetails(made)?.name == "Band")
+    try await page.shows(Labels.addStudent)
   }
 
   @Test("P5 P7 P10 P12: a copy has no students and its page off, and archiving keeps a class's students")

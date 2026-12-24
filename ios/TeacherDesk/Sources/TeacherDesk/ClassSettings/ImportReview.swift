@@ -12,6 +12,7 @@ struct ImportReview: View {
   let done: (Rules.ImportDone) -> Void
   @Environment(Desk.self) private var desk
   @FocusState private var focus: ImportReviewModel.Box?
+  @FocusState private var isOnSave: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -21,7 +22,7 @@ struct ImportReview: View {
             top(shown)
             if shown.isChecking { ImportColumns(model: model, shown: shown) }
             ImportWho(model: model, shown: shown)
-            ImportTroubles(model: model, shown: shown, focus: $focus)
+            ImportTroubles(model: model, shown: shown, focus: $focus) { toButton { isOnSave = true } }
             if !shown.isFirst {
               ImportGroups(model: model, shown: shown)
             } else if !shown.isChecking {
@@ -81,6 +82,7 @@ struct ImportReview: View {
       Button(Labels.cancel) { list.cancel() }
       Button(foot.button) { Task { if let saved = await model.save() { done(saved) } } }
         .buttonStyle(.borderedProminent)
+        .focused($isOnSave)
         .disabled(!foot.mayGo)
     }
   }
@@ -183,6 +185,8 @@ private struct ImportTroubles: View {
   let model: ImportReviewModel
   let shown: Rules.ImportNow
   let focus: FocusState<ImportReviewModel.Box?>.Binding
+  /// Return in the last box.
+  let toSave: () -> Void
 
   private var boxes: [ImportReviewModel.Box] {
     shown.troubles.compactMap { each in each.fix.map { .init(line: each.line, what: $0) } }
@@ -221,6 +225,7 @@ private struct ImportTroubles: View {
         .onSubmit {
           let next = boxes.firstIndex(of: box).map { $0 + 1 } ?? 0
           focus.wrappedValue = boxes.indices.contains(next) ? boxes[next] : nil
+          if !boxes.indices.contains(next) { toSave() }
         }
         .accessibilityLabel("\(label(what)), row \(Int(each.line))")
       }

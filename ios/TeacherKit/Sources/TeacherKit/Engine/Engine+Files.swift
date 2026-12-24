@@ -93,9 +93,10 @@ extension Engine {
       let data = sample(address)
       return Network.Loaded(status: data == nil ? 404 : 200, data: data ?? Data(), type: "")
     }
+    guard let host else { return nil }
     return await Network.load(
       address, method: all["method"] as? String ?? "GET", headers: all["headers"] as? [String: String] ?? [:],
-      body: body ?? (all["text"] as? String).map { Data($0.utf8) })
+      body: body ?? (all["text"] as? String).map { Data($0.utf8) }, session: host.connection)
   }
 
   /// The app's file JavaScript named, or nil when it named none.

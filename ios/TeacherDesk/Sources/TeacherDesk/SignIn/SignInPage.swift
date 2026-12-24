@@ -16,6 +16,7 @@ struct SignInPage: View {
       .background(alignment: .top) { Band().frame(height: max(300, room.size.height * 0.46)).ignoresSafeArea() }
     }
     .background(Look.authBase)
+    .overlay(alignment: .bottom) { CopyDraft(steps: steps) }
     .toolbar(removing: .title)
     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
   }

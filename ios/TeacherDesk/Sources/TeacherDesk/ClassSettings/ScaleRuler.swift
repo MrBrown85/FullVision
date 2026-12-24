@@ -9,6 +9,8 @@ struct ScaleRuler: View {
   let onLocked: () -> Void
   @State private var width: CGFloat = 1
   @FocusState private var focus: String?
+  /// A locked marker gives a little under a pull, and springs back.
+  @State private var pull: (key: String, by: CGFloat)?
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// How far down the bands start.
@@ -113,6 +115,7 @@ struct ScaleRuler: View {
           .strokeBorder(isPicked || focus == grip.key ? Look.text : .clear, lineWidth: 2)
           .padding(-4)
       }
+      .offset(x: pull?.key == grip.key ? pull?.by ?? 0 : 0)
       .contentShape(.rect)
       .help(grip.says)
       .focusable(isEditing)
@@ -132,6 +135,14 @@ struct ScaleRuler: View {
       .gesture(
         DragGesture(minimumDistance: 2, coordinateSpace: .named(space)).onChanged { move(grip, $0.location.x) },
         isEnabled: isEditing
+      )
+      .gesture(
+        DragGesture(minimumDistance: 2).onChanged { pull = (grip.key, max(-8, min(8, $0.translation.width / 4))) }
+          .onEnded { _ in
+            withAnimation(isStill ? nil : .spring(duration: 0.3)) { pull = nil }
+            onLocked()
+          },
+        isEnabled: !isEditing
       )
       .accessibilityElement()
       .accessibilityLabel(grip.says)

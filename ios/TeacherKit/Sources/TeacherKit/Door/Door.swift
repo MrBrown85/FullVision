@@ -27,6 +27,13 @@ public struct Door: Asked {
     return Data(base64Encoded: String(address[at.upperBound...]))
   }
 
+  /// The bytes at a signed address on the server, over the account's own connection. Nil when they can't be had.
+  public func file(at address: String) async -> Data? {
+    guard let host = engine.host else { return nil }
+    let answer = await Network.load(address, method: "GET", headers: [:], body: nil, session: host.connection)
+    return answer?.status == 200 ? answer?.data : nil
+  }
+
   /// The page rules that run beside it.
   public var rules: Rules { Rules(engine) }
 }

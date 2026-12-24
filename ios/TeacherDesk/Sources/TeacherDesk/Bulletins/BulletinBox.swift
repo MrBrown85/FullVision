@@ -10,6 +10,7 @@ struct BulletinBox: View {
   let model: BulletinsModel
   @State private var isChoosing = false
   @State private var isOver = false
+  @FocusState private var isOnBar: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
@@ -54,6 +55,8 @@ struct BulletinBox: View {
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .focused($isOnBar)
+      .onChange(of: model.deletes) { toButton { isOnBar = true } }
       Button(Labels.addFile) {
         model.open()
         isChoosing = true

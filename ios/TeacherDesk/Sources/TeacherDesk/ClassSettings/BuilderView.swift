@@ -11,9 +11,10 @@ struct BuilderView: View {
   @FocusState private var focus: BuilderModel.Box?
   /// Hears ⌘Z outside a box, which has its own.
   @State private var keys: Any?
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       SettingsCard(title: model.draft.id.isEmpty ? Labels.newReflection : Labels.editReflection) {
         Button(Labels.previewAs) { isPreviewing = true }
       } inside: {
@@ -25,7 +26,11 @@ struct BuilderView: View {
         }
       }
       ForEach(Array(model.draft.cards.enumerated()), id: \.element.key) { at, card in
-        BuilderCard(model: model, card: card, at: at, focus: $focus)
+        VStack(spacing: 0) {
+          AddBetween(model: model, at: at)
+          BuilderCard(model: model, card: card, at: at, focus: $focus)
+        }
+        .transition(.opacity)
       }
       DropGap(model: model)
       Wrapping(across: 6, down: 6) {
@@ -37,6 +42,7 @@ struct BuilderView: View {
       problem(model.now?.questions)
       foot
     }
+    .animation(isStill ? nil : .easeOut(duration: 0.2), value: model.draft.cards.map(\.key))
     .reads(model.asked) { try await model.read() }
     .onChange(of: model.goTo) {
       if let box = model.goTo { (focus, model.goTo) = (box, nil) }
@@ -44,6 +50,12 @@ struct BuilderView: View {
     .onAppear { if model.draft.title.isEmpty { focus = BuilderModel.Box(key: "", name: "title") } }
     .onAppear {
       keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak model] event in
+        // A box being typed in keeps ⌥↑ and ⌥↓ to itself, so they are heard before it is.
+        if event.modifierFlags.intersection([.command, .shift, .option, .control]) == .option,
+          let key = event.specialKey, [.upArrow, .downArrow].contains(key), model?.moveOpen(key == .upArrow) == true
+        {
+          return nil
+        }
         let isUndo =
           event.charactersIgnoringModifiers == "z"
           && event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command
@@ -119,7 +131,37 @@ private struct DropGap: View {
   }
 }
 
+/// Between two questions, for the pointer: one of the kind above it, or a heading. The keyboard adds one from ⋯.
+private struct AddBetween: View {
+  let model: BuilderModel
+  let at: Int
+  @State private var isOver = false
+
+  var body: some View {
+    HStack(spacing: Look.space3) {
+      VStack { Divider() }
+      Button("+ \(Labels.addAQuestion)") { Task { await model.press(.add, at) } }
+      Button("+ \(Labels.addAHeading)") { Task { await model.press(.add, at, kind: .section) } }
+      VStack { Divider() }
+    }
+    .buttonStyle(.link)
+    .font(.system(size: Look.textSm))
+    .frame(height: 20)
+    .opacity(isOver ? 1 : 0)
+    .contentShape(.rect)
+    .onHover { isOver = $0 }
+    .accessibilityHidden(true)
+  }
+}
+
 extension BuilderModel {
+  /// The open card goes up or down one. False when none is open.
+  func moveOpen(_ isUp: Bool) -> Bool {
+    guard let at = draft.cards.firstIndex(where: { $0.key == draft.open }) else { return false }
+    Task { await press(isUp ? .up : .down, at) }
+    return true
+  }
+
   func drop(_ keys: [String], before at: Int) -> Bool {
     guard let from = draft.cards.firstIndex(where: { $0.key == keys.first }) else { return false }
     Task { await press(.drop, from, to: at) }

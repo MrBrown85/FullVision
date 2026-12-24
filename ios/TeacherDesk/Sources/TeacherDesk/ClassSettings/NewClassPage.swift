@@ -63,21 +63,26 @@ final class NewClassModel {
   }
   private func leave() async {
     try? await rules.forgetNewClass()
-    // A teacher with no class yet goes back to being told so.
-    desk.place = desk.classId.map { .classSettings($0, tab: "details") } ?? .page(.dashboard)
+    if let open = desk.classId {
+      desk.place = .classSettings(open, tab: "details")
+    } else {
+      desk.place = .page(.dashboard)
+    }
   }
 
   func create() async {
     await settled()
     guard let draft, !isMaking else { return }
-    isMaking = true
-    defer { isMaking = false }
+    (isMaking, desk.classSettings.isMaking) = (true, true)
+    defer { (isMaking, desk.classSettings.isMaking) = (false, false) }
     guard let made = try? await rules.createNewClass(draft) else { return talk.say(Labels.notMade) }
     let says = (try? await rules.newClassSaid(made)) ?? ""
     guard let id = made.classId else { return talk.say(says) }
     try? await rules.forgetNewClass()
     desk.classSettings.says = says
-    desk.place = .classSettings(id, tab: "details")
+    // A new class is the open one, and starts where its students are added.
+    await desk.openClass(id)
+    desk.place = .classSettings(id, tab: "students")
   }
 }
 
@@ -109,6 +114,8 @@ struct NewClassPage: View {
             }
             .padding(.bottom, Look.space4)
           }
+          // Each step opens at its top.
+          .id(draft.step)
           yourClass(draft, now).frame(width: 300)
         }
         .padding([.horizontal, .top], Look.space4)

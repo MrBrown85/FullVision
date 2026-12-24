@@ -166,6 +166,8 @@ private struct PageShown: View {
       case .quiz(let link):
         QuizPage(desk: desk, link: link).id(link).navigationTitle("FullVision — \(Rules.QuizzesLabels.quiz)")
       }
+    } else if case .classSettings(_, tab: ClassSettingsList.new) = desk.place {
+      NewClassPage(desk: desk).navigationTitle("FullVision — \(Rules.ClassSettingsLabels.newClassName)")
     } else {
       NoClasses()
     }
@@ -194,19 +196,19 @@ private struct NoClasses: View {
   @Environment(Desk.self) private var desk
   @State private var isAskingDemo = false
 
-  /// No class is open for the page to be at.
-  private static let makes = Place.classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new)
-
-  var body: some View { if desk.place == Self.makes { NewClassPage(desk: desk) } else { none } }
-
-  private var none: some View {
+  var body: some View {
     ContentUnavailableView {
       Text("No Classes Yet")
     } description: {
       Text("Build a class from BC curriculum courses, then add students.")
     } actions: {
-      Button("Create a Class") { desk.place = Self.makes }.buttonStyle(.borderedProminent)
-      Button("Open Demo Mode…") { isAskingDemo = true }
+      Button("Create a Class") { desk.place = .classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new) }
+        .buttonStyle(.borderedProminent)
+      if !desk.isDemo {
+        Text("Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.")
+        Button("Open Demo Mode…") { isAskingDemo = true }
+      }
+      Link("Getting Started Guide", destination: Today.at("/help/create-a-class"))
     }
     .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
     .alert("Open Demo Mode", isPresented: $isAskingDemo) {
