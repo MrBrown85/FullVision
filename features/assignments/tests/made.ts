@@ -70,6 +70,8 @@ export interface MadeMore {
   readonly config?: Readonly<Record<string, unknown>>;
   /** Competencies of the class, by their short names, which are their ids too. */
   readonly competencies?: readonly string[];
+  /** Anything else this device holds, by its key. */
+  readonly stored?: Readonly<Record<string, unknown>>;
   /** Students can send their work, while the class has its student page. */
   readonly takesWork?: boolean;
 }
@@ -131,6 +133,7 @@ export async function openMade(beside?: MadeBeside, more: MadeMore = {}): Promis
     vi.stubGlobal('isDemoMode', () => true); // what students send is kept on this device
     keep('student-work-made', JSON.stringify({ course: { send_work: true } }));
   }
+  for (const [part, value] of Object.entries(more.stored ?? {})) keep(part, JSON.stringify(value));
   keep('demo-mode', '1');
   const opened = await openFullVision();
   if (!opened) throw new Error('The made-up class did not open.');

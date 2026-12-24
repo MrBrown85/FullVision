@@ -12,6 +12,7 @@ import { blockReturned } from '../../model/returning.ts';
 import { usePage } from '../pageContext.ts';
 import css from './Block.module.css';
 import { FillRow, Members, SeparateNote, WorkIcon } from './BlockParts.tsx';
+import { Player } from '../recording/Player.tsx';
 import { LineRow } from './LineRow.tsx';
 import { OverallComment } from './OverallComment.tsx';
 import { StatusSwitch } from './StatusSwitch.tsx';
@@ -47,6 +48,7 @@ export function BlockOf(props: {
         )}
       </header>
       <Members assessmentId={assessmentId} shown={shown} />
+      <Player assessmentId={assessmentId} studentId={studentId} order={props.order} />
       {rows === 'waiting' ? (
         <p className={css['waits']} role="status">
           {LABELS.groupWaits}

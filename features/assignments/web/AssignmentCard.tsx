@@ -8,12 +8,14 @@ import { Icon } from '../../../ui/Icon.tsx';
 import type { WorkCard } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import { pressCard, pressCategory } from '../model/asked.ts';
+import { toListenTo } from '../model/recording.ts';
 import { cardReturned, readCardReturn } from '../model/returning.ts';
 import css from './AssignmentCard.module.css';
 import { CardChip } from './CardChip.tsx';
 import { CardMenu } from './CardMenu.tsx';
 import { CardGrading } from './grading/CardGrading.tsx';
 import { usePage } from './pageContext.ts';
+import { useDeck } from './recording/useDeck.ts';
 
 /** One piece of work: what it is, when, and how its marking stands. Its title opens it. */
 export function AssignmentCard(props: {
@@ -102,6 +104,7 @@ function Actions({ card }: { readonly card: WorkCard }) {
   const { classId, asked, showAsking } = usePage();
   return (
     <div className={css['actions']}>
+      {card.isOpen && card.listening && <ListenToAll card={card} />}
       {card.isOpen && card.mayGradeWork && <GradeSubmissions card={card} />}
       {!asked.student && !card.isDraft && <ReturnGraded card={card} />}
       {card.asking && !card.isDraft && (
@@ -126,6 +129,20 @@ function Actions({ card }: { readonly card: WorkCard }) {
       )}
       <CardMenu id={card.id} title={card.title} />
     </div>
+  );
+}
+
+/** Plays every recording still to grade, one after another. */
+function ListenToAll({ card }: { readonly card: WorkCard }) {
+  const { classId } = usePage();
+  const deck = useDeck();
+  const owners = useDoor(() => toListenTo(classId, card.id, card.toGrade));
+  if (!owners.length) return null;
+  return (
+    <button type="button" className={css['main']} onClick={() => deck.listenToAll(card.id, owners)}>
+      <Icon name="play" />
+      {LABELS.listenToAll}
+    </button>
   );
 }
 

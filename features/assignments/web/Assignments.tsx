@@ -22,6 +22,8 @@ import { ClassSheet } from './ClassSheet.tsx';
 import { DeletedBox } from './DeletedBox.tsx';
 import type { PageShared } from './pageContext.ts';
 import { PageContext } from './pageContext.ts';
+import { ListenBar } from './recording/ListenBar.tsx';
+import { DeckContext, useNewDeck } from './recording/useDeck.ts';
 import { Toolbar } from './Toolbar.tsx';
 import type { Asks } from './useAssignments.ts';
 import { useAssignments } from './useAssignments.ts';
@@ -62,8 +64,14 @@ export function Assignments(props: Props) {
   const deleteWork = useDeleting(classId, ask, told.tell);
   useSteps(classId, student, props.found, onStudent);
   const { asked, change, list } = page;
+  const deck = useNewDeck(classId);
   const shared: PageShared = {
     ...leads,
+    // The Grader plays them itself.
+    openGrader: (...work) => {
+      deck.close();
+      leads.openGrader(...work);
+    },
     classId,
     asked,
     change,
@@ -83,24 +91,40 @@ export function Assignments(props: Props) {
     leads.openRubrics(({ words, change }) => told.tell(change ? done(words, change) : refused(words)));
   return (
     <PageContext value={shared}>
-      <Views {...props} page={page} onOver={setOver} onRubrics={rubrics} />
+      <DeckContext value={deck}>
+        <Views {...props} page={page} onOver={setOver} onRubrics={rubrics} />
+        <ListenBar />
+      </DeckContext>
       {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
       {over?.what === 'bringIn' && (
-        <BringIn
-          classId={classId}
-          onAdd={picked => {
-            setOver(null);
-            bringIn(classId, picked, leads.check)
-              .then(words => told.tell(refused(words)))
-              .catch(reportError);
-          }}
-          onClose={() => setOver(null)}
-        />
+        <Bring classId={classId} check={leads.check} tell={told.tell} onClose={() => setOver(null)} />
       )}
       {over?.what === 'sheet' && <ClassSheet classId={classId} assessmentId={over.id} onClose={() => setOver(null)} />}
       {box}
       <Message told={told} />
     </PageContext>
+  );
+}
+
+/** Add From Another Class. */
+function Bring(props: {
+  readonly classId: ClassId;
+  readonly check: CheckPlans;
+  readonly tell: PageShared['tell'];
+  readonly onClose: () => void;
+}) {
+  const { classId, check, tell, onClose } = props;
+  return (
+    <BringIn
+      classId={classId}
+      onAdd={picked => {
+        onClose();
+        bringIn(classId, picked, check)
+          .then(words => tell(refused(words)))
+          .catch(reportError);
+      }}
+      onClose={onClose}
+    />
   );
 }
 
