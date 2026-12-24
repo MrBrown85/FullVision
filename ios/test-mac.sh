@@ -25,6 +25,8 @@ JS
 # allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often
 # the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
+# LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
+# character in it. The crash of Dec 23 2026 got no second go that way.
 # Each test is named as it starts, so a run that hangs says where (one hung for 19 minutes on Dec 23 and named nothing).
 tested() {
   local package=$1 log="ios/build/$1-tests.log"
@@ -33,11 +35,11 @@ tested() {
     if xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" "$@" 2>&1 \
       | tee "$log"; then
       # A test that ends the app ends the run too, and Swift calls that a success: only its last line says all ran.
-      grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$log" && return
+      LC_ALL=C grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$log" && return
       echo "::error::$package: the tests stopped before the end."
       return 1
     fi
-    grep -q 'unexpected signal code 5' "$log" || return 1
+    LC_ALL=C grep -q 'unexpected signal code 5' "$log" || return 1
     echo "::warning::$package: the JavaScript library stopped the tests (signal 5). Running them once more."
   done
   return 1
@@ -61,7 +63,7 @@ tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
+  LC_ALL=C grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | LC_ALL=C sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
 fi
 # The app itself, signed for this Mac alone.
 xcodebuild build -project ios/TeacherApp.xcodeproj -scheme TeacherMac -destination "platform=macOS" \
