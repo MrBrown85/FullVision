@@ -9,6 +9,8 @@ struct WorkLink {
   var student: Door.StudentId?
   var show: Rules.WorkShow?
   var print: Door.AssessmentId?
+  /// The Grader, on these students in this order, for the card it opens.
+  var grade: [Door.StudentId] = []
 }
 
 extension Desk {

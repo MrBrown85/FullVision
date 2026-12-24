@@ -158,10 +158,8 @@ private struct PageShown: View {
         MyStarters(desk: desk, classId: classId).id(classId)
           .navigationTitle("FullVision — \(Rules.ObservationsLabels.myStarters)")
       case .addWork(let assessmentId):
-        NotBuilt(
-          name: Rules.DashboardLabels.addWork, url: classId.today("/assignments", ["open": assessmentId.rawValue])
-        )
-        .navigationTitle("FullVision — \(Rules.DashboardLabels.addWork)")
+        AddWorkPage(assessmentId: assessmentId)
+          .navigationTitle("FullVision — \(Rules.DashboardLabels.addWork)")
       }
     } else {
       NoClasses()
