@@ -18,6 +18,7 @@
 }
 
 .none {
+  padding-left: var(--space-1); /* level with the title */
   color: var(--text-2);
 }
 

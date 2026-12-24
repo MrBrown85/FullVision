@@ -606,15 +606,20 @@ test('fits at every width, in a wide font too, with Create always in view', asyn
       expect(wide, at).toEqual([]);
       await expect(create(page), at).toBeInViewport({ ratio: 1 });
     }
-  // Narrower than the switch for Scoring, which slides in its card.
+  // Narrower than the switch for Scoring, which takes a second row.
   await page.setViewportSize({ width: 400, height: 700 });
   const past = await page
     .getByRole('main')
     .evaluate(main =>
       [...main.querySelectorAll('*')]
-        .filter(el => el.getBoundingClientRect().right > innerWidth + 1 && !el.closest('[role=group]'))
+        .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
         .map(el => el.className),
     );
   expect(past).toEqual([]);
+  const box = async part => (await part.boundingBox()) ?? {};
+  const [cancel, make] = [await box(button(page, 'Cancel')), await box(create(page))];
+  expect(cancel.y).toBe(make.y);
+  const [name, rubric] = [await box(title(page)), await box(part(page, 'Rubric'))];
+  expect(rubric.width).toBeLessThanOrEqual(name.width);
   await expect(create(page)).toBeInViewport({ ratio: 1 });
 });

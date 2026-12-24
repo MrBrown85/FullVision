@@ -91,18 +91,20 @@ function Foot(props: {
           <span>{LABELS.startsAgain}</span>
         </p>
         {isLoose && <p className={css['needs']}>{LABELS.needsCategory}</p>}
-        <button type="button" className={button['outline']} onClick={props.onLeave}>
-          {SHARED.cancel}
-        </button>
-        <button
-          type="button"
-          className={button['main']}
-          // The second press of a double click must not take the keyboard from what the first stopped at.
-          onMouseDown={event => event.detail > 1 && event.preventDefault()}
-          onClick={props.onCreate}
-        >
-          {LABELS.create}
-        </button>
+        <div className={css['answers']}>
+          <button type="button" className={button['outline']} onClick={props.onLeave}>
+            {SHARED.cancel}
+          </button>
+          <button
+            type="button"
+            className={button['main']}
+            // The second press of a double click must not take the keyboard from what the first stopped at.
+            onMouseDown={event => event.detail > 1 && event.preventDefault()}
+            onClick={props.onCreate}
+          >
+            {LABELS.create}
+          </button>
+        </div>
       </div>
     </footer>
   );
