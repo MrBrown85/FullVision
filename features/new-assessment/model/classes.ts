@@ -1,7 +1,7 @@
 // The classes an assessment goes to beside this one: its dates in each, what to check before it is added, and the same
 // change in classes that have it already. The words are today's (teacher/assessment-copy.ts).
 import { may } from '../../../data-api/access.ts';
-import type { CopyPlan, QuizCopied, Target } from '../../../data-api/classCopies.ts';
+import type { CopyPlan, Target } from '../../../data-api/classCopies.ts';
 import { planCopy, readTargets, takesWork } from '../../../data-api/classCopies.ts';
 import type { Fields } from '../../../data-api/check.ts';
 import type { CategoryId, ClassId } from '../../../data-api/ids.ts';
@@ -111,21 +111,6 @@ export const withCategory = (plan: CopyPlan, categoryId: CategoryId | null): Cop
 export const addedWords = (plans: readonly CopyPlan[], refused: string): string =>
   [plans.length ? `Added to ${listed(plans.map(({ className }) => className))}.` : '', refused]
     .filter(Boolean)
-    .join(' ');
-
-/** What did not come across with the quiz. '' for nothing. */
-export const quizWords = (quizzes: readonly QuizCopied[]): string =>
-  quizzes
-    .flatMap(quiz => {
-      if (!quiz) return [];
-      const { className, unmatched, isRefused } = quiz;
-      if (isRefused) return `The quiz did not come along because ${className} can’t take quizzes right now.`;
-      if (unmatched === 1)
-        return `1 quiz question is set to Counts Toward No Competency in ${className}, because its competency isn’t there.`;
-      return unmatched
-        ? `${unmatched} quiz questions are set to Counts Toward No Competency in ${className}, because their competencies aren’t there.`
-        : [];
-    })
     .join(' ');
 
 export const updateQuestion = (changes: readonly LinkedChange[]): string =>

@@ -82,7 +82,7 @@ export const TERMS = [
   { ordinal: 2, label: 'Term 2', starts_on: '2026-12-01', ends_on: '2027-03-12' },
 ];
 
-const mapOf = (names: readonly string[]) => ({
+export const mapOf = (names: readonly string[]) => ({
   _customized: true,
   _flatVersion: 2,
   subjects: [],
