@@ -60,7 +60,7 @@ export interface NoteCard {
   readonly quoted: string;
 }
 
-export interface NoteDay {
+interface NoteDay {
   readonly day: string;
   readonly name: string;
   /** Of all its notes, shown or not yet. */

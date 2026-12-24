@@ -1,0 +1,212 @@
+{
+  "group": "Overall",
+  "subjects": ["ela"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n652",
+          "text": "{His} strongest skill is checking the spelling and punctuation in a final copy.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "conventions" }
+        },
+        {
+          "id": "n653",
+          "text": "Before a final copy is submitted, {he} [checks|check] its spelling and punctuation.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "conventions" }
+        },
+        {
+          "id": "n654",
+          "text": "{His} highest marks are for final copies with the spelling and punctuation checked.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "conventions" }
+        },
+        {
+          "id": "n655",
+          "text": "The skill marked highest so far is revising a draft so each idea is clear and in order.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "revising" }
+        },
+        {
+          "id": "n656",
+          "text": "After {he} [revises|revise] a draft, each idea is clear and in order.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "revising" }
+        },
+        {
+          "id": "n657",
+          "text": "The marks are highest for drafts {he} revised until each idea was clear and in order.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "revising" }
+        },
+        {
+          "id": "n658",
+          "text": "Of {his} skills, the strongest is sharing an idea in discussion and responding to what others say.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "speaking" }
+        },
+        {
+          "id": "n659",
+          "text": "In discussion, {he} [shares|share] an idea and [responds|respond] to what others say.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "speaking" }
+        },
+        {
+          "id": "n660",
+          "text": "{His} highest marks are for discussions where {he} [shares|share] ideas and [answers|answer] others.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "speaking" }
+        },
+        {
+          "id": "n661",
+          "text": "So far, the skill {he} [has|have] shown most is finding information in a reliable source and naming it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "information" }
+        },
+        {
+          "id": "n662",
+          "text": "When {he} [needs|need] information, {he} [finds|find] a reliable source and [names|name] it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "information" }
+        },
+        {
+          "id": "n663",
+          "text": "The highest marks so far are for research that names its reliable sources.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "information" }
+        },
+        {
+          "id": "n664",
+          "text": "{His} strongest skill is supporting an idea about a text with details from it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "reading" }
+        },
+        {
+          "id": "n665",
+          "text": "When {he} [writes|write] about a text, {he} [supports|support] each idea with details from it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "reading" }
+        },
+        {
+          "id": "n666",
+          "text": "Where {he} [supports|support] an idea about a text with details from it, {his} marks are highest.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "reading" }
+        },
+        {
+          "id": "n667",
+          "text": "The skill marked highest so far is explaining a view of a text and giving reasons for it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "thinking" }
+        },
+        {
+          "id": "n668",
+          "text": "When {he} [takes|take] a view of a text, {he} [gives|give] reasons for it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "thinking" }
+        },
+        {
+          "id": "n669",
+          "text": "{His} highest marks are for views of a text explained with reasons.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "thinking" }
+        },
+        {
+          "id": "n670",
+          "text": "Of {his} skills, the strongest is planning a piece of writing before drafting it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "writing" }
+        },
+        {
+          "id": "n671",
+          "text": "Before {he} [drafts|draft] a piece of writing, {he} [plans|plan] it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "writing" }
+        },
+        {
+          "id": "n672",
+          "text": "The marks are highest for writing {he} planned before the draft began.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "writing" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n926",
+          "text": "{He} can check the spelling and punctuation in a final copy.",
+          "when": { "topSkill": "conventions" }
+        },
+        {
+          "id": "n927",
+          "text": "{His} final copies are checked for spelling and punctuation.",
+          "when": { "topSkill": "conventions" }
+        },
+        {
+          "id": "n928",
+          "text": "{He} can revise a draft so each idea is clear and in order.",
+          "when": { "topSkill": "revising" }
+        },
+        {
+          "id": "n929",
+          "text": "{His} revised drafts have each idea clear and in order.",
+          "when": { "topSkill": "revising" }
+        },
+        {
+          "id": "n930",
+          "text": "{He} can share an idea in discussion and respond to what others say.",
+          "when": { "topSkill": "speaking" }
+        },
+        {
+          "id": "n931",
+          "text": "Discussion is a strength: {he} [adds|add] an idea and [responds|respond] to others.",
+          "when": { "topSkill": "speaking" }
+        },
+        {
+          "id": "n932",
+          "text": "{He} can find information in a reliable source and name where it was found.",
+          "when": { "topSkill": "information" }
+        },
+        {
+          "id": "n933",
+          "text": "{His} research names a reliable source for each piece of information.",
+          "when": { "topSkill": "information" }
+        },
+        {
+          "id": "n934",
+          "text": "{He} can support an idea about a text with details from it.",
+          "when": { "topSkill": "reading" }
+        },
+        {
+          "id": "n935",
+          "text": "Ideas about a text, in {his} work, rest on details from the text.",
+          "when": { "topSkill": "reading" }
+        },
+        {
+          "id": "n936",
+          "text": "{He} can explain a view of a text and give reasons for it.",
+          "when": { "topSkill": "thinking" }
+        },
+        {
+          "id": "n937",
+          "text": "A view of a text, with reasons for it, is a strength of {his} work.",
+          "when": { "topSkill": "thinking" }
+        },
+        {
+          "id": "n938",
+          "text": "{He} can plan a piece of writing before drafting it.",
+          "when": { "topSkill": "writing" }
+        },
+        {
+          "id": "n939",
+          "text": "{His} writing begins with a plan, before the draft.",
+          "when": { "topSkill": "writing" }
+        }
+      ]
+    }
+  }
+}

@@ -17,8 +17,7 @@ export interface FilterBy {
 interface Props {
   readonly card: NoteCard;
   readonly onToggle: () => void;
-  /** On the Observations page alone, the type and the tags are buttons that filter by themselves. */
-  readonly by?: FilterBy | undefined;
+  readonly by: FilterBy;
 }
 
 /** One note about one student. */
@@ -27,7 +26,7 @@ export function ObservationCard({ card, onToggle, by }: Props) {
   const filterBy = type && `${LABELS.filterBy} ${typeName(type)}`;
   return (
     <article className={css['card']} aria-label={name} tabIndex={-1} data-open={card.isOpenConcern || undefined}>
-      {by && type && filterBy ? (
+      {type && filterBy ? (
         <button
           type="button"
           className={css['type']}
@@ -39,9 +38,7 @@ export function ObservationCard({ card, onToggle, by }: Props) {
           {typeName(type)}
         </button>
       ) : (
-        <span className={css['type']} data-type={type}>
-          {type && typeName(type)}
-        </span>
+        <span className={css['type']} />
       )}
       <div className={css['main']}>
         <header className={css['head']}>
@@ -85,29 +82,18 @@ function About({ card, by }: Pick<Props, 'card' | 'by'>) {
           {competency}
         </span>
       )}
-      {tags.map(tag => {
-        const look = (
-          <>
-            <Dot colour={tag.colour} />
-            {tag.name}
-          </>
-        );
-        return by ? (
-          <button
-            key={tag.id}
-            type="button"
-            className={css['tag']}
-            title={LABELS.filterByTag}
-            onClick={event => by.tag(tag.id, event.currentTarget)}
-          >
-            {look}
-          </button>
-        ) : (
-          <span key={tag.id} className={css['tag']}>
-            {look}
-          </span>
-        );
-      })}
+      {tags.map(tag => (
+        <button
+          key={tag.id}
+          type="button"
+          className={css['tag']}
+          title={LABELS.filterByTag}
+          onClick={event => by.tag(tag.id, event.currentTarget)}
+        >
+          <Dot colour={tag.colour} />
+          {tag.name}
+        </button>
+      ))}
       {quoted && <span className={css['quoted']}>{quoted}</span>}
     </div>
   );

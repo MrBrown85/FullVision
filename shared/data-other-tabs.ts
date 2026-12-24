@@ -24,9 +24,9 @@ export function _initCrossTab() {
       if (msg && msg.type === 'rekey') return _applyRemoteRekey(msg);
       if (!msg || !msg.cid || msg.cid !== getActiveCourse()) return;
       if (_isGradebookField(msg.field)) {
-        _handleExternalCourseUpdate(msg.cid, 'gradebook');
+        _handleExternalCourseUpdate(msg.cid, 'gradebook', true);
       } else if (_isStudentRecordField(msg.field)) {
-        _handleExternalCourseUpdate(msg.cid, 'student-records');
+        _handleExternalCourseUpdate(msg.cid, 'student-records', true);
       }
     };
   } catch (e) {
@@ -41,7 +41,7 @@ export function _initCrossTab() {
     var cid = getActiveCourse();
     if (e.key && cid && e.key.startsWith('gb-') && e.key.endsWith('-' + cid) && !_crossTabAlerted) {
       _crossTabAlerted = true;
-      _handleExternalCourseUpdate(cid, 'gradebook').finally(function () {
+      _handleExternalCourseUpdate(cid, 'gradebook', true).finally(function () {
         _crossTabAlerted = false;
       });
     }

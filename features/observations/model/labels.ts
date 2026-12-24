@@ -50,6 +50,5 @@ export const LABELS = {
   linkedCompetency: 'Linked competency',
   privateTip: 'Private: never printed or sent home',
   showMore: 'Show More',
-  tryAgain: 'Try Again',
   checking: 'Checking for updates…',
 } as const;

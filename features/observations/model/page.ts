@@ -39,8 +39,10 @@ const DOOR = {
 };
 
 export function readObservations(classId: ClassId, asked: FeedAsked, door = DOOR): ObservationsPage {
-  const { filters } = asked;
   const students = door.readStudents(classId, 'lastName');
+  // One picked and then withdrawn is no longer picked: their notes went with them.
+  const inClass = new Set(students.map(({ id }) => id));
+  const filters = { ...asked.filters, students: asked.filters.students.filter(id => inClass.has(id)) };
   const terms = door.readTerms(classId);
   const noticed = {
     state: door.readClassState(classId),
@@ -53,7 +55,7 @@ export function readObservations(classId: ClassId, asked: FeedAsked, door = DOOR
     today: door.readToday(classId),
   };
   return {
-    feed: feedOf(noticed, asked),
+    feed: feedOf(noticed, { ...asked, filters }),
     chips: chips(filters, students),
     isFiltered: hasFilters(filters),
     tags: door.readTags(classId),

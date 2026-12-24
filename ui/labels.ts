@@ -14,5 +14,6 @@ export const LABELS = {
   show: 'Show',
   hide: 'Hide',
   offline: 'Offline. Changes will be saved when you reconnect.',
+  tryAgain: 'Try Again',
   updated: 'FullVision Was Updated',
 } as const;
