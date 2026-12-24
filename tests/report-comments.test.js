@@ -251,6 +251,7 @@ it('marks a draft with old pronouns, by the ones kept with it too, and never an 
   expect(isMarked("Ethan's work is strong. He tries.", he)).toBe(false);
   expect(isMarked('He helps his group finish their lab.', he)).toBe(false);
   expect(isMarked('They tried.', null)).toBe(true);
+  expect(isMarked('He tried. They finished.', he)).toBe(true); // each sentence by itself
   expect(isMarked('Xe tries.', xe)).toBe(true);
   expect(isMarked('Xe tries.', null)).toBe(false); // today's page looks for he, she, they and the ones kept
   expect(isMarked('She tries.', null)).toBe(true);
@@ -261,4 +262,12 @@ it('keeps the last student of each class apart', () => {
   keepLastStudent(cid, 'ana');
   keepLastStudent(other, 'ben');
   expect([readLastStudent(cid), readLastStudent(other)]).toEqual(['ana', 'ben']);
+});
+
+it('calls a comment a draft though it was approved once, before it was changed', () => {
+  // As today's page leaves it: the approval goes, and when it was stays with the draft's notes.
+  const was = { narrative: 'Changed since.', approvedAt: null, draftMeta: { approved_at: '2026-12-01T20:00:00Z' } };
+  saveTermRatings(cid, { ana: { 'term-1': was } });
+  expect(readComments(cid, 1)[0]).toMatchObject({ isApproved: false, approvedOn: '' });
+  expect(readComments(cid, 2)[0].earlier).toMatchObject([{ report: 1, isApproved: false }]);
 });

@@ -37,17 +37,24 @@ export function pronounWords(onFile: string): readonly string[] {
 const holds = (text: string, words: readonly string[]) =>
   words.some(word => new RegExp(`(^|[^a-z])${word}($|[^a-z])`, 'i').test(text));
 
-/** True when the draft holds a word of he, she or they, or of the set kept with it, that isn't the student's now. As
-    writtenWith (teacher/report-questionnaire.ts), but for its last step: whether the sentence is one of the comment
-    bank's, which takes the bank to tell. So this also says yes to a sentence the teacher typed, which today's page
-    leaves as it is. `kept`: the four words, or none. */
+/** Whether a sentence says one of these of the student. "Her" in the middle of a sentence is a title's ("Her Story"). */
+const saysOwn = (sentence: string, words: readonly string[]) =>
+  words.some(word =>
+    new RegExp(`(^|[^A-Za-z])${word}($|[^A-Za-z])`).test(sentence.replace(/^[A-Z]/, first => first.toLowerCase())),
+  );
+
+/** True when the draft holds a word of he, she or they, or of the set kept with it, that isn't the student's now: the
+    words writtenWith looks for (teacher/report-questionnaire.ts). It then asks whether the sentence is one of the comment
+    bank's, and this can't, so it can say yes to a sentence the teacher typed, which today's page leaves as it is. It says
+    no to an old "they" in a sentence that has the student's own word too. `kept`: the four words, or none. */
 export function mayHaveOldPronouns(text: string, onFile: string, kept: readonly string[]): boolean {
   const now = pronounWords(onFile);
-  const own = now.filter(word => !THEY.includes(word));
+  // "It" is a word for anything, so it doesn't show that a sentence is up to date.
+  const own = now.filter(word => !THEY.includes(word) && !['it', 'its', 'itself'].includes(word));
   return [pronounWords('he/him'), pronounWords('she/her'), THEY, kept].some(set => {
     const old = set.filter(word => /^[a-z]+$/i.test(word) && !now.includes(word.toLowerCase()));
     // "They" is a word for assignments and classmates too: not counted in a sentence that says the student's own.
-    const isOld = (sentence: string) => holds(sentence, old) && !(set === THEY && holds(sentence, own));
+    const isOld = (sentence: string) => holds(sentence, old) && !(set === THEY && saysOwn(sentence, own));
     return text.split(/(?<=[.!?…]["”]?\s)/).some(isOld);
   });
 }
