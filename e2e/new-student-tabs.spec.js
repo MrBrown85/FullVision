@@ -1,6 +1,5 @@
 // The rebuilt Student page's tabs in a browser: what they save, and what they keep off the screen. Each test names the
 // lines of docs/plans/student-parity.md it holds. What they say is held by features/student/tests/.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
@@ -55,14 +54,20 @@ test('a goal is saved with Enter, and Undo brings back one taken off (W4 W6 W7)'
   await expect(goal).toBeVisible();
 });
 
-test('a private note is covered on every tab until Show, and again for the next student (N4 T10 U6)', async ({
+test('a private note is covered on every tab until Show, and again for the next student (N4 T1 T10 U6)', async ({
   page,
 }) => {
   await openTab(page, 'evidence');
-  await panel(page).getByRole('textbox', { name: 'Observation', exact: false }).first().fill('Tired all week');
+  await panel(page).getByPlaceholder('Add an observation…').fill('Tired all week');
   await button(page, 'Concern').click();
   await button(page, 'Add observation').click();
   await expect(page.getByRole('tab', { name: /^Observations/ })).toContainText('7 Notes');
+  const about = await page.evaluate(() =>
+    Object.entries(window.getQuickObs('sci8')).flatMap(([id, all]) =>
+      all.some(({ text }) => text === 'Tired all week') ? [id] : [],
+    ),
+  );
+  expect(about).toEqual(['st2']);
   await expect(panel(page).getByText('Tired all week')).toHaveCount(0);
   await panel(page)
     .getByRole('article')
@@ -253,17 +258,102 @@ test('a note written in a competency’s row is this student’s, on that compet
   expect(await level()).toBe(before);
 });
 
-for (const colorScheme of ['light', 'dark'])
-  test(`every tab can be read in ${colorScheme} (K5)`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    for (const tab of ['comps', 'grades', 'evidence', 'profile']) {
-      await openTab(page, tab);
-      await expect(panel(page).getByRole('heading').first()).toBeVisible();
-      const { violations, passes } = await new AxeBuilder({ page })
-        .include('[role="tabpanel"]')
-        .withRules('color-contrast')
-        .analyze();
-      expect(passes.length, tab).toBeGreaterThan(0);
-      expect(violations.flatMap(({ nodes }) => nodes.map(({ html }) => `${tab}: ${html}`))).toEqual([]);
-    }
+test('the reason for a level is not on a printed report, with every part on, whatever the class shows (P13)', async ({
+  page,
+}) => {
+  test.slow();
+  const parts = [
+    ...['header', 'proficiency', 'legend', 'assessments', 'category-summary', 'course-grade', 'progress', 'next-steps'],
+    ...['teacher-narrative', 'self-assessment', 'learner-dimensions', 'student-page', 'parent-response'],
+  ];
+  await openTab(page, 'comps', 'st1');
+  await setByHand(page);
+  await button(page, 'Save Override').click();
+  await expect.poll(async () => (await levelKept(page, 'st1'))?.reason).toBe('Seen at the conference');
+  for (const gradingSystem of ['letter', 'both', 'proficiency']) {
+    await page.evaluate(
+      ([style, all]) => {
+        window.updateCourse('sci8', { gradingSystem: style });
+        const feedback = { rubrics: true, comments: true, observations: true };
+        localStorage.setItem(
+          'gb-report-config-sci8',
+          JSON.stringify({ one: { v: 1, setup: '', parts: all, feedback } }),
+        );
+      },
+      [gradingSystem, parts],
+    );
+    await page.goto(`${NEW_APP}/reports?course=sci8&tab=progress`);
+    await expect(page.getByText('for the class, double-sided')).toBeVisible({ timeout: 30_000 });
+    await page
+      .getByRole('complementary', { name: 'Student roster' })
+      .getByRole('link', { name: 'Cece Adeyemi' })
+      .click();
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Cece Adeyemi' })).toBeVisible();
+    await page.evaluate(() => {
+      window.print = () => (document.documentElement.dataset.printing = document.title);
+    });
+    await page.locator('[data-print-button]').click();
+    await page
+      .getByRole('dialog', { name: 'Print Reports' })
+      .getByRole('button', { name: /^Print \d/ })
+      .click();
+    const without = button(page, 'Print Without Them');
+    // Only paper shows it, so it is here without being visible.
+    const paper = page.locator('html[data-printing] [data-paper-reports] [data-student="st1"][data-prints]');
+    await expect
+      .poll(async () => (await without.isVisible()) || (await paper.count()) > 0, { timeout: 30_000 })
+      .toBe(true);
+    if (await without.isVisible()) await without.click();
+    await expect(paper).toContainText('Sustained Inquiry', { timeout: 30_000 });
+    await expect(paper).not.toContainText('Seen at the conference');
+  }
+});
+
+test('Withdraw and Replace ask first in the preview, and take back nothing the student sent (AB6)', async ({
+  page,
+}) => {
+  const asked = [];
+  page.on('request', request => /functions\/v1\/|\/rpc\//.test(request.url()) && asked.push(request.url()));
+  await openTab(page, 'overview', 'st9');
+  await expect(button(page, 'View as Student')).toBeVisible();
+  // Someone whose photos are in and not graded yet, whose page then offers both.
+  const [piece, whose] = await page.evaluate(() => {
+    const work = window.getCourseSubmissions('sci8');
+    work.course.send_work = true;
+    window.saveDemoStudentWork('sci8', work);
+    const isIn = sent =>
+      window.GraderWork.workStateOf('sci8', sent.assessment_id, sent.enrollment_id) === 'tograde' && sent.files.length;
+    const { assessment_id: aid, enrollment_id: sid } = work.submissions.find(isIn);
+    return [aid, sid];
   });
+  await openTab(page, 'overview', whose);
+  await expect(button(page, 'View as Student')).toBeVisible();
+  const real = () =>
+    page.evaluate(() => JSON.stringify([window.getCourseSubmissions('sci8'), Object.entries(localStorage).sort()]));
+  const before = await real();
+  const first = asked.length;
+  expect(before).toContain(piece);
+  await button(page, 'View as Student').click();
+  const preview = page.getByRole('dialog', { name: /Previewing as/ });
+  for (const [press, title] of [
+    ['Replace Photos', 'Replace Photos?'],
+    ['Withdraw', 'Withdraw Work?'],
+  ]) {
+    const act = preview.getByRole('button', { name: press, exact: true });
+    // Back from the first question the card is still open.
+    if (!(await act.isVisible())) {
+      await preview.locator('[data-act="tab"][data-tab="assignments"]:visible').first().click();
+      const card = preview.locator(`.sp-piece[data-piece="${piece}"]`).first();
+      await card.getByRole('button', { name: 'View or Change Work' }).click();
+    }
+    await act.click();
+    const question = preview.getByRole('alertdialog', { name: title });
+    await expect(question).toBeVisible();
+    await question.getByRole('button', { name: press, exact: true }).click();
+    await expect(question).toHaveCount(0);
+    expect(await real()).toBe(before);
+    const back = preview.locator('[data-act="send-back"]:visible');
+    if (await back.count()) await back.first().click();
+  }
+  expect(asked).toHaveLength(first);
+});

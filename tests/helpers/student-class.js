@@ -30,6 +30,7 @@ const score = (assessmentId, tagId, given, date, more) => ({
 
 export function seedStudentClass(gradingSystem, config = {}) {
   clearClass(CID);
+  localStorage.clear();
   seedClass(CID, {
     students: [
       { id: ANA, firstName: 'Ana', lastName: 'Adams' },

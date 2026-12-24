@@ -134,3 +134,23 @@ it('says the calculated level whatever is set, and the four in the class’s ord
   expect(readLevelByHand(CID, ANA, 'secA').workedOut.text).toBe('67%');
   expect(readLevelByHand(CID, ANA, 'secC').workedOut.text).toBe('—');
 });
+
+it('gives Course Grade the same percent as the header, whatever the class shows, and — with none (Q2)', () => {
+  const said = style => (inStyle(style), grades().grade.text);
+  expect(['letter', 'proficiency', 'both'].map(said)).toEqual(['IE 48.4%', '2.3 Developing', '2.3 · IE 48.4%']);
+  _cache.scores[CID] = {};
+  _cache.statuses[CID] = {};
+  clearProfCache();
+  noteChoice();
+  expect(grades().grade.text).toBe('—');
+});
+
+it('puts work with no unit, category or type in a group of its own, last (R2)', () => {
+  const { assessments } = _cache;
+  assessments[CID].find(({ id }) => id === 'essay').categoryId = null;
+  noteChoice();
+  const groups = by => grades(by).groups.map(({ name, rows }) => [name, rows.map(({ title }) => title)]);
+  expect(groups('module')).toEqual([['No Unit', ['ahead', 'skill', 'trip', 'essay', 'lab', 'quiz']]]);
+  expect(groups('category').at(-1)).toEqual(['No Category', ['essay']]);
+  expect(groups('type').at(-1)).toEqual(['No Type', ['ahead', 'trip', 'essay']]);
+});

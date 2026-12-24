@@ -136,12 +136,7 @@ function Bar({ tab, view }: { readonly tab: NotesTab; readonly view: NotesView }
 function Month(props: NotesTab['months'][number] & { readonly view: NotesView; readonly found: ObservationId | null }) {
   const { noteCard } = useWays();
   const { view, found } = props;
-  const asks = {
-    uncovered: view.uncovered,
-    onShow: view.onShow,
-    onType: (type: NotesView['asks']['type']) => view.ask({ type }),
-    onTag: (search: string) => view.ask({ search }),
-  };
+  const asks = { uncovered: view.uncovered, onShow: view.onShow };
   return (
     <section>
       <h4>{props.name}</h4>
