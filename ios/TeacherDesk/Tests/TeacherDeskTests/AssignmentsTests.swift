@@ -177,14 +177,6 @@ struct AssignmentsTests {
     try page.spoken.key(" ", 49)
     try await until { page.spoken.isOpen(folder.cards[0].title) == false }
     try page.spoken.key("\u{F700}", 126)
-    try await Task.sleep(for: .seconds(1))
-    print("KEYBOARD", page.spoken.hasKeyboard, page.spoken.window.firstResponder ?? "none")
-    for part in page.spoken.parts(of: page.spoken.window)
-    where SpokenWindow.asked(part, "accessibilityLabel") as? String == "Unit 1" {
-      print(
-        "PART", type(of: part), SpokenWindow.asked(part, "accessibilityRole") ?? "-",
-        part.value(forKey: "accessibilityFocused") ?? "-")
-    }
     try await until { page.spoken.hasKeyboard.contains(folder.name) }
     try page.spoken.key("\r", 36)
     try await until { page.spoken.isOpen(folder.name) == false }

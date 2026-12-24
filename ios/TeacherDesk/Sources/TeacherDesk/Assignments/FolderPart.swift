@@ -48,7 +48,7 @@ struct FolderPart<Card: View>: View {
       if isMovable { Grip(moved: .module(Door.ModuleId(rawValue: folder.key)), model: model) }
       Chevron(isOpen: folder.isOpen)
       if folder.isUngrouped {
-        name(Text(folder.name).font(.system(size: Look.textMd, weight: .bold)))
+        name(Text(folder.name).font(.system(size: Look.textMd, weight: .bold)).accessibilityHidden(true))
       } else {
         ModuleColour(folder: folder, model: model)
         name(ModuleName(folder: folder, model: model))
@@ -71,8 +71,11 @@ struct FolderPart<Card: View>: View {
   private func name(_ words: some View) -> some View {
     words
       .background {
+        // Unseen behind the name, not hidden: it is the heading VoiceOver reads, and where the keyboard is.
         Text(folder.name)
-          .hidden()
+          .foregroundStyle(.clear)
+          .lineLimit(1)
+          .accessibilityLabel(folder.name)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(.h2)
           .overlay { head.triangle(isOpen: folder.isOpen) }
