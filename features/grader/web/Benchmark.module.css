@@ -72,3 +72,11 @@
 .figures dd:not([data-level='0']) {
   color: var(--level-words);
 }
+
+/* On one line of their own, whatever the numbers come to. */
+@container (width < 700px) {
+  .numbers > .figures {
+    flex: 1 0 100%;
+    column-gap: var(--space-4);
+  }
+}

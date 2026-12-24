@@ -12,7 +12,6 @@ import { hasFilters } from '../model/filters.ts';
 import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
 import { LABELS } from '../model/labels.ts';
-import type { TodayAt } from './Gradebook.tsx';
 import { FilterPanel } from './FilterPanel.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
 import css from './Toolbar.module.css';
@@ -41,7 +40,7 @@ export function Toolbar(props: {
   readonly onView: (view: View) => void;
   /** The kind of work Show's pointer rests on. */
   readonly onPreview: (show: Show) => void;
-  readonly todayAt: TodayAt;
+  readonly newAssessment: string;
   readonly onPrint: (filtered: Page['filtered']) => void;
 }) {
   const { classId, page } = props;
@@ -57,7 +56,7 @@ export function Toolbar(props: {
       <div className={css['more']}>
         <MoreMenu classId={classId} onPrint={() => props.onPrint(page.filtered)} />
       </div>
-      <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
+      <a className={css['new']} href={props.newAssessment}>
         {LABELS.newAssessment}
       </a>
     </div>

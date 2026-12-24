@@ -37,6 +37,8 @@ const copyAsWritten = {
     cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
     // Read by address with the first PDF, and its fonts and decoders as one needs them (shared/photo-readers.ts).
     cpSync(resolve(ROOT, 'vendor/pdfjs'), resolve(OUT, 'vendor/pdfjs'), { recursive: true });
+    // Demo Mode's sample hand-ins, asked for by address.
+    cpSync(resolve(ROOT, 'assets/sample-work'), resolve(OUT, 'assets/sample-work'), { recursive: true });
     copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },

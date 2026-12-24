@@ -46,11 +46,19 @@ export function openUnit({ classId, assessmentId, studentId, opened }: GraderPla
   return units.find(unit => (opened ? isStill(opened, unit) : unit.members.includes(studentId))) ?? null;
 }
 
-/** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now. */
+/** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now.
+    An undo on the grade already open leaves whose work shows as it is. */
 export function openOn(place: GraderPlace, studentId: StudentId, door: QueueReads = DOOR): GraderPlace {
   const from = { ...place, studentId, opened: null };
-  return { ...from, opened: openUnit(from, door) };
+  const opened = openUnit(from, door);
+  const isSame = place.opened !== null && opened !== null && isStill(place.opened, opened);
+  return { ...from, studentId: isSame ? place.studentId : studentId, opened };
 }
+
+/** Whose work is beside the grade: in a group, the member the page was opened on. ‹ and › pick nobody, and open the one
+    the grade is read from. */
+export const worksOwner = ({ studentId }: GraderPlace, unit: GradeUnit): StudentId =>
+  unit.members.includes(studentId) ? studentId : unit.studentId;
 
 /** Whose cell the page behind goes back to: who it opened on, or once they have left the group, another it shows. */
 export const endsOn = ({ studentId, order }: GraderPlace, { studentId: shown, members }: GradeUnit): StudentId =>
@@ -76,11 +84,24 @@ export function unitsInOrder(place: GraderPlace, door: QueueReads = DOOR): reado
   return byGroup || !order.length ? listed : [...listed].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
+/** Whether ‹ and › stop at a grade. */
+export type IsListed = (unit: GradeUnit) => boolean;
+const everyone: IsListed = () => true;
+
+/** "3 of 27": where the grade on the page is among those ‹ and › go through. One Show has just let go of still counts
+    while it is open, so a Return doesn't move the numbers. '' for the only one. */
+export function countFrom(place: GraderPlace, door: QueueReads = DOOR, isListed = everyone): string {
+  const open = openUnit(place, door)?.studentId;
+  const counted = unitsInOrder(place, door).filter(unit => unit.studentId === open || isListed(unit));
+  const at = counted.findIndex(({ studentId }) => studentId === open);
+  return at >= 0 && counted.length > 1 ? `${at + 1} of ${counted.length}` : '';
+}
+
 /** ‹ and ›. Each passes over the grades that aren't `isListed`. */
 export function stepsFrom(
   place: GraderPlace,
   door: QueueReads = DOOR,
-  isListed: (unit: GradeUnit) => boolean = () => true,
+  isListed = everyone,
 ): readonly [GraderStep, GraderStep] {
   const units = unitsInOrder(place, door);
   const open = openUnit(place, door);

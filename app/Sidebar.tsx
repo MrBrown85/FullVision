@@ -1,5 +1,5 @@
-import type { MouseEvent } from 'react';
 import { useLocation, useNavigate } from '@tanstack/react-router';
+import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
@@ -17,7 +17,6 @@ import {
 import type { RosterOrder, RosterShow } from '../data-api/roster.ts';
 import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
-import { tabLinked } from '../features/student/model/tabs.ts';
 import { ChoiceMenu } from '../ui/ChoiceMenu.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { LevelBadge } from '../ui/LevelBadge.tsx';
@@ -25,6 +24,7 @@ import { Picker } from '../ui/Picker.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
+import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
 import css from './Sidebar.module.css';
 import { usePicked } from './usePicked.tsx';

@@ -2,6 +2,8 @@
 import { readAssessment } from './assessments.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import type { ClassClock } from './classClock.ts';
+import { clockOf } from './classClock.ts';
 import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
@@ -9,7 +11,7 @@ import { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT }
 import { getAllQuickObs, isOpenConcern } from '../shared/data-observations.ts';
 import { getTermRatings } from '../shared/data-term-ratings.ts';
 import { _localDayOf } from '../shared/data-utilities.ts';
-import { COURSES, courseToday } from '../shared/data.ts';
+import { courseToday } from '../shared/data.ts';
 import { _loadOlderObservations, _olderObservationsLoading, olderOwedFrom } from '../shared/older-observations.ts';
 import type { ObservationContext, ObservationType, Tag } from './observations.ts';
 import { CONTEXTS, toTag, TYPES } from './observations.ts';
@@ -60,21 +62,6 @@ export function coverOf(
   return { key, isCovered, text: isCovered ? '' : note.text };
 }
 
-function clockOf(classId: ClassId) {
-  try {
-    return clockIn(textOf(fieldsOf(fieldsOf(COURSES)[classId])['timezone']) || 'America/Vancouver');
-  } catch {
-    return clockIn('UTC'); // a zone this browser doesn't know: today is UTC's then too (courseDayOf)
-  }
-}
-
-function clockIn(timeZone: string) {
-  return {
-    day: new Intl.DateTimeFormat('sv-SE', { timeZone }), // which writes a day as 2026-10-16
-    time: new Intl.DateTimeFormat('en-CA', { timeZone, hour: 'numeric', minute: '2-digit' }),
-  };
-}
-
 /** The reports that quote each note, by the student and the note. */
 function quotesIn(classId: ClassId): ReadonlyMap<string, readonly number[]> {
   const quotes = new Map<string, readonly number[]>();
@@ -96,7 +83,7 @@ function quotesIn(classId: ClassId): ReadonlyMap<string, readonly number[]> {
  * up on Friday about Tuesday) keeps the day it was given, as today's page files it. Any other takes the class's day at
  * that moment, since the data layer dates a note by this device's day. One with no time takes the day it was given, at
  * noon, and shows no time. Null with neither. */
-function whenOf(note: ReturnType<typeof fieldsOf>, clock: ReturnType<typeof clockIn>) {
+function whenOf(note: ReturnType<typeof fieldsOf>, clock: ClassClock) {
   const written = textOf(note['created']);
   const given = textOf(note['date']);
   const at = new Date(written);

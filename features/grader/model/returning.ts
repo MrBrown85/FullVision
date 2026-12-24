@@ -51,7 +51,7 @@ interface ReturnLine {
 }
 
 interface ReturnButton extends ReturnLine {
-  /** What it does, or why it is grey. */
+  /** What it does, or why it is grey. '' where the words beside it say so. */
   readonly tip: string;
   readonly isOff: boolean;
 }
@@ -59,7 +59,7 @@ interface ReturnButton extends ReturnLine {
 export interface GraderReturning {
   /** "Draft" or "Revising", a mark before the words. '' for none. */
   readonly mark: string;
-  /** "Saved. Not returned yet." or "Returned Nov 3". '' for none. */
+  /** "Saved. Not returned yet.", "Returned Nov 3", or why a revision can't be returned. '' for none. */
   readonly words: string;
   /** Under them: "Leo still sees the grade you returned Nov 3." '' for nothing. */
   readonly stillSees: string;
@@ -96,7 +96,7 @@ export function returningOf({ stands, day, isGiven, canTakeBack }: ReturnState, 
     case 'empty':
       return { ...none, button: { ...RETURN, tip: LABELS.emptyTip, isOff: true } };
     case 'revised':
-      return { ...none, button: { ...RETURN, tip: LABELS.revisedTip, isOff: true } };
+      return { ...none, words: LABELS.revisedTip, button: { ...RETURN, tip: '', isOff: true } };
   }
 }
 

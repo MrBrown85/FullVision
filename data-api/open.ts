@@ -9,11 +9,16 @@ import { initData } from '../shared/data-class-loading.ts';
 import { getActiveCourse } from '../shared/data-course-list.ts';
 import { switchActiveCourse } from '../shared/data-courses-terms.ts';
 import { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
-import { initAllCourses } from '../shared/data-landing.ts';
+import { _savedClassListFor, initAllCourses } from '../shared/data-landing.ts';
 import { migrateAllStudents } from '../shared/data-shape-upgrades.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { COURSES } from '../shared/data.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 import { startDemoMode } from '../shared/sign-in.ts';
 
 let started = false;
+/** The class list saved on this device, once it has opened ahead of the server's. */
+let savedList: unknown = null;
 
 /** The class last open. Null when the teacher has none. */
 export function openClassId(): ClassId | null {
@@ -25,7 +30,10 @@ export function openClassId(): ClassId | null {
     at once, and nothing is sent until the check passes. */
 export async function openFullVision(signInCheck?: Promise<unknown>): Promise<ClassId | null> {
   started = true;
+  const teacher = signInCheck && !inDemoMode() && v2Queue.savedUser()?.id;
+  const isSaved = Boolean(teacher && _savedClassListFor(teacher));
   await initAllCourses(signInCheck ? { signInCheck } : null);
+  if (isSaved) savedList = COURSES;
   const first = openClassId();
   if (first) await initData(first);
   // The server's list, taken while that class loaded, may no longer hold it.
@@ -40,19 +48,16 @@ const broken = new Set<ClassId>();
 
 /** Whether the last try to open it broke off. The data layer doesn't say so of the class itself. */
 export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
+/** Whether the class list is the server's. Until it is, a class made on another device may be missing from it. */
+export function readListState(): 'read' | 'on its way' | 'not read' {
+  if (isSupabaseDegraded()) return 'not read';
+  return savedList && savedList === COURSES ? 'on its way' : 'read';
+}
 
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
-    screen. */
+    screen. Asked twice for the same class, both are true. */
 export async function openClass(classId: ClassId): Promise<boolean> {
-  if (!may(classId, 'view')) return false;
-  broken.delete(classId);
-  try {
-    return await arrive(classId);
-  } catch (failure) {
-    broken.add(classId);
-    noteChoice();
-    throw failure;
-  }
+  return may(classId, 'view') && ((await arrive(classId)) || openClassId() === classId);
 }
 
 let arriving: symbol | null = null; // the last call to arrive, not its class: one class can be picked twice
@@ -60,8 +65,12 @@ let arriving: symbol | null = null; // the last call to arrive, not its class: o
 async function arrive(classId: ClassId): Promise<boolean> {
   const call = Symbol();
   arriving = call;
+  broken.delete(classId);
   try {
     return await switchActiveCourse(classId);
+  } catch (failure) {
+    broken.add(classId);
+    throw failure;
   } finally {
     if (arriving === call) {
       arriving = null;

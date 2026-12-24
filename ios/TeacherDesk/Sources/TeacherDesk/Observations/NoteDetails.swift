@@ -155,8 +155,8 @@ private struct NoteChip: View {
       .background(Look.controlFill, in: .rect(cornerRadius: 6))
     }
     .buttonStyle(.plain)
-    .help("\(Rules.ObservationsLabels.remove) \(name)")
-    .accessibilityLabel("\(Rules.ObservationsLabels.remove) \(name)")
+    .help("\(Rules.SharedLabels.remove) \(name)")
+    .accessibilityLabel("\(Rules.SharedLabels.remove) \(name)")
   }
 }
 

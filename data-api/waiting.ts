@@ -78,7 +78,7 @@ interface Question {
 }
 
 /** The class's own day: an evening in BC is already the next day in the time the server keeps. */
-export const shortDay = (classId: ClassId, time: unknown): string =>
+const shortDay = (classId: ClassId, time: unknown): string =>
   textOf(formatShortDate(courseDayOf(classId, textOf(time))));
 
 /** Null while the class takes no questions. */

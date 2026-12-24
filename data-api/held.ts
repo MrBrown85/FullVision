@@ -233,6 +233,18 @@ export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolea
   return !isGiven && !stillShared(cell, left, changed).some(part => since.includes(part));
 }
 
+/** What a score given to the whole work, or cleared, leaves as it is. A row's comments go when it is cleared. */
+const APART = ['comment', 'reportNote', 'status', ...DIBELS_PERIODS].map(textOf);
+
+/** Whether a row has a newer mark or comment, or a box a newer tick, than a save left, where that save changed nothing. */
+export function isNewerBeside(cell: Cell, left: Held, changed: readonly string[]): boolean {
+  const others = changedIn(left, holdNow(cell, left.students)).filter(part => !changed.includes(part));
+  return stillShared(cell, left, others).some(part => {
+    const [, name] = part.split(' '); // none for the group's grade set aside
+    return name !== undefined && !APART.includes(name);
+  });
+}
+
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
     one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
     One the save split off stays graded separately: their grade is their own, and back in the group they would lose it.

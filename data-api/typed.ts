@@ -12,7 +12,7 @@ import { courseToday } from '../shared/data.ts';
 import { Grader } from '../shared/grader.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
-import { changedIn, entriesOf, type Held, holdNow, isAs, putBack, ticksOf } from './held.ts';
+import { changedIn, entriesOf, type Held, holdNow, isAs, isNewerBeside, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
 import { canGoOn, canUndo, dropChange, lastChange, remember } from './undo.ts';
 
@@ -26,11 +26,14 @@ function remembered(
   cell: Cell,
   write: () => Saved,
   rowId: RowId | null,
-  isHeld: () => boolean,
+  isOnRows: boolean,
   was = holdNow(cell),
   isAgain = false,
 ): Saved {
   const { classId, studentId, assessmentId } = cell;
+  // Missing and Excused work takes a status and an Overall Comment, but no score and no comment on a row.
+  const isHeld = () => isOnRows && readMark(cell).locked;
+  if (!refusal(cell) && isHeld()) return { saved: false, why: 'locked' };
   const saved = write();
   if (!saved.saved) return saved;
   const left = holdNow(cell, was.students);
@@ -45,39 +48,35 @@ function remembered(
     takeBack: () => {
       putBack(cell, was, left, changed);
       const back = holdNow(cell, was.students);
-      return () => isAs(cell, back, changed) && remembered(cell, write, rowId, isHeld, holdNow(cell), true).saved;
+      // A score given to the whole work, or cleared, writes over rows it had not changed too.
+      const isSafe = () => isAs(cell, back, changed) && !(isOnRows && !rowId && isNewerBeside(cell, left, changed));
+      return () => isSafe() && remembered(cell, write, rowId, isOnRows, holdNow(cell), true).saved;
     },
   });
   return saved;
 }
 
-/** Saves a score so that it can be undone. Missing or Excused work keeps the score it had until the status is off. */
-export function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved {
-  const isHeld = () => readMark(cell).locked;
-  if (!refusal(cell) && isHeld()) return { saved: false, why: 'locked' };
-  return remembered(cell, write, rowId, isHeld);
-}
-
-/** A status and a comment go on Missing and Excused work too, and so does their undo. */
-const isNeverHeld = () => false;
+/** Saves a score so that it can be undone: one row's, or the whole work's. */
+export const undoably = (cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved =>
+  remembered(cell, write, rowId, true);
 
 /** Missing, Excused or Late, or null to take it off. */
 export const typeStatus = (cell: Cell, status: Status | null): Saved =>
-  remembered(cell, () => setStatus(cell, status), null, isNeverHeld);
+  remembered(cell, () => setStatus(cell, status), null, false);
 
 /** The comment last saved: what its cell held before it was begun, and as that save left it. `box`: which comment. */
 let typing: { readonly change: ChangeId; readonly box: string; readonly was: Held; readonly left: Held } | null = null;
 
 /** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between, and
     the Grader has not been opened, nor the grade returned, between. */
-function typeWords({ rowId, ...cell }: RowCell, which: string, write: () => Saved, isHeld: () => boolean): Saved {
+function typeWords({ rowId, ...cell }: RowCell, which: string, write: () => Saved): Saved {
   const box = [cell.classId, cell.studentId, cell.assessmentId, rowId ?? '', which].join('|');
   const last = lastChange(cell.classId);
   const isOn = last !== null && typing?.change === last && typing.box === box && canGoOn(last) && canUndo(last);
   const begun =
     isOn && typing && !changedIn(typing.left, holdNow(cell, typing.was.students)).length ? typing.was : null;
   const was = begun ?? holdNow(cell);
-  const saved = remembered(cell, write, rowId, isHeld, was);
+  const saved = remembered(cell, write, rowId, rowId !== null, was);
   if (!saved.saved) return saved;
   const change = lastChange(cell.classId); // still `last` when the comment is back to what it was
   if (begun && last) dropChange(last);
@@ -87,14 +86,11 @@ function typeWords({ rowId, ...cell }: RowCell, which: string, write: () => Save
 
 /** The Overall Comment. */
 export const typeComment = (cell: Cell, comment: string): Saved =>
-  typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment), isNeverHeld);
+  typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment));
 
 /** A comment on one row. Missing and Excused work takes none. */
-export function typeRowComment(cell: Cell, rowId: RowId, which: string, write: () => Saved): Saved {
-  const isHeld = () => readMark(cell).locked;
-  if (!refusal(cell) && isHeld()) return { saved: false, why: 'locked' };
-  return typeWords({ ...cell, rowId }, which, write, isHeld);
-}
+export const typeRowComment = (cell: Cell, rowId: RowId, which: string, write: () => Saved): Saved =>
+  typeWords({ ...cell, rowId }, which, write);
 
 /** Gives a level to some of the work's rows. It is dated the day of the work. On work with no date it is dated `undated`,
     or with '' it keeps the day it had, and a new one is dated today. */
@@ -158,8 +154,8 @@ export function hasScore(cell: RowCell): boolean {
   return scored.length > 0 || ticksOf(cell).length > 0;
 }
 
-/** Takes off the score, and a rubric's ticks with it. The comments stay, and so does Late. The score kept under Missing
-    or Excused is not cleared. */
+/** Takes off the score, and with it a rubric's ticks and each row's own comments. The Overall Comment and the Note for
+    the Report stay, and so does Late. The score kept under Missing or Excused is not cleared. */
 export const clearScore = (cell: Cell): Saved =>
   undoably(cell, () => save(cell, refusal(cell), () => clearCell(cell.classId, cell.studentId, cell.assessmentId)));
 

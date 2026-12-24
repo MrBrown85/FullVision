@@ -17,9 +17,9 @@ const Q = {
   code: 'Q',
   name: 'Learning Disability',
   words: '',
-  isLowIncidence: false,
   needsIep: true,
   isModified: false,
+  isLowIncidence: false,
 };
 
 const made = (firstName: string, lastName: string, more: Partial<StudentRow> = {}): StudentRow => ({

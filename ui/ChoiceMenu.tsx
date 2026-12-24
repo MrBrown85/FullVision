@@ -8,8 +8,7 @@ interface ActionUnder {
   readonly onChoose: () => void;
 }
 
-/** A small text button that opens a menu of choices, the chosen one ticked. */
-export function ChoiceMenu<Id extends string>(props: {
+interface Props<Id extends string> {
   /** What a screen reader calls the button and its menu, with the choice in it: "Sort: Last Name". */
   readonly label: string;
   /** `count`: how many it shows. With none, it is grey. */
@@ -24,8 +23,14 @@ export function ChoiceMenu<Id extends string>(props: {
   /** A thing to do with them, under a line. */
   readonly action?: ActionUnder | null;
   readonly children: ReactNode;
-}) {
-  const choose = (key: unknown) => props.choices.filter(({ id }) => id === key).forEach(({ id }) => props.onChoose(id));
+}
+
+/** A small text button that opens a menu of choices, the chosen one ticked. */
+export function ChoiceMenu<Id extends string>(props: Props<Id>) {
+  const choose = (key: unknown) => {
+    const choice = props.choices.find(c => c.id === key);
+    if (choice) props.onChoose(choice.id);
+  };
   return (
     <MenuTrigger>
       <Button

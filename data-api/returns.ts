@@ -10,14 +10,18 @@ import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
-import { displayNameFirst } from '../shared/data-utilities.ts';
+import { displayNameFirst, formatShortDate } from '../shared/data-utilities.ts';
+import { courseDayOf } from '../shared/data.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import { Grader, GraderWork } from '../shared/grader.ts';
 import { QuizPiece } from '../shared/quiz-piece.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { dropChange, lastChange, remember } from './undo.ts';
-import { draftsAmong, holdsGrades, shortDay, takesWork } from './waiting.ts';
+import { draftsAmong, holdsGrades, takesWork } from './waiting.ts';
+
+/** "Nov 3", by the class's own day: an evening in BC is already the next day in the time the server keeps. */
+const classDay = (classId: ClassId, time: string): string => textOf(formatShortDate(courseDayOf(classId, time)));
 
 const STANDS = ['empty', 'draft', 'returned', 'revising', 'revised'] as const;
 
@@ -49,7 +53,7 @@ export const readReturnState = kept(
     const unassessed = QuizPiece.assessing(classId, assessmentId);
     return {
       stands,
-      day: at && shortDay(classId, at),
+      day: at && classDay(classId, at),
       isGiven,
       isUnassessed: students.some(id => unassessed[id]),
       canTakeBack: !area['revision'] && readReturned(classId, assessmentId, students).students.length > 0,
@@ -107,10 +111,10 @@ export const returnWords = (count: number) => ({
   question: textOf(GradeState.returnQuestion(count)), // "Return 3 Grades Now?"
 });
 
-/** One on its way back goes back first. */
+/** One of these on its way back stays returned: the Return is the newer choice. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
-  takeBackNow();
-  Grader.returnGrades(classId, assessmentId, [...students]);
+  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]))['enrollment_ids'];
+  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
 }
 
 /** Returns the one grade that is open, with its group's, and answers whether it was waiting. Returned so, a quiz goes even
@@ -128,9 +132,7 @@ export function returnGrades(classId: ClassId, assessmentId: AssessmentId, stude
   if (!may(classId, 'edit') || !holdsGrades(classId)) return false;
   const waiting = GraderWork.draftsIn(classId, assessmentId, [...studentIds]);
   if (!waiting.length) return false;
-  const students = GradeState.returnTogether(classId, assessmentId, waiting);
-  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, students))['enrollment_ids'];
-  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
+  give(classId, assessmentId, GradeState.returnTogether(classId, assessmentId, waiting).map(toStudentId));
   return true;
 }
 

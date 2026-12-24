@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Student } from '../../../data-api/students.ts';
 import type { ReturnLists } from '../../../data-api/returns.ts';
 import type { WhoShown } from '../model/queue.ts';
-import { showOf, stepsShown } from '../model/show.ts';
+import { countShown, showOf, stepsShown } from '../model/show.ts';
 import { ana, ben, cy, group, madeDoor, madePlace, single } from './made.ts';
 
 const ids = (students: readonly Student[]) => students.map(({ id }) => id);
@@ -45,6 +45,13 @@ it('takes ‹ and › over whoever it leaves out, and goes back to All when it r
   const ranOut = doorWith(lists([], [ana, ben]));
   expect(showOf(on(ben, 'toReturn'), ranOut)?.on).toBe('all');
   expect(around(on(ben, 'toReturn'), ranOut)).toEqual([ana.id, cy.id]);
+});
+
+it('counts only whoever Show is on, and the student on the page until it goes on from them', () => {
+  const count = (student: Student, found: ReturnLists) => countShown(on(student, 'toReturn'), doorWith(found));
+  expect(count(cy, lists([ana, cy]))).toBe('2 of 2');
+  expect(count(ben, lists([ana, cy], [ben]))).toBe('2 of 3');
+  expect(count(ben, lists([], [ana, ben]))).toBe('2 of 3');
 });
 
 it('lists a group for any member’s draft, one the page isn’t showing too, and as Returned only with none left', () => {

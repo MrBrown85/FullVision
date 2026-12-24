@@ -1,8 +1,9 @@
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './NotBuilt.module.css';
-import { todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
 
 /** In place of a page or a tab: what is so, and the way on. */
@@ -32,5 +33,14 @@ export function NotBuilt({ path, name }: { readonly path: string; readonly name:
   const classId = useDoor(openClassId);
   useTitle(`FullVision — ${name}`);
   const href = todayAt(path, classId ? { course: classId } : {});
-  return <Notice title={name} text="This page isn’t in the new FullVision yet." way={OPEN_TODAY} href={href} />;
+  return (
+    <Notice title={name} text="This page isn’t in the new FullVision yet." way={OPEN_TODAY} href={href}>
+      {/* The Dashboard's own button, until it is built. */}
+      {path === '/dashboard' && (
+        <Link className={css['link']} to={CLASS_SETTINGS_PAGE}>
+          Class Settings
+        </Link>
+      )}
+    </Notice>
+  );
 }

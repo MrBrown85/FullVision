@@ -6,10 +6,12 @@ import type { ReturnLists } from '../../../data-api/returns.ts';
 import { readReturnLists, readToReturn, returnWords } from '../../../data-api/returns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
-import type { GraderPlace, GraderStep, WhoShown } from './queue.ts';
-import { openUnit, stepsFrom, studentsOf, unitsInOrder } from './queue.ts';
+import type { GraderPlace, GraderStep, IsListed, WhoShown } from './queue.ts';
+import { countFrom, openUnit, stepsFrom, studentsOf, unitsInOrder } from './queue.ts';
 
-const DOOR = { readGradeUnits, readReturnLists, readStudents, readToReturn, returnWords };
+const LISTS = { readGradeUnits, readReturnLists, readStudents };
+const DOOR = { ...LISTS, readToReturn, returnWords };
+type ListReads = typeof LISTS;
 export type ShowReads = typeof DOOR;
 
 interface WhoChoice {
@@ -42,18 +44,16 @@ export interface GraderShow {
 
 const CHOICES = ['toReturn', 'returned', 'all'] as const;
 
-const isAny = (): boolean => true;
-
 /** Whether a grade is in a choice: a group is when one of its members is. It is in Returned only once nobody's waits. */
-function isIn(show: WhoShown, lists: ReturnLists): (unit: GradeUnit) => boolean {
-  if (show === 'all') return isAny;
+function isIn(show: WhoShown, lists: ReturnLists): IsListed {
+  if (show === 'all') return () => true;
   const waits = ({ members }: GradeUnit) => members.some(id => lists.toReturn.includes(id));
   if (show === 'toReturn') return waits;
   return unit => !waits(unit) && unit.members.some(id => lists.returned.includes(id));
 }
 
 /** Null with one student, on a reading benchmark, and in a class with no work and no Return. */
-function countsOf(place: GraderPlace, door: ShowReads) {
+function countsOf(place: GraderPlace, door: ListReads) {
   const students = studentsOf(place, door);
   const lists = students.length > 1 ? door.readReturnLists(place.classId, place.assessmentId) : null;
   if (!lists) return null;
@@ -64,11 +64,18 @@ function countsOf(place: GraderPlace, door: ShowReads) {
   return { lists, students, counts, on };
 }
 
-/** ‹ and ›, over whoever Show leaves out. */
-export function stepsShown(place: GraderPlace, door: ShowReads = DOOR): readonly [GraderStep, GraderStep] {
+function listedOf(place: GraderPlace, door: ListReads): IsListed | undefined {
   const found = countsOf(place, door);
-  return stepsFrom(place, door, found ? isIn(found.on, found.lists) : isAny);
+  return found ? isIn(found.on, found.lists) : undefined;
 }
+
+/** ‹ and ›, over whoever Show leaves out. */
+export const stepsShown = (place: GraderPlace, door: ListReads = LISTS): readonly [GraderStep, GraderStep] =>
+  stepsFrom(place, door, listedOf(place, door));
+
+/** "2 of 5", among whoever Show is on. */
+export const countShown = (place: GraderPlace, door: ListReads = LISTS): string =>
+  countFrom(place, door, listedOf(place, door));
 
 export function showOf(place: GraderPlace, door: ShowReads = DOOR): GraderShow | null {
   const found = countsOf(place, door);

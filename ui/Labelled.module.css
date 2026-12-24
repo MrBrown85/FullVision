@@ -1,0 +1,44 @@
+.labelled {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* One height and look for whatever is filled in, side by side. */
+.labelled :is(input, select) {
+  height: 40px;
+}
+
+.labelled select {
+  padding-inline: 14px 30px;
+  border-radius: 10px;
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
+.labelled [aria-invalid='true'] {
+  border-color: var(--score-1-text);
+}
+
+.problem {
+  color: var(--score-1-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.hint a {
+  color: var(--link);
+  font-weight: 500;
+}

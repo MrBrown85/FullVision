@@ -435,6 +435,31 @@ describe('Undo in a group', () => {
     expect([who.shown, who.same, who.blank, who.other].map(level)).toEqual([2, 2, 4, 1]);
   });
 
+  it('is cleared again for all of them on Redo, but not over a newer mark any of them has', async () => {
+    const at = await openIn('proficiency');
+    const { ctx, cid } = at;
+    const { FullVisionDoor: door, FullVisionRules: rules, Grader } = ctx;
+    const DATA = 'crit_sci8_lab_data';
+    const who = groupPiece(at, 'team-lab', RUBRIC_WORK);
+    const cell = { classId: cid, studentId: who.shown, assessmentId: 'team-lab' };
+    const marks = () =>
+      [who.shown, who.blank, who.same].map(sid => {
+        const { levels } = door.readMark({ ...cell, studentId: sid });
+        return [LAB, DATA].map(row => levels[row]?.level ?? null);
+      });
+    const all = (...levels) => [levels, levels, levels];
+    rules.levelPicked(cell, LAB, 3);
+    door.clearScore(cell);
+    door.undoLast(cid);
+    expect(marks()).toEqual(all(3, null));
+    expect(door.redoLast(cid)).not.toBe(null);
+    expect(marks()).toEqual(all(null, null));
+    door.undoLast(cid);
+    Grader.setLevel(cid, who.same, 'team-lab', DATA, 4); // on another device
+    expect(door.redoLast(cid)).toBe(null);
+    expect(marks()).toEqual(all(3, 4));
+  });
+
   it('gives one no longer Missing the grade the group has by then, and one with their own grade theirs', async () => {
     const at = await openIn('proficiency');
     const { ctx, cid } = at;
@@ -598,6 +623,32 @@ describe('Undo with something else changed since', () => {
     door.undoChange(change);
     expect(ctx.getRubricCheckIds(at.classId, 'st1', 'made-lab')).toEqual([boxes[1]]);
     expect(door.readMark(at).levels[ROW_1]).toMatchObject({ level: 3 });
+  });
+
+  it('does not clear the work again over a tick or a row’s comment since; an Overall Comment is put on again beside one', async () => {
+    const { ctx, boxes, door, rules, at } = await open();
+    const tickElsewhere = box => ctx.Grader.setTick(at.classId, 'st1', 'made-lab', box, true);
+    const ticks = () => ctx.getRubricCheckIds(at.classId, 'st1', 'made-lab');
+    rules.levelPicked(at, ROW_1, 3);
+    door.clearScore(at);
+    door.undoLast(at.classId);
+    tickElsewhere(boxes[0]);
+    expect(door.redoLast(at.classId)).toBe(null);
+    expect([door.readMark(at).levels[ROW_1]?.level, ticks()]).toEqual([3, [boxes[0]]]);
+    // Nor over a comment written since on a row, which Clear Score takes with it.
+    for (const [i, row] of [ROW_1, ROW_2].entries()) {
+      door.clearScore(at);
+      door.undoLast(at.classId);
+      ctx.Grader.setCriterionComment(at.classId, 'st1', 'made-lab', row, `Add dates ${i}.`);
+      expect(door.redoLast(at.classId)).toBe(null);
+      const card = rules.readGrader({ ...at, order: [], byGroup: false }).cards[i];
+      expect(card.comments[0].text).toBe(`Add dates ${i}.`);
+    }
+    rules.commentLeft(at, 'Better.');
+    door.undoLast(at.classId);
+    tickElsewhere(boxes[1]);
+    expect(door.redoLast(at.classId)).not.toBe(null);
+    expect([ctx.getScoreComment(at.classId, 'st1', 'made-lab'), ticks().length]).toEqual(['Better.', 2]);
   });
 
   it('puts a cleared level back under the comments written since, here or in another tab, and keeps them', async () => {
@@ -873,7 +924,9 @@ describe('What the Grader reads back', () => {
 describe('Return and Take Back', () => {
   const PAIR = ['st1', 'st2', 'st3']; // st3 is graded separately
 
-  /** What today's foot, Show and Take Back do for each press (assign-returns.ts, take-back-ui.ts). */
+  /** What today's foot, Show and Take Back do for each press (assign-returns.ts, take-back-ui.ts), but for one thing: the
+      foot also asks `returnArea` for marks, so marks drawn in Mark Up on a returned grade wait for a Return there. Neither
+      this nor the new Grader's `readReturnState` asks for them, which comes with Mark Up. */
   function todaysReturns({ ctx, cid }) {
     const { Grader, GraderWork, GradeState } = ctx;
     const everyone = ctx.sortStudents(ctx.getStudents(cid), 'lastName').map(({ id }) => id);

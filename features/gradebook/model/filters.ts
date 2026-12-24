@@ -3,8 +3,8 @@ import type { Assessment, Category } from '../../../data-api/assessments.ts';
 import type { ClassCompetencies, Module } from '../../../data-api/competencies.ts';
 import type { AssessmentId, CategoryId, CompetencyId, ModuleId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
+import { folderTick } from '../../../data-api/ticks.ts';
 
-type Folder = ClassCompetencies['folders'][number];
 type Competency = ClassCompetencies['loose'][number];
 
 export interface Filters {
@@ -80,20 +80,6 @@ export const filteredWork = (
   left: readonly Assessment[],
   all: readonly Assessment[],
 ): readonly AssessmentId[] | null => (left.length < all.length ? left.map(({ id }) => id) : null);
-
-/** A folder's box in the panel: ticked when all its competencies are, a dash for some. */
-export function folderTick(folder: Folder, ticked: Filters['competencies']): 'all' | 'some' | 'none' {
-  const on = folder.competencies.filter(({ id }) => ticked.includes(id)).length;
-  if (!on) return 'none';
-  return on === folder.competencies.length ? 'all' : 'some';
-}
-
-/** A click on a folder's box ticks everything in it, or clears it when everything was. */
-export function toggleFolder(folder: Folder, ticked: Filters['competencies']): Filters['competencies'] {
-  const inside = folder.competencies.map(({ id }) => id);
-  const others = ticked.filter(id => !inside.includes(id));
-  return folderTick(folder, ticked) === 'all' ? others : [...others, ...inside];
-}
 
 export interface Chip {
   readonly key: string;

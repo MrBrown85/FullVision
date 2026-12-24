@@ -16,3 +16,4 @@ export { readGrader } from '../model/grader.ts';
 export { graderKeyDoes, isReturnKey } from '../model/keys.ts';
 export { openOn } from '../model/queue.ts';
 export { returnAgreed, returnChose } from '../model/returning.ts';
+export { nearPages } from '../model/studentWork.ts';

@@ -64,6 +64,10 @@ describe('a signed-in teacher', () => {
     expect(news.at(-1).saving).toBe(true);
   });
 
+  it('opens a class asked for twice at once, for both', async () => {
+    expect(await Promise.all([door.openClass(classId), door.openClass(classId)])).toEqual([true, true]);
+  });
+
   it('keeps a mark with no internet, says so, and sends it once when it is back', async () => {
     host.online = false;
     const { FullVisionTeacher } = await openAgain();
@@ -241,6 +245,46 @@ it('shows a class made in another tab under its new id', async () => {
   storage.set('gb-courses', JSON.stringify({ ...courses, [made]: { ...courses[classId], id: made } }));
   ctx._applyRemoteRekey({ cid: 'c123', kind: 'course', localId: 'c123', serverId: made });
   expect(names()).toContain(made);
+});
+
+it('loses new work whose rubric was deleted elsewhere, if this device has not heard: refused once, then gone on the next visit', async () => {
+  const bundle = syntheticClass();
+  const rubric = 'e0000000-0000-4000-8000-000000000900';
+  bundle.rubrics.rubrics.push({ id: rubric, name: 'Lab Report' });
+  const host = serverWith(bundle);
+  // As the database refuses a rubric that is not there (assessment_rubric_id_fkey).
+  const { request } = host;
+  const sent = [];
+  host.request = (json, done, file) => {
+    const { path, body } = JSON.parse(json);
+    if (!path.endsWith('/create_assessment')) return request(json, done, file);
+    sent.push(body.p_rubric_id);
+    const refusal = { code: '23503', message: 'violates foreign key constraint "assessment_rubric_id_fkey"' };
+    setTimeout(() => done(409, JSON.stringify(refusal)), 0);
+  };
+  const storage = new Map();
+  const open = async () => {
+    const door = (await run({ host, storage })).FullVisionDoor;
+    const classId = await door.openFullVision();
+    await settle(50);
+    return { door, titles: () => door.readAssessments(classId).map(({ title }) => title), classId };
+  };
+
+  const first = await open();
+  expect(first.door.readRubrics(first.classId).map(({ id }) => id)).toEqual([rubric]);
+  const work = { id: 'anew', title: 'Lab', description: '', categoryId: bundle.gradebook.categories[0].id };
+  const rest = { moduleId: null, assigned: '', due: '', scoring: 'rubric', outOf: null, competencyIds: [] };
+  expect(first.door.createAssessment(first.classId, { ...work, ...rest, rubricId: rubric })).toBe('created');
+  await until(() => first.door.readSaving().state === 'problem');
+  expect(sent).toEqual([rubric]);
+  expect(first.titles()).toContain('Lab'); // on screen, and marked only by the sync dot
+
+  bundle.rubrics.rubrics.pop(); // the next visit hears of it
+  bundle.version += 1;
+  const second = await open();
+  await until(() => second.door.readSaving().state === 'saved');
+  expect(sent).toHaveLength(1); // a refused create is never sent again
+  expect(second.titles()).not.toContain('Lab');
 });
 
 describe('signing in and out on the Mac', () => {
@@ -519,6 +563,39 @@ describe('typing in the Gradebook', () => {
     expect(levels()).toEqual([2, 4]);
   });
 
+  it('takes back an edit of the whole work beside a newer mark it had not touched, never over one it had (J3)', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric && a.rows.length > 1);
+    const rows = door.readAssessments(classId).find(a => a.id === cell.assessmentId).rows;
+    const levels = () => rows.map(({ id }) => door.readMark(cell).levels[id]?.level ?? null);
+    const onAnotherDevice = (row, level) => door.setLevel(cell, row.id, { level, plusMinus: 0 });
+    const rest = value => rows.slice(2).map(() => value);
+    door.setStatus(cell, null);
+    // Cleared, with the second blank all along.
+    for (const [newer, isBack, after] of [
+      [rows[1], true, [1, 4, ...rest(null)]],
+      [rows[0], false, [4, null, ...rest(null)]],
+    ]) {
+      door.clearScore(cell);
+      onAnotherDevice(rows[0], 1);
+      door.clearScore(cell);
+      onAnotherDevice(newer, 4);
+      expect(door.undoLast(classId) !== null).toBe(isBack);
+      expect(levels()).toEqual(after);
+    }
+    // One level for them all, which the second had already.
+    for (const [newer, isBack, after] of [
+      [rows[1], true, [1, 4, ...rest(2)]],
+      [rows[0], false, [4, 2, ...rest(2)]],
+    ]) {
+      door.typeLevel(cell, 2);
+      onAnotherDevice(rows[0], 1);
+      door.typeLevel(cell, 2);
+      onAnotherDevice(newer, 4);
+      expect(door.undoLast(classId) !== null).toBe(isBack);
+      expect(levels()).toEqual(after);
+    }
+  });
+
   it('does again what undo took back, one at a time, until something new is done (J8)', () => {
     const cell = on(a => a.scoring === 'points');
     const points = () => door.readMark(cell).points;
@@ -566,6 +643,41 @@ describe('typing in the Gradebook', () => {
     expect(door.redoLast(classId)).toBe(null);
     door.setStatus(cell, null);
     expect(door.readMark(cell).points).toBe(5);
+  });
+
+  it('does not clear or score a whole work again over a newer mark on another competency (J8)', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric && a.rows.length > 1);
+    const rows = door.readAssessments(classId).find(a => a.id === cell.assessmentId).rows;
+    const levels = () => rows.map(({ id }) => door.readMark(cell).levels[id]?.level ?? null);
+    const onAnotherDevice = (row, level) => door.setLevel(cell, row.id, { level, plusMinus: 0 });
+    const rest = rows.slice(2).map(() => null);
+    door.setStatus(cell, null);
+    for (const [edit, isAfterUndo] of [
+      [door.clearScore, false],
+      [door.clearScore, true],
+      [c => door.typeLevel(c, null), false],
+    ]) {
+      door.clearScore(cell);
+      onAnotherDevice(rows[0], 1);
+      edit(cell);
+      if (!isAfterUndo) onAnotherDevice(rows[1], 1);
+      expect(plain(door.undoLast(classId))).toEqual({ cell });
+      if (isAfterUndo) onAnotherDevice(rows[1], 1);
+      expect(levels()).toEqual([1, 1, ...rest]);
+      expect(door.redoLast(classId)).toBe(null);
+      expect(levels()).toEqual([1, 1, ...rest]);
+    }
+    // One competency's own edit is still done again beside it.
+    door.typeRowLevel(cell, rows[0].id, 3);
+    door.undoLast(classId);
+    onAnotherDevice(rows[1], 2);
+    expect(plain(door.redoLast(classId))).toEqual({ cell: { ...cell, rowId: rows[0].id } });
+    expect(levels()).toEqual([3, 2, ...rest]);
+    // Nothing newer: the whole work is cleared again.
+    door.clearScore(cell);
+    door.undoLast(classId);
+    expect(plain(door.redoLast(classId))).toEqual({ cell });
+    expect(levels()).toEqual([null, null, ...rest]);
   });
 
   it('gives a level to every competency of the work, and refuses one on a rubric', () => {
@@ -1449,6 +1561,35 @@ describe('the work students sent', () => {
     door.setStatus({ classId, studentId, assessmentId }, null);
     expect(door.readMissingLate(classId).late).toBe(late - 1);
   });
+});
+
+it('gives the Mac a student’s own pages and writing, and the pages on either side', async () => {
+  const { FullVisionDoor: door, FullVisionRules: rules, ...ctx } = await run({ host: fakeHost() });
+  const classId = await door.openDemo();
+  ctx.setStudentPageSwitch(classId, true, 'on_return');
+  door.lookForHandIns(classId);
+  const at = (lastName, assessmentId) => {
+    const { id } = door.readStudents(classId, 'lastName').find(each => each.lastName === lastName);
+    return { classId, assessmentId, studentId: id };
+  };
+  const shownFor = cell => plain(rules.readGrader({ ...cell, order: [], byGroup: false, opened: null })).work;
+
+  const noor = at('Al-Rashid', 'sci8a1');
+  const [page] = shownFor(noor).pages;
+  const address = await door.openPicture(noor, page.id, 'page');
+  expect(address).toMatch(/^\/assets\/sample-work\/.+\.jpg$/);
+  door.letGo(address);
+  // The student before Noor, by last name.
+  const cece = at('Adeyemi', 'sci8a1');
+  expect(plain(rules.nearPages({ ...noor, order: [], byGroup: false, opened: null }))).toContainEqual({
+    cell: cece,
+    id: shownFor(cece).pages[0].id,
+  });
+
+  const fatima = at('Hassan', 'sci8a4');
+  const [writing] = shownFor(fatima).writings;
+  expect(plain(await door.openWriting(fatima, writing.id))[0].lines[0].runs[0].text).not.toBe('');
+  expect(await door.openWriting(noor, writing.id)).toBe(null);
 });
 
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */

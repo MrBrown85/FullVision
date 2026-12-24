@@ -8,7 +8,7 @@ import { v2Queue } from '../shared/offline-queue.ts';
 import { isSame } from './same.ts';
 
 /** A new item's local id is now the server's. A screen that holds the old id takes the new one. */
-interface Moved {
+export interface Moved {
   readonly from: string;
   readonly to: string;
 }
