@@ -93,8 +93,9 @@ struct AssignmentsGradingTests {
     let grader = try #require(model.grader)
     grader.go(through: try #require(grader.shown.show?.choices.first { $0.show == .all }))
     try await until { grader.place.show == .all && grader.stepping == 0 }
+    // The groups come first.
     for _ in 0..<27 where grader.shown.group?.members.count ?? 0 < 2 {
-      grader.step(\.next)
+      grader.step(\.previous)
       try await until { grader.stepping == 0 }
     }
     let member = try #require(grader.shown.group?.members.last?.studentId)

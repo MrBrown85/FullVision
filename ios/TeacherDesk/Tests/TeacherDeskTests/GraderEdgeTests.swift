@@ -14,6 +14,7 @@ extension GraderTests {
     let edge = grader.work.edge
     if edge.isOver { edge.swapPlace() }
     try await until { edge.laid?.isOver == false && edge.dragged == nil }
+    page.window.gives(try #require(page.sheet))
     try await page.settle()
     let was = edge.width
     let handle = try page.place(of: Labels.rubricWidth)
@@ -47,9 +48,9 @@ extension GraderTests {
     let right = { sheet.convert(sheet.bounds, to: pane).maxX }
     #expect(right() > clear)
     let start = sheet.convert(sheet.point(of: Door.PagePoint(x: 0.3, y: 0.3)), to: nil)
-    try page.drag(from: start, by: Array(repeating: NSSize(width: -100, height: 0), count: 6))
+    try page.drag(from: start, by: Array(repeating: NSSize(width: -100, height: 0), count: 9))
     try await page.settle()
-    #expect(right() <= clear)
+    #expect(right() <= clear, "\(pane.contentView.bounds) \(pane.documentView?.frame.width ?? 0)")
   }
 
   @Test("E16: with the work above the rubric, ⋯ has no Rubric Over the Work", arguments: [true, false])
