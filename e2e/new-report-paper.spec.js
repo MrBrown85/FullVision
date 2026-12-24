@@ -59,19 +59,24 @@ function writeList({ talls, sides }, size, face) {
   execFileSync('npx', ['prettier', '--write', LIST]);
 }
 
+const ONLY_ON_MACS = 'Helvetica Neue is on Macs alone: run this on a Mac.';
+/** What a PDF calls each typeface. GitHub's computers have Arial's twin, Liberation Sans, as wide in every letter. */
+const NAMED = { 'Helvetica Neue': /HelveticaNeue/, Arial: /Arial|LiberationSans/ };
+
 /** Prints with Background Graphics off, and says what is wrong with the PDF. */
-async function faultsOf(page, sides, size) {
+async function faultsOf(page, sides, size, face) {
   const input = await page.pdf({ preferCSSPageSize: true, printBackground: false });
   const pages = JSON.parse(execFileSync('node', ['e2e/read-pdf.mjs'], { input, maxBuffer: 64 * 1024 * 1024 }));
   const due = MADE_CLASS.flatMap((report, i) => sides[i].map((pieces, side) => ({ report, pieces, side })));
   if (pages.length !== due.length) return [`${pages.length} pages, not ${due.length}`];
   const faults = [];
   for (const [at, { report, pieces, side }] of due.entries()) {
-    const { paper, words, fills } = pages[at];
+    const { paper, faces, words, fills } = pages[at];
     const say = fault => faults.push(`${report.name}, side ${side + 1}: ${fault}`);
     if (String(paper) !== `612,${TALL[size]}`) say(`paper ${paper}`);
     const said = words.map(({ str }) => str).join('');
     if (said.replace(/\s/g, '').normalize('NFKC') !== wordsOn(report, pieces, side)) say('other words');
+    if (!faces.every(name => NAMED[face].test(name))) say(`printed in ${faces}`);
     // The margins: 1/2 inch at the sides, 3/8 at the foot, 1/4 at the top.
     for (const { str, x, y, right } of words)
       if (x < 35.5 || right > 576.5 || y < 27 || y > TALL[size] - 18 - 8) say(`"${str}" is in the margin`);
@@ -89,17 +94,13 @@ for (const [size, face] of [
   test(`${size} in ${face}: each side prints once, whole, on its own page, and as the list has it (AB1 AB2 AB5 AB10 AB15 AB16)`, async ({
     page,
   }) => {
-    // GitHub's computers have Arial's twin, Liberation Sans, as wide in every letter.
-    test.skip(
-      face === 'Helvetica Neue' && process.platform !== 'darwin',
-      'Helvetica Neue is on Macs alone: run this on a Mac.',
-    );
+    test.skip(face === 'Helvetica Neue' && process.platform !== 'darwin', ONLY_ON_MACS);
     const filled = await fill(page, size, face);
     if (process.env.FV_SIDES) writeList(filled, size, face);
     expect(apartFromList(filled, size, face)).toEqual([]);
     expect(filled.sides.every(({ length }) => length % 2 === 0)).toBe(true);
     expect(filled.sides.flat(2).filter(piece => piece.isTooLong)).toEqual([]);
-    expect(await faultsOf(page, filled.sides, size)).toEqual([]);
+    expect(await faultsOf(page, filled.sides, size, face)).toEqual([]);
   });
 }
 
@@ -107,6 +108,15 @@ test('one more line in one comment, on the same side as before, is told from the
   const css = '[data-report]:first-child [data-block]:nth-of-type(2) { padding-bottom: 17px; }';
   const apart = apartFromList(await fill(page, 'letter', 'Arial', { css }), 'letter', 'Arial');
   expect(apart).toEqual([expect.stringMatching(/^Ada Fenwick, block 2: 0 /)]);
+});
+
+test('sheets that lost their own typeface are caught, though Arial makes every part as tall', async ({ page }) => {
+  test.skip(process.platform !== 'darwin', ONLY_ON_MACS);
+  const css = 'article { font-family: Arial !important; }';
+  const filled = await fill(page, 'letter', 'Helvetica Neue', { css });
+  expect(apartFromList(filled, 'letter', 'Helvetica Neue')).toEqual([]);
+  const [fault] = await faultsOf(page, filled.sides, 'letter', 'Helvetica Neue');
+  expect(fault).toMatch(/^Ada Fenwick, side 1: printed in .*Arial/);
 });
 
 test('a comment longer than a side is told, not cut in silence', async ({ page }) => {
@@ -120,7 +130,7 @@ test('a side a hair too tall, a block left out, and shading left to the browser 
   const pages = sides.flat().length;
   const plant = async css => {
     const style = await page.addStyleTag({ content: css });
-    const faults = await faultsOf(page, sides, 'letter');
+    const faults = await faultsOf(page, sides, 'letter', 'Arial');
     await style.evaluate(node => node.remove());
     return faults;
   };
@@ -133,5 +143,5 @@ test('a side a hair too tall, a block left out, and shading left to the browser 
   );
   expect(await plant('article { print-color-adjust: economy !important; }')).toEqual(headed);
   await page.evaluate(() => document.querySelector('[data-block]:nth-child(2)').remove());
-  expect(await faultsOf(page, sides, 'letter')).toEqual(['Ada Fenwick, side 1: other words']);
+  expect(await faultsOf(page, sides, 'letter', 'Arial')).toEqual(['Ada Fenwick, side 1: other words']);
 });

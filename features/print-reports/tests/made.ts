@@ -1,5 +1,5 @@
-// A made-up class of 27, as plain blocks: one long comment, one rubric taller than half a side, one report of three sides,
-// and 24 ordinary ones, no two the same length. No grade is worked out: every mark is a word written here.
+// A made-up class of 27, as plain blocks: one long comment, one rubric taller than half a side, one report of three
+// sides (four on Letter), and 24 ordinary ones, no two the same length. No grade is worked out: every mark is a word written here.
 import type { DrawnReport, PaperBlock, PaperPiece, PaperReport, PaperRow } from '../model/sides.ts';
 
 const NAMES = `Ada Fenwick, Bram Okafor, Cleo Marchetti, Dev Lindqvist, Esme Tran, Finn Abara, Gia Holloway, Hugo Sato,
