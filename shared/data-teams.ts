@@ -104,3 +104,7 @@ export async function readTeamsAsking(cid: string): Promise<unknown> {
   await TeamRequests.refresh(cid);
   return TeamRequests.asking(cid);
 }
+
+/* The same two, typed for data-api/. */
+export const countAsking = (cid: string, aid: string): number => Number(TeamRequests.count(cid, aid)) || 0;
+export const refreshAsking = (cid: string): Promise<unknown> => Promise.resolve(TeamRequests.refresh(cid));

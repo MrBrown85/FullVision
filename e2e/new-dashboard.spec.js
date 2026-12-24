@@ -361,9 +361,9 @@ test('a teacher with no classes can make one, or open Demo Mode (A4)', async ({ 
   await mockAuth(page);
   await page.goto(NEW_APP + '/dashboard');
   await expect(page.getByRole('heading', { name: 'No Classes Yet' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open Today’s FullVision' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Create a Class' })).toHaveAttribute(
     'href',
-    TODAY + '/dashboard',
+    '/class-settings?manage=new',
   );
   await expect(cards(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Open Demo Mode' }).click();

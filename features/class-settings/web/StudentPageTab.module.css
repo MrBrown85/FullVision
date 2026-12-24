@@ -1,0 +1,144 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.beside {
+  display: flex;
+  align-items: flex-start;
+}
+
+.beside > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.beside[data-panel] .body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.beside[data-panel] .side {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.row > p {
+  grid-column: 1 / -1;
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.list th,
+.list td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--divider-subtle);
+  text-align: left;
+}
+
+.list thead th {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.list tr[data-on] {
+  background: var(--active-light);
+}
+
+.name {
+  color: var(--link);
+  font-weight: 600;
+  text-align: left;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.status[data-look='locked'],
+.chip[data-look='red'] {
+  color: var(--priority);
+}
+
+.status[data-look='unprinted'],
+.chip[data-look='amber'] {
+  color: var(--notice-text);
+}
+
+.chip {
+  composes: chip from './Parts.module.css';
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--active-light);
+  font-size: var(--text-sm);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.facts dt {
+  color: var(--text-2);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts small {
+  display: block;
+  color: var(--text-2);
+}
+
+.part {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  font-size: var(--text-base);
+}
+
+.part h3 {
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+@media (max-width: 1200px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

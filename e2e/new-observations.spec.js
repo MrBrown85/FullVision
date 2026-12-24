@@ -9,14 +9,13 @@ import { openDemo } from './new-app-demo.js';
 const cards = page => page.getByRole('article');
 const card = (page, words) => cards(page).filter({ hasText: words });
 const button = (within, name) => within.getByRole('button', { name, exact: true });
-const box = page => page.getByRole('dialog', { name: 'Add Observation' });
+const box = page => page.getByRole('region', { name: 'Add Observation' });
 const note = page => box(page).getByRole('textbox', { name: 'Observation note' });
 const days = page => page.getByRole('heading', { level: 2 });
 const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 
 async function openBox(page) {
-  await button(page, '+ Add Observation').click();
-  await expect(note(page)).toBeFocused();
+  await note(page).click();
 }
 
 test.describe('in Demo Mode', () => {
@@ -50,7 +49,7 @@ test.describe('in Demo Mode', () => {
     );
     expect(Math.max(...boxes.map(([{ width }]) => width))).toBeLessThanOrEqual(860);
     expect(new Set(boxes.map(([, left]) => left)).size).toBe(1);
-    const add = await button(page, '+ Add Observation').boundingBox();
+    const add = await box(page).boundingBox();
     expect(add.x).toBe(boxes[0][0].x);
     const apart = await page
       .locator('section:has(article + article)')
@@ -63,7 +62,7 @@ test.describe('in Demo Mode', () => {
     await tab(page, 'Gradebook').click();
     await expect(page.getByRole('grid')).toBeVisible();
     await tab(page, 'Observations').click();
-    await expect(button(page, '+ Add Observation')).toBeInViewport();
+    await expect(note(page)).toBeInViewport();
     await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
   });
 
@@ -99,7 +98,7 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByText(/^Secret/)).toHaveCount(0);
   });
 
-  test('one note for two students, from + Add Observation, is here at once (C2 C3 C4 C5 C6 C8 C14 F3)', async ({
+  test('one note for two students, from the box on the page, is here at once (C1 C2 C3 C4 C5 C6 C8 C14 F3)', async ({
     page,
   }) => {
     // One of the class's own tags.
@@ -126,8 +125,7 @@ test.describe('in Demo Mode', () => {
     await page.keyboard.press('Escape');
     await note(page).focus();
     await page.keyboard.press('Enter');
-    await expect(box(page)).toBeHidden();
-    await expect(button(page, '+ Add Observation')).toBeFocused();
+    await expect(note(page)).toBeFocused();
 
     await expect(days(page).first()).toHaveText('Today');
     const made = card(page, 'Shared the last kit');
@@ -142,7 +140,6 @@ test.describe('in Demo Mode', () => {
     await page.keyboard.type('@Mateo !concern Left without a word');
     await page.keyboard.press('Enter');
     await button(box(page), 'Not Now').click();
-    await page.keyboard.press('Escape');
     await expect(cards(page).first()).toContainText('Hidden on screen.');
     await expect(page.getByText('Left without a word')).toHaveCount(0);
   });
@@ -190,8 +187,6 @@ test.describe('in Demo Mode', () => {
     await page.keyboard.press('Enter');
     await expect(note(page)).toHaveAttribute('aria-invalid', 'true');
     await page.keyboard.type('Half a thought');
-    await page.keyboard.press('Escape');
-    await expect(box(page)).toBeHidden();
     await tab(page, 'Bulletins').click();
     await tab(page, 'Observations').click();
     await openBox(page);
@@ -245,7 +240,6 @@ test.describe('in Demo Mode', () => {
   test('See All in Class Results opens it, and a half-written note is still there (A7 C10)', async ({ page }) => {
     await openBox(page);
     await page.keyboard.type('Half a thought');
-    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 3600, height: 900 }); // every column drawn
     await tab(page, 'Gradebook').click();
     await page.getByRole('button', { name: /^Class Results for Cell Structure Quiz/ }).click();

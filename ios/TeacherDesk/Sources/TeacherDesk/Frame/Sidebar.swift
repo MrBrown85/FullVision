@@ -31,6 +31,8 @@ struct Sidebar: View {
   @Environment(Desk.self) private var desk
   /// Observations, while it is on screen: a name there narrows it to that student.
   @FocusedValue(ObservationsModel.self) private var observations
+  /// Assignments, while it is on screen: a name there shows every card for that student.
+  @FocusedValue(AssignmentsModel.self) private var assignments
   @State private var roster = Roster()
   @State private var typed = ""
   /// Where each comment stands, while Write Comments is on screen: a name there opens that student's.
@@ -57,6 +59,18 @@ struct Sidebar: View {
           observations.pick($0)
         }
       ) { StudentRow(row: $0) }
+    } else if let assignments, desk.place == .page(.assignments) {
+      List(
+        roster.found(typed),
+        selection: Binding {
+          assignments.student
+        } set: {
+          assignments.pick($0)
+        }
+      ) { row in
+        StudentRow(row: row).simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
+      }
+      .onChange(of: roster.found(typed).map(\.student.id), initial: true) { assignments.order = $1 }
     } else {
       List(roster.found(typed), selection: chosen) { StudentRow(row: $0, note: notes?[$0.student.id]) }
     }

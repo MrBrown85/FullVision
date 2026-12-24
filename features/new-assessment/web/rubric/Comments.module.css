@@ -1,0 +1,49 @@
+.lines {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.typed {
+  composes: edge from '../../../../ui/TextBox.module.css';
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  resize: none;
+  field-sizing: content;
+}
+
+.bubble {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 10px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.bubble > span:first-child {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.uses {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}

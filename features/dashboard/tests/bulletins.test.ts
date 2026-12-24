@@ -7,6 +7,9 @@ const NOW = new Date(2026, 10, 18, 14, 0);
 const at = (day: number, hour: number): string => new Date(2026, 10, day, hour, 15).toISOString();
 const bulletin = (id: string, more: Partial<Bulletin> = {}): Bulletin => ({
   id: toBulletinId(id),
+  key: id,
+  takeBackKey: '',
+  reactionsOn: true,
   kind: 'announcement',
   words: 'Bring  a\nruler',
   link: null,

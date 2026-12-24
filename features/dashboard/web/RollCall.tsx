@@ -15,7 +15,7 @@ import { useCounted } from './useCounted.ts';
 
 declare module 'react' {
   interface CSSProperties {
-    '--rows'?: number;
+    '--rows'?: string;
   }
 }
 
@@ -147,7 +147,7 @@ function Names(props: {
     <ul
       ref={list}
       className={css['names']}
-      style={{ '--columns': String(columns), '--rows': rows }}
+      style={{ '--columns': String(columns), '--rows': String(rows) }}
       aria-label={`${now.title}: the class, in class-list order`}
     >
       {names.map(name => (

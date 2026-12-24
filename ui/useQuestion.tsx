@@ -4,7 +4,7 @@ import { Answers, Box } from './Box.tsx';
 import css from './useQuestion.module.css';
 import { LABELS } from './labels.ts';
 
-interface Question {
+export interface Question {
   readonly title: string;
   readonly message: string;
   readonly yes: string;

@@ -4,8 +4,8 @@ import type { Scoring, Together } from './assessments.ts';
 import { scoringOf } from './assessments.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, ModuleId, StudentId } from './ids.ts';
-import { toAssessmentId, toModuleId } from './ids.ts';
+import type { AssessmentId, CategoryId, ClassId, ModuleId, StudentId } from './ids.ts';
+import { toAssessmentId, toCategoryId, toModuleId } from './ids.ts';
 import './layer.ts';
 import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
 import {
@@ -14,16 +14,21 @@ import {
   formatFactor,
   formatPoints,
   isDibelsScored,
+  isScoreEntered,
   NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
+  scoreTagIds,
   tintText,
 } from '../shared/constants.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getTagById } from '../shared/data-learning-map.ts';
 import { _safeParseLS } from '../shared/data-local-copies.ts';
 import { getRubricById } from '../shared/data-rubrics.ts';
-import { getAssignmentStatus } from '../shared/data-scoring.ts';
+import { getAssignmentStatus, isScoreLocked } from '../shared/data-scoring.ts';
+import { getScores } from '../shared/data-shape-upgrades.ts';
+import { getModuleById } from '../shared/data-student-records.ts';
 import { refreshStudentWork } from '../shared/data-student-work.ts';
 import { getDashboardPrefs, saveDashboardPrefs } from '../shared/data-term-ratings.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
@@ -87,6 +92,12 @@ export interface Assignment {
   /** As it is set, before any pairs or groups are made too. */
   readonly together: Together | null;
   readonly counts: CardCounts;
+  /** Null where it has none, though it may need one. */
+  readonly categoryId: CategoryId | null;
+  /** What Search looks in: the title, the description, the competencies and the module, in small letters. */
+  readonly seek: string;
+  /** Someone it was given to has something on it not scored: on a rubric, even one row. */
+  readonly isUngraded: boolean;
 }
 
 /** What a card says of work that needs a category, and why. */
@@ -120,6 +131,29 @@ function countsOf(classId: ClassId, piece: Fields, studentIds: StudentId[], hold
   };
 }
 
+function seekOf(classId: ClassId, piece: Fields): string {
+  const competencies = listOf(piece['tagIds']).flatMap(id => {
+    const { label, code } = fieldsOf(getTagById(classId, textOf(id)));
+    return [textOf(label), textOf(code)];
+  });
+  const module = piece['moduleId'] ? fieldsOf(getModuleById(classId, textOf(piece['moduleId']))) : {};
+  const words = [piece['title'], piece['description'], module['name']].map(textOf);
+  return [...words, ...competencies].join('\n').toLowerCase();
+}
+
+function isUngraded(classId: ClassId, piece: Fields, studentIds: readonly StudentId[]): boolean {
+  const rows = listOf(scoreTagIds(piece, classId)).map(textOf);
+  const scores = fieldsOf(getScores(classId));
+  const [id, leftOut] = [textOf(piece['id']), listOf(piece['excludedStudents'])];
+  return studentIds.some(studentId => {
+    if (leftOut.includes(studentId) || isScoreLocked(classId, studentId, id)) return false;
+    const own = listOf(scores[studentId])
+      .map(fieldsOf)
+      .filter(entry => entry['assessmentId'] === id && isScoreEntered(piece, entry));
+    return !rows.every(row => own.some(entry => entry['tagId'] === row));
+  });
+}
+
 function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], holds: boolean): Assignment {
   const factor = isDibelsScored(piece) ? 1 : getAssessmentWeight(piece);
   const rubric: unknown = piece['rubricId'] ? getRubricById(classId, textOf(piece['rubricId'])) : null;
@@ -143,6 +177,10 @@ function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], 
     }),
     together: oneOf(piece['collaboration'], ['pair', 'group']),
     counts: countsOf(classId, piece, studentIds, holds),
+    categoryId:
+      piece['categoryId'] || piece['category_id'] ? toCategoryId(piece['categoryId'] || piece['category_id']) : null,
+    seek: seekOf(classId, piece),
+    isUngraded: isUngraded(classId, piece, studentIds),
   };
 }
 

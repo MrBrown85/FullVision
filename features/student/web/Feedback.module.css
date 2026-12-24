@@ -1,0 +1,54 @@
+.comment {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--border-2);
+  font-size: var(--read, var(--text-md));
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.rows {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.rows > li {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: 10px 14px;
+}
+
+.rows[data-words] > li {
+  grid-template-columns: minmax(120px, 0.9fr) 10.5em minmax(0, 2fr);
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.name {
+  font-size: var(--read, var(--text-base));
+  font-weight: 600;
+}
+
+.words {
+  font-size: var(--read, var(--text-md));
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.words > span {
+  display: block;
+}
+
+.words b {
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 700px) {
+  .rows[data-words] > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

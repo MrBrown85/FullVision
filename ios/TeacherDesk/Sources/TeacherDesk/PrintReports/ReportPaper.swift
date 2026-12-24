@@ -31,6 +31,9 @@ final class ReportPaper {
 
   func close() { window.close() }
 
+  /// What a page is drawn in, for a sheet of another kind to measure and print.
+  var printed: WKWebView? { paper.view }
+
   /// Fills each report's sides, and leaves the sheets on the page. Answers which rows of which block went on each side.
   func fill(_ reports: [Rules.PaperReport], on size: Rules.PaperSize, _ rules: Rules) async throws
     -> [[[Rules.PaperPiece]]]

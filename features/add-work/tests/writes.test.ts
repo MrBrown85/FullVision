@@ -1,0 +1,63 @@
+// What is sent for whom: the one thing this page must never get wrong.
+import { beforeEach, expect, it, vi } from 'vitest';
+import { picked } from '../model/choices.ts';
+import type { Pile } from '../model/pile.ts';
+import { fileReadFor, NO_FILES, paperPressed } from '../model/pile.ts';
+import { NOT_RUN } from '../model/run.ts';
+import { noticed } from '../model/where.ts';
+import { isStopped, writesOf } from '../model/writes.ts';
+import { inNow } from './adding.ts';
+import { ash, file, LAB, maple, PLACES, river, work } from './made.ts';
+
+vi.mock('../../../data-api/addWork.ts', async () => (await import('./adding.ts')).door());
+vi.mock('../../../data-api/sendWork.ts', () => ({ readUpload: vi.fn() }));
+beforeEach(() => inNow.clear());
+
+const given = (...to: readonly (typeof maple)[]): Pile =>
+  noticed(
+    PLACES,
+    to.reduce((pile, studentId, at) => fileReadFor(pile, file(`f${at}`), studentId), NO_FILES),
+  );
+const writes = (pile: Pile) => writesOf(PLACES, { pile, run: NOT_RUN }, 'all');
+
+it('sends each student their own files, in the list’s order, as new work or more pages (R2 C5)', () => {
+  inNow.set(maple, work());
+  const { students, question } = writes(given(maple, river, maple));
+  expect(
+    students.map(({ cell, how, seen, fileIds }) => [cell.studentId, cell.assessmentId, how, seen, fileIds]),
+  ).toEqual([
+    [river, LAB, 'new', '', ['f1']],
+    [maple, LAB, 'add', 'first', ['f0', 'f2']],
+  ]);
+  expect(question).toBeNull();
+});
+
+it('sends nothing for a student skipped, or whose work changed since the files were placed (B11 D5 D7)', () => {
+  inNow.set(maple, work());
+  const pile = given(maple, ash);
+  inNow.set(ash, work({ seen: 'came meanwhile' }));
+  expect(writes(picked(pile, { studentId: maple, forId: null }, work(), 'skip')).students).toEqual([]);
+});
+
+it('asks before it replaces a student’s own photos, and names the work it is to replace', () => {
+  inNow.set(maple, work());
+  const { students, question } = writes(picked(given(maple), { studentId: maple, forId: null }, work(), 'replace'));
+  expect(students).toMatchObject([{ how: 'replace', seen: 'first' }]);
+  expect(question?.title).toBe('Replace Maple’s Photos?');
+});
+
+it('sets to paper only those with nothing in and no files (C13 C14)', () => {
+  const set = [maple, ash].reduce(paperPressed, given());
+  inNow.set(ash, work());
+  expect(writes(set).onPaper).toEqual([{ ...PLACES[0], studentIds: [maple] }]);
+  expect(writes(fileReadFor(set, file('a'), maple)).onPaper).toEqual([]);
+});
+
+it('stops a full class, and everything when the computer is full (R5)', () => {
+  const [first, second] = writes(given(maple, ash)).students;
+  if (!first || !second) throw new Error('Two are ready.');
+  const elsewhere = { ...second, cell: { ...second.cell, classId: second.cell.classId } };
+  expect(isStopped('class_full', first, elsewhere)).toBe(true);
+  expect(isStopped('not_saved', first, second)).toBe(false);
+  expect(isStopped('storage_full', first, second)).toBe(true);
+});

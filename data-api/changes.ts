@@ -110,6 +110,21 @@ function keep<A extends Ids, T>(
 export const kept = <A extends Ids, T>(read: (...ids: A) => T): ((...ids: A) => T) =>
   keep(read, dataVersion, dataVersion);
 
+/** The same, for a page's read of a class that takes everything the page asks at once, as one plain record. */
+export function keptAsked<Asked, T>(
+  read: (classId: ClassId, asked: Asked) => T,
+): (classId: ClassId, asked: Asked) => T {
+  let latest: readonly [Asked] | null = null;
+  const now = kept((classId: ClassId, _asked: string): T => {
+    if (!latest) throw new Error('Nothing was asked.');
+    return read(classId, latest[0]);
+  });
+  return (classId, asked) => {
+    latest = [asked];
+    return now(classId, JSON.stringify(asked));
+  };
+}
+
 /** The same, for a read of one student's own marks and nobody else's: another student's mark leaves it as it is. */
 export const keptForStudent = <A extends readonly [ClassId, StudentId, ...string[]], T>(
   read: (...ids: A) => T,

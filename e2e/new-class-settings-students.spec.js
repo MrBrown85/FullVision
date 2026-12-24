@@ -34,7 +34,7 @@ const [ROWAN, MAYA, AIDEN, INES, SOL] = [
 
 const bar = page => page.getByRole('tabpanel');
 const find = page => page.getByRole('textbox', { name: 'Find a Student' });
-const addLink = page => page.getByRole('link', { name: 'Add Student', exact: true });
+const addLink = page => page.getByRole('button', { name: 'Add Student', exact: true });
 const box = (page, what, who) => page.getByLabel(`${what}, ${who}`, { exact: true });
 const column = (page, what) => page.getByLabel(new RegExp(`^${what}, `));
 const values = (page, what) => column(page, what).evaluateAll(boxes => boxes.map(each => each.value));
@@ -63,13 +63,13 @@ async function signIn(page, pupils = [ROWAN, MAYA, AIDEN, INES, SOL]) {
   await expect(bar(page)).toBeVisible();
 }
 
-test('the bar has Find a Student, the note and two links, and the table its eight columns (C4)', async ({ page }) => {
+test('the bar has Find a Student, the note and two buttons, and the table its columns (C4)', async ({ page }) => {
   await signIn(page);
   await expect(find(page)).toHaveAttribute('placeholder', 'Find a Student');
   await expect(bar(page).getByText('2 With Designations · 1 ELL')).toBeVisible();
   // Import Roster was a link to today's page until its file reading was built here (new-import-roster.spec.js).
   await expect(bar(page).getByRole('button', { name: 'Import Roster', exact: true })).toBeVisible();
-  await expect(addLink(page)).toHaveAttribute('href', `https://fullvision.ca/dashboard?manage=students&class=${CID}`);
+  await expect(addLink(page)).toBeVisible();
   await expect(page.locator('[class*="_head_"] > span')).toHaveText([
     'Last Name ↑',
     'First Name',
@@ -79,6 +79,7 @@ test('the bar has Find a Student, the note and two links, and the table its eigh
     'Date of Birth',
     'Designations',
     'ELL',
+    '',
   ]);
   expect(await values(page, 'First name')).toEqual(['Inès', 'Aiden', 'Rowan', 'Maya', 'Sol']);
 });
@@ -170,7 +171,7 @@ test('a class with no students says how to add them', async ({ page }) => {
   await signIn(page, []);
   await expect(bar(page).getByRole('heading', { name: 'Add Your Students' })).toBeVisible();
   await expect(find(page)).toHaveCount(0);
-  await expect(addLink(page)).toHaveAttribute('href', /manage=students/);
+  await expect(addLink(page)).toBeVisible();
   await expect(bar(page).getByRole('link', { name: 'Show Me With Pictures' })).toHaveAttribute(
     'href',
     'https://fullvision.ca/help/get-a-class-list-from-myeducation-bc',
@@ -431,6 +432,55 @@ test('+ lists the codes a student doesn’t have; picking one adds it and the fo
   await expect(add).toBeFocused();
 });
 
+test('Add Student saves one and starts the next, and a blank first name is refused (C5, C6, C8, C9)', async ({
+  page,
+}) => {
+  await signIn(page);
+  await addLink(page).click();
+  const form = page.getByRole('form', { name: 'Add Student' });
+  const first = form.getByLabel('First name', { exact: true });
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(first).toHaveAccessibleDescription('First name is required.');
+  await first.fill('Tova');
+  await form.getByLabel('Last name').fill('Abel');
+  await form.getByRole('checkbox', { name: 'English language learner' }).check();
+  await page.keyboard.press('Enter');
+  await form.getByLabel('Last name').press('Enter');
+  await expect(form.getByRole('status')).toHaveText(
+    'Added Tova Abel. Type the next student, or press Escape to close.',
+  );
+  await expect(first).toBeFocused();
+  await expect(box(page, 'English language learner', 'Tova Abel')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(addLink(page)).toBeFocused();
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__e2eRpcLog.filter(({ name }) => name === 'create_student_and_enroll').length),
+    )
+    .toBe(1);
+});
+
+test('a student is withdrawn, with Undo, and re-enrolled from the Withdrawn list (E1, E3-E5)', async ({ page }) => {
+  await signIn(page);
+  const more = page.getByRole('button', { name: 'More for Sol Zimmer' });
+  const withdraw = async () => {
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Withdraw' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click();
+    await expect(box(page, 'First name', 'Sol Zimmer')).toHaveCount(0);
+  };
+  await withdraw();
+  await page.getByRole('alert').getByRole('button', { name: 'Undo' }).click();
+  await expect(box(page, 'First name', 'Sol Zimmer')).toBeVisible();
+  await withdraw();
+  const left = page.getByRole('region', { name: 'Withdrawn (1)' });
+  await expect(left).toContainText('Sol Zimmer');
+  await left.getByRole('button', { name: 'Re-enrol' }).click();
+  await expect(box(page, 'First name', 'Sol Zimmer')).toBeVisible();
+  await expect(left).toHaveCount(0);
+});
+
 test.describe('in Demo Mode', () => {
   test.beforeEach(async ({ page }) => {
     await openDemo(page);
@@ -468,7 +518,7 @@ test.describe('in Demo Mode', () => {
       expect(over, `${width} px`).toEqual([]);
       for (const [role, name] of [
         ['button', 'Import Roster'],
-        ['link', 'Add Student'],
+        ['button', 'Add Student'],
       ]) {
         const way = page.getByRole(role, { name, exact: true });
         await way.scrollIntoViewIfNeeded();

@@ -1,0 +1,102 @@
+.said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.aside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.box,
+.card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.box p,
+.card > p,
+.card figcaption {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.box ul {
+  padding-left: var(--space-5);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.head h3 {
+  font-size: var(--text-xl);
+}
+
+.none {
+  color: var(--text-2);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.top h4 {
+  font-size: var(--text-md);
+}
+
+.top small {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.sense {
+  padding: 2px var(--space-2);
+  border-radius: 4px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.sense[data-sense] {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.card figcaption {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.yours {
+  font-size: var(--text-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.card > .waits {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.answer {
+  composes: outline from '../../../ui/Button.module.css';
+}

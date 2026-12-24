@@ -1,0 +1,80 @@
+.number {
+  display: block;
+  font-weight: 600;
+}
+
+.prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font-weight: 400;
+}
+
+.title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.title span {
+  font-size: var(--text-base);
+  font-weight: 400;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+
+.passage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.passage p {
+  width: 100%;
+  white-space: pre-line;
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter progress {
+  flex: 1;
+  height: 8px;
+  accent-color: var(--mark-3);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.heading {
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+}

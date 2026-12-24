@@ -12,16 +12,9 @@ import type { RowActs } from '../features/dashboard/web/MiddleRow.tsx';
 import type { PicksKept } from '../features/dashboard/web/usePicks.ts';
 import { usePicks } from '../features/dashboard/web/usePicks.ts';
 import { useTold } from '../features/grader/web/useTold.ts';
-import { holdFiles } from './heldFiles.ts';
+import { handedFiles } from './handedFiles.ts';
 import { Opening } from './Opening.tsx';
-import {
-  ADD_WORK_PAGE,
-  CLASS_SETTINGS_PAGE,
-  NEW_ASSESSMENT_PAGE,
-  QUIZZES_PAGE,
-  reportingAt,
-  studentAt,
-} from './pages.ts';
+import { ADD_WORK_PAGE, CLASS_SETTINGS_PAGE, NEW_ASSESSMENT_PAGE, quizAt, reportingAt, studentAt } from './pages.ts';
 import { ListOpen } from './useRosterPanel.ts';
 import { useGrading } from './useGrading.tsx';
 import { ShownClass } from './useShownClass.ts';
@@ -69,7 +62,7 @@ const waysFrom = (course: ClassId): Ways => ({
   assignments: '/assignments',
   workWall: open => `/assignments?${new URLSearchParams({ course, open })}`,
   groups: open => `/assignments?${new URLSearchParams({ course, open })}`,
-  quiz: open => `${QUIZZES_PAGE}?${new URLSearchParams({ course, open })}`,
+  quiz: open => quizAt(course, open),
   assignment: open => `/assignments?${new URLSearchParams({ course, open })}`,
   onCompetency: (section, students) =>
     `/gradebook?${new URLSearchParams({ course, section, ...(students.length && { students: students.join() }) })}`,
@@ -113,7 +106,7 @@ function useOpens(classId: ClassId) {
     onGrade,
     onQuiz: id => go(waysFrom(classId).quiz(id)),
     onAddWork: (assessment, files) => {
-      holdFiles('/dashboard', files);
+      if (files) handedFiles.hold(files);
       go(`${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`);
     },
     onAnswer: (question, from) => {

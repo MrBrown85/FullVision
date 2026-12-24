@@ -54,7 +54,9 @@ function labelsSwift() {
     .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
   return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
     const labels = declared(file).words.get('LABELS') ?? [];
-    const lines = labels.map(({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`);
+    const lines = labels.map(
+      ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
+    );
     return ['', `  public enum ${name}Labels {`, ...lines, '  }'];
   });
 }
@@ -129,6 +131,9 @@ function packGives(body, pack) {
     return { name: key.name, path: source.path };
   });
 }
+
+/** The types a Swift type names: `[String: ClassDates]?` names two. */
+const namesIn = type => type.match(/\w+/g) ?? [];
 
 export class Swift {
   constructor() {
@@ -248,6 +253,10 @@ export class Swift {
     return node.type === 'TSInterfaceDeclaration' && isDeepStrictEqual(had.fields, this.fields(node, name, file));
   }
 
+  borrow(name) {
+    if (this.made.get(name)?.home === 'Door') this.borrowed.add(name);
+  }
+
   keep(name, file, what) {
     this.made.set(name, { swift: name, path: file.path, home: homeOf(file.path), ...what });
     return name;
@@ -256,7 +265,10 @@ export class Swift {
   fields(node, name, from) {
     const above = node.extends.flatMap(({ expression }) => {
       this.named(expression.name, from);
-      return this.made.get(expression.name).fields;
+      const { fields } = this.made.get(expression.name);
+      // What a rule's type has from a door's names the door's types, as its own fields do.
+      if (this.isRules) for (const { type } of fields) for (const each of namesIn(type)) this.borrow(each);
+      return fields;
     });
     return [...above, ...node.body.body.map(field => this.field(field, name, from))];
   }
@@ -279,11 +291,12 @@ export class Swift {
 
   /** What a call takes has to be written as JSON, and made by a screen. */
   markTaken(type) {
-    const name = type.replace(/[^A-Za-z]/g, '');
-    const what = this.made.get(name);
-    if (!what || this.taken.has(name)) return;
-    this.taken.add(name);
-    for (const field of what.fields ?? []) this.markTaken(field.type);
+    for (const name of namesIn(type)) {
+      const what = this.made.get(name);
+      if (!what || this.taken.has(name)) continue;
+      this.taken.add(name);
+      for (const field of what.fields ?? []) this.markTaken(field.type);
+    }
   }
 
   call(name, path) {
@@ -395,7 +408,11 @@ export function madeSwift() {
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
   const ruleCalls = swift.calls(pagesOwn('rules'));
-  const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
+  // Another name for a plain value is written as that value, so the door has no type of that name.
+  const borrowed = [...swift.borrowed]
+    .filter(name => swift.made.get(name).kind)
+    .sort()
+    .map(name => `  public typealias ${name} = Door.${name}`);
   const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
     '// swift-format-ignore-file',

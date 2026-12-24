@@ -37,6 +37,13 @@ public final class Desk {
   private(set) var dashboard = DashboardKept()
   /// The files dropped for Add Work, until that page takes them.
   @ObservationIgnored var filesForWork: [URL] = []
+  /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
+  @ObservationIgnored var workLink: WorkLink?
+  var workVisit = 0
+  /// Assignments shows its calendar or Bulk Edit, which take the student list's room.
+  var isListAway = false
+  /// What a save of the assessment form left to do in other classes, and what it says, over whichever page is open.
+  @ObservationIgnored lazy var saved = SavedWords(self)
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.

@@ -1,0 +1,88 @@
+import SwiftUI
+import TeacherKit
+
+/// Days as the rules keep them: "2026-12-23".
+enum Day {
+  private static let words: DateFormatter = {
+    let days = DateFormatter()
+    (days.calendar, days.locale) = (Calendar(identifier: .gregorian), Locale(identifier: "en_US_POSIX"))
+    days.dateFormat = "yyyy-MM-dd"
+    return days
+  }()
+
+  static func date(_ day: String) -> Date? { words.date(from: day) }
+  static func of(_ date: Date) -> String { words.string(from: date) }
+}
+
+/// A day to type or pick. It saves once it is left, or a moment after the last change, and never halfway through typing
+/// one: a year half typed is no day.
+struct DayBox: View {
+  let name: String
+  /// '' for none.
+  let day: String
+  var first = ""
+  /// The day it starts on when one is added. '' for the earliest it can be, or today.
+  var addsOn = ""
+  /// It can be taken off, with an × beside it.
+  var canClear = false
+  let leave: (String) -> Void
+  @State private var typed = Date.now
+  @FocusState private var isIn: Bool
+
+  var body: some View {
+    if let date = Day.date(day) {
+      HStack(spacing: 2) {
+        DatePicker(name, selection: $typed, in: (Day.date(first) ?? .distantPast)..., displayedComponents: .date)
+          .datePickerStyle(.stepperField)
+          .labelsHidden()
+          .focused($isIn)
+          .onSubmit(end)
+        if canClear {
+          Button("\(Shared.remove) \(name)", systemImage: "xmark.circle.fill") { leave("") }
+            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Look.text3)
+        }
+      }
+      .onChange(of: day, initial: true) { typed = date }
+      .onChange(of: isIn) { _, now in if !now { end() } }
+      .task(id: typed) {
+        try? await Task.sleep(for: .milliseconds(1200))
+        if !Task.isCancelled { end() }
+      }
+    } else {
+      Button(Rules.ObservationsLabels.none) { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(name): \(Rules.ObservationsLabels.none)")
+    }
+  }
+
+  private func end() {
+    let now = Day.of(typed)
+    // Before 1900 it is a year half typed.
+    if now != day, now >= "1900", now >= first { leave(now) }
+  }
+}
+
+/// A day still to be given. Set gives it, and Escape gives none.
+struct GiveDay: View {
+  let name: String
+  /// The earliest it can be. '' for any.
+  let first: String
+  let give: (String?) -> Void
+  @State private var date: Date
+
+  init(name: String, first: String, give: @escaping (String?) -> Void) {
+    (self.name, self.first, self.give) = (name, first, give)
+    _date = State(initialValue: max(.now, Day.date(first) ?? .distantPast))
+  }
+
+  var body: some View {
+    HStack(spacing: Look.space1) {
+      DatePicker(name, selection: $date, in: (Day.date(first) ?? .distantPast)..., displayedComponents: .date)
+        .labelsHidden()
+        .onSubmit { give(Day.of(date)) }
+      Button(name, systemImage: "checkmark") { give(Day.of(date)) }.labelStyle(.iconOnly)
+      Button(Shared.cancel, systemImage: "xmark") { give(nil) }.labelStyle(.iconOnly)
+    }
+    .onExitCommand { give(nil) }
+  }
+}

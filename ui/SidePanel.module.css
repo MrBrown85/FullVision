@@ -13,6 +13,19 @@
   transition: width var(--motion-panel) var(--motion-ease);
 }
 
+.narrow > .panel {
+  height: auto;
+  max-height: calc(100vh - var(--bar-h) - var(--space-8));
+}
+
+.narrow {
+  composes: room;
+
+  --panel-w: 400px;
+
+  height: auto;
+}
+
 .room[data-open='false'] {
   width: 0;
   transition: width 200ms var(--motion-ease-in);
@@ -47,6 +60,10 @@
     overflow: visible;
     box-shadow: -8px 0 24px color-mix(in srgb, var(--behind-box) 24%, transparent);
     transition: transform var(--motion-panel) var(--motion-ease);
+  }
+
+  .narrow {
+    --panel-w: min(400px, 100vw);
   }
 
   .room[data-open='false'] {

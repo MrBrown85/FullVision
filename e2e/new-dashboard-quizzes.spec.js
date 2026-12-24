@@ -33,6 +33,8 @@ test('left open, it asks about quizzes no more often than today’s, however oft
   expect(await changes()).toEqual(['list_quiz plain']);
   // Left, it asks nothing.
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
+  // A slow machine is still on the Dashboard for a moment.
+  await expect(cards(page)).toHaveCount(0);
   await page.clock.fastForward(400_000);
   expect(await changes()).toEqual([]);
 });

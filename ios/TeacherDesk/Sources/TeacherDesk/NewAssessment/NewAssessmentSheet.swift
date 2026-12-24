@@ -3,45 +3,62 @@ import TeacherKit
 
 private typealias Labels = Rules.NewAssessmentLabels
 
-/// The form that makes an assessment, over the page it was opened from (features/new-assessment/web/NewAssessment.tsx).
+/// The form that makes an assessment, or changes one, over the page it was opened from
+/// (features/new-assessment/web/NewAssessment.tsx).
 struct NewAssessmentSheet: View {
   @Bindable var model: NewAssessmentModel
   @Environment(Desk.self) private var desk
   @Environment(\.dismiss) private var dismiss
 
+  static let classes = "classes"
+
   var body: some View {
     let shown = model.shown
     VStack(spacing: 0) {
-      HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
-        Text(Labels.newAssessment).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
-        Text(shown.className).foregroundStyle(Look.text2).lineLimit(1)
-        Spacer(minLength: 0)
-      }
-      .padding(Look.space4)
+      head(shown).padding(Look.space4)
       Divider()
       if shown.isFilledIn || (shown.isAllowed && shown.readiness == .ready) {
-        Form {
-          AssessmentDetails(model: model)
-          AssessmentScoring(model: model)
-          if shown.hasCompetencies { AssessmentCompetencies(model: model) }
+        ScrollViewReader { scroll in
+          Form {
+            FormDetails(model: model)
+            FormScoring(model: model)
+            FormCompetencies(model: model)
+            if let work = shown.work { FormStudentWork(work: work, model: model) }
+          }
+          .formStyle(.grouped)
+          .onAppear { if model.isAtClasses { scroll.scrollTo(Self.classes, anchor: .top) } }
         }
-        .formStyle(.grouped)
       } else {
         notReady.frame(maxHeight: .infinity)
       }
       Divider()
       foot.padding(Look.space4)
     }
-    .frame(width: 680, height: 660)
+    .frame(width: 860, height: 720)
+    .task { await model.look() }
     .task(id: desk.version) { model.settle() }
     .onChange(of: model.isDone) { dismiss() }
-    .alert(Labels.discardTitle, isPresented: $model.isAskingDiscard) {
+    .alert(shown.discardTitle, isPresented: $model.isAskingDiscard) {
       Button(Labels.discard, role: .destructive) { model.discard() }
       Button(Labels.keepEditing, role: .cancel) {}
     } message: {
-      Text(shown.discard)
+      Text(shown.discardWords)
     }
+    .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
+    .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
+    .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
+  }
+
+  private func head(_ shown: Rules.FormShown) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
+      Text(shown.isEdit ? Labels.editAssessment : Labels.newAssessment)
+        .font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
+      Text(shown.className).foregroundStyle(Look.text2).lineLimit(1)
+      if !shown.note.isEmpty { Text(shown.note).font(.callout).foregroundStyle(Look.text2).lineLimit(1) }
+      Spacer(minLength: 0)
+      if !shown.isEdit { Button(Labels.startPast) { model.window = .past } }
+    }
   }
 
   @ViewBuilder private var notReady: some View {
@@ -57,27 +74,52 @@ struct NewAssessmentSheet: View {
     }
   }
 
-  /// Always in view, whatever is scrolled.
+  /// Always in view, whatever is scrolled: what it counts toward, and the ways to save it.
   private var foot: some View {
-    let (shown, problem) = (model.shown, model.problem(at: .form))
+    let (shown, problem) = (model.shown, model.problem(at: "form"))
     return VStack(alignment: .leading, spacing: Look.space2) {
       if !shown.gone.isEmpty { Text(shown.gone).foregroundStyle(Look.noticeText) }
-      if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger).spoken(problem) }
+      if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
       HStack(spacing: Look.space2) {
         VStack(alignment: .leading, spacing: 2) {
-          TextLink(Labels.moreOptions, model.classId.today("/assignments", ["new": "1"]))
-          Text(shown.needsCategory ? Labels.needsCategory : Labels.startsAgain).foregroundStyle(Look.text2)
+          if !shown.said.isEmpty { Text(shown.said).spoken(shown.said) }
+          Text("\(Text(shown.countsStrong).bold()) \(shown.countsRest)")
         }
         Spacer(minLength: 0)
         Button(Shared.cancel, role: .cancel) { model.cancel() }.keyboardShortcut(.cancelAction)
-        // ⌘Return, as on the web: Return alone is a new line in the description.
-        Button(Labels.create) { model.create() }
-          .buttonStyle(.borderedProminent)
-          .keyboardShortcut(.return)
+        if shown.isEdit { editWays(shown) } else { newWays }
       }
     }
     .font(.system(size: Look.textSm))
     .fixedSize(horizontal: false, vertical: true)
+  }
+
+  // ⌘Return, as on the web: Return alone is a new line in the description.
+  @ViewBuilder private var newWays: some View {
+    Button(Labels.asDraft) { model.save(.draft) }.help(Labels.draftTip)
+    Button(Labels.another) { model.save(.another) }.keyboardShortcut(.return, modifiers: [.command, .shift])
+    Button(Labels.create) { model.save(.create) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+  }
+
+  @ViewBuilder private func editWays(_ shown: Rules.FormShown) -> some View {
+    if shown.isDraft { Button(Labels.assign) { model.save(.assign) } }
+    Button(Labels.save) { model.save(.save) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+  }
+}
+
+/// What a save said, over whichever page is open by then.
+struct SavedMessage: View {
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    let saved = desk.saved
+    ZStack {
+      if let told = saved.told {
+        UndoMessage(words: told.words, undo: told.change == nil ? nil : { saved.takeBack() }).id(told)
+      }
+    }
+    .animation(.easeOut(duration: Look.durationNormal), value: saved.told)
+    .spoken(saved.told?.words)
   }
 }
 
@@ -88,103 +130,46 @@ struct FormNote: View {
 
   var body: some View {
     if !problem.isEmpty {
-      Text(problem).font(.callout).foregroundStyle(Look.danger).spoken(problem)
+      Text(problem).font(.callout).foregroundStyle(Look.danger)
     } else if !hint.isEmpty {
       Text(hint).font(.callout).foregroundStyle(Look.text2)
     }
   }
 }
 
-/// What it is, where it goes and when.
-private struct AssessmentDetails: View {
-  @Bindable var model: NewAssessmentModel
-  @FocusState private var isInTitle: Bool
-
-  var body: some View {
-    let shown = model.shown
-    Section {
-      VStack(alignment: .leading, spacing: Look.space1) {
-        TextField(Labels.title, text: $model.draft.title, prompt: Text(Labels.titleExample).foregroundStyle(Look.text3))
-          .focused($isInTitle)
-          .onChange(of: model.draft.title) { model.touched(.title) }
-        FormNote(problem: model.problem(at: .title))
-      }
-      VStack(alignment: .leading, spacing: Look.space1) {
-        TextField(Labels.description, text: $model.draft.description, axis: .vertical).lineLimit(2...6)
-        FormNote(hint: shown.studentsSee ? Labels.studentsRead : "")
-      }
-      VStack(alignment: .leading, spacing: Look.space1) {
-        Picker(Labels.category, selection: $model.draft.categoryId) {
-          Text(shown.categories.isEmpty ? Labels.noCategory : Labels.chooseCategory).tag(Door.CategoryId?.none)
-          ForEach(shown.categories) { Text($0.name).tag(Optional($0.id)) }
-        }
-        .onChange(of: model.draft.categoryId) { model.touched(.category) }
-        FormNote(problem: model.problem(at: .category))
-        if shown.isWhole, shown.categories.isEmpty {
-          HStack(spacing: Look.space1) {
-            Text(Labels.noCategories).foregroundStyle(Look.text2)
-            TextLink(Labels.addCategories, Today.classSettings(model.classId, tab: "grading"))
-          }
-          .font(.callout)
-        }
-      }
-      Picker(Labels.module, selection: $model.draft.moduleId) {
-        Text(Labels.noModule).tag(Door.ModuleId?.none)
-        ForEach(shown.modules) { Text($0.name).tag(Optional($0.id)) }
-      }
-      VStack(alignment: .leading, spacing: Look.space1) {
-        OptionalDay(label: Labels.assigned, day: $model.draft.assigned, starts: "")
-        FormNote(hint: shown.seen)
-      }
-      VStack(alignment: .leading, spacing: Look.space1) {
-        OptionalDay(label: Labels.due, day: $model.draft.due, starts: model.draft.assigned)
-        FormNote(hint: shown.isDueEarly ? Labels.dueEarly : "")
-      }
-    }
-    .onAppear { isInTitle = true }
-    .onChange(of: model.problem(at: .title)) { if !model.problem(at: .title).isEmpty { isInTitle = true } }
-  }
-}
-
-/// A day that can be left out. The rules keep one as "2026-12-23", and '' for none.
-struct OptionalDay: View {
+/// A box of the form. What is typed shows at once and goes to the form behind it; what the form makes of it comes back only
+/// while no one is typing here.
+struct FormText: View {
   let label: String
-  @Binding var day: String
-  /// The day it starts on when one is added. '' for today.
-  let starts: String
-
-  private static let days: DateFormatter = {
-    let days = DateFormatter()
-    (days.calendar, days.locale) = (Calendar(identifier: .gregorian), Locale(identifier: "en_US_POSIX"))
-    days.dateFormat = "yyyy-MM-dd"
-    return days
-  }()
+  let saved: String
+  var prompt = ""
+  /// It grows by lines. One line otherwise.
+  var lines: ClosedRange<Int>?
+  var most: Int?
+  /// Chosen to type over each time this goes up.
+  var asked = 0
+  var submit: () -> Void = {}
+  let type: (String) -> Void
+  @State private var typed = ""
+  @FocusState private var isIn: Bool
 
   var body: some View {
-    LabeledContent(label) {
-      if let date = Self.days.date(from: day) {
-        HStack(spacing: Look.space2) {
-          DatePicker(
-            label,
-            selection: Binding {
-              date
-            } set: {
-              day = Self.days.string(from: $0)
-            }, displayedComponents: .date
-          )
-          .labelsHidden()
-          Button {
-            day = ""
-          } label: {
-            Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("\(Shared.remove) \(label)")
-        }
-      } else {
-        Button(Rules.ObservationsLabels.none) { day = starts.isEmpty ? Self.days.string(from: .now) : starts }
-          .accessibilityLabel("\(label): \(Rules.ObservationsLabels.none)")
-      }
+    TextField(
+      label, text: $typed, prompt: Text(prompt).foregroundStyle(Look.text3),
+      axis: lines == nil ? .horizontal : .vertical
+    )
+    .lineLimit(lines ?? 1...1)
+    .focused($isIn)
+    .onSubmit(submit)
+    .onChange(of: typed) { _, now in
+      if let most, now.count > most { typed = String(now.prefix(most)) } else if now != saved { type(now) }
+    }
+    .onChange(of: saved, initial: true) { if !isIn || typed.isEmpty { typed = saved } }
+    .onChange(of: isIn) { _, now in if !now, typed != saved { type(typed) } }
+    .onChange(of: asked) {
+      typed = saved
+      isIn = false
+      Task { isIn = true }  // A box given the keyboard has its words selected.
     }
   }
 }
