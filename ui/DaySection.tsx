@@ -7,11 +7,13 @@ export function DaySection(props: {
   readonly icon?: ReactNode;
   /** "12 observations", at the other end of the line. */
   readonly count?: string;
+  /** A line runs from the name to the end. */
+  readonly hasLine?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <section className={css['day']}>
-      <header className={css['heading']}>
+      <header className={css['heading']} data-line={props.hasLine || undefined}>
         <h2 className={css['name']}>
           {props.icon}
           {props.name}

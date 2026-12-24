@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { Icon } from '../../../ui/Icon.tsx';
+import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import type { GroupsShown, PileShown, StackShown, ToGradeView, UpcomingShown } from '../model/inbox.ts';
 import { cardsShown } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
@@ -170,8 +171,8 @@ const GroupsCard = ({ says, acts }: { readonly says: GroupsShown; readonly acts:
       {layers(Math.min(2, says.count))}
       <span className={`${css['sheet']} ${css['asking']}`}>
         <span className={css['faces']}>
-          {says.initials.map((initials, i) => (
-            <span key={i}>{initials}</span>
+          {says.members.map((member, i) => (
+            <StudentPicture key={i} {...member} />
           ))}
         </span>
         <b>{LABELS.askingTogether}</b>
@@ -183,6 +184,7 @@ const GroupsCard = ({ says, acts }: { readonly says: GroupsShown; readonly acts:
     </a>
     <div className={css['foot']}>
       <a className={css['see']} href={acts.ways.groups(says.assessmentId)}>
+        <Icon name="people" />
         {says.words}
       </a>
     </div>

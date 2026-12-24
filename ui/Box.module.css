@@ -91,7 +91,7 @@
 
 .no {
   border: 1px solid var(--border);
-  color: var(--text-2);
+  color: var(--text);
   font-weight: 500;
 }
 

@@ -54,7 +54,7 @@ it('says when students will see assigned work dated ahead, only while they have 
   expect(namesOf(madeWork('Fair', { assigned: '2026-11-20', isDraft: true })).at(-1)).toBe('Draft');
 });
 
-it('reads its dates as assigned, then due, only the first with no due date, with the year in another school year (D13)', () => {
+it('reads its dates as assigned, then due, only the first with no due date, each with its year (D13)', () => {
   expect(cardOf(madeWork('Essay', { due: '2026-10-17' })).dates).toBe('Oct 10 → Oct 17');
   expect(cardOf(madeWork('Essay')).dates).toBe('Oct 10');
   expect(cardOf(madeWork('Essay', { due: '2027-09-15' })).dates).toBe('Oct 10 → Sep 15, 2027');

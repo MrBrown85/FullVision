@@ -49,9 +49,9 @@ const copyAsWritten = {
     cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
     // Read by address with the first PDF, and its fonts and decoders as one needs them (shared/photo-readers.ts).
     cpSync(resolve(ROOT, 'vendor/pdfjs'), resolve(OUT, 'vendor/pdfjs'), { recursive: true });
-    // Demo Mode's sample hand-ins and recordings, asked for by address.
-    for (const samples of ['assets/sample-work', 'assets/sample-audio'])
-      cpSync(resolve(ROOT, samples), resolve(OUT, samples), { recursive: true });
+    // Demo Mode's sample hand-ins, recordings and bulletin pictures, asked for by address.
+    for (const folder of ['assets/sample-work', 'assets/sample-audio', 'assets/sample-bulletins'])
+      cpSync(resolve(ROOT, folder), resolve(OUT, folder), { recursive: true });
     copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },

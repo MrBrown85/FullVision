@@ -133,9 +133,7 @@ function Cards(props: {
                 actions={places
                   .filter(({ at }) => at !== card.at)
                   .map(place => ({ name: place.name, onChoose: () => onMove(id, place.at) }))}
-              >
-                ⋯
-              </ActionMenu>
+              />
             </div>
           ))}
         </section>

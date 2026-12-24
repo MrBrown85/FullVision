@@ -54,6 +54,31 @@ test('points save as a box is left, a score past the limit doesn’t, and N mark
   await expect(second).toBeDisabled();
 });
 
+test('a score and a comment still being typed are saved when Back, or a link, takes the page away (G11 G28)', async ({
+  page,
+}) => {
+  await opener(page, QUIZ).click();
+  const score = card(page, QUIZ)
+    .getByRole('textbox', { name: /^Score for/ })
+    .first();
+  const comment = card(page, QUIZ)
+    .getByRole('textbox', { name: /^Overall comment/ })
+    .first();
+  // As Back does: the page goes with the cursor still in the box.
+  const leave = async () => {
+    await nav(page, 'Dashboard').evaluate(link => link.click());
+    await expect(page.getByRole('article').first()).toBeHidden();
+    await nav(page, 'Assignments').click();
+    await opener(page, QUIZ).click();
+  };
+  await score.fill('6.5');
+  await leave();
+  await expect(score).toHaveValue('6.5');
+  await comment.fill('Label each part.');
+  await leave();
+  await expect(comment).toHaveValue('Label each part.');
+});
+
 test('a level saves by key and by click, the same one again clears it with Undo, and Fill Row has Undo (G21 G22 G24)', async ({
   page,
 }) => {

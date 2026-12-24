@@ -25,6 +25,8 @@ interface Props<Id extends string> {
   readonly placement: 'bottom start' | 'bottom end';
   /** Beside a heading, in its size. */
   readonly isLarge?: boolean;
+  /** With a line round it, for one that says what the page shows. */
+  readonly isBoxed?: boolean;
   /** Blue, for something to do and not a way of looking. */
   readonly isLink?: boolean;
   readonly names?: Names | null;
@@ -44,6 +46,7 @@ export function ChoiceMenu<Id extends string>(props: Props<Id>) {
       <Button
         className={css['button'] ?? ''}
         data-large={props.isLarge}
+        data-boxed={props.isBoxed}
         data-link={props.isLink}
         aria-label={props.label}
       >

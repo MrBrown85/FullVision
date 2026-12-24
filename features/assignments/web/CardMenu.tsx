@@ -55,6 +55,7 @@ const ICONS: Readonly<Partial<Record<MenuDoes, IconName>>> = {
   changeGroups: 'people',
   workWall: 'wall',
   edit: 'edit',
+  duplicate: 'copy',
   copy: 'copy',
   takeBack: 'undo',
 };
