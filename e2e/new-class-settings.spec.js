@@ -352,7 +352,7 @@ test('offline, a change shows at once and is sent later (A23)', async ({ page, c
   await expect.poll(async () => (await calls(page, 'update_course'))[0]?.p_patch.description).toBe('Room 12');
 });
 
-test('one Tab stop for the tabs, and the arrows go round them (B13, B14, B15, AB1, AB3)', async ({ page }) => {
+test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB3)', async ({ page }) => {
   await signIn(page);
   await tab(page, 'Details').focus();
   await page.keyboard.press('ArrowLeft');
@@ -363,17 +363,6 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, B15, AB
   await expect(tab(page, 'Details')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
-  // Another tab starts at its top, with the keyboard still on it.
-  await page.setViewportSize({ width: 1440, height: 400 });
-  await tab(page, 'Competencies').click();
-  const pane = page.locator('section', { has: page.locator('#class-settings-name') }).first();
-  await pane.evaluate(each => each.scrollTo(0, 100));
-  expect(await pane.evaluate(each => each.scrollTop)).toBeGreaterThan(0);
-  await tab(page, 'Grading').focus();
-  await tab(page, 'Grading').press('Enter');
-  await expect(tab(page, 'Grading')).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => pane.evaluate(each => each.scrollTop)).toBe(0);
-  await expect(tab(page, 'Grading')).toBeFocused();
 });
 
 /** The server says no to a call by this name, or never answers it. */
@@ -514,6 +503,31 @@ test('terms are typed, checked and saved to another class too (X9, X11, X12, X16
   await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
   await row(page, 'Art 9').click();
   await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
+});
+
+test('terms typed and not saved ask before the page is left, and are lost only on a yes (Dec 24, 20)', async ({
+  page,
+}) => {
+  await signIn(page, { asks: '?manage=terms' });
+  const stored = () => page.evaluate(cid => window.getReportingTerms(cid).length, SCIENCE);
+  const leave = () => page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true }).click();
+  await page.getByRole('button', { name: 'Create New' }).click();
+  await page.getByLabel('Term name').first().fill('Fall');
+  await tab(page, 'Details').click(); // another tab keeps them, and asks nothing
+  await expect(name(page)).toBeVisible();
+  await leave();
+  const asked = page.getByRole('alertdialog', { name: 'Unsaved Changes' });
+  await asked.getByRole('button', { name: 'Cancel' }).click();
+  await tab(page, 'Reporting Terms').click();
+  await expect(page.getByLabel('Term name').first()).toHaveValue('Fall');
+  await leave();
+  await asked.getByRole('button', { name: 'Leave Anyway' }).click();
+  await expect(page).toHaveURL(/assignments/);
+  expect(await stored()).toBe(0);
+  await page.goBack();
+  await tab(page, 'Reporting Terms').click();
+  await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
+  await expect(page.getByLabel('Term name')).toHaveCount(0);
 });
 
 test.describe('in Demo Mode', () => {

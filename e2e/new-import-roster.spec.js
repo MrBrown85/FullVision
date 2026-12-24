@@ -268,6 +268,15 @@ test('what is unticked stays so when a column is read another way (G20)', async 
   await page.getByRole('menuitem', { name: /^Student Number/ }).click();
   await expect(tab(page).getByRole('checkbox', { name: /New Two 990002/ })).toBeChecked();
   await expect(one).not.toBeChecked();
+  await button(page, 'Save Changes').click();
+  await expect(tab(page)).toContainText('1 added');
+  const added = await page.evaluate(() =>
+    window
+      .getStudents('sci8')
+      .filter(({ firstName }) => firstName === 'New')
+      .map(each => [each.lastName, each.studentNumber]),
+  );
+  expect(added).toEqual([['Two', '990002']]);
 });
 
 test('pronouns suggested from Gender can be changed, on to the next student and then Add (G4 G29)', async ({
