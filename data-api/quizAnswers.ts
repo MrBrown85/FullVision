@@ -25,13 +25,29 @@ const AT_ONCE = 3;
 /** Its slow round: how many "no quiz" pieces, and how old the answer must be. */
 const ASKED_AGAIN = 5;
 const OLD_MS = 180_000;
+/** How often it reads a quiz again. */
+export const QUIZ_EVERY_MS = 120_000;
 /** How many pieces never asked about are asked about in a class, and how often, as GraderQuiz does. */
 const NEW_A_MINUTE = 20;
 export const NEW_EVERY_MS = 60_000;
 
 /** Which pieces have a quiz, as GraderQuiz keeps it on the device: 1 or 0, and when it was asked. */
 const seenKey = (classId: ClassId): string => `fv-quiz-seen-${classId}`;
-const readSeen = (classId: ClassId) => fieldsOf(_safeParseLS(seenKey(classId), null));
+const readKept = (classId: ClassId) => fieldsOf(_safeParseLS(seenKey(classId), null));
+type Seen = readonly [isQuiz: 0 | 1, at: number];
+/** The same, for this visit: a device with no room left keeps none of it. */
+const answers = new Map<ClassId, Readonly<Record<AssessmentId, Seen>>>();
+
+/** Whichever answer is newer. */
+function readSeen(classId: ClassId): Readonly<Record<string, unknown>> {
+  const kept = readKept(classId);
+  const own = Object.entries(answers.get(classId) ?? {});
+  return { ...kept, ...Object.fromEntries(own.filter(([id, [, at]]) => !(Number(listOf(kept[id])[1]) > at))) };
+}
+function setSeen(classId: ClassId, id: AssessmentId, isQuiz: 0 | 1): void {
+  answers.set(classId, { ...answers.get(classId), [id]: [isQuiz, Date.now()] });
+  _safeLSSet(seenKey(classId), JSON.stringify(readSeen(classId)));
+}
 
 const byNewest = (a: Assessment, b: Assessment): number => b.assigned.localeCompare(a.assigned);
 
@@ -89,7 +105,7 @@ async function readOne(classId: ClassId, id: AssessmentId): Promise<boolean> {
   if (!(id in readSeen(classId))) asks.set(classId, [...(asks.get(classId) ?? []), Date.now()]);
   const found = await loadQuiz(classId, id);
   if (!found) return false;
-  _safeLSSet(seenKey(classId), JSON.stringify({ ...readSeen(classId), [id]: [found.quiz ? 1 : 0, Date.now()] }));
+  setSeen(classId, id, found.quiz ? 1 : 0);
   return !found.quiz || Boolean(await loadQuizTries(classId, id));
 }
 
@@ -135,4 +151,18 @@ export async function readMoreQuizzes(classId: ClassId): Promise<boolean | null>
     return readEach(classId, next);
   });
   return hasAsked ? isWhole : null;
+}
+
+/** Reads later answers, at GraderQuiz's pace however often it is called. GraderQuiz goes by what the device keeps, so
+ * where that was refused it would ask about every piece again: there only the quizzes are read. */
+export function readLaterAnswers(classId: ClassId, onRead: () => void): void {
+  const kept = readKept(classId);
+  const own = answers.get(classId) ?? {};
+  if (Object.keys(own).every(id => id in kept)) return GraderQuiz.load(classId, onRead);
+  for (const { id } of possible(classId)) {
+    const [isQuiz, at] = own[id] ?? [0, 0];
+    if (!isQuiz || Date.now() - at < QUIZ_EVERY_MS) continue;
+    setSeen(classId, id, 1);
+    GraderQuiz.read(classId, id, onRead);
+  }
 }

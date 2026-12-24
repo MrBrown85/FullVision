@@ -40,7 +40,8 @@ test('left alone it asks about the next 20 each minute, and stops when none are 
   await page.clock.runFor(MINUTE);
   await expect.poll(asks).toBe(45);
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^1 to grade, /);
-  await page.clock.runFor(5 * MINUTE);
+  // Not two minutes: known quizzes are read again then.
+  await page.clock.runFor(1.5 * MINUTE);
   expect(await asks()).toBe(45);
 });
 
