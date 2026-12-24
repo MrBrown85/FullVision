@@ -88,7 +88,7 @@
 .adds > button {
   height: var(--control-h);
   padding: 0 var(--space-3);
-  border: 1px dashed var(--border-2);
+  border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
   color: var(--link);
   font-size: var(--text-base);
