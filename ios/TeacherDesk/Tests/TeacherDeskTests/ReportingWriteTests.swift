@@ -64,7 +64,10 @@ struct ReportingWriteTests {
     await opened.model.press { try await $0.sentenceWritten($1, box: .strength, typed: mine, step: "") }.value
     try await opened.read()
     try opened.page.spoken.press(Labels.generateAgain)
-    try await until { try await !saved(opened).contains(before) && !saved(opened).isEmpty }
+    try await until {
+      let now = try await saved(opened)
+      return !now.isEmpty && !now.contains(before)
+    }
     try await opened.read()
     let words = try await saved(opened)
     #expect(opened.model.shown?.words == words && words.contains(mine))
