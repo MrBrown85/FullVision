@@ -72,7 +72,7 @@ function Block({ block, from, to }: { readonly block: PaperBlock; readonly from:
           </thead>
           <tbody>
             {rows.slice(from, to).map(({ isHeading, cells }, i) => (
-              <tr key={from + i} data-heading={isHeading || undefined}>
+              <tr key={from + i} data-cut data-heading={isHeading || undefined}>
                 {cells.map((cell, column) => (
                   <td key={column} colSpan={isHeading ? heads.length : 1}>
                     {cell}

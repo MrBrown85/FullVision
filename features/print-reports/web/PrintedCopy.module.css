@@ -1,0 +1,33 @@
+.shown {
+  display: grid;
+  gap: 28px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.paper {
+  display: none;
+}
+
+/* The page's own named papers (Sheets.module.css), on the paper it was printed on. */
+.paper[data-paper-size='letter'] {
+  page: report-letter;
+}
+
+.paper[data-paper-size='legal'] {
+  page: report-legal;
+}
+
+@media print {
+  .paper {
+    display: block;
+  }
+
+  body:has(> .paper) {
+    background: none;
+  }
+
+  body:has(> .paper) > :not(.paper) {
+    display: none;
+  }
+}

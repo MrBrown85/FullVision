@@ -129,7 +129,7 @@ test('sheets that lost their own typeface are caught, though Arial makes every p
 test('a comment longer than a side is told, not cut in silence', async ({ page }) => {
   const long = { name: 'Ada Fenwick', blocks: [comment('Ada', 0, 150)] };
   const { sides } = await fill(page, 'letter', 'Arial', { reports: [long] });
-  expect(sides).toEqual([[[{ block: 0, from: 0, to: 1, isTooLong: true }], []]]);
+  expect(sides).toEqual([[[{ block: 0, from: 0, to: 1, isTooLong: true, turn: null }], []]]);
 });
 
 test('a side a hair too tall, a block left out, and shading left to the browser are each caught', async ({ page }) => {

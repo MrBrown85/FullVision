@@ -1,0 +1,88 @@
+.box {
+  composes: surface from '../../../ui/Card.module.css';
+  flex: none;
+  border-radius: var(--radius);
+  transition: box-shadow var(--duration-micro);
+}
+
+.box[data-box='grade'] {
+  --part: var(--part-grade);
+}
+
+.box[data-box='best'] {
+  --part: var(--part-best);
+}
+
+.box[data-box='strength'] {
+  --part: var(--part-strength);
+}
+
+.box[data-box='habits'] {
+  --part: var(--part-habits);
+}
+
+.box[data-box='attendance'] {
+  --part: var(--part-attendance);
+}
+
+.box[data-box='voice'] {
+  --part: var(--part-voice);
+}
+
+.box[data-box='observations'] {
+  --part: var(--part-observations);
+}
+
+.box[data-box='missing'] {
+  --part: var(--part-missing);
+}
+
+.box[data-box='next'] {
+  --part: var(--part-next);
+}
+
+.box[data-box='class'] {
+  --part: var(--part-class);
+}
+
+.box[data-box='yours'] {
+  --part: var(--part-yours);
+}
+
+.box[data-picked] {
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 2px color-mix(in srgb, var(--part) 55%, transparent);
+}
+
+.body {
+  padding: 0 var(--space-4) 2px;
+}
+
+.group {
+  margin: var(--space-1) 0 2px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 14px;
+  padding: 5px 0 7px;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.foot:empty {
+  display: none;
+}
+
+.link {
+  color: var(--link);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

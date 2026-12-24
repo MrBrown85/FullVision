@@ -60,6 +60,11 @@
   font-weight: 600;
 }
 
+/* Whose report is on screen, among several picked or everyone. */
+.row[data-beside] {
+  box-shadow: inset 3px 0 var(--active);
+}
+
 .row:focus-visible {
   outline-offset: -1px;
 }
@@ -86,8 +91,37 @@
   font-weight: 600;
 }
 
+.gradesTo {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.changed {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--score-2);
+}
+
 .ready {
   color: var(--score-3-text);
   font-size: var(--text-xs);
   font-weight: 700;
+}
+
+/* On Print Reports: more than one sheet, or no comment. */
+.sheets {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.sheets[data-look='none'] {
+  background: var(--seg-track);
+  color: var(--text-2);
 }
