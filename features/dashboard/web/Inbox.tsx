@@ -6,10 +6,10 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { ToGradeView } from '../model/inbox.ts';
-import { cardsShown, readChips, readNextTaking } from '../model/inbox.ts';
+import { readChips, readNextTaking } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
+import { dropWords, linesIn, stacksLeftOut } from '../model/middleRow.ts';
 import type { StacksFit } from '../model/rowFit.ts';
-import { questionLines } from '../model/rowFit.ts';
 import css from './Inbox.module.css';
 import type { InboxActs } from './inboxActs.ts';
 import type { OnAnswer } from './Questions.tsx';
@@ -68,8 +68,7 @@ type HeadProps = InboxProps & { readonly addWork: RefObject<HTMLButtonElement | 
 function Head(props: HeadProps) {
   const { classId, view, state, fit, isLine, acts } = props;
   const isToGrade = state.mode === 'stacks';
-  // Groups are first in the row, and the count is of the stacks left out.
-  const hidden = fit && !state.open ? Math.max(0, view.stacks.length + view.groups.length - cardsShown(view, fit)) : 0;
+  const hidden = stacksLeftOut(view, fit, state.open !== null);
   return (
     <div className={css['head']}>
       <h2 id="dashboard-inbox">{LABELS.inbox}</h2>
@@ -150,7 +149,7 @@ function Chips({ classId, onPick }: { readonly classId: ClassId; readonly onPick
 
 function Body(props: InboxProps & { readonly onClose: () => void }) {
   const { classId, view, state, fit, height, across, acts } = props;
-  const lines = fit?.lines ?? questionLines(height - 128, view.questions.length);
+  const lines = linesIn(view, fit, height);
   // What the questions leave of the tile.
   const asked = view.questions.length ? 12 + lines * 48 : 0;
   const hasCards = view.stacks.length + view.piles.length + view.groups.length > 0;
@@ -206,7 +205,7 @@ function NextTaking({ classId, acts }: { readonly classId: ClassId; readonly act
 /** Files are held over Roll Call: where they would go. */
 const Cover = ({ title }: { readonly title: string }) => (
   <div className={css['cover']} aria-hidden="true">
-    <b>{title ? `Drop to Add to ${title}` : LABELS.nowhere}</b>
+    <b>{title ? dropWords(title) : LABELS.nowhere}</b>
     {title && <span>{LABELS.filesHint}</span>}
   </div>
 );

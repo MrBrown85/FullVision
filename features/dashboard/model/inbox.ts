@@ -298,6 +298,18 @@ export function firstWaiting(classId: ClassId): GradeAsk | { readonly quiz: Asse
   return stacks[0] ? { quiz: stacks[0].assessmentId } : null;
 }
 
+/** The same as one shape, which crosses to the Mac: a student's work, or a quiz to open, or neither. */
+interface FirstWaiting {
+  readonly ask: GradeAsk | null;
+  readonly quiz: AssessmentId | null;
+}
+
+export function readFirstWaiting(classId: ClassId): FirstWaiting {
+  const first = firstWaiting(classId);
+  if (!first) return { ask: null, quiz: null };
+  return 'quiz' in first ? { ask: null, quiz: first.quiz } : { ask: first, quiz: null };
+}
+
 /** How many of the cards show. A pile to return is taller by its button, and there is room for one row of those: a second
  * is left out whole, never cut. */
 export function cardsShown(
