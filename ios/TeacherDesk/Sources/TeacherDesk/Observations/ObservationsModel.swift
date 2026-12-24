@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import TeacherKit
 
@@ -32,6 +33,8 @@ final class ObservationsModel {
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
   var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered) }
+  /// This page in today's FullVision.
+  var today: URL { Today.at("/observations", [URLQueryItem(name: "course", value: classId.rawValue)]) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
   /// Throws when it can't be read: what is on screen stays, which the page's read says (Parts/PageReads.swift, on its way).

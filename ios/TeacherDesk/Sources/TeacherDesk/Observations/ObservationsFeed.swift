@@ -6,6 +6,8 @@ private typealias Labels = Rules.ObservationsLabels
 /// Everything noticed in the class, the newest first, under the day it was observed (web/Observations.tsx).
 struct ObservationsFeed: View {
   let model: ObservationsModel
+  /// The first of the cards Show More brought. No other takes the keyboard, so Tab doesn't stop at every one.
+  @State private var first: String?
   /// The card with the keyboard.
   @FocusState private var at: String?
   /// Show More was pressed: how many cards there were.
@@ -19,7 +21,11 @@ struct ObservationsFeed: View {
       ScrollView {
         // Not lazy: VoiceOver's list of headings has only the ones that are made.
         VStack(alignment: .leading, spacing: Look.space6) {
-          bar
+          bar.background {
+            // The page switcher shows the page's name. VoiceOver has it at the top of its headings too, as on the web.
+            Color.clear.accessibilityElement().accessibilityLabel(Labels.observations)
+              .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1).accessibilitySortPriority(1)
+          }
           if let feed = model.shown?.feed { notes(feed) } else { ProgressView().frame(maxWidth: .infinity) }
         }
         .frame(maxWidth: Self.width)
@@ -45,9 +51,10 @@ struct ObservationsFeed: View {
     .task(id: model.asked) { try? await model.read() }
     .onChange(of: model.shown) {
       // The keyboard goes to the first of the new ones, on the answer to that press and no later one.
-      if let before, model.cards.count > before { at = model.cards[before].key }
+      if let before, model.cards.count > before { first = model.cards[before].key }
       before = nil
     }
+    .onChange(of: first) { at = first }
   }
 
   private var bar: some View {
@@ -56,12 +63,9 @@ struct ObservationsFeed: View {
         .buttonStyle(.borderedProminent)
         .accessibilityLabel(Labels.addObservation)
       Spacer()
-      Link(
-        Labels.searchAndEdit,
-        destination: Today.at("/observations", [URLQueryItem(name: "course", value: model.classId.rawValue)])
-      )
-      .font(.system(size: Look.textSm, weight: .medium))
-      .foregroundStyle(Look.link)
+      Link(Labels.searchAndEdit, destination: model.today)
+        .font(.system(size: Look.textSm, weight: .medium))
+        .foregroundStyle(Look.link)
     }
   }
 
@@ -84,7 +88,7 @@ struct ObservationsFeed: View {
         }
         .padding(.horizontal, Look.space3)
         ForEach(day.cards, id: \.key) { card in
-          ObservationCard(card: card, model: model).focusable().focused($at, equals: card.key)
+          ObservationCard(card: card, model: model).focusable(card.key == first).focused($at, equals: card.key)
         }
       }
     }
