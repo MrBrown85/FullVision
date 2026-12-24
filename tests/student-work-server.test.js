@@ -856,21 +856,28 @@ describe('the rebuilt Add Work', () => {
     setOnline(false);
     const { upload } = await sendPages(to(MATEO), shrunk(2), 'new', '');
     expect(getStudentSubmission(CID, MATEO, CAUSES).files).toHaveLength(2);
-    // The page is opened again, with only what this device kept.
+    // The page is opened again, with only what this device kept: the upload, its start, and its pages.
+    const kept = Array.from({ length: localStorage.length }, (_, at) =>
+      localStorage.getItem(localStorage.key(at)),
+    ).join();
+    expect(kept).toContain(`"batch":"${upload}"`);
+    expect(kept).toContain('start_work_upload');
+    expect(store.count()).toBe(2);
     _workServer = {};
     _workRead = {};
     expect(readUpload(to(MATEO), upload, []).state).toBe('going');
     setOnline(true);
     const theirs = () => srv.submissions.filter(each => each.enrollment_id === MATEO);
-    const upload1 = fake.storage.from;
-    fake.storage.from = bucket => ({
-      ...upload1(bucket),
-      upload: async (...page) => {
-        expect(theirs()).toEqual([]);
-        return upload1(bucket).upload(...page);
-      },
-    });
+    // One page goes up and the other doesn't.
+    const { from } = fake.storage;
+    const upload2 = async () => ({ error: { message: 'Failed to fetch' } });
+    fake.storage.from = bucket => ({ ...from(bucket), upload: uploads.length < 2 ? from(bucket).upload : upload2 });
     await quiet();
+    await window.PhotoQueue.send({ force: true });
+    expect([uploads.length, store.count(), callsTo('finish_work_upload'), theirs()]).toEqual([2, 2, [], []]);
+    fake.storage.from = from;
+    await window.PhotoQueue.send({ force: true });
+    await settle();
     expect(theirs()).toMatchObject([{ files: [{ page: 1 }, { page: 2 }] }]);
     expect([uploads.length, store.count()]).toEqual([4, 0]);
   });
