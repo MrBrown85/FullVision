@@ -31,7 +31,7 @@ struct ObservationsTests {
       for words in about + card.tags.map(\.name) + [card.text] { #expect(says(words)) }
     }
     // The sample class's concerns are all older than its newest fifty: the private note's test has one.
-    for type in ["Strength", "Growth", "Note"] { #expect(said.contains(type)) }
+    for type in ["Strength", "Growth", "Note"] { #expect(said.contains("\(Labels.filterBy) \(type)")) }
     #expect(feed.days.flatMap(\.cards).count == 50)
   }
 
@@ -70,7 +70,7 @@ struct ObservationsTests {
       #expect(!page.has(Shared.hidden))
     }
     try await isCovered()
-    #expect(page.has("Said aloud.") && page.spoken.words.contains("Concern"))
+    #expect(page.has("Said aloud.") && page.spoken.words.contains("\(Labels.filterBy) Concern"))
     try await uncover()
     try page.spoken.press(hide)
     try await isCovered()

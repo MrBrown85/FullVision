@@ -84,8 +84,8 @@ struct ObservationsPanelTests {
     #expect(model.filters.tags.isEmpty)
   }
 
-  // From is its own: Space on it leaves Custom Dates on.
-  @Test func spaceOnFromBringsItsDate() async throws {
+  // The list has every key first: Space on From or on its date is theirs, and Custom Dates stays on.
+  @Test func spaceOnFromAndItsDateLeavesCustomDatesOn() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     let panel = try await openPanel(page)
@@ -99,10 +99,19 @@ struct ObservationsPanelTests {
     // Up from the foot: the contexts and their heading, then To, From and Custom Dates.
     try panel.choose(list.numberOfRows - lists.contexts.count - 4)
     let from = try #require(panel.box(Labels.from))
-    from.window?.makeFirstResponder(from)
-    try panel.space()
+    func spaceLeavesItOn(_ part: NSView) async throws {
+      try #require(part.window?.makeFirstResponder(part) == true)
+      try panel.space()
+      let had = model.filters.contexts.count
+      // Anything Space asked for is ahead of this.
+      model.filter { try await $0.contextTicked($1, context: .independent) }
+      try await until { model.filters.contexts.count != had }
+      #expect(model.filters.date == .custom)
+    }
+    try await spaceLeavesItOn(from)
+    if model.filters.from.isEmpty { from.sendAction(from.action, to: from.target) }
     try await until { !model.filters.from.isEmpty && !panel.all(NSDatePicker.self).isEmpty }
-    #expect(model.filters.date == .custom)
     #expect(panel.all(NSDatePicker.self).map { $0.accessibilityLabel() } == [Labels.from])
+    try await spaceLeavesItOn(try #require(panel.all(NSDatePicker.self).first))
   }
 }

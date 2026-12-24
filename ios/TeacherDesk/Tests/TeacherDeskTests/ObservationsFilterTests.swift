@@ -168,6 +168,17 @@ struct ObservationsFilterTests {
     try await model.read()
     #expect(model.cards.isEmpty && model.cardsGone == gone && page.keyboardOn != Labels.filter)
 
+    // Nor does it leave a search begun before the answer to the press.
+    model.search = ""
+    model.filter(type: .growth)
+    model.filter(type: .note)
+    try await settled(model) { $0.types.count == 2 }
+    try page.spoken.press("\(Labels.filterBy) Growth")
+    model.search = "a"
+    try await settled(model) { $0.types == [.note] }
+    #expect(model.cardsGone == gone && page.keyboardOn != Labels.filter)
+    model.filter(type: .note)
+
     // Hidden again, a private note is no longer found by its words.
     model.search = ""
     model.flipConcerns()
@@ -198,7 +209,6 @@ struct ObservationsFilterTests {
     #expect(!page.spoken.canPress(chip))
   }
 
-  // Said once: the words stay the same at each key while nothing matches.
   // The same card can be the first new one twice.
   @Test func showMoreMovesTheKeyboardAgainAfterASearch() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
@@ -218,6 +228,7 @@ struct ObservationsFilterTests {
     try await showMore()
   }
 
+  // Said once: the words stay the same at each key while nothing matches.
   @Test func aSearchThatFindsNothingIsSaid() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }

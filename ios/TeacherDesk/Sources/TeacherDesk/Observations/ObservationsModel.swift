@@ -116,14 +116,19 @@ final class ObservationsModel {
   /// What is typed. A new search starts again at the newest, as a new filter does.
   var search: String {
     get { filters.search }
-    set { if newValue != filters.search { (filters.search, limit) = (newValue, nil) } }
+    set {
+      guard newValue != filters.search else { return }
+      (filters.search, limit) = (newValue, nil)
+      // The keyboard is in the search box now, whatever becomes of the card.
+      pressed = nil
+    }
   }
 
   /// Changes the filters as the page rules say (model/filters.ts), one change at a time so that none is lost. What is
   /// typed meanwhile stays.
   func filter(_ change: @escaping @MainActor (Rules, Rules.NoteFilters) async throws -> Rules.NoteFilters) {
     inTurn { [self] in
-      guard var next = try? await change(desk.door.rules, filters) else { return }
+      guard var next = try? await change(desk.door.rules, filters) else { return pressed = nil }
       next.search = filters.search
       if next != filters { (filters, limit) = (next, nil) }
     }
