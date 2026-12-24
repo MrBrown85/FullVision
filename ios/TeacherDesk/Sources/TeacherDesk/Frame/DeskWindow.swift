@@ -163,6 +163,8 @@ private struct PageShown: View {
       case .addWork(let assessmentId):
         AddWorkPage(assessmentId: assessmentId)
           .navigationTitle("FullVision — \(Rules.DashboardLabels.addWork)")
+      case .quiz(let link):
+        QuizPage(desk: desk, link: link).id(link).navigationTitle("FullVision — \(Rules.QuizzesLabels.quiz)")
       }
     } else {
       NoClasses()

@@ -88,6 +88,9 @@ extension AssignmentsModel {
     guard grader == nil else { return }
     inTurn { [self] in
       await boxes.finish()
+      // Grade Submissions lists on the quiz's page those Show means. A press on one student's score lists everyone.
+      let show = only == nil ? .all : page?.asked.show ?? .all
+      if await desk.opensQuiz(classId, id, on: student, show: show) { return }
       let shown = cards.first { $0.id == id }?.students
       var order = only ?? []
       if only == nil { order = (try? await rules.cardOrder(classId, assessmentId: id, shown: shown)) ?? [] }
@@ -111,7 +114,6 @@ extension AssignmentsModel {
   // MARK: Today's FullVision, for what isn't built here yet
 
   func today(open card: Rules.WorkCard) -> URL { today(URLQueryItem(name: "open", value: card.id.rawValue)) }
-  var newQuiz: URL { today() }
 
   private func today(_ more: URLQueryItem...) -> URL {
     Today.at("/assignments", [URLQueryItem(name: "course", value: classId.rawValue)] + more)

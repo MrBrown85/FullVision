@@ -21,6 +21,8 @@ final class NewAssessmentModel: Identifiable {
   let talking: Talking
   /// The same over the rubric's window, which is over the form.
   let windowTalking: Talking
+  /// The quiz on it, where it has one.
+  @ObservationIgnored private(set) lazy var quiz = QuizMaker(self)
   var window: Window?
   /// The start of a rubric that is open. Blank Rubric, for a new one.
   var start: Start?
@@ -29,6 +31,8 @@ final class NewAssessmentModel: Identifiable {
   var isAskingDiscard = false
   /// It opened to be copied to another class.
   let isAtClasses: Bool
+  /// New Quiz: it opens at its questions, with the keyboard in the first.
+  let isNewQuiz: Bool
   /// Goes up when the title is to have the keyboard, with its words chosen.
   private(set) var titleAsked = 0
   @ObservationIgnored private var turn: Task<Void, Never>?
@@ -42,22 +46,24 @@ final class NewAssessmentModel: Identifiable {
     var assigned = ""
     var due = ""
     var isAtClasses = false
+    var isQuiz = false
   }
 
   /// Nil for work that is no longer in the class.
   static func open(_ classId: Door.ClassId, _ asked: Asked, _ desk: Desk) async -> NewAssessmentModel? {
     let form = Rules.FormAsked(
       classId: classId, edit: asked.edit?.rawValue ?? "", rubric: asked.rubric?.rawValue ?? "",
-      competencies: asked.competencies.map(\.rawValue), assigned: asked.assigned, due: asked.due)
+      competencies: asked.competencies.map(\.rawValue), assigned: asked.assigned, due: asked.due,
+      isQuiz: asked.isQuiz)
     guard let shown = (try? await desk.door.rules.formOpened(form)) ?? nil else { return nil }
     let model = NewAssessmentModel(shown, asked, desk)
     // A new one opens on a blank rubric, with the keyboard still in the title.
-    if !shown.isEdit, shown.scoring.rubric == nil { await model.openBlank() }
+    if !shown.isEdit, !asked.isQuiz, shown.scoring.rubric == nil { await model.openBlank() }
     return model
   }
 
   private init(_ shown: Rules.FormShown, _ asked: Asked, _ desk: Desk) {
-    (self.desk, self.shown, isAtClasses) = (desk, shown, asked.isAtClasses)
+    (self.desk, self.shown, isAtClasses, isNewQuiz) = (desk, shown, asked.isAtClasses, asked.isQuiz)
     (talking, windowTalking) = (Talking(desk), Talking(desk))
     for each in [talking, windowTalking] { each.tell = { [desk] in desk.saved.tell($0) } }
   }
@@ -162,6 +168,9 @@ extension Desk {
     openForm(
       NewAssessmentModel.Asked(rubric: rubric, competencies: competencies, assigned: assigned, due: due))
   }
+
+  /// New Quiz: the same form, with a quiz on it.
+  func makeQuiz() { openForm(NewAssessmentModel.Asked(isQuiz: true)) }
 
   /// Opens the form on work to change. `atClasses`: at its classes, to copy it to another.
   func editAssessment(_ id: Door.AssessmentId, atClasses: Bool = false) {

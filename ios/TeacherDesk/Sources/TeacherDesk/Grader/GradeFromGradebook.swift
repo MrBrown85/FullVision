@@ -23,6 +23,8 @@ extension GradebookModel {
     inTurn { [self] in
       defer { early = nil }
       guard let rows = shown?.sheet.rows else { return }
+      let quizFor = fromResults ? nil : at.cell.studentId
+      if await desk.opensQuiz(at.cell.classId, at.cell.assessmentId, on: quizFor) { return }
       let place = Rules.GraderPlace(
         classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
         order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all, run: nil, isFirst: false)

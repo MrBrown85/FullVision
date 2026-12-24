@@ -23,10 +23,16 @@ struct NewAssessmentSheet: View {
             FormDetails(model: model)
             FormScoring(model: model)
             FormCompetencies(model: model)
+            if shown.hasQuiz { QuizMakerPart(form: model) }
             if let work = shown.work { FormStudentWork(work: work, model: model) }
           }
           .formStyle(.grouped)
           .onAppear { if model.isAtClasses { scroll.scrollTo(Self.classes, anchor: .top) } }
+          .task(id: shown.hasQuiz) {
+            guard shown.hasQuiz, model.isNewQuiz else { return }
+            try? await Task.sleep(for: .milliseconds(100))  // once the form has its rows
+            scroll.scrollTo(QuizMakerPart.id, anchor: .top)
+          }
         }
       } else {
         notReady.frame(maxHeight: .infinity)
@@ -148,6 +154,8 @@ struct FormText: View {
   var most: Int?
   /// Chosen to type over each time this goes up.
   var asked = 0
+  /// The keyboard goes to it as it appears: it was just added.
+  var startsIn = false
   var submit: () -> Void = {}
   let type: (String) -> Void
   @State private var typed = ""
@@ -167,6 +175,7 @@ struct FormText: View {
     }
     .onChange(of: saved, initial: true) { if !isIn || typed.isEmpty { typed = saved } }
     .onChange(of: isIn) { _, now in if !now, typed != saved { type(typed) } }
+    .onAppear { if startsIn { Task { isIn = true } } }
     .onChange(of: asked) {
       typed = saved
       isIn = false

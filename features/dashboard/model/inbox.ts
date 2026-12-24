@@ -219,8 +219,8 @@ export interface GradeAsk {
   readonly assessmentId: AssessmentId;
   readonly studentId: StudentId;
   readonly studentIds: readonly StudentId[];
-  /** Every stack to grade after it, this one first: the last goes round to those above. */
-  readonly run?: readonly GradingStart[];
+  /** Every stack to grade after it, this one first: the last goes round to those above. Null for a student in none. */
+  readonly run: readonly GradingStart[] | null;
 }
 
 /** A quiz's stack opens its results, and is in no run. */
@@ -240,7 +240,7 @@ function runFrom(classId: ClassId, assessmentId: AssessmentId): readonly Grading
  * sent. */
 export function startAt(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): GradeAsk {
   const stack = readInbox(classId).stacks.find(each => each.assessmentId === assessmentId);
-  if (!stack) return { assessmentId, studentId, studentIds: [studentId] };
+  if (!stack) return { assessmentId, studentId, studentIds: [studentId], run: null };
   return { assessmentId, studentId, studentIds: stack.studentIds, run: runFrom(classId, assessmentId) };
 }
 

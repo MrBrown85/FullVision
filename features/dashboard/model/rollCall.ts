@@ -94,7 +94,7 @@ export function gradeFrom(classId: ClassId, assessmentId: AssessmentId, studentI
   const isOut = (stands: RollStudent['stands']) => MARKS[stands] === 'notIn';
   const own = roll.find(({ id }) => id === studentId)?.stands ?? 'excused';
   const order = roll.filter(({ stands }) => stands !== 'excused' && isOut(stands) === isOut(own)).map(({ id }) => id);
-  return { assessmentId, studentId, studentIds: own === 'excused' ? [studentId] : order };
+  return { assessmentId, studentId, studentIds: own === 'excused' ? [studentId] : order, run: null };
 }
 
 /** Names across: four, or as many as are 132 px. */

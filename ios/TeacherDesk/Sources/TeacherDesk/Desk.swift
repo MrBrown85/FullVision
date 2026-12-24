@@ -260,7 +260,7 @@ public final class Desk {
     guard id != classId, await mayLeaveWork() else { return }
     if case .student = place, await !mayLoseTyped() { return }
     switch place {
-    case .student, .addWork: place = .page(.dashboard)
+    case .student, .addWork, .quiz: place = .page(.dashboard)
     case .page, .classSettings, .starters: break
     }
     commentOn = nil
@@ -308,6 +308,7 @@ enum Place: Hashable {
   case starters
   /// Add Work for the Class, on one assessment.
   case addWork(Door.AssessmentId)
+  case quiz(QuizLink)
 
   var isAddWork: Bool { if case .addWork = self { true } else { false } }
 }

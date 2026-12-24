@@ -5,6 +5,7 @@ import type { CopyPlan } from '../../../data-api/classCopies.ts';
 import { toCategoryId } from '../../../data-api/ids.ts';
 import type { LinkedChange } from '../../../data-api/linkedCopies.ts';
 import { givePlanCheck } from '../../../data-api/planCheck.ts';
+import { quizOnForm } from '../../../data-api/quizOnForm.ts';
 import type { Talk, TalkAsk, TalkPart } from '../../../data-api/talk.ts';
 import { startTalk, talkPart, yesOrCancel } from '../../../data-api/talk.ts';
 import type { Asks, SavedWork } from '../model/afterSave.ts';
@@ -26,6 +27,7 @@ import { scoringQuestion } from '../model/questions.ts';
 import type { SaveAs, Saved } from '../model/saving.ts';
 import { formSaved, questionsBefore, settled } from '../model/saving.ts';
 import { scoringWays } from '../model/scoring.ts';
+import { quizHeld } from './quizOn.ts';
 
 export async function isSure(talk: Talk, question: SaveQuestion | null, isDanger = false): Promise<boolean> {
   if (!question) return true;
@@ -37,7 +39,7 @@ export async function isSure(talk: Talk, question: SaveQuestion | null, isDanger
 /** Checks, asks, then saves. Null when it stopped: the form says why, or a question was answered No. */
 async function saved(talk: Talk, as: SaveAs): Promise<Saved | null> {
   const form = heldForm()?.form;
-  if (!form) return null;
+  if (!form || !quizOnForm().mayBeSaved()) return null;
   const ready = settled(form);
   const stop = stopOfForm(ready);
   // It stops once for a rubric deleted elsewhere.
@@ -58,14 +60,17 @@ let left: SavedWork | null = null;
 export const formSaving = (way: SaveAs): string =>
   startTalk(async talk => {
     const form = heldForm()?.form;
+    const own = form && quizHeld(form).own.draft;
     const done = await saved(talk, way);
-    if (!form || !done) return '';
+    if (!form || !own || !done) return '';
+    quizOnForm().save(done.id); // first, so a copy for another class takes the quiz too
     left = savedWork(form.classId, form.draft, done);
     if (way !== 'another') {
+      quizOnForm().drop();
       dropForm();
       return `saved ${done.id}`;
     }
-    holdForm(another(openForm(form.classId), form.draft), `Created ${form.draft.title.trim()}.`);
+    holdForm(another(openForm(form.classId), own), `Created ${form.draft.title.trim()}.`);
     return 'another';
   });
 

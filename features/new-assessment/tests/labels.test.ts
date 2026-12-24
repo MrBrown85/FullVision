@@ -6,6 +6,7 @@ const SENTENCES = new Set([
   'titleExample',
   'studentsRead',
   'aboutFiles',
+  'quizSetsPoints',
   'readingFile',
   'readingFiles',
   'stillReading',

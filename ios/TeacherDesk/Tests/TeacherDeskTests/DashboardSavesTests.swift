@@ -58,6 +58,41 @@ struct DashboardSavesTests {
     #expect(row.shown?.inbox?.opened?.pages.count == opened.pages.count + 1)
   }
 
+  // Grader's C17, C18 and C21: a run begun at the Inbox's last stack goes round to the first, and back again.
+  @Test func gradingGoesOnThroughTheInbox() async throws {
+    let row = try await row(try await PageInWindow.demoDesk(mac))
+    let stacks = try #require(row.shown?.inbox).view.stacks.filter { !$0.isQuiz }
+    let (first, last) = (try #require(stacks.first), try #require(stacks.last))
+    try #require(first.assessmentId != last.assessmentId)
+    row.grade(last.sheet.studentId, in: last.assessmentId)
+    try await until { row.page.grading != nil }
+    let grader = try #require(row.page.grading)
+    #expect(grader.place.assessmentId == last.assessmentId)
+    for _ in grader.place.order where grader.shown.bar.next.piece == nil {
+      let was = grader.place.studentId
+      grader.step(\.next)
+      try await until { grader.place.studentId != was }
+    }
+    #expect(grader.shown.bar.next.piece == first.assessmentId)
+    #expect(grader.shown.bar.next.label.contains(first.title))
+    let left = try #require(grader.place.opened)
+    grader.step(\.next)
+    try await until { grader.place.assessmentId == first.assessmentId }
+    grader.step(\.previous)
+    try await until { grader.place.assessmentId == last.assessmentId }
+    #expect(grader.place.opened == left)  // the same grade, whichever of its group it names
+  }
+
+  // A name on Roll Call opens the Grader, though it is in no run.
+  @Test func aNameOnRollCallOpensTheGrader() async throws {
+    let row = try await row(try await PageInWindow.demoDesk(mac))
+    let stack = try #require(row.shown?.inbox?.view.stacks.first { !$0.isQuiz })
+    row.gradeFromRoll(stack.sheet.studentId, on: stack.assessmentId)
+    try await until { row.page.grading != nil }
+    #expect(row.page.grading?.place.studentId == stack.sheet.studentId)
+    #expect(row.page.grading?.place.run == nil)
+  }
+
   // H2: a pile is returned only once the question is answered.
   @Test func aPileIsReturnedOnlyOnYes() async throws {
     let desk = try await PageInWindow.demoDesk(mac)

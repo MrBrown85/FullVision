@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { AssessmentId } from '../data-api/ids.ts';
-import { toCompetencyId } from '../data-api/ids.ts';
 import { readChoosable } from '../data-api/choosable.ts';
 import { useDoor, useUnsaved } from '../data-api/useDoor.ts';
 import { discardQuestion } from '../features/new-assessment/model/draft.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
+import { quizSays } from '../features/new-assessment/model/quizSays.ts';
 import type { QuizOn } from '../features/new-assessment/web/NewAssessment.tsx';
 import type { Form } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { totalPoints } from '../features/quizzes/model/problems.ts';
@@ -16,19 +16,7 @@ import { Card } from '../ui/Card.tsx';
 /** The assessment as its form stands, for the quiz on it. */
 function useSays({ classId, draft }: Form): FormSays {
   const choosable = useDoor(() => readChoosable(classId));
-  const { scoring, competencyIds, together, due, rubricId } = draft;
-  const isScored = scoring === 'competencies' || scoring === 'points' || scoring === 'complete';
-  // Rubric with none chosen is stored as levels on each competency.
-  const isBare = scoring === 'rubric' && !rubricId;
-  return {
-    classId,
-    scoring: isScored ? scoring : isBare ? 'competencies' : 'other',
-    competencyIds: choosable
-      .filter(({ id }) => competencyIds.includes(id))
-      .map(({ storedAs }) => toCompetencyId(storedAs)),
-    isAlone: together.way === 'individual',
-    due,
-  };
+  return quizSays(classId, draft, choosable);
 }
 
 /** On Points the quiz is worth its questions' points. What was there comes back when it lets go. */
@@ -70,7 +58,7 @@ export function useQuizOn(form: Form, isWanted: boolean) {
         </Card>
       ) : null,
     mayBeSaved: maker.mayBeSaved,
-    pointsSetBy: total === null ? '' : 'The quiz sets this: it is the total of its questions’ points.',
+    pointsSetBy: total === null ? '' : LABELS.quizSetsPoints,
   };
   return {
     ...on,

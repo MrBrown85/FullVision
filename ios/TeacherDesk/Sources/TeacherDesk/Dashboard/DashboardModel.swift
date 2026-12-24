@@ -82,24 +82,32 @@ final class DashboardModel {
     if let ask = first.ask {
       await openGrader(ask)
     } else if let quiz = first.quiz {
-      openAssignment(quiz)
+      openQuiz(quiz)
     } else {
       toInbox += 1
     }
   }
 
+  /// With the Inbox's stacks to go on through, one after another.
   func openGrader(_ ask: Rules.GradeAsk) async {
-    await openGrader(ask.assessmentId, ask.studentId, order: ask.studentIds)
+    let run = ask.run.map { stacks in
+      Rules.GradingRun(
+        pieces: stacks.map { Rules.RunPiece(assessmentId: $0.assessmentId, studentIds: $0.studentIds) }, show: .toGrade)
+    }
+    await openGrader(ask.assessmentId, ask.studentId, order: ask.studentIds, run: run)
   }
 
   /// The second click of a double can come before the Grader is up.
-  func openGrader(_ assessmentId: Door.AssessmentId, _ studentId: Door.StudentId, order: [Door.StudentId]) async {
+  func openGrader(
+    _ assessmentId: Door.AssessmentId, _ studentId: Door.StudentId, order: [Door.StudentId],
+    run: Rules.GradingRun? = nil
+  ) async {
     guard !isOpening, grading == nil else { return }
     isOpening = true
     defer { isOpening = false }
     let place = Rules.GraderPlace(
       classId: classId, assessmentId: assessmentId, studentId: studentId, order: order, byGroup: false, opened: nil,
-      show: .all)
+      show: run?.show ?? .all, run: run, isFirst: false)
     guard let grader = await Grader.open(place, desk) else { return }
     // The teacher may have gone on meanwhile, and the page they are on now has its own box to save.
     guard desk.place == .page(.dashboard), desk.classId == classId else { return }

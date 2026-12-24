@@ -11,7 +11,7 @@ import { quizBlankIds } from '../shared/quiz-blanks.ts';
 import { quizMatchItems } from '../shared/quiz-match.ts';
 
 const QUESTION_KINDS = ['choice', 'short', 'true_false', 'number', 'text', 'blanks', 'match', 'order'] as const;
-export type QuestionKind = 'choice' | 'short' | 'true_false' | 'number' | 'text' | 'blanks' | 'match' | 'order';
+export type QuizQuestionKind = 'choice' | 'short' | 'true_false' | 'number' | 'text' | 'blanks' | 'match' | 'order';
 
 /** A choice, an item to put in order, or an extra match. */
 export interface MadeChoice {
@@ -93,7 +93,7 @@ export interface MadeQuestion {
   readonly key: string;
   /** Null until it is saved. */
   readonly id: QuestionId | null;
-  readonly kind: QuestionKind;
+  readonly kind: QuizQuestionKind;
   readonly prompt: string;
   /** As typed. */
   readonly points: string;
@@ -161,7 +161,7 @@ export const newPassage = (): MadePassage => ({ id: quizNewId(), title: '', text
 const SPELLING: MadeSpelling = { ignoresCapitals: true, ignoresSpaces: true, ignoresAccents: false };
 
 /** A Choice with two empty choices, worth 1 point, and each other kind as it starts. */
-export const newQuestion = (kind: QuestionKind, competencyId: CompetencyId | null): MadeQuestion => ({
+export const newQuestion = (kind: QuizQuestionKind, competencyId: CompetencyId | null): MadeQuestion => ({
   key: quizNewId(),
   id: null,
   kind,

@@ -118,6 +118,7 @@ final class RowModel {
   /// Opens the Grader from Roll Call, or to add a scan for someone with nothing in.
   func gradeFromRoll(_ student: Door.StudentId, on assessment: Door.AssessmentId) {
     Task {
+      if await page.desk.opensQuiz(classId, assessment, on: student) { return }
       guard let ask = try? await rules.gradeFrom(classId, assessmentId: assessment, studentId: student) else { return }
       await page.openGrader(ask)
     }
