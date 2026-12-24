@@ -258,10 +258,11 @@ test('another device’s change takes the place of refused words, and the row sa
 
 test('leaving one box for another in one step keeps the refusal of the box left', async ({ page }) => {
   await signIn(page);
-  await page.evaluate(cid => window.getStudents(cid).push({ id: 42 }), CID);
   await box(page, 'First name', 'Sol Zimmer').fill('');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('alert')).toHaveText('First name is required.');
+  // Only now: a list that can't be read whole refuses a blank name for that reason instead.
+  await page.evaluate(cid => window.getStudents(cid).push({ id: 42 }), CID);
   await box(page, 'Last name', 'Sol Zimmer').fill('Zimmerman');
   await box(page, 'First name', 'Sol Zimmer').evaluate(first => first.focus());
   await expect(page.getByRole('alert')).toHaveText('The change was not saved. Try again.');
