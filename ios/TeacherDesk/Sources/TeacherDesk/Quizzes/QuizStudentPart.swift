@@ -203,9 +203,8 @@ private struct QuizGradePart: View {
     } else {
       QuizLevels(label: line.spoken, buttons: line.buttons) { level in
         model.act(on: student.id) {
-          line.id.isEmpty
-            ? try await $0.quizMarkPicked($1, isComplete: level == 3)
-            : try await $0.quizLevelPicked($1, competencyId: Door.CompetencyId(rawValue: line.id), level: level)
+          if line.id.isEmpty { return try await $0.quizMarkPicked($1, isComplete: level == 3) }
+          return try await $0.quizLevelPicked($1, competencyId: Door.CompetencyId(rawValue: line.id), level: level)
         }
       }
     }

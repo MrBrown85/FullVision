@@ -13,7 +13,7 @@ struct QuizKindEdit: View {
   var body: some View {
     switch question.kind {
     case .choice: QuizChoicesEdit(question: question, maker: maker)
-    case .true_false: trueFalse
+    case .trueFalse: trueFalse
     case .number: number
     case .short: QuizShortEdit(question: question, unsure: Self.unsure, maker: maker)
     case .blanks: QuizBlanksEdit(question: question, maker: maker)

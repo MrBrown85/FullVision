@@ -117,7 +117,7 @@ struct QuizAnswerPart: View {
         }
         if !answer.count.isEmpty {
           QuizAct(words: answer.count, symbol: "nosign", spoken: about) { [place, isOut = answer.isOut] in
-            model.act { isOut ? try await $0.quizAnswerToKey(place) : try await $0.quizAnswerOut(place) }
+            model.act { try await (isOut ? $0.quizAnswerToKey(place) : $0.quizAnswerOut(place)) }
           }
         }
       }

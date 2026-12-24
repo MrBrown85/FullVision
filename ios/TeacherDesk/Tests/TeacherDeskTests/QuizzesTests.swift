@@ -126,7 +126,7 @@ struct QuizzesTests {
     try await until { again.shown?.question != nil }
     let question = try #require(again.shown?.question)
     #expect(question.prompt == "What melts?")
-    #expect(question.kind == .true_false && question.isTrue == "yes" && question.points == "3")
+    #expect(question.kind == .trueFalse && question.isTrue == "yes" && question.points == "3")
   }
 
   // A photo is made smaller to the web's own limits, and says nothing of where it was taken.
