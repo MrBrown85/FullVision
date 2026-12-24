@@ -304,7 +304,7 @@ export {
   isScoreLocked,
 } from '../shared/data-scoring.ts';
 export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';
-export { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
+export { getStudentSubmission, peekStudentWork, refreshStudentWork } from '../shared/data-student-work.ts';
 export { _classRevisions } from '../shared/data-revisions.ts';
 export { getDashboardPrefs, getViewPref, saveDashboardPrefs, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';

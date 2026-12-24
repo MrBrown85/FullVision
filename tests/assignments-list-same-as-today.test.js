@@ -230,7 +230,8 @@ function today() {
 }
 
 const colours = ({ fill, words, edge }) => [fill, words, edge];
-const newCard = ({ key: _, ...card }) => ({
+// Left out: the card's own key, and what its chips mean, which today's page says only in their tips (the owner, Dec 23).
+const newCard = ({ key: _, means: __, ...card }) => ({
   ...card,
   chips: card.chips.map(each => [each.name, each.about, each.tip, ...colours(each)]),
   counts: card.counts.map(({ name, tip }) => [name.toLowerCase(), tip]), // "3 To Grade": the owner's change
@@ -435,6 +436,29 @@ it('keeps the folders the teacher left closed, and a press saves and shows what 
       ][at],
     );
   }
+});
+
+it('opens with the folders an older FullVision kept closed on this device, until one is kept with the settings (F9)', () => {
+  const { shown, old } = both(() => {
+    seedFull();
+    saveDashboardPrefs({ closedModules: {} });
+    localStorage.setItem('gb-assign-modules-closed-' + CID, JSON.stringify({ [UNIT2]: true, [UNIT3]: false }));
+  });
+  expect(shown).toEqual(old);
+  expect(old.folders.map(({ isOpen }) => isOpen)).toEqual([true, false, true, true]);
+});
+
+it('counts work with only an Overall Comment as graded, as today’s page does (D14)', () => {
+  const lab = page =>
+    everyCard(page)
+      .find(({ title }) => title === 'Lab')
+      .counts.map(([name]) => name);
+  const { shown, old } = both(() => {
+    seedFull();
+    Grader.setOverallComment(CID, IDS[0], WORK.LAB, 'Label the axes.');
+  });
+  expect(shown).toEqual(old);
+  expect(lab(old)).toContain('2 to grade'); // 3 without the comment
 });
 
 it('shows a closed folder open while a card in it is open, as today’s page does (F10)', () => {

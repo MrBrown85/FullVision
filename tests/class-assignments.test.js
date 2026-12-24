@@ -69,6 +69,25 @@ it('keeps a card just made open once the server has named it', () => {
   expect(pressFolder(asked, unit()).open).toEqual([]);
 });
 
+it('closes a folder on a full disk too, where nothing can be written (F9)', () => {
+  saveModules(FIRST, [{ id: U(61), name: 'Unit 1', color: '#6366f1' }]);
+  const isOpen = () => readWorkList(FIRST, NOTHING_ASKED).folders[0].isOpen;
+  expect(isOpen()).toBe(true);
+  const real = localStorage.setItem;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  localStorage.setItem = () => {
+    throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+  };
+  try {
+    keepFolderClosed(FIRST, U(61), true);
+    expect(isOpen()).toBe(false);
+  } finally {
+    localStorage.setItem = real;
+    warn.mockRestore();
+    keepFolderClosed(FIRST, U(61), false);
+  }
+});
+
 it('sends a folder the teacher closes though this device had it closed: another may have opened it since (F9)', () => {
   const server = signIn();
   const save = vi.spyOn(v2, 'saveTeacherPreferences').mockResolvedValue({});

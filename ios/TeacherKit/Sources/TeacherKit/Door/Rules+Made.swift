@@ -6,7 +6,6 @@ extension Rules {
   public typealias Added = Door.Added
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
-  public typealias Assignment = Door.Assignment
   public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
@@ -19,7 +18,6 @@ extension Rules {
   public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
-  public typealias ClassState = Door.ClassState
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias GradeUnit = Door.GradeUnit
@@ -1228,7 +1226,8 @@ extension Rules {
     public var dates: String
     public var counts: [WorkChip]
     public var body: String
-    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String) {
+    public var means: String
+    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String, means: String) {
       self.id = id
       self.key = key
       self.title = title
@@ -1238,6 +1237,7 @@ extension Rules {
       self.dates = dates
       self.counts = counts
       self.body = body
+      self.means = means
     }
   }
 
@@ -1259,14 +1259,18 @@ extension Rules {
     public var name: String
     public var about: String
     public var tip: String
+    public var spoken: String
+    public var means: String
     public var fill: String
     public var words: String
     public var edge: String
-    public init(look: Look, name: String, about: String, tip: String, fill: String, words: String, edge: String) {
+    public init(look: Look, name: String, about: String, tip: String, spoken: String, means: String, fill: String, words: String, edge: String) {
       self.look = look
       self.name = name
       self.about = about
       self.tip = tip
+      self.spoken = spoken
+      self.means = means
       self.fill = fill
       self.words = words
       self.edge = edge
@@ -1297,24 +1301,8 @@ extension Rules {
     public let folders: [WorkFolder]
     public let loose: [WorkCard]
     public let hasNone: Bool
+    public let mayMake: Bool
     public let mayMakeQuiz: Bool
-  }
-
-  public struct WorkListed: Codable, Hashable, Sendable {
-    public var state: ClassState
-    public var assignments: [Assignment]
-    public var modules: [Module]
-    public var closed: [String]
-    public var today: String
-    public var studentsHavePage: Bool
-    public init(state: ClassState, assignments: [Assignment], modules: [Module], closed: [String], today: String, studentsHavePage: Bool) {
-      self.state = state
-      self.assignments = assignments
-      self.modules = modules
-      self.closed = closed
-      self.today = today
-      self.studentsHavePage = studentsHavePage
-    }
   }
 
   public struct WorkNamed: Decodable, Hashable, Sendable, Identifiable {
@@ -1587,7 +1575,6 @@ extension Rules {
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
   public func levelPicked(_ cell: Cell, rowId: RowId, key: Double) async throws -> GraderTold? { try await ask("levelPicked", cell, rowId, key) }
-  public func listOf(_ listed: WorkListed, asked: WorkAsked) async throws -> WorkList { try await ask("listOf", listed, asked) }
   public func markPicked(_ cell: Cell, isComplete: Bool) async throws -> GraderTold? { try await ask("markPicked", cell, isComplete) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }

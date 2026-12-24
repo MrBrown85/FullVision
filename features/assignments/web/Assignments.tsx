@@ -38,18 +38,19 @@ export function Assignments(props: {
   );
   return (
     <Page title={LABELS.assignments}>
-      {!list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
-      {list.empty && <Nothing {...list.empty} onTryAgain={list.empty.canTryAgain ? trySavingAgain : null} />}
-      {list.hasNone && (
-        <div className={css['start']}>
-          {list.mayMakeQuiz && (
-            <a className={css['quiz']} href={props.quizPage}>
-              + {LABELS.newQuiz}
-            </a>
-          )}
-          {newAssessment}
-        </div>
-      )}
+      {list.mayMake && !list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
+      <Nothing {...list.empty} onTryAgain={list.empty?.canTryAgain ? trySavingAgain : null}>
+        {list.hasNone && (
+          <div className={css['start']}>
+            {list.mayMakeQuiz && (
+              <a className={css['quiz']} href={props.quizPage}>
+                + {LABELS.newQuiz}
+              </a>
+            )}
+            {newAssessment}
+          </div>
+        )}
+      </Nothing>
       {list.folders.map(folder => (
         <FolderOf key={folder.key} folder={folder} onPress={() => onFolder(folder)}>
           {folder.cards.map(card => cardOf(card, 'h3'))}
@@ -72,7 +73,7 @@ function FolderOf(props: { readonly folder: WorkFolder; readonly onPress: () => 
           <Icon name="chevron" />
           {colour && <span className={css['colour']} style={{ background: colour }} />}
           <span className={css['name']}>{name}</span>
-          <span className={css['count']}>{count}</span>
+          {count && <span className={css['count']}>{count}</span>}
         </button>
       </h2>
       {isOpen && cards.length > 0 && <div className={css['cards']}>{props.children}</div>}

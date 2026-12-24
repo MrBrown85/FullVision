@@ -51,43 +51,6 @@ extension Door {
     }
   }
 
-  public struct Assignment: Codable, Hashable, Sendable, Identifiable {
-    public var id: AssessmentId
-    public var title: String
-    public var description: String
-    public var isDraft: Bool
-    public var moduleId: ModuleId?
-    public var assigned: String
-    public var due: String
-    public var category: CategoryPill?
-    public var scoring: Scoring
-    public var points: String
-    public var rubric: String?
-    public var factor: String
-    public var factorTimes: String
-    public var coreCompetencies: [CoreCompetency]
-    public var together: Together?
-    public var counts: CardCounts
-    public init(id: AssessmentId, title: String, description: String, isDraft: Bool, moduleId: ModuleId?, assigned: String, due: String, category: CategoryPill?, scoring: Scoring, points: String, rubric: String?, factor: String, factorTimes: String, coreCompetencies: [CoreCompetency], together: Together?, counts: CardCounts) {
-      self.id = id
-      self.title = title
-      self.description = description
-      self.isDraft = isDraft
-      self.moduleId = moduleId
-      self.assigned = assigned
-      self.due = due
-      self.category = category
-      self.scoring = scoring
-      self.points = points
-      self.rubric = rubric
-      self.factor = factor
-      self.factorTimes = factorTimes
-      self.coreCompetencies = coreCompetencies
-      self.together = together
-      self.counts = counts
-    }
-  }
-
   public struct Band: Decodable, Hashable, Sendable {
     public let points: String
     public let students: [StudentId]
@@ -126,19 +89,6 @@ extension Door {
     public let what: String
   }
 
-  public struct CardCounts: Codable, Hashable, Sendable {
-    public var missing: Double
-    public var toGrade: Double
-    public var toReturn: Double
-    public var returned: Double
-    public init(missing: Double, toGrade: Double, toReturn: Double, returned: Double) {
-      self.missing = missing
-      self.toGrade = toGrade
-      self.toReturn = toReturn
-      self.returned = returned
-    }
-  }
-
   public struct Category: Codable, Hashable, Sendable, Identifiable {
     public var id: CategoryId
     public var name: String
@@ -165,21 +115,6 @@ extension Door {
     public let rawValue: String
     public init(rawValue: String) {
       self.rawValue = rawValue
-    }
-  }
-
-  public struct CategoryPill: Codable, Hashable, Sendable {
-    public var name: String
-    public var fill: String
-    public var words: String
-    public var weight: Double?
-    public var isGone: Bool
-    public init(name: String, fill: String, words: String, weight: Double?, isGone: Bool) {
-      self.name = name
-      self.fill = fill
-      self.words = words
-      self.weight = weight
-      self.isGone = isGone
     }
   }
 
@@ -341,19 +276,6 @@ extension Door {
     public let unmarked: [StudentId]
     public let missing: [StudentId]
     public let excused: [StudentId]
-  }
-
-  public struct CoreCompetency: Codable, Hashable, Sendable {
-    public var code: String
-    public var name: String
-    public var colour: String
-    public var words: String
-    public init(code: String, name: String, colour: String, words: String) {
-      self.code = code
-      self.name = name
-      self.colour = colour
-      self.words = words
-    }
   }
 
   public struct Count: Decodable, Hashable, Sendable {
@@ -1055,7 +977,6 @@ extension Door {
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }
   public func readAccount() async throws -> Account? { try await ask("readAccount") }
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
-  public func readAssignments(_ classId: ClassId) async throws -> [Assignment] { try await ask("readAssignments", classId) }
   public func readBelow(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Below] { try await ask("readBelow", classId, assessmentId) }
   public func readBenchmark(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Benchmark { try await ask("readBenchmark", classId, assessmentId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
@@ -1069,7 +990,6 @@ extension Door {
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
   public func readClassState(_ classId: ClassId) async throws -> ClassState { try await ask("readClassState", classId) }
   public func readClassesIn(_ first: ClassId) async throws { try await tell("readClassesIn", first) }
-  public func readClosedModules(_ classId: ClassId) async throws -> [String] { try await ask("readClosedModules", classId) }
   public func readColumns(_ classId: ClassId, assessmentIds: [AssessmentId], rubrics: RubricColumns, only: [CompetencyId]) async throws -> [[Column]] { try await ask("readColumns", classId, assessmentIds, rubrics, only) }
   public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }
   public func readCompletion(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Completion { try await ask("readCompletion", classId, assessmentId) }
@@ -1109,7 +1029,6 @@ extension Door {
   public func readStarters() async throws -> [Starter] { try await ask("readStarters") }
   public func readStudentCard(_ classId: ClassId, studentId: StudentId) async throws -> StudentCard { try await ask("readStudentCard", classId, studentId) }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
-  public func readStudentsHavePage(_ classId: ClassId) async throws -> Bool { try await ask("readStudentsHavePage", classId) }
   public func readTags(_ classId: ClassId) async throws -> [TagGroup] { try await ask("readTags", classId) }
   public func readTeacherName() async throws -> String? { try await ask("readTeacherName") }
   public func readTermShown(_ classId: ClassId) async throws -> Double? { try await ask("readTermShown", classId) }

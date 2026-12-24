@@ -86,6 +86,34 @@ it('says of an open Draft that students can’t see it, and from when they would
   );
 });
 
+it('says what an open card’s chips mean, in their order, and nothing of those whose name says enough', () => {
+  const core = (code: string, name: string) => ({ code, name, colour: '', words: '' });
+  const talk = madeWork('Talk', {
+    rubric: 'Talk Rubric',
+    scoring: 'points',
+    factor: '2×',
+    factorTimes: '2',
+    coreCompetencies: [
+      core('COM', 'Communicating'),
+      core('CT', 'Creative Thinking'),
+      core('CRT', 'Critical & Reflective Thinking'),
+    ],
+    counts: { missing: 1, toGrade: 0, toReturn: 0, returned: 0 },
+  });
+  expect(cardOf(talk).means).toBe('');
+  expect(cardOf(talk, {}, opened('Talk')).means).toBe(
+    'Category worth 30% of the course grade. Counts 2 times as much as work at Factor 1×. ' +
+      'COM: Communicating · CT: Creative Thinking · CRT: Critical & Reflective Thinking',
+  );
+  const plain = { name: 'No Category', fill: '', words: '', weight: null, isGone: false };
+  const meansOf = (more: Partial<Assignment>) => cardOf(madeWork('Quiz', more), {}, opened('Quiz')).means;
+  expect(meansOf({ category: plain })).toBe('');
+  const needs = cardOf(madeWork('Quiz', { category: null })).chips[0]?.tip;
+  expect(meansOf({ category: null, scoring: 'dibels' })).toBe(
+    `${needs} A DIBELS 8 benchmark. It counts toward no grade.`,
+  );
+});
+
 const [unit1, unit2] = [madeModule('Unit 1'), madeModule('Unit 2')];
 const inUnit1 = (title: string) => madeWork(title, { moduleId: unit1.id });
 const works = [inUnit1('Essay'), madeWork('Quiz'), inUnit1('Lab'), madeWork('Lost', { moduleId: toModuleId('gone') })];
@@ -160,6 +188,36 @@ it('says a class with none has none, with what to do next (D26)', () => {
   expect(listOf(listed(works), NOTHING_ASKED).empty).toBeNull();
 });
 
+it('calls a chip with a tip by its name and its tip, and by its full name where it has one (D22)', () => {
+  const crt = { code: 'CRT', name: 'Critical & Reflective Thinking', colour: '', words: '' };
+  const { chips, counts } = cardOf(
+    madeWork('Quiz', {
+      scoring: 'points',
+      points: '10',
+      coreCompetencies: [crt],
+      counts: { missing: 0, toGrade: 1, toReturn: 0, returned: 0 },
+    }),
+  );
+  expect([...chips.slice(1), ...counts].map(({ spoken }) => spoken)).toEqual([
+    '10 Points: Scored in points.',
+    'CRT, Critical & Reflective Thinking: Core Competency',
+    '', // no tip: it is read as its own words
+  ]);
+});
+
+it('offers a quiz only to a class whose students have their page to take it on (D26)', () => {
+  expect(listOf(listed([]), NOTHING_ASKED).mayMakeQuiz).toBe(true);
+  expect(listOf(listed([], { studentsHavePage: false }), NOTHING_ASKED).mayMakeQuiz).toBe(false);
+});
+
+it('offers to make work except where it says the class did not load', () => {
+  const mayMake = (state: ClassState, assignments: readonly Assignment[] = []) =>
+    listOf(listed(assignments, { state }), NOTHING_ASKED).mayMake;
+  expect((['here', 'offline', 'coming', 'unchecked'] as const).map(state => mayMake(state))).not.toContain(false);
+  expect(mayMake('failed')).toBe(false);
+  expect(mayMake('failed', works)).toBe(true); // the copy kept here shows
+});
+
 it('never says a class has none while it is still opening, or when it could not be loaded', () => {
   expect(listOf(listed([], { state: 'coming' }), NOTHING_ASKED).empty).toBeNull();
   expect(listOf(listed([], { state: 'failed' }), NOTHING_ASKED).empty).toMatchObject({
@@ -180,4 +238,16 @@ it('says a class’s modules are empty, and offers to make the first, only when 
   expect(said('coming')).toEqual([undefined, ' ', false]);
   expect(said('unchecked')).toEqual(['Checking for updates…', ' ', false]);
   expect(said('failed')).toEqual(['Assignments Didn’t Load', ' ', false]);
+});
+
+it('counts a folder’s work only when it is known, though a copy kept here is counted (F1)', () => {
+  const counts = (state: ClassState, assignments: readonly Assignment[] = []) =>
+    listOf(listed(assignments, { state, modules: [unit1] }), NOTHING_ASKED).folders.map(({ count }) => count);
+  const none = ['0 Assignments', '0 Assignments'];
+  expect(counts('here')).toEqual(none);
+  expect(counts('offline')).toEqual(none);
+  expect(counts('coming')).toEqual(['', '']);
+  expect(counts('unchecked')).toEqual(['', '']);
+  expect(counts('failed')).toEqual(['', '']);
+  expect(counts('failed', [inUnit1('Essay')])).toEqual(['1 Assignment', '']);
 });

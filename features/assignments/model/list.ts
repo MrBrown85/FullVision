@@ -57,6 +57,10 @@ export interface WorkChip {
   /** The tip's first line, where it is not the chip's own name. */
   readonly about: string;
   readonly tip: string;
+  /** What one with a tip is called to a screen reader: its name, what that is where it says more, and the tip. */
+  readonly spoken: string;
+  /** What an open card says of it, where a tip can't be reached. '' where its name says enough. */
+  readonly means: string;
   /** Its own colours, '' for its look's. */
   readonly fill: string;
   readonly words: string;
@@ -76,6 +80,8 @@ export interface WorkCard {
   readonly counts: readonly WorkChip[];
   /** What an open card says: its description, or what a Draft is. */
   readonly body: string;
+  /** What an open card's chips mean, in one run of text in the chips' order, but for those whose name says enough. */
+  readonly means: string;
 }
 
 /** The key of the folder for work in no module. */
@@ -86,7 +92,7 @@ export interface WorkFolder {
   readonly name: string;
   /** '' for Ungrouped Assignments, which is a plain heading. */
   readonly colour: string;
-  /** "3 Assignments" */
+  /** "3 Assignments". '' until the class is known to have none. */
   readonly count: string;
   readonly isOpen: boolean;
   readonly cards: readonly WorkCard[];
@@ -108,6 +114,8 @@ export interface WorkList {
   readonly loose: readonly WorkCard[];
   /** The class is known to have none, so the page offers to make the first. */
   readonly hasNone: boolean;
+  /** Not while the page says the class didn't load. */
+  readonly mayMake: boolean;
   /** A quiz is for students with a page to take it on. */
   readonly mayMakeQuiz: boolean;
 }
@@ -130,6 +138,8 @@ const chip = (look: WorkChip['look'], name: string, tip = '', more: Partial<Work
   name,
   about: name,
   tip,
+  spoken: tip && `${[name, more.about].filter(Boolean).join(', ')}: ${tip}`,
+  means: '',
   fill: '',
   words: '',
   edge: '',
@@ -139,18 +149,19 @@ const chip = (look: WorkChip['look'], name: string, tip = '', more: Partial<Work
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 function categoryChip({ category }: Assignment): WorkChip {
-  if (!category) return chip('needs', NEEDS_CATEGORY.name, NEEDS_CATEGORY.tip);
+  if (!category) return chip('needs', NEEDS_CATEGORY.name, NEEDS_CATEGORY.tip, { means: NEEDS_CATEGORY.tip });
   const { name, weight, fill, words } = category;
   const worth = weight ? `Category worth ${weight}% of the course grade.` : LABELS.noWeightTip;
   const none = category.isGone ? LABELS.goneCategoryTip : LABELS.noCategoryTip;
-  return chip('category', name, weight === null ? none : worth, { fill, words });
+  const tip = weight === null ? none : worth;
+  return chip('category', name, tip, { fill, words, means: tip === LABELS.noCategoryTip ? '' : tip });
 }
 
 /** How it is scored, unless its rubric's chip already says so. */
 function scoringChip({ scoring, points, rubric }: Assignment): readonly WorkChip[] {
   if (scoring === 'points') return [chip('outline', `${points} Points`, LABELS.pointsTip)];
   if (scoring === 'complete') return [chip('outline', LABELS.complete, LABELS.completeTip)];
-  if (scoring === 'dibels') return [chip('outline', LABELS.dibels, LABELS.dibelsTip)];
+  if (scoring === 'dibels') return [chip('outline', LABELS.dibels, LABELS.dibelsTip, { means: LABELS.dibelsTip })];
   return rubric === null ? [chip('outline', LABELS.competencies, LABELS.competenciesTip)] : [];
 }
 
@@ -162,20 +173,27 @@ function seenChip({ isDraft, assigned }: Assignment, { today, studentsHavePage }
 
 function chipsOf(work: Assignment, listed: WorkListed): readonly WorkChip[] {
   const { rubric, factor, factorTimes } = work;
+  const counts = `Counts ${factorTimes} times as much as work at Factor 1×.`;
   return [
     categoryChip(work),
     ...(rubric === null ? [] : [chip('rubric', rubric, LABELS.rubricTip)]),
     ...scoringChip(work),
-    ...(factor
-      ? [chip('outline', `Factor ${factor}`, `Counts ${factorTimes} times as much as work at Factor 1×.`)]
-      : []),
+    ...(factor ? [chip('outline', `Factor ${factor}`, counts, { means: counts })] : []),
     ...work.coreCompetencies.map(({ code, name, colour, words }) =>
-      chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words }),
+      chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words, means: `${code}: ${name}` }),
     ),
     ...(work.together ? [chip('blue', work.together === 'pair' ? 'Pair' : 'Group')] : []),
     ...seenChip(work, listed),
   ];
 }
+
+/** One run of text: a space after a sentence, a dot after anything else. */
+const meaningOf = (chips: readonly WorkChip[]): string =>
+  chips
+    .map(({ means }) => means)
+    .filter(Boolean)
+    .join(' · ')
+    .replaceAll('. · ', '. ');
 
 function countsOf({ counts }: Assignment): readonly WorkChip[] {
   const { missing, toGrade, toReturn, returned } = counts;
@@ -196,19 +214,21 @@ function bodyOf({ isDraft, description, assigned }: Assignment, today: string): 
 
 function toCard(work: Assignment, listed: WorkListed, asked: WorkAsked): WorkCard {
   const isOpen = asked.open.some(id => assessmentIdNow(id) === work.id);
+  const chips = chipsOf(work, listed);
   return {
     id: work.id,
     key: rowKeyOf(work.id),
     title: work.title,
     isDraft: work.isDraft,
     isOpen,
-    chips: chipsOf(work, listed),
+    chips,
     dates: [work.assigned, work.due]
       .filter(Boolean)
       .map(day => shortDay(day, listed.today))
       .join(' → '),
     counts: countsOf(work),
     body: isOpen ? bodyOf(work, listed.today) : '',
+    means: isOpen ? meaningOf(chips) : '',
   };
 }
 
@@ -221,14 +241,15 @@ function toFolder(
 ): WorkFolder {
   const none = key === UNGROUPED ? LABELS.noUngrouped : LABELS.emptyModule;
   const isOpenAsLeft = key === UNGROUPED && !cards.length ? isUngroupedShown : !closed.includes(key);
+  const isKnown = cards.length > 0 || EMPTY[state] === NONE;
   return {
     key,
     name,
     colour,
-    count: plural(cards.length, 'Assignment', 'Assignments'),
+    count: isKnown ? plural(cards.length, 'Assignment', 'Assignments') : '',
     isOpen: isOpenAsLeft || cards.some(card => card.isOpen),
     cards,
-    hint: cards.length || EMPTY[state] !== NONE ? '' : none,
+    hint: isKnown && !cards.length ? none : '',
   };
 }
 
@@ -236,7 +257,7 @@ export function listOf(listed: WorkListed, asked: WorkAsked): WorkList {
   const { assignments, modules, studentsHavePage: mayMakeQuiz } = listed;
   const cards = assignments.map(work => ({ in: work.moduleId, card: toCard(work, listed, asked) }));
   const empty = assignments.length ? null : EMPTY[listed.state];
-  const offers = { hasNone: empty === NONE, mayMakeQuiz };
+  const offers = { hasNone: empty === NONE, mayMake: empty !== FAILED, mayMakeQuiz };
   if (!modules.length) return { empty, folders: [], loose: cards.map(({ card }) => card), ...offers };
   const known = new Set<string>(modules.map(({ id }) => id));
   const inFolder = (key: string) =>

@@ -30,12 +30,7 @@ import {
 import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
-import {
-  keepFolderClosed,
-  readAssignments,
-  readClosedModules,
-  readStudentsHavePage,
-} from '../../data-api/classAssignments.ts';
+import { keepFolderClosed } from '../../data-api/classAssignments.ts';
 import {
   readClassAgain,
   readClassDetails,
@@ -168,7 +163,6 @@ globalThis.FullVisionDoor = {
   pointsTyped,
   readAccount,
   readAssessments,
-  readAssignments,
   readBelow,
   readBenchmark,
   readCategories,
@@ -182,7 +176,6 @@ globalThis.FullVisionDoor = {
   readClassFigure,
   readClassOverall,
   readClassState,
-  readClosedModules,
   readColumns,
   readCompetencies,
   readCompletion,
@@ -222,7 +215,6 @@ globalThis.FullVisionDoor = {
   readStarters,
   readStudentCard,
   readStudents,
-  readStudentsHavePage,
   readTags,
   readTeacherName,
   readTerms,
