@@ -122,7 +122,7 @@ function Note({ line, onShow }: { readonly line: Extract<Line, { kind: 'note' }>
         <NoteMark type={line.type} />
         <span className={css['words']}>
           <b>{line.typeName}</b>
-          {line.isPrivate && <span className={css['day']}>{LABELS.private}</span>}
+          {line.isPrivate && <span className={css['day']}>{LABELS.privateTag}</span>}
           <span className={css['title']}>{line.isCovered ? SHARED.hidden : line.first}</span>
         </span>
         <span className={css['day']}>{line.day}</span>
