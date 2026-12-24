@@ -164,6 +164,7 @@ export const CACHED_PARTS_NAME = CACHED_CLASS_COPIES.join(',');
 const ONLY_HERE = [
   // Signed in: work on its way to the server, or that the server never gets.
   'gb-category-draft-', // categories changed and not yet saved
+  'gb-new-class', // a class half made in New Class (data-api/newClass.ts)
   'gb-quiz-unsent-', // a quiz save waiting to be sent
   'gb-quiz-pictures-', // a quiz's pictures waiting to upload
   'gb-bulletins-draft-', // a bulletin half written (teacher/bulletin-draft.ts)

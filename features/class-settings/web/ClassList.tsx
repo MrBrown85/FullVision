@@ -10,10 +10,11 @@ import css from './ClassList.module.css';
 
 /** Every class, in block order, with the archived ones under their own heading. */
 export function ClassList(props: {
-  readonly chosen: ClassId;
+  /** Null in New Class. */
+  readonly chosen: ClassId | null;
   readonly onChoose: (classId: ClassId) => void;
   readonly onRestore: () => void;
-  readonly todayAt: (path: string, asks: Readonly<Record<string, string>>) => string;
+  readonly onNew: () => void;
 }) {
   const classes = useDoor(readEveryClass);
   const archived = classes.filter(each => each.archived);
@@ -37,9 +38,9 @@ export function ClassList(props: {
     <aside className={css['side']} aria-label={LABELS.classes}>
       <header className={css['top']}>
         <h2 className={css['title']}>{LABELS.classes}</h2>
-        <a className={css['new']} href={props.todayAt('/dashboard', { manage: 'new' })}>
+        <button type="button" className={css['new']} onClick={props.onNew}>
           {LABELS.newClass}
-        </a>
+        </button>
       </header>
       <div className={css['lists']}>
         <ul>{classes.filter(each => !each.archived).map(row)}</ul>

@@ -26,7 +26,6 @@ import {
   SIGN_IN_PAGE,
   STARTERS_PAGE,
   STUDENT_PAGE,
-  todayAt,
 } from './pages.ts';
 import { QuizzesPage } from './QuizzesPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
@@ -58,19 +57,14 @@ const quizzes = createRoute({ getParentRoute: () => root, path: QUIZZES_PAGE, co
 const starters = createRoute({ getParentRoute: () => root, path: STARTERS_PAGE, component: StartersPage });
 const addWork = createRoute({ getParentRoute: () => root, path: ADD_WORK_PAGE, component: AddWorkPage });
 
-/** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go elsewhere: New Class isn't built
-    here yet. */
+/** Today's links to Class Settings are the Dashboard's, with `manage`. One goes elsewhere. */
 function followManage({ search }: { readonly search: Readonly<Record<string, unknown>> }): void {
   const { manage, class: named, course } = search;
   if (!manage) return;
-  if (manage === 'new') {
-    // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
-    throw redirect({ href: todayAt('/dashboard', { manage }) });
-  }
   // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
   throw manage === 'starters'
     ? redirect({ to: STARTERS_PAGE })
-    : redirect({ to: CLASS_SETTINGS_PAGE, search: { manage, class: named ?? course } });
+    : redirect({ to: CLASS_SETTINGS_PAGE, search: { manage, ...(manage !== 'new' && { class: named ?? course }) } });
 }
 
 const home = createRoute({

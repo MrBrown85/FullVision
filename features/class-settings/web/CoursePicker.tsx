@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { BcCourse } from '../../../data-api/curriculum.ts';
 import { readCourse, readCourses } from '../../../data-api/curriculum.ts';
@@ -16,6 +17,8 @@ export function CoursePicker(props: {
   readonly picked: readonly string[];
   readonly onGrade: (grade: string) => void;
   readonly onPick: (picked: readonly string[]) => void;
+  /** Over the courses. */
+  readonly children?: ReactNode;
 }) {
   const { grade, picked, onGrade, onPick } = props;
   const [find, setFind] = useState('');
@@ -42,7 +45,8 @@ export function CoursePicker(props: {
           onType={setFind}
         />
       )}
-      {!groups.length && <p className={parts['hint']}>{LABELS.noCourse}</p>}
+      {!find && props.children}
+      {grade && !groups.length && <p className={parts['hint']}>{LABELS.noCourse}</p>}
       {groups.map(({ subject, courses }) => (
         <div key={subject} className={css['courses']}>
           {subject && <h3 className={css['subject']}>{subject}</h3>}

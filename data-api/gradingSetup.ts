@@ -43,7 +43,7 @@ export interface GradingSetup {
 const rowOf = (classId: ClassId) => fieldsOf(fieldsOf(COURSES)[classId]);
 
 /** What a class with no style saved shows: letters from grade 10. */
-function styleFor(grade: string): GradingStyle {
+export function styleFor(grade: string): GradingStyle {
   const level = Number.parseInt(grade, 10);
   return level >= 10 && level <= 12 ? 'letter' : 'proficiency';
 }

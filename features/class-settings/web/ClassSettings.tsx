@@ -18,6 +18,7 @@ import css from './ClassSettings.module.css';
 import { CompetenciesTab } from './CompetenciesTab.tsx';
 import { DetailsTab } from './DetailsTab.tsx';
 import { GradingTab } from './GradingTab.tsx';
+import { NewClass } from './NewClass.tsx';
 import { NotRead } from './NotRead.tsx';
 import { RestoreBox } from './RestoreBox.tsx';
 import { StudentsTab } from './StudentsTab.tsx';
@@ -43,6 +44,7 @@ interface Props {
   readonly onOpenGradebook: (classId: ClassId) => void;
   readonly onOpenStudent: (classId: ClassId, studentId: StudentId) => void;
   readonly onGuard: TabProps['onGuard'];
+  readonly onNew: () => void;
   /** The class on screen was taken away again: back to the open one. */
   readonly onGone: () => void;
   readonly todayAt: (path: string, asks?: Readonly<Record<string, string>>) => string;
@@ -68,7 +70,7 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
       <ClassList
         chosen={of.id}
         onChoose={id => onGo(id, tab)}
-        todayAt={todayAt}
+        onNew={props.onNew}
         onRestore={() => setIsRestoring(true)}
       />
       <section className={css['class']} aria-labelledby="class-settings-name">
@@ -117,6 +119,35 @@ function useMessage(): { readonly message: ReactNode; readonly say: Say } {
     />
   );
   return { message, say };
+}
+
+/** New Class, beside the class list. */
+export function NewClassPage(props: {
+  readonly onChoose: (classId: ClassId) => void;
+  readonly onMade: (classId: ClassId) => void;
+  readonly onCancel: () => void;
+}) {
+  const { box, ask } = useQuestion();
+  const { message, say } = useMessage();
+  const [isRestoring, setIsRestoring] = useState(false);
+  return (
+    <div className={css['page']}>
+      <ClassList chosen={null} onChoose={props.onChoose} onNew={() => {}} onRestore={() => setIsRestoring(true)} />
+      <section className={css['class']} aria-label={LABELS.newClassName}>
+        <NewClass ask={ask} say={say} onMade={props.onMade} onCancel={props.onCancel} />
+      </section>
+      {isRestoring && (
+        <RestoreBox
+          onOpen={props.onChoose}
+          onRefused={props.onCancel}
+          say={say}
+          onClose={() => setIsRestoring(false)}
+        />
+      )}
+      {box}
+      {message}
+    </div>
+  );
 }
 
 function Line({ of }: { readonly of: ClassDetails }) {

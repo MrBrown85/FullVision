@@ -29,7 +29,7 @@ interface MethodWords {
   readonly name: string;
   readonly about: string;
 }
-const METHODS: readonly MethodWords[] = [
+export const METHODS: readonly MethodWords[] = [
   { id: 'mostRecent', name: 'Most Recent Score', about: 'Only the latest score counts.' },
   { id: 'highest', name: 'Highest Score', about: 'The best score counts.' },
   { id: 'decayingAvg', name: 'Decaying Average', about: 'Every score counts; newer ones count more.' },

@@ -18,7 +18,7 @@ import {
   useDates as takeDates,
 } from '../model/termsDraft.ts';
 import type { TermsTab as Shown } from '../model/termsTab.ts';
-import { readTermsTab } from '../model/termsTab.ts';
+import { newTermsTab, readTermsTab } from '../model/termsTab.ts';
 import parts from './Parts.module.css';
 import type { TabProps } from './TabProps.ts';
 import { Strip, TermRows } from './TermRows.tsx';
@@ -84,7 +84,31 @@ function Tiles({ tab, draft, change }: Given) {
   );
 }
 
-function Rows({ tab, draft, change, terms }: Given & { readonly terms: ReturnType<typeof useTerms> }) {
+/** Reporting Terms in New Class. A school or class picked before there are any terms fills them at once. */
+export function NewTerms(props: {
+  readonly draft: TermsDraft;
+  readonly today: string;
+  readonly change: (to: TermsDraft) => void;
+}) {
+  const { draft, today, change } = props;
+  const tab = useRead(() => newTermsTab(draft, today));
+  const given: Given = {
+    tab,
+    draft,
+    from: { saved: [], today },
+    change: to => change(to.picked && !to.terms.length ? takeDates(to, today) : to),
+  };
+  return (
+    <div className={parts['stack']}>
+      <p className={parts['hint']}>{tab.isOwn ? LABELS.aboutOwnDates : LABELS.aboutTerms}</p>
+      {tab.isOwn && <StartWith {...given} />}
+      {tab.from && <DatesFrom {...given} />}
+      <Rows {...given} terms={null} />
+    </div>
+  );
+}
+
+function Rows({ tab, draft, change, terms }: Given & { readonly terms: ReturnType<typeof useTerms> | null }) {
   return (
     <>
       <div>
@@ -109,25 +133,29 @@ function Rows({ tab, draft, change, terms }: Given & { readonly terms: ReturnTyp
           </button>
         )}
         <p className={parts['hint']}>{tab.foot}</p>
-        <div className={parts['row']}>
-          {tab.canCancel && (
-            <button type="button" className={parts['outline']} onClick={terms.cancel}>
-              {LABELS.cancel}
-            </button>
-          )}
-          <button
-            type="button"
-            className={parts['main']}
-            disabled={!tab.canSave}
-            onClick={() => void terms.save().catch(reportError)}
-          >
-            {LABELS.saveTerms}
-          </button>
-        </div>
+        {terms && <SaveTerms tab={tab} terms={terms} />}
       </div>
     </>
   );
 }
+
+const SaveTerms = ({ tab, terms }: Pick<Given, 'tab'> & { readonly terms: ReturnType<typeof useTerms> }) => (
+  <div className={parts['row']}>
+    {tab.canCancel && (
+      <button type="button" className={parts['outline']} onClick={terms.cancel}>
+        {LABELS.cancel}
+      </button>
+    )}
+    <button
+      type="button"
+      className={parts['main']}
+      disabled={!tab.canSave}
+      onClick={() => void terms.save().catch(reportError)}
+    >
+      {LABELS.saveTerms}
+    </button>
+  </div>
+);
 
 function StartWith({ tab, draft, from, change }: Given) {
   return (

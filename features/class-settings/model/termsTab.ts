@@ -70,7 +70,7 @@ export const readTermsFrom = kept((classId: ClassId): TermsFrom => ({
   today: todayFor(classId),
 }));
 
-const PARTS: readonly PartChoice[] = [
+export const PARTS: readonly PartChoice[] = [
   { id: 'full', name: LABELS.fullYear },
   { id: 's1', name: LABELS.semesterOne },
   { id: 's2', name: LABELS.semesterTwo },
@@ -163,4 +163,36 @@ export function readTermsTab(classId: ClassId, draft: TermsDraft): TermsTab | nu
     canSave: (draft.isChanged || isAlso) && !termsError(numberTerms(terms)),
     canCancel: saved.length > 0 || draft.isOwn || draft.isChanged,
   };
+}
+
+/** Reporting Terms for a class being made: Create Class saves them. */
+export function newTermsTab(draft: TermsDraft, today: string): TermsTab {
+  const { terms } = draft;
+  const isOwn = draft.isOwn || (terms.length > 0 && isOwnDates(draft));
+  return {
+    isWaiting: false,
+    canChange: true,
+    tiles: [],
+    isOwn,
+    from: isOwn ? null : readDatesFrom('none', draft, today),
+    parts: [],
+    partHint: '',
+    startWith: isOwn ? STARTS.filter(({ id }) => id !== 'current') : [],
+    problem: termProblem(terms),
+    strip: termStrip(terms),
+    kept: [],
+    also: [],
+    alsoHint: '',
+    foot: terms.length ? reportsSaid(terms) : '',
+    canAdd: (terms.length > 0 || isOwn) && terms.length < mostTerms(),
+    canSave: false,
+    canCancel: draft.isOwn,
+  };
+}
+
+/** "Fraser Heights Secondary, 4 terms" */
+export function termsSummary({ terms }: TermsDraft): string {
+  if (!terms.length) return LABELS.noTermsYet;
+  const count = `${terms.length} ${terms.length === 1 ? 'term' : 'terms'}`;
+  return `${schoolOf(numberTerms(terms))?.name ?? 'Your own dates'}, ${count}`;
 }

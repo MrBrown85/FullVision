@@ -32,7 +32,7 @@ export interface DatesFrom {
 const sameAs = (terms: readonly Term[]): string => JSON.stringify(terms);
 
 /** The other classes with dates of their own, which are no school's, each set once with the classes that share it. */
-function ownSets(classId: ClassId, saved: readonly Term[]): readonly DatesChoice[] {
+function ownSets(classId: ClassId | 'none', saved: readonly Term[]): readonly DatesChoice[] {
   const sets = new Map<string, { first: { id: ClassId; name: string }; terms: readonly Term[]; more: number }>();
   for (const other of readOtherClasses(classId)) {
     const terms = numberTerms(readTerms(other.id));
@@ -72,9 +72,10 @@ function buttonOf(draft: TermsDraft, chosen: string): string {
   return isTheirs ? '' : LABELS.replaceDates;
 }
 
-export function readDatesFrom(classId: ClassId, draft: TermsDraft, today: string): DatesFrom {
+/** `classId` is 'none' for a class being made. */
+export function readDatesFrom(classId: ClassId | 'none', draft: TermsDraft, today: string): DatesFrom {
   const chosen = datesFrom(draft);
-  const own = ownSets(classId, readTerms(classId));
+  const own = ownSets(classId, classId === 'none' ? [] : readTerms(classId));
   const groups = [
     { name: '', choices: chosen === 'own' ? [{ id: 'own', name: LABELS.yourOwnDates }] : [] },
     { name: LABELS.yourClasses, choices: own },

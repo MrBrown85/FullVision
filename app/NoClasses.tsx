@@ -2,7 +2,7 @@ import { countUnsent } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
 import css from './NotBuilt.module.css';
-import { SIGN_IN_PAGE, todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
 
 const DEMO = {
   title: 'Open Demo Mode',
@@ -19,7 +19,7 @@ function lost(unsent: number): string {
   return ` ${changes} not been sent to your account and will be lost.`;
 }
 
-/** Every page, for a teacher with no classes. TEMPORARY until 2027-06-30: Create Class takes the link's place. */
+/** Every page, for a teacher with no classes. */
 export function NoClasses() {
   const { box, ask } = useQuestion();
   const openDemo = async () => {
@@ -29,9 +29,8 @@ export function NoClasses() {
   return (
     <section className={css['box']}>
       <h1 className={css['title']}>No Classes Yet</h1>
-      <p className={css['text']}>Make your first class in today’s FullVision, then reload this page.</p>
-      <a className={css['link']} href={todayAt('/dashboard')}>
-        Open Today’s FullVision
+      <a className={css['link']} href={`${CLASS_SETTINGS_PAGE}?manage=new`}>
+        Create a Class
       </a>
       {/* The new app has no Demo Mode while it is tried. */}
       {!isTrial() && (

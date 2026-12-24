@@ -74,7 +74,7 @@ test('lists every class in block order, archived ones apart, each with its stude
     /^C\s*Science 8 Last Year\s*Archived$/,
   ]);
   await expect(list(page).getByRole('heading', { name: 'Archived' })).toBeVisible();
-  await expect(list(page).getByRole('link')).toHaveText(['+ New Class']);
+  await expect(list(page).getByRole('link')).toHaveCount(0);
 });
 
 test('opens on the open class and Details, and the address keeps the class and the tab (A1-A3, A7, B9)', async ({
@@ -101,16 +101,15 @@ test('opens on the open class and Details, and the address keeps the class and t
   await expect(page).toHaveTitle('FullVision — Dashboard');
 });
 
-test('an old link to sentence starters goes to its new page, and one to New Class to today’s (A4)', async ({
+test('an old link to sentence starters goes to its new page, and one to New Class opens it here (A4)', async ({
   page,
 }) => {
-  await page.route('https://fullvision.ca/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await signIn(page);
   await page.goto(`${NEW_APP}/dashboard?manage=starters`);
   // Until My Sentence Starters was built here, this went to today's page. It changed on purpose.
   await expect(page).toHaveURL(`${NEW_APP}/observations/starters`);
   await page.goto(`${NEW_APP}/dashboard?manage=new`);
-  await expect(page).toHaveURL('https://fullvision.ca/dashboard?manage=new');
+  await expect(page).toHaveURL(`${NEW_APP}/class-settings?manage=new`);
 });
 
 test('looking at a class, an archived one too, opens it nowhere and notes nothing (A10)', async ({ page }) => {
@@ -468,7 +467,7 @@ test.describe('in Demo Mode', () => {
               .map(each => each.className),
           );
         expect(over, `${width} px`).toEqual([]);
-        await expect(list(page).getByRole('link', { name: '+ New Class' })).toBeInViewport({ ratio: 1 });
+        await expect(list(page).getByRole('button', { name: '+ New Class' })).toBeInViewport({ ratio: 1 });
       }
     });
 });
