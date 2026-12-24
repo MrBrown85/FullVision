@@ -2,7 +2,7 @@ import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import type { MadeQuestion, MadeSpelling } from '../../../../data-api/quizMade.ts';
 import { Icon } from '../../../../ui/Icon.tsx';
 import { Segments } from '../../../../ui/Segments.tsx';
-import { Switch } from '../../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { LABELS } from '../../model/labels.ts';
 import { spellingText } from '../../model/kindWords.ts';
 import type { MadeField, MadeOn, MadeProblem } from '../../model/problems.ts';
@@ -64,17 +64,17 @@ export function Spelling(props: { readonly spelling: MadeSpelling; readonly onCh
       <summary>
         {LABELS.spelling}: {spellingText(spelling)}
       </summary>
-      <Switch
+      <SwitchRow
         label="Ignore Capitals"
         isOn={spelling.ignoresCapitals}
         onChange={ignoresCapitals => onChange({ ...spelling, ignoresCapitals })}
       />
-      <Switch
+      <SwitchRow
         label="Ignore Extra Spaces"
         isOn={spelling.ignoresSpaces}
         onChange={ignoresSpaces => onChange({ ...spelling, ignoresSpaces })}
       />
-      <Switch
+      <SwitchRow
         label="Ignore Accents"
         isOn={spelling.ignoresAccents}
         onChange={ignoresAccents => onChange({ ...spelling, ignoresAccents })}

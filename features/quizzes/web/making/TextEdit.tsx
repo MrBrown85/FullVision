@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { LONGEST_DESCRIPTOR, loadLevelWording, readLevelWording } from '../../../../data-api/quizWording.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
-import { Switch } from '../../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { LEVELS } from '../../model/answers.ts';
 import { LABELS } from '../../model/labels.ts';
 import links from '../Links.module.css';
@@ -15,7 +15,7 @@ export function TextEdit(props: EditorOf) {
   const { text } = question;
   return (
     <>
-      <Switch
+      <SwitchRow
         label={LABELS.longAnswer}
         isOn={text.isLong}
         onChange={isLong => onChange({ ...question, text: { ...text, isLong } })}

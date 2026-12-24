@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { HandInAsked } from '../../../data-api/workAsked.ts';
 import { readWorkOffer } from '../../../data-api/workAsked.ts';
-import { Switch } from '../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../ui/SwitchRow.tsx';
 import { LABELS } from '../model/labels.ts';
 import { mostWords, withMostStep, withMostTyped } from '../model/studentWork.ts';
 import css from './OwnGroups.module.css';
@@ -21,13 +21,13 @@ export function OwnGroups({ form }: { readonly form: Form }) {
   const isOn = work.ownGroups !== 'no';
   return (
     <div className={css['own']}>
-      <Switch
+      <SwitchRow
         label={isPairs ? LABELS.ownPairs : LABELS.ownGroups}
         isOn={isOn}
         onChange={on => set(now => ({ ...now, ownGroups: on ? 'ok' : 'no' }))}
       />
       {isOn && (
-        <Switch
+        <SwitchRow
           label={LABELS.ownPermission}
           isOn={work.ownGroups === 'ok'}
           onChange={on => set(now => ({ ...now, ownGroups: on ? 'ok' : 'yes' }))}

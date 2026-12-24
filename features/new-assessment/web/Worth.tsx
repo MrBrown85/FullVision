@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { mayShowFactored } from '../../../data-api/assessmentFields.ts';
 import { shareOf } from '../../../data-api/categoryShare.ts';
 import { useRest } from '../../../data-api/useDoor.ts';
-import { Switch } from '../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../ui/SwitchRow.tsx';
 import { needsCategory, workOf } from '../model/draft.ts';
 import { factoredHint, shareWords } from '../model/factor.ts';
 import { chosenRubric, isBlankSaved, withBlankKept } from '../model/rubricChosen.ts';
@@ -48,7 +48,7 @@ export function Worth({ form }: { readonly form: Form }) {
         </div>
       )}
       {mayShowFactored(draft) && (
-        <Switch
+        <SwitchRow
           label={LABELS.showFactored}
           hint={factoredHint(draft)}
           isOn={draft.showsFactored}

@@ -5,7 +5,7 @@ import { Field } from '../../../ui/Field.tsx';
 import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { Switch } from '../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../ui/SwitchRow.tsx';
 import type { Box, BoxShown } from '../model/box.ts';
 import { withWords } from '../model/box.ts';
 import { LABELS } from '../model/labels.ts';
@@ -60,7 +60,7 @@ export function ComposerForm(props: Props) {
         <p id={problem} role="status" className={css['problem']}>
           {says}
         </p>
-        <Switch
+        <SwitchRow
           label={LABELS.letReact}
           hint={words.reactionsOn && REACTIONS.join(' ')}
           isOn={words.reactionsOn}

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { MadeBlanks } from '../../../../data-api/quizMade.ts';
 import { blankWords } from '../../../../data-api/quizSentence.ts';
-import { Switch } from '../../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { perBlankText } from '../../model/kindWords.ts';
 import { MOST, withBlank, withSentence } from '../../model/kinds.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -43,7 +43,7 @@ export function BlanksEdit(props: EditorOf) {
       </Named>
       <Blanks {...props} />
       <Spelling spelling={blanks.spelling} onChange={spelling => change({ ...blanks, spelling })} />
-      <Switch label={LABELS.wordBank} isOn={blanks.hasBank} onChange={hasBank => change({ ...blanks, hasBank })} />
+      <SwitchRow label={LABELS.wordBank} isOn={blanks.hasBank} onChange={hasBank => change({ ...blanks, hasBank })} />
     </>
   );
 }

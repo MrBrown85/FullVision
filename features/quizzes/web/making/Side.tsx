@@ -5,7 +5,7 @@ import type { QuizCompetency } from '../../../../data-api/quizMaking.ts';
 import { madeDayWords } from '../../../../data-api/quizMaking.ts';
 import { Field } from '../../../../ui/Field.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
-import { Switch } from '../../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { plural } from '../../model/card.ts';
 import { LABELS } from '../../model/labels.ts';
 import { needsLastDay } from '../../model/problems.ts';
@@ -146,12 +146,12 @@ function Tries({ settings, onChange }: Of) {
 
 const Order = ({ settings, onChange }: Of) => (
   <>
-    <Switch
+    <SwitchRow
       label={LABELS.shuffleQuestions}
       isOn={settings.shufflesQuestions}
       onChange={shufflesQuestions => onChange({ shufflesQuestions })}
     />
-    <Switch
+    <SwitchRow
       label={LABELS.shuffleChoices}
       isOn={settings.shufflesChoices}
       onChange={shufflesChoices => onChange({ shufflesChoices })}
@@ -165,13 +165,17 @@ const Shown = ({ settings, onChange }: Of) => (
       <span>{LABELS.grade}</span>
       <span>{LABELS.always}</span>
     </p>
-    <Switch label={LABELS.totalPoints} isOn={settings.showsTotal} onChange={showsTotal => onChange({ showsTotal })} />
-    <Switch
+    <SwitchRow
+      label={LABELS.totalPoints}
+      isOn={settings.showsTotal}
+      onChange={showsTotal => onChange({ showsTotal })}
+    />
+    <SwitchRow
       label={LABELS.rightAndWrong}
       isOn={settings.shows !== 'grade'}
       onChange={isOn => onChange(withRightAndWrong(settings, isOn))}
     />
-    <Switch
+    <SwitchRow
       label={LABELS.rightAnswers}
       isOn={settings.shows === 'answers'}
       onChange={isOn => onChange(withRightAnswers(settings, isOn))}
@@ -187,7 +191,7 @@ const BACKS: readonly { readonly id: QuizCorrections; readonly name: string }[] 
 
 const Corrections = ({ settings, onChange, shownOn }: Of & { readonly shownOn: string }) => (
   <>
-    <Switch
+    <SwitchRow
       label={LABELS.allowCorrections}
       isOn={settings.corrections !== null}
       onChange={isOn => onChange(withCorrections(settings, isOn))}

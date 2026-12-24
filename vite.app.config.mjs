@@ -25,8 +25,10 @@ const AS_WRITTEN = [
   'shared/scan-label-worker.js',
   'shared/scan-label-look.js',
   'vendor/jsqr/jsQR.js',
+  'vendor/qrcode.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
+  'curriculum_crosswalk.json',
   'favicon.svg',
 ];
 const copyAsWritten = {

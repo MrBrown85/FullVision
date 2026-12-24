@@ -42,6 +42,8 @@ export type RubricId = Id<'rubric'>;
 /** A sentence starter. */
 export type StarterId = Id<'starter'>;
 export type StudentId = Id<'student'>;
+/** One of a class's courses: its competencies are under it. */
+export type SubjectId = Id<'subject'>;
 /** What an observation is tagged with: a disposition, a Core Competency or a tag the class made. */
 export type TagId = Id<'tag'>;
 
@@ -84,4 +86,5 @@ export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toRubricId = (value: unknown): RubricId => idOf(value, 'rubric');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toStudentId = (value: unknown): StudentId => idOf(value, 'student');
+export const toSubjectId = (value: unknown): SubjectId => idOf(value, 'subject');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');

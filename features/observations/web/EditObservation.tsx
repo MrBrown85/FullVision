@@ -125,7 +125,7 @@ function Words(props: {
 const Foot = ({ onDelete, children }: { readonly onDelete: () => void; readonly children: ReactNode }) => (
   <footer className={css['foot']}>
     <button type="button" className={css['delete']} onClick={onDelete}>
-      <Icon name="bin" />
+      <Icon name="trash" />
       {LABELS.delete}
     </button>
     <span className={css['keys']}>{LABELS.editKeys}</span>

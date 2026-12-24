@@ -1,7 +1,7 @@
 import type { MadeNumber } from '../../../../data-api/quizMade.ts';
 import { fractionsOf } from '../../../../data-api/quizMaking.ts';
 import { Field } from '../../../../ui/Field.tsx';
-import { Switch } from '../../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { acceptsText } from '../../model/kindWords.ts';
 import { MOST } from '../../model/kinds.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -65,14 +65,14 @@ function Switches(props: {
   return (
     <>
       {(number.takesFractions || fractionsOf(number).length > 0) && (
-        <Switch
+        <SwitchRow
           label={LABELS.fractions}
           isOn={number.takesFractions}
           onChange={takesFractions => change({ takesFractions: isHeld || takesFractions })}
         />
       )}
       {number.unit.trim() && (
-        <Switch label={LABELS.unitRequired} isOn={number.needsUnit} onChange={needsUnit => change({ needsUnit })} />
+        <SwitchRow label={LABELS.unitRequired} isOn={number.needsUnit} onChange={needsUnit => change({ needsUnit })} />
       )}
       {number.unit.trim() && number.needsUnit && (
         <Choose

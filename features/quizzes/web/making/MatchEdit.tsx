@@ -1,7 +1,7 @@
 import type { MadeMatching, MadePair } from '../../../../data-api/quizMade.ts';
 import { newChoice, newPair } from '../../../../data-api/quizMade.ts';
 import { matchesOf } from '../../../../data-api/quizMadeSave.ts';
-import { Switch } from '../../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { perPairText } from '../../model/kindWords.ts';
 import { FEWEST, MOST } from '../../model/kinds.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -42,7 +42,7 @@ export function MatchEdit({ question, problems, onChange }: EditorOf) {
         <Problem>{problem}</Problem>
       </div>
       <Extras matching={matching} problem={problemAt(problems, 'extras')} onChange={change} />
-      <Switch label={LABELS.matchesRepeat} isOn={canRepeat} onChange={isOn => change({ canRepeat: isOn })} />
+      <SwitchRow label={LABELS.matchesRepeat} isOn={canRepeat} onChange={isOn => change({ canRepeat: isOn })} />
       <Choose
         label={LABELS.scoring}
         choices={[

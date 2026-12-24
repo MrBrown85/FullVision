@@ -10,13 +10,11 @@ interface Drawing {
 
 /** The one set of line icons, drawn in the colour of the words beside them. In order of name. */
 const DRAWINGS = {
-  bin: {
+  archive: {
     size: 14,
-    on: 24,
-    line: 2,
-    shape: (
-      <path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    ),
+    on: 16,
+    line: 1.5,
+    shape: <path d="M1.5 2.5h13v3h-13z M2.5 5.5v8h11v-8M6.5 8.5h3" />,
   },
   camera: {
     size: 11,
@@ -55,6 +53,7 @@ const DRAWINGS = {
       </>
     ),
   },
+  download: { size: 14, on: 16, line: 1.5, shape: <path d="M8 1.5v8.5M4.5 6.5 8 10l3.5-3.5M2 11v3h12v-3" /> },
   edit: { size: 14, on: 16, line: 1.5, shape: <path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z" /> },
   excused: {
     size: 14,
@@ -82,11 +81,7 @@ const DRAWINGS = {
     on: 16,
     line: 1.5,
     shape: (
-      <>
-        <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z" />
-        <path d="M9.5 1.5V5H13" />
-        <path d="M5.5 8.5h5M5.5 11h3.5" />
-      </>
+      <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z M9.5 1.5V5H13 M5.5 8.5h5M5.5 11h3.5" />
     ),
   },
   filter: { size: 14, on: 24, line: 2.2, shape: <path d="M4 6h16M7 12h10M10 18h4" /> },
@@ -138,10 +133,7 @@ const DRAWINGS = {
     on: 24,
     line: 2,
     shape: (
-      <>
-        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-        <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-      </>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
     ),
   },
   lock: {
@@ -171,11 +163,7 @@ const DRAWINGS = {
     on: 16,
     line: 1.5,
     shape: (
-      <>
-        <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z" />
-        <path d="M9.5 1.5V5H13" />
-        <path d="M6.5 8.5l3 3M9.5 8.5l-3 3" />
-      </>
+      <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z M9.5 1.5V5H13 M6.5 8.5l3 3M9.5 8.5l-3 3" />
     ),
   },
   more: {
@@ -247,35 +235,20 @@ const DRAWINGS = {
     size: 14,
     on: 16,
     line: 1.5,
-    shape: (
-      <>
-        <path d="M4.5 5.5v-4h7v4M4.5 11.5h-3v-6h13v6h-3" />
-        <path d="M4.5 9.5h7v5h-7z" />
-      </>
-    ),
+    shape: <path d="M4.5 5.5v-4h7v4M4.5 11.5h-3v-6h13v6h-3 M4.5 9.5h7v5h-7z" />,
   },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   revise: {
     size: 11,
     on: 24,
     line: 2.6,
-    shape: (
-      <>
-        <path d="M4 12a8 8 0 1 0 2.4-5.7" />
-        <path d="M4 3v5h5" />
-      </>
-    ),
+    shape: <path d="M4 12a8 8 0 1 0 2.4-5.7 M4 3v5h5" />,
   },
   rubric: {
     size: 11,
     on: 24,
     line: 2.2,
-    shape: (
-      <>
-        <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z" />
-        <path d="M4 19V5" />
-      </>
-    ),
+    shape: <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z M4 19V5" />,
   },
   search: {
     size: 14,
@@ -292,12 +265,7 @@ const DRAWINGS = {
     size: 14,
     on: 16,
     line: 1.5,
-    shape: (
-      <>
-        <path d="M14.5 1.5L7 9" />
-        <path d="M14.5 1.5l-4.5 13-3-5.5-5.5-3z" />
-      </>
-    ),
+    shape: <path d="M14.5 1.5L7 9 M14.5 1.5l-4.5 13-3-5.5-5.5-3z" />,
   },
   sidebar: {
     size: 16,
@@ -321,49 +289,35 @@ const DRAWINGS = {
       </>
     ),
   },
+  trash: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: <path d="M2 4h12M6 4V2h4v2M3.5 4l.7 10h7.6l.7-10 M6.5 7v4.5M9.5 7v4.5" />,
+  },
   tray: {
     size: 13,
     on: 24,
     line: 2.4,
-    shape: (
-      <>
-        <path d="M3 13h5l1.5 2.5h5L16 13h5" />
-        <path d="M6 5h12l3 8v6H3v-6z" />
-      </>
-    ),
+    shape: <path d="M3 13h5l1.5 2.5h5L16 13h5 M6 5h12l3 8v6H3v-6z" />,
   },
   undo: {
     size: 14,
     on: 16,
     line: 1.5,
-    shape: (
-      <>
-        <path d="M5.5 3L2.5 6l3 3" />
-        <path d="M2.5 6h7a4 4 0 0 1 0 8H7" />
-      </>
-    ),
+    shape: <path d="M5.5 3L2.5 6l3 3 M2.5 6h7a4 4 0 0 1 0 8H7" />,
   },
   upload: {
     size: 26,
     on: 24,
     line: 1.8,
-    shape: (
-      <>
-        <path d="M12 15V4M7 9l5-5 5 5" />
-        <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-      </>
-    ),
+    shape: <path d="M12 15V4M7 9l5-5 5 5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
   },
   warning: {
     size: 12,
     on: 24,
     line: 2.2,
-    shape: (
-      <>
-        <path d="M12 3l9.5 17h-19z" />
-        <path d="M12 10v4M12 17v.5" />
-      </>
-    ),
+    shape: <path d="M12 3l9.5 17h-19z M12 10v4M12 17v.5" />,
   },
 } satisfies Record<string, Drawing>;
 
