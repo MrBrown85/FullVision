@@ -48,33 +48,39 @@ test.beforeEach(async ({ page }) => {
 });
 
 const asked = page => page.evaluate(() => window.__asked);
-/** What is asked for when the 15 seconds pass. */
-const turn = page =>
-  page.evaluate(() => {
+/** How many are waiting for their 15 seconds. */
+const waiting = page => page.evaluate(() => window.__turns.size);
+/** The 15 seconds pass, and only this class is asked about. */
+async function turn(page, cid) {
+  expect(await waiting(page)).toBe(1);
+  await page.evaluate(() => {
     window.__asked.length = 0;
     window.__turns.forEach(ask => ask());
-    return window.__asked.slice();
   });
+  await expect.poll(() => asked(page)).toEqual([cid]);
+}
 
 test('asks once on opening and once each turn, and for the new class alone once another is opened', async ({
   page,
 }) => {
   expect(await asked(page)).toEqual([ONE]);
-  expect(await turn(page)).toEqual([ONE]);
+  await turn(page, ONE);
   await page.evaluate(() => (window.__asked.length = 0));
   await page.getByLabel('Select course').selectOption({ label: 'Math 9' });
   await expect.poll(() => asked(page)).toEqual([TWO]);
-  expect(await turn(page)).toEqual([TWO]);
+  await turn(page, TWO);
 });
 
 test('asks for nothing once the page is left, and once again on coming back', async ({ page }) => {
   const tab = name => page.getByRole('navigation').getByRole('link', { name });
-  await tab('Gradebook').click(); // the Dashboard may ask about bulletins itself
+  await page.evaluate(() => (window.__asked.length = 0));
+  await tab('Gradebook').click();
   await expect(page).toHaveURL(/gradebook/);
-  expect(await turn(page)).toEqual([]);
+  await expect.poll(() => waiting(page)).toBe(0);
+  expect(await asked(page)).toEqual([]);
   await tab('Bulletins').click();
   await expect.poll(() => asked(page)).toEqual([ONE]);
-  expect(await turn(page)).toEqual([ONE]);
+  await turn(page, ONE);
 });
 
 test('asks for nothing while the page is locked, and once when it opens', async ({ page }) => {
@@ -82,9 +88,11 @@ test('asks for nothing while the page is locked, and once when it opens', async 
   await page.reload();
   await expect(page.locator('main')).toHaveAttribute('inert', '');
   await page.waitForFunction(() => window.__signedIn);
-  expect(await turn(page)).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Bulletins' })).toBeVisible();
+  expect(await waiting(page)).toBe(0);
+  expect(await asked(page)).toEqual([]);
   await page.evaluate(() => window.__signedIn());
   await expect(page.locator('main')).not.toHaveAttribute('inert');
   await expect.poll(() => asked(page)).toEqual([ONE]);
-  expect(await turn(page)).toEqual([ONE]);
+  await turn(page, ONE);
 });
