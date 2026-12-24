@@ -88,7 +88,7 @@ struct BulletinsTests {
     try await page.shows(Labels.pageOff)
     let empty = try #require(try await page.bulletinsRules().feed.empty)
     #expect(page.has(empty.title))
-    #expect(page.spoken.canPress(Labels.viewAsStudent) && page.spoken.canPress(Labels.addLink))
+    try await until { page.spoken.canPress(Labels.viewAsStudent) && page.spoken.canPress(Labels.addLink) }
     try page.spoken.press(Labels.classSettings)
     #expect(page.desk.place == .classSettings(try #require(page.desk.classId), tab: "student-page"))
   }
@@ -101,7 +101,8 @@ struct BulletinsTests {
     try await until { try await page.bulletinsRules().state == .here }
     let empty = try #require(try await page.bulletinsRules().feed.empty)
     try await page.shows(empty.title)
-    #expect(page.spoken.canPress(Labels.viewAsStudent) && !page.has(Labels.pageOff))
+    try await until { page.spoken.canPress(Labels.viewAsStudent) }
+    #expect(!page.has(Labels.pageOff))
     let course = try #require(page.desk.classId).rawValue
     _ = try await page.desk.door.engine.call("setStudentPageSwitch('\(course)', false)")
     try await until { !page.has(Labels.viewAsStudent) }
@@ -113,9 +114,9 @@ struct BulletinsTests {
     mac.server.hold("list_bulletins")
     let page = PageInWindow(try await mac.signedIn(), at: .page(.bulletins))
     defer { page.close() }
-    try await page.shows(Labels.addLink)
+    try await until { page.spoken.canPress(Labels.addLink) && page.spoken.canPress(Labels.viewAsStudent) }
     #expect(try await page.bulletinsRules().state == .coming)
-    #expect(!page.has(Shared.tryAgain) && page.spoken.canPress(Labels.viewAsStudent))
+    #expect(!page.has(Shared.tryAgain))
     mac.server.letGo("list_bulletins")
     try await page.shows(Shared.tryAgain)
     #expect(page.spoken.canPress(Labels.viewAsStudent))
