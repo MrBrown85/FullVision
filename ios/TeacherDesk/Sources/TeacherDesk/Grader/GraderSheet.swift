@@ -56,6 +56,7 @@ struct GraderSheet: View {
     .modifier(AsksFirst(asked: asked))
     .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
     .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
+    .sheet(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
     .spoken(grader.told?.words)
     .spoken(shown.bar.name)
     .accessibilityElement(children: .contain)
@@ -189,9 +190,7 @@ private struct GraderTop: View {
           })
       }
       if let print = grader.shown.print {
-        Link(
-          print.label, destination: Today.at(print.page, print.asks.map(URLQueryItem.init).sorted { $0.name < $1.name })
-        )
+        Button(print.label) { grader.print() }
       }
       if let asks = grader.shown.unsubmit {
         Divider()

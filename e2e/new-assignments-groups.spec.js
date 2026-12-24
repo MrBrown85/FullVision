@@ -111,6 +111,15 @@ test('the Work Wall grades in its own order, and the open cards show it as it cl
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(waiting).toHaveText('To Grade 3');
+  // One level alone, under its heading. Pressed again, everyone shows.
+  const proficient = wall.getByRole('button', { name: /^Proficient \d+$/ });
+  await proficient.click();
+  const has = Number((await proficient.textContent()).replace(/\D/g, ''));
+  expect(has).toBeGreaterThan(0);
+  await expect(wall.getByRole('region', { name: 'Proficient' }).getByRole('button')).toHaveCount(has);
+  await expect(wall.getByRole('region')).toHaveCount(1);
+  await proficient.click();
+  await expect(wall.getByRole('button', { name: /^All \d+$/ })).toHaveAttribute('aria-pressed', 'true');
   await wall.getByRole('button', { name: 'Back to Assignments' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(menu(page, LAB)).toBeFocused();
