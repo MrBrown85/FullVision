@@ -115,8 +115,7 @@ function Students({ page: { students, picks, pick } }: { readonly page: PrintRep
   return (
     <DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button className={css['students'] ?? ''} aria-label={`${LABELS.selectStudents}: ${picksName(students, picks)}`}>
-        <span>{picksName(students, picks)}</span>
-        <Icon name="chevron" />
+        {picksName(students, picks)}
       </Button>
       <Popover className={css['list'] ?? ''} placement="bottom start" offset={4}>
         <div className={css['all']}>
