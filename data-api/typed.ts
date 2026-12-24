@@ -2,20 +2,15 @@
 import { readAssessment } from './assessments.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { RowId } from './ids.ts';
-import {
-  _saveScoresOnce,
-  cellEntries,
-  clearCell,
-  courseToday,
-  getRubricCheckIds,
-  Grader,
-  isLinkedGroupMember,
-  isScoreEntered,
-  normalizeScoreMod,
-  putCellBack,
-  scoreTagIds,
-  scoreTypeFor,
-} from './layer.ts';
+import './layer.ts';
+import { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
+import { isScoreEntered, normalizeScoreMod, scoreTagIds } from '../shared/constants.ts';
+import { _saveScoresOnce } from '../shared/data-local-copies.ts';
+import { getRubricCheckIds } from '../shared/data-rubrics.ts';
+import { isLinkedGroupMember } from '../shared/data-scoring.ts';
+import { scoreTypeFor } from '../shared/data-write-scores.ts';
+import { courseToday } from '../shared/data.ts';
+import { Grader } from '../shared/grader.ts';
 import type { Cell, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setComplete, setPoints } from './marks.ts';
 import { pieceOf } from './piece.ts';
@@ -123,12 +118,15 @@ export function typePlusMinus(cell: Cell, rowId: RowId, sign: 1 | -1): Saved | n
   return undoably(cell, () => save(cell, rowRefusal(cell, rowId), write), rowId);
 }
 
-/** Whether there is a score to clear, or a rubric's ticks. On one row, only that row's score. */
+/** Whether there is a score to clear, or a rubric's ticks. On one row, only that row's score. A level left on a competency
+    the work no longer has is not shown, so it is not one. */
 export function hasScore(cell: RowCell): boolean {
   const piece = pieceOf(cell.classId, cell.assessmentId) ?? {};
+  const rows = readAssessment(cell.classId, cell.assessmentId)?.rows ?? []; // none for points and Complete work
   const scored = entriesOf(cell)
     .map(fieldsOf)
-    .filter(entry => isScoreEntered(piece, entry));
+    .filter(entry => isScoreEntered(piece, entry))
+    .filter(entry => !rows.length || rows.some(({ id }) => id === entry['tagId']));
   if (cell.rowId !== null) return scored.some(entry => entry['tagId'] === cell.rowId);
   return scored.length > 0 || ticksOf(cell).length > 0;
 }

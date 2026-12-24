@@ -9,6 +9,8 @@ case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *) [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ;;
 esac
 node scripts/build-door-pack.mjs --out ios/build/door-pack
+# The Swift that asks the pack, which is never committed.
+node scripts/door-swift.mjs
 # The one class the tests' server knows (TeacherKitTests/OneClass.swift).
 node --input-type=module - <<'JS'
 import { writeFileSync } from 'node:fs';
@@ -40,12 +42,21 @@ tested() {
   done
   return 1
 }
+# The packages' downloads one at a time, before the two test runs start together. Both need Sentry's frameworks, and
+# on a Mac that has never built them (GitHub's, Dec 23 2026) the two runs downloaded them into Swift's one shared
+# cache at once: the second found each file "already exists in file system" and the build stopped.
+for package in TeacherKit TeacherDesk; do
+  xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
+done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip GradebookSpeedTests &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
+# The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
+# the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
+tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests

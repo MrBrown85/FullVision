@@ -5,16 +5,13 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import {
-  displayNameFirst,
-  getStudents,
-  Grader,
-  GraderWork,
-  GradeState,
-  QuizPiece,
-  takeBackIds,
-  takeBackReturn,
-} from './layer.ts';
+import './layer.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
+import { displayNameFirst } from '../shared/data-utilities.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { Grader, GraderWork } from '../shared/grader.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
 import { draftsAmong, holdsGrades } from './waiting.ts';
 
 /** The grades a Return gives. */
@@ -48,12 +45,14 @@ export const readToReturn = kept(
 );
 
 /** Returns the drafts these students hold on the work. They are counted again first, so an answer given late returns what is
- * waiting now. Answers whether there was any. */
+ * waiting now. One on its way back stays returned. Answers whether there was any. */
 export function returnGrades(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean {
   if (!may(classId, 'edit') || !holdsGrades(classId)) return false;
   const waiting = GraderWork.draftsIn(classId, assessmentId, [...studentIds]);
   if (!waiting.length) return false;
-  Grader.returnGrades(classId, assessmentId, GradeState.returnTogether(classId, assessmentId, waiting));
+  const students = GradeState.returnTogether(classId, assessmentId, waiting);
+  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, students))['enrollment_ids'];
+  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
   return true;
 }
 

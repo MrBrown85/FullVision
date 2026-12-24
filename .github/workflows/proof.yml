@@ -1,0 +1,97 @@
+name: Proof run
+
+# Named test files on one pushed commit, on GitHub's machines instead of Colin's Mac. Only by hand, through
+# scripts/proof.mjs, which waits and exits with the result. Not a check: nothing waits on it to merge.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit or branch
+        required: true
+      kind:
+        description: Unit (Vitest) or browser (Playwright, Chrome)
+        type: choice
+        options: [unit, browser]
+      files:
+        description: The test files, as JSON (["tests/a.test.js"]). Each gets a machine. [""] is every file.
+        required: true
+      grep:
+        description: Only the tests whose titles match
+
+run-name: '${{ inputs.kind }} on ${{ inputs.ref }}'
+
+permissions:
+  contents: read
+
+# The same ask again replaces the one still going.
+concurrency:
+  group: proof-${{ inputs.ref }}-${{ inputs.kind }}-${{ inputs.files }}-${{ inputs.grep }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: ${{ matrix.file || inputs.grep }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      # The account has 40 machines at once and pull requests need them first: scripts/proof.mjs keeps to eight runs.
+      max-parallel: 2
+      matrix:
+        file: ${{ fromJSON(inputs.files) }}
+    # What a person typed reaches a shell only through these.
+    env:
+      REF: ${{ inputs.ref }}
+      KIND: ${{ inputs.kind }}
+      FILE: ${{ matrix.file }}
+      GREP: ${{ inputs.grep }}
+      NO_COLOR: 1
+      PLAYWRIGHT_JSON_OUTPUT_NAME: ran.json
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the names asked for
+        run: |
+          [[ "$REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]
+          [[ -z "$FILE" || "$FILE" =~ ^(tests|e2e)/[A-Za-z0-9._/-]+(:[0-9]+)?$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      # A name that is wrong must not look like a test that failed.
+      - name: Find the test file
+        run: test -z "$FILE" || test -f "${FILE%%:*}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The browser ci.yml keeps on main, which every run may read. It explains the install.
+      - if: inputs.kind == 'browser'
+        id: browser
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: inputs.kind == 'browser' && steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Run the tests
+        run: |
+          if [ "$KIND" = unit ]; then
+            npx vitest run --maxWorkers=1 ${FILE:+"$FILE"} ${GREP:+--testNamePattern="$GREP"} \
+              --reporter=default --reporter=json --outputFile.json=ran.json 2>&1 | tee ran.txt
+          else
+            npx playwright test --project=chromium --retries=0 ${FILE:+"$FILE"} ${GREP:+--grep="$GREP"} \
+              --reporter=list,json 2>&1 | tee ran.txt
+          fi
+      - name: Check that a test ran
+        if: ${{ !cancelled() }}
+        run: grep -qE '[1-9][0-9]* (passed|failed)' ran.txt
+      # Every test by name, for scripts/proof.mjs.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ran-${{ strategy.job-index }}
+          path: ran.json
+          retention-days: 1

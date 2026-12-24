@@ -3,21 +3,16 @@ import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
-import {
-  _classFresh,
-  _classStateText,
-  _pageLocks,
-  courseLoadFailed,
-  getActiveCourse,
-  inDemoMode,
-  initAllCourses,
-  initData,
-  loadSeedIfNeeded,
-  migrateAllStudents,
-  resetDemoData,
-  startDemoMode,
-  switchActiveCourse,
-} from './layer.ts';
+import './layer.ts';
+import { _classStateText } from '../shared/class-state.ts';
+import { _classFresh, _pageLocks } from '../shared/data-class-bundle.ts';
+import { courseLoadFailed, initData } from '../shared/data-class-loading.ts';
+import { getActiveCourse } from '../shared/data-course-list.ts';
+import { switchActiveCourse } from '../shared/data-courses-terms.ts';
+import { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
+import { initAllCourses } from '../shared/data-landing.ts';
+import { migrateAllStudents } from '../shared/data-shape-upgrades.ts';
+import { startDemoMode } from '../shared/sign-in.ts';
 
 let started = false;
 

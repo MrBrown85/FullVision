@@ -1,0 +1,320 @@
+{
+  "group": "For the Family",
+  "subjects": ["adst"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f15", "text": "At home, you can ask {him} to explain how {he} planned and made a project." },
+        { "id": "f16", "text": "At home, you can invite {him} to help with a repair, a meal or a build." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f65",
+          "text": "You can ask {him} to describe the project {he} [is|are] making and what step comes next."
+        },
+        { "id": "f66", "text": "If {he} [brings|bring] home a project, ask what {he} would change next time." },
+        { "id": "f67", "text": "Ask {him} to explain how one tool or program from class is used." },
+        {
+          "id": "f68",
+          "text": "When something at home needs fixing or making, you can ask {him} how {he} would plan it."
+        },
+        { "id": "f69", "text": "It helps to ask {him} which step of a project from this term was the hardest." },
+        { "id": "f70", "text": "One thing to try: ask {him} to teach you one skill from {course}, step by step." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f247",
+          "text": "At home, you can ask {him} to sketch a plan for something small before making it.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "f248",
+          "text": "If {he} [describes|describe] a project, ask what the plan looked like before the first cut or line of code.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "f249",
+          "text": "Ask {him} what needed measuring or deciding before a project started and how it was done.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "f250",
+          "text": "When something at home needs making, you can ask {him} to plan it with you on paper.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "f251",
+          "text": "It helps to ask {him} what a plan needs to show before the making starts.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "f252",
+          "text": "At home, you can ask {him} which tool from class is hardest to use well and why.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "f253",
+          "text": "If {he} [brings|bring] home a project, ask which step needed the most care.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "f254",
+          "text": "Ask {him} to show you how a tool or program from class is used safely.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "f255",
+          "text": "When a project is finished, you can ask {him} what the last step was and why it mattered.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "f256",
+          "text": "One thing to try: ask {him} what the hardest step of a project was and how {he} did it.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "f257",
+          "text": "At home, you can ask {him} how {he} tested a project and what the test showed.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "f258",
+          "text": "If a project did not work the first time, ask what {he} changed and why.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "f259",
+          "text": "Ask {him} what {he} would test next if {he} had one more class with a project.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "f260",
+          "text": "When something {he} made is used at home, you can ask what {he} would improve after seeing it in use.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "f261",
+          "text": "You could invite {him} to show you how {he} would test something made at home.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "f262",
+          "text": "At home, you can ask {him} which tool or program {he} chose for a step and why that one.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "f263",
+          "text": "If {he} [mentions|mention] a tool from class, ask what job it does that another cannot.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "f264",
+          "text": "Ask {him} what {he} would use to make one thing at home and why.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "f265",
+          "text": "When a program or tool is used at home, you can ask {him} what it is for.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "f266",
+          "text": "It helps to ask {him} which tool {he} would teach a beginner first and why.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "f267",
+          "text": "At home, you can ask {him} to explain how a project was made, step by step.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "f268",
+          "text": "If {he} [shows|show] you a project, ask what {he} would tell someone making it for the first time.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "f269",
+          "text": "Ask {him} to describe a project to you and say what {he} would improve.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "f270",
+          "text": "When {he} [finishes|finish] a project, you can ask {him} to explain it to someone who has never seen it.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "f271",
+          "text": "It helps to ask {him} to describe a project in three steps that anyone could follow.",
+          "when": { "nextSkill": "sharing" }
+        }
+      ]
+    },
+    "safety": {
+      "every": { "when": { "nextSkill": "safety" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f342", "text": "At home, you can ask {him} what the safety rules are for one tool from class." },
+        { "id": "f343", "text": "Ask {him} to show you how {he} would hold or carry something sharp safely." },
+        { "id": "f344", "text": "If {he} [uses|use] a tool at home, ask what {he} [checks|check] before starting it." },
+        { "id": "f345", "text": "You could invite {him} to spot one hazard in the kitchen and say how to remove it." },
+        { "id": "f346", "text": "One thing to try: ask {him} what happens in class when a safety rule is missed." }
+      ]
+    },
+    "foodPrep": {
+      "every": { "when": { "nextSkill": "foodPrep" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f347", "text": "At home, you can ask {him} which dish from class {he} would like to make with you." },
+        { "id": "f348", "text": "Ask {him} to read a recipe aloud and say what to prepare before cooking starts." },
+        { "id": "f349", "text": "If {he} [cooks|cook] at home, ask how {he} [knows|know] when the food is done." },
+        { "id": "f350", "text": "You could invite {him} to measure the ingredients for a meal at home." },
+        { "id": "f351", "text": "One thing to try: ask {him} what the class does to keep raw and cooked food apart." }
+      ]
+    },
+    "sewing": {
+      "every": { "when": { "nextSkill": "sewing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f352",
+          "text": "At home, you can ask {him} to show you one stitch or seam from class on a piece of cloth."
+        },
+        { "id": "f353", "text": "Ask {him} to explain what a pattern piece is and how it becomes part of a garment." },
+        { "id": "f354", "text": "If a button or a hem needs fixing at home, ask {him} how {he} would do it." },
+        {
+          "id": "f355",
+          "text": "You could invite {him} to show you the project {he} [is|are] sewing and what comes next."
+        },
+        { "id": "f356", "text": "One thing to try: ask {him} why a seam is pressed before the next one is sewn." }
+      ]
+    },
+    "fabricating": {
+      "every": { "when": { "nextSkill": "fabricating" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f357",
+          "text": "At home, you can ask {him} to describe the project in the shop and how its parts join."
+        },
+        { "id": "f358", "text": "Ask {him} why the class measures twice before making one cut." },
+        { "id": "f359", "text": "If something at home needs measuring, ask {him} to do it and name the unit." },
+        {
+          "id": "f360",
+          "text": "You could invite {him} to explain how two pieces of wood or metal are joined in class."
+        },
+        {
+          "id": "f361",
+          "text": "One thing to try: ask {him} what happens to a project when one piece is cut too small."
+        }
+      ]
+    },
+    "drafting": {
+      "every": { "when": { "nextSkill": "drafting" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f362", "text": "At home, you can ask {him} to sketch a plan of one room with measurements on it." },
+        { "id": "f363", "text": "Ask {him} what scale means on a drawing and how a small sketch shows a real object." },
+        { "id": "f364", "text": "If a piece of furniture has a diagram, ask {him} to read it to you." },
+        {
+          "id": "f365",
+          "text": "You could invite {him} to draw an object from the front and from above and compare the two."
+        },
+        {
+          "id": "f366",
+          "text": "One thing to try: ask {him} why builders want every measurement on a plan before they start."
+        }
+      ]
+    },
+    "coding": {
+      "every": { "when": { "nextSkill": "coding" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f367",
+          "text": "At home, you can ask {him} to explain what one program from class does, in plain words."
+        },
+        {
+          "id": "f368",
+          "text": "Ask {him} to write the steps for making a sandwich as if a computer had to follow them."
+        },
+        { "id": "f369", "text": "If {he} [fixes|fix] a bug, ask how {he} found where it was." },
+        {
+          "id": "f370",
+          "text": "You could invite {him} to describe a program from class and what changes when one line changes."
+        },
+        { "id": "f371", "text": "One thing to try: ask {him} what a computer does when an instruction is unclear." }
+      ]
+    },
+    "media": {
+      "every": { "when": { "nextSkill": "media" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f372", "text": "At home, you can ask {him} who a poster or a post from class was made for." },
+        { "id": "f373", "text": "Ask {him} what makes one ad easier to read than another." },
+        { "id": "f374", "text": "If {he} [sees|see] a sign or a logo, ask what it wants the viewer to do." },
+        {
+          "id": "f375",
+          "text": "You could invite {him} to show you one piece of media {he} made and what {he} would change."
+        },
+        {
+          "id": "f376",
+          "text": "One thing to try: ask {him} why a message for a phone screen is shorter than one for a page."
+        }
+      ]
+    },
+    "business": {
+      "every": { "when": { "nextSkill": "business" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f377",
+          "text": "At home, you can ask {him} what it costs to make something you buy, and why the price differs."
+        },
+        { "id": "f378", "text": "Ask {him} who a product from class was meant for and how the class knew." },
+        {
+          "id": "f379",
+          "text": "If {he} [mentions|mention] a business idea, ask who the customer would be and what that customer would pay."
+        },
+        {
+          "id": "f380",
+          "text": "You could invite {him} to explain why two similar products can have very different prices."
+        },
+        { "id": "f381", "text": "One thing to try: ask {him} what a shop has to pay before it earns anything." }
+      ]
+    },
+    "materials": {
+      "every": { "when": { "nextSkill": "materials" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f382", "text": "At home, you can ask {him} what one object in the room is made of and why." },
+        {
+          "id": "f383",
+          "text": "Ask {him} which material {he} chose for a project and what else {he} could have used."
+        },
+        {
+          "id": "f384",
+          "text": "If something at home breaks, ask {him} whether a different material would have lasted longer."
+        },
+        {
+          "id": "f385",
+          "text": "You could invite {him} to compare two containers and say which material suits each job."
+        },
+        { "id": "f386", "text": "One thing to try: ask {him} what the class does with leftover material." }
+      ]
+    },
+    "collaborating": {
+      "every": { "when": { "nextSkill": "collaborating" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f387",
+          "text": "At home, you can ask {him} what {his} part of the group project is and what others do."
+        },
+        { "id": "f388", "text": "Ask {him} how the group decided who would do which part." },
+        {
+          "id": "f389",
+          "text": "If {he} [works|work] with others on something at home, ask how the jobs were shared."
+        },
+        { "id": "f390", "text": "You could invite {him} to tell you about a time the group changed its plan and why." },
+        { "id": "f391", "text": "One thing to try: ask {him} what helps a group finish a build when time is short." }
+      ]
+    }
+  }
+}

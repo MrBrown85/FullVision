@@ -1,17 +1,84 @@
 /**
  * The Swift that is made from the web's own files, for the Mac and iPad app: the door's types and calls
- * and the page rules it asks for (scripts/door-swift.mjs), and the house look (scripts/tokens-swift.mjs). Each is as its source now says.
+ * and the page rules it asks for (scripts/door-swift.mjs), and the house look (scripts/tokens-swift.mjs). The door's is made
+ * with each build and never committed, so here it only has to come out whole; the look's is as its source now says.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { madeSwift, MADE as DOOR, MADE_RULES as RULES } from '../scripts/door-swift.mjs';
+import { given, madeSwift, Swift } from '../scripts/door-swift.mjs';
 import { lookSwift, MADE as LOOK } from '../scripts/tokens-swift.mjs';
 
 describe('the Swift made from the web', () => {
-  it('has the door and the page rules as they are: if not, run node scripts/door-swift.mjs', () => {
+  it('has every read, save and page rule the Mac is given, and only those', () => {
     const { door, rules } = madeSwift();
-    expect(readFileSync(DOOR, 'utf8')).toBe(door);
-    expect(readFileSync(RULES, 'utf8')).toBe(rules);
+    const calls = text => [...text.matchAll(/public func (\w+)\(/g)].map(m => m[1]).sort();
+    const listed = (list, own = []) => {
+      const files = readdirSync('features').map(page => `features/${page}/mac/${list}.ts`);
+      const lists = [...own, ...files.filter(existsSync)];
+      return [...new Set(lists.flatMap(file => given(readFileSync(file, 'utf8'), file).map(({ name }) => name)))];
+    };
+    const heard = ['onChange', 'dataVersion']; // the engine's own
+    const doors = listed('door', ['scripts/teacher-pack/door.mjs']).filter(name => !heard.includes(name));
+    expect(doors.length).toBeGreaterThan(100);
+    expect(calls(door)).toEqual(doors.sort());
+    expect(calls(rules)).toEqual(listed('rules').sort());
+    expect(calls(rules)).toContain('readSheet');
+  });
+
+  it('calls each function by its own name: a swap in what the pack gives stops it, and one taken out is not made', () => {
+    const page = 'features/gradebook/mac/rules.ts';
+    const rules = readFileSync(page, 'utf8');
+    const named = (text, file = page) => given(text, file).map(({ name }) => name);
+    expect(named(rules)).toContain('titleChose');
+    expect(named(rules.replace('  titleChose,', ''))).not.toContain('titleChose');
+    const swapped = rules.replace('{ boxDone, boxLeft,', '{ boxDone as boxLeft, boxLeft as boxDone,');
+    expect(() => named(swapped)).toThrow('gives boxLeft: it has to be the function of that name');
+    expect(() => named(`${rules}export const more = 1;\n`)).toThrow('each line of it is export { name }');
+    // The same in the door's own list.
+    const pack = 'scripts/teacher-pack/door.mjs';
+    const door = readFileSync(pack, 'utf8');
+    expect(named(door, pack)).toContain('undoLast');
+    const crossed = door.replace(
+      '  undoChange,\n  undoLast,\n  unmark',
+      '  undoChange: undoLast,\n  undoLast: undoChange,\n  unmark',
+    );
+    expect(() => named(crossed, pack)).toThrow('gives undoChange: it has to be the imported function of that name');
+  });
+
+  it('lets two pages list one function, and stops at one name for two', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
+    const list = (page, from) => {
+      writeFileSync(path.join(folder, `${page}.ts`), `export { planted } from './${from}.ts';\n`);
+      return path.join(folder, `${page}.ts`);
+    };
+    for (const from of ['one', 'two'])
+      writeFileSync(path.join(folder, `${from}.ts`), 'export function planted(): number {\n  return 1;\n}\n');
+    try {
+      expect(new Swift().calls([list('a', 'one'), list('b', 'one')])).toHaveLength(1);
+      expect(() => new Swift().calls([list('a', 'one'), list('b', 'two')])).toThrow('so give one another');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('stops at an argument Swift would hand over in the wrong place', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
+    const made = takes => {
+      const file = path.join(folder, 'planted.ts');
+      writeFileSync(file, `export function planted(${takes}): number {\n  return 1;\n}\n`);
+      return new Swift().call('planted', file);
+    };
+    try {
+      expect(made('a: string, b = 2')).toContain('planted(_ a: String) async');
+      expect(() => made('a: string, b: number | undefined = 2, c: string')).toThrow(
+        'Put what planted can do without after',
+      );
+      expect(() => made('...all: string[]')).toThrow('Give each argument of planted a name');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('has the look as it is: if not, run node scripts/tokens-swift.mjs', () => {

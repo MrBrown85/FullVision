@@ -7,16 +7,14 @@ import { readToday } from './classObservations.ts';
 import { readTerms } from './classes.ts';
 import { plainText, withDeadline } from './commentShown.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import {
-  courseGradeMode,
-  designationInfo,
-  getReportingTerms,
-  getStudents,
-  getSubjects,
-  getTermRatings,
-  getViewPref,
-  reportingTermReportNames,
-} from './layer.ts';
+import './layer.ts';
+import { courseGradeMode } from '../shared/calc.ts';
+import { designationInfo } from '../shared/constants.ts';
+import { getReportingTerms } from '../shared/data-courses-terms.ts';
+import { getSubjects } from '../shared/data-learning-map.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { getTermRatings, getViewPref } from '../shared/data-term-ratings.ts';
+import { reportingTermReportNames } from '../shared/reporting-term-presets.ts';
 import type { ClassState } from './open.ts';
 import { openClassId, readClassState } from './open.ts';
 import { readStudents } from './students.ts';
