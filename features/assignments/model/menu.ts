@@ -1,0 +1,150 @@
+// A card's ⋯ menu: what it offers for a piece of work, in groups. The order and the words are today's
+// (teacher/assign-grader-queue.ts), but for Move Up, Move Down and Move To… (Colin, 2026-12-23, Assignments 2).
+import type { Scoring } from '../../../data-api/assessments.ts';
+import { readBlocks, readGivenTo, readRowLines } from '../../../data-api/blocks.ts';
+import { kept } from '../../../data-api/changes.ts';
+import { readAssignments } from '../../../data-api/classAssignments.ts';
+import { readModules } from '../../../data-api/competencies.ts';
+import { hasStudentWork } from '../../../data-api/drafts.ts';
+import { hidesChecklists, readLevelWords } from '../../../data-api/grading.ts';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { Marking } from '../../../data-api/marking.ts';
+import { readMarking } from '../../../data-api/marking.ts';
+import { readOtherClasses } from '../../../data-api/otherClasses.ts';
+import { readReturned } from '../../../data-api/returns.ts';
+import type { WorkAsked } from './asked.ts';
+import { isCardOpen, UNGROUPED } from './asked.ts';
+import { LABELS } from './labels.ts';
+
+/** What a line does. `everyone:4` and `module:<id>` name what they are for. */
+export type MenuDoes =
+  | 'assign'
+  | 'results'
+  | 'print'
+  | 'addWork'
+  | 'byCompetencies'
+  | 'byRubric'
+  | 'checklists'
+  | 'levelWords'
+  | 'everyone'
+  | 'edit'
+  | 'copy'
+  | 'moveUp'
+  | 'moveDown'
+  | 'moveTo'
+  | 'unassign'
+  | 'takeBack'
+  | 'today';
+
+export interface MenuLine {
+  readonly id: string;
+  readonly does: MenuDoes;
+  readonly name: string;
+  /** Why it can't be chosen: it is grey. */
+  readonly off?: string;
+  /** The list it opens beside it, in groups. */
+  readonly lines?: readonly (readonly MenuLine[])[];
+}
+
+type Groups = readonly (readonly MenuLine[])[];
+
+const line = (does: MenuDoes, name: string, more: Partial<MenuLine> = {}): MenuLine => ({
+  id: does,
+  does,
+  name,
+  ...more,
+});
+
+function printName(scoring: Scoring): string {
+  if (scoring === 'dibels') return LABELS.printClassSheet;
+  return scoring === 'levels' ? LABELS.printRubrics : LABELS.printScores;
+}
+
+/** Its rows are split between a group and each student, so a level on a competency could reach both at once. */
+export const isSplit = kept((classId: ClassId, assessmentId: AssessmentId): boolean => {
+  const rows = readMarking(classId, assessmentId)?.rows ?? [];
+  return readBlocks(classId, assessmentId).some(block =>
+    rows.some(({ id }) => readRowLines(classId, assessmentId, block, id) !== null),
+  );
+});
+
+function rubricLines(marking: Marking | null, isByCompetency: boolean, mayChange: boolean): readonly MenuLine[] {
+  if (!marking || marking.kind === 'competencies') return [];
+  const way = isByCompetency ? line('byRubric', LABELS.byRubric) : line('byCompetencies', LABELS.byCompetencies);
+  const ways = mayChange ? [way] : [];
+  if (isByCompetency) return ways;
+  if (marking.kind === 'advanced')
+    return [...ways, line('checklists', hidesChecklists() ? LABELS.showChecklists : LABELS.hideChecklists)];
+  const isShown = readLevelWords() === 'show';
+  return marking.kind === 'standard'
+    ? [...ways, line('levelWords', isShown ? LABELS.hideWords : LABELS.showWords)]
+    : ways;
+}
+
+function moveLines(classId: ClassId, assessmentId: AssessmentId, isNarrowed: boolean): readonly MenuLine[] {
+  const all = readAssignments(classId);
+  const modules = readModules(classId);
+  const own = all.find(({ id }) => id === assessmentId);
+  const folderOf = (moduleId: string | null | undefined) =>
+    modules.find(({ id }) => id === moduleId)?.id ?? (UNGROUPED as string);
+  const beside = all.filter(({ moduleId }) => folderOf(moduleId) === folderOf(own?.moduleId));
+  const at = beside.findIndex(({ id }) => id === assessmentId);
+  const to = [...modules, { id: UNGROUPED, name: LABELS.ungrouped }].filter(({ id }) => id !== folderOf(own?.moduleId));
+  return [
+    ...(at > 0 && !isNarrowed ? [line('moveUp', LABELS.moveUp)] : []),
+    ...(at < beside.length - 1 && !isNarrowed ? [line('moveDown', LABELS.moveDown)] : []),
+    ...(modules.length
+      ? [
+          line('moveTo', LABELS.moveTo, {
+            lines: [to.map(({ id, name }) => ({ id: `module:${id}`, does: 'moveTo' as const, name }))],
+          }),
+        ]
+      : []),
+  ];
+}
+
+/** Who a moved card goes beside, or null when it is at that end of its folder. */
+export function besideOf(classId: ClassId, assessmentId: AssessmentId, by: -1 | 1): AssessmentId | null {
+  const all = readAssignments(classId);
+  const own = all.find(({ id }) => id === assessmentId);
+  const beside = all.filter(({ moduleId }) => moduleId === own?.moduleId);
+  return beside[beside.findIndex(({ id }) => id === assessmentId) + by]?.id ?? null;
+}
+
+/** The lines, in the groups a thin line parts. */
+export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: WorkAsked, isNarrowed: boolean): Groups {
+  const work = readAssignments(classId).find(({ id }) => id === assessmentId);
+  if (!work) return [];
+  const { isDraft, scoring } = work;
+  const isOne = asked.student !== null;
+  const marking = isDraft ? null : readMarking(classId, assessmentId);
+  const isByCompetency = asked.byCompetency.includes(assessmentId) && !isSplit(classId, assessmentId);
+  const mayFill = marking && !isOne && isCardOpen(asked, assessmentId);
+  const returned = isDraft ? [] : readReturned(classId, assessmentId, readGivenTo(classId, assessmentId)).students;
+  const off = hasStudentWork(classId, assessmentId) ? { off: LABELS.unassignOff } : {};
+  return [
+    [
+      isDraft ? line('assign', LABELS.assign) : line('results', LABELS.classResults),
+      line('print', printName(scoring)),
+      ...(!isDraft && !isOne && scoring !== 'dibels' ? [line('addWork', LABELS.addWork)] : []),
+    ],
+    rubricLines(marking, isByCompetency, !isSplit(classId, assessmentId)),
+    mayFill
+      ? [
+          line('everyone', LABELS.setEveryone, {
+            lines: [
+              marking.levels.map(({ key, name }) => ({ id: `everyone:${key}`, does: 'everyone' as const, name })),
+            ],
+          }),
+        ]
+      : [],
+    [
+      line('edit', LABELS.editAssessment),
+      ...(readOtherClasses(classId).length ? [line('copy', LABELS.copyToClass)] : []),
+      ...moveLines(classId, assessmentId, isNarrowed),
+      ...(isDraft ? [] : [line('unassign', LABELS.unassign, off)]),
+      ...(returned.length ? [line('takeBack', LABELS.takeBack)] : []),
+    ],
+    [line('today', LABELS.openInTodays)],
+  ].filter(group => group.length);
+}

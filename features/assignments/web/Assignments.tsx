@@ -1,83 +1,132 @@
-import type { ReactNode } from 'react';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import { trySavingAgain } from '../../../data-api/saving.ts';
-import { Icon } from '../../../ui/Icon.tsx';
-import { Nothing } from '../../../ui/Nothing.tsx';
-import { Page } from '../../../ui/Page.tsx';
+import { useState } from 'react';
+import type { AssignView } from '../../../data-api/assignView.ts';
+import { readAssignView, setAssignView } from '../../../data-api/assignView.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import { UndoMessage } from '../../../ui/UndoMessage.tsx';
+import { useQuestion } from '../../../ui/useQuestion.tsx';
+import type { Show } from '../model/asked.ts';
 import { LABELS } from '../model/labels.ts';
-import type { WorkCard, WorkFolder } from '../model/list.ts';
-import { UNGROUPED } from '../model/list.ts';
-import { AssignmentCard } from './AssignmentCard.tsx';
 import css from './Assignments.module.css';
-import { useList } from './useList.ts';
+import { Cards } from './Cards.tsx';
+import { DeletedBox } from './DeletedBox.tsx';
+import type { PageShared } from './pageContext.ts';
+import { PageContext } from './pageContext.ts';
+import { Toolbar } from './Toolbar.tsx';
+import type { Asks } from './useAssignments.ts';
+import { useAssignments } from './useAssignments.ts';
+import { useSteps } from './useSteps.ts';
+import { useTold } from './useTold.ts';
 
-/** The class's assessments in the teacher's order, in their module folders. To look at: today's FullVision changes them. */
-export function Assignments(props: {
-  readonly classId: ClassId;
-  /** The New Assessment form in today's FullVision. */
-  readonly newPage: string;
-  /** The page in today's FullVision that has New Quiz. */
-  readonly quizPage: string;
-  /** A piece of work, open, in today's FullVision. */
-  readonly todayPageOf: (id: AssessmentId) => string;
-}) {
-  const { list, onCard, onFolder } = useList(props.classId);
-  const cardOf = (card: WorkCard, Title: 'h2' | 'h3') => (
-    <AssignmentCard
-      key={card.key}
-      card={card}
-      Title={Title}
-      todayPage={props.todayPageOf(card.id)}
-      onPress={() => onCard(card.id)}
-    />
-  );
-  const newAssessment = (
-    <a className={css['new']} href={props.newPage}>
-      + {LABELS.newAssessment}
-    </a>
-  );
+/** What stands over the page. */
+type Over =
+  { readonly what: 'deleted' | 'bringIn' | 'rubrics' } | { readonly what: 'print'; readonly id: AssessmentId };
+
+/** Where the page leads, and what opens over it. The app says. */
+export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass'>;
+
+/** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
+export function Assignments(props: Props) {
+  const { classId, asks, student, onStudent, leads } = props;
+  const page = useAssignments(classId, asks, student);
+  const told = useTold();
+  const { box, ask } = useQuestion();
+  const [over, setOver] = useState<Over | null>(null);
+  useSteps(classId, student, onStudent);
+  const { asked, change, list } = page;
+  const shared: PageShared = {
+    ...leads,
+    classId,
+    asked,
+    change,
+    ask,
+    isNarrowed: list.isNarrowed,
+    tell: told.tell,
+    openPrint: id => setOver({ what: 'print', id }),
+  };
   return (
-    <Page title={LABELS.assignments}>
-      {list.mayMake && !list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
-      <Nothing {...list.empty} onTryAgain={list.empty?.canTryAgain ? trySavingAgain : null}>
-        {list.hasNone && (
-          <div className={css['start']}>
-            {list.mayMakeQuiz && (
-              <a className={css['quiz']} href={props.quizPage}>
-                + {LABELS.newQuiz}
-              </a>
-            )}
-            {newAssessment}
-          </div>
-        )}
-      </Nothing>
-      {list.folders.map(folder => (
-        <FolderOf key={folder.key} folder={folder} onPress={() => onFolder(folder)}>
-          {folder.cards.map(card => cardOf(card, 'h3'))}
-        </FolderOf>
-      ))}
-      <div className={css['cards']}>{list.loose.map(card => cardOf(card, 'h2'))}</div>
-    </Page>
+    <PageContext value={shared}>
+      <Views {...props} page={page} onOver={setOver} />
+      {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
+      {box}
+      <Message told={told} />
+    </PageContext>
   );
 }
 
-/** A module's work under its name, tinted its colour, which the styles take as the folder's own text colour. Work in no
-    module is under a plain heading. */
-function FolderOf(props: { readonly folder: WorkFolder; readonly onPress: () => void; readonly children: ReactNode }) {
-  const { key, name, colour, count, isOpen, cards, hint } = props.folder;
-  const look = key === UNGROUPED ? (cards.length ? 'plain' : 'none') : 'tinted';
+interface Props {
+  readonly classId: ClassId;
+  readonly asks: Asks;
+  /** The student picked in the class list, and the way to pick another. */
+  readonly student: StudentId | null;
+  readonly onStudent: (student: StudentId | null) => void;
+  /** The student list is beside the page. */
+  readonly hasList: boolean;
+  readonly leads: Leads;
+}
+
+/** The toolbar over the view it chooses. */
+function Views(
+  props: Props & {
+    readonly page: ReturnType<typeof useAssignments>;
+    readonly onOver: (over: Over) => void;
+  },
+) {
+  const { classId, asks, student, onOver, page } = props;
+  const { list } = page;
+  const [view, setView] = useView(asks);
+  const [preview, setPreview] = useState<Show | null>(null);
   return (
-    <section className={css['folder']} data-look={look} style={{ color: colour || undefined }}>
-      <h2 className={css['head']}>
-        <button type="button" className={css['toggle']} aria-expanded={isOpen} onClick={props.onPress}>
-          <Icon name="chevron" />
-          {colour && <span className={css['colour']} style={{ background: colour }} />}
-          <span className={css['name']}>{name}</span>
-          {count && <span className={css['count']}>{count}</span>}
-        </button>
-      </h2>
-      {isOpen && cards.length > 0 && <div className={css['cards']}>{props.children}</div>}
-      {isOpen && hint && <p className={css['hint']}>{hint}</p>}
-    </section>
+    <div className={css['page']}>
+      <h1 className={css['heard']}>{LABELS.assignments}</h1>
+      <Toolbar
+        list={list}
+        view={view}
+        onView={setView}
+        hasPicker={!props.hasList || view !== 'assess'}
+        onPreview={setPreview}
+        onStudent={props.onStudent}
+        onRubrics={() => onOver({ what: 'rubrics' })}
+        onDeleted={() => onOver({ what: 'deleted' })}
+        onAddFrom={() => onOver({ what: 'bringIn' })}
+      />
+      {student && <Grading classId={classId} student={student} />}
+      <div className={css['scroll']} data-scrolls>
+        <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />
+      </div>
+    </div>
+  );
+}
+
+/** The view this device was left on. A link to one of Show's choices opens the cards, whichever that was. */
+function useView({ show }: Asks) {
+  const kept = useDoor(readAssignView);
+  const [isLinked, setLinked] = useState(show !== null);
+  const choose = (view: AssignView) => {
+    setLinked(false);
+    setAssignView(view);
+  };
+  return [isLinked ? 'assess' : kept, choose] as const;
+}
+
+const Message = ({ told: { last, undo, drop } }: { readonly told: ReturnType<typeof useTold> }) =>
+  last && (
+    <UndoMessage
+      key={last.key}
+      words={last.told.words}
+      lasts={last.told.lasts}
+      onUndo={last.told.change ? undo : undefined}
+      onGone={drop}
+    />
+  );
+
+/** "Grading: Hannah Lee", while every card is for one student. */
+function Grading({ classId, student }: { readonly classId: ClassId; readonly student: StudentId }) {
+  const name = useDoor(() => readStudents(classId, 'lastName').find(({ id }) => id === student)?.name ?? '');
+  return (
+    <p className={css['grading']}>
+      {LABELS.grading} <b>{name}</b>
+    </p>
   );
 }

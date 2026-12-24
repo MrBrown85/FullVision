@@ -50,7 +50,7 @@ function isSameCourse(one: ClassId, other: ClassId): boolean {
 const trimmed = (text: string): string => text.replaceAll(/^[()\s]+|[()\s]+$/g, '');
 
 /** What tells a section from the others: "Block A", or the end of its name. */
-export function sectionName(name: string): string {
+function sectionName(name: string): string {
   const dot = name.indexOf(' · ');
   if (dot > 0) return name.slice(0, dot);
   const [key, whole] = [

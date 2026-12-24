@@ -3,8 +3,10 @@ import { expect, it } from 'vitest';
 import type { ClassState } from '../../../data-api/classes.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { toAssessmentId, toModuleId } from '../../../data-api/ids.ts';
-import type { WorkAsked, WorkListed } from '../model/list.ts';
-import { listOf, NOTHING_ASKED, pressCard, pressFolder, UNGROUPED } from '../model/list.ts';
+import type { WorkAsked } from '../model/asked.ts';
+import { NOTHING_ASKED, pressCard, pressFolder, UNGROUPED } from '../model/asked.ts';
+import type { WorkListed } from '../model/list.ts';
+import { listOf } from '../model/list.ts';
 import { madeModule, madeWork } from './made.ts';
 
 const TODAY = '2026-10-16';
@@ -15,6 +17,10 @@ const listed = (assignments: readonly Assignment[], more: Partial<WorkListed> = 
   closed: [],
   today: TODAY,
   studentsHavePage: true,
+  categories: [],
+  takesWork: false,
+  lists: {},
+  copies: {},
   ...more,
 });
 const cardOf = (work: Assignment, more: Partial<WorkListed> = {}, asked: WorkAsked = NOTHING_ASKED) => {
@@ -163,12 +169,12 @@ it('closes the cards open in a folder that a press closes, and none in one it op
 });
 
 it('says an open module with no work has none yet, and Ungrouped Assignments once it is pressed (F1, F8)', () => {
-  expect(foldersOf().map(({ hint }) => hint)).toEqual(['', 'No assignments in this module yet.', '']);
+  expect(foldersOf().map(({ hint }) => hint)).toEqual(['', 'Drop assignments here or create a new one', '']);
   const filed = listed([inUnit1('Essay')], { modules: [unit1] });
   const [, ungrouped] = listOf(filed, NOTHING_ASKED).folders;
   if (!ungrouped) throw new Error('No folder was made.');
   const [, pressed] = listOf(filed, pressFolder(NOTHING_ASKED, ungrouped)).folders;
-  expect(pressed).toMatchObject({ isOpen: true, hint: 'No assignments outside a module.' });
+  expect(pressed).toMatchObject({ isOpen: true, hint: 'Drop an assignment here to take it out of its module' });
 });
 
 it('shows a closed folder open while a card in it is open, and a press then closes it (F10)', () => {
@@ -232,7 +238,7 @@ it('says a class’s modules are empty, and offers to make the first, only when 
     const { empty, folders, hasNone } = listOf(listed([], { state, modules: [unit1] }), NOTHING_ASKED);
     return [empty?.title, folders.map(({ hint }) => hint).join(' '), hasNone];
   };
-  const none = 'No assignments in this module yet. No assignments outside a module.';
+  const none = 'Drop assignments here or create a new one Drop an assignment here to take it out of its module';
   expect(said('here')).toEqual(['No Assessments Yet', none, true]);
   expect(said('offline')).toEqual(said('here'));
   expect(said('coming')).toEqual([undefined, ' ', false]);

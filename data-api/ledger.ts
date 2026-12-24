@@ -12,7 +12,7 @@ import { readMark } from './marks.ts';
 import { pieceOf } from './piece.ts';
 
 /** "7.5 / 10" each, but the average, a percent. */
-export interface LedgerFigures {
+interface LedgerFigures {
   readonly average: string;
   readonly median: string;
   readonly lowest: string;

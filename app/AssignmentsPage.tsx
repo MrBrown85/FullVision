@@ -1,22 +1,172 @@
-import { openClassId } from '../data-api/open.ts';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { use, useEffect, useRef } from 'react';
+import { textOf } from '../data-api/check.ts';
+import { classIdNow } from '../data-api/classes.ts';
+import type { AssessmentId, ClassId, StudentId } from '../data-api/ids.ts';
+import { assessmentIdNow, toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
+import { openClass, openClassId } from '../data-api/open.ts';
+import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
+import type { Show } from '../features/assignments/model/asked.ts';
+import type { Leads } from '../features/assignments/web/Assignments.tsx';
 import { Assignments } from '../features/assignments/web/Assignments.tsx';
-import { todayAt } from './pages.ts';
+import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
+import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
+import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
+import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
+import { ADD_WORK_PAGE, NEW_ASSESSMENT_PAGE, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
+import { useGrading } from './useGrading.tsx';
+import { useHelp } from './useHelp.tsx';
+import { useMessages } from './useMessages.ts';
+import { usePicking } from './usePicked.tsx';
+import { ListOpen } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
 
-/** The Assignments of the open class. Another class starts it afresh, with every card closed again. */
+/** The words another page, and today's FullVision, put in the address: `?open=<id>`, `?student=<id>`, `?show=tograde`. */
+const SHOWS: Readonly<Record<string, Show>> = {
+  tograde: 'toGrade',
+  submitted: 'submitted',
+  notin: 'notIn',
+  toreturn: 'toReturn',
+};
+
+/** The Assignments of the open class. Another class, or another link, starts it afresh. */
 export function AssignmentsPage() {
+  const asked: Readonly<Record<string, unknown>> = useSearch({ strict: false });
   const classId = useDoor(openClassId);
   useTitle('FullVision — Assignments');
+  const [course, open, show, student] = ['course', 'open', 'show', 'student'].map(name => textOf(asked[name]));
+  useEffect(() => {
+    if (!course) return;
+    const named = classIdNow(toClassId(course));
+    if (named !== openClassId()) openClass(named).catch(reportError);
+  }, [course]);
   return (
     classId && (
-      <Assignments
-        key={classId}
+      <ClassAssignments
+        key={[classId, open, show, student].join('|')}
         classId={classId}
-        newPage={todayAt('/assignments', { course: classId, new: '1' })}
-        quizPage={todayAt('/assignments', { course: classId })}
-        todayPageOf={open => todayAt('/assignments', { course: classId, open })}
+        open={open ? assessmentIdNow(toAssessmentId(open)) : null}
+        show={SHOWS[show ?? ''] ?? null}
+        student={student ? toStudentId(student) : null}
       />
     )
   );
+}
+
+function ClassAssignments(props: {
+  readonly classId: ClassId;
+  readonly open: AssessmentId | null;
+  readonly show: Show | null;
+  readonly student: StudentId | null;
+}) {
+  const { classId, open, show } = props;
+  const { student, setStudent } = useOneStudent(classId, props.student);
+  const { leads, beside } = useLeads(classId);
+  return (
+    <>
+      <Assignments
+        classId={classId}
+        asks={{ open, show }}
+        student={student}
+        onStudent={setStudent}
+        hasList={use(ListOpen)}
+        leads={leads}
+      />
+      {beside}
+    </>
+  );
+}
+
+/** Whose rows the Grader steps through, in the order they are named. */
+const rowsOf = (classId: ClassId, ids: readonly StudentId[]) =>
+  ids.flatMap(id => readStudents(classId, 'lastName').filter(student => student.id === id));
+
+/** What the page opens: the Grader over it, Class Results beside it, and the other pages. */
+function useLeads(classId: ClassId) {
+  const navigate = useNavigate();
+  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
+  const { offer, telling } = useMessages(classId);
+  const grading = useGrading(classId, telling);
+  const help = useHelp();
+  const go = (href: string) => void navigate({ href }).catch(reportError);
+  const ways = waysFrom(classId, go);
+  const openGrader: OpenGrader = (assessmentId, students, first, opener) =>
+    grading.grade({
+      assessmentId,
+      students: rowsOf(classId, students),
+      row: students.indexOf(first),
+      from: opener.getBoundingClientRect(),
+      onClosed: () => opener.focus({ preventScroll: true }),
+    });
+  const { panel, open } = useClassResults({
+    classId,
+    ways: resultWays(classId, ways),
+    observe: (students, assessment, opener) =>
+      observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
+    grade: (assessmentId, opener) => {
+      const everyone = readStudents(classId, 'lastName').map(({ id }) => id);
+      if (everyone[0]) openGrader(assessmentId, everyone, everyone[0], opener);
+    },
+    onMarked: (count, status) => offer.tell(blanksWords(count, status)),
+  });
+  const openResults: Leads['openResults'] = (id, opener) => {
+    help.show(null); // it takes the side from Help
+    open(id, opener);
+  };
+  const openOther: Leads['openClass'] = (other, id) => {
+    const asks = id ? `?${new URLSearchParams({ open: id }).toString()}` : '';
+    openClass(other)
+      .then(() => navigate({ href: `/assignments${asks}` }))
+      .catch(reportError);
+  };
+  const beside = (
+    <>
+      {help.at === null && panel}
+      {box}
+      {grading.box}
+    </>
+  );
+  return { leads: { ways, openGrader, openResults, openClass: openOther }, beside };
+}
+
+/** Where Class Results leads. */
+const resultWays = (classId: ClassId, { editPage }: Ways) => ({
+  studentPage: (id: StudentId) => studentAt(classId, id),
+  editPage,
+  printPage: (print: AssessmentId) => todayAt('/assignments', { course: classId, print }),
+  observationsPage: '/observations',
+});
+
+function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
+  const today = (asks: Readonly<Record<string, string>>) => todayAt('/assignments', { course: classId, ...asks });
+  return {
+    newPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId }).toString()}`,
+    quizPage: today({}),
+    editPage: edit => today({ edit }),
+    copyPage: edit => today({ edit }),
+    addWorkPage: assessment => `${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`,
+    todayPage: open => today({ open }),
+    go: href => (href.startsWith('/') ? go(href) : location.assign(href)),
+  };
+}
+
+/** The one student picked in the class list. A press on the same name again, or a link, says who too. */
+function useOneStudent(classId: ClassId, linked: StudentId | null) {
+  const [picked, setPicked] = usePicking(classId);
+  const last = useRef(picked);
+  useEffect(() => {
+    if (linked) setPicked([linked]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the link opens the page
+  }, []);
+  useEffect(() => {
+    const was = last.current;
+    last.current = picked;
+    // A press gives a list of its own even when it names the same student.
+    if (was !== picked && was.length === 1 && picked.length === 1 && was[0] === picked[0]) setPicked([]);
+  }, [picked, setPicked]);
+  return {
+    student: picked.at(-1) ?? null,
+    setStudent: (student: StudentId | null) => setPicked(student ? [student] : []),
+  };
 }
