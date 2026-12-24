@@ -306,3 +306,15 @@ test('the second click of a double click on a score does nothing in the Grader, 
   await under.click();
   expect((await saved(page, CECE, RUBRIC)).scores[0]).toBe(1);
 });
+
+test('the Grader asks for quiz answers again once more of the class has arrived', async ({ page }) => {
+  await (await cell(page, CECE, RUBRIC)).click();
+  await expect(grader(page)).toBeVisible();
+  await page.evaluate(() => {
+    window.asked = 0;
+    window.GraderQuiz.load = () => (window.asked += 1);
+  });
+  // What a change here and an arrival share: the page is told that the class's data has changed.
+  await level(page, 'Variable Identification', 'Emerging').click();
+  await expect.poll(() => page.evaluate(() => window.asked)).toBeGreaterThan(0);
+});

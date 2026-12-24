@@ -18,6 +18,7 @@ import {
   openGrader,
   openGradebook,
   saved,
+  sign,
   status,
   step,
 } from './new-grader.js';
@@ -106,7 +107,8 @@ for (const [width, font] of SIZES)
   test(`the foot and Return & Next stay from student to student, ${width} wide, ${font} font`, async ({ page }) => {
     await openLong(page);
     await (await cell(page, NOOR, RUBRIC)).click();
-    await page.setViewportSize({ width, height: 720 });
+    // Tall enough on a large screen to show all of the work, which is taller for some.
+    await page.setViewportSize({ width, height: width === 400 ? 720 : 1400 });
     await useFont(page, font);
     const at = part => part.evaluate(each => JSON.stringify(each.getBoundingClientRect()));
     await comment(page).fill('A comment of several lines. '.repeat(20));
@@ -118,6 +120,7 @@ for (const [width, font] of SIZES)
       expect(await at(foot(page))).toBe(footAt);
       await level(page, FIRST, 'Emerging').click();
       await expect(foot(page)).toContainText('Saved. Not returned yet.');
+      if (drafted) await rowButton(page, SECOND).click();
       expect([await at(foot(page)), await at(returnNext(page))]).toEqual([footAt, buttonAt]);
       const fits = await foot(page).evaluate(each => each.scrollHeight <= each.clientHeight);
       expect(fits).toBe(true);
@@ -223,6 +226,26 @@ test('a double click returns the grade on the page, not the next student’s too
   await returnNext(page).dblclick();
   await expect(nameShown(page)).toHaveText(SAM);
   await expect(foot(page)).toContainText('Saved. Not returned yet.');
+});
+
+test('the second press of a double click counts where the first did, and a part marked as one is one place', async ({
+  page,
+}) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  const press = async (button, clickCount) => {
+    await button.hover();
+    await page.mouse.down({ clickCount });
+    await page.mouse.up({ clickCount });
+  };
+  const [picked, lower] = [level(page, FIRST, 'Extending'), sign(page, FIRST, 'Low Extending')];
+  await press(picked, 1);
+  await press(lower, 2);
+  await expect(lower).toHaveAttribute('aria-pressed', 'false');
+  await picked.locator('..').evaluate(box => (box.dataset.onePress = ''));
+  await press(picked, 1); // clears it
+  await press(picked, 1);
+  await press(lower, 2);
+  await expect(lower).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a double click in the foot’s menu leaves the Grader open, on a large screen too', async ({ page }) => {

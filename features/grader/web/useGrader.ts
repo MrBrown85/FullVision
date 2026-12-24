@@ -4,7 +4,7 @@ import { dataVersion } from '../../../data-api/changes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { GraderTold } from '../model/act.ts';
@@ -60,7 +60,9 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
   const [since] = useState(beginUndo);
   const typed = useTyped(tell);
-  useEffect(() => lookForQuizzes(opened.classId), [opened.classId]);
+  // Again as things arrive: with the class still on its way, there is no quiz to ask about.
+  const rest = useRest();
+  useEffect(() => lookForQuizzes(opened.classId), [opened.classId, rest]);
 
   // Show has run out, and stays on All when another grade waits.
   const show = shown?.show?.on;

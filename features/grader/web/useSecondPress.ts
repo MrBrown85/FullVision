@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 
-const pressed = ({ target }: Event) => (target instanceof Element && target.closest('button')) || target;
+/** What a press is on. Presses anywhere in a `data-one-press` are on one thing: a level's own − and + come up under the
+    pointer. */
+const pressed = ({ target }: Event) =>
+  (target instanceof Element && (target.closest('[data-one-press]') ?? target.closest('button'))) || target;
 
 /** The second press of a double click counts only on what took the first. One on a score opens the Grader, and one in a
     menu closes it: the second lands on whatever is now under it, and beside the Grader it would close it. */
