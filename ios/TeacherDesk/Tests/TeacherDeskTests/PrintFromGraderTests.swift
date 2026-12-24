@@ -40,8 +40,8 @@ struct PrintFromGraderTests {
     let grader = try await page.open(0, GraderTests.rubric)
     #expect(grader.shown.bar.printed == nil)
     grader.print()
-    try await until { page.question?.canPress("Print Rubrics") == true }
-    try page.question?.press("Print Rubrics")
+    try await until { page.question?.canPress("Print 1 Page") == true }
+    try page.question?.press("Print 1 Page")
     try await until { grader.shown.bar.printed != nil }
     let printed = try #require(grader.shown.bar.printed)
     #expect(!printed.isChanged && PDFDocument(url: file.url)?.pageCount == 1)
