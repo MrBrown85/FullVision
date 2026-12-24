@@ -6,7 +6,7 @@ import Testing
 
 /// Where the Grader says what was done, with its Undo.
 extension GraderTests {
-  static let messageWorks = [("rubric", rubric), ("points", points), ("benchmark", "made-reading")]
+  nonisolated static let messageWorks = [("rubric", "sci8a3"), ("points", "sci8q12"), ("benchmark", "made-reading")]
 
   @Test("The message covers no box a teacher types in, nor Return", arguments: messageWorks)
   func saysItClearOfTheBoxes(_ kind: String, _ work: String) async throws {
