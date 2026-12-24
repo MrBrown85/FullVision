@@ -360,6 +360,20 @@ test('a comment being typed is on no way out of the page lost, and closing the t
   expect(asked).toHaveLength(1);
 });
 
+test('a comment left unsaved stops Print Reports on its own student, picked or not (X8)', async ({ page }) => {
+  await open(page, ['header', 'teacher-narrative']);
+  await pick(page, 'Priya Kaur');
+  await button(page, 'Edit Priya’s comment').click();
+  await page.keyboard.type(' She leads.');
+  await pick(page, 'Liv Zhao');
+  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await bar(page).click();
+  const question = page.getByRole('group', { name: 'Save your changes to Priya’s comment?' });
+  await expect(question).toContainText('Save or discard before printing. 2 words added');
+  await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText('Priya Kaur');
+  await expect(box(page)).toHaveCount(0);
+});
+
 test('a new day alone is no change since the last print (Z4)', async ({ page }) => {
   await open(page, ['header', 'assessments'], { options: { assessments: { missingOnly: true } } });
   const asOf = pages(page).getByText(/^As of /);
