@@ -1,29 +1,11 @@
 .choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
   margin-top: var(--space-1);
 }
 
-.choice {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.choice:hover {
-  border-color: var(--text-3);
-}
-
-.choice[aria-pressed='true'] {
-  border-color: var(--active-fill);
-  background: var(--active-fill);
-  color: var(--on-fill);
+/* On two lines where there is no room for one. */
+.choices > * {
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .warning,
@@ -45,11 +27,4 @@
   height: 28px;
   background: var(--surface);
   font-size: var(--text-xs);
-}
-
-/* High Contrast draws every fill the same. */
-@media (forced-colors: active) {
-  .choice[aria-pressed='true'] {
-    border: 2px solid Highlight;
-  }
 }

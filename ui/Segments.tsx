@@ -25,13 +25,16 @@ export function Segments<Id extends string>(props: {
   readonly onChoose: (id: Id) => void;
   /** Shows the choice, and takes no other. */
   readonly isOff?: boolean;
+  /** For a line of a table. */
+  readonly isSmall?: boolean;
   /** The one the pointer or the keyboard rests on; null when it leaves. */
   readonly onRest?: (id: Id | null) => void;
 }) {
   const { kind, chosen, onRest } = props;
   const pill = useSlide(chosen);
+  const role = kind === 'tabs' ? 'tablist' : 'group';
   return (
-    <div className={css['track']} role={kind === 'tabs' ? 'tablist' : 'group'} aria-label={props.label}>
+    <div className={css['track']} role={role} aria-label={props.label} data-small={props.isSmall}>
       {props.segments.map(({ id, name, tip, badge }) => {
         const isOn = id === chosen;
         return (
@@ -52,9 +55,7 @@ export function Segments<Id extends string>(props: {
             onBlur={() => onRest?.(null)}
           >
             {isOn && <span ref={pill} className={css['pill']} />}
-            <span className={css['name']} data-name={name}>
-              <span>{name}</span>
-            </span>
+            <Name of={name} />
             {badge && <Badge {...badge} />}
           </button>
         );
@@ -62,6 +63,12 @@ export function Segments<Id extends string>(props: {
     </div>
   );
 }
+
+const Name = ({ of }: { readonly of: string }) => (
+  <span className={css['name']} data-name={of}>
+    <span>{of}</span>
+  </span>
+);
 
 function Badge({ count, look, digits, hidesNone }: NonNullable<Segment<string>['badge']>) {
   const isHidden = hidesNone && count === 0;

@@ -28,6 +28,12 @@
   padding: 5px 14px;
 }
 
+.track[data-small] > .segment {
+  padding: var(--space-1) 10px;
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
 .segment:hover:where(:not(:disabled)) {
   color: var(--text);
 }

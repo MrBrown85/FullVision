@@ -1,3 +1,4 @@
+import { Segments } from '../../../ui/Segments.tsx';
 import type { Choice } from '../model/choices.ts';
 import { LABELS } from '../model/labels.ts';
 import type { SpotShown } from '../model/rows.ts';
@@ -8,18 +9,15 @@ export function Choices({ spot, onChoose }: { readonly spot: SpotShown; readonly
   if (!spot.choices.length) return null;
   return (
     <>
-      <div className={css['choices']} role="group" aria-label={spot.choicesFor}>
-        {spot.choices.map(({ id, name }) => (
-          <button
-            key={id}
-            type="button"
-            className={css['choice']}
-            aria-pressed={spot.chosen === id}
-            onClick={() => onChoose(id)}
-          >
-            {name}
-          </button>
-        ))}
+      <div className={css['choices']}>
+        <Segments<Choice | ''>
+          label={spot.choicesFor}
+          kind="toggles"
+          isSmall
+          segments={spot.choices}
+          chosen={spot.chosen ?? ''}
+          onChoose={id => id && onChoose(id)}
+        />
       </div>
       {spot.warning && <p className={css['warning']}>{spot.warning}</p>}
     </>
