@@ -87,7 +87,7 @@ async function whyNotReplace(cell: Cell, seen: string): Promise<WhyNotAdded | nu
 function neverReplaceAgain(cell: Cell): void {
   const all = _workUploads();
   const own = uploadsOf(cell).filter(({ mode }) => mode === 'replace');
-  for (const { key } of own) all[key] = { ...all[key], mode: 'new', target: null } as Upload;
+  for (const upload of own) all[upload.key] = { ...upload, mode: 'new', target: null };
   if (own.length) _workUploadsSave(all);
 }
 
