@@ -390,11 +390,12 @@ test('a class not on this device is loading until the server answers, not empty 
 });
 
 const [HERE, LATE] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000002${n}`);
-/** Two classes; the server can't be reached for the second, which is the one open at the end. */
+/** Two classes. The server can't be reached for the second, which has Ava and a quiz and no copy on this device. It is
+    the one open at the end. */
 async function openFailed(page) {
   await mockAuth(page);
   await page.addInitScript(
-    ([here, late]) => {
+    ([here, late, parts]) => {
       const { rpc } = window._supabase;
       window.__e2eFailReads = [late];
       window._supabase.rpc = async (name, asks) => {
@@ -407,10 +408,18 @@ async function openFailed(page) {
       const courses = { [here]: { id: here, name: 'First Class' }, [late]: { id: late, name: 'Late Class' } };
       localStorage.setItem('gb-courses', JSON.stringify(courses));
       localStorage.setItem('gb-config', JSON.stringify({ activeCourse: here }));
+      for (const [part, value] of Object.entries(parts))
+        localStorage.setItem(`gb-${part}-${late}`, JSON.stringify(value));
     },
-    [HERE, LATE],
+    [HERE, LATE, { students: [AVA], assessments: [quiz] }],
   );
   await page.goto(NEW_APP + '/gradebook');
+  await expect(page.getByText('This class has no students or assessments yet.')).toBeVisible();
+  // The server has read what it holds.
+  await page.evaluate(
+    late => ['students', 'assessments'].forEach(p => localStorage.removeItem(`gb-${p}-${late}`)),
+    LATE,
+  );
   await classes(page).selectOption('Late Class');
   await expect(failure(page)).toBeVisible();
 }
@@ -427,17 +436,12 @@ async function pressTryAgain(page, press = () => page.keyboard.press('Enter')) {
   await press();
   await expect.poll(() => page.evaluate(() => window.asked)).toBe(1);
 }
-const answer = (page, parts) =>
-  page.evaluate(
-    ([late, held]) => {
-      if (held) window.__e2eFailReads = null;
-      for (const [part, value] of Object.entries(held ?? {}))
-        localStorage.setItem(`gb-${part}-${late}`, JSON.stringify(value));
-      window.answer();
-    },
-    [LATE, parts],
-  );
-const ARRIVED = { students: [AVA], assessments: [quiz] };
+/** The server answers: with the class, or that it still can't be reached. */
+const answer = (page, arrives) =>
+  page.evaluate(arrives => {
+    if (arrives) window.__e2eFailReads = null;
+    window.answer();
+  }, arrives);
 
 test('Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)', async ({ page }) => {
   await openFailed(page);
@@ -452,7 +456,7 @@ test('Try Again brings a class that didn’t load, asks once, and keeps the keyb
   const [across, down] = middle(await tryingAgain(page).boundingBox());
   expect(across).toBeCloseTo(before[0], 0);
   expect(down).toBeCloseTo(before[1], 0);
-  await answer(page, ARRIVED);
+  await answer(page, true);
   await expect(names(page)).toHaveText([/^Ava/]);
   expect(await page.evaluate(() => window.asked)).toBe(1);
   await expect(tryAgain(page)).toHaveCount(0);
@@ -464,14 +468,14 @@ test('Try Again that fails too says so again, and can be pressed again (A8)', as
   const words = await failure(page).textContent();
   await failure(page).evaluate(element => (element.dataset.before = ''));
   await pressTryAgain(page);
-  await answer(page, null);
+  await answer(page, false);
   await expect(tryAgain(page)).toHaveAttribute('aria-disabled', 'false');
   // A new alert, so a screen reader says the same words again.
   await expect(failure(page)).not.toHaveAttribute('data-before');
   await expect(failure(page)).toHaveText(words);
   await expect(tryAgain(page)).toBeFocused();
   await pressTryAgain(page, () => tryAgain(page).dblclick());
-  await answer(page, ARRIVED);
+  await answer(page, true);
   await expect(names(page)).toHaveText([/^Ava/]);
   expect(await page.evaluate(() => window.asked)).toBe(1);
 });
@@ -485,7 +489,7 @@ test('an answer to Try Again that comes after another class was picked leaves th
   const isEmpty = page.getByText('This class has no students or assessments yet.');
   await expect(isEmpty).toBeVisible();
   await classes(page).focus();
-  await answer(page, ARRIVED);
+  await answer(page, true);
   await expect.poll(() => page.evaluate(id => window.getStudents(id).length, LATE)).toBe(1);
   await expect(isEmpty).toBeVisible();
   await expect(classes(page)).toBeFocused();
