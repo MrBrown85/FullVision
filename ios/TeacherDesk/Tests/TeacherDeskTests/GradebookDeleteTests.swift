@@ -15,7 +15,7 @@ struct GradebookDeleteTests {
   // G11: Cancel deletes nothing, Yes moves the work to Recently Deleted, and Undo brings every score back.
   @Test func workIsDeletedOnlyOnceAskedAndUndoBringsItsScoresBack() async throws {
     let page = try await GridInWindow(mac)
-    let id = "sci8a21"
+    let id = "sci8q1"
     func scores() throws -> [String] {
       let column = try page.column(id)
       return page.sheet.rows.indices.map { page.mark($0, column).shown.text }
@@ -32,7 +32,7 @@ struct GradebookDeleteTests {
     page.grid.menus.titleChose(.delete, work)
     try await until { page.model.asked != nil }
     let asked = try #require(page.model.asked)
-    #expect(asked.question.title == "Delete “Light Refraction Lab”?" && asked.question.yes == "Delete")
+    #expect(asked.question.title == "Delete “Cell Structure Quiz”?" && asked.question.yes == "Delete")
     // Cancel only puts the question away.
     page.model.asked = nil
     try await page.settle()
@@ -42,7 +42,7 @@ struct GradebookDeleteTests {
     try await until { page.model.asked != nil }
     await page.model.asked?.yes()
     try await page.settle()
-    #expect(!isThere() && page.model.told?.words == "Deleted “Light Refraction Lab”")
+    #expect(!isThere() && page.model.told?.words == "Deleted “Cell Structure Quiz”")
     #expect(try await deleted() == [id])
     page.model.takeBack()
     try await until {
