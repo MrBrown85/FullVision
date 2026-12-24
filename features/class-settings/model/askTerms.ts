@@ -10,7 +10,8 @@ const nameOf = (classId: ClassId): string => readClass(classId)?.name ?? '';
 
 /** Null when no grade would change in any of the classes: save at once. With several, each says its own, and one that
     hasn't loaded says that it can't tell. The plan is `planTerms`'. */
-export function askTerms({ classes }: TermsPlan): SettingsQuestion | null {
+export function askTerms(plan: TermsPlan): SettingsQuestion | null {
+  const { classes } = plan;
   const said = classes.flatMap(({ classId, moves }) => {
     const says = moves ? movesSaid(moves) : LABELS.cantSayMoves;
     return says ? [classes.length > 1 ? `${nameOf(classId)}: ${says}` : says] : [];
@@ -28,7 +29,8 @@ const WHY: Readonly<Record<TermsRefusal, string>> = {
 };
 
 /** What to say after `saveTerms`, a line each. None when every class took them. */
-export function termsSavedSays({ saved, notSaved }: Omit<TermsAnswer, 'askAgain'>): readonly string[] {
+export function termsSavedSays(answer: TermsAnswer): readonly string[] {
+  const { saved, notSaved } = answer;
   if (!notSaved.length) return [];
   const missed = notSaved.map(({ classId, why }) => `Not saved in ${nameOf(classId)}. ${WHY[why]}`.trim());
   return saved.length ? [`Saved in ${saved.map(nameOf).join(', ')}.`, ...missed] : missed;

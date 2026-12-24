@@ -1,3 +1,4 @@
+export { askTerms, termsSavedSays } from '../model/askTerms.ts';
 export { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/blocks.ts';
 export { readClassList } from '../model/classList.ts';
 export { askGradeLevel } from '../model/details.ts';
@@ -24,6 +25,9 @@ export {
   planCopy,
 } from '../model/copySetup.ts';
 export { importSaved, readImport } from '../model/importNow.ts';
+export { competencyFile } from '../model/competencyFile.ts';
+export { askMapAct, readMapNow, saveMapAct } from '../model/mapNow.ts';
+export { askReview, nothingIn, readCoursesNow, readReview, saveReview, startRelink } from '../model/relinkNow.ts';
 export {
   addCategory,
   changeOf,
@@ -49,4 +53,20 @@ export {
 } from '../model/students.ts';
 export { classTabs } from '../model/tabs.ts';
 export { readClassHeader, readClassRows } from '../model/words.ts';
+export {
+  addTerm,
+  chooseYearPart,
+  classPicked,
+  editTerms,
+  newTerms,
+  pickDatesFrom,
+  pressAlso,
+  removeTerm,
+  startTerms,
+  startTermsWith,
+  typeTerm,
+  useDates,
+} from '../model/termsDraft.ts';
+export { alsoSaved, readTermsFrom, readTermsTab } from '../model/termsTab.ts';
+export { readWhereNow } from '../model/whereAppear.ts';
 export { askWithdraw, withdrawnOn, withdrawnSays } from '../model/withdrawn.ts';

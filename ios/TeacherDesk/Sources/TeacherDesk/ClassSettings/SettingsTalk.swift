@@ -3,12 +3,21 @@ import TeacherKit
 
 private typealias Labels = Rules.ClassSettingsLabels
 
+/// What Class Settings keeps for each class while the app is open. Signing out empties it.
+struct SettingsKept {
+  /// Reporting terms typed and not saved.
+  var terms: [Door.ClassId: Rules.TermsDraft] = [:]
+  /// Who Check With a Student shows.
+  var checked: [Door.ClassId: Door.StudentId] = [:]
+}
+
 /// Class Settings' one question and one message at a time, whichever tab has something to say.
 @MainActor @Observable
 final class SettingsTalk {
   struct Question {
     let asks: Rules.SettingsQuestion
-    var no = Labels.cancel
+    /// Nil when there is only one answer.
+    var no: String? = Labels.cancel
     var isDanger = false
     let yes: @MainActor () async -> Void
   }
@@ -30,6 +39,9 @@ final class SettingsTalk {
     guard let asks else { return await yes() }
     asked = Question(asks: asks, isDanger: isDanger, yes: yes)
   }
+
+  /// Something to know, with OK.
+  func tell(_ words: Rules.SettingsQuestion) { asked = Question(asks: words, no: nil) {} }
 }
 
 struct SettingsTalks: ViewModifier {
@@ -44,7 +56,7 @@ struct SettingsTalks: ViewModifier {
     content
       .alert(talk.asked?.asks.title ?? "", isPresented: isAsking, presenting: talk.asked) { asked in
         Button(asked.asks.yes, role: asked.isDanger ? .destructive : nil) { Task { await asked.yes() } }
-        Button(asked.no, role: .cancel) {}
+        if let no = asked.no { Button(no, role: .cancel) {} }
       } message: {
         Text($0.asks.words.joined(separator: "\n"))
       }

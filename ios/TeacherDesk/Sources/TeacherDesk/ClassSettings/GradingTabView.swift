@@ -42,7 +42,9 @@ struct GradingTabView: View {
 
   /// It waits for what is being changed here: a copy would write over it.
   private func copy(_ way: CopyStart.Way, _ only: Door.SetupPart?) {
-    if model.now?.isChanged == true { return model.talk.say(Labels.saveEditsFirst) }
+    if model.now?.isChanged == true || model.desk.classSettings.terms[model.classId]?.isChanged == true {
+      return model.talk.say(Labels.saveEditsFirst)
+    }
     Task {
       let others = (try? await model.desk.door.readClassesToCopy(model.classId)) ?? []
       guard !others.isEmpty else { return model.talk.say(Labels.noOtherClasses) }

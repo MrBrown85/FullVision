@@ -42,6 +42,8 @@ public final class Desk {
   /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
   @ObservationIgnored var workLink: WorkLink?
   var workVisit = 0
+  /// What Class Settings keeps while the teacher is on another tab, class or page.
+  @ObservationIgnored var classSettings = SettingsKept()
   /// Assignments shows its calendar or Bulk Edit, which take the student list's room.
   var isListAway = false
   /// What a save of the assessment form left to do in other classes, and what it says, over whichever page is open.
@@ -214,6 +216,7 @@ public final class Desk {
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     (dashboard, filesForWork) = (DashboardKept(), [])
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    classSettings = SettingsKept()
     finish = {}
     stopIconCount()
   }

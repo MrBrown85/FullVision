@@ -7,11 +7,15 @@ const one = toClassId('c1');
 const two = toClassId('c2');
 
 it('says which classes took the terms and which did not, and nothing when all did', () => {
-  expect(termsSavedSays({ saved: [one, two], notSaved: [] })).toEqual([]);
-  const said = termsSavedSays({ saved: [one], notSaved: [{ classId: two, why: 'not loaded' }] });
+  expect(termsSavedSays({ saved: [one, two], notSaved: [], askAgain: null })).toEqual([]);
+  const said = termsSavedSays({ saved: [one], notSaved: [{ classId: two, why: 'not loaded' }], askAgain: null });
   expect(said[0]).toMatch(/^Saved in /);
   expect(said[1]).toMatch(/^Not saved in .*It couldn’t be loaded, so its terms were left as they were\.$/);
-  const none = termsSavedSays({ saved: [], notSaved: [one, two].map(classId => ({ classId, why: 'not tried' })) });
+  const none = termsSavedSays({
+    saved: [],
+    notSaved: [one, two].map(classId => ({ classId, why: 'not tried' })),
+    askAgain: null,
+  });
   expect(none).toHaveLength(2);
 });
 

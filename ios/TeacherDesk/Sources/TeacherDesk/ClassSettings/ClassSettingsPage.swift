@@ -12,6 +12,8 @@ struct ClassSettingsPage: View {
   @State private var students: ClassStudentsModel
   @State private var talk: SettingsTalk
   @State private var grading: GradingModel
+  @State private var terms: TermsModel
+  @State private var competencies: CompetenciesModel
 
   init(desk: Desk, classId: Door.ClassId, tab: String) {
     (self.desk, self.tab) = (desk, tab)
@@ -19,6 +21,8 @@ struct ClassSettingsPage: View {
     _students = State(initialValue: ClassStudentsModel(desk, classId))
     let talk = SettingsTalk()
     _talk = State(initialValue: talk)
+    _competencies = State(initialValue: CompetenciesModel(desk, classId, talk))
+    _terms = State(initialValue: TermsModel(desk, classId, talk))
     _grading = State(initialValue: GradingModel(desk, classId, talk))
   }
 
@@ -47,15 +51,17 @@ struct ClassSettingsPage: View {
     .modifier(SettingsTalks(talk: talk))
     .onAppear {
       // Quitting and signing out save the box being typed in.
-      desk.finish = { [weak model, weak students] in
+      desk.finish = { [weak model, weak students, weak competencies] in
         await model?.boxes.finish()
         await students?.boxes.finish()
+        await competencies?.boxes.finish()
       }
     }
     .onDisappear {
       Task {
         await model.boxes.finish()
         await students.boxes.finish()
+        await competencies.boxes.finish()
       }
     }
   }
@@ -122,6 +128,8 @@ struct ClassSettingsPage: View {
     case "details": ScrollView { ClassDetailsTab(details: details, model: model).padding(.bottom, Look.space5) }
     case "students": ClassStudentsTab(model: students, today: today)
     case "grading": GradingTabView(model: grading)
+    case "terms": TermsTabView(model: terms)
+    case "competencies": CompetenciesTabView(model: competencies, grade: details.grade)
     default:
       ContentUnavailableView {
         Text(model.tabs.first { $0.id == tab }?.name ?? "")

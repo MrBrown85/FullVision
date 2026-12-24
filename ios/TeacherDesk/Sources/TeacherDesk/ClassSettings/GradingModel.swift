@@ -34,7 +34,7 @@ final class GradingModel {
   private(set) var picked: String?
   private(set) var problem = ""
   /// Who Check With a Student shows.
-  var student: Door.StudentId?
+  var student: Door.StudentId? { didSet { desk.classSettings.checked[classId] = student } }
   /// A category whose work is being given another, with the words for it.
   private(set) var moving: (id: Door.CategoryId, says: String)?
   /// Asked before changes are left.
@@ -45,6 +45,7 @@ final class GradingModel {
 
   init(_ desk: Desk, _ classId: Door.ClassId, _ talk: SettingsTalk) {
     (self.desk, self.classId, self.talk) = (desk, classId, talk)
+    student = desk.classSettings.checked[classId]
   }
 
   private var rules: Rules { desk.door.rules }

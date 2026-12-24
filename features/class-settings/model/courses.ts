@@ -1,5 +1,6 @@
 // A grade's BC courses as a teacher picks from them.
 import type { BcCourse } from '../../../data-api/curriculum.ts';
+import { readCourse } from '../../../data-api/curriculum.ts';
 
 /** A grade with more than this has a box to find one, and headings. */
 const LONG = 20;
@@ -32,4 +33,10 @@ export function findCourses(
 export function courseCounts({ competencies, folders }: BcCourse): string {
   const said = `${competencies} ${competencies === 1 ? 'Competency' : 'Competencies'}`;
   return folders ? `${said} · ${folders} ${folders === 1 ? 'Folder' : 'Folders'}` : said;
+}
+
+/** "2 courses selected · 41 competencies" */
+export function picksSaid(picked: readonly string[]): string {
+  const count = picked.reduce((sum, key) => sum + (readCourse(key)?.competencies ?? 0), 0);
+  return `${picked.length} ${picked.length === 1 ? 'course' : 'courses'} selected · ${count} competencies`;
 }
