@@ -22,7 +22,12 @@ it('an imported class list changes only the student it names, and keeps their de
   saveStudents(CID, [{ ...first, designations: ['G'] }, ...rest]);
   const was = students();
   const one = was.find(({ id }) => id === first.id);
-  saveImport(CID, { added: [], changed: [{ id: one.id, details: { number: '777' }, codes: ['ELL'] }], withdrawn: [] });
+  saveImport(CID, {
+    added: [],
+    changed: [{ id: one.id, details: { number: '777' }, codes: ['ELL'] }],
+    withdrawn: [],
+    returned: [],
+  });
   const now = students();
   expect(now.find(({ id }) => id === one.id)).toMatchObject({
     firstName: one.firstName,
