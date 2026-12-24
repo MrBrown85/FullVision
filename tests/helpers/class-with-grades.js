@@ -4,6 +4,7 @@
  * two courses, withdrawn students and terms. `seedClass` puts one in memory under a class id not used before.
  */
 import * as fc from 'fast-check';
+import { expect } from 'vitest';
 
 const MOST = 6;
 const TAGS = ['T1', 'T2', 'T3'];
@@ -147,4 +148,32 @@ export function gradesShown(cid) {
         all[`${term} ${id}`] = studentGradeSummary(cid, id, viewedReportTerm(cid)).text;
     });
   return all;
+}
+
+/** The grades that differ between the two, as `gradeMoves` answers them. */
+const differing = (before, after) =>
+  Object.keys(before)
+    .filter(key => key in after && before[key] !== after[key])
+    .map(key => [key, before[key], after[key]])
+    .sort();
+const asked = moves => moves.map(({ term, studentId, from, to }) => [`${term} ${studentId}`, from, to]).sort();
+
+let classes = 0;
+/** What the page would say, then today's save, and what it did: the two must name the same grades. */
+export function askThenSave(made, ask, save) {
+  const cid = 'moves' + classes++; // a new class each time: nothing kept from the last one
+  seedClass(cid, made);
+  const [before, stored, inView] = [
+    gradesShown(cid),
+    JSON.stringify([COURSES[cid], getCourseConfig(cid)]),
+    getActiveTerm(cid),
+  ];
+  const moves = ask(cid);
+  expect(JSON.stringify([COURSES[cid], getCourseConfig(cid)]), 'asking saves nothing').toBe(stored);
+  expect(getActiveTerm(cid)).toEqual(inView);
+  expect(gradesShown(cid), 'asking leaves every grade as it was').toEqual(before);
+  save(cid);
+  const did = differing(before, gradesShown(cid));
+  expect(asked(moves)).toEqual(did);
+  return { cid, moves };
 }

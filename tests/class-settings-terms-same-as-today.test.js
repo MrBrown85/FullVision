@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as draftRules from '../features/class-settings/model/termsDraft.ts';
 import { readTermsFrom, readTermsTab } from '../features/class-settings/model/termsTab.ts';
 
-const RUNS = Number(process.env.FC_RUNS ?? 150);
+const RUNS = Number(process.env.FC_RUNS) || 150;
 const OTHERS = ['c2', 'c3', 'c4', 'c5'];
 const typedTerms = [
   { ordinal: 1, label: 'Autumn', starts_on: '2026-09-08', ends_on: '2026-12-18' },
@@ -186,12 +186,12 @@ function shownNow(cid, draft) {
 }
 
 /** Whether today's page has that button, so only what a teacher can press is pressed. */
-function canPress(cid, { is, at, field }) {
+function canPress(cid, { is, at, field, value }) {
   const page = todays(cid);
   const css = {
     part: '[data-action="cmTermSpan"]',
     start: '[data-action="cmTermPreset"]',
-    pick: '.cm-term-school-select',
+    pick: `.cm-term-school-select option[value="${value}"]`, // class:c4 has a school's dates, so it is never listed
     use: '[data-action="cmTermSchoolPreset"]',
     add: '[data-action="cmTermAdd"]',
     edit: '[data-action="cmTermEdit"]',
@@ -245,7 +245,9 @@ const note = shown => {
   if (shown.rows.length === 6) REACHED.add('six terms');
   if (/Report \d, \d/.test(shown.foot)) REACHED.add('numbers with a gap');
   if (!shown.rows.length && !shown.tiles.length) REACHED.add('no terms');
-  for (const [, , , says] of shown.rows) if (says) REACHED.add(says.replace(/^.* (needs|ends before|overlap).*/, '$1'));
+  for (const [, , , says] of shown.rows)
+    if (says)
+      REACHED.add(says.endsWith('needs a name.') ? 'no name' : says.replace(/^.* (needs|ends before|overlap).*/, '$1'));
 };
 
 /** The one difference: Save Terms is not greyed when only Also Use In changed (class-settings-parity.md, "Bugs today, not to
@@ -276,21 +278,24 @@ const RATINGS = [
   { s1: { 3: { dims: {} } } },
 ];
 
-it('shows what today’s tab shows after every press and every letter typed (X1-X17, X19, X22)', async () => {
-  await fc.assert(
-    fc.property(
+it(
+  'shows what today’s tab shows after every press and every letter typed (X1-X17, X19, X22)',
+  { timeout: 60000 + RUNS * 200 },
+  async () => {
+    const same = fc.property(
       fc.constantFrom(...Object.keys(SAVED)),
       fc.constantFrom(...RATINGS),
       fc.constantFrom('2026-10-20', '2027-09-10'),
-      fc.array(press, { minLength: 4, maxLength: 12 }),
-      (saved, ratings, today, presses) => {
+      fc.constantFrom(null, { is: 'edit' }, { is: 'new' }), // most of the time the rows are open
+      fc.array(press, { minLength: 4, maxLength: 16 }),
+      (saved, ratings, today, first, presses) => {
         vi.setSystemTime(new Date(`${today}T18:00:00Z`));
         const cid = `terms${(classNumber += 1)}`;
         CmTerms.reset();
         seed(cid, SAVED[saved](), ratings);
         const from = readTermsFrom(cid);
         let draft = draftRules.startTerms(from);
-        for (const one of [null, ...presses]) {
+        for (const one of [null, ...(first ? [first] : []), ...presses]) {
           if (one) {
             if (!canPress(cid, one)) continue;
             pressToday(one);
@@ -302,11 +307,13 @@ it('shows what today’s tab shows after every press and every letter typed (X1-
           expect(shownNow(cid, draft)).toEqual(expectedOf(was, draft));
         }
       },
-    ),
-    { numRuns: RUNS },
-  );
-  const all = ['part', 'start', 'pick', 'use', 'add', 'edit', 'new', 'cancel', 'remove', 'type', 'also', 'tiles'];
-  const more = ['own dates', 'overlap', 'a report hidden', 'a report moved', 'preview', 'school hint', 'can save'];
-  const last = ['six terms', 'numbers with a gap', 'no terms', 'This term needs a name.', 'needs', 'ends before'];
-  expect([...all, ...more, ...last].filter(name => !REACHED.has(name))).toEqual([]);
-});
+    );
+    await fc.assert(same, { numRuns: RUNS });
+    const all = ['part', 'start', 'pick', 'use', 'add', 'edit', 'new', 'cancel', 'remove', 'type', 'also', 'tiles'];
+    const more = ['own dates', 'overlap', 'a report hidden', 'a report moved', 'preview', 'school hint', 'can save'];
+    const last = ['six terms', 'numbers with a gap', 'no terms', 'no name', 'needs', 'ends before'];
+    const unreached = () => [...all, ...more, ...last].filter(name => !REACHED.has(name));
+    for (let again = 0; again < 10 && unreached().length; again++) await fc.assert(same, { numRuns: 100 });
+    expect(unreached()).toEqual([]);
+  },
+);

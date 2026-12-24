@@ -7,40 +7,12 @@ import * as fc from 'fast-check';
 import { beforeEach, expect, it } from 'vitest';
 import { movesOfGradeLevel } from '../data-api/classDetails.ts';
 import { askGradeLevel, readDetailsTab } from '../features/class-settings/model/details.ts';
-import { gradesShown, madeUpClass, scoresOn, seedClass } from './helpers/class-with-grades.js';
+import { askThenSave, madeUpClass, scoresOn, seedClass } from './helpers/class-with-grades.js';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
-let classes = 0;
 const reached = new Set();
 
 beforeEach(() => reached.clear());
-
-/** The grades that differ between the two, as `gradeMoves` answers them. */
-const differing = (before, after) =>
-  Object.keys(before)
-    .filter(key => key in after && before[key] !== after[key])
-    .map(key => [key, before[key], after[key]])
-    .sort();
-const asked = moves => moves.map(({ term, studentId, from, to }) => [`${term} ${studentId}`, from, to]).sort();
-
-/** What the page would say, then today's save, and what it did. */
-function askThenSave(made, ask, save) {
-  const cid = 'moves' + classes++; // a new class each time: nothing kept from the last one
-  seedClass(cid, made);
-  const [before, stored, inView] = [
-    gradesShown(cid),
-    JSON.stringify([COURSES[cid], getCourseConfig(cid)]),
-    getActiveTerm(cid),
-  ];
-  const moves = ask(cid);
-  expect(JSON.stringify([COURSES[cid], getCourseConfig(cid)]), 'asking saves nothing').toBe(stored);
-  expect(getActiveTerm(cid)).toEqual(inView);
-  expect(gradesShown(cid), 'asking leaves every grade as it was').toEqual(before);
-  save(cid);
-  const did = differing(before, gradesShown(cid));
-  expect(asked(moves)).toEqual(did);
-  return { cid, moves };
-}
 
 const note = (name, isSo) => isSo && reached.add(name);
 function noteClass(made) {

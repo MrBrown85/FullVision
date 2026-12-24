@@ -9,6 +9,10 @@
 | `readClassState` (`classes.ts`)                              | Whether a class has loaded, for every page. Only `here` lets one say there is none; the other four can't                   |
 | `classDetails.ts`                                            | Every class, archived ones too, read without opening it: its details, and saving what is typed there                       |
 | `classStudents.ts`                                           | The students in Class Settings' table, and changing one's details and designations                                         |
+| `gradeMoves.ts`                                              | Whose grades a change to a class would move, asked before it is saved. `shared/calc.ts` works out both sides               |
+| `termDates.ts`, `saveTerms.ts`                               | Reporting terms: numbering them, the schools' dates, and saving them to one class or several                               |
+| `makeClass.ts`, `classActions.ts`                            | Making a class with its competencies; Archive and Duplicate                                                                |
+| `backup.ts`                                                  | A class's backup file                                                                                                      |
 | `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
 | `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |

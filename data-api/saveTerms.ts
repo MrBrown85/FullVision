@@ -5,8 +5,8 @@ import { readClassState } from './classes.ts';
 import type { GradeMove } from './gradeMoves.ts';
 import { gradeMoves } from './gradeMoves.ts';
 import type { ClassId } from './ids.ts';
-import { getTermRatings, initData, saveReportingTerms, tellData } from './layer.ts';
-import { keepUnsaved } from './saving.ts';
+import { ensureClassFresh, getTermRatings, initData, saveReportingTerms, tellData } from './layer.ts';
+import { isOffline, keepUnsaved } from './saving.ts';
 import type { TermDates } from './termDates.ts';
 import { numberTerms } from './termDates.ts';
 
@@ -37,17 +37,29 @@ function saveOne(classId: ClassId, terms: readonly TermDates[]): TermsRefusal | 
   return saveReportingTerms(classId, rowsOf(terms)) ? 'not taken' : null;
 }
 
-/** As today's: each is read fresh first, so its save sends its terms and nothing else. */
-async function saveOther(classId: ClassId, terms: readonly TermDates[]): Promise<TermsRefusal | null> {
+/** How long a class's check may take, in milliseconds. It waits for what is still being sent. */
+const CHECK_FOR = 20_000;
+
+/** Whether another class is here as the server has it. Its old copy won't do: with these terms in it already nothing would
+    be sent, though the server has others. */
+async function readFresh(classId: ClassId): Promise<boolean> {
   try {
     await initData(classId);
+    if (readClassState(classId) === 'here' || isOffline()) return true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<boolean>(resolve => {
+      timer = setTimeout(() => resolve(false), CHECK_FOR);
+    });
+    const isFresh: unknown = await Promise.race([ensureClassFresh(classId), late]);
+    clearTimeout(timer);
+    return isFresh === true;
   } catch {
-    return 'not loaded';
+    return false;
   }
-  return saveOne(classId, terms);
 }
 
-/** Gives the class these terms, then each class in `also`. One that can't be saved stops none of the others. */
+/** Gives the class these terms, and each class in `also`. All are read before any is saved, so leaving in between leaves
+    none half done. One that can't be saved stops none of the others. */
 export async function saveTerms(
   classId: ClassId,
   terms: readonly TermDates[],
@@ -56,12 +68,15 @@ export async function saveTerms(
   const saved: ClassId[] = [];
   const notSaved: NotSaved[] = [];
   const note = (id: ClassId, why: TermsRefusal | null) => (why ? notSaved.push({ classId: id, why }) : saved.push(id));
-  note(classId, saveOne(classId, terms));
-  if (notSaved.length) return { saved, notSaved };
-  // Leaving now would leave out the classes still to come, so it asks first.
+  const unread = new Set<ClassId>();
   keepUnsaved(`terms|${classId}`, also.length > 0);
-  for (const other of also) note(other, await saveOther(other, terms));
-  keepUnsaved(`terms|${classId}`, false);
+  try {
+    if (may(classId, 'manage')) for (const id of also) if (!(await readFresh(id))) unread.add(id);
+    note(classId, saveOne(classId, terms));
+    if (saved.length) for (const id of also) note(id, unread.has(id) ? 'not loaded' : saveOne(id, terms));
+  } finally {
+    keepUnsaved(`terms|${classId}`, false);
+  }
   if (also.length) tellData('data');
   return { saved, notSaved };
 }

@@ -88,7 +88,7 @@ export const readSchools = (): readonly SchoolGroup[] =>
       schools: schools.map(school => ({
         id: textOf(school['id']),
         name: textOf(school['name']),
-        isGuess: school['assumed'] === true,
+        isGuess: textOf(school['assumed']) !== '',
       })),
     };
   });
