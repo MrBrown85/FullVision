@@ -110,8 +110,6 @@ struct ClassSettingsPage: View {
     }
   }
 
-  private var today: URL { Today.classSettings(model.classId, tab: tab) }
-
   /// Side by side where there is room, or a menu of them.
   private var tabs: some View {
     let chosen = Binding {
@@ -139,14 +137,7 @@ struct ClassSettingsPage: View {
     case "questionnaires": ReflectTabView(model: reflect, className: details.name)
     case "student-page": StudentPageTabView(model: studentPage, className: details.name)
     case "competencies": CompetenciesTabView(model: competencies, grade: details.grade)
-    default:
-      ContentUnavailableView {
-        Text(model.tabs.first { $0.id == tab }?.name ?? "")
-      } description: {
-        Text(Labels.notBuilt)
-      } actions: {
-        Link(Labels.openInToday, destination: today)
-      }
+    default: EmptyView()
     }
   }
 }
