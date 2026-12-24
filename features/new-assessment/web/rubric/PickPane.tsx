@@ -86,7 +86,8 @@ export function PickPane(props: Props) {
           <p className={css['none']}>{props.none}</p>
         )}
       </div>
-      <div className={css['preview']} role="group" aria-label={LABELS.preview}>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls, by the arrows too */}
+      <div tabIndex={0} className={css['preview']} role="group" aria-label={LABELS.preview}>
         {shown && <RubricGrid classId={props.classId} rubric={shown} />}
       </div>
     </div>

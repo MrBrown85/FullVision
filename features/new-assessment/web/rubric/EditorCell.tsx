@@ -32,7 +32,7 @@ function Boxes({ row, level }: { readonly row: RubricRow; readonly level: number
   const list = useRef<HTMLDivElement>(null);
   const add = () => {
     changeRow(row.id, now => withBox(now, level));
-    requestAnimationFrame(() => [...(list.current?.querySelectorAll('input') ?? [])].at(-1)?.focus());
+    requestAnimationFrame(() => [...(list.current?.querySelectorAll('textarea') ?? [])].at(-1)?.focus());
   };
   return (
     <div ref={list} className={css['boxes']}>
@@ -40,12 +40,14 @@ function Boxes({ row, level }: { readonly row: RubricRow; readonly level: number
         .filter(box => box.level === level)
         .map(({ id, label }) => (
           <span key={id} className={css['box']}>
-            <input
-              type="text"
+            <textarea
+              rows={1}
               aria-label={LABELS.checkbox}
               placeholder={LABELS.lookFor}
               value={label}
-              onChange={event => changeRow(row.id, now => withBoxLabel(now, id, event.target.value))}
+              onChange={event =>
+                changeRow(row.id, now => withBoxLabel(now, id, event.target.value.replaceAll('\n', ' ')))
+              }
             />
           </span>
         ))}

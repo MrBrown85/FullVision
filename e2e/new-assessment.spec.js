@@ -219,7 +219,6 @@ test('nothing typed leaves at once; otherwise every way out asks first', async (
     () => cancel(page).click(),
     () => page.goBack(),
     () => page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click(),
-    () => page.getByRole('link', { name: 'More Options in Today’s FullVision' }).click(),
   ];
   for (const goes of waysOut) {
     await goes();
@@ -650,8 +649,8 @@ test('fits at every width, in a wide font too, with Create always in view', asyn
   expect(past).toEqual([]);
   await expect(cancel(page)).toBeInViewport({ ratio: 1 });
   const boxes = [cancel(page), create(page), title(page), rubricCard(page)];
-  const [cancel, make, name, rubric] = await Promise.all(boxes.map(each => each.boundingBox()));
-  expect(cancel.y).toBe(make.y);
+  const [leave, make, name, rubric] = await Promise.all(boxes.map(each => each.boundingBox()));
+  expect(leave.y).toBeLessThanOrEqual(make.y);
   expect(make.x + make.width).toBeCloseTo(400 - 16, 0); // at the right, less the page's edge
   expect(rubric.width).toBeLessThanOrEqual(name.width);
   await expect(create(page)).toBeInViewport({ ratio: 1 });

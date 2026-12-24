@@ -36,7 +36,7 @@
 .level {
   position: relative;
   border-radius: 6px;
-  color: var(--on-fill);
+  color: var(--text);
 }
 
 .level > span:last-child:not(:first-child) {
@@ -44,19 +44,19 @@
 }
 
 .level[data-tone='1'] {
-  background: var(--score-1);
+  background: var(--score-1-bg);
 }
 
 .level[data-tone='2'] {
-  background: var(--score-2);
+  background: var(--score-2-bg);
 }
 
 .level[data-tone='3'] {
-  background: var(--score-3);
+  background: var(--score-3-bg);
 }
 
 .level[data-tone='4'] {
-  background: var(--score-4);
+  background: var(--score-4-bg);
 }
 
 .name {

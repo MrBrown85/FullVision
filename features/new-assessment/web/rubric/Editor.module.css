@@ -22,6 +22,11 @@
   font-size: var(--text-sm);
 }
 
+.rowName {
+  width: calc(100% + 9px);
+  margin-left: -9px; /* its words are level with what is under them */
+}
+
 .link {
   color: var(--link);
   font-size: var(--text-sm);
@@ -58,7 +63,7 @@
 
 .rowName,
 .words,
-.box > input {
+.box > textarea {
   width: 100%;
   padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
@@ -78,11 +83,11 @@
   font-size: var(--text-sm);
 }
 
-:is(.rowName, .words, .box > input):hover {
+:is(.rowName, .words, .box > textarea):hover {
   border-color: var(--border);
 }
 
-:is(.rowName, .words, .box > input):focus {
+:is(.rowName, .words, .box > textarea):focus {
   border-color: var(--active);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--active) 15%, transparent);
@@ -97,7 +102,7 @@
 
 .box {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   width: 100%;
 }
 
@@ -173,6 +178,7 @@
   box-shadow: var(--shadow-lg);
   color: var(--text);
   font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .over label {
