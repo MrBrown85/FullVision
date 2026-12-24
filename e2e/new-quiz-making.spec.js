@@ -2,6 +2,7 @@
 // docs/plans/quizzes-parity.md it holds. What is saved for each kind of question is tests/quiz-making.test.js's.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
@@ -15,7 +16,7 @@ const kept = page =>
     return { id, scoreMode, maxPoints, quiz: quizzes[id] };
   });
 
-test.beforeEach(({ page }) => openDemo(page));
+test.beforeEach(({ page }, { title }) => (title.startsWith('signed in') ? mockAuth(page) : openDemo(page)));
 
 test('makes a quiz, and saves nothing while a question isn’t finished (A3 A5 A7 B1 B6 B10 B14 C2 C3 D2 D3 D5 L1)', async ({
   page,
@@ -160,4 +161,45 @@ test('asks before a saved quiz comes off, then asks what students send, and save
   await page.goto(edit);
   await expect(quiz(page)).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Photos' })).toBeVisible();
+});
+
+test('signed in, New Quiz makes the form a quiz when the class’s answer comes, but not after 5 seconds (A4)', async ({
+  page,
+}) => {
+  const id = n => `e2e00000-0000-4000-8000-00000000000${n}`;
+  await page.addInitScript(
+    ([cid, course, student]) => {
+      const put = (key, value) => localStorage.setItem(`gb-${key}`, JSON.stringify(value));
+      put('courses', { [cid]: { ...course, id: cid } });
+      put('config', { activeCourse: cid });
+      put(`students-${cid}`, [student]);
+      put(`courseconfig-${cid}`, { student_page_enabled: true });
+      put(`bundle-meta-${cid}`, { studentPage: true });
+      const { rpc } = window._supabase;
+      const answer = new Promise(resolve => (window.__answer = resolve));
+      window._supabase.rpc = async (name, params) => {
+        if (name !== 'list_quiz') return rpc(name, params);
+        window.__isAsked = true;
+        await answer;
+        return { data: null, error: { code: 'P0002', message: 'not found' } };
+      };
+    },
+    [id(1), TEST_COURSE, { ...TEST_STUDENTS[0], id: id(2) }],
+  );
+  await page.clock.install();
+  const open = async () => {
+    await page.goto(`${NEW_APP}/assignments/new?course=${id(1)}&quiz=1`);
+    await expect(page.getByRole('heading', { name: 'New Assessment' })).toBeVisible();
+    await page.waitForFunction(() => window.__isAsked);
+    await expect(quiz(page)).toHaveCount(0);
+  };
+  await open();
+  await page.evaluate(() => window.__answer());
+  await expect(editor(page, 1)).toBeVisible();
+  await open();
+  await page.clock.fastForward(5100);
+  await page.evaluate(() => window.__answer());
+  await page.clock.runFor(1000);
+  await expect(quiz(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'New Assessment' })).toBeVisible();
 });
