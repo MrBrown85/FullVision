@@ -57,7 +57,7 @@ const isWhole = (load: WorkLoad | undefined): boolean => load === 'ready' || loa
 export function readWorkLoad(classId: ClassId): WorkLoad {
   if (inDemoMode()) return 'ready';
   const load = isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
-  return isWhole(load) && hasQuizzesLeft(classId) ? 'more' : load;
+  return isWhole(load) && !classId ? 'more' : load;
 }
 const hasAll = (classId: ClassId): boolean => inDemoMode() || (isWhole(loads.get(classId)) && !isTurnedOn(classId));
 
