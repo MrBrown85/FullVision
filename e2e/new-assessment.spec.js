@@ -149,6 +149,7 @@ test('a rubric brings its own competencies, which only it can change (K37 T6 T19
   await expect(fixed).toBeVisible();
   await expect(part(page, 'Rubric').locator('option:checked')).toHaveText(/^Experimental Design Rubric/);
   await expect(button(page, 'Use It Again')).toHaveCount(0);
+  await expect(part(page, 'Rubric')).toBeFocused();
   await expect(button(page, '+ Choose Competencies')).toHaveCount(0);
   await expect(chips(page)).toHaveCount(0);
   await part(page, 'Rubric').selectOption('No Rubric');
@@ -455,10 +456,15 @@ test('an address that comes to name another class opens a form for it, and asks 
   await openMadeElsewhere(page);
   await page.evaluate(() => window.__list('all'));
   await expect(page.getByText('Made Elsewhere', { exact: true }).last()).toBeVisible();
-  await page.evaluate(mine => history.pushState({}, '', `/assignments/new?course=${mine}`), mine);
+  // The class it comes to name is open by then, so nothing shows between the two forms.
+  await page.evaluate(async mine => {
+    await window.switchActiveCourse(mine);
+    history.pushState({}, '', `/assignments/new?course=${mine}`);
+  }, mine);
   await expect(page.getByRole('main').getByText('English 9')).toBeVisible();
   await title(page).fill('Quiz');
   await page.goBack();
+  await expect(discard(page)).toBeVisible();
   await button(discard(page), 'Discard').click();
   await expect(page.getByRole('main').getByText('Made Elsewhere')).toBeVisible();
   await expect(title(page)).toHaveValue('');

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
 import type { RubricId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -41,18 +42,23 @@ function RubricChoice({ form }: { readonly form: Form }) {
   const { classId, draft, change } = form;
   const rubrics = useDoor(() => readRubrics(classId));
   const { lastRubricId } = useDoor(() => readFormStart(classId));
+  const box = useRef<HTMLDivElement>(null);
   const last = rubrics.find(({ id }) => id === lastRubricId);
   const choose = (id: RubricId | '') => change({ rubricId: id || null });
+  const takeLast = (id: RubricId) => {
+    choose(id);
+    box.current?.querySelector('select')?.focus(); // the button goes, and the keyboard with it
+  };
   const again = last && !draft.rubricId && (
     <p className={css['hint']}>
       {LABELS.lastUsed} <b>{last.name}</b>{' '}
-      <button type="button" className={css['link']} onClick={() => choose(last.id)}>
+      <button type="button" className={css['link']} onClick={() => takeLast(last.id)}>
         {LABELS.useAgain}
       </button>
     </p>
   );
   return (
-    <div className={own['settings']}>
+    <div ref={box} className={own['settings']}>
       <Labelled
         label={LABELS.rubric}
         problem={form.problemAt('rubric')}
