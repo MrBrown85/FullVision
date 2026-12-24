@@ -86,6 +86,9 @@ final class StudentWork {
     fetchNear(place, after: shown)
   }
 
+  /// Another piece of a run: its work is seen afresh.
+  func beginPiece() { look.beginPiece() }
+
   /// The teacher asked for the work, so the levels may move to make room for it.
   func open() { (isBeside, wasBeside) = (true, true) }
 

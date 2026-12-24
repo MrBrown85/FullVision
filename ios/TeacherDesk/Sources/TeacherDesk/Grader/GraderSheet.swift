@@ -53,12 +53,30 @@ struct GraderSheet: View {
     .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
-    .modifier(AsksFirst(asked: Bindable(grader).asked))
+    .modifier(AsksFirst(asked: asked))
+    .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
     .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
     .spoken(grader.told?.words)
     .spoken(shown.bar.name)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(shown.bar.title)
+  }
+
+  /// All Caught Up asks its own question, over itself.
+  private var asked: Binding<MenuQuestion?> {
+    Binding {
+      grader.caughtUp == nil ? grader.asked : nil
+    } set: {
+      grader.asked = $0
+    }
+  }
+
+  private var isCaughtUp: Binding<Bool> {
+    Binding {
+      grader.caughtUp != nil
+    } set: {
+      if !$0 { grader.caughtUp = nil }
+    }
   }
 
   private var grading: some View {
@@ -98,6 +116,10 @@ private struct GraderTop: View {
           step(bar.next, "chevron.right", \.next)
         }
         .fixedSize()
+        // In a run, › on the last student says what comes next, or Finish.
+        if bar.next.piece != nil || bar.next.isFinish {
+          Button(bar.next.isFinish ? bar.next.label : "\(bar.next.label) →") { grader.step(\.next) }.fixedSize()
+        }
         Text(bar.name)
           .font(.system(size: Look.textXl, weight: .semibold))
           .lineLimit(1)
@@ -143,7 +165,7 @@ private struct GraderTop: View {
     Button(step.label, systemImage: icon) { grader.step(way) }
       .labelStyle(.iconOnly)
       .help(step.label)
-      .disabled(step.studentId == nil)
+      .disabled(step.studentId == nil && !step.isFinish)
   }
 
   private var hasMore: Bool {

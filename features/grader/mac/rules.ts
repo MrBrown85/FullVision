@@ -14,6 +14,7 @@ export {
   statusPicked,
   told,
 } from '../model/act.ts';
+export { caughtUp, runReturned } from '../model/caughtUp.ts';
 export { edgeDropped, edgeNudged, edgeSwapped, overSwapped, readEdge } from '../model/edgeKept.ts';
 export { readGrader } from '../model/grader.ts';
 export { backQuestion, rejoined, separated } from '../model/group.ts';
@@ -80,6 +81,7 @@ export { answerSent, reflectionKept, reportNoteLeft } from '../model/reflection.
 export { returnAgreed, returnChose } from '../model/returning.ts';
 export { reviseChoices } from '../model/revision.ts';
 export { rowBackQuestion, rowRejoined, rowSeparated } from '../model/rowBack.ts';
+export { pieceBeside } from '../model/show.ts';
 export { nearPages } from '../model/studentWork.ts';
 export { layWork, turnedOn, zoomPicked, zoomStepped } from '../model/workLaid.ts';
 export { lineAt } from '../model/transcript.ts';

@@ -21,6 +21,8 @@ export interface GraderPlace {
   readonly opened: GradeUnit | null;
   /** What Show is on. Left out, it is All. */
   readonly show?: WhoShown;
+  /** The Inbox's stacks, to go through one after another. This assessment is one of them. */
+  readonly run?: GradingRun | null;
   /** The first try's work shows, while a second is in. It goes back to the new one with another student. */
   readonly isFirst?: boolean;
 }
@@ -29,11 +31,26 @@ export interface GraderPlace {
     isn't in. */
 export type WhoShown = 'toGrade' | 'toReturn' | 'returned' | 'notIn' | 'all';
 
+interface RunPiece {
+  readonly assessmentId: AssessmentId;
+  readonly studentIds: readonly StudentId[];
+}
+
+/** Every piece opens on the Show the run began with. */
+export interface GradingRun {
+  readonly pieces: readonly RunPiece[];
+  readonly show: WhoShown;
+}
+
 /** One of ‹ and ›. */
 export interface GraderStep {
   readonly label: string;
   /** Who it opens. Null at the first or the last. */
   readonly studentId: StudentId | null;
+  /** In a run, the piece it goes on to, or back to. Null for the same one. */
+  readonly piece: AssessmentId | null;
+  /** The last of a run's: it ends in All Caught Up. */
+  readonly isFinish: boolean;
 }
 
 const alone = (studentId: StudentId): GradeUnit => ({ studentId, group: '', members: [studentId] });
@@ -111,7 +128,12 @@ export function stepsFrom(
   const at = units.findIndex(({ studentId }) => studentId === open?.studentId);
   const before = units.slice(0, Math.max(at, 0)).filter(isListed).at(-1);
   const after = at < 0 ? undefined : units.slice(at + 1).find(isListed);
-  const step = (label: string, to: GradeUnit | undefined) => ({ label, studentId: to?.studentId ?? null });
+  const step = (label: string, to: GradeUnit | undefined) => ({
+    label,
+    studentId: to?.studentId ?? null,
+    piece: null,
+    isFinish: false,
+  });
   return [
     step(open?.group ? LABELS.previous : LABELS.previousStudent, before),
     step(open?.group ? LABELS.next : LABELS.nextStudent, after),

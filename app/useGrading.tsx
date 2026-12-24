@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { undoChange } from '../data-api/undo.ts';
 import type { OnGrade } from '../features/gradebook/web/gridContext.ts';
-import type { GraderPlace } from '../features/grader/model/queue.ts';
+import type { GraderPlace, GradingRun } from '../features/grader/model/queue.ts';
 import { Grader } from '../features/grader/web/Grader.tsx';
 import { ToldMessage } from '../features/grader/web/ToldMessage.tsx';
 import type { Telling, UndoOne } from '../features/grader/web/useTold.ts';
@@ -17,9 +17,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+/** With `run`, › goes on into the Inbox's next stack. `byGroup`: Assignments goes group by group. */
+type Grade = (asked: Parameters<OnGrade>[0] & { readonly run?: GradingRun; readonly byGroup?: boolean }) => void;
+
+/** The same page, as it is. */
+const HERE = { to: '.', search: true, hash: true, resetScroll: false } as const;
+
+/** Null where there is no such row. */
+function placeOf(classId: ClassId, asked: Parameters<Grade>[0]): GraderPlace | null {
+  const { assessmentId, students, row, run, byGroup = false } = asked;
+  const order = students.map(({ id }) => id);
+  const studentId = order[row];
+  const show = run && { run, show: run.show };
+  return studentId ? { classId, assessmentId, studentId, order, byGroup, opened: null, ...show } : null;
+}
+
 /** The Grader, over a page. It is a step of its own in the browser's history, so Back closes it. A reload closes it too:
     history would know who it opened on, and not who it had gone on to. */
-export function useGrading(classId: ClassId, telling: Telling): { readonly box: ReactNode; readonly grade: OnGrade } {
+export function useGrading(classId: ClassId, telling: Telling): { readonly box: ReactNode; readonly grade: Grade } {
   const [opened, setOpened] = useState<{ readonly place: GraderPlace; readonly from: DOMRect | null } | null>(null);
   const isGrading = useLocation({ select: ({ state }) => state.isGrading });
   const navigate = useNavigate();
@@ -35,21 +50,15 @@ export function useGrading(classId: ClassId, telling: Telling): { readonly box: 
       ends.current?.onClosed(ends.current.studentId);
     };
   }, [isOpen]);
-  const grade: OnGrade = ({ assessmentId, students, row, from, onClosed }) => {
-    const order = students.map(({ id }) => id);
-    const studentId = order[row];
+  const grade: Grade = asked => {
+    const { from, onClosed } = asked;
+    const place = placeOf(classId, asked);
     // The second click of a double can reach the cell before the Grader is drawn.
-    if (!studentId || opened) return;
-    ends.current = { studentId, onClosed };
+    if (!place || opened) return;
+    ends.current = { studentId: place.studentId, onClosed };
     isClosing.current = false;
-    setOpened({ place: { classId, assessmentId, studentId, order, byGroup: false, opened: null }, from });
-    navigate({
-      to: '.',
-      search: true,
-      hash: true,
-      state: old => ({ ...old, isGrading: true as const }),
-      resetScroll: false,
-    }).catch(reportError);
+    setOpened({ place, from });
+    navigate({ ...HERE, state: old => ({ ...old, isGrading: true as const }) }).catch(reportError);
   };
   const close = () => {
     // Going back takes a moment, and a second press would leave the page.

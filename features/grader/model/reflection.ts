@@ -17,6 +17,8 @@ interface ReflectionLine {
 }
 
 export interface GraderReflection {
+  /** Whose it is, and who an answer goes to: in a group, one member. */
+  readonly cell: Cell;
   readonly id: string;
   /** "Leo’s Reflection". */
   readonly title: string;
@@ -58,9 +60,10 @@ function linesOf(said: Reflection, name: string): readonly ReflectionLine[] {
   ].filter(({ words }) => words);
 }
 
-export function reflectionOf(said: Reflection | null, name: string): GraderReflection | null {
+export function reflectionOf(cell: Cell, said: Reflection | null, name: string): GraderReflection | null {
   if (!said) return null;
   return {
+    cell,
     id: said.id,
     title: `${name}’s Reflection`,
     when: whenOf(said),

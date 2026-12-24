@@ -7,7 +7,7 @@ extension Grader {
   /// `code`: its place on the keyboard, "Digit3" for the 3 over the letters: with Shift it types another character.
   func press(_ key: GridKey, held: NSEvent.ModifierFlags = [], code: String = "") async -> Bool {
     // The question over the page has the keyboard.
-    if asked != nil || revising != nil { return true }
+    if asked != nil || revising != nil || caughtUp != nil { return true }
     let hasCommand = !held.isDisjoint(with: [.command, .control]) && !held.contains(.option)
     let returns = try? await rules.isReturnKey(
       key.name, focus: ruled, hasCommand: hasCommand, isHeld: key.isHeld, hasDraft: shown.bar.isDoneGrey)

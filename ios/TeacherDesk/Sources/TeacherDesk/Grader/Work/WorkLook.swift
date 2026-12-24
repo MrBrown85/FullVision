@@ -70,6 +70,9 @@ final class WorkLook {
     lay()
   }
 
+  /// Another piece: Mark Up is away, and the fit kept is back.
+  func beginPiece() { (isDown, opened, note, stroke) = (false, nil, nil, nil) }
+
   // MARK: Fit and zoom
 
   func measure(pane: CGSize, barHeight: Double, covered: Double) {

@@ -1,7 +1,6 @@
 // The foot's Return: where the open grade stands with the student, the buttons beside it, and what each does. A press asks
 // first where it should, and says who the page opens next.
 import type { Cell } from '../../../data-api/marks.ts';
-import type { StudentId } from '../../../data-api/ids.ts';
 import type { Revision } from '../../../data-api/revisions.ts';
 import type { ReturnState } from '../../../data-api/returns.ts';
 import {
@@ -18,18 +17,20 @@ import {
 } from '../../../data-api/returns.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
+import { readAssessment } from '../../../data-api/assessments.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
 import { calledOf } from './act.ts';
 import { revisingWords } from './revision.ts';
 import { LABELS } from './labels.ts';
-import type { GraderPlace } from './queue.ts';
+import type { GraderPlace, GraderStep } from './queue.ts';
 import { openUnit, studentsOf } from './queue.ts';
 import { stepsShown } from './show.ts';
 
 const DOOR = {
   lastChange,
+  readAssessment,
   readGradeUnits,
   readReturned,
   readReturnLists,
@@ -143,8 +144,8 @@ export interface GraderQuestion {
 export interface GraderReturned {
   /** Nothing is done yet: asked first. Yes is `returnAgreed` with the same place and action. */
   readonly question: GraderQuestion | null;
-  /** Who the page opens now. Null to stay. */
-  readonly opens: StudentId | null;
+  /** Who the page opens now, or in a run which piece. Null to stay. */
+  readonly opens: GraderStep | null;
   readonly told: GraderTold | null;
 }
 
@@ -210,7 +211,8 @@ export function returnAgreed(place: GraderPlace, action: ReturnAction, door: Ret
   if (action === 'revise' || action === 'takeBackRevision') return done; // not a Return
   if (action !== 'takeBack') {
     door.returnGrade(cellOf(place, open));
-    return action === 'returnNext' ? { ...done, opens: stepsShown(place, door)[1].studentId } : done;
+    const next = stepsShown(place, door)[1];
+    return action === 'returnNext' && (next.studentId || next.isFinish) ? { ...done, opens: next } : done;
   }
   const { students, names } = door.readReturned(classId, assessmentId, open.members);
   const [only] = students;

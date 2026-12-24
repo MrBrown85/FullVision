@@ -2,6 +2,7 @@
 // to show. Work that hasn't come is never called Not In.
 import type { HandInId, PageId, StudentId } from '../../../data-api/ids.ts';
 import type { Cell, Mark } from '../../../data-api/marks.ts';
+import { readAssessment } from '../../../data-api/assessments.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import { readReturnLists } from '../../../data-api/returns.ts';
 import type { PaperLevel } from '../../../data-api/handIn.ts';
@@ -286,13 +287,14 @@ export interface NearPage {
   readonly id: PageId;
 }
 
-const NEAR = { readGradeUnits, readReturnLists, readStudents, readStudentWork };
+const NEAR = { readAssessment, readGradeUnits, readReturnLists, readStudents, readStudentWork };
 
 /** The pages of whoever ‹ and › open, to fetch before they are asked for. */
 export function nearPages(place: GraderPlace, door: typeof NEAR = NEAR): readonly NearPage[] {
-  const { classId, assessmentId } = place;
-  return stepsShown(place, door).flatMap(({ studentId }) => {
+  const { classId } = place;
+  return stepsShown(place, door).flatMap(({ studentId, piece }) => {
     if (!studentId) return [];
+    const assessmentId = piece ?? place.assessmentId;
     const pages = door.readStudentWork(classId, studentId, assessmentId)?.sent?.pages ?? [];
     return pages.map(({ id }) => ({ cell: { classId, assessmentId, studentId }, id }));
   });

@@ -96,9 +96,34 @@ extension Grader {
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
     countsTwice = true
     leave()
-    inStep { [self] in
-      guard let student = shown.bar[keyPath: way].studentId else { return }
+    inStep { [self] in await go(shown.bar[keyPath: way]) }
+  }
+
+  /// In a run through the Inbox it goes on into the next piece, or back into the one before, and ends in All Caught Up.
+  private func go(_ step: Rules.GraderStep) async {
+    if step.isFinish {
+      caughtUp = try? await rules.caughtUp(place)
+    } else if let piece = step.piece {
+      for way in [1, -1] {
+        guard let beside = (try? await rules.pieceBeside(place, way: way)) ?? nil, beside.assessmentId == piece else {
+          continue
+        }
+        // Mark Up is away on another piece, and its work is seen afresh.
+        work.beginPiece()
+        return await load(beside)
+      }
+    } else if let student = step.studentId {
       await open(on: student)
+    }
+  }
+
+  /// Return N Graded there: every grade waiting on the run's pieces, the whole class's. Then the Grader closes.
+  func returnRun() {
+    guard let question = caughtUp?.question else { return close() }
+    asked = MenuQuestion(grader: question) { [self] in
+      try? await rules.runReturned(place)
+      caughtUp = nil
+      close()
     }
   }
 
@@ -166,7 +191,7 @@ extension Grader {
   private func gave(_ done: Rules.GraderReturned) async {
     tell(done.told)
     if isInComment { focus = .page }
-    if let next = done.opens { await open(on: next) } else { await load(place) }
+    if let next = done.opens { await go(next) } else { await load(place) }
   }
 
   func close() {

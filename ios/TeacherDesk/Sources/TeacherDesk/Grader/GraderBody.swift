@@ -23,9 +23,8 @@ struct GraderBody: View {
       }
       if !shown.note.isEmpty { GraderNote(words: shown.note) }
       if let revision = shown.revision { RevisionCard(revision: revision) }
-      if let said = shown.reflection {
-        ReflectionCard(said: said, cell: shown.cell, grader: grader, focus: focus).id(said.id)
-      }
+      // In a group, each member's own.
+      ForEach(shown.reflections) { ReflectionCard(said: $0, grader: grader, focus: focus) }
       if !shown.separateFrom.isEmpty { SeparateFrom(words: shown.separateFrom, grader: grader) }
       if shown.notHere.isEmpty { grading } else { GraderNote(words: shown.notHere) }
       if let group = shown.group { GroupMembers(group: group, grader: grader) }

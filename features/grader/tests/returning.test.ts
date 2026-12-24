@@ -56,7 +56,8 @@ it('returns the grade on the page without asking, and Return & Next opens the ne
   const returnGrade = vi.fn(() => true);
   const door = madeDoor({ returnGrade, readReturnState: () => state() });
   expect(returnChose(madePlace(), 'return', door)).toEqual({ question: null, opens: null, told: null });
-  expect(returnChose(madePlace(), 'returnNext', door)).toEqual({ question: null, opens: cy.id, told: null });
+  const next = returnChose(madePlace(), 'returnNext', door);
+  expect([next.question, next.opens?.studentId, next.told]).toEqual([null, cy.id, null]);
   expect(returnGrade.mock.calls).toEqual([[cell], [cell]]);
 });
 
@@ -68,7 +69,7 @@ it('asks before it returns a quiz with an answer still to assess, and returns no
     opens: null,
   });
   expect(returnGrade).not.toHaveBeenCalled();
-  expect(returnAgreed(madePlace(), 'returnNext', door).opens).toBe(cy.id);
+  expect(returnAgreed(madePlace(), 'returnNext', door).opens?.studentId).toBe(cy.id);
   expect(returnGrade).toHaveBeenCalledTimes(1);
 });
 

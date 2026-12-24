@@ -62,7 +62,7 @@ function useLastCard(): RefObject<HTMLElement | null> {
 
 /** What the keys do. What each means is the page rules' (model/keys.ts). */
 export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): void {
-  const { shown, typed, tell, pickLevel, goTo, onReturn, close, undo, redo } = grading;
+  const { shown, typed, tell, pickLevel, goStep, onReturn, close, undo, redo } = grading;
   const lastCard = useLastCard();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event;
@@ -82,8 +82,8 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
     if (does === 'nothing' || does === 'taken') return;
     const cards = [...page.current.querySelectorAll<HTMLElement>('[data-keys="card"]')];
     const card = shown.cards[cards.findIndex(each => each.contains(target))];
-    if (does === 'previous') goTo(shown.bar.previous.studentId);
-    else if (does === 'next' || does === 'saveNext') goTo(shown.bar.next.studentId);
+    if (does === 'previous') goStep(shown.bar.previous);
+    else if (does === 'next' || does === 'saveNext') goStep(shown.bar.next);
     else if (does === 'cardAbove') goToCard(stopFrom(page.current, target, -1));
     else if (does === 'cardBelow') goToCard(stopFrom(page.current, target, 1));
     else if (does === 'close') close();

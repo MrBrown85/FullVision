@@ -56,7 +56,6 @@ private struct SaidBy: View {
 /// (features/grader/web/ReflectionCard.tsx).
 struct ReflectionCard: View {
   let said: Rules.GraderReflection
-  let cell: Door.Cell
   let grader: Grader
   let focus: FocusState<Grader.Focus?>.Binding
   @State private var isSending = false
@@ -102,7 +101,7 @@ struct ReflectionCard: View {
     let words = grader.text(in: box)
     isSending = true
     Task {
-      let answer = try? await grader.rules.answerSent(cell.classId, reflectionId: said.id, answer: words)
+      let answer = try? await grader.rules.answerSent(said.cell.classId, reflectionId: said.id, answer: words)
       isSending = false
       problem = answer ?? ""
       if answer == "" { grader.answers[said.id] = nil }
@@ -110,7 +109,7 @@ struct ReflectionCard: View {
   }
 
   private func keep() {
-    Task { problem = (try? await grader.rules.reflectionKept(cell)) ?? "" }
+    Task { problem = (try? await grader.rules.reflectionKept(said.cell)) ?? "" }
   }
 }
 

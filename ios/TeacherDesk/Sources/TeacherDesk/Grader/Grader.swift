@@ -63,6 +63,8 @@ final class Grader: Identifiable {
   var asked: MenuQuestion?
   /// Return for Revision, while it asks what to fix.
   var revising: Revising?
+  /// All Caught Up, after the last student of a run through the Inbox.
+  var caughtUp: Rules.CaughtUp?
   /// Answers to a reflection, half written, for as long as the Grader is open.
   var answers: [String: String] = [:]
   /// Steps asked for and not finished: a key pressed meanwhile is for the student who is coming.

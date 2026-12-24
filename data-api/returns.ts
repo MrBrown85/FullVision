@@ -124,6 +124,42 @@ export const returnWords = (count: number) => ({
   question: textOf(GradeState.returnQuestion(count)), // "Return 3 Grades Now?"
 });
 
+/** What waits to be returned on several pieces, over the whole class. */
+export interface RunToReturn {
+  readonly pieces: readonly { readonly assessmentId: AssessmentId; readonly count: number }[];
+  readonly count: number;
+  /** "4 drafts: Avery, Mia, Sam and 1 other can’t see them yet." Someone with two is named once. */
+  readonly who: string;
+  readonly leftOut: string;
+}
+
+export function readRunToReturn(classId: ClassId, assessmentIds: readonly AssessmentId[]): RunToReturn {
+  const everyone = listOf(getStudents(classId)).map(student => toStudentId(fieldsOf(student)['id']));
+  const found = assessmentIds.flatMap(assessmentId => {
+    const waiting = readToReturn(classId, assessmentId, everyone);
+    return waiting ? [{ assessmentId, ...waiting }] : [];
+  });
+  const count = found.reduce((sum, { students }) => sum + students.length, 0);
+  const students = [...new Set(found.flatMap(each => each.students))];
+  const who = textOf(GradeState.draftsSentence(classId, students));
+  return {
+    pieces: found.map(({ assessmentId, students: those }) => ({ assessmentId, count: those.length })),
+    count,
+    who:
+      count > students.length ? who.replace(/^\d+ drafts?/, `${count} drafts`).replace(' it yet.', ' them yet.') : who,
+    leftOut: found
+      .map(({ leftOut }) => leftOut)
+      .filter(Boolean)
+      .join(' '),
+  };
+}
+
+/** Returns every grade waiting on these pieces, the whole class's. */
+export function returnRun(classId: ClassId, assessmentIds: readonly AssessmentId[]): void {
+  const everyone = listOf(getStudents(classId)).map(student => toStudentId(fieldsOf(student)['id']));
+  for (const assessmentId of assessmentIds) returnGrades(classId, assessmentId, everyone);
+}
+
 /** One of these on its way back stays returned: the Return is the newer choice. One waiting on another student goes
     on, now, since this Return is what Undo reaches next. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {

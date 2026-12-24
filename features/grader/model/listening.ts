@@ -7,7 +7,7 @@ export const JUMP = 10_000;
 /** A pin rested on plays from this long before its moment to this long after, once the pointer has stayed. */
 export const PREVIEW = { before: 1500, after: 3000, rest: 350 } as const;
 /** Stopped this near either end, it starts over the next time. */
-export const NEAR_END = 1500;
+const NEAR_END = 1500;
 
 export const isWorthKeeping = (at: number, length: number): boolean => at > NEAR_END && at < length - NEAR_END;
 

@@ -161,8 +161,8 @@ export interface GraderShown extends WorkShown {
   readonly mayRevise: boolean;
   /** Over the cards: another try that has come in. Null for none. */
   readonly revision: GraderRevision | null;
-  /** Over them too: what the student said of the feedback. */
-  readonly reflection: GraderReflection | null;
+  /** Over them too: what the student said of the feedback, or each member of a group. */
+  readonly reflections: readonly GraderReflection[];
   /** Under them. It saves when it is left (reportNoteLeft). */
   readonly reportNote: ReportNote | null;
   /** In ⋯. Null on a reading benchmark. */
@@ -254,8 +254,13 @@ function printOf({ classId, studentId, assessmentId }: Cell, { scoring }: Assess
   return label ? { label, page: '/assignments', asks } : null;
 }
 
+const nameIn = (students: readonly Student[], id: StudentId): string =>
+  students.find(student => student.id === id)?.shortName ?? '';
+
 /** What stands with the student: the foot's Return, another try, and what they said of the feedback. */
-function standsOf({ classId, studentId, assessmentId }: Cell, unit: GradeUnit, name: string, door: GraderReads) {
+function standsOf(cell: Cell, unit: GradeUnit, students: readonly Student[], door: GraderReads) {
+  const { classId, studentId, assessmentId } = cell;
+  const name = nameIn(students, studentId);
   const ids = [classId, studentId, assessmentId] as const;
   const revision = unit.group ? null : door.readRevision(...ids);
   const isByGroup = unit.group !== '' && Boolean(door.readRecording(...ids)?.parts.length);
@@ -264,13 +269,20 @@ function standsOf({ classId, studentId, assessmentId }: Cell, unit: GradeUnit, n
     returning: returningOf(standing, unit.group || name, isByGroup ? unit.members.length : 0),
     mayRevise: standing.mayRevise,
     revision: revisionOf(revision, name),
-    reflection: reflectionOf(door.readReflection(...ids), name),
+    reflections: unit.members.flatMap(
+      id =>
+        reflectionOf(
+          { ...cell, studentId: id },
+          door.readReflection(classId, id, assessmentId),
+          nameIn(students, id),
+        ) ?? [],
+    ),
     reportNote: door.readReportNote(...ids),
   };
 }
 
 /** Where a piece can't be graded here. */
-const NOT_HERE = { mayRevise: false, returning: null, revision: null, reflection: null, reportNote: null } as const;
+const NOT_HERE = { mayRevise: false, returning: null, revision: null, reflections: [], reportNote: null } as const;
 
 /** Null once the assessment, the student or the group is gone, which closes it. */
 export function readGrader(place: GraderPlace, door: GraderReads = DOOR): GraderShown | null {
@@ -287,7 +299,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const notHere = unit.group && door.readRowsApart(classId, assessmentId)?.isUnknown ? LABELS.rowsUnknown : '';
   const group = notHere ? null : groupOf(cell, unit, students, door);
   const isSplit = unit.group !== '' && door.readRowsApart(classId, assessmentId) !== null;
-  const stands = notHere ? NOT_HERE : standsOf(cell, unit, student.shortName, door);
+  const stands = notHere ? NOT_HERE : standsOf(cell, unit, students, door);
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
     cell,

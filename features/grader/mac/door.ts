@@ -4,6 +4,7 @@ export { addMadeFiles } from '../../../data-api/madeFiles.ts';
 export { readInk } from '../../../data-api/pageInk.ts';
 export { pickWindow } from '../../../data-api/readings.ts';
 export { letSoundGo, openSound, readSound } from '../../../data-api/recordingSound.ts';
+export { readGradingRun } from '../../../data-api/work.ts';
 export { askForRevision, takeBackRevision } from '../../../data-api/revisions.ts';
 export { letGo, lookAgain, lookForHandIns, openPicture } from '../../../data-api/studentWork.ts';
 export { beginUndo, canUndoSince, redoSince, undoSince } from '../../../data-api/undo.ts';

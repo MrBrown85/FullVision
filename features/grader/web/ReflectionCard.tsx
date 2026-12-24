@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { Cell } from '../../../data-api/marks.ts';
 import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { LABELS } from '../model/labels.ts';
 import type { GraderReflection } from '../model/reflection.ts';
@@ -19,17 +18,16 @@ export function useAnswers() {
   };
 }
 
-export type Answers = ReturnType<typeof useAnswers>;
+type Answers = ReturnType<typeof useAnswers>;
 
 interface Props {
-  readonly cell: Cell;
   readonly reflection: GraderReflection;
   readonly answers: Answers;
 }
 
 /** What the student said about the feedback, with the teacher's answer, which only that student sees. */
-export function ReflectionCard({ cell, reflection, answers }: Props) {
-  const { title, when, isUnsure, sense, lines, answer, keeps, isKept } = reflection;
+export function ReflectionCard({ reflection, answers }: Props) {
+  const { cell, title, when, isUnsure, sense, lines, answer, keeps, isKept } = reflection;
   const [said, setSaid] = useState('');
   return (
     <section className={css['card']} aria-label={title}>
@@ -46,7 +44,7 @@ export function ReflectionCard({ cell, reflection, answers }: Props) {
           <p className={css['words']}>{words}</p>
         </div>
       ))}
-      {answer && <Answer {...{ cell, reflection, answers, answer }} />}
+      {answer && <Answer {...{ reflection, answers, answer }} />}
       {keeps && (
         <button type="button" className={css['other']} disabled={isKept} onClick={() => setSaid(reflectionKept(cell))}>
           {keeps}
@@ -58,12 +56,12 @@ export function ReflectionCard({ cell, reflection, answers }: Props) {
 }
 
 function Answer(props: Props & { readonly answer: NonNullable<GraderReflection['answer']> }) {
-  const { cell, reflection, answers, answer } = props;
+  const { reflection, answers, answer } = props;
   const [said, setSaid] = useState('');
   const [isBusy, setBusy] = useState(false);
   const send = async () => {
     setBusy(true);
-    const words = await answerSent(cell.classId, reflection.id, answers.of(reflection.id));
+    const words = await answerSent(reflection.cell.classId, reflection.id, answers.of(reflection.id));
     setBusy(false);
     setSaid(words);
     if (!words) answers.write(reflection.id, '');

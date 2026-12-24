@@ -49,17 +49,17 @@ interface BarProps {
 /** Whose grade it is, on what, and Done. */
 export function Bar(props: BarProps) {
   const { bar, show } = props.shown;
-  const { goTo, close } = props.grading;
+  const { goTo, goStep, close } = props.grading;
   const actions = actionsOf(props);
   return (
     <header className={css['bar']}>
       <div className={css['who']}>
-        <Step way="back" step={bar.previous} goTo={goTo} />
+        <Step way="back" step={bar.previous} goStep={goStep} />
         <div className={css['whose']} aria-live="polite" aria-atomic>
           <p className={css['name']}>{bar.name}</p>
           {bar.count && <span className={css['count']}>{bar.count}</span>}
         </div>
-        <Step way="on" step={bar.next} goTo={goTo} />
+        <Step way="on" step={bar.next} goStep={goStep} />
         {bar.needsCategory && (
           <span className={css['needs']} title={LABELS.needsCategoryTip}>
             {LABELS.needsCategory}
@@ -118,17 +118,28 @@ function Show({ grading, show }: { readonly grading: Grading; readonly show: Non
   );
 }
 
-/** ‹ or ›. At the end it is only grey, so the keyboard isn't lost on the way there. */
-const Step = (props: { readonly way: 'back' | 'on'; readonly step: GraderStep; readonly goTo: Grading['goTo'] }) => (
-  <button
-    type="button"
-    className={css['step']}
-    data-way={props.way}
-    aria-label={props.step.label}
-    aria-disabled={!props.step.studentId}
-    title={props.step.label}
-    onClick={() => props.goTo(props.step.studentId)}
-  >
-    <Icon name="next" />
-  </button>
-);
+/** ‹ or ›. At the end it is only grey, so the keyboard isn't lost on the way there. In a run, › on the last student says what
+    comes next, or Finish. */
+const Step = (props: {
+  readonly way: 'back' | 'on';
+  readonly step: GraderStep;
+  readonly goStep: Grading['goStep'];
+}) => {
+  const { way, step, goStep } = props;
+  const isOff = !step.studentId && !step.isFinish;
+  return (
+    <button
+      type="button"
+      className={css['step']}
+      data-way={way}
+      data-words={(way === 'on' && (step.piece || step.isFinish)) || undefined}
+      aria-label={step.label}
+      aria-disabled={isOff}
+      title={step.label}
+      onClick={() => !isOff && goStep(step)}
+    >
+      {way === 'on' && (step.piece || step.isFinish) && <span>{step.label}</span>}
+      {!step.isFinish && <Icon name="next" />}
+    </button>
+  );
+};

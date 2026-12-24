@@ -8,7 +8,7 @@ extension Rules.GraderPlace {
   ) {
     self.init(
       classId: classId, assessmentId: assessmentId, studentId: studentId, order: order, byGroup: byGroup,
-      opened: opened, show: show, isFirst: false)
+      opened: opened, show: show, run: nil, isFirst: false)
   }
 }
 
