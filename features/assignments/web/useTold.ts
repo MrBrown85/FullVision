@@ -36,5 +36,11 @@ export function useTold() {
     document.addEventListener('keydown', heard);
     return () => document.removeEventListener('keydown', heard);
   }, []);
-  return { last: isOver ? null : last, tell, undo, drop: () => setLast(null) };
+  return {
+    last: isOver ? null : last,
+    tell,
+    undo,
+    undoLast: !isOver && last?.told.change ? undo : null,
+    drop: () => setLast(null),
+  };
 }

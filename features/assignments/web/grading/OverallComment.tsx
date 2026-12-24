@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { Cell } from '../../../../data-api/marks.ts';
 import { commentLeft } from '../../model/act.ts';
+import { refused } from '../../model/told.ts';
 import { usePage } from '../pageContext.ts';
 import { useTypedBox } from '../useTypedBox.ts';
 import css from './OverallComment.module.css';
@@ -7,7 +9,11 @@ import css from './OverallComment.module.css';
 /** It saves 0.8 seconds after typing stops, or when it is left. */
 const RESTS = 800;
 
-/** The comment on the whole piece. One line, and three while it is typed in or holds words. */
+/** How the keyboard finds it from the last criterion (keys.ts). */
+const OVERALL = { 'data-overall': true };
+
+/** The comment on the whole piece. One line, and three while it is typed in or holds words. Its offers show while the
+    keyboard is in it. */
 export function OverallComment(props: {
   readonly cell: Cell;
   readonly text: string;
@@ -16,23 +22,32 @@ export function OverallComment(props: {
   readonly name: string;
 }) {
   const { cell, text, called, name } = props;
-  const { tell } = usePage();
-  const box = useTypedBox(
-    `comment|${cell.assessmentId}|${cell.studentId}`,
-    text,
-    typed => tell(commentLeft(cell, typed)),
-    RESTS,
-  );
+  const { tell, commentBox } = usePage();
+  const [hasKeyboard, setKeyboard] = useState(false);
+  const save = (typed: string) => tell(commentLeft(cell, typed));
+  const box = useTypedBox(`comment|${cell.assessmentId}|${cell.studentId}`, text, save, RESTS);
   return (
-    <textarea
+    <div
       className={css['comment']}
-      rows={1}
       data-filled={box.value !== '' || undefined}
-      placeholder={`Add an overall comment for ${called}`}
-      aria-label={`Overall comment, ${name}`}
-      value={box.value}
-      onChange={box.onChange}
-      onBlur={box.onBlur}
-    />
+      onFocus={() => setKeyboard(true)}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (!currentTarget.contains(relatedTarget)) setKeyboard(false);
+      }}
+    >
+      {commentBox({
+        cell,
+        rowId: null,
+        box,
+        attributes: {
+          ...OVERALL,
+          placeholder: `Add an overall comment for ${called}`,
+          'aria-label': `Overall comment, ${name}`,
+        },
+        hasOffers: hasKeyboard,
+        save,
+        tell: words => tell(refused(words)),
+      })}
+    </div>
   );
 }

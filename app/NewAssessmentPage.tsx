@@ -83,13 +83,18 @@ function useLeave(form: Form, mayLeave: () => Promise<boolean>) {
       !(await mayLeave()),
     enableBeforeUnload: false,
   });
-  // Back in the Gradebook, the keyboard is on the button that opened this.
+  // Back in the Gradebook, the keyboard is on the button that opened this. On Assignments it is on the changed card's ⋯.
+  const edited = form.editing?.id;
   useEffect(
     () => () => {
       if (document.activeElement === document.body)
-        document.querySelector<HTMLElement>(`a[href^="${NEW_ASSESSMENT_PAGE}"]`)?.focus();
+        document
+          .querySelector<HTMLElement>(
+            edited ? `[data-more="${CSS.escape(edited)}"]` : `a[href^="${NEW_ASSESSMENT_PAGE}"]`,
+          )
+          ?.focus();
     },
-    [],
+    [edited],
   );
   const leave = () => {
     if (router.history.canGoBack()) router.history.back();

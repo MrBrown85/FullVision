@@ -15,8 +15,11 @@ import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
+import { OfferedComment } from './OfferedComment.tsx';
+import { useEditRubric } from './useEditRubric.tsx';
 import { addWorkAt, editAt, NEW_ASSESSMENT_PAGE, printAt, quizAt, STARTERS_PAGE, studentAt } from './pages.ts';
 import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
+import { useFound } from './printList.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useLinkedClass } from './useLinkedClass.ts';
@@ -29,6 +32,9 @@ import { useQuizFirst } from './useQuizFirst.ts';
 import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
 import { useWorkWall } from './useWorkWall.tsx';
+
+/** How long a changed rubric's Undo is up, in milliseconds. */
+const SAVED_LASTS = 10_000;
 
 /** Show, by the words an address has for it. */
 const SHOWS = {
@@ -87,6 +93,7 @@ function ClassAssignments(props: {
         asks={{ open, show }}
         student={student}
         onStudent={setStudent}
+        found={useFound()}
         hasList={use(ListOpen)}
         leads={leads}
       />
@@ -185,6 +192,7 @@ function useLeads(classId: ClassId, linked: Linked) {
       .catch(reportError);
   };
   const bank = useRubricBank(classId, { go, openWork: id => openOther(classId, id) });
+  const editing = useEditRubric(classId, ({ words, change }) => telling.tell({ words, lasts: SAVED_LASTS, change }));
   const beside = (
     <>
       {results.beside}
@@ -192,6 +200,7 @@ function useLeads(classId: ClassId, linked: Linked) {
       {grading.box}
       {printing.box}
       {bank.box}
+      {editing.box}
     </>
   );
   const quizLine: Leads['quizLine'] = (id, show) => (
@@ -201,9 +210,12 @@ function useLeads(classId: ClassId, linked: Linked) {
       pageOf={onlyChanged => quizAt(classId, id, { onlyChanged, show: quizShow(show) })}
     />
   );
+  const commentBox: Leads['commentBox'] = asked => (
+    <OfferedComment {...asked} onEditRubric={() => editing.open(asked.cell.assessmentId)} />
+  );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   const { openResults } = results;
-  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, ...whole };
+  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, commentBox, print, check, ...whole };
   return { leads: { ...leads, openRubrics: bank.open }, beside };
 }
 

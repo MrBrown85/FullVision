@@ -39,6 +39,7 @@ export function BlockOf(props: {
         <Mark shown={shown} />
         {!shown.isGroup && <Printed assessmentId={assessmentId} studentId={studentId} />}
         {!shown.isGroup && <StatusSwitch cell={cell} status={shown.status} label={LABELS.status} />}
+        {shown.under && <span className={css['note']}>{shown.under}</span>}
         <SeparateNote cell={cell} shown={shown} group={block.separateFrom} />
         <WorkIcon assessmentId={assessmentId} studentId={studentId} shown={shown} order={props.order} />
         {rows !== 'waiting' && !byCompetency && (

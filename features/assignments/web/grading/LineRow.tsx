@@ -15,7 +15,7 @@ import {
 import { LABELS } from '../../model/labels.ts';
 import type { Line, LineComment } from '../../model/lines.ts';
 import { usePage } from '../pageContext.ts';
-import { isRowKey, stepRow } from './keys.ts';
+import { afterComment, isRowKey, stepRow } from './keys.ts';
 import { LevelBar } from './LevelBar.tsx';
 import css from './LineRow.module.css';
 import { RowComment } from './RowComment.tsx';
@@ -114,7 +114,7 @@ function useLine({ assessmentId, rowId, line, byCompetency }: Props) {
     toggle: () => setNoting(!isNoting),
     next: (from: HTMLElement) => {
       setNoting(false);
-      stepRow(from, 1);
+      afterComment(from);
     },
   };
   const onKey = (event: KeyboardEvent<HTMLElement>) => {

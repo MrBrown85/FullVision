@@ -203,6 +203,8 @@ export const LABELS = {
   fillRow: 'Set this student’s levels',
   clear: 'Clear',
   seeWork: 'See the Work',
+  missing: 'Missing',
+  excused: 'Excused',
   checklist: 'Checklist',
   noSuggestion: 'No Level Suggested Yet',
   tickHint: 'Tick what you saw. A level is suggested when all of its boxes are ticked.',

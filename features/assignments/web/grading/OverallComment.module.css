@@ -1,29 +1,5 @@
-.comment {
-  composes: edge from '../../../../ui/TextBox.module.css';
-  display: block;
-  width: 100%;
-  height: 36px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 9px;
-  font-size: var(--text-base);
-  line-height: 1.4;
-  resize: none;
-  overflow: hidden;
-  transition: height var(--duration-micro) var(--ease-out);
-}
-
-.comment::placeholder {
-  color: var(--text-2);
-}
-
+/* As tall as one line, and three while it is typed in or holds words. */
 .comment[data-filled],
-.comment:focus {
-  height: calc(3 * 1.4em + 18px);
-  overflow-y: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .comment {
-    transition: none;
-  }
+.comment:focus-within {
+  --comment-h: 72px;
 }

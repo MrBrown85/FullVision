@@ -20,9 +20,9 @@ export function Frame() {
   const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
   const page = useLocation({ select: ({ pathname }) => pathname });
-  // The calendar and Bulk Edit want the room, and show nothing about students.
+  // The calendar and Bulk Edit want the room, and show nothing about students. The list waits, closed, as it was.
   const isWide = useDoor(readAssignView) !== 'assess' && page === '/assignments';
-  const hasList = !WITHOUT_LIST.includes(page) && !isWide;
+  const hasList = !WITHOUT_LIST.includes(page);
   const printing = usePrintList(classId);
   const isHidden = printing?.isListHidden && list.isOpen && !list.isOver;
   // The Dashboard keeps the class that was open until the next has loaded, and so does the list beside it.
@@ -32,20 +32,21 @@ export function Frame() {
       {shownId && classId && (
         <div
           className={css['list']}
-          data-open={list.isOpen && !isHidden}
+          data-open={list.isOpen && !isHidden && !isWide}
           data-narrow={page === REPORTING_PAGE || undefined}
         >
           <Sidebar classId={shownId} picked={classId} />
         </div>
       )}
-      {list.isOver && <div className={css['behind']} onPointerDown={list.close} />}
+      {list.isOver && !isWide && <div className={css['behind']} onPointerDown={list.close} />}
     </>
   );
   return (
     <PickedKeeper>
       <LookFilter>
         <Shell
-          isListOpen={hasList ? list.isOpen && !isHidden : null}
+          isListOpen={hasList ? list.isOpen && !isHidden && !isWide : null}
+          isListOff={isWide}
           onToggleList={isHidden ? printing.showList : list.toggle}
           beside={beside}
           isWaiting={isWaiting}

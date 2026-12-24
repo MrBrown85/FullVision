@@ -24,6 +24,7 @@ export function useCalendar() {
   const { classId, asked, ask } = usePage();
   const [month, setMonth] = useState(() => lastMonth ?? readToday(classId).slice(0, 7));
   const [selected, setSelected] = useState<AssessmentId | null>(null);
+  const [givingDay, setGivingDay] = useState<AssessmentId | null>(null);
   const [openWeeks, setOpenWeeks] = useState<readonly number[]>([]);
   const history = useHistory(setSelected);
   const shown = useDoor(() => readMonth(classId, month, asked));
@@ -48,6 +49,12 @@ export function useCalendar() {
     /** Null once it is filtered out, or gone. */
     piece,
     select: setSelected,
+    /** The one being given an Until day, in its fields. */
+    givingDay,
+    giveDay: (id: AssessmentId | null) => {
+      setGivingDay(id);
+      if (id) setSelected(id);
+    },
     openWeeks,
     toggleWeek: (week: number) =>
       setOpenWeeks(was => (was.includes(week) ? was.filter(each => each !== week) : [...was, week])),

@@ -8,6 +8,7 @@ import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
 import type { CheckPlans } from '../model/bringIn.ts';
+import { NOTHING_BULK } from '../model/bulk.ts';
 import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Told } from '../model/told.ts';
@@ -34,7 +35,15 @@ type Over = { readonly what: 'deleted' | 'bringIn' } | { readonly what: 'sheet';
 /** Where the page leads, and what opens over it. The app says. */
 export type Leads = Pick<
   PageShared,
-  'ways' | 'openGrader' | 'openResults' | 'openClass' | 'quizLine' | 'showAsking' | 'changeGroups' | 'openWall'
+  | 'ways'
+  | 'openGrader'
+  | 'openResults'
+  | 'openClass'
+  | 'quizLine'
+  | 'commentBox'
+  | 'showAsking'
+  | 'changeGroups'
+  | 'openWall'
 > & {
   /** Opens the print box. The page says what it did. */
   readonly print: (id: AssessmentId, onPrinted: (words: string, change: ChangeId) => void) => void;
@@ -51,7 +60,7 @@ export function Assignments(props: Props) {
   const { box, ask } = useQuestion();
   const [over, setOver] = useState<Over | null>(null);
   const deleteWork = useDeleting(classId, ask, told.tell);
-  useSteps(classId, student, onStudent);
+  useSteps(classId, student, props.found, onStudent);
   const { asked, change, list } = page;
   const shared: PageShared = {
     ...leads,
@@ -59,6 +68,8 @@ export function Assignments(props: Props) {
     asked,
     change,
     ask,
+    ...useBulkAsked(),
+    undoLast: told.undoLast,
     isNarrowed: list.isNarrowed,
     tell: told.tell,
     deleteWork,
@@ -93,12 +104,20 @@ export function Assignments(props: Props) {
   );
 }
 
+/** Let go when the class changes or the page is left, not when another view shows. */
+function useBulkAsked() {
+  const [bulk, setBulk] = useState(NOTHING_BULK);
+  return { bulk, setBulk };
+}
+
 interface Props {
   readonly classId: ClassId;
   readonly asks: Asks;
   /** The student picked in the class list, and the way to pick another. */
   readonly student: StudentId | null;
   readonly onStudent: (student: StudentId | null) => void;
+  /** Those the class list's search has found. Null for everyone. */
+  readonly found: readonly StudentId[] | null;
   /** The student list is beside the page. */
   readonly hasList: boolean;
   readonly leads: Leads;
