@@ -26,6 +26,7 @@
 | `classObservations.ts`                                       | Everything noticed in a class, by the class's own days (the web only, so far)                                              |
 | `useUncovered.ts`                                            | Which private notes the teacher is showing (the web's screens)                                                             |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
+| `readAgain.ts`                                               | Asking the server again for a class that didn't load: every Try Again, and the sync dot                                    |
 | `saving.ts`                                                  | What the sync dot shows; no internet; keeping a new release out while typed words are unsaved (the web only)               |
 | `updated.ts`                                                 | The card for a copy too old to save, by today's own rules (`shared/app-old.ts`; the web only)                              |
 | `iconCount.ts`                                               | The App Icon Count: its switch, and loading every class so each is counted (the web only)                                  |

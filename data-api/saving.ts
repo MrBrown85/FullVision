@@ -3,9 +3,9 @@ import { fieldsOf, textOf } from './check.ts';
 import { noteChoice } from './changes.ts';
 import {
   _autoUpdate,
+  _classFresh,
   _isUuid,
   courseLoadFailed,
-  ensureClassFresh,
   getSyncDotState,
   holdUpdate,
   inDemoMode,
@@ -13,6 +13,7 @@ import {
   v2Queue,
 } from './layer.ts';
 import { openClassId } from './open.ts';
+import { readClassAgain } from './readAgain.ts';
 
 export interface Saving {
   /** saved: the server has everything. saving: some is on its way. problem: `words` says what, and it is kept here. */
@@ -46,8 +47,8 @@ export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
 export const trySavingAgain = (): void => {
   retryFromSyncDot();
   const open = openClassId();
-  if (!open || !_isUuid(open) || courseLoadFailed(open)) return;
-  void ensureClassFresh(open);
+  if (!open || !_isUuid(open) || courseLoadFailed(open) || _classFresh[open] || isOffline()) return;
+  readClassAgain(open).catch(reportError);
   noteChoice(); // the check that starts is told by nothing else
 };
 

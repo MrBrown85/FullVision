@@ -10,7 +10,6 @@ import {
   _isUuid,
   _refreshState,
   _useSupabase,
-  ClassCopies,
   courseLoadFailed,
   COURSES,
   courseDisplayName,
@@ -24,6 +23,7 @@ import {
   setActiveTerm,
 } from './layer.ts';
 import { isLocked } from './open.ts';
+import { hasSavedCopy } from './readAgain.ts';
 import { isOffline } from './saving.ts';
 
 /** How the class shows a grade. */
@@ -67,7 +67,7 @@ export const readClassProblem = (classId: ClassId): string => _classStateText(cl
  * offline: that copy, with no internet to check it. As today, the page shows it as it is, none included: the offline bar
  *   and the sync dot say the rest.
  * failed: the last load failed, or its check ended with no answer. `hasSavedCopy` says if there is anything to show.
- *   `trySavingAgain` asks again. */
+ *   `readClassAgain` asks again. */
 export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 
 /** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
@@ -84,9 +84,6 @@ function isChecked(classId: ClassId): boolean {
   // One made here has nothing on the server to check, until it is opened again.
   return _classFresh[classId] ?? (!_isUuid(classId) || firstIdOf(classId) !== classId);
 }
-
-/** Whether this device holds a copy of it. A failed load leaves an empty class in memory when there is none. */
-export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
 
 function stateOf(classId: ClassId): ClassState {
   // The server can't load a class it hasn't named yet, which says nothing of the class.

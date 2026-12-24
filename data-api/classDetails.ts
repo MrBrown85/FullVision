@@ -2,26 +2,22 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
+import { firstIdOf, isClassRead, readClassState } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
   _classUnavailable,
   COURSES,
   courseBlockLabel,
-  courseLoadFailed,
-  ensureClassFresh,
   getActiveCourse,
-  initData,
   isCourseArchived,
-  isSupabaseDegraded,
   loadClass,
   normalizeCourseBlock,
-  retrySupabaseRecovery,
   sortCoursesByBlock,
   tellData,
   updateCourse,
 } from './layer.ts';
+import { hasSavedCopy } from './readAgain.ts';
 import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
 
@@ -88,15 +84,6 @@ export async function readClassesIn(first: ClassId): Promise<void> {
     await loadClass(id);
     tellData('data');
   }
-}
-
-/** For a class that did not load (`problem`, or the state `failed`). Ends when the server has answered, or hasn't. */
-export async function readClassAgain(classId: ClassId): Promise<void> {
-  await retrySupabaseRecovery(); // the server was left out since the start: nothing else asks it
-  if (!isSupabaseDegraded())
-    // Its saved copy is here and only the check of it failed: opening it again would lock the page and not wait.
-    await (isClassRead(classId) && !courseLoadFailed(classId) ? ensureClassFresh(classId) : initData(classId));
-  tellData('data');
 }
 
 /** What the teacher types about a class. Its grade level is not here: it can change how a percent rounds. */

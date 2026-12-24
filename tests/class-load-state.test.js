@@ -14,8 +14,9 @@ const whenOnline = [];
 const { addEventListener } = globalThis;
 globalThis.addEventListener = (type, listener) => type === 'online' && whenOnline.push(listener);
 const { onChange } = await import('../data-api/changes.ts');
-const { readClassAgain, readClassDetails, readEveryClass } = await import('../data-api/classDetails.ts');
+const { readClassDetails, readEveryClass } = await import('../data-api/classDetails.ts');
 const { readClassState } = await import('../data-api/classes.ts');
+const { readClassAgain } = await import('../data-api/readAgain.ts');
 const { trySavingAgain } = await import('../data-api/saving.ts');
 globalThis.addEventListener = addEventListener;
 
@@ -154,22 +155,44 @@ it('says a check that ended with no answer failed, and Try Again checks again', 
   expect(readClassState(CID)).toBe('here');
 });
 
-it('reads a class again, and is done when the server has answered: a load or a check that failed', async () => {
-  for (const isSaved of [false, true]) {
-    answer({ data: { gradebook: {} }, error: isSaved ? null : { message: 'no answer' } });
-    await (isSaved ? openSaved([]) : initData(CID));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(readClassState(CID)).toBe('failed');
-    ask();
-    const done = vi.fn();
-    const again = readClassAgain(CID).then(done);
-    await vi.advanceTimersByTimeAsync(3100);
-    expect([done.mock.calls.length, _pageLocks.checking]).toEqual([0, 0]);
-    answer({ data: { not_modified: true }, error: null });
-    await vi.advanceTimersByTimeAsync(0);
-    await again;
-    expect(readClassState(CID)).toBe('here');
-  }
+const NO_ANSWER = { data: null, error: { message: 'no answer' } };
+it.each([
+  ['its load failed', false, NO_ANSWER],
+  ['the check of its saved copy failed', true, NO_ANSWER],
+  ['that check got no version', true, { data: { gradebook: {} }, error: null }],
+])('reads a class again after %s, and is done when the server answers', async (_, isSaved, first) => {
+  answer(first);
+  await (isSaved ? openSaved([]) : initData(CID));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(readClassState(CID)).toBe('failed');
+  ask();
+  const done = vi.fn();
+  readClassAgain(CID).then(done);
+  await vi.advanceTimersByTimeAsync(3100);
+  expect([done.mock.calls.length, _pageLocks.checking]).toEqual([0, 0]);
+  answer({ data: isSaved ? { not_modified: true } : { version: 8, gradebook: {} }, error: null });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(done).toHaveBeenCalled();
+  expect(readClassState(CID)).toBe('here');
+});
+
+it.each(['the server never answers', 'a save is stuck'])('stops waiting after 30 seconds when %s', async why => {
+  answer(NO_ANSWER);
+  await openSaved([]);
+  await vi.advanceTimersByTimeAsync(0);
+  ask();
+  if (why === 'a save is stuck') vi.spyOn(v2Queue, 'stats').mockReturnValue({ queued: 1, online: true });
+  const done = vi.fn();
+  readClassAgain(CID).then(done);
+  await vi.advanceTimersByTimeAsync(29_000);
+  expect(done).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(done).toHaveBeenCalled();
+  // What it asked goes on.
+  setOnline(true);
+  answer({ data: { not_modified: true }, error: null });
+  await vi.advanceTimersByTimeAsync(250);
+  expect(readClassState(CID)).toBe('here');
 });
 
 it('reads a class again when the app started with no connection and left the server out', async () => {
