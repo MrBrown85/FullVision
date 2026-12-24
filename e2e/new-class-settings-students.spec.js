@@ -236,18 +236,35 @@ test('another device’s change takes the place of refused words, and the row sa
   await box(page, 'First name', 'Sol Zimmer').fill('Solomon');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('alert')).toHaveCount(1);
-  await page.evaluate(
-    ([cid, id]) => {
-      const kept = window.getStudents(cid).filter(each => each.id !== 42);
-      window.saveStudents(
-        cid,
-        kept.map(each => (each.id === id ? { ...each, firstName: 'Solveig' } : each)),
-      );
-    },
-    [CID, SOL.id],
-  );
+  const setElsewhere = firstName =>
+    page.evaluate(
+      ([cid, id, name]) => {
+        const kept = window.getStudents(cid).filter(each => each.id !== 42);
+        window.saveStudents(
+          cid,
+          kept.map(each => (each.id === id ? { ...each, firstName: name } : each)),
+        );
+      },
+      [CID, SOL.id, firstName],
+    );
+  await setElsewhere('Solveig');
   await expect(box(page, 'First name', 'Solveig Zimmer')).toHaveValue('Solveig');
   await expect(page.getByRole('alert')).toHaveCount(0);
+  // Set back to what it was, it has nothing to say either.
+  await setElsewhere('Sol');
+  await expect(box(page, 'First name', 'Sol Zimmer')).toHaveValue('Sol');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('leaving one box for another in one step keeps the refusal of the box left', async ({ page }) => {
+  await signIn(page);
+  await page.evaluate(cid => window.getStudents(cid).push({ id: 42 }), CID);
+  await box(page, 'First name', 'Sol Zimmer').fill('');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('alert')).toHaveText('First name is required.');
+  await box(page, 'Last name', 'Sol Zimmer').fill('Zimmerman');
+  await box(page, 'First name', 'Sol Zimmer').evaluate(first => first.focus());
+  await expect(page.getByRole('alert')).toHaveText('The change was not saved. Try again.');
 });
 
 test('a teacher who can only view the class changes nothing', async ({ page }) => {

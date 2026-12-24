@@ -26,6 +26,8 @@ import {
   designationCell,
   readStudentTab,
   refusalSays,
+  refusalsAfter,
+  refusalsLeft,
   says,
   studentBoxes,
 } from '../../features/class-settings/model/students.ts';
@@ -85,6 +87,8 @@ globalThis.FullVisionRules = {
   readStudentTab,
   designationCell,
   refusalSays,
+  refusalsAfter,
+  refusalsLeft,
   openPrintBox,
   keepPrintChoices,
   readPrintBox,

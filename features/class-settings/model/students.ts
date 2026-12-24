@@ -115,6 +115,35 @@ export function designationCell(of: StudentRow): DesignationCell {
   };
 }
 
+/** A change to a student that was refused. */
+export interface Refused {
+  /** Null: a designation, or English Language Learner. */
+  readonly what: StudentDetail | null;
+  readonly reason: StudentRefusal;
+  /** What was saved then. */
+  readonly over: string;
+}
+
+const savedIn = (row: StudentRow, what: StudentDetail | null): string => (what === null ? '' : row[what]);
+
+/** A row's refusals after another try. Null: it saved, or nothing in the box is left to save. */
+export function refusalsAfter(
+  refusals: readonly Refused[],
+  row: StudentRow,
+  what: StudentDetail | null,
+  reason: StudentRefusal | null,
+): readonly Refused[] {
+  const others = refusals.filter(each => each.what !== what && each.what !== null);
+  return reason ? [...others, { what, reason, over: savedIn(row, what) }] : others;
+}
+
+/** A row's refusals as the row is now. Another device's change to a box takes the place of what was typed in it, so its
+    refusal is dropped, for good: keep this answer. The same list when none is. */
+export function refusalsLeft(refusals: readonly Refused[], row: StudentRow): readonly Refused[] {
+  const left = refusals.filter(({ what, over }) => over === savedIn(row, what));
+  return left.length === refusals.length ? refusals : left;
+}
+
 /** What a row says when changes to it were refused. '' when none was. */
 export function refusalSays(reasons: readonly StudentRefusal[]): string {
   if (!reasons.length) return '';

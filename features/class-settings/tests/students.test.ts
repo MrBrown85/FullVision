@@ -3,7 +3,15 @@ import type { StudentRow } from '../../../data-api/classStudents.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { Places } from '../model/students.ts';
-import { designationCell, refusalSays, says, studentBoxes, studentTab } from '../model/students.ts';
+import {
+  designationCell,
+  refusalSays,
+  refusalsAfter,
+  refusalsLeft,
+  says,
+  studentBoxes,
+  studentTab,
+} from '../model/students.ts';
 
 const Q = { code: 'Q', name: 'Learning Disability', words: '', needsIep: true, isModified: false };
 
@@ -121,4 +129,23 @@ it('says why a change to a row was refused', () => {
   expect(refusalSays([])).toBe('');
   expect(refusalSays(['blank first name'])).toBe('First name is required.');
   expect(refusalSays(['blank first name', 'not saved'])).toBe('The change was not saved. Try again.');
+});
+
+it('drops a refusal for good when another device changes the box, even back to what it was', () => {
+  const refused = refusalsAfter([], sol, 'firstName', 'not saved');
+  expect(refusalsLeft(refused, { ...sol, lastName: 'Zimmer' })).toBe(refused);
+  const left = refusalsLeft(refused, { ...sol, firstName: 'Saul' });
+  expect(left).toEqual([]);
+  expect(refusalsLeft(left, sol)).toEqual([]);
+});
+
+it('keeps the other boxes’ refusals when one is tried again, but not a refused designation’s', () => {
+  const both = refusalsAfter(refusalsAfter([], sol, 'lastName', 'not saved'), sol, null, 'not saved');
+  expect(both.map(({ what }) => what)).toEqual(['lastName', null]);
+  expect(refusalsLeft(both, sol)).toBe(both);
+  expect(refusalsAfter(both, sol, 'firstName', 'blank first name').map(({ what }) => what)).toEqual([
+    'lastName',
+    'firstName',
+  ]);
+  expect(refusalsAfter(both, sol, 'lastName', null)).toEqual([]);
 });
