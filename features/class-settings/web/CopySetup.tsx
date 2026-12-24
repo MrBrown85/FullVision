@@ -5,7 +5,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { CopyPlan } from '../model/copySetup.ts';
-import { alreadySaid, copiedSaid, copyOf, PARTS_AT_FIRST, planCopy } from '../model/copySetup.ts';
+import { alreadySaid, copiedSaid, copyOf, partsAtFirst, planCopy } from '../model/copySetup.ts';
 import { LABELS } from '../model/labels.ts';
 import { CopyChoices } from './CopyChoices.tsx';
 import { CopyReview } from './CopyReview.tsx';
@@ -70,7 +70,7 @@ export function CopySetup(props: Props) {
   const [way, setWay] = useState(start.way);
   const [into, setInto] = useState<readonly ClassId[]>([]);
   const [source, setSource] = useState(classes[0]?.id ?? classId);
-  const [chosen, setChosen] = useState<readonly SetupPart[]>(start.only ? [start.only] : PARTS_AT_FIRST);
+  const [chosen, setChosen] = useState<readonly SetupPart[]>(start.only ? [start.only] : partsAtFirst());
   const [from, to] = way === 'to' ? [classId, into] : [source, [classId]];
   const { plans, setPlans, isBusy, review, copy } = useCopy(props, from, to, chosen);
   useEffect(() => {

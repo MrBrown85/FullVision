@@ -174,7 +174,8 @@ export const isBlankStudent = ({ codes, ...words }: NewStudent): boolean =>
   !codes.length && Object.values(words).every(word => !word.trim());
 
 /** After Save and Add Another. */
-export function addedSays({ preferred, firstName, lastName }: NewStudent): string {
+export function addedSays(added: NewStudent): string {
+  const { preferred, firstName, lastName } = added;
   const name = `${preferred.trim() || firstName.trim()} ${lastName.trim()}`.trim();
   return `Added ${name}. Type the next student, or press Escape to close.`;
 }

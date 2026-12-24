@@ -1,0 +1,312 @@
+import SwiftUI
+import TeacherKit
+
+private typealias Labels = Rules.ClassSettingsReflectLabels
+
+/// Reflect: each reflection on its card, with its answers or the builder in their place
+/// (features/class-settings/web/ReflectTab.tsx).
+struct ReflectTabView: View {
+  let model: ReflectModel
+  let className: String
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Look.space4) {
+        if let building = model.building {
+          BuilderView(model: building)
+        } else if let id = model.answersTo {
+          AnswersView(model: model, id: id, className: className)
+        } else if let now = model.now {
+          HStack {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(Labels.reflections).font(.system(size: Look.textLg, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+              Hint(Labels.about)
+            }
+            Spacer(minLength: 0)
+            Button(Labels.newReflection) { model.build("") }.buttonStyle(.borderedProminent)
+          }
+          ForEach(now.cards, id: \.key) { ReflectCardPart(model: model, card: $0, others: now.others) }
+        } else {
+          Text(Labels.loading)
+        }
+      }
+      .frame(maxWidth: 1000, alignment: .leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.bottom, Look.space5)
+    }
+    .reads(model.asked) { try await model.read() }
+    .task { try? await model.desk.door.askForReflections(model.classId) }
+  }
+}
+
+/// One reflection: its switch, who has answered, and what can be done with it
+/// (features/class-settings/web/ReflectCardView.tsx). Deleting one waits for Colin's review.
+private struct ReflectCardPart: View {
+  let model: ReflectModel
+  let card: Rules.ReflectLine
+  let others: [Rules.ReflectOther]
+  @State private var isShown = false
+  @State private var isDating = false
+
+  var body: some View {
+    let isOn = card.isOn || model.turning.contains(card.key)
+    SettingsCard(title: card.title) {
+      Toggle(
+        card.title,
+        isOn: Binding {
+          isOn
+        } set: { isOn in
+          Task { await model.turn(card, on: isOn) }
+        }
+      )
+      .toggleStyle(.switch).labelsHidden()
+      .disabled(!card.canTurn || model.turning.contains(card.key))
+    } inside: {
+      if card.needsGrade { grade }
+      let about = [card.about, isOn ? "" : Labels.notSeen].filter { !$0.isEmpty }.joined(separator: " · ")
+      if !about.isEmpty { Hint(about) }
+      if card.isClosed { Hint(card.stateWords) }
+      if card.isOn { whileOn } else if card.isOwn || card.hasAnswers { whileOff }
+      if let said = model.said[card.key] { Notice { Text(said) } }
+    }
+    .opacity(isOn ? 1 : 0.85)
+  }
+
+  private var grade: some View {
+    Picker(
+      Labels.gradeForTheme,
+      selection: Binding {
+        model.grade
+      } set: {
+        model.grade = $0
+      }
+    ) {
+      Text(Labels.gradeForTheme).tag(Double?.none)
+      ForEach([8.0, 9, 10, 11, 12], id: \.self) { Text("Grade \(Int($0))").tag(Double?.some($0)) }
+    }
+    .labelsHidden()
+    .fixedSize()
+  }
+
+  @ViewBuilder private var whileOn: some View {
+    HStack(alignment: .top, spacing: Look.space6) {
+      fact(Labels.status, card.stateWords, card.untilWords)
+      VStack(alignment: .leading, spacing: 2) {
+        Hint(Labels.answered)
+        Text(card.answered).bold()
+        ProgressView(value: card.share).frame(width: 140).accessibilityHidden(true)
+      }
+      fact(Labels.notAnswered, card.notAnswered, "")
+    }
+    Wrapping(across: Look.space2, down: Look.space2) {
+      Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.borderedProminent)
+      Button(isShown ? Labels.hideQuestions : Labels.showQuestions) { isShown.toggle() }
+      Button(card.closes.isEmpty ? Labels.setClosing : Labels.changeClosing) { isDating.toggle() }
+      if card.isOwn { copyMenu }
+    }
+    if isDating { ClosingDate(model: model, card: card) { isDating = false } }
+    if isShown {
+      if card.isOwn {
+        QuestionList(questions: card.questions.map(QuestionLook.init))
+        Button(Labels.editQuestions) { model.build(card.id) }
+      } else {
+        ReadyQuestions(model: model, card: card)
+      }
+    }
+  }
+
+  private func fact(_ name: String, _ words: String, _ more: String) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Hint(name)
+      Text(words).bold()
+      if !more.isEmpty { Text(more) }
+    }
+  }
+
+  /// What students wrote can still be read, and a teacher's own still changed.
+  private var whileOff: some View {
+    HStack(spacing: Look.space2) {
+      if card.hasAnswers {
+        Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.borderedProminent)
+      }
+      if card.isOwn {
+        Button(Labels.editQuestions) { model.build(card.id) }
+        copyMenu
+      }
+    }
+  }
+
+  @ViewBuilder private var copyMenu: some View {
+    if !others.isEmpty {
+      Menu(Labels.copyTo) { ForEach(others) { other in Button(other.name) { model.copy(card, to: other) } } }
+        .fixedSize()
+    }
+  }
+}
+
+/// A reflection's last day, if it has one (features/class-settings/web/ClosingDate.tsx).
+private struct ClosingDate: View {
+  let model: ReflectModel
+  let card: Rules.ReflectLine
+  let done: () -> Void
+  @State private var day = Date.now
+  @State private var problem = ""
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      HStack(spacing: Look.space2) {
+        Text(Labels.closes)
+        DatePicker(Labels.closes, selection: $day, displayedComponents: .date).labelsHidden()
+        Button(Labels.saveClosing) { save(Day.of(day)) }.buttonStyle(.borderedProminent)
+        if !card.closes.isEmpty { Button(Labels.noClosing) { save("") } }
+        Button(Rules.ClassSettingsLabels.cancel, action: done)
+      }
+      if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
+    }
+    .onAppear { day = Day.date(card.closes) ?? .now }
+  }
+
+  private func save(_ day: String) {
+    Task {
+      problem = await model.close(card, on: day)
+      if problem.isEmpty { done() }
+    }
+  }
+}
+
+/// A ready-made reflection's questions, changed in place for this class. Each saves as its box is left
+/// (features/class-settings/web/ReadyQuestions.tsx).
+private struct ReadyQuestions: View {
+  let model: ReflectModel
+  let card: Rules.ReflectLine
+  @State private var isAdding = false
+
+  var body: some View {
+    let id = card.id
+    VStack(alignment: .leading, spacing: Look.space4) {
+      ForEach(card.ready) { question in
+        VStack(alignment: .leading, spacing: Look.space1) {
+          head(question.number, question.kind) { model.takeOut(question, of: card) }
+          WordsBox(name: "Question \(Int(question.number))", saved: question.words) { words in
+            guard !words.isEmpty else { return }
+            model.save(card) { try await $0.setQuestionWords($1, id: id, questionId: question.id, words: words) }
+          }
+          if question.isAboutCores { cores(question) } else if !question.under.isEmpty { Hint(question.under) }
+        }
+      }
+      if isAdding {
+        let number = Double(card.ready.count + 1)
+        VStack(alignment: .leading, spacing: Look.space1) {
+          head(number, "Written answer") { isAdding = false }
+          WordsBox(name: "Question \(Int(number))", saved: "", isFirst: true) { words in
+            isAdding = false
+            if !words.isEmpty { model.save(card) { try await $0.addQuestion($1, id: id, words: words) } }
+          }
+        }
+      }
+      if card.hasCheckIn { checkIn }
+      Button(Labels.addQuestion) { isAdding = true }
+      if card.hasCheckIn {
+        VStack(alignment: .leading, spacing: Look.space1) {
+          Text(Labels.familyWords).fontWeight(.medium)
+          WordsBox(name: Labels.familyWords, saved: card.familyWords) { words in
+            model.save(card) { try await $0.setFamilyWords($1, id: id, words: words) }
+          }
+        }
+      }
+      Hint(Labels.thisClassOnly)
+    }
+  }
+
+  private func head(_ number: Double, _ kind: String, remove: @escaping () -> Void) -> some View {
+    HStack {
+      Hint("\(Int(number)) · \(kind)")
+      Spacer(minLength: 0)
+      Button(Labels.remove, action: remove).buttonStyle(.link)
+        .accessibilityLabel("Remove question \(Int(number))")
+    }
+  }
+
+  private func cores(_ question: Rules.ReadyLine) -> some View {
+    let id = card.id
+    func set(_ cores: [String]) {
+      model.save(card) { try await $0.setQuestionCores($1, id: id, questionId: question.id, cores: cores) }
+    }
+    return Wrapping(across: 6, down: 6) {
+      Hint(Labels.cores).fixedSize()
+      ForEach(question.cores) { core in
+        Button("\(core.name) ×") { set(question.cores.map(\.id).filter { $0 != core.id }) }
+          .controlSize(.small).accessibilityLabel("Remove \(core.name)")
+      }
+      if !question.others.isEmpty {
+        Menu(Labels.addCore) {
+          ForEach(question.others) { core in Button(core.name) { set(question.cores.map(\.id) + [core.id]) } }
+        }
+        .controlSize(.small).fixedSize()
+      }
+    }
+  }
+
+  private var checkIn: some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      HStack {
+        Hint("\(card.ready.count + 1) · \(Labels.checkIn) · \(Labels.askedWith)")
+        Spacer(minLength: 0)
+        Toggle(
+          Labels.checkIn,
+          isOn: Binding {
+            card.isCheckInOn
+          } set: {
+            model.setCheckIn(card, $0)
+          }
+        )
+        .toggleStyle(.switch).labelsHidden().controlSize(.small)
+      }
+      Hint(card.checkInAsks)
+    }
+  }
+}
+
+/// Words that save as the box is left. Escape puts the saved ones back (features/class-settings/web/WordsBox.tsx).
+private struct WordsBox: View {
+  let name: String
+  let saved: String
+  var isFirst = false
+  let save: (String) -> Void
+  @State private var typed: String?
+  @FocusState private var isIn: Bool
+
+  var body: some View {
+    TextField(
+      name,
+      text: Binding {
+        typed ?? saved
+      } set: {
+        if $0 != typed ?? saved { typed = $0 }
+      }, axis: .vertical
+    )
+    .labelsHidden()
+    .textFieldStyle(.roundedBorder)
+    .lineLimit(1...6)
+    .focused($isIn)
+    .onExitCommand {
+      typed = nil
+      isIn = false
+    }
+    .onSubmit { isIn = false }
+    .onChange(of: isIn) { _, now in if !now { leave() } }
+    .onAppear { if isFirst { isIn = true } }
+    .onDisappear(perform: leave)
+  }
+
+  private func leave() {
+    guard let typed else {
+      if isFirst { save("") }
+      return
+    }
+    self.typed = nil
+    let words = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    if words != saved || isFirst { save(words) }
+  }
+}

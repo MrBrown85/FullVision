@@ -10,13 +10,18 @@ struct ClassSettingsList: View {
   let tab: String
   @Environment(Desk.self) private var desk
   @State private var rows: [Rules.ClassRow] = []
+  @State private var isRestoring = false
+
+  /// The tab that is New Class: no class's own.
+  static let new = "new"
 
   var body: some View {
     let archived = rows.filter(\.details.archived)
+    let isNew = tab == ClassSettingsList.new
     let chosen = Binding<Door.ClassId?> {
-      classId
+      isNew ? nil : classId
     } set: {
-      if let id = $0 { desk.place = .classSettings(id, tab: tab) }
+      if let id = $0 { desk.place = .classSettings(id, tab: isNew ? "details" : tab) }
     }
     List(selection: chosen) {
       Section(Labels.classes) { ForEach(rows.filter { !$0.details.archived }, id: \.details.id, content: row) }
@@ -25,10 +30,11 @@ struct ClassSettingsList: View {
     .listStyle(.sidebar)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       HStack {
-        Link(Labels.newClass, destination: Today.at("/dashboard", [URLQueryItem(name: "manage", value: "new")]))
+        Button(Labels.newClass) { desk.place = .classSettings(classId, tab: ClassSettingsList.new) }
         Spacer()
-        Link(Labels.restore, destination: Today.at("/dashboard", [URLQueryItem(name: "manage", value: "details")]))
+        Button(Labels.restore) { isRestoring = true }
       }
+      .buttonStyle(.link)
       .font(.system(size: Look.textSm))
       .foregroundStyle(Look.link)
       .padding(.horizontal, Look.space4)
@@ -37,6 +43,7 @@ struct ClassSettingsList: View {
     .task(id: desk.version) {
       if let now = try? await desk.door.rules.readClassRows(), !Task.isCancelled, rows != now { rows = now }
     }
+    .sheet(isPresented: $isRestoring) { RestoreClass(desk: desk) }
   }
 
   private func row(_ row: Rules.ClassRow) -> some View {

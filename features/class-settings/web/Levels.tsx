@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ClassCompetency } from '../../../data-api/classMap.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import type { LevelWords } from '../../../data-api/levelWords.ts';
+import type { LevelMeaning } from '../../../data-api/levelWords.ts';
 import { askForLevelWords, readLevelWords, saveLevelWords } from '../../../data-api/levelWords.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Competencies.module.css';
@@ -51,7 +51,7 @@ export function Levels({ classId, competency }: { readonly classId: ClassId; rea
 }
 
 function Lines(props: {
-  readonly levels: readonly LevelWords[];
+  readonly levels: readonly LevelMeaning[];
   readonly typed: Typed;
   readonly onType: (typed: Typed) => void;
 }) {

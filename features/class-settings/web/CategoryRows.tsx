@@ -12,6 +12,7 @@ import {
   moveWork,
   placeCategory,
   savedOthers,
+  weightTyped,
   workIn,
 } from '../model/percentDraft.ts';
 import { askDeleteOnly, MODES, modeName, movingSaid, uncategorizedSaid } from '../model/percentWords.ts';
@@ -163,7 +164,7 @@ function Weight({ weight, onType }: { readonly weight: number; readonly onType: 
       value={typed ?? String(weight)}
       onChange={event => {
         setTyped(event.target.value);
-        onType(Math.max(0, Number.parseFloat(event.target.value) || 0));
+        onType(weightTyped(event.target.value));
       }}
       onBlur={() => setTyped(null)}
     />

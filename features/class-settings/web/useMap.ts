@@ -6,7 +6,7 @@ import { saveMap } from '../../../data-api/mapChanges.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { askDropFolder, askMap, askRemove } from '../model/competencies.ts';
 import { LABELS } from '../model/labels.ts';
-import type { Question } from '../model/moves.ts';
+import type { SettingsQuestion } from '../model/moves.ts';
 import type { TabProps } from './TabProps.ts';
 
 export interface MapEditor {
@@ -14,7 +14,11 @@ export interface MapEditor {
   /** Saves at once: for what can't move a grade. */
   readonly save: (changes: readonly MapChange[]) => void;
   /** Asks first when a grade would move. With a question, always asks it. True once it is saved. */
-  readonly change: (changes: readonly MapChange[], title?: string, question?: Question | null) => Promise<boolean>;
+  readonly change: (
+    changes: readonly MapChange[],
+    title?: string,
+    question?: SettingsQuestion | null,
+  ) => Promise<boolean>;
   /** Always asks when the folder holds any. */
   readonly dropFolder: (folder: MapFolder) => Promise<boolean>;
   readonly remove: (going: readonly ClassCompetency[]) => Promise<boolean>;

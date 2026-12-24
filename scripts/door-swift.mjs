@@ -42,7 +42,9 @@ const capital = word => word[0].toUpperCase() + word.slice(1);
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
 /** A word Swift keeps for itself is a name in backticks. */
 const swiftName = name =>
-  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private'].includes(name) ? `\`${name}\`` : name;
+  ['return', 'class', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private'].includes(name)
+    ? `\`${name}\``
+    : name;
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
 const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 
@@ -51,9 +53,19 @@ function labelsSwift() {
   const pages = readdirSync(resolve(ROOT, 'features'))
     .filter(page => existsSync(resolve(ROOT, 'features', page, 'model/labels.ts')))
     .sort()
-    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
-  return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
-    const labels = declared(file).words.get('LABELS') ?? [];
+    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`, 'LABELS']);
+  // A page with many words keeps some in a file of their own: importLabels.ts, `IMPORT_LABELS`.
+  const parts = pages.flatMap(([name, file]) =>
+    readdirSync(resolve(ROOT, posix.dirname(file)))
+      .filter(each => /^[a-z]+Labels\.ts$/.test(each))
+      .sort()
+      .map(each => {
+        const part = each.replace('Labels.ts', '');
+        return [name + capital(part), `${posix.dirname(file)}/${each}`, `${part.toUpperCase()}_LABELS`];
+      }),
+  );
+  return [...pages, ...parts, ['Shared', 'ui/labels.ts', 'LABELS']].flatMap(([name, file, words]) => {
+    const labels = declared(file).words.get(words) ?? [];
     const lines = labels.map(
       ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
     );
@@ -173,7 +185,11 @@ export class Swift {
     const list = type.type === 'TSIndexedAccessType' && type.objectType.exprName?.name;
     if (!list) return null;
     const file = this.where('lists', list, from);
-    return file ? file.lists.get(list).map(e => e.value) : this.stop(`No list called ${list}`);
+    if (!file) return this.stop(`No list called ${list}`);
+    // `[...OWN, 'more']` has another list's words in it.
+    const values = each =>
+      each.type === 'SpreadElement' ? file.lists.get(each.argument.name).flatMap(values) : each.value;
+    return file.lists.get(list).flatMap(values);
   }
 
   /** The names of an interface's fields. */

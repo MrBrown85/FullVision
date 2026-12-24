@@ -17,6 +17,7 @@ const SUPABASE = 'vendor/supabase.min.js';
 const WORD_READERS = ['vendor/mammoth/mammoth.browser.min.js', 'vendor/fflate/fflate.min.js'];
 const PAGE_STYLES = 'app/base.css';
 const BANK = 'curriculum_by_course.json';
+const CROSSWALK = 'curriculum_crosswalk.json';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
  * gives it, the sample class, then the door and the page rules. `measuring` is what its page of report sheets runs,
@@ -154,6 +155,7 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   writeFileSync(resolve(dir, 'sound-page.js'), playing);
   writeFileSync(resolve(dir, 'sound-page.html'), SOUND_PAGE);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
+  copyFileSync(resolve(ROOT, CROSSWALK), resolve(dir, CROSSWALK));
   // Demo Mode's work, which the Grader shows.
   for (const name of readdirSync(resolve(ROOT, 'assets')).filter(each => each.startsWith('sample-')))
     cpSync(resolve(ROOT, 'assets', name), resolve(dir, 'assets', name), { recursive: true });

@@ -17,8 +17,13 @@ extension Engine {
 
   static let fileScheme = "fullvision-file:"
 
-  /// A file of Demo Mode's class (assets/sample-…), packed into the app.
+  /// A file of Demo Mode's class (assets/sample-…), or what an older class's competencies became, packed into the app.
   private func sample(_ address: String) -> Data? {
+    if address == "/curriculum_crosswalk.json" {
+      return resources.url(forResource: "curriculum_crosswalk", withExtension: "json").flatMap {
+        try? Data(contentsOf: $0)
+      }
+    }
     let parts = address.split(separator: "/")
     guard parts.count == 3, parts[0] == "assets", parts[1].hasPrefix("sample-"), !parts.contains("..") else {
       return nil

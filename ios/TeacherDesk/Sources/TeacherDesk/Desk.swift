@@ -34,7 +34,9 @@ public final class Desk {
     get { placed }
     set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
   }
-  var placed = Place.page(.dashboard)
+  var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
+  @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
@@ -46,6 +48,8 @@ public final class Desk {
   /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
   @ObservationIgnored var workLink: WorkLink?
   var workVisit = 0
+  /// What Class Settings keeps while the teacher is on another tab, class or page.
+  @ObservationIgnored var classSettings = SettingsKept()
   /// Assignments shows its calendar or Bulk Edit, which take the student list's room.
   var isListAway = false
   /// What a save of the assessment form left to do in other classes, and what it says, over whichever page is open.
@@ -218,6 +222,7 @@ public final class Desk {
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    classSettings = SettingsKept()
     finish = {}
     stopIconCount()
   }
