@@ -118,7 +118,8 @@ export function Composer({ classId, ref, onRefused }: Props) {
         />
       )}
       <FileChooser input={files} onChoose={chosen => void addFiles(classId, chosen).catch(reportError)} />
-      {does.isCancelled && <UndoMessage words={LABELS.cancelled} onUndo={does.undo} onGone={does.forget} />}
+      {/* What it says beside Undo waits on the owner. */}
+      {does.isCancelled && <UndoMessage words="" onUndo={does.undo} onGone={does.forget} />}
     </div>
   );
 }
