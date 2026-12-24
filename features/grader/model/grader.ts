@@ -27,7 +27,7 @@ import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
-import { endsOn, openUnit, stepsFrom } from './queue.ts';
+import { endsOn, openUnit, stepsFrom, worksOwner } from './queue.ts';
 import type { GraderWorkSide } from './studentWork.ts';
 import { workSideOf } from './studentWork.ts';
 
@@ -95,6 +95,9 @@ interface GraderGrade {
 export interface GraderShown {
   /** Whose mark is on the page. Everything here is saved for it: a group's goes to every member still with it. */
   readonly cell: Cell;
+  /** Whose work is beside it. In a group it can be another member's than `cell`: their pictures and writing open under
+      this one, and nothing is saved for it. */
+  readonly workCell: Cell;
   /** Whose cell the page behind goes back to when it closes. */
   readonly endsOn: StudentId;
   readonly kind: 'standard' | 'advanced' | 'singlePoint' | 'competencies' | 'points' | 'complete' | 'dibels';
@@ -207,7 +210,8 @@ function workOf(cell: Cell, unit: GradeUnit, status: Mark['status'], students: r
   if (!work) return { work, workFailed: door.didWorkFail(classId) ? LABELS.workFailed : '' };
   const isIn = (id: StudentId) => Boolean(door.readStudentWork(classId, id, assessmentId)?.sent);
   const others = work.sent?.forGroup ? [] : unit.members.filter(id => id !== cell.studentId);
-  return { work: workSideOf(work, status, { students, areOthersIn: others.some(isIn) }), workFailed: '' };
+  const whose = { students, isInGroup: unit.members.length > 1, areOthersIn: others.some(isIn) };
+  return { work: workSideOf(work, status, whose), workFailed: '' };
 }
 
 /** Null once the assessment, the student or the group is gone, which closes it. */
@@ -219,15 +223,17 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const student = students.find(({ id }) => id === unit?.studentId);
   if (!piece || !unit || !student) return null;
   const cell = { classId, assessmentId, studentId: unit.studentId };
+  const workCell = { ...cell, studentId: worksOwner(place, unit) };
   const mark = door.readMark(cell);
   const isBenchmark = piece.scoring === 'dibels';
   const notHere = door.hasRowsApart(classId, assessmentId) ? LABELS.rowsApart : '';
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
     cell,
+    workCell,
     endsOn: endsOn(place, unit),
     bar: barOf(place, unit, piece, student.name, door),
-    ...workOf(cell, unit, mark.status, students, door),
+    ...workOf(workCell, unit, mark.status, students, door),
     notHere,
     note: door.hasQuiz(classId, assessmentId) ? LABELS.quizAnswers : '',
     statuses: statuses.map(each => ({ ...each, isOn: each.status === mark.status })),

@@ -2,7 +2,21 @@
 // name. Demo Mode's made-up class and its drawn sample pages.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
-import { CECE, grader, HANNAH, NOOR, openGradebook, openGrader, status, step } from './new-grader.js';
+import {
+  CECE,
+  cell,
+  grader,
+  GROUP,
+  HANNAH,
+  level,
+  nameShown,
+  NOOR,
+  openGradebook,
+  openGrader,
+  saved,
+  status,
+  step,
+} from './new-grader.js';
 
 const LAB = 'Cell Microscope Lab';
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
@@ -146,4 +160,46 @@ test('says to grade paper from the paper (F9)', async ({ page }) => {
   await openGrader(page, 'Ethan Dubois', LAB);
   await expect(side(page)).toHaveText('Handed in on paper. Grade it from the paper.');
   await expect(grader(page).getByRole('button', { name: 'Handed In on Paper' })).toHaveText('Handed In on Paper');
+});
+
+test('a group where each hands in their own opens on the work of the member pressed, and the level is everyone’s', async ({
+  page,
+}) => {
+  const MATEO = 'Mateo Cruz';
+  await openDemo(page);
+  await page.evaluate(withWork);
+  await openGradebook(page, () => {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    const work = read('gb-student-work-sci8');
+    const { id } = read('gb-assessments-sci8').find(each => each.title === 'The Conscription Crisis');
+    const [first] = work.submissions.filter(each => each.files?.length && !each.kept);
+    const idOf = last => read('gb-students-sci8').find(each => each.lastName === last).id;
+    work.assessments = [
+      ...(work.assessments ?? []).filter(each => each.id !== id),
+      { id, students_send: 'photos', group_work: 'each' },
+    ];
+    work.submissions = [
+      ...work.submissions.filter(each => each.assessment_id !== id),
+      ...['Cruz'].map(last => ({
+        ...first,
+        id: `own-${last}`,
+        assessment_id: id,
+        enrollment_id: idOf(last),
+        note: `From ${last}`,
+      })),
+    ];
+    localStorage.setItem('gb-student-work-sci8', JSON.stringify(work));
+  });
+  // Noor sent none: none of Mateo's is under Noor.
+  await (await cell(page, NOOR, GROUP)).click();
+  await expect(side(page)).toContainText('Others in this group have work in.');
+  await expect(side(page).getByRole('figure')).toHaveCount(0);
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await (await cell(page, MATEO, GROUP)).click();
+  await expect(nameShown(page)).not.toHaveText(MATEO);
+  await expect(side(page)).toContainText('From Cruz');
+  await expect(grader(page).getByText(/^Sent by Mateo C\./)).toBeVisible();
+  await level(page, 'Research Quality', 'Emerging').click();
+  await expect(side(page)).toContainText('From Cruz');
+  for (const who of [NOOR, MATEO]) expect((await saved(page, who, GROUP)).scores[0]).toBe(1);
 });

@@ -29,7 +29,7 @@ const madeStudentWork = (more: Partial<StudentWork> = {}): StudentWork => ({
   sent: null,
   daysLate: 0,
   due: '',
-  takesOther: false,
+  mayHaveOther: false,
   ...more,
 });
 
@@ -111,17 +111,17 @@ it('never reads a list that has not come, or didn’t load, as Not In', () => {
 });
 
 it('never reads a recording or a link it can’t show as Not In, or as paper', () => {
-  expect(side({ takesOther: true, daysLate: 7 })).toMatchObject({ chip: null, late: '' });
-  expect(side({ takesOther: true })?.said).toMatch('Recordings and links aren’t here yet.');
+  expect(side({ mayHaveOther: true, daysLate: 7 })).toMatchObject({ chip: null, late: '' });
+  expect(side({ mayHaveOther: true })?.said).toMatch('Recordings and links aren’t here yet.');
   expect(sent({ pages: [], what: '' })?.said).toMatch('Some of this work isn’t here yet.');
   expect(sent({ hasOther: true })?.said).toMatch('Some of this work isn’t here yet.');
   expect(sent()?.said).toBe('');
 });
 
 it('says when another of the group has work in, where each hands in their own', () => {
-  const shown = (whoSent: readonly StudentId[], forGroup = false) =>
+  const shown = (whoSent: readonly StudentId[], forGroup = false, opened = ana.id) =>
     readGrader(
-      madePlace(),
+      madePlace({ studentId: opened }),
       madeDoor({
         readGradeUnits: () => [group('Group 1', ana, ben, cy)],
         readStudentWork: (_class, id) =>
@@ -132,8 +132,14 @@ it('says when another of the group has work in, where each hands in their own', 
     )?.work;
   const words = 'Others in this group have work in. See it in today’s FullVision.';
   expect(shown([ana.id, cy.id])).toMatchObject({ said: words, note: { title: 'Ana’s Note, Sent With the Work' } });
-  // Ana's grade shows the group's, and only Cy has sent.
-  expect(shown([cy.id])).toMatchObject({ said: words, chip: null, late: '' });
+  expect(shown([cy.id])).toMatchObject({ said: words, chip: { words: 'Not In' }, pages: [] });
+  // Opened on Cy, it is Cy's own, and says so: the bar names only the group.
+  expect(shown([ana.id, cy.id], false, cy.id)).toMatchObject({
+    chip: { words: 'Sent by Cy C. Oct 30', line: 'Sent by Cy C., Oct 30, 8:41 pm · 2 photos' },
+    note: { title: 'Cy’s Note, Sent With the Work' },
+  });
+  // Opened on Ben, who sent none: nobody else's pages.
+  expect(shown([ana.id, cy.id], false, ben.id)).toMatchObject({ said: words, chip: { words: 'Not In' }, pages: [] });
   expect(shown([ana.id])?.said).toBe('');
   expect(shown([ana.id, cy.id], true)?.said).toBe('');
 });

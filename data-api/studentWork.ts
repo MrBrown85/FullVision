@@ -68,8 +68,9 @@ export interface HandIn {
   readonly hasOther: boolean;
 }
 
-/** ready: the class's list of work is here, so with nothing sent there is nothing in. The list is not kept on the device:
-    without the internet it may never come. */
+/** ready: the class's list of work has come since the app was opened, so with nothing sent nothing was in by then. It stays
+    ready when a later look for it fails, as in today's Grader. The list is not kept on the device: without the internet
+    it may never come. */
 export type StudentWorkLoad = 'ready' | 'reading' | 'failed';
 
 export interface StudentWork {
@@ -80,8 +81,8 @@ export interface StudentWork {
   readonly daysLate: number;
   /** "Oct 30", or ''. */
   readonly due: string;
-  /** Students may send a recording or a link, which can be in without showing here. */
-  readonly takesOther: boolean;
+  /** A recording or a link is in, or students may send one: neither shows here, so nothing sent is not nothing in. */
+  readonly mayHaveOther: boolean;
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -138,9 +139,13 @@ function pageOf(file: Fields): WorkPage {
   return { id: toPageId(file['id']), shape: width > 0 && height > 0 ? width / height : null };
 }
 
+/** Their own, or any member's for a group. A link a student sends is kept as one, and stays once the piece takes none. */
 function hasRecording({ classId, studentId, assessmentId }: Cell): boolean {
-  const status = fieldsOf(RecordingData.of(classId, assessmentId, studentId))['status'];
-  return oneOf(status, ['sent', 'returned', 'revise']) !== null;
+  const group = fieldsOf(getStudentWorkGroup(classId, studentId, assessmentId));
+  return [studentId, ...listOf(group['members'])].some(id => {
+    const status = fieldsOf(RecordingData.of(classId, assessmentId, textOf(id)))['status'];
+    return oneOf(status, ['sent', 'returned', 'revise']) !== null;
+  });
 }
 
 /** When the revision came in, if this hand-in is one. */
@@ -209,17 +214,20 @@ export const readStudentWork = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): StudentWork | null => {
     const piece = pieceOf(classId, assessmentId);
     const load = loadOf(classId);
-    const mayTake = load !== 'ready' && piece?.['scoreMode'] !== 'dibels' && classMayTake(classId);
+    // No piece: it is a draft, which takes none until it is assigned.
+    const canTake = piece !== null && piece['scoreMode'] !== 'dibels';
+    const mayTake = load !== 'ready' && canTake && classMayTake(classId);
     if (!GraderWork.workShown(classId, piece) && !mayTake) return null;
     const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
     const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
     const past = dueDay ? Math.round((Date.parse(courseToday(classId)) - Date.parse(dueDay)) / DAY) : 0;
+    const cell = { classId, studentId, assessmentId };
     return {
       load,
-      sent: handInOf({ classId, studentId, assessmentId }, dueDay),
+      sent: handInOf(cell, dueDay),
       daysLate: Math.max(0, past),
       due: dueDay && textOf(formatShortDate(dueDay)),
-      takesOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
+      mayHaveOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']) || hasRecording(cell),
     };
   },
 );

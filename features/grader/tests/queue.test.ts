@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Student } from '../../../data-api/students.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
-import { endsOn, openOn, openUnit, stepsFrom } from '../model/queue.ts';
+import { endsOn, openOn, openUnit, stepsFrom, worksOwner } from '../model/queue.ts';
 import { ana, ben, cy, group, madeDoor, madePlace, single } from './made.ts';
 
 /** Who ‹ and › open. */
@@ -75,4 +75,19 @@ it('closes when its group is gone, everyone has left it, or it has someone new, 
   expect(openedThen([group('Pair 1', ben, cy), single(ana)]).unit).toBe(null);
   const own = openOn(from(cy), cy.id, madeDoor());
   expect(openUnit(own, madeDoor({ readGradeUnits: () => [group('Pair 1', cy, ana)] }))).toBe(null);
+});
+
+it('has the work of whoever a group was opened on, until a step, and through an undo', () => {
+  const together = group('Group 1', ana, ben);
+  const door = madeDoor({ readGradeUnits: () => [together, single(cy)] });
+  const place = openOn(from(ben), ben.id, door);
+  expect(worksOwner(place, together)).toBe(ben.id);
+  // An undo names the member the grade is read from.
+  expect(worksOwner(openOn(place, ana.id, door), together)).toBe(ben.id);
+  const next = openOn(place, cy.id, door);
+  expect(worksOwner(next, single(cy))).toBe(cy.id);
+  const [back] = stepsFrom(next, door);
+  expect(worksOwner(openOn(next, back.studentId ?? cy.id, door), together)).toBe(ana.id);
+  // Ben is graded separately from another device: the group stays, with a member's work.
+  expect(worksOwner(place, group('Group 1', ana, cy))).toBe(ana.id);
 });

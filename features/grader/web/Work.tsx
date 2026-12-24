@@ -1,13 +1,11 @@
 import { Segments } from '../../../ui/Segments.tsx';
 import type { Cell } from '../../../data-api/marks.ts';
 import { pickWindow } from '../../../data-api/readings.ts';
-import { lookForHandIns } from '../../../data-api/studentWork.ts';
 import { markPicked, statusPicked } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import { Benchmark } from './Benchmark.tsx';
 import { Cards } from './Cards.tsx';
-import { Said } from './Said.tsx';
 import { Score } from './Score.tsx';
 import type { Grading } from './useGrader.ts';
 import css from './Work.module.css';
@@ -27,11 +25,6 @@ export function Work(props: WorkProps) {
   return (
     <>
       <Head {...props} />
-      {shown.workFailed && (
-        <div className={css['work']}>
-          <Said words={shown.workFailed} onAgain={() => lookForHandIns(shown.cell.classId)} />
-        </div>
-      )}
       {shown.note && <p className={css['note']}>{shown.note}</p>}
       {shown.notHere ? (
         <p className={css['notHere']}>{shown.notHere}</p>

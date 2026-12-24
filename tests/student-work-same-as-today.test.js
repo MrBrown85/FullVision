@@ -7,7 +7,7 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
-import { lookForHandIns, openPicture, openWriting } from '../data-api/studentWork.ts';
+import { lookForHandIns, openPicture, openWriting, readStudentWork } from '../data-api/studentWork.ts';
 import { readGrader } from '../features/grader/model/grader.ts';
 import { openOn } from '../features/grader/model/queue.ts';
 import { settle } from './helpers/fake-supabase.js';
@@ -235,9 +235,9 @@ it('has the side only where today’s does (A6, A7 but a draft)', () => {
 });
 
 /** A signed-in class, whose list of work the test answers. `came` is told as each picture is asked for. */
-function signedIn(answer) {
+function signedIn(answer, more = {}) {
   window.isDemoMode = () => false;
-  newClass();
+  newClass(more);
   serverSaysPage(cid, true);
   delete _workRead[cid];
   _workCourseRow[cid] = { send_work: true };
@@ -344,5 +344,40 @@ it('opens a picture or a writing only for its own student, and drops one that is
     expect(gone).toEqual(['blob:2']);
   } finally {
     session.signOut();
+  }
+});
+
+/** What a student recorded, or a link in its place, kept as today's app keeps it in Demo Mode. */
+const keepRecording = (at, rec) =>
+  localStorage.setItem(
+    `gb-student-recordings-${cid}`,
+    JSON.stringify({ v: 1, items: [{ aid: piece, sid: who[at], rec: { status: 'sent', parts: [], ...rec } }] }),
+  );
+
+it('never says Not In over a recording or a link that is in, though the piece takes none now', () => {
+  newClass({ collaboration: 'group', groups: [[U(made + 1101), U(made + 1102)]] });
+  for (const rec of [{ parts: [{ id: 'one' }] }, { link: { url: 'https://example.com', at: '' } }]) {
+    keepWork([], { takes_recording: false, takes_link: false });
+    keepRecording(0, rec);
+    noteChoice();
+    expect(rebuilt(0).work).toMatchObject({ chip: null, late: '' });
+    expect(rebuilt(0).work.said).toContain('Recordings and links aren’t here yet.');
+    expect(rebuilt(2).work.chip.words).toBe('Not In');
+    // One hand-in for the group is every member's.
+    keepWork([], { takes_recording: false, group_work: 'group' });
+    noteChoice();
+    expect(rebuilt(1).work.chip).toBe(null);
+  }
+});
+
+it('has no work for a draft while the list of work is coming: it takes none', () => {
+  for (const isDraft of [false, true]) {
+    const session = signedIn(() => new Promise(() => {}), { isDraft });
+    try {
+      expect(readStudentWork(cid, who[0], piece)?.load).toBe(isDraft ? undefined : 'reading');
+    } finally {
+      session.signOut();
+      clearClass(cid);
+    }
   }
 });

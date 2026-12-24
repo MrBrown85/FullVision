@@ -452,6 +452,7 @@ extension Rules {
       case never
     }
     public let cell: Cell
+    public let workCell: Cell
     public let endsOn: StudentId
     public let kind: Kind
     public let bar: GraderBar

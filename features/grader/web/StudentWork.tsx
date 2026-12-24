@@ -44,6 +44,9 @@ export function StudentWork({ cell, work, pictures }: StudentWorkProps) {
   );
 }
 
+/** Where it was opened with room for work, and the class's list then had none to show. */
+export const NoWork = () => <div className={css['pane']} />;
+
 interface PageProps {
   readonly cell: Cell;
   readonly page: GraderWorkSide['pages'][number];

@@ -54,6 +54,11 @@
   overflow-y: auto;
 }
 
+.failed {
+  flex: none;
+  padding: 0 var(--side) var(--space-3);
+}
+
 .sides,
 .grading {
   display: flex;
@@ -85,7 +90,7 @@
     --side: var(--space-4);
 
     flex: none;
-    height: 55%;
+    height: 50%;
     width: auto;
     border-top: 1px solid var(--divider-strong);
     border-left: 0;

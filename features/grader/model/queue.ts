@@ -41,11 +41,19 @@ export function openUnit({ classId, assessmentId, studentId, opened }: GraderPla
   return units.find(unit => (opened ? isStill(opened, unit) : unit.members.includes(studentId))) ?? null;
 }
 
-/** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now. */
+/** The place for this student, on opening and after every step or undo: from here the page keeps to the grade it is now.
+    An undo on the grade already open leaves whose work shows as it is. */
 export function openOn(place: GraderPlace, studentId: StudentId, door: QueueReads = DOOR): GraderPlace {
   const from = { ...place, studentId, opened: null };
-  return { ...from, opened: openUnit(from, door) };
+  const opened = openUnit(from, door);
+  const isSame = place.opened !== null && opened !== null && isStill(place.opened, opened);
+  return { ...from, studentId: isSame ? place.studentId : studentId, opened };
 }
+
+/** Whose work is beside the grade: in a group, the member the page was opened on. ‹ and › pick nobody, and open the one
+    the grade is read from. */
+export const worksOwner = ({ studentId }: GraderPlace, unit: GradeUnit): StudentId =>
+  unit.members.includes(studentId) ? studentId : unit.studentId;
 
 /** Whose cell the page behind goes back to: who it opened on, or once they have left the group, another it shows. */
 export const endsOn = ({ studentId, order }: GraderPlace, { studentId: shown, members }: GradeUnit): StudentId =>
