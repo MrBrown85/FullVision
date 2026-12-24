@@ -3885,7 +3885,7 @@ export function anyLevelWord(value: number) {
    when either report had none. */
 export function coursePercentChange(before: number | null, after: number | null) {
   if (before == null || after == null) return '\u2014';
-  var d = Math.round((after - before) * 10) / 10;
+  const d = Math.round((after - before) * 10) / 10;
   return (d > 0 ? '+' : d < 0 ? '\u2212' : '') + Math.abs(d) + '%';
 }
 
@@ -3895,9 +3895,9 @@ export function coursePercentChange(before: number | null, after: number | null)
    comes last. `moved` is false when none did, so it is only the lowest now.
    Takes only competencies with a level now; null for none. */
 export function biggestLevelChange<T extends { before: number; now: number }>(rows: readonly T[]) {
-  var tenths = (v: number) => Math.round(printedLevel(v) * 10);
-  var change = (r: T) => (r.before > 0 ? Math.abs(tenths(r.now) - tenths(r.before)) : -1);
-  var first = rows.slice().sort((a, b) => change(b) - change(a) || a.now - b.now)[0];
+  const tenths = (v: number) => Math.round(printedLevel(v) * 10);
+  const change = (r: T) => (r.before > 0 ? Math.abs(tenths(r.now) - tenths(r.before)) : -1);
+  const first = rows.slice().sort((a, b) => change(b) - change(a) || a.now - b.now)[0];
   return first ? { row: first, moved: change(first) > 0 } : null;
 }
 
@@ -3906,10 +3906,10 @@ export function biggestLevelChange<T extends { before: number; now: number }>(ro
    (tagMarksByAssessment), and where they disagree the highest is the
    competency's. */
 export function competencyMarksByAssessment(cid: string, studentId: string, tagIds: readonly string[]) {
-  var best: Record<string, number> = {};
+  const best: Record<string, number> = {};
   tagIds.forEach(function (tagId) {
     tagMarksByAssessment(cid, studentId, tagId).forEach(function (s) {
-      var score = s.score as number;
+      const score = s.score as number;
       if (score > 0 && (best[s.assessmentId] == null || score > best[s.assessmentId])) best[s.assessmentId] = score;
     });
   });
