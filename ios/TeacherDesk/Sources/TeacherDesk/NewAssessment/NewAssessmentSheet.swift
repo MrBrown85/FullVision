@@ -34,7 +34,7 @@ struct NewAssessmentSheet: View {
       Divider()
       foot.padding(Look.space4)
     }
-    .frame(width: 860, height: 720)
+    .frame(minWidth: 860, maxWidth: 860, minHeight: 560, idealHeight: 720, maxHeight: .infinity)
     .task { await model.look() }
     .task(id: desk.version) { model.settle() }
     .onChange(of: model.isDone) { dismiss() }
