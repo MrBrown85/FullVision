@@ -1,11 +1,11 @@
 import { Icon } from '../../../ui/Icon.tsx';
+import { Dot } from '../../../ui/Options.tsx';
 import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import type { TagId } from '../../../data-api/ids.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
 import type { NoteCard } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ObservationCard.module.css';
-import { Dot } from './Options.tsx';
 
 /** What a press on a card's type, or on one of its tags, does: `from` is the button pressed. */
 export interface FilterBy {

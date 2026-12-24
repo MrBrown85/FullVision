@@ -8,7 +8,7 @@ import { graderKeyDoes, isReturnKey } from '../model/keys.ts';
 import type { Grading } from './useGrader.ts';
 
 /** What `data-keys` on a part can say, for what the keys do in it. */
-const PARTS: readonly GraderFocus[] = ['card', 'score', 'comment', 'number', 'check'];
+const PARTS: readonly GraderFocus[] = ['card', 'score', 'comment', 'number', 'check', 'question'];
 
 function focusOf(target: Element, page: HTMLElement): GraderFocus {
   // A menu or a question is drawn over the page, outside it.

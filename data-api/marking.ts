@@ -91,22 +91,37 @@ const checkIn = (value: unknown) => {
   };
 };
 
-const criterionIn = (value: unknown) => {
-  const { id, name, tagIds, levels, checks } = fieldsOf(value);
-  const words = fieldsOf(levels);
-  return { id, name: textOf(name), tagIds: listOf(tagIds).map(textOf), words, checks: listOf(checks).map(checkIn) };
+const keptIn = (value: unknown) => {
+  const { level, text } = fieldsOf(value);
+  return { level: numberOf(level) ?? 0, text: textOf(text) };
 };
 
-/** The work's rubric, with no rows where it has none or it can't be found. */
-function rubricOf(classId: ClassId, assessmentId: AssessmentId) {
-  const { rubricId, rubric_id: sent } = pieceOf(classId, assessmentId) ?? {};
-  const { name, style, kind, scale, criteria } = fieldsOf(getRubricById(classId, textOf(rubricId ?? sent)));
+const criterionIn = (value: unknown) => {
+  const { id, name, tagIds, levels, checks, comments } = fieldsOf(value);
   return {
+    id,
+    name: textOf(name),
+    tagIds: listOf(tagIds).map(textOf),
+    words: fieldsOf(levels),
+    checks: listOf(checks).map(checkIn),
+    comments: listOf(comments).map(keptIn),
+  };
+};
+
+/** The work's rubric, with no rows and '' for its id where it has none or it can't be found. */
+export function rubricOf(classId: ClassId, assessmentId: AssessmentId) {
+  const { rubricId, rubric_id: sent } = pieceOf(classId, assessmentId) ?? {};
+  const { id, name, style, kind, scale, criteria, overallComments } = fieldsOf(
+    getRubricById(classId, textOf(rubricId ?? sent)),
+  );
+  return {
+    id: textOf(id),
     name: textOf(name),
     style: textOf(style),
     kind: textOf(kind),
     scale: listOf(scale).map(levelIn),
     criteria: listOf(criteria).map(criterionIn),
+    overallComments: listOf(overallComments).map(textOf),
   };
 }
 

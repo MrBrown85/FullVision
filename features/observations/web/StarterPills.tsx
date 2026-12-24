@@ -1,6 +1,6 @@
 import type { Starter } from '../../../data-api/observations.ts';
 import { contextName, typeName } from '../model/kinds.ts';
-import { Dot } from './Options.tsx';
+import { Dot } from '../../../ui/Options.tsx';
 import css from './StarterPills.module.css';
 
 /** What a starter sets besides its words: its type, its context and its tags. */

@@ -6,7 +6,7 @@ import { CONTEXTS, TYPES } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import { formOf } from '../model/myStarters.ts';
 import { toggled } from '../model/filters.ts';
-import { Dot } from './Options.tsx';
+import { Dot } from '../../../ui/Options.tsx';
 import css from './StarterForm.module.css';
 
 const TYPE_CHOICES = [{ id: '', name: LABELS.noType }, ...TYPES] as const;
