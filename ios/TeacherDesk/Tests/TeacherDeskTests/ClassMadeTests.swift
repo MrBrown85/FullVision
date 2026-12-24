@@ -19,6 +19,7 @@ struct ClassMadeTests {
     try await desk.door.loadCurriculum()
     let model = NewClassModel(desk, SettingsTalk())
     try await model.read()
+    #expect(model.now?.isBegun == false)
     model.change { try await $0.pickGrade($1, grade: "8") }
     await model.settled()
     let found = try await desk.door.rules.readCoursesNow("8", find: "", picked: [])

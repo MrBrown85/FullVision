@@ -1,4 +1,5 @@
 // New Class: the two steps as they are being filled in, and what Your Class shows of them.
+import { isSame } from '../../../data-api/same.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from '../../../data-api/check.ts';
 import type { GradingStyle } from '../../../data-api/classes.ts';
 import type { BankCompetency } from '../../../data-api/curriculum.ts';
@@ -187,7 +188,7 @@ export function aboutSaid(draft: NewClassDraft): string {
     .join(' · ');
 }
 
-export const isBegun = (draft: NewClassDraft): boolean => JSON.stringify(draft) !== JSON.stringify(NEW_CLASS);
+export const isBegun = (draft: NewClassDraft): boolean => !isSame(draft, NEW_CLASS);
 
 const PARTS = ['full', 's1', 's2'] as const;
 const METHODS = ['mostRecent', 'highest', 'decayingAvg', 'average', 'median', 'mode'] as const;

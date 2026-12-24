@@ -15,6 +15,7 @@ import {
   readCategoryNotice,
   readPercentSetup,
 } from '../../../data-api/percentSetup.ts';
+import { isSame } from '../../../data-api/same.ts';
 import { movedOf } from './scale.ts';
 
 export interface PercentDraft extends PercentSetup {
@@ -32,8 +33,7 @@ export function editPercent(classId: ClassId): PercentDraft {
   return { ...saved, categories, saved, moves: [] };
 }
 
-const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
-const areCategoriesChanged = ({ categories, saved }: PercentDraft): boolean => !same(categories, saved.categories);
+const areCategoriesChanged = ({ categories, saved }: PercentDraft): boolean => !isSame(categories, saved.categories);
 const isScaleChanged = ({ scale, saved }: PercentDraft): boolean => movedOf(saved.scale, scale).length > 0;
 
 /** What Save sends: only what changed. */
@@ -152,7 +152,7 @@ export interface Rebased {
 /** The draft over the settings as they are now. What was typed over a part that changed is let go, and said. */
 export function rebasePercent(draft: PercentDraft, now: PercentSetup): Rebased {
   const isScaleNew = movedOf(draft.saved.scale, now.scale).length > 0;
-  const areCategoriesNew = !same(draft.saved.categories, now.categories);
+  const areCategoriesNew = !isSame(draft.saved.categories, now.categories);
   const lost = {
     scale: isScaleNew ? movedOf(draft.saved.scale, draft.scale).map(({ line }) => line) : [],
     categories: areCategoriesNew && areCategoriesChanged(draft) ? draft.categories : [],

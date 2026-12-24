@@ -12,6 +12,7 @@ import { saveReportingTerms } from '../shared/data-courses-terms.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { getTermRatings } from '../shared/data-term-ratings.ts';
 import { keepUnsaved } from './saving.ts';
+import { isSame } from './same.ts';
 import type { TermDates } from './termDates.ts';
 import { numberTerms, termsError } from './termDates.ts';
 
@@ -108,7 +109,7 @@ function refusalOf({ classId, moves }: PlannedClass, terms: readonly TermDates[]
 
 /** Whether grades would change now that the teacher wasn't asked about. */
 const isNews = (now: PlannedClass['moves'], asked: PlannedClass['moves']): boolean =>
-  Boolean(now?.length) && JSON.stringify(now) !== JSON.stringify(asked);
+  Boolean(now?.length) && !isSame(now, asked);
 
 /** Gives the terms to every class asked about, in one go: all are looked at before any is saved. When other grades would
     change by now, none is, and `askAgain` has the plan to ask about. When the class itself can't be saved, no other is.

@@ -1,4 +1,5 @@
 // The reflection builder: the draft, what stops a save, and how questions move. A heading carries the questions under it.
+import { isSame } from '../../../data-api/same.ts';
 import { fieldsOf, listOf, textOf } from '../../../data-api/check.ts';
 import type { OwnReflection, Reflection } from '../../../data-api/reflections.ts';
 import type { OwnKind, ReflectQuestion } from '../../../data-api/reflectQuestions.ts';
@@ -125,9 +126,11 @@ export const toOwn = (draft: ReflectDraft, isOn: boolean): OwnReflection => ({
 
 /** Whether anything a save would keep is different. */
 export const isDraftChanged = (now: ReflectDraft, was: ReflectDraft): boolean => {
-  const kept = (draft: ReflectDraft) =>
-    JSON.stringify({ ...toOwn(draft, false), questions: toOwn(draft, false).questions.map(bare) });
-  return kept(now) !== kept(was);
+  const kept = (draft: ReflectDraft) => {
+    const own = toOwn(draft, false);
+    return { ...own, questions: own.questions.map(bare) };
+  };
+  return !isSame(kept(now), kept(was));
 };
 const bare = (question: ReflectQuestion) => ({ ...question, key: undefined, saved: undefined, hasSubtitle: undefined });
 
