@@ -188,10 +188,12 @@ private final class HeldDrag: NSObject, NSDraggingInfo {
 extension PageInWindow {
   fileprivate func drop(own id: String, from: Door.StudentId?, on name: String, _ model: AddWorkModel) throws {
     _ = WorkDrop.hold(id, from: from, in: model)
-    try drop(on: name) { $0.setData(Data(), forType: NSPasteboard.PasteboardType(WorkDrop.own.identifier)) }
+    try drop(on: name) { _ = $0.setData(Data(), forType: NSPasteboard.PasteboardType(WorkDrop.own.identifier)) }
   }
 
-  fileprivate func drop(_ file: URL, on name: String) throws { try drop(on: name) { $0.writeObjects([file as NSURL]) } }
+  fileprivate func drop(_ file: URL, on name: String) throws {
+    try drop(on: name) { _ = $0.writeObjects([file as NSURL]) }
+  }
 
   private func drop(on name: String, _ put: (NSPasteboard) -> Void) throws {
     let window = spoken.window

@@ -202,7 +202,9 @@ struct AddWorkKeepingTests {
     try studentIsFirst()
     mac.goOffline(false)
     try await until { mac.server.count("start_work_upload") > 0 }
-    try await until { try await desk.door.readSaving().state != .saving }
+    try await until { try await desk.door.readSaving().words == "Some photos couldn't be sent" }
+    let said = try await desk.door.readSaving()
+    #expect(said.state == .problem, "\(said) \(mac.server.requests.map(\.name).suffix(12)) \(mac.store.waiting())")
     return desk
   }
 
@@ -240,6 +242,9 @@ struct AddWorkKeepingTests {
     try await until { own(model)?.chosen == .add }
     model.add()
     try await until { waiting == 0 }
+    #expect(
+      waiting == 0,
+      "\(own(model)?.said ?? "") \(mac.server.requests.map(\.name).suffix(14)) \(mac.store.waiting())")
     #expect(try uploads == names(1...2))
     let started = try #require(mac.server.requests.last { $0.name == "start_work_upload" }).body
     #expect((try JSONSerialization.jsonObject(with: started) as? Json)?["p_mode"] as? String == "add")
