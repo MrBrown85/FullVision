@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { grader } from './new-grader.js';
 
 const PLANT = 'sci8-quiz-plant-growth';
 const list = page => page.getByRole('list', { name: 'Students' });
@@ -296,6 +297,60 @@ test.describe('in Demo Mode', () => {
     await expect(who(page, journal)).toContainText('Complete');
   });
 
+  test('the Overall Comment is the Grader’s own, for one who sent it and one who never did (N18)', async ({ page }) => {
+    const onQuiz = page.getByRole('main').getByLabel('Overall Comment');
+    const inGrader = grader(page).getByLabel('Overall Comment');
+    const open = async (id, first) => {
+      await openQuiz(page, PLANT, `&student=${id}`);
+      await expect(page.getByRole('heading', { level: 2 })).toContainText(first);
+    };
+    // The Gradebook opens a quiz on its own page. With its questions put aside the same piece opens in the Grader.
+    const putAside = isAside =>
+      page.evaluate(
+        ([id, isAside]) => {
+          const store = JSON.parse(localStorage.getItem('gb-quizzes-sci8'));
+          if (isAside) sessionStorage.setItem('aside', JSON.stringify(store.quizzes[id]));
+          if (isAside) delete store.quizzes[id];
+          else store.quizzes[id] = JSON.parse(sessionStorage.getItem('aside'));
+          localStorage.setItem('gb-quizzes-sci8', JSON.stringify(store));
+        },
+        [PLANT, isAside],
+      );
+    const openGrader = async first => {
+      await putAside(true);
+      await page.goto(`${NEW_APP}/gradebook`);
+      await page.getByRole('gridcell', { name: new RegExp(`^${first} .*, Plant Growth Quick Check`) }).click();
+      await expect(inGrader).toBeVisible();
+    };
+    for (const first of ['Noor', 'Hannah']) {
+      const id = await page.evaluate(
+        name => JSON.parse(localStorage.getItem('gb-students-sci8')).find(({ firstName }) => firstName === name).id,
+        first,
+      );
+      await open(id, first);
+      await expect(onQuiz).toHaveValue('');
+      await onQuiz.fill(`${first} on paper. `);
+      // Gone with the cursor still in the box, and no blur.
+      await page.reload();
+      await expect(onQuiz).toHaveValue(`${first} on paper.`);
+      await openGrader(first);
+      await expect(inGrader).toHaveValue(`${first} on paper.`);
+      await inGrader.fill(`${first}, from the Grader.`);
+      await grader(page).getByRole('button', { name: 'Done' }).click();
+      await putAside(false);
+      await open(id, first);
+      await expect(onQuiz).toHaveValue(`${first}, from the Grader.`);
+    }
+    // A status leaves it open.
+    await button(page, 'Excused').click();
+    await expect(onQuiz).toHaveValue('Hannah, from the Grader.');
+    await onQuiz.fill('');
+    await onQuiz.blur();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 2 })).toContainText('Hannah');
+    await expect(onQuiz).toHaveValue('');
+  });
+
   test('Back, and Escape, go to the cell or the card it was opened from (M10)', async ({ page }) => {
     const heading = page.getByRole('heading', { level: 1 });
     const cell = page.getByRole('gridcell', { name: /^Hannah Berg, Explaining Plant Growth/ });
@@ -334,6 +389,16 @@ test.describe('in Demo Mode', () => {
     await expect(heading).toHaveText('Plant Growth Quick Check');
     await button(page, 'Back').click();
     await expect(card.getByRole('button', { name: 'Grade Submissions' })).toBeVisible();
+
+    await page.goto(`${NEW_APP}/dashboard`);
+    const stack = page
+      .getByRole('main')
+      .getByRole('button', { name: /^Plant Growth Quick Check, .*Open the results\.$/ });
+    await stack.click();
+    await expect(heading).toHaveText('Plant Growth Quick Check');
+    await button(page, 'Back').click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(stack).toBeVisible();
 
     // Nothing behind it: a link opened in a tab of its own.
     const own = await page.context().newPage();

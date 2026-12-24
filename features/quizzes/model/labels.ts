@@ -96,6 +96,7 @@ export const LABELS = {
   one: 'One',
   onlyMe: 'Only Me',
   otherAnswers: 'Other Answers',
+  overallComment: 'Overall Comment',
   partial: 'Partial Credit',
   passage: 'Passage',
   pickAll: 'Pick all that apply',
