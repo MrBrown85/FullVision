@@ -86,6 +86,17 @@ private struct InboxHead: View {
   private var isToGrade: Bool { inbox.mode == .stacks }
 
   var body: some View {
+    // Short of room, the way to Assignments gives way first.
+    ViewThatFits(in: .horizontal) {
+      line(hasWay: true)
+      line(hasWay: false)
+    }
+    .frame(height: 32)
+    // Closed again, the keyboard is back on Add Work.
+    .onChange(of: row.isAdding) { if !row.isAdding { isOnAdd = true } }
+  }
+
+  private func line(hasWay: Bool) -> some View {
     HStack(spacing: Look.space3) {
       TileTitle(words: Labels.inbox, size: Look.textXl, weight: .bold)
       Picker(
@@ -113,10 +124,8 @@ private struct InboxHead: View {
       }
       if inbox.isLine { WaitingChips(chips: inbox.chips, row: row) } else { Spacer(minLength: 0) }
       acts
+      if hasWay { Way(Labels.toAssignments) { row.page.openAssignments() }.fixedSize() }
     }
-    .frame(height: 32)
-    // Closed again, the keyboard is back on Add Work.
-    .onChange(of: row.isAdding) { if !row.isAdding { isOnAdd = true } }
   }
 
   @ViewBuilder private var acts: some View {
@@ -128,7 +137,6 @@ private struct InboxHead: View {
       case .none: EmptyView()
       }
     }
-    Way(Labels.toAssignments) { row.page.openAssignments() }
   }
 }
 

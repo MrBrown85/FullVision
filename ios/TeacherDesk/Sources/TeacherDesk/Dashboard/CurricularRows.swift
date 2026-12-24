@@ -109,55 +109,57 @@ private struct Ticks: View {
 
   var body: some View {
     let pointed = open == nil ? over ?? (hasKeyboard ? stop : nil) : nil
-    Canvas { canvas, _ in for index in ticks.indices { draw(index, on: canvas) } }
-      .frame(height: Self.height + 2 * Self.reach)
-      // Their rings go past the row's ends.
-      .padding(.horizontal, -4)
-      .contentShape(.rect)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
+    Canvas { [each, isLit = pointed ?? -1] canvas, _ in
+      for index in ticks.indices { draw(index, each, isRinged: index == isLit || ticks[index] == open, on: canvas) }
+    }
+    .frame(height: Self.height + 2 * Self.reach)
+    // Their rings go past the row's ends.
+    .padding(.horizontal, -4)
+    .contentShape(.rect)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
+    .onContinuousHover { place in
+      if case .active(let point) = place { over = index(at: point) } else { over = nil }
+    }
+    .onTapGesture { point in if let index = index(at: point) { press(ticks[index]) } }
+    .background {
+      RestingCard(at: pointed.filter(ticks.indices.contains).map(box)) {
+        if let pointed { RestingTip(words: ticks[pointed].words) }
       }
-      .onContinuousHover { place in
-        if case .active(let point) = place { over = index(at: point) } else { over = nil }
-      }
-      .onTapGesture { point in if let index = index(at: point) { press(ticks[index]) } }
-      .background {
-        RestingCard(at: pointed.filter(ticks.indices.contains).map(box)) {
-          if let pointed { RestingTip(words: ticks[pointed].words) }
-        }
-      }
-      .popover(
-        item: $open,
-        attachmentAnchor: .rect(.rect(open.flatMap(ticks.firstIndex).map(box) ?? .zero)), arrowEdge: .bottom
-      ) { tick in
-        LevelListPart(row: row, tick: tick, page: page) { open = nil }
-      }
-      .onChange(of: open) { was, now in if let was, now == nil { closed = (was, .now) } }
-      .focusable()
-      .focusEffectDisabled()
-      .focused($hasKeyboard)
-      .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in
-        stop = max(0, min(ticks.count - 1, stop + (key.key == .leftArrow ? -1 : 1)))
-        return .handled
-      }
-      .onKeyPress(keys: [.return, .space], phases: .down) { _ in
-        guard ticks.indices.contains(stop) else { return .ignored }
-        press(ticks[stop])
-        return .handled
-      }
-      .padding(.vertical, -Self.reach)
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(row.name)
-      .accessibilityChildren {
-        ForEach(ticks, id: \.studentId) { tick in Button(tick.words) { press(tick) } }
-      }
+    }
+    .popover(
+      item: $open,
+      attachmentAnchor: .rect(.rect(open.flatMap(ticks.firstIndex).map(box) ?? .zero)), arrowEdge: .bottom
+    ) { tick in
+      LevelListPart(row: row, tick: tick, page: page) { open = nil }
+    }
+    .onChange(of: open) { was, now in if let was, now == nil { closed = (was, .now) } }
+    .focusable()
+    .focusEffectDisabled()
+    .focused($hasKeyboard)
+    .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in
+      stop = max(0, min(ticks.count - 1, stop + (key.key == .leftArrow ? -1 : 1)))
+      return .handled
+    }
+    .onKeyPress(keys: [.return, .space], phases: .down) { _ in
+      guard ticks.indices.contains(stop) else { return .ignored }
+      press(ticks[stop])
+      return .handled
+    }
+    .padding(.vertical, -Self.reach)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(row.name)
+    .accessibilityChildren {
+      ForEach(ticks, id: \.studentId) { tick in Button(tick.words) { press(tick) } }
+    }
   }
 
-  private func draw(_ index: Int, on canvas: GraphicsContext) {
-    let (tick, box) = (ticks[index], box(index).offsetBy(dx: 4, dy: 0))
-    let isRinged = tick == open || index == over || (hasKeyboard && index == stop)
+  private func draw(_ index: Int, _ each: CGFloat, isRinged: Bool, on canvas: GraphicsContext) {
+    let left = 4 + CGFloat(index) * (each + Self.gap)
+    let (tick, box) = (ticks[index], CGRect(x: left, y: Self.reach, width: each, height: Self.height))
     if isRinged {
       canvas.fill(Path(roundedRect: box.insetBy(dx: -2, dy: -2), cornerRadius: 4), with: .color(Look.text))
     }

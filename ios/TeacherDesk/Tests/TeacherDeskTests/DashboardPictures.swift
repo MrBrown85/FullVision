@@ -47,12 +47,23 @@ extension GradebookPictures {
     try await door.keepClassChoice(.compPage, classId: classId, choice: "core")
     try await shot("roll-call")
     try await door.keepClassChoice(.inboxView, classId: classId, choice: "stacks")
-    page.spoken.window.setContentSize(NSSize(width: 1440, height: 2400))
+    try await door.keepClassChoice(.compPage, classId: classId, choice: "curricular")
+    let scroll = try #require(
+      page.spoken.window.contentView?.all(NSScrollView.self).max {
+        ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0)
+      })
+    func toStudents() async throws {
+      try await Task.sleep(for: .seconds(1))
+      scroll.contentView.scroll(to: NSPoint(x: 0, y: 740))
+      scroll.reflectScrolledClipView(scroll.contentView)
+    }
+    try await toStudents()
     try await shot("cards")
     try await door.keepStudentsAs(.grid)
+    try await toStudents()
     try await shot("grid")
     try await door.keepStudentsAs(.cards)
-    page.spoken.window.setContentSize(NSSize(width: 800, height: 1900))
+    page.spoken.window.setContentSize(NSSize(width: 800, height: 700))
     try await shot("narrow")
   }
 

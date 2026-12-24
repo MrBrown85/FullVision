@@ -112,6 +112,7 @@ private struct WorkPage: View {
     }
     .buttonStyle(.plain)
     .onHover { isOver = $0 }
+    .help(says.name)
     .accessibilityLabel(says.spoken)
   }
 

@@ -253,7 +253,8 @@ struct CardLines<Value: View, Bar: View, Notes: View>: View {
         .frame(height: 24)
       } else {
         value.frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40, alignment: .bottomLeading)
-        bar.frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16)
+        // There with no bar in it too, so the notes line up across the cards.
+        ZStack { bar }.frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16)
         noted.frame(height: 20)
       }
     }
