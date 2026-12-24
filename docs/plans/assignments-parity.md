@@ -214,6 +214,7 @@ An open card says what its chips mean, on every device: a Core Competency's full
 | G38 | A student's name has a work icon that opens the Grader on what they sent. With nothing in it is a +, to attach an image, a PDF, a Word file or a link. A group's row has none                         | `u/work-icon-every-kind`, `e/work-wall` (a link)                                  |     |     |
 | G39 | Scores, comments and statuses are the same after a reload                                                                                                                                             | `e/pin-assignments-grading-reload`                                                | ✓   |     |
 | G40 | On an iPad a row's name, mark and status share a line, with the comment below                                                                                                                         | `e/ipad-portrait` (that it fits)                                                  |     |     |
+| G41 | On rubric work, a competency on the work that the rubric doesn't score has a row under "Competencies Not in the Rubric", with a level of its own. A group's goes to every member **(review)**         | `e/assignments-group-rows` (that it shows)                                        | ✓   |     |
 
 ## Returning From a Card
 

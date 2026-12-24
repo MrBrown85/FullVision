@@ -52,17 +52,38 @@ export function BlockOf(props: {
           {LABELS.groupWaits}
         </p>
       ) : (
-        <div className={css['rows']}>
-          {rows.map(row => (
-            <RowOf key={row.rowId} assessmentId={assessmentId} row={row} byCompetency={byCompetency} />
-          ))}
-        </div>
+        <Rows assessmentId={assessmentId} rows={rows} extra={shown.extra} byCompetency={byCompetency} />
       )}
       <div className={css['foot']}>
         <OverallComment cell={cell} text={shown.comment} called={shown.called} name={shown.name} />
         <BlockReturn assessmentId={assessmentId} block={block} shown={shown} />
       </div>
     </section>
+  );
+}
+
+/** The rubric's rows, and under them the competencies on the work that the rubric doesn't score. */
+function Rows(props: {
+  readonly assessmentId: AssessmentId;
+  readonly rows: readonly Row[];
+  readonly extra: readonly Row[];
+  readonly byCompetency: boolean;
+}) {
+  const { assessmentId, rows, extra, byCompetency } = props;
+  return (
+    <div className={css['rows']}>
+      {rows.map(row => (
+        <RowOf key={row.rowId} assessmentId={assessmentId} row={row} byCompetency={byCompetency} />
+      ))}
+      {extra.length > 0 && (
+        <div className={css['extra']} role="group" aria-label={LABELS.notInRubric}>
+          <h5 className={css['note']}>{LABELS.notInRubric}</h5>
+          {extra.map(row => (
+            <RowOf key={row.rowId} assessmentId={assessmentId} row={row} byCompetency />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

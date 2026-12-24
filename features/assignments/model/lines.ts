@@ -1,12 +1,12 @@
 // The rows of a block in an open card: one for each criterion or competency, each with a line for whoever it is graded
 // for. Most rows have one line. On group work some are graded for each member, or a member is apart on one.
 import type { CompetencyMark } from '../../../data-api/byCompetency.ts';
-import { readCompetencyMarks, readCompetencyRows } from '../../../data-api/byCompetency.ts';
+import { readCompetencyMarks, readCompetencyRows, readExtraRows } from '../../../data-api/byCompetency.ts';
 import type { Block, RowLines } from '../../../data-api/blocks.ts';
 import { readRowLines } from '../../../data-api/blocks.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Marking, MarkingLevel, RowComment } from '../../../data-api/marking.ts';
-import { readMarked, readMarking } from '../../../data-api/marking.ts';
+import { readFourLevels, readMarked, readMarking } from '../../../data-api/marking.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -218,6 +218,27 @@ function rowOf(reading: Reading, block: Block, row: { id: RowId; name: string; w
   const line = lines.group && lineOf(reading, lines.group, row, own.length ? block.group : '');
   const noLine = line || lines.isForEach ? '' : noLineWords(reading, block, lines);
   return { ...about, isForEach: lines.isForEach, line, noLine, own };
+}
+
+/** "Competencies Not in the Rubric": those on the work that its rubric scores nowhere, each on the four levels. */
+export function extraRowsOf(classId: ClassId, assessmentId: AssessmentId, block: Block): readonly Row[] {
+  const rubric = readMarking(classId, assessmentId);
+  const extra = readExtraRows(classId, assessmentId);
+  if (!rubric || !extra.length) return [];
+  const levels = readFourLevels(classId);
+  const marking: Marking = {
+    ...rubric,
+    kind: 'competencies',
+    hasOwnLevels: false,
+    levels,
+    rows: [],
+    takesComments: false,
+  };
+  const reading = { classId, assessmentId, marking, byCompetency: true, students: readStudents(classId, 'lastName') };
+  return extra.flatMap(row => {
+    const each = rowOf(reading, block, row);
+    return each === 'waiting' ? [] : [each];
+  });
 }
 
 /** `byCompetency`: Grade by Competencies, on work with a rubric. */

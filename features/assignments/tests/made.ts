@@ -68,6 +68,8 @@ export { piece as madePieceOfWork };
 export interface MadeMore {
   readonly work?: readonly ReturnType<typeof piece>[];
   readonly config?: Readonly<Record<string, unknown>>;
+  /** Competencies of the class, by their short names, which are their ids too. */
+  readonly competencies?: readonly string[];
   /** Students can send their work, while the class has its student page. */
   readonly takesWork?: boolean;
 }
@@ -77,6 +79,13 @@ export const TERMS = [
   { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-11-30' },
   { ordinal: 2, label: 'Term 2', starts_on: '2026-12-01', ends_on: '2027-03-12' },
 ];
+
+const mapOf = (names: readonly string[]) => ({
+  _customized: true,
+  _flatVersion: 2,
+  subjects: [],
+  sections: [{ id: 'inquiry', name: 'Inquiry', tags: names.map(name => ({ id: name, label: name, text: name })) }],
+});
 
 /** A class of four in Demo Mode, with work of each kind: once in a file, as the door opens once. */
 export async function openMade(beside?: MadeBeside, more: MadeMore = {}): Promise<ClassId> {
@@ -117,6 +126,7 @@ export async function openMade(beside?: MadeBeside, more: MadeMore = {}): Promis
       ...(more.work ?? []),
     ]),
   );
+  if (more.competencies) keep('learningmap-made', JSON.stringify(mapOf(more.competencies)));
   if (more.takesWork) {
     vi.stubGlobal('isDemoMode', () => true); // what students send is kept on this device
     keep('student-work-made', JSON.stringify({ course: { send_work: true } }));

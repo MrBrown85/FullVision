@@ -167,6 +167,18 @@ function levelsOf(classId: ClassId, rubric: Rubric): readonly MarkingLevel[] {
   });
 }
 
+/** The four every class has, in its order. */
+export const readFourLevels = kept((classId: ClassId): readonly MarkingLevel[] => levelsOf(classId, NO_RUBRIC));
+const NO_RUBRIC: Rubric = {
+  id: '',
+  name: '',
+  style: '',
+  kind: '',
+  scale: [],
+  criteria: [],
+  overallComments: [],
+};
+
 function criterionRow(classId: ClassId, criterion: Rubric['criteria'][number], keys: readonly number[]): MarkingRow {
   const codes = criterion.tagIds.map(id => {
     return codeOf(classId, id) || textOf(fieldsOf(getTagById(classId, id))['label']);

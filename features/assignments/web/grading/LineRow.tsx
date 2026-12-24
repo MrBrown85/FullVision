@@ -6,6 +6,7 @@ import type { Cell } from '../../../../data-api/marks.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
 import {
   boxTicked,
+  competencyCleared,
   competencyPicked,
   competencySigned,
   levelCleared,
@@ -121,7 +122,14 @@ function useLine({ assessmentId, rowId, line, byCompetency }: Props) {
     row.current = event.currentTarget;
     if (
       isRowKey(event) &&
-      keyDoes(event, { line, onPick, onSign, boxes, notes, clear: () => tell(levelCleared(cell, rowId)) })
+      keyDoes(event, {
+        line,
+        onPick,
+        onSign,
+        boxes,
+        notes,
+        clear: () => tell((byCompetency ? competencyCleared : levelCleared)(cell, rowId)),
+      })
     )
       event.preventDefault();
   };

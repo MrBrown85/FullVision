@@ -203,6 +203,7 @@ export const LABELS = {
   fillRow: 'Set this student’s levels',
   clear: 'Clear',
   seeWork: 'See the Work',
+  notInRubric: 'Competencies Not in the Rubric',
   missing: 'Missing',
   excused: 'Excused',
   checklist: 'Checklist',

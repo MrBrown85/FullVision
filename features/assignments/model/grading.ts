@@ -17,8 +17,8 @@ import { readReturnState, readToReturn } from '../../../data-api/returns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { holdsGrades, readCellWaiting, takesWork } from '../../../data-api/waiting.ts';
 import { LABELS } from './labels.ts';
-import type { Rows } from './lines.ts';
-import { rowsOf } from './lines.ts';
+import type { Row, Rows } from './lines.ts';
+import { extraRowsOf, rowsOf } from './lines.ts';
 
 /** Who the card is graded for, in order. */
 export interface CardGrading {
@@ -66,6 +66,8 @@ export interface BlockShown {
   readonly complete: boolean | null;
   /** On work marked with levels. */
   readonly rows: Rows;
+  /** Competencies on the work that its rubric doesn't score. */
+  readonly extra: readonly Row[];
 }
 
 /** `students`: those Show leaves, or null for all. A group shows while any of its members would. */
@@ -135,6 +137,7 @@ export const readBlock = kept(
       score: scoring === 'points' ? readScoreBox(classId, studentId, assessmentId) : null,
       complete: mark.complete,
       rows: scoring === 'levels' ? rowsOf(classId, assessmentId, block, byCompetency !== '') : [],
+      extra: scoring === 'levels' && !byCompetency ? extraRowsOf(classId, assessmentId, block) : [],
     };
   },
 );
