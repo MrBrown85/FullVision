@@ -1,4 +1,5 @@
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import { flushSync } from 'react-dom';
 import type { MadeQuestion, MadeSpelling } from '../../../../data-api/quizMade.ts';
 import { Icon } from '../../../../ui/Icon.tsx';
 import { Segments } from '../../../../ui/Segments.tsx';
@@ -44,14 +45,25 @@ export function Choose<Id extends string>(props: {
   );
 }
 
-export const Remove = (props: { readonly label: string; readonly isOff?: boolean; readonly onPress: () => void }) => (
-  <button type="button" className={css['icon']} aria-label={props.label} disabled={props.isOff} onClick={props.onPress}>
-    <Icon name="close" />
-  </button>
-);
+/** Takes a line out of its list. The keyboard goes to the line now in its place, or with none to the list's Add. */
+export function Remove(props: { readonly label: string; readonly isOff?: boolean; readonly onPress: () => void }) {
+  const press = ({ currentTarget }: MouseEvent<HTMLElement>) => {
+    const line = currentTarget.closest('li');
+    const list = line?.parentElement;
+    const at = line && list ? [...list.children].indexOf(line) : -1;
+    flushSync(props.onPress);
+    const next = list?.children[Math.min(at, list.children.length - 1)] ?? list?.nextElementSibling;
+    (next?.querySelector('input') ?? (next instanceof HTMLElement ? next : null))?.focus();
+  };
+  return (
+    <button type="button" className={css['icon']} aria-label={props.label} disabled={props.isOff} onClick={press}>
+      <Icon name="close" />
+    </button>
+  );
+}
 
-export const Add = (props: { readonly children: string; readonly onPress: () => void }) => (
-  <button type="button" className={css['add']} onClick={props.onPress}>
+export const Add = (props: { readonly children: string; readonly isOff?: boolean; readonly onPress: () => void }) => (
+  <button type="button" className={css['add']} disabled={props.isOff} onClick={props.onPress}>
     + {props.children}
   </button>
 );

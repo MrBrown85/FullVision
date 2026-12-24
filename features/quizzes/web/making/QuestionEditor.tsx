@@ -159,6 +159,7 @@ function Top(
       <span className={css['end']}>
         {!props.hasPicture && (
           <button type="button" className={links['link']} data-add-picture onClick={props.onAddPicture}>
+            <Icon name="photo" />
             {LABELS.addPicture}
           </button>
         )}

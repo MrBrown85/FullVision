@@ -12,6 +12,7 @@ import { forgetMonth } from '../features/assignments/web/calendar/useCalendar.ts
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
+import { quizWords } from '../features/new-assessment/model/classes.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
@@ -203,7 +204,7 @@ function useLeads(classId: ClassId, linked: Linked) {
   );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   const { openResults } = results;
-  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, ...whole };
+  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, quizWords, ...whole };
   return { leads: { ...leads, openRubrics: bank.open }, beside };
 }
 

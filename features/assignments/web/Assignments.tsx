@@ -7,7 +7,8 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
-import type { CheckPlans } from '../model/bringIn.ts';
+import type { QuizCopied } from '../../../data-api/classCopies.ts';
+import type { BringAsked, CheckPlans } from '../model/bringIn.ts';
 import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Told } from '../model/told.ts';
@@ -41,6 +42,8 @@ export type Leads = Pick<
   readonly openRubrics: (tell: (said: Pick<Told, 'words' | 'change'>) => void) => void;
   /** Check Before Adding. */
   readonly check: CheckPlans;
+  /** What did not come across with copied quizzes. '' for nothing. */
+  readonly quizWords: (quizzes: readonly QuizCopied[]) => string;
 };
 
 /** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
@@ -79,9 +82,7 @@ export function Assignments(props: Props) {
           classId={classId}
           onAdd={picked => {
             setOver(null);
-            bringIn(classId, picked, leads.check)
-              .then(words => told.tell(refused(words)))
-              .catch(reportError);
+            addBrought(classId, picked, leads, words => told.tell(refused(words)));
           }}
           onClose={() => setOver(null)}
         />
@@ -91,6 +92,15 @@ export function Assignments(props: Props) {
       <Message told={told} />
     </PageContext>
   );
+}
+
+/** Says what was added, then what of their quizzes did not come across. */
+function addBrought(classId: ClassId, picked: BringAsked, leads: Leads, tell: (words: string) => void): void {
+  const hear = (quizzes: readonly QuizCopied[]) => {
+    const lost = leads.quizWords(quizzes);
+    if (lost) tell(lost);
+  };
+  bringIn(classId, picked, leads.check, hear).then(tell).catch(reportError);
 }
 
 interface Props {

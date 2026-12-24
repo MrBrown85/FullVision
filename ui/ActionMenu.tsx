@@ -10,6 +10,8 @@ export interface Action {
   readonly isDanger?: boolean;
   /** It is a switch, and this is where it stands. The menu stays open on it. */
   readonly isOn?: boolean;
+  /** It can't be done now: it is grey. */
+  readonly isOff?: boolean;
   /** What to know about it, under its name. */
   readonly note?: string;
   /** One of the app's, by name, or the page's own. */
@@ -65,12 +67,13 @@ export function ActionMenu(props: {
   );
 }
 
-function Item({ name, isDanger, isOn, note, icon, onChoose }: Action) {
+function Item({ name, isDanger, isOff = false, isOn, note, icon, onChoose }: Action) {
   const isSwitch = isOn !== undefined;
   return (
     <MenuItem
       id={name}
       textValue={name}
+      isDisabled={isOff}
       className={css['action'] ?? ''}
       data-danger={isDanger || undefined}
       data-switch={isSwitch || undefined}

@@ -243,6 +243,222 @@ test.describe('in Demo Mode', () => {
     await expect(who(page, 'Hannah')).toContainText('Not Sent');
   });
 
+  test('Excused hides a sent quiz’s answers, and Excused again brings them back (N14 N16)', async ({ page }) => {
+    await openQuiz(page, PLANT);
+    await who(page, 'Hannah').click();
+    const statuses = panel(page).getByRole('group', { name: 'Status' }).getByRole('button');
+    await expect(statuses).toHaveText(['Missing', 'Excused', 'Writes Later']);
+    await who(page, 'Noor').click();
+    await expect(statuses).toHaveText(['Excused', 'Late']);
+    const count = await answers(page).count();
+    expect(count).toBe(10);
+    const reopen = button(page, 'Reopen for Noor');
+    await expect(reopen).toBeVisible();
+    await button(page, 'Excused').click();
+    await expect(answers(page)).toHaveCount(0);
+    await expect(reopen).toHaveCount(0);
+    await expect(levels(page, 'Data Patterns')).toHaveCount(0);
+    await page.reload();
+    await who(page, 'Noor').click();
+    await expect(answers(page)).toHaveCount(0);
+    await button(page, 'Excused').click();
+    await expect(answers(page)).toHaveCount(count);
+  });
+
+  test('a by-level answer’s press saves its level, and the next takes it off; a removed comment stays gone (O6 O7 O10 S3)', async ({
+    page,
+  }) => {
+    const sheet = 'sci8-quiz-growth-explain';
+    await openQuiz(page, sheet, '&view=question');
+    const question = number => page.getByRole('region', { name: `Question ${number}`, exact: true });
+    await expect(question(1).getByRole('button', { name: 'Give Everyone Full Points' })).toBeVisible();
+    await expect(question(4).getByRole('button', { name: 'Drop This Question' })).toBeVisible();
+    await expect(question(4).getByRole('button', { name: 'Give Everyone Full Points' })).toHaveCount(0);
+    await openQuiz(page, sheet);
+    const name = await page.getByRole('heading', { level: 2 }).innerText();
+    const level = page.getByRole('group', { name: `Level for Question 4, ${name}` });
+    const on = level.getByRole('button', { pressed: true });
+    if (await on.count()) await on.click();
+    await expect(on).toHaveCount(0);
+    await level.getByRole('button', { name: 'Proficient' }).click();
+    await expect(on).toHaveText('Proficient');
+    const descriptor = level.locator('xpath=following-sibling::p');
+    await expect(descriptor).not.toBeEmpty();
+    await page.reload();
+    await expect(on).toHaveText('Proficient');
+    await on.click();
+    await expect(on).toHaveCount(0);
+    await expect(descriptor).toHaveCount(0);
+    await page.reload();
+    await expect(level).toBeVisible();
+    await expect(on).toHaveCount(0);
+
+    await button(page, 'Add a Comment for Question 1').click();
+    const comment = page.getByRole('textbox', { name: /^Comment for .* on Question 1$/ });
+    await comment.fill('Say why.');
+    await button(page, 'Only Me').click();
+    await page.reload();
+    await expect(comment).toHaveValue('Say why.');
+    await button(page, 'Remove Comment for Question 1').click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(comment).toHaveCount(0);
+    await page.reload();
+    await expect(answers(page).first()).toBeVisible();
+    await expect(comment).toHaveCount(0);
+
+    await openQuiz(page, 'sci8-quiz-plant-words');
+    const toAssess = answers(page).filter({ hasText: 'To Assess' });
+    const waits = list(page)
+      .getByRole('button', { name: /To Assess/ })
+      .first();
+    await waits.click();
+    await expect(toAssess.first().getByRole('textbox', { name: /^Points for/ })).toBeVisible();
+  });
+
+  test('Give Everyone Full Points asks, leaves the total alone, and no one’s own change is offered over it or a drop (O13 S1 S3)', async ({
+    page,
+  }) => {
+    await openQuiz(page, PLANT);
+    await who(page, 'Noor').click();
+    const tool = (name, number) => button(page, `${name} for Noor on Question ${number}`);
+    await expect(tool('Doesn’t Count', 1)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Change Points.* Question 1$/ })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /^Change Points.* Question 8$/ })).toHaveCount(0);
+    await openQuiz(page, PLANT, '&view=question');
+    const question = number => page.getByRole('region', { name: `Question ${number}`, exact: true });
+    await question(1).getByRole('button', { name: 'Give Everyone Full Points' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'Give everyone 1 of 1 on Question 1, whatever they answered? You can put it back.',
+    );
+    await answerYes(page, 'Give Full Points');
+    await expect(question(1)).toContainText('Full Points for Everyone');
+    await question(2).getByRole('button', { name: 'Drop This Question' }).click();
+    await answerYes(page, 'Drop Question');
+    await page.getByRole('tab', { name: 'By Student' }).click();
+    // Question 2, worth 2, is out of the 13. Question 1 still counts.
+    await expect(who(page, 'Liam')).toContainText('/ 11');
+    await who(page, 'Noor').click();
+    await expect(page.getByRole('button', { name: /Count.* for Noor on Question 2$/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Change Points.* Question 2$/ })).toHaveCount(0);
+  });
+
+  test('says who the answers wait for before a Return, and Excuse or Take the Day Off lets them go (P7 P9)', async ({
+    page,
+  }) => {
+    await openQuiz(page, PLANT);
+    const waits = page.getByRole('button', { name: /^Answers Wait for/ });
+    const choose = async name => {
+      await waits.click();
+      await page.getByRole('menuitem', { name }).click();
+    };
+    await who(page, 'Hannah').click();
+    await button(page, 'Writes Later').click();
+    await page.getByRole('button', { name: /^Confirm \d+ Students$/ }).click();
+    await answerYes(page, /^Confirm/);
+    await page.getByRole('button', { name: /^Return \d+ Graded$/ }).click();
+    await expect(page.getByRole('alertdialog')).toContainText(/Hannah/);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await choose('Take Hannah’s Day Off');
+    await expect(waits).not.toContainText('Hannah');
+    await expect(who(page, 'Hannah')).toContainText('Not Sent');
+    await button(page, 'Writes Later').click();
+    await choose('Excuse Hannah');
+    await expect(waits).not.toContainText('Hannah');
+    await page.reload();
+    await expect(who(page, 'Hannah')).toContainText('Excused');
+  });
+
+  test('Reopen asks, for a student who sent it and one who never did, and its box is never under the press (P10 P13 Q11 X12)', async ({
+    page,
+  }) => {
+    await openQuiz(page, PLANT);
+    for (const [name, isSent] of [
+      ['Noor', true],
+      ['Hannah', false],
+    ]) {
+      await who(page, name).click();
+      const reopen = button(page, `Reopen for ${name}`);
+      await reopen.click();
+      const box = page.getByRole('alertdialog');
+      await expect(box).toContainText(
+        'gets one more try, even after the quiz closes. It stays open until they send it.',
+      );
+      await box.getByRole('button', { name: 'Reopen' }).click();
+      await expect(reopen).toHaveCount(0);
+      await page.reload();
+      await who(page, name).click();
+      await expect(panel(page)).toContainText('Reopened');
+      await expect(answers(page)).toHaveCount(isSent ? 10 : 0);
+    }
+    // The box opens in the middle: a press there would answer it.
+    await who(page, 'Liam').click();
+    const reopen = button(page, 'Reopen for Liam');
+    const yes = page.getByRole('alertdialog').getByRole('button', { name: 'Reopen' });
+    await reopen.click();
+    const { x, y, width, height } = await yes.boundingBox();
+    const [left, top] = [x + width / 2, y + height / 2];
+    await page.keyboard.press('Escape');
+    await expect(yes).toHaveCount(0);
+    await reopen.evaluate((each, at) => Object.assign(each.style, { position: 'fixed', zIndex: 9, ...at }), {
+      left: `${left - 40}px`,
+      top: `${top - 16}px`,
+    });
+    await page.mouse.click(left, top);
+    await expect(yes).toBeVisible();
+    const now = await yes.boundingBox();
+    expect(left >= now.x && left <= now.x + now.width && top >= now.y && top <= now.y + now.height).toBe(false);
+  });
+
+  test('too few questions suggest no level, but one can be picked; an answer from before a change says so (K11 N9)', async ({
+    page,
+  }) => {
+    const words = 'sci8-quiz-plant-words';
+    await openQuiz(page, words);
+    const line = levels(page, '.*').first();
+    await expect(panel(page).getByText('Too Few Questions').first()).toBeVisible();
+    await expect(line.getByTitle('Suggested, not saved')).toHaveCount(0);
+    await line.getByRole('button', { name: 'Developing' }).click();
+    await page.reload();
+    await expect(line.getByRole('button', { pressed: true })).toHaveText('Developing');
+    await expect(page.getByText('Answered Before the Change')).toHaveCount(0);
+    await page.evaluate(id => {
+      const all = JSON.parse(localStorage.getItem('gb-quiz-tries-sci8'));
+      for (const { tries } of Object.values(all[id]))
+        for (const each of tries ?? []) each.answers[0].before_change = true;
+      localStorage.setItem('gb-quiz-tries-sci8', JSON.stringify(all));
+    }, words);
+    await page.reload();
+    await expect(answers(page).first()).toContainText('Answered Before the Change');
+    await expect(answers(page).nth(1)).not.toContainText('Answered Before the Change');
+  });
+
+  test('Show Answers to Everyone is there only with Corrections on, asks, and is gone for good (I10 V8 V10)', async ({
+    page,
+  }) => {
+    await openQuiz(page, PLANT);
+    const show = button(page, 'Show Answers to Everyone');
+    await expect(answers(page).first()).toBeVisible();
+    await expect(show).toHaveCount(0);
+    await page.evaluate(id => {
+      const store = JSON.parse(localStorage.getItem('gb-quizzes-sci8'));
+      store.quizzes[id].quiz.corrections = 'half';
+      localStorage.setItem('gb-quizzes-sci8', JSON.stringify(store));
+    }, PLANT);
+    await page.reload();
+    await show.click();
+    await expect(page.getByRole('alertdialog')).toContainText('No one can send fixes after this.');
+    await answerYes(page, 'Show Answers');
+    await expect(show).toHaveCount(0);
+    await page.reload();
+    await expect(answers(page).first()).toBeVisible();
+    await expect(show).toHaveCount(0);
+    await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=${PLANT}`);
+    const row = page.getByRole('button', { name: /^Corrections/ });
+    await expect(row).toContainText('Answers Shown');
+    await row.click();
+    await expect(page.getByText('Answers Shown to Everyone')).toBeVisible();
+  });
+
   test('passes the accessibility check, but for the colours that wait on the owner', async ({ page }) => {
     for (const asks of ['', '&view=question', '&view=competency']) {
       await openQuiz(page, PLANT, asks);

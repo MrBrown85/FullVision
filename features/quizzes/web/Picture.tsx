@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AssessmentId, ClassId, PictureId } from '../../../data-api/ids.ts';
 import { pictureAddress, pictureDescription } from '../../../data-api/quizPictures.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import links from './Links.module.css';
 import css from './Picture.module.css';
@@ -54,6 +55,7 @@ export function Picture(props: {
     <figure className={css['picture']}>
       <img src={address} alt={words} />
       <button ref={button} type="button" className={links['link']} onClick={() => setIsLarge(true)}>
+        <Icon name="eye" />
         {LABELS.viewFull}
       </button>
       {isLarge && (
@@ -61,6 +63,7 @@ export function Picture(props: {
           <img className={css['large']} src={address} alt={words} />
           <Foot>
             <button type="button" className={links['button']} onClick={close}>
+              <Icon name="close" />
               {LABELS.close}
             </button>
           </Foot>

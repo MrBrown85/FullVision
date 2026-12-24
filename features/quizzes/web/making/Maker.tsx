@@ -14,6 +14,8 @@ import { added, closed, isFull, passageAdded, undone } from '../../model/making.
 import { quizProblem } from '../../model/problems.ts';
 import { Done } from '../Done.tsx';
 import links from '../Links.module.css';
+import { FIRST_ROW, focusSoon, rowPlace } from './focusSoon.ts';
+import { KindIcon } from './KindIcon.tsx';
 import { MadeList } from './MadeList.tsx';
 import css from './Maker.module.css';
 import { Problem } from './parts.tsx';
@@ -95,8 +97,12 @@ function Head(props: Made & { readonly ask: Ask; readonly isPreview: boolean; re
 
 /** Changed on another computer: nothing is saved until the teacher picks. */
 function Stale({ maker, ask }: { readonly maker: MakerOf; readonly ask: Ask }) {
+  const settle = (isMine: boolean) => () => {
+    maker.settle(isMine);
+    focusSoon(FIRST_ROW);
+  };
   const keep = async () => {
-    if (await ask(keepMineAsk)) maker.settle(true);
+    if (await ask(keepMineAsk)) settle(true)();
   };
   return (
     <div className={css['foot']}>
@@ -107,9 +113,11 @@ function Stale({ maker, ask }: { readonly maker: MakerOf; readonly ask: Ask }) {
         autoFocus
         onClick={() => void keep().catch(reportError)}
       >
+        <Icon name="check" />
         {LABELS.keepMine}
       </button>
-      <button type="button" className={links['button']} onClick={() => maker.settle(false)}>
+      <button type="button" className={links['button']} onClick={settle(false)}>
+        <Icon name="undo" />
         {LABELS.useOther}
       </button>
     </div>
@@ -118,45 +126,63 @@ function Stale({ maker, ask }: { readonly maker: MakerOf; readonly ask: Ask }) {
 
 function Questions(props: Made & { readonly competencies: readonly QuizCompetency[] }) {
   const { maker, making, competencies } = props;
-  const { on, assessmentId, update } = maker;
-  const { only, undo, quiz } = making;
-  const change = (to: (now: Making) => Making) => update(now => to(closed(now, on, assessmentId)));
-  const isPassagesFull = quiz.passages.length >= MOST.passages;
+  const { update } = maker;
+  const { only, undo } = making;
+  const showAll = () => {
+    update(now => ({ ...now, only: null }));
+    focusSoon(`[data-evidence="${only}"]`);
+  };
+  const undoLast = (key: string) => {
+    update(undone);
+    focusSoon(rowPlace(key), FIRST_ROW);
+  };
   return (
-    <div className={css['questions']}>
+    <div className={css['questions']} data-quiz-questions>
       {only !== null && (
         <p role="status" className={css['foot']}>
           {showingWords(only, competencies)}
-          <button type="button" className={links['link']} onClick={() => update(now => ({ ...now, only: null }))}>
+          <button type="button" className={links['link']} onClick={showAll}>
             <Icon name="undo" />
             {LABELS.showAll}
           </button>
         </p>
       )}
       <MadeList {...props} />
-      {undo && <Done words={undo.words} onUndo={() => update(undone)} />}
-      <div role="group" aria-label={LABELS.addQuestion} className={css['add']}>
-        <b>{LABELS.addQuestion}</b>
-        {KINDS.map(({ kind, name }) => (
-          <button
-            key={kind}
-            type="button"
-            className={links['button']}
-            disabled={isFull(quiz)}
-            onClick={() => change(now => added(now, kind, on))}
-          >
-            {name}
-          </button>
-        ))}
+      {undo && <Done words={undo.words} onUndo={() => undoLast(undo.key)} />}
+      <AddQuestion {...props} />
+    </div>
+  );
+}
+
+/** Every kind, and a passage. At the most a quiz holds they are off. */
+function AddQuestion({ maker, making }: Made) {
+  const { on, assessmentId, update } = maker;
+  const { quiz } = making;
+  const change = (to: (now: Making) => Making) => () => update(now => to(closed(now, on, assessmentId)));
+  return (
+    <div role="group" aria-label={LABELS.addQuestion} className={css['add']}>
+      <b>{LABELS.addQuestion}</b>
+      {KINDS.map(({ kind, name }) => (
         <button
+          key={kind}
           type="button"
           className={links['button']}
-          disabled={isPassagesFull}
-          onClick={() => change(passageAdded)}
+          disabled={isFull(quiz)}
+          onClick={change(now => added(now, kind, on))}
         >
-          {LABELS.passage}
+          <KindIcon kind={kind} />
+          {name}
         </button>
-      </div>
+      ))}
+      <button
+        type="button"
+        className={links['button']}
+        disabled={quiz.passages.length >= MOST.passages}
+        onClick={change(passageAdded)}
+      >
+        <KindIcon kind="passage" />
+        {LABELS.passage}
+      </button>
     </div>
   );
 }
