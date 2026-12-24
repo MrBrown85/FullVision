@@ -66,7 +66,9 @@ extension Door.BulletinLink {
     let coded = [("|", "%7C"), ("[", "%5B"), ("]", "%5D")]
     let rest = coded.reduce(String(href[end...])) { $0.replacing($1.0, with: $1.1) }
     let address = String(href[..<end]) + rest
-    guard let url = URL(string: address, encodingInvalidCharacters: false), url.absoluteString == address,
+    // Some Macs read a site in brackets as the site itself.
+    guard !href[..<end].contains("["), let url = URL(string: address, encodingInvalidCharacters: false),
+      url.absoluteString == address,
       ["http", "https"].contains(url.scheme), url.user == nil, url.password == nil,
       let host = url.host(percentEncoded: true), site == host.trimmingPrefix("www.")
     else { return nil }

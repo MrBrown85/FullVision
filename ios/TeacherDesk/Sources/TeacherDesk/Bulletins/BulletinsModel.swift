@@ -31,6 +31,8 @@ final class BulletinsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var shown: Rules.BulletinsPage?
+  /// The bulletins it opened with are on screen, so one that comes now is new.
+  private(set) var isSettled = false
   private(set) var box: Rules.BoxNow?
   /// What is in the box as the teacher has it: here at once, and the rules' answer follows.
   private(set) var words: Door.BulletinWords?
@@ -65,6 +67,8 @@ final class BulletinsModel {
     guard !desk.isLocked else { return }
     let now = try await rules.readBulletinsPage(classId)
     guard !Task.isCancelled else { return }
+    let wasHere = shown?.state == .here
+    if isSettled != wasHere { isSettled = wasHere }
     if shown != now { shown = now }
     await readBox()
     answer()
