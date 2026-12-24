@@ -55,7 +55,7 @@ it('a copy keeps everything written, takes a number where its name is taken, and
   expect(rubricIn(OTHER, toRubricId('theirs')).name).toBe('Lab Report');
   expect(rubricIn(classId, here)).toMatchObject({ name: 'Lab Report (2)', copyGroup: '' });
   for (const copy of [rubricIn(OTHER, there), rubricIn(classId, here)]) expect(written(copy)).toEqual(written(first));
-  expect(copyChoices(classId, rubricIn(classId, here))[0]?.says).toContain(
+  expect(copyChoices(classId, { ...first, id: here })[0]?.says).toContain(
     'Other 8 already has a rubric with this name; the copy will be called Lab Report (3).',
   );
   expect(rubricIn(OTHER, there).rows[0]?.tagIds).toEqual(['other-plan']);
