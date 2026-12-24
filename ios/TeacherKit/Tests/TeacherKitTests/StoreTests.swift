@@ -40,6 +40,20 @@ struct StoreTests {
     #expect(again.get("new") == "1")
   }
 
+  /// Held by another, the file takes nothing. The data layer hears no, as it does of a full disk, and nothing looks kept.
+  @Test func aWriteThatFailsIsNotKept() throws {
+    let store = try #require(Store(url: url, locksWithScreen: false))
+    #expect(store.set("mark", "3"))
+    var other: OpaquePointer?
+    sqlite3_open_v2(url.path, &other, SQLITE_OPEN_READWRITE, nil)
+    defer { sqlite3_close(other) }
+    sqlite3_exec(other, "BEGIN IMMEDIATE", nil, nil, nil)
+    #expect(!store.set("mark", "4") && !store.set("new", "1"))
+    #expect(store.get("mark") == "3" && store.get("new") == nil && store.count == 1)
+    sqlite3_exec(other, "ROLLBACK", nil, nil, nil)
+    #expect(store.set("mark", "4") && store.get("mark") == "4")
+  }
+
   /// Read as anyone with the Mac account's files could: SQLite leaves deleted rows in its files.
   @Test func noNameCanBeReadInTheFilesAfterSigningOut() throws {
     let name = "Zebediah Quill"
