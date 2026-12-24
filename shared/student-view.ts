@@ -34,7 +34,7 @@ export const StudentView = (function () {
 
   var NOT_READY = 'RETURNED_NOT_LOADED';
   // Who a piece is not for: the new app's rule (data-api/leftOut.ts). Today's app gives none.
-  var leftOut: (cid: string, sid: string, a: FvAssessment) => boolean = () => false;
+  let leftOut: (cid: string, sid: string, a: FvAssessment) => boolean = () => false;
 
   function str(v: unknown) {
     return v == null ? '' : String(v);
