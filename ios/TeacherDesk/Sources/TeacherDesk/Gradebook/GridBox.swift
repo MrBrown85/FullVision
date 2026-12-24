@@ -16,6 +16,16 @@ struct GridBox: NSViewRepresentable {
     grid.show(shown, over: model.over)
     grid.isLocked = !context.environment.isEnabled
   }
+
+  /// The page has been left: a score still being typed is saved, and so is one whose box was about to open. The grid is
+  /// kept until then, because the box is on it.
+  static func dismantleNSView(_ grid: GridScroll, coordinator: ()) {
+    grid.field?.leave()
+    Task {
+      await grid.model.finish()
+      withExtendedLifetime(grid) {}
+    }
+  }
 }
 
 /// Over the names: Newest First, the choice of rubric columns in Competencies, and the two ways to sort the rows.
