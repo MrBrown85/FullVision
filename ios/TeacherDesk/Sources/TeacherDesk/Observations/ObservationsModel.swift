@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import TeacherKit
 
@@ -21,7 +22,8 @@ final class ObservationsModel {
   private(set) var shown: Rules.ObservationsPage?
   private(set) var typeNames: [Rules.ObservationType: String] = [:]
   private(set) var limit = step
-  private(set) var filters = Rules.NoteFilters(
+  private(set) var filters = ObservationsModel.everything
+  private static let everything = Rules.NoteFilters(
     search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
   /// The pointer or the keyboard rests on Open Concerns while it is off: the cards it would hide fade.
   var isPreviewing = false
@@ -38,9 +40,11 @@ final class ObservationsModel {
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
   var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered, filters: filters) }
+  /// This page in today's FullVision.
+  var today: URL { Today.at("/observations", [URLQueryItem(name: "course", value: classId.rawValue)]) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
-  /// Throws when it can't be read: what is on screen stays, which the page's read says (Parts/PageReads.swift, on its way).
+  /// Throws when it can't be read, which the page says (Parts/PageReads.swift). What was on screen stays under that.
   func read() async throws {
     let rules = desk.door.rules
     if typeNames.isEmpty { try await readTypes(rules) }
@@ -79,6 +83,13 @@ final class ObservationsModel {
   func tryAgain() async { try? await desk.door.trySavingAgain() }
 
   // MARK: Filters
+
+  /// Why nothing shows, once a search or a filter has emptied the list: VoiceOver says it when it changes. A page that
+  /// didn't load says so itself.
+  var noMatch: String? {
+    guard filters != Self.everything, let empty = shown?.feed.empty, !empty.canTryAgain else { return nil }
+    return "\(empty.title). \(empty.hint)"
+  }
 
   /// What is typed. A new search starts again at the newest, as a new filter does.
   var search: String {

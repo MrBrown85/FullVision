@@ -1,0 +1,249 @@
+{
+  "group": "Next Step",
+  "subjects": ["arts"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng51", "text": "A next step is to explain the choices {he} [makes|make] in a piece and why." },
+        {
+          "id": "ng52",
+          "text": "A next step for {him} is to try one new technique in each piece and say what it adds."
+        }
+      ]
+    },
+    "habit": {
+      "sentences": [
+        {
+          "id": "g208",
+          "text": "Regular practice outside class is the next step; the technique grows between lessons as much as in them.",
+          "when": { "completes": 2 },
+          "claims": ["habits"],
+          "advises": true,
+          "src": "new"
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g398",
+          "text": "Next, {he} can explain the choices in a piece and what they add.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "g399",
+          "text": "The next step for {him} is to describe one choice in a piece and its effect.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "g400",
+          "text": "Explaining why a piece was made one way and not another is {his} next step.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "g401",
+          "text": "{His} next step is to write about a piece using the words from class.",
+          "when": { "nextSkill": "reflecting" }
+        },
+        {
+          "id": "g402",
+          "text": "Next, {he} can try more than one idea before choosing one to develop.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "g403",
+          "text": "The next step for {him} is to sketch or test two ideas before choosing one.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "g404",
+          "text": "Exploring several ideas before choosing one is what {he} can practise next.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "g405",
+          "text": "{His} next step is to keep early ideas and return to them when planning a piece.",
+          "when": { "nextSkill": "creating" }
+        },
+        {
+          "id": "g406",
+          "text": "Next, {he} can present a piece and explain the ideas behind it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g407",
+          "text": "The next step for {him} is to share a piece with the class and say what it is about.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g408",
+          "text": "Explaining the idea behind a piece when presenting it is {his} next step.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g409",
+          "text": "{His} next step is to document each stage of a piece as it is made.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g410",
+          "text": "Next, {he} can connect a piece to the time and place that made it.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g411",
+          "text": "The next step for {him} is to explain where a style or tradition began.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g412",
+          "text": "Linking a piece to the culture it belongs to is what {he} can practise next.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g413",
+          "text": "{His} next step is to compare a piece from class with one from another time or place.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "g414",
+          "text": "Next, {he} can practise one hard technique until it is steady.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "g415",
+          "text": "The next step for {him} is to choose one technique and repeat it until it is steady.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "g416",
+          "text": "Practising a single technique in short, regular sessions is {his} next step.",
+          "when": { "nextSkill": "technique" }
+        },
+        {
+          "id": "g417",
+          "text": "{His} next step is to practise a technique slowly until each part is right.",
+          "when": { "nextSkill": "technique" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"] },
+      "sentences": [
+        {
+          "id": "scg28",
+          "text": "Presenting a piece and explaining the ideas behind it clearly is {his} next step.",
+          "when": { "nextSkill": "communicating" },
+          "src": "GHS 229"
+        },
+        {
+          "id": "scg30",
+          "text": "Regular practice of one technique until it is steady is {his} next step.",
+          "when": { "nextSkill": "technique" },
+          "src": "GHS 475, 480, 486, 488"
+        },
+        {
+          "id": "scg31",
+          "text": "Planning a piece before starting it, after trying more than one idea, is {his} next step.",
+          "when": { "nextSkill": "creating" },
+          "src": "GHS 578, 579"
+        }
+      ]
+    },
+    "planning": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "planning" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g582", "text": "Next, {he} can plan the size, materials and steps of a piece before starting it." },
+        { "id": "g583", "text": "The next step for {him} is to write the steps of a piece in order and follow them." },
+        {
+          "id": "g584",
+          "text": "Sketching the whole layout of a piece before starting any one part is {his} next step."
+        },
+        { "id": "g585", "text": "{His} next step is to decide the piece’s next stage before each class starts." }
+      ]
+    },
+    "revising": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "revising" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g586",
+          "text": "Next, {he} can read the feedback on a draft and change one thing before the next version."
+        },
+        { "id": "g587", "text": "The next step for {him} is to ask one question about a comment before using it." },
+        { "id": "g588", "text": "Keeping the first version beside the second so the change shows is {his} next step." },
+        { "id": "g589", "text": "{His} next step is to choose which piece of feedback to use first and say why." }
+      ]
+    },
+    "elements": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "elements" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g590", "text": "Next, {he} can name the element a piece uses most and what it adds." },
+        {
+          "id": "g591",
+          "text": "The next step for {him} is to change one element in a piece and describe the effect."
+        },
+        { "id": "g592", "text": "Using contrast on purpose, in colour, size or volume, is {his} next step." },
+        { "id": "g593", "text": "{His} next step is to show where a principle such as balance appears in a piece." }
+      ]
+    },
+    "performing": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "performing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g594", "text": "Next, {he} can rehearse the hardest part of a piece first, then the whole." },
+        { "id": "g595", "text": "The next step for {him} is to continue through a mistake instead of stopping." },
+        {
+          "id": "g596",
+          "text": "Knowing the part well enough to perform it without the music or the script is {his} next step."
+        },
+        { "id": "g597", "text": "{His} next step is to face the audience and project to the back of the room." }
+      ]
+    },
+    "notation": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "notation" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g598", "text": "Next, {he} can clap the rhythm of a line before playing the notes." },
+        {
+          "id": "g599",
+          "text": "The next step for {him} is to name each note on the staff without counting from the bottom."
+        },
+        { "id": "g600", "text": "Reading two bars ahead while playing is {his} next step." },
+        { "id": "g601", "text": "{His} next step is to mark the beats on a new piece before the first play-through." }
+      ]
+    },
+    "camera": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "camera" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g602", "text": "Next, {he} can check the direction of the light before pressing the shutter." },
+        { "id": "g603", "text": "The next step for {him} is to frame a shot so the subject is clear of the edges." },
+        {
+          "id": "g604",
+          "text": "Taking the same shot three ways, then choosing the one that works, is {his} next step."
+        },
+        {
+          "id": "g605",
+          "text": "{His} next step is to hold the camera steady and focus on the subject before shooting."
+        }
+      ]
+    },
+    "documenting": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "documenting" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g606", "text": "Next, {he} can photograph or note each stage of a piece as it changes." },
+        {
+          "id": "g607",
+          "text": "The next step for {him} is to write a short note beside each journal or sketchbook entry on what changed."
+        },
+        {
+          "id": "g608",
+          "text": "Adding to the journal or sketchbook each class, with the date on every page, is {his} next step."
+        },
+        {
+          "id": "g609",
+          "text": "{His} next step is to write an artist statement that says what the piece is about and why."
+        }
+      ]
+    }
+  }
+}

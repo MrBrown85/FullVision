@@ -6,6 +6,8 @@ private typealias Labels = Rules.ObservationsLabels
 /// Everything noticed in the class, the newest first, under the day it was observed (web/Observations.tsx).
 struct ObservationsFeed: View {
   let model: ObservationsModel
+  /// The first of the cards Show More brought. No other takes the keyboard, so Tab doesn't stop at every one.
+  @State private var first: String?
   /// The card with the keyboard.
   @FocusState private var at: String?
   /// Show More was pressed: how many cards there were.
@@ -23,6 +25,11 @@ struct ObservationsFeed: View {
             bar
             FindBar(model: model)
           }
+          .background {
+            // The page switcher shows the page's name. VoiceOver has it at the top of its headings too, as on the web.
+            Color.clear.accessibilityElement().accessibilityLabel(Labels.observations)
+              .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1).accessibilitySortPriority(1)
+          }
           if let feed = model.shown?.feed { notes(feed) } else { ProgressView().frame(maxWidth: .infinity) }
         }
         .frame(maxWidth: Self.width)
@@ -33,6 +40,7 @@ struct ObservationsFeed: View {
     }
     .foregroundStyle(Look.text)
     .background(Look.bg)
+    .reads(model.asked) { try await model.read() }
     .overlay(alignment: .bottom) {
       if let words = model.flagged?.words {
         UndoMessage(words: words) { Task { await model.unflag() } }
@@ -45,13 +53,13 @@ struct ObservationsFeed: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { Task { await model.added(note) } }
     }
-    .task(id: model.asked) { try? await model.read() }
     .onChange(of: model.shown) {
       // The keyboard goes to the first of the new ones, on the answer to that press and no later one.
-      if let before, model.cards.count > before { at = model.cards[before].key }
+      if let before, model.cards.count > before { first = model.cards[before].key }
       before = nil
     }
-    .spoken(model.shown?.feed.empty.flatMap { $0.canTryAgain ? $0.title : nil })
+    .onChange(of: first) { at = first }
+    .spoken(model.noMatch)
   }
 
   private var bar: some View {
@@ -60,18 +68,16 @@ struct ObservationsFeed: View {
         .buttonStyle(.borderedProminent)
         .accessibilityLabel(Labels.addObservation)
       Spacer()
-      Link(
-        Labels.searchAndEdit,
-        destination: Today.at("/observations", [URLQueryItem(name: "course", value: model.classId.rawValue)])
-      )
-      .font(.system(size: Look.textSm, weight: .medium))
-      .foregroundStyle(Look.link)
+      Link(Labels.searchAndEdit, destination: model.today)
+        .font(.system(size: Look.textSm, weight: .medium))
+        .foregroundStyle(Look.link)
     }
   }
 
   @ViewBuilder private func notes(_ feed: Rules.Feed) -> some View {
     if let empty = feed.empty {
-      nothing(empty)
+      NothingToShow(
+        title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { Task { await model.tryAgain() } } : nil)
     } else if feed.days.isEmpty {
       ProgressView().frame(maxWidth: .infinity)
     }
@@ -87,7 +93,7 @@ struct ObservationsFeed: View {
         }
         .padding(.horizontal, Look.space3)
         ForEach(day.cards, id: \.key) { card in
-          ObservationCard(card: card, model: model).focusable().focused($at, equals: card.key)
+          ObservationCard(card: card, model: model).focusable(card.key == first).focused($at, equals: card.key)
         }
       }
     }
@@ -101,18 +107,5 @@ struct ObservationsFeed: View {
       }
       .frame(maxWidth: .infinity)
     }
-  }
-
-  private func nothing(_ empty: Rules.EmptyFeed) -> some View {
-    VStack(spacing: Look.space1) {
-      Text(empty.title).font(.system(size: Look.textMd, weight: .semibold))
-      if !empty.hint.isEmpty { Text(empty.hint).font(.system(size: Look.textBase)).foregroundStyle(Look.text2) }
-      if empty.canTryAgain {
-        Button(Labels.tryAgain) { Task { await model.tryAgain() } }.padding(.top, Look.space3)
-      }
-    }
-    .multilineTextAlignment(.center)
-    .frame(maxWidth: .infinity)
-    .padding(.vertical, Look.space12)
   }
 }

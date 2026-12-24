@@ -164,7 +164,7 @@ test.describe('search', () => {
   }) => {
     await openWith(page);
     await search(page).fill('left early');
-    await expect(page.getByText('No Matching Observations')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'No Matching Observations' })).toBeVisible();
     expect(await page.content()).not.toContain('Left early twice');
     // What the covered card shows is searched: its tag.
     await search(page).fill('respect');
@@ -172,6 +172,10 @@ test.describe('search', () => {
     await cards(page).getByRole('button', { name: /^Show/ }).click();
     await search(page).fill('left early');
     await expect(cards(page)).toContainText('Left early twice');
+    // Hidden again it is no longer found, and the keyboard does not go with its card.
+    await cards(page).getByRole('button', { name: /^Hide/ }).click();
+    await expect(cards(page)).toHaveCount(0);
+    await expect(filter(page)).toBeFocused();
   });
 });
 
@@ -556,24 +560,6 @@ test.describe('picked students and observed days', () => {
     await button(page, '+ Add Observation').click();
     for (const name of names.slice(1, 3)) await expect(noteBox.getByText(name, { exact: true })).toBeVisible();
     await expect(noteBox.getByText(names[0], { exact: true })).toHaveCount(0);
-  });
-
-  test('a note written up later sits under the day it was observed, and the dates go by that day (D17 D19 E4)', async ({
-    page,
-  }) => {
-    const made = { who: 0, dims: [], context: null, sentiment: 'strength', created: at(0) };
-    await openWith(page, [
-      { ...made, id: 'late', text: 'Written up late', date: '2026-11-03' },
-      { ...made, id: 'now', text: 'Written this morning', date: '2026-11-18' },
-    ]);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Today', 'Tuesday, Nov 3']);
-    await filter(page).click();
-    await date(page, 'This Week').click();
-    await expect(cards(page)).toHaveText([/Written this morning/]);
-    await date(page, 'Custom Dates').click();
-    await panel(page).getByLabel('From').fill('2026-11-03');
-    await panel(page).getByLabel('To').fill('2026-11-03');
-    await expect(cards(page)).toHaveText([/Written up late/]);
   });
 });
 

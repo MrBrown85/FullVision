@@ -3,8 +3,9 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
-import type { NoteDay, Feed } from '../model/feed.ts';
-import type { NoteFilters } from '../model/filters.ts';
+import { DaySection } from '../../../ui/DaySection.tsx';
+import { Nothing } from '../../../ui/Nothing.tsx';
+import type { Feed } from '../model/feed.ts';
 import { toggled } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import { FindBar } from './FindBar.tsx';
@@ -32,7 +33,7 @@ export function Observations(props: {
     flushSync(page.showMore);
     cards.current?.querySelectorAll('article')[limit]?.focus();
   };
-  const by = useFilterBy(page, filter);
+  const { by, toggle } = useCards(page, filter);
   /** Resting on Open Concerns: the cards it would hide fade (ObservationCard.module.css). */
   const [isPreviewing, setIsPreviewing] = useState(false);
   return (
@@ -48,10 +49,8 @@ export function Observations(props: {
           </a>
         </div>
         <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
-        {feed.empty && <Nothing {...feed.empty} />}
-        {feed.days.map(day => (
-          <DayOf key={day.day} day={day} by={by} onToggle={page.toggle} />
-        ))}
+        <Empty empty={feed.empty} />
+        <Days days={feed.days} by={by} onToggle={toggle} />
         {feed.more && (
           <p className={css['more']}>
             {feed.more}
@@ -65,45 +64,38 @@ export function Observations(props: {
   );
 }
 
-/** A press on a card's type or tag puts that filter on, or takes it off. The keyboard stays on what was pressed, or goes
-    to Filter when its card has gone. */
-function useFilterBy(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButtonElement | null>): FilterBy {
-  const { filters } = page;
-  const set = (next: NoteFilters, from: HTMLElement) => {
-    flushSync(() => page.setFilters(next));
-    if (!from.isConnected) filter.current?.focus();
-  };
-  return {
-    type: (type, from) => set({ ...filters, types: toggled(filters.types, type) }, from),
-    tag: (tag, from) => set({ ...filters, tags: toggled(filters.tags, tag) }, from),
-  };
-}
-
-function DayOf(props: { readonly day: NoteDay; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
-  const { day } = props;
+/** Here before its words are, so a screen reader says them. A page that didn't load is said by Nothing itself. */
+function Empty({ empty }: Pick<Feed, 'empty'>) {
   return (
-    <section className={css['day']}>
-      <header className={css['heading']}>
-        <h2 className={css['name']}>{day.name}</h2>
-        <span className={css['count']}>{day.count}</span>
-      </header>
-      {day.cards.map(card => (
-        <ObservationCard key={card.key} card={card} by={props.by} onToggle={() => props.onToggle(card.key)} />
-      ))}
-    </section>
-  );
-}
-
-function Nothing({ title, hint, canTryAgain }: NonNullable<Feed['empty']>) {
-  return (
-    <div className={css['nothing']} role={canTryAgain ? 'alert' : undefined}>
-      <p className={css['why']}>{title}</p>
-      <p>{hint}</p>
-      {canTryAgain && (
-        <button type="button" className={css['button']} onClick={trySavingAgain}>
-          {LABELS.tryAgain}
-        </button>
-      )}
+    <div role={empty?.canTryAgain ? undefined : 'status'}>
+      {empty && <Nothing {...empty} onTryAgain={empty.canTryAgain ? trySavingAgain : null} />}
     </div>
   );
+}
+
+function Days(props: { readonly days: Feed['days']; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
+  return props.days.map(({ day, name, count, cards }) => (
+    <DaySection key={day} name={name} count={count}>
+      {cards.map(card => (
+        <ObservationCard key={card.key} card={card} by={props.by} onToggle={() => props.onToggle(card.key)} />
+      ))}
+    </DaySection>
+  ));
+}
+
+/** What the buttons on a card do: its type or a tag puts that filter on, or takes it off, and Show and Hide. The keyboard
+    stays on what was pressed, or goes to Filter when its card has gone. */
+function useCards(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButtonElement | null>) {
+  const { filters } = page;
+  const act = (change: () => void, from: Element | null) => {
+    flushSync(change);
+    if (from && !from.isConnected) filter.current?.focus();
+  };
+  const by: FilterBy = {
+    type: (type, from) => act(() => page.setFilters({ ...filters, types: toggled(filters.types, type) }), from),
+    tag: (tag, from) => act(() => page.setFilters({ ...filters, tags: toggled(filters.tags, tag) }), from),
+  };
+  // Hidden again, words that a search found are no longer looked in.
+  const toggle = (key: string) => act(() => page.toggle(key), document.activeElement);
+  return { by, toggle };
 }

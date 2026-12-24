@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import TeacherKitTesting
 import Testing
 
@@ -16,10 +17,12 @@ struct ObservationsFilterTests {
   init() throws { mac = try OneMac() }
 
   /// The page, once its first notes are up.
-  private func page() async throws -> (ObservationsInWindow, ObservationsModel) {
-    let page = try await ObservationsInWindow.demo(mac)
+  private func page() async throws -> (PageInWindow, ObservationsModel) {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = ObservationsModel(desk, try #require(desk.classId))
+    let page = PageInWindow(desk, showing: ObservationsFeed(model: model))
     try await page.shows(Labels.showMore)
-    return (page, try #require(page.model))
+    return (page, model)
   }
 
   /// Waits for the feed to be read with what is now chosen.
@@ -203,16 +206,63 @@ struct ObservationsFilterTests {
 
   // Leaving is the way out of every filter.
   @Test func theNextVisitStartsWithNone() async throws {
-    let (page, model) = try await page()
+    let page = try await PageInWindow.demo(mac, at: .page(.observations))
     defer { page.close() }
-    model.search = "lab"
-    model.filter(type: .growth)
-    try await settled(model) { $0.types == [.growth] }
+    try await page.shows(Labels.showMore)
+    let (type, chip) = ("\(Labels.filterBy) Growth", "\(Labels.removeFilter): Growth")
+    try page.spoken.press(type)
+    try await until { page.spoken.canPress(chip) }
     page.desk.place = .page(.gradebook)
     try await until { !page.has(Labels.addObservation) }
     page.desk.place = .page(.observations)
     try await page.shows(Labels.showMore)
-    let again = try #require(page.model)
-    #expect(again !== model && again.filters.types.isEmpty && again.search.isEmpty)
+    #expect(!page.spoken.canPress(chip))
+  }
+
+  // Said once: the words stay the same at each key while nothing matches.
+  @Test func aSearchThatFindsNothingIsSaid() async throws {
+    let (page, model) = try await page()
+    defer { page.close() }
+    #expect(model.noMatch == nil)
+    var said: Set<String?> = []
+    for typed in ["zqx", "zqxj", "zqxjv"] {
+      model.search = typed
+      try await model.read()
+      said.insert(model.noMatch)
+    }
+    #expect(said == ["No Matching Observations. Try adjusting your search or filters."])
+    model.search = ""
+    try await model.read()
+    #expect(model.noMatch == nil)
+  }
+
+  @Test func theMenuLinesAreDimmedElsewhereAndWhileLocked() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    desk.place = .page(.observations)
+    let page = PageInWindow(desk, showing: Lines())
+    defer { page.close() }
+    func isLit(_ line: String) -> Bool { page.spoken.canPress(line) }
+    let lines = [Labels.addObservation, Labels.searchAndEdit]
+    try await until { lines.allSatisfy(isLit) }
+    desk.isLeaving = true
+    try await until { !lines.contains(where: isLit) }
+    desk.isLeaving = false
+    try await until { lines.allSatisfy(isLit) }
+    desk.place = .page(.gradebook)
+    try await until { !lines.contains(where: isLit) }
+  }
+}
+
+/// The page's menu lines over a page that is there or not, without its own buttons of the same names.
+private struct Lines: View {
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    VStack {
+      ObservationsActions(desk: desk)
+      if desk.place == .page(.observations), let classId = desk.classId {
+        ObservationsPage(desk: desk, classId: classId).accessibilityHidden(true)
+      }
+    }
   }
 }

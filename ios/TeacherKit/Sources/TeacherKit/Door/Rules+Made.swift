@@ -1227,7 +1227,6 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
-    public static let tryAgain = "Try Again"
     public static let checking = "Checking for updates…"
   }
 
@@ -1246,6 +1245,8 @@ extension Rules {
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
+    public static let classFailed = "This Class Didn’t Load"
+    public static let classFailedWhy = "Check your internet connection. Nothing you saved is lost."
     public static let missing = "Missing"
     public static let excused = "Excused"
     public static let late = "Late"
@@ -1257,6 +1258,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }
