@@ -18,7 +18,7 @@ const mark = fc.record({
   status: fc.constantFrom(null, null, null, 'NS', 'EXC', 'LATE'),
 });
 const piece = fc.record({
-  kind: fc.constantFrom('proficiency', 'proficiency', 'points', 'points', 'complete', 'rubric'),
+  kind: fc.constantFrom('proficiency', 'proficiency', 'points', 'points', 'complete', 'rubric', 'quiz'),
   isPair: fc.boolean(),
   tagIds: fc.subarray(TAGS),
   isDraft: fc.constantFrom(false, false, false, true),
@@ -61,9 +61,10 @@ export const madeUpClass = fc.record({
 /** A student's scores on one piece, on each thing it is scored by. A pair shares the first one's level. */
 export function scoresOn({ kind, tagIds, isPair, date, marks }, i, s) {
   const { level, mod, part, ownTotal } = marks[isPair && s === 1 ? 0 : s];
+  const isPoints = kind === 'points' || kind === 'quiz'; // a quiz's student with none has answers waiting
   const isLevel = kind === 'proficiency' || kind === 'rubric';
   const points = part === null ? null : Math.round(part * (ownTotal ?? 20) * 4) / 4;
-  const score = isLevel ? level : kind === 'points' ? points : part === null ? null : Number(part >= 0.5);
+  const score = isLevel ? level : isPoints ? points : part === null ? null : Number(part >= 0.5);
   if (score === null) return [];
   const keys = kind === 'rubric' ? TAGS.map(id => 'C' + id) : tagIds.length ? tagIds : [UNLINKED_TAG_ID];
   return keys.map(tagId => ({
@@ -71,7 +72,7 @@ export function scoresOn({ kind, tagIds, isPair, date, marks }, i, s) {
     tagId,
     score,
     mod: isLevel ? normalizeScoreMod(score, mod) : 0,
-    ...(kind === 'points' && ownTotal && { outOf: ownTotal }),
+    ...(isPoints && ownTotal && { outOf: ownTotal }),
     date: date || '2026-10-01',
     type: 'summative',
     note: '',
@@ -116,7 +117,8 @@ export function seedClass(cid, made) {
     id: 'a' + i,
     title: 'Work ' + i,
     date,
-    scoreMode: kind === 'rubric' ? 'proficiency' : kind,
+    scoreMode: { rubric: 'proficiency', quiz: 'points' }[kind] ?? kind,
+    ...(kind === 'quiz' && { quizDroppedPoints: 4 }), // a question dropped for everyone
     maxPoints: kind === 'complete' ? 1 : 20,
     tagIds: kind === 'rubric' ? TAGS : tagIds,
     ...(kind === 'rubric' && { rubricId: 'R1' }),

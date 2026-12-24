@@ -61,6 +61,8 @@ const letterOf = text => /(IE|F) \d/.exec(text)?.[1];
 function note(made, typed, moves) {
   reached.add(typed);
   if (made.termInView && made.terms !== 'none') reached.add('a term in view');
+  if (made.size > 1 && made.pieces.some(({ kind, marks }) => kind === 'quiz' && marks[1].part === null))
+    reached.add('quiz answers waiting');
   if (!made.size) reached.add('an empty class');
   if (made.size === 1) reached.add('a class of one');
   if (!moves.length) reached.add('no grade moved');
@@ -97,7 +99,7 @@ it(
     await fc.assert(same, { numRuns: RUNS });
     const wanted = [
       ...Object.keys(TYPED),
-      ...['a term in view', 'an empty class', 'a class of one', 'no grade moved'],
+      ...['a term in view', 'an empty class', 'a class of one', 'quiz answers waiting', 'no grade moved'],
       ...['a grade on a report', 'the year so far', 'IE to F', 'F to IE'],
     ];
     const unreached = () => wanted.filter(name => !reached.has(name));
@@ -131,7 +133,7 @@ it('turns IE into F when the last term has ended, asks first, and changes nothin
   expect(JSON.stringify(getCourseConfig('ie'))).toBe(stored);
   // The course is over on its last day, not before it.
   const ofTheYear = typed => movesOfTerms('ie', typedOf(TYPED[typed])).filter(({ term }) => term === null);
-  expect(ofTheYear('last term ends today')).toHaveLength(6);
+  expect(ofTheYear('last term ends today').map(({ to }) => letterOf(to))).toEqual(Array(6).fill('F'));
   expect(ofTheYear('last term ends tomorrow')).toEqual([]);
 });
 

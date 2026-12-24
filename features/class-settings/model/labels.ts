@@ -97,7 +97,7 @@ export const LABELS = {
   termsWrong: 'The terms have a problem.',
   changeTerms: 'Change the Terms?',
   aboutTermGrades:
-    'A report shows the year to date as of its term’s end, and under 50% is F instead of IE once the last term has ended.',
+    'A report shows the year to date as of its term’s end, and under 50% is F instead of IE from the last term’s last day.',
 
   findStudent: 'Find a Student',
   clearSearch: 'Clear Search',

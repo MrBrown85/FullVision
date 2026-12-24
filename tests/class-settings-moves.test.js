@@ -28,6 +28,10 @@ function noteClass(made) {
     note('scored ' + piece.kind, true);
     note('a draft with a mark', piece.isDraft);
     note('a pair', piece.isPair);
+    note(
+      'quiz answers waiting',
+      piece.kind === 'quiz' && made.pieces.length && piece.marks[1].part === null && made.size > 1,
+    );
     note('an own total', piece.kind === 'points' && piece.marks[0].ownTotal);
     note('scored and ' + piece.marks[0].status, true);
   });
@@ -35,8 +39,16 @@ function noteClass(made) {
 const CLASSES = [
   ...['proficiency', 'letter', 'both', 'average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'],
   ...['an empty class', 'a class of one', 'a withdrawn student', 'a term in view', 'a level set by hand'],
-  ...['proficiency', 'points', 'complete', 'rubric'].map(kind => 'scored ' + kind),
-  ...['a draft with a mark', 'a pair', 'an own total', 'scored and NS', 'scored and EXC', 'scored and LATE'],
+  ...['proficiency', 'points', 'complete', 'rubric', 'quiz'].map(kind => 'scored ' + kind),
+  ...[
+    'a draft with a mark',
+    'a pair',
+    'quiz answers waiting',
+    'an own total',
+    'scored and NS',
+    'scored and EXC',
+    'scored and LATE',
+  ],
 ];
 
 async function holds(property, wanted) {
@@ -89,7 +101,9 @@ it('asks about a new grade level only when a grade would move, or when the class
   const loaded = isClassLoaded;
   isClassLoaded = () => false;
   const unread = askGradeLevel('asks', '9');
+  const same = askGradeLevel('asks', ' 8 ');
   isClassLoaded = loaded;
+  expect(same).toBeNull();
   expect(unread?.words).toEqual(['This class hasn’t loaded, so FullVision can’t say whose grades would change.']);
   expect(readDetailsTab('asks')?.boxes[1].text).toBe('8');
   expect(readDetailsTab('nobody’s')).toBeNull();
