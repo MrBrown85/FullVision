@@ -36,7 +36,7 @@ export const LABELS = {
   commonPoints: 'Common Maximums',
   notFound: 'Something chosen here is no longer in this class. Choose again.',
   notWhole:
-    'This class didn’t load, so nothing can be added to it yet. Check your internet connection, then try again.',
+    'This assessment wasn’t created, because the class didn’t load. Check your internet connection, then try again.',
   notAllowed: 'You can’t add assessments to this class.',
   moreOptions: 'More Options in Today’s FullVision',
   startsAgain: 'What you typed here doesn’t go with it.',

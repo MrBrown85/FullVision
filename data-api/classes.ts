@@ -74,6 +74,13 @@ export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 export const firstIdOf = (classId: ClassId): string =>
   textOf(fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId']) || classId;
 
+/** The id a class goes by now, for a screen or a link that took it before the server named it. */
+export const classIdNow = (classId: ClassId): ClassId => {
+  const classes = fieldsOf(COURSES);
+  const named = Object.keys(classes).find(id => textOf(fieldsOf(classes[id])['__pendingLocalId']) === classId);
+  return classes[classId] || !named ? classId : toClassId(named);
+};
+
 /** Whether a load of it has ended, however it went. What was read of a class just made still stands once it is named. */
 export const isClassRead = (classId: ClassId): boolean => isClassLoaded(classId) || isClassLoaded(firstIdOf(classId));
 

@@ -1213,7 +1213,7 @@ extension Rules {
     public static let maxPoints = "Max Points"
     public static let commonPoints = "Common Maximums"
     public static let notFound = "Something chosen here is no longer in this class. Choose again."
-    public static let notWhole = "This class didn’t load, so nothing can be added to it yet. Check your internet connection, then try again."
+    public static let notWhole = "This assessment wasn’t created, because the class didn’t load. Check your internet connection, then try again."
     public static let notAllowed = "You can’t add assessments to this class."
     public static let moreOptions = "More Options in Today’s FullVision"
     public static let startsAgain = "What you typed here doesn’t go with it."

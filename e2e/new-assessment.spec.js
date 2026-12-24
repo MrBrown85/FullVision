@@ -273,8 +273,10 @@ test('Create stops once at a rubric deleted elsewhere, then goes on without one'
   const words = /^No longer in this class, so taken off here: Experimental Design Rubric/;
   await expect(part(page, 'Rubric')).toHaveAccessibleDescription(words);
   await expect(part(page, 'Rubric')).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+Enter'); // still the same press
   await expect(title(page)).toHaveValue('Pond Life Study');
   expect(await works(page)).toHaveLength(before);
+  await page.waitForTimeout(600);
   await create(page).click();
   await expect(column(page, 'Pond Life Study')).toBeVisible();
   expect(await madeNow(page)).not.toHaveProperty('rubricId');
@@ -425,6 +427,21 @@ test('a class that didn’t load says so, with Try Again and no form', async ({ 
   await expect(title(page)).toHaveCount(0);
   await expect(page.getByText('This class has no grading categories yet.')).toHaveCount(0);
   await expect(button(page, 'Try Again')).toBeVisible();
+});
+
+test('an address that comes to name another class opens a form for it, and asks before what is typed goes', async ({
+  page,
+}) => {
+  await openMadeElsewhere(page);
+  await page.evaluate(() => window.__list('all'));
+  await expect(page.getByText('Made Elsewhere', { exact: true }).last()).toBeVisible();
+  await page.evaluate(mine => history.pushState({}, '', `/assignments/new?course=${mine}`), mine);
+  await expect(page.getByRole('main').getByText('English 9')).toBeVisible();
+  await title(page).fill('Quiz');
+  await page.goBack();
+  await button(discard(page), 'Discard').click();
+  await expect(page.getByRole('main').getByText('Made Elsewhere')).toBeVisible();
+  await expect(title(page)).toHaveValue('');
 });
 
 test('says another class was opened, when one is while this one is on its way', async ({ page }) => {

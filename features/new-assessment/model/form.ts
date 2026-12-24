@@ -2,13 +2,14 @@
 import { may } from '../../../data-api/access.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import type { Moved } from '../../../data-api/changes.ts';
+import { classIdNow } from '../../../data-api/classes.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
-import { toCategoryId, toClassId, toCompetencyId, toModuleId, toRubricId } from '../../../data-api/ids.ts';
+import { toCategoryId, toCompetencyId, toModuleId, toRubricId } from '../../../data-api/ids.ts';
 import { readChoosable, readRubrics } from '../../../data-api/newAssessment.ts';
 import type { AssessmentDraft, Stop } from './draft.ts';
 import { draftCreated, firstDraft, stopOf } from './draft.ts';
-import { readinessOf } from './ready.ts';
+import { isWhole } from './ready.ts';
 
 interface ClassOffer {
   readonly id: string;
@@ -43,8 +44,10 @@ export function openForm(classId: ClassId, linked: readonly CompetencyId[]): Ass
   return { classId, linked, first, draft: first, offers: offersOf(classId), gone: [], isRubricLost: false };
 }
 
-/** Without what the class doesn't have. How it is scored stays: with nothing left to score, Create stops and says so. */
+/** Without what the class doesn't have, once all it has is known. How it is scored stays: with nothing left to score,
+    Create stops and says so. */
 function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
+  if (!isWhole(classId)) return draft;
   const held = <Id>(rows: readonly { readonly id: Id }[], id: Id | null) =>
     rows.some(row => row.id === id) ? id : null;
   const choosable = readChoosable(classId);
@@ -86,7 +89,7 @@ function withMoved(draft: AssessmentDraft, now: (id: string) => string): Assessm
     stays for as long as the class has it. */
 export function withNews(form: AssessmentForm, moves: readonly Moved[]): AssessmentForm {
   const now = (id: string) => moves.find(({ from }) => from === id)?.to ?? id;
-  const classId = toClassId(now(form.classId));
+  const classId = classIdNow(form.classId);
   if (!may(classId, 'view')) return form;
   if (form.draft === form.first)
     return openForm(
@@ -94,19 +97,23 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
       form.linked.map(id => toCompetencyId(now(id))),
     );
   const draft = withMoved(form.draft, now);
-  // A load that failed leaves the class empty: nothing has left it.
-  if (readinessOf(classId) !== 'ready') return { ...form, classId, first: withMoved(form.first, now), draft };
-  const offers = offersOf(classId);
+  const known = offersOf(classId);
+  const before = form.offers.map(offer => ({ ...offer, id: now(offer.id) }));
+  if (!isWhole(classId)) {
+    // On its way, or empty because its load failed: nothing has left it.
+    const unseen = before.filter(({ id }) => !known.some(offer => offer.id === id));
+    return { ...form, classId, first: withMoved(form.first, now), draft, offers: [...known, ...unseen] };
+  }
   const left = [draft.categoryId, draft.moduleId, draft.rubricId, ...draft.competencyIds].filter(
-    id => id && !offers.some(offer => offer.id === id),
+    id => id && !known.some(offer => offer.id === id),
   );
-  const names = form.offers.filter(({ id }) => left.some(gone => gone === now(id))).map(({ name }) => name);
+  const names = before.filter(({ id }) => left.some(gone => gone === id)).map(({ name }) => name);
   return {
     ...form,
     classId,
     first: onClass(classId, withMoved(form.first, now)),
     draft: onClass(classId, draft),
-    offers,
+    offers: known,
     gone: [...form.gone, ...names],
     isRubricLost: form.isRubricLost || left.some(id => id === draft.rubricId),
   };

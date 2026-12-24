@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { may } from '../../../data-api/access.ts';
 import { onChange } from '../../../data-api/changes.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
@@ -13,11 +13,14 @@ import { isWhole, readinessOf } from '../model/ready.ts';
 
 type Change = Partial<AssessmentDraft>;
 
+const DISCARD = { yes: LABELS.discard, no: LABELS.keepEditing, isDanger: true } as const;
+
 /** A new assessment being filled in, for the class it was opened on. The page asks `mayLeave` before it goes anywhere
     else. */
 export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyId[]) {
   const [form, setForm] = useState(() => openForm(openedOn, linked));
   const [stopped, setStopped] = useState<Stop | null>(null);
+  const askedAt = useRef(-Infinity);
   const { box, ask } = useQuestion();
   const { classId, draft, gone } = form;
   const isTyped = isFilledIn(draft, form.first);
@@ -37,15 +40,7 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     isWhole: useDoor(() => isWhole(classId)),
     box,
     /** Asks before what was typed is lost, wherever the teacher is going. */
-    mayLeave: async () =>
-      !isTyped ||
-      ask({
-        title: LABELS.discardTitle,
-        message: discardMessage(draft),
-        yes: LABELS.discard,
-        no: LABELS.keepEditing,
-        isDanger: true,
-      }),
+    mayLeave: async () => !isTyped || ask({ title: LABELS.discardTitle, message: discardMessage(draft), ...DISCARD }),
     /** What stopped Create, on the part of the form it is about, until that is put right. */
     problemAt: (at: Stop['at']) => (stopped?.at === at ? stopped.words : undefined),
     change: (change: Change | ((now: AssessmentDraft) => Change)) => {
@@ -57,8 +52,13 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     },
     /** Whether it was created. Pressed twice, it makes one (data-api/newAssessment.ts). */
     create: () => {
+      // Pressed twice in a row is one press: it must not go past what the first stopped to say.
+      if (performance.now() - askedAt.current < 500) return false;
       const { form: asked, stop } = formCreated(form);
-      if (asked !== form) setForm(now => ({ ...now, isRubricLost: false }));
+      if (asked !== form) {
+        askedAt.current = performance.now();
+        setForm(now => ({ ...now, isRubricLost: false }));
+      }
       setStopped(stop);
       return !stop;
     },

@@ -2,6 +2,7 @@ import { useBlocker, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import type { ClassId, CompetencyId } from '../data-api/ids.ts';
 import { toCompetencyId } from '../data-api/ids.ts';
+import { fieldsOf } from '../data-api/check.ts';
 import { readClassProblem } from '../data-api/classes.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
 import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx';
@@ -41,8 +42,10 @@ export function NewAssessmentPage() {
       </Failed>
     );
   const linked = (competencies ?? '').split(',').filter(Boolean).map(toCompetencyId);
-  return <ForClass classId={answer.classId} linked={linked} />;
+  return <ForClass key={answer.classId} classId={answer.classId} linked={linked} />;
 }
+
+const classOf = (search: unknown): unknown => fieldsOf(search)['course'];
 
 function ForClass({ classId, linked }: { readonly classId: ClassId; readonly linked: readonly CompetencyId[] }) {
   const router = useRouter();
@@ -51,7 +54,9 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
   useBlocker({
     // Help opening beside the form is a move too, to the same page.
     shouldBlockFn: async ({ current, next }) =>
-      next.pathname !== current.pathname && !isCreated.current && !(await form.mayLeave()),
+      (next.pathname !== current.pathname || classOf(next.search) !== classOf(current.search)) &&
+      !isCreated.current &&
+      !(await form.mayLeave()),
     enableBeforeUnload: false,
   });
   // Back in the Gradebook, the keyboard is on the button that opened this.
