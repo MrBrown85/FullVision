@@ -72,6 +72,17 @@ struct ClassPageOnPageTests {
     #expect(try await switches(page).returns == .onReturn && page.spoken.front === page.spoken.window)
   }
 
+  @Test("H33: the preview closes when the page is turned off, as on another device")
+  func thePreviewCloses() async throws {
+    let page = try await PageInWindow.settings(mac, "student-page")
+    defer { page.close() }
+    try await until { page.spoken.canPress(Labels.openPreview) }
+    try page.spoken.press(Labels.openPreview)
+    try await until { page.spoken.front !== page.spoken.window }
+    #expect(try await page.desk.door.changePage(try page.classId, change: Door.PageChange(isOn: false, returns: nil)))
+    try await until { page.spoken.front === page.spoken.window }
+  }
+
   @Test("J7 J16: another filter clears the ticks, and Paused is kept for the one student")
   func ticksAndPause() async throws {
     let page = try await PageInWindow.settings(mac, "student-page")
