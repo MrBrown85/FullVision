@@ -15,7 +15,9 @@ it('goes straight through only when every heading is known (G1, G6)', () => {
 
 it('says why a column is read as it is, and swaps two (G7, G8, G28)', () => {
   const list = read('Name,Birthday,Notes\nKit Marsh,5/13/2012,Likes 1 thing\n');
-  const notes = columnsSaid(list, planImport(list, new Map(), [], new Map())).map(({ note }) => note);
+  const notes = columnsSaid(list, planImport(list, new Map(), { roster: [], withdrawn: [] }, new Map(), new Map())).map(
+    ({ note }) => note,
+  );
   expect(notes[1]).toMatch(/^Read as month\/day\/year: 5\/13\/2012 can only be May 13\.$/);
   expect(notes[2]).toBe('FullVision has no place for notes. Add them as observations.');
   const swapped = readColumnAs(list, 2, 'fullName').columns.map(({ holds }) => holds);
