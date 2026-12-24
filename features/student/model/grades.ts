@@ -6,13 +6,12 @@ import type { PieceGroup, PieceGrouping } from '../../../data-api/pieceGroups.ts
 import { readCourseGrade, readGroupAverages, readPieceGroups } from '../../../data-api/pieceGroups.ts';
 import type { StudentPiece } from '../../../data-api/studentPieces.ts';
 import { readOutlook, readPieces } from '../../../data-api/studentPieces.ts';
-import { counted } from './counted.ts';
-import { monthOf } from './days.ts';
 import { LABELS } from './labels.ts';
 import type { PieceFilter, PieceRow } from './pieces.ts';
 import { countsOf, newestFirst, passes, rowOf } from './pieces.ts';
 import type { RubricTable } from './rubricTables.ts';
 import { rubricTablesOf } from './rubricTables.ts';
+import { counted, monthOf } from './words.ts';
 
 export type GradesGrouping = PieceGrouping | 'date';
 

@@ -7,9 +7,8 @@ import type { FeedbackSaid, FeedbackSaids } from '../../../data-api/feedbackSaid
 import { readFeedbackSaid } from '../../../data-api/feedbackSaid.ts';
 import type { Shown } from '../../../data-api/grades.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import { counted } from './counted.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { counted, shortDay } from './words.ts';
 
 export type SaidFilter = 'all' | 'questions' | 'plans';
 export const SAID_FILTERS: readonly { readonly id: SaidFilter; readonly name: string }[] = [

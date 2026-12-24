@@ -5,9 +5,8 @@ import { dayOfMoment } from '../../../data-api/classClock.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { CoreSelf, CoreSelves, SelfAssessment } from '../../../data-api/selfAssessments.ts';
 import { readCoreSelves } from '../../../data-api/selfAssessments.ts';
-import { counted } from './counted.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { counted, shortDay } from './words.ts';
 
 interface CoreAnswer extends SelfAssessment {
   /** student: as they sent it. teacher: as the teacher entered it for them. */

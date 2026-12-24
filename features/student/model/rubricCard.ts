@@ -7,8 +7,8 @@ import { readMarked, readMarking } from '../../../data-api/marking.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { readHandIns } from '../../../data-api/studentHandIns.ts';
 import { readPieces } from '../../../data-api/studentPieces.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { shortDay } from './words.ts';
 
 interface RubricCardRow {
   readonly id: RowId;

@@ -1,10 +1,10 @@
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { counted } from '../model/counted.ts';
 import { LABELS } from '../model/labels.ts';
 import type { SeesRow } from '../model/seesLearning.ts';
 import { readSeesLearning } from '../model/seesLearning.ts';
 import css from './SeesLearning.module.css';
 import { useWays } from './ways.ts';
+import { counted } from '../model/words.ts';
 
 const CELLS = [1, 2, 3, 4];
 

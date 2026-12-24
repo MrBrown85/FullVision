@@ -4,8 +4,7 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { coverOf, isPrivate } from '../../../data-api/classObservations.ts';
 import type { ObservationId } from '../../../data-api/ids.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
-import { dayNumbered, longDay, numberOfDay, shortDay, shortMonth } from './days.ts';
-import { typeName } from './noteTypes.ts';
+import { dayNumbered, longDay, numberOfDay, shortDay, shortMonth, typeName } from './words.ts';
 
 export interface TimelineMark {
   readonly id: ObservationId;

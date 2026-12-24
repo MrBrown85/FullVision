@@ -12,11 +12,10 @@ import {
 import type { ClassId, ObservationId, StudentId } from '../../../data-api/ids.ts';
 import type { ObservationContext, ObservationType } from '../../../data-api/observations.ts';
 import { readMap } from '../../../data-api/observations.ts';
-import { monthName, monthOf } from './days.ts';
 import { LABELS } from './labels.ts';
-import { NOTE_TYPES, typeName } from './noteTypes.ts';
 import type { Timeline } from './timeline.ts';
 import { timelineOf } from './timeline.ts';
+import { monthName, monthOf, NOTE_TYPES, typeName } from './words.ts';
 
 export type NoteFilter = 'all' | ObservationType;
 

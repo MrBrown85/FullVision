@@ -5,6 +5,7 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, CompetencyId, StudentId } from './ids.ts';
 import { toCompetencyId } from './ids.ts';
 import './layer.ts';
+import { notesOf } from './studentPage.ts';
 import {
   describeCalcMethod,
   folderAverageNote,
@@ -21,7 +22,6 @@ import {
 import { formatPoints, formatScoreLevel, isCompletionScored, isPointsScored } from '../shared/constants.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { getGroupedSections, getSections } from '../shared/data-learning-map.ts';
-import { getStudentQuickObs } from '../shared/data-observations.ts';
 import { _dayNum, formatDate } from '../shared/data-utilities.ts';
 
 /** A level as the class shows it. */
@@ -128,9 +128,7 @@ function standingOf(classId: ClassId, studentId: StudentId, section: unknown): C
   const { id: tagId, label } = fieldsOf(listOf(tags)[0]);
   const [sectionId, tag] = [textOf(id), textOf(tagId)];
   const entries = tag ? entriesOn(classId, studentId, tag) : [];
-  const about = listOf(getStudentQuickObs(classId, studentId)).filter(
-    note => tag && fieldsOf(note)['competencyId'] === tag,
-  );
+  const about = notesOf(classId, studentId).filter(note => tag && note['competencyId'] === tag);
   return {
     id: toCompetencyId(sectionId),
     name: textOf(name),

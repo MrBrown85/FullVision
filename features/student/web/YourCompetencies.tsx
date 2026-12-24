@@ -1,11 +1,11 @@
 import type { CompetencyId } from '../../../data-api/ids.ts';
-import { counted } from '../model/counted.ts';
 import { LABELS } from '../model/labels.ts';
 import type { CompetencyBar, YourCompetencies as Yours } from '../model/overview.ts';
 import type { YearChart } from '../model/overYear.ts';
 import type { Pointed } from './useOverviewView.ts';
 import { usePointing } from './usePointing.ts';
 import css from './YourCompetencies.module.css';
+import { counted } from '../model/words.ts';
 
 interface Props {
   readonly competencies: Yours;

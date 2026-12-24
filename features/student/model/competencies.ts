@@ -5,8 +5,8 @@ import type { CompetencyLevel, CompetencyStanding } from '../../../data-api/comp
 import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';
 import type { ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import { LABELS } from './labels.ts';
-import { counted } from './counted.ts';
 import { ranked } from './strongest.ts';
+import { counted } from './words.ts';
 
 export type CompetencySort = 'map' | 'lowest';
 

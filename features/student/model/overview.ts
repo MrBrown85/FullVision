@@ -9,11 +9,11 @@ import type { StudentOutlook, StudentPiece } from '../../../data-api/studentPiec
 import { readOutlook, readPieces } from '../../../data-api/studentPieces.ts';
 import type { LevelShown } from './competencies.ts';
 import { badgeOf, movedOf } from './competencies.ts';
-import { counted } from './counted.ts';
 import { LABELS } from './labels.ts';
 import type { YearChart } from './overYear.ts';
 import { chartOf } from './overYear.ts';
 import { ranked } from './strongest.ts';
+import { counted } from './words.ts';
 
 /** "B" and "78%", or "3.1" and "Proficient". */
 interface BigGrade {

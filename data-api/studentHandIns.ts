@@ -66,7 +66,7 @@ function handedInOf(sent: Fields): HandedIn {
   };
 }
 
-const sentOn = (classId: ClassId, studentId: StudentId, assessmentId: string): Fields | null => {
+const sentOn = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Fields | null => {
   const sent: unknown = getStudentSubmission(classId, studentId, assessmentId);
   return sent ? fieldsOf(sent) : null;
 };
@@ -134,7 +134,9 @@ export const readHandIns = kept((classId: ClassId, studentId: StudentId): readon
   listOf(getAssignedAssessments(classId))
     .map(fieldsOf)
     .flatMap(piece => {
-      const sent = GraderWork.workShown(classId, piece) ? sentOn(classId, studentId, textOf(piece['id'])) : null;
+      const sent = GraderWork.workShown(classId, piece)
+        ? sentOn(classId, studentId, toAssessmentId(piece['id']))
+        : null;
       return sent ? handInOf(classId, studentId, piece, sent) : [];
     })
     .sort((a, b) => b.at.localeCompare(a.at)),

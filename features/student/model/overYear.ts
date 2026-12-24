@@ -3,9 +3,9 @@
 import type { GradeDay, GradeLine } from '../../../data-api/gradeLine.ts';
 import type { AssessmentId, CompetencyId } from '../../../data-api/ids.ts';
 import type { StudentOutlook, StudentPiece } from '../../../data-api/studentPieces.ts';
-import { dayNumbered, numberOfDay, shortDay, shortMonth } from './days.ts';
 import { LABELS } from './labels.ts';
 import { scoreOf } from './pieces.ts';
+import { dayNumbered, numberOfDay, shortDay, shortMonth } from './words.ts';
 
 export interface YearPoint {
   readonly day: string;

@@ -2,8 +2,8 @@
 // filter lets through.
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { PieceStatus, StudentPiece } from '../../../data-api/studentPieces.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { shortDay } from './words.ts';
 
 export type PieceFilter = 'all' | 'assessed' | 'missing';
 

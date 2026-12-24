@@ -10,9 +10,8 @@ import type { ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts'
 import { readVoice } from '../../../data-api/studentVoice.ts';
 import type { LevelShown } from './competencies.ts';
 import { badgeOf } from './competencies.ts';
-import { counted } from './counted.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { counted, shortDay } from './words.ts';
 
 /** How a student rates themselves, and the four steps of a Core Competency. */
 export const STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'] as const;

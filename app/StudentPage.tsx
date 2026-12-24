@@ -10,6 +10,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 import { LABELS } from '../features/student/model/labels.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
 import type { StudentPageRead, StudentPageShown } from '../features/student/model/page.ts';
+import { Said } from '../features/student/web/Said.tsx';
 import { Student } from '../features/student/web/Student.tsx';
 import { TabPart } from '../features/student/web/TabPart.tsx';
 import { WaysContext } from '../features/student/web/ways.ts';
@@ -84,15 +85,22 @@ function Found(props: {
   const go = (href: string) => void navigate({ href }).catch(reportError);
   return (
     <WaysContext value={ways}>
-      <Student
-        page={page}
-        shown={shown}
-        dashboard="/dashboard"
-        todayAt={todayAt}
-        onStudent={next => go(studentAt(classId, next, shown.tab))}
-      >
-        <TabPart key={rowKeyOf(shown.student.id)} tab={shown.tab} sent={shown.figures.sent} observation={observation} />
-      </Student>
+      <Said>
+        <Student
+          page={page}
+          shown={shown}
+          dashboard="/dashboard"
+          todayAt={todayAt}
+          onStudent={next => go(studentAt(classId, next, shown.tab))}
+        >
+          <TabPart
+            key={rowKeyOf(shown.student.id)}
+            tab={shown.tab}
+            sent={shown.figures.sent}
+            observation={observation}
+          />
+        </Student>
+      </Said>
       {boxes}
     </WaysContext>
   );

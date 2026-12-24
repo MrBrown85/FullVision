@@ -1,7 +1,7 @@
 // The page's tabs: which one is open, and the one figure under each name.
 import type { SentLoads, StudentFigures } from '../../../data-api/studentPage.ts';
-import { counted } from './counted.ts';
 import { LABELS } from './labels.ts';
+import { counted } from './words.ts';
 
 /** The tab's name in the address, the one today's FullVision uses. */
 export type StudentTabId = 'overview' | 'comps' | 'grades' | 'work' | 'evidence' | 'profile';

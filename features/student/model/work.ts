@@ -5,9 +5,8 @@ import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { HandInState, StudentHandIn } from '../../../data-api/studentHandIns.ts';
 import { readHandIns } from '../../../data-api/studentHandIns.ts';
-import { counted } from './counted.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { counted, shortDay } from './words.ts';
 
 export type WorkShow = 'all' | HandInState;
 export type WorkSort = 'new' | 'old';

@@ -4,7 +4,7 @@ import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { RubricLevels } from '../../../data-api/rubricLevels.ts';
 import { readRubricLevels } from '../../../data-api/rubricLevels.ts';
 import type { StudentPiece } from '../../../data-api/studentPieces.ts';
-import { shortDay } from './days.ts';
+import { shortDay } from './words.ts';
 
 export interface RubricTable {
   readonly id: string;

@@ -9,9 +9,8 @@ import { readTags } from '../../../data-api/observations.ts';
 import type { Reflection, Voice } from '../../../data-api/studentVoice.ts';
 import { readVoice } from '../../../data-api/studentVoice.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { counted } from './counted.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
+import { counted, shortDay } from './words.ts';
 
 interface Who {
   readonly name: string;

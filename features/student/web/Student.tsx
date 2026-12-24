@@ -1,7 +1,8 @@
 import type { Key, ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import type { StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import { openPreview } from '../../../data-api/preview.ts';
 import { keepLastTab, watchForSent } from '../../../data-api/studentPage.ts';
 import type { Student as OneStudent } from '../../../data-api/students.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
@@ -9,8 +10,8 @@ import { Breadcrumb } from '../../../ui/Breadcrumb.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { LABELS } from '../model/labels.ts';
 import type { StudentPageRead, StudentPageShown } from '../model/page.ts';
+import { EditStudent } from './EditStudent.tsx';
 import { Header } from './Header.tsx';
-import { Said } from './Said.tsx';
 import css from './Student.module.css';
 import { useWays } from './ways.ts';
 
@@ -27,11 +28,11 @@ interface Shown {
 
 /** One student: who they are, how they are doing, and a tab for each part of their record. */
 export function Student(props: Shown) {
-  const { onStudent } = props;
   const { showTab } = useWays();
-  const { classId, notice, today } = props.page;
-  const { student, figures, tabs, tab, before, after } = props.shown;
+  const { classId, notice } = props.page;
+  const { student, tabs, tab } = props.shown;
   useEffect(() => watchForSent(classId), [classId, student.id, tab]);
+  const [isEditing, setIsEditing] = useState(false);
   const choose = (chosen: Key) => {
     const id = tabs.find(each => each.id === chosen)?.id;
     if (!id || id === tab) return;
@@ -40,15 +41,7 @@ export function Student(props: Shown) {
   };
   return (
     <div className={css['page']}>
-      <div className={css['bar']}>
-        <Breadcrumb dashboard={props.dashboard} here={student.name} />
-        <div className={css['steps']}>
-          <Step way="previous" to={before} onStep={onStudent} />
-          <Step way="next" to={after} onStep={onStudent} />
-        </div>
-        {figures.hasStudentPage && <a href={props.todayAt(today)}>{LABELS.viewAsStudent}</a>}
-        <a href={props.todayAt(today)}>{LABELS.editStudent}</a>
-      </div>
+      <Bar {...props} onEdit={() => setIsEditing(true)} />
       <div className={css['scroll']}>
         {notice && <Notice says={notice} />}
         <Header shown={props.shown} commentsPage={props.todayAt(props.shown.comments)} />
@@ -64,11 +57,53 @@ export function Student(props: Shown) {
             ))}
           </TabList>
           <TabPanel id={tab} className={css['panel'] ?? ''}>
-            <Said>{props.children}</Said>
+            {props.children}
           </TabPanel>
         </Tabs>
       </div>
+      <EditStudent
+        key={student.id}
+        isOpen={isEditing}
+        onOpen={setIsEditing}
+        classId={classId}
+        studentId={student.id}
+        name={student.name}
+        shortName={student.shortName}
+      />
     </div>
+  );
+}
+
+/** Who this is, the students either side, and what to do about them. */
+function Bar(props: Shown & { readonly onEdit: () => void }) {
+  const { onStudent } = props;
+  const { classId } = props.page;
+  const { student, figures, before, after } = props.shown;
+  return (
+    <div className={css['bar']}>
+      <Breadcrumb dashboard={props.dashboard} here={student.name} />
+      <div className={css['steps']}>
+        <Step way="previous" to={before} onStep={onStudent} />
+        <Step way="next" to={after} onStep={onStudent} />
+      </div>
+      {figures.hasStudentPage && <Preview classId={classId} studentId={student.id} />}
+      <button type="button" className={css['edit']} onClick={props.onEdit}>
+        {LABELS.editStudent}
+      </button>
+    </div>
+  );
+}
+
+/** The student's own page, on a drawing of their phone. */
+function Preview({ classId, studentId }: { readonly classId: ClassId; readonly studentId: StudentId }) {
+  return (
+    <button
+      type="button"
+      className={css['edit']}
+      onClick={event => void openPreview(classId, studentId, event.currentTarget).catch(reportError)}
+    >
+      {LABELS.viewAsStudent}
+    </button>
   );
 }
 

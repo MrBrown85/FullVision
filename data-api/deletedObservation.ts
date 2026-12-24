@@ -27,7 +27,7 @@ let waiting: Copy | null = null;
 /** The same object until another takes its place, for the message that offers Undo. */
 export const readDeletedObservation = (): Copy | null => waiting;
 
-export const isDeleted = (studentId: string, id: string): boolean =>
+export const isDeleted = (studentId: unknown, id: unknown): boolean =>
   waiting !== null && observationIdNow(waiting.id) === id && studentIdNow(waiting.studentId) === studentId;
 
 /** For good. A note the server keeps as one for several students stays with the others. */

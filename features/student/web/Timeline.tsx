@@ -4,9 +4,9 @@ import type { ObservationId } from '../../../data-api/ids.ts';
 import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
 import { LABELS } from '../model/labels.ts';
-import { NOTE_TYPES } from '../model/noteTypes.ts';
 import type { Timeline as Line, TimelineMark } from '../model/timeline.ts';
 import css from './Timeline.module.css';
+import { NOTE_TYPES } from '../model/words.ts';
 
 declare module 'react' {
   interface CSSProperties {

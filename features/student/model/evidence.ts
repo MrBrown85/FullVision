@@ -9,10 +9,8 @@ import type { AssessmentId, ClassId, CompetencyId, ObservationId, StudentId } fr
 import type { ObservationType } from '../../../data-api/observations.ts';
 import type { LevelByHand } from '../../../data-api/setLevel.ts';
 import { readLevelByHand } from '../../../data-api/setLevel.ts';
-import { counted } from './counted.ts';
-import { longDay } from './days.ts';
 import { LABELS } from './labels.ts';
-import { typeName } from './noteTypes.ts';
+import { counted, longDay, typeName } from './words.ts';
 
 interface ScoreLine {
   readonly kind: 'score';

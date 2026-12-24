@@ -3,10 +3,10 @@ import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { PieceStatus, StudentPiece } from '../../../data-api/studentPieces.ts';
 import { readOutlook, readPieces } from '../../../data-api/studentPieces.ts';
-import { shortDay } from './days.ts';
 import { LABELS } from './labels.ts';
 import type { PieceFilter, PieceScore } from './pieces.ts';
 import { newestFirst, passes, scoreOf } from './pieces.ts';
+import { shortDay } from './words.ts';
 
 export interface OpenPiece {
   readonly id: AssessmentId;
