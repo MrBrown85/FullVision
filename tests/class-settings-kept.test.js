@@ -47,6 +47,7 @@ it('asks before a new calculation method moves a grade, with the count it then m
   const { method } = readGradingSetup(CID);
   const to = method === 'highest' ? 'average' : 'highest';
   const before = levels();
+  const { calcMethod: _was, ...others } = getCourseConfig(CID);
   const question = askSetup(CID, { method: to });
   expect(levels()).toEqual(before);
   expect(saveSetup(CID, { method: to })).toBe(true);
@@ -55,6 +56,7 @@ it('asks before a new calculation method moves a grade, with the count it then m
   expect(moved).toBeGreaterThan(0);
   expect(question.words[0]).toContain(`for ${moved} of your ${before.length} students`);
   expect([readGradingSetup(CID).method, COURSES[CID].calcMethod]).toEqual([to, to]);
+  expect(getCourseConfig(CID)).toEqual({ ...others, calcMethod: to });
 });
 
 it('hides an overall grade from the student picked and nobody else (H19 J4)', async () => {

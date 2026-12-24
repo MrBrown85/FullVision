@@ -34,3 +34,9 @@ export function useSavedOnLeaving(about: string, saved: string, save: ((text: st
     },
   };
 }
+
+/** For a box that saves by its own blur: saves once more as it goes, since another page takes it away without one. */
+export function useSavedAsItGoes(save: () => void): void {
+  const saveLast = useEffectEvent(save);
+  useEffect(() => () => saveLast(), []);
+}

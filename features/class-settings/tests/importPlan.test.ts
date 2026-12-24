@@ -30,6 +30,7 @@ it('matches by number, then by name, and never offers to withdraw by itself (G15
   expect(read.added.map(({ student }) => student.firstName)).toEqual(['Priya']);
   expect(read.missing.map(({ row: { firstName }, isOn }) => [firstName, isOn])).toEqual([['Amara', false]]);
   expect(countPlan(read)).toEqual({ added: 1, renamed: 1, updated: 0, withdrawn: 0 });
+  expect(wantedOf(read).withdrawn).toEqual([]);
 });
 
 it('clears nothing with a blank, and keeps pronouns on file over a Gender column (F20, G17)', () => {

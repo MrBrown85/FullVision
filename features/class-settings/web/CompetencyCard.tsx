@@ -13,6 +13,7 @@ import parts from './Parts.module.css';
 import { SavedInput } from './SavedInput.tsx';
 import { Swatches } from './Swatches.tsx';
 import type { MapEditor } from './useMap.ts';
+import { useSavedAsItGoes } from './useSavedOnLeaving.ts';
 import { WhereAppear } from './WhereAppear.tsx';
 
 interface Props {
@@ -73,6 +74,7 @@ function Wording(props: Pick<Props, 'competency' | 'editor'> & { readonly onSave
     if (typed !== null && typed.trim() !== competency.words) onSave(typed.trim());
     setTyped(null);
   };
+  useSavedAsItGoes(leave);
   return (
     <div>
       <div className={parts['between']}>
