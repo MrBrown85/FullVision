@@ -379,7 +379,7 @@ it('lists the missing and late work oldest first, late work once it has a mark (
   expect(owed('Robin')).toEqual([['Current Events: Week 1', false]]);
 });
 
-it('the best piece shows its note, which the comment says only when it starts as a past tense (G9 G29)', () => {
+it('the best piece shows its note, which the comment says only when it starts as a past tense (G9 G28 G29)', () => {
   const [noor, robin] = [at(LETTER, 'Noor'), at(LETTER, 'Robin')];
   const noted = _cache.scores[LETTER][noor.studentId].find(({ reportNote }) => reportNote);
   noted.reportNote = 'Linked each claim to a source.';

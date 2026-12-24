@@ -159,6 +159,18 @@ test('while a returned grade is regraded, the comment uses the note it was retur
   await expect(await said()).toContainText(after);
 });
 
+test('a note for the report is saved as typed, up to 300 characters (G28)', async ({ page, database }) => {
+  const holds = { enrollment_id: await database.student('Ben'), assessment_id: await database.work('Delete Me Quiz') };
+  const text = `Planned ${fresh()} `.padEnd(300, 'steps ').slice(0, 299) + 's';
+  await openGrader(page, 'Ben Cedar', 'Delete Me Quiz');
+  const line = grader(page).getByLabel('Note for the Report', { exact: true });
+  if (!(await line.isVisible())) await grader(page).getByText('Note for the Report').first().click();
+  await line.press('ControlOrMeta+A');
+  await line.pressSequentially(`${text} and more`);
+  await line.press('Enter');
+  await expect.poll(async () => (await database.rows('score', holds))[0].report_note).toBe(text);
+});
+
 /** Keeps a sentence of the teacher's own, from the Comment Bank's sheet. */
 async function keepSentence(page, text) {
   await open(page, 'Next Step');
