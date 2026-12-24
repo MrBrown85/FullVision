@@ -154,6 +154,8 @@ struct AddWorkKeepingTests {
     #expect(lastPage < finished)
     mac.server.letGo("finish_work_upload")
     try await until { waiting == 0 }
+    // The edge function that clears old photos is asked here too, not past the stand-in server.
+    try await until { mac.server.count("student-submit") > 0 }
     #expect(try uploads == names(1...2))
   }
 

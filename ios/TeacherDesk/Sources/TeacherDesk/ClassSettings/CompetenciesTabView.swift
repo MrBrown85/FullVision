@@ -159,7 +159,7 @@ private struct FolderBox: View {
           model.press(CompetenciesModel.act(.folderColour, folder: folder.id, text: $0))
         }
       }
-      if isOpen || isOver {
+      if isOpen {
         if part.rows.isEmpty { DropHere(model: model, folder: folder.id, words: Labels.dragHere) }
         ForEach(part.rows, id: \.competency.id) {
           MapRowPart(model: model, now: now, row: $0, folder: folder.id, focus: focus)
@@ -175,6 +175,8 @@ private struct FolderBox: View {
       return true
     } isTargeted: {
       isOver = $0
+      // It stays open, or it would shut again over a competency inside it.
+      if $0 { model.shut.remove(folder.id) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(folder.name)

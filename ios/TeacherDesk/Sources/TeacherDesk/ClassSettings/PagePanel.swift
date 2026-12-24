@@ -61,21 +61,7 @@ struct PagePanelView: View {
 
   private func sees(_ student: Door.PageStudent) -> some View {
     part("What \(student.firstName) Sees") {
-      Text(Labels.overallGrade)
-      Picker(
-        Labels.overallGrade,
-        selection: Binding {
-          student.grade
-        } set: {
-          model.change([student.id], Door.SeenChange(grade: $0, isPaused: nil))
-        }
-      ) {
-        Text("\(Labels.useClass) (\(model.now?.classShows == true ? "Shown" : "Hidden"))").tag(Door.OwnGrade.class)
-        Text(Labels.show).tag(Door.OwnGrade.show)
-        Text(Labels.hide).tag(Door.OwnGrade.hide)
-      }
-      .labelsHidden()
-      Hint(panel.sees)
+      if model.now?.switches.extras != nil { grade(student) }
       Text("Student Page")
       Picker(
         "Student Page",
@@ -92,6 +78,24 @@ struct PagePanelView: View {
       .labelsHidden()
       Hint(panel.page)
     }
+  }
+
+  @ViewBuilder private func grade(_ student: Door.PageStudent) -> some View {
+    Text(Labels.overallGrade)
+    Picker(
+      Labels.overallGrade,
+      selection: Binding {
+        student.grade
+      } set: {
+        model.change([student.id], Door.SeenChange(grade: $0, isPaused: nil))
+      }
+    ) {
+      Text("\(Labels.useClass) (\(model.now?.classShows == true ? "Shown" : "Hidden"))").tag(Door.OwnGrade.class)
+      Text(Labels.show).tag(Door.OwnGrade.show)
+      Text(Labels.hide).tag(Door.OwnGrade.hide)
+    }
+    .labelsHidden()
+    Hint(panel.sees)
   }
 }
 
@@ -120,6 +124,9 @@ struct ShowCards: View {
         Button(Rules.ClassSettingsLabels.done) { dismiss() }.keyboardShortcut(.cancelAction)
         if at + 1 < faces.count {
           Button("Next: \(faces[at + 1].name)") { at += 1 }.keyboardShortcut(.defaultAction)
+            .background {
+              Button("") { at += 1 }.keyboardShortcut(.rightArrow, modifiers: []).opacity(0).accessibilityHidden(true)
+            }
         }
       }
     }

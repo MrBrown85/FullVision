@@ -167,6 +167,8 @@ private struct PageShown: View {
       case .quiz(let link):
         QuizPage(desk: desk, link: link).id(link).navigationTitle("FullVision — \(Rules.QuizzesLabels.quiz)")
       }
+    } else if case .classSettings(_, tab: ClassSettingsList.new) = desk.place {
+      NewClassPage(desk: desk).navigationTitle("FullVision — \(Rules.ClassSettingsLabels.newClassName)")
     } else {
       NoClasses()
     }
@@ -199,10 +201,15 @@ private struct NoClasses: View {
     ContentUnavailableView {
       Text("No Classes Yet")
     } description: {
-      Text("Make your first class in today’s FullVision, then open this app again.")
+      Text("Build a class from BC curriculum courses, then add students.")
     } actions: {
-      Link("Open Today’s FullVision", destination: Today.at("/dashboard"))
-      Button("Open Demo Mode…") { isAskingDemo = true }
+      Button("Create a Class") { desk.place = .classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new) }
+        .buttonStyle(.borderedProminent)
+      if !desk.isDemo {
+        Text("Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.")
+        Button("Open Demo Mode…") { isAskingDemo = true }
+      }
+      Link("Getting Started Guide", destination: Today.at("/help/create-a-class"))
     }
     .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
     .alert("Open Demo Mode", isPresented: $isAskingDemo) {

@@ -56,7 +56,6 @@ final class ClassListFile {
 
 struct ChoosesClassList: ViewModifier {
   @Bindable var list: ClassListFile
-  @State private var isOver = false
 
   /// An Excel file can be chosen, to be told how to save it as CSV.
   private static let kinds = [
@@ -69,6 +68,19 @@ struct ChoosesClassList: ViewModifier {
       .fileImporter(isPresented: $list.isChoosing, allowedContentTypes: Self.kinds) { chosen in
         if case .success(let file) = chosen { Task { await list.take(file) } }
       }
+  }
+}
+
+/// A dashed edge, where a file can be dropped. It lights while one is over it, and takes the first.
+private struct DropEdge: ViewModifier {
+  let list: ClassListFile
+  @State private var isOver = false
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radius)
+    content.background(Look.surface, in: shape)
+      .overlay { shape.strokeBorder(Look.dividerHeavy, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
+      .contentShape(shape)
       .dropDestination(for: URL.self) { files, _ in
         guard let file = files.first, file.isFileURL else { return false }
         Task { await list.take(file) }
@@ -112,7 +124,7 @@ struct ImportFirst: View {
         .multilineTextAlignment(.center)
         .padding(Look.space6)
         .frame(maxWidth: .infinity)
-        .modifier(DropEdge())
+        .modifier(DropEdge(list: list))
         VStack(alignment: .leading, spacing: Look.space4) {
           VStack(alignment: .leading, spacing: Look.space2) {
             heading(Labels.getList)
@@ -171,17 +183,8 @@ struct ImportAgain: View {
       }
       .font(.system(size: Look.textBase))
       .padding(Look.space4)
-      .modifier(DropEdge())
+      .modifier(DropEdge(list: list))
     }
-  }
-}
-
-/// A dashed edge, where a file can be dropped.
-private struct DropEdge: ViewModifier {
-  func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: Look.radius)
-    content.background(Look.surface, in: shape)
-      .overlay { shape.strokeBorder(Look.dividerHeavy, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
   }
 }
 

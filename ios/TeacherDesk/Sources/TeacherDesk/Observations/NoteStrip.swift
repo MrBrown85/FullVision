@@ -25,6 +25,8 @@ struct NoteStrip: View {
       NoteAfter(note: note)
     }
     .task(id: desk.version) { await note.read() }
+    .onAppear { desk.writing = note }
+    .onDisappear { if desk.writing === note { desk.writing = nil } }
     .onChange(of: note.turns) { text.window?.makeFirstResponder(text) }
     .spoken(note.problem)
     .spoken(note.toFlag.isEmpty ? nil : Labels.concernAdded)

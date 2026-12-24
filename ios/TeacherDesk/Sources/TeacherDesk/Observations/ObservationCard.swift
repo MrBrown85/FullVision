@@ -22,7 +22,10 @@ struct ObservationCard: View {
   var heading: String?
   /// A link led to it.
   var isRevealed = false
+  /// The keyboard is on it.
+  var hasKeyboard = false
   @State private var isOver = false
+  @FocusState private var isOnBin: Bool
 
   var body: some View {
     HStack(alignment: .top, spacing: Look.space3) {
@@ -85,13 +88,14 @@ struct ObservationCard: View {
     .accessibilityLabel(card.name)
   }
 
-  /// Seen while the card is pointed at.
+  /// Seen while the card is pointed at, or has the keyboard.
   private var bin: some View {
     Button(action: delete) {
       Image(systemName: "trash").foregroundStyle(Look.text3).frame(width: 20, height: 20).contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .opacity(isOver ? 1 : 0)
+    .focused($isOnBin)
+    .opacity(isOver || hasKeyboard || isOnBin ? 1 : 0)
     .help(Labels.delete)
     .accessibilityLabel(Labels.deleteObservation)
   }
