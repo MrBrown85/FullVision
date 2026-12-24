@@ -23,14 +23,13 @@ export function useCommentRoster(classId: ClassId) {
   const { isNarrowed, narrow } = useLookFilter();
   const report = useDoor(() => readReportShown(classId));
   const ids = comments?.map(({ studentId }) => studentId) ?? [];
-  useLooks(classId, report, ids);
+  const found = useLooks(classId, report, ids);
   if (!comments) return null;
-  const lookAt = (studentId: StudentId) => lookOf({ classId, studentId, report });
-  const looks = new Set(ids.filter(lookAt));
+  const looks = new Map(ids.flatMap((id, i) => (found[i] ? [[id, found[i]] as const] : [])));
   const shown = link.get('student');
   return {
     shown,
-    notes: new Map(comments.map(comment => [comment.studentId, noteOf(comment, lookAt(comment.studentId))])),
+    notes: new Map(comments.map(comment => [comment.studentId, noteOf(comment, looks.get(comment.studentId))])),
     at: (student: StudentId) => reportingAt(classId, 'questionnaire', student),
     all: ids.length,
     looks: looks.size,
@@ -40,8 +39,8 @@ export function useCommentRoster(classId: ClassId) {
   };
 }
 
-/** Works out who needs a look, a student at a time once the page is drawn. */
-function useLooks(classId: ClassId, report: number, ids: readonly StudentId[]): void {
+/** Each student's reason to look, '' for none. They are worked out a student at a time once the page is drawn. */
+function useLooks(classId: ClassId, report: number, ids: readonly StudentId[]): readonly string[] {
   const [, setDone] = useState(0);
   const due = useDoor(() => ids.find(studentId => isLookDue({ classId, studentId, report })) ?? null);
   useEffect(() => {
@@ -52,4 +51,6 @@ function useLooks(classId: ClassId, report: number, ids: readonly StudentId[]): 
     }, REST);
     return () => clearTimeout(timer);
   });
+  // As one text, which React can compare.
+  return useDoor(() => ids.map(studentId => lookOf({ classId, studentId, report })).join('\n')).split('\n');
 }
