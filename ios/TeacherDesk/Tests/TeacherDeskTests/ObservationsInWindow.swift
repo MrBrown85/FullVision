@@ -16,14 +16,15 @@ extension PageInWindow {
 
   var keyboardOn: String? { spoken.window.keyboardOn }
 
-  func putKeyboard(on name: String) throws {
-    func named(_ part: NSObject) -> NSObject? {
-      func has(_ what: String) -> Bool { part.responds(to: NSSelectorFromString(what)) }
-      if has("accessibilityLabel"), part.value(forKey: "accessibilityLabel") as? String == name { return part }
-      let inside = has("accessibilityChildren") ? part.value(forKey: "accessibilityChildren") as? [NSObject] : nil
-      return inside?.lazy.compactMap(named).first
-    }
-    try #require(named(spoken.window)).setValue(true, forKey: "accessibilityFocused")
+  var searchBox: NSTextField? { spoken.window.contentView?.all(NSTextField.self).first { $0.isEditable } }
+  var isTyping: Bool { searchBox?.currentEditor().map { $0 === spoken.window.firstResponder } == true }
+
+  /// Types at the end of Search, giving it the keyboard first if it hasn't got it.
+  func type(_ text: String) throws {
+    let box = try #require(searchBox)
+    if !isTyping { spoken.window.makeFirstResponder(box) }
+    let editor = try #require(box.currentEditor() as? NSTextView)
+    editor.insertText(text, replacementRange: NSRange(location: editor.string.utf16.count, length: 0))
   }
 
   /// What the rules say of the open class now, with nothing uncovered.

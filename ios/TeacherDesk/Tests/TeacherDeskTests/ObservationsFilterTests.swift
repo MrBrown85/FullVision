@@ -117,22 +117,27 @@ struct ObservationsFilterTests {
     #expect(model.filters.search == "lab")
   }
 
-  // After a key or a press by the pointer, and whether or not another chip is left.
-  @Test func takingAChipOffSendsTheKeyboardToFilter() async throws {
+  // D24: to Filter where Keyboard Navigation is on. Where it is off, Search keeps it, and what is typed there.
+  @Test func takingAChipOffFollowsTheMacsKeyboardSetting() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     model.filter(type: .growth)
     model.filter { try await $0.contextTicked($1, context: .independent) }
-    let (type, context) = ("\(Labels.removeFilter): Growth", "\(Labels.removeFilter): Independent")
-    try await page.shows(context)
-    // Not by Tab, which passes buttons by unless the Mac is set to stop at them.
-    try page.putKeyboard(on: type)
-    try await until { page.keyboardOn == type }
-    try page.spoken.key(" ", 49)
-    try await until { !page.has(type) && page.keyboardOn == Labels.filter }
-    page.spoken.window.makeFirstResponder(nil)
-    try page.spoken.press(context)
-    try await until { !page.has(context) && page.keyboardOn == Labels.filter }
+    let chips = ["\(Labels.removeFilter): Growth", "\(Labels.removeFilter): Independent"]
+    try await page.shows(chips[1])
+    try page.type("la")
+    // Whether or not another chip is left.
+    for chip in chips {
+      try page.spoken.press(chip)
+      try await until { !page.has(chip) }
+      if NSApp.isFullKeyboardAccessEnabled {
+        try await until { page.keyboardOn == Labels.filter }
+      } else {
+        #expect(page.isTyping)
+      }
+    }
+    try page.type("b")
+    #expect(page.searchBox?.stringValue == "lab" && model.search == "lab")
   }
 
   @Test func datesAreOneAtATimeAndARangeIsKept() async throws {
@@ -149,7 +154,7 @@ struct ObservationsFilterTests {
     #expect(model.shown?.feed.days.map(\.day) == [day])
   }
 
-  // F10: the keyboard goes to Filter when the card pressed goes, and only then.
+  // F10: Filter is given the keyboard when the card pressed goes, and only then.
   @Test func aCardThatGoesWhenPressedSendsTheKeyboardToFilter() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
@@ -157,27 +162,15 @@ struct ObservationsFilterTests {
     model.filter(type: .note)
     try await settled(model) { $0.types.count == 2 }
     try page.spoken.press("\(Labels.filterBy) Growth")
-    try await until { model.filters.types == [.note] && page.keyboardOn == Labels.filter }
+    try await until { model.filters.types == [.note] && model.cardsGone == 1 }
+    if NSApp.isFullKeyboardAccessEnabled { try await until { page.keyboardOn == Labels.filter } }
 
     // This one stays, and a search that takes it away later leaves the keyboard alone.
-    page.spoken.window.makeFirstResponder(nil)
-    let gone = model.cardsGone
     try page.spoken.press("\(Labels.filterBy) Note")
     try await settled(model) { $0.types.isEmpty }
     model.search = "zqx"
     try await model.read()
-    #expect(model.cards.isEmpty && model.cardsGone == gone && page.keyboardOn != Labels.filter)
-
-    // Nor does it leave a search begun before the answer to the press.
-    model.search = ""
-    model.filter(type: .growth)
-    model.filter(type: .note)
-    try await settled(model) { $0.types.count == 2 }
-    try page.spoken.press("\(Labels.filterBy) Growth")
-    model.search = "a"
-    try await settled(model) { $0.types == [.note] }
-    #expect(model.cardsGone == gone && page.keyboardOn != Labels.filter)
-    model.filter(type: .note)
+    #expect(model.cards.isEmpty && model.cardsGone == 1)
 
     // Hidden again, a private note is no longer found by its words.
     model.search = ""
@@ -188,10 +181,25 @@ struct ObservationsFilterTests {
     try await model.read()
     model.search = try #require(model.cards.first { $0.key == secret.key }).text
     try await model.read()
-    #expect(model.cards.contains { $0.key == secret.key } && model.cardsGone == gone)
+    #expect(model.cards.contains { $0.key == secret.key } && model.cardsGone == 1)
     model.toggle(secret)
-    try await until { page.keyboardOn == Labels.filter }
+    try await until { model.cardsGone == 2 }
     #expect(!model.cards.contains { $0.key == secret.key })
+  }
+
+  // A search begun before the answer to a press keeps the keyboard, whatever becomes of the card.
+  @Test func aPressNeverTakesTheKeyboardFromASearch() async throws {
+    let (page, model) = try await PageInWindow.filtering(mac)
+    defer { page.close() }
+    model.filter(type: .growth)
+    model.filter(type: .note)
+    try await settled(model) { $0.types.count == 2 }
+    try page.spoken.press("\(Labels.filterBy) Growth")
+    try page.type("l")
+    try await settled(model) { $0.types == [.note] }
+    #expect(model.cardsGone == 0 && page.isTyping)
+    try page.type("a")
+    #expect(page.searchBox?.stringValue == "la" && model.search == "la")
   }
 
   // Leaving is the way out of every filter.

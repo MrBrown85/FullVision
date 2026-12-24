@@ -56,10 +56,16 @@ struct GradebookChipProofTests {
     try await until { page.chips.count == 1 && (page.sheet?.pieces.count ?? all) < all }
     try panel.key("Escape")
     try await until { page.panel == nil }
+    let window = try #require(page.grid?.window)
+    let had = window.firstResponder
     try page.click(NSPoint(x: page.chips[0].midX, y: page.chips[0].midY))
     try await until { page.sheet?.pieces.count == all && page.chips.isEmpty }
-    // On the web the keyboard goes to Filter after a click too.
-    try await until { page.grid?.window?.keyboardOn == Rules.GradebookLabels.filter }
+    // To Filter after a click too, as on the web, where Keyboard Navigation is on. Where it is off, it stays.
+    if NSApp.isFullKeyboardAccessEnabled {
+      try await until { window.keyboardOn == Rules.GradebookLabels.filter }
+    } else {
+      #expect(window.firstResponder === had)
+    }
   }
 
   // B12: a chip that doesn't fit is left off whole, never cut. One always shows, on a line below if it must.

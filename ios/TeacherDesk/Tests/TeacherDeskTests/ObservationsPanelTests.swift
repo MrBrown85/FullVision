@@ -109,7 +109,8 @@ struct ObservationsPanelTests {
       #expect(model.filters.date == .custom)
     }
     try await spaceLeavesItOn(from)
-    if model.filters.from.isEmpty { from.sendAction(from.action, to: from.target) }
+    let day = try #require(model.shown?.feed.days.last?.day)
+    model.filter { try await $0.withRange($1, side: .from, day: day) }
     try await until { !model.filters.from.isEmpty && !panel.all(NSDatePicker.self).isEmpty }
     #expect(panel.all(NSDatePicker.self).map { $0.accessibilityLabel() } == [Labels.from])
     try await spaceLeavesItOn(try #require(panel.all(NSDatePicker.self).first))
