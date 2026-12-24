@@ -24,6 +24,7 @@ struct DashboardPage: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    .reads(desk.version) { try await model.read() }
     .foregroundStyle(Look.text)
     .overlay(alignment: .bottom) {
       if model.grading == nil, let grader = model.graded, let told = grader.told {
@@ -34,7 +35,6 @@ struct DashboardPage: View {
       GraderSheet(grader: grader, room: size).onDisappear { Task { await model.closed(grader) } }
     }
     .focusedSceneValue(model)
-    .task(id: desk.version) { await model.read() }
     // Again when the internet or the server is back: what didn't load then comes by itself.
     .task(id: [desk.isLocked, model.canLook]) { await model.look() }
     .onGeometryChange(for: CGSize.self) {

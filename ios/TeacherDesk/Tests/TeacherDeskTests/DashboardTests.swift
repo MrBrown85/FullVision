@@ -232,7 +232,7 @@ extension DashboardTests {
   @Test(arguments: [true, false]) func aGraderTooLateStaysShut(_ isOtherClass: Bool) async throws {
     let desk = try await PageInWindow.demoDesk(mac, setUp: ClassResultsFollowUpTests.twoClasses)
     let model = DashboardModel(desk, try #require(desk.classId))
-    await model.read()
+    try await model.read()
     let start = try #require(model.shown?.toGrade?.start)
     if isOtherClass {
       await desk.openClass(Door.ClassId(rawValue: "sci8b"))
@@ -330,10 +330,10 @@ extension DashboardTests {
     _ = try await desk.door.engine.call(
       "(() => { globalThis.was = \(year); \(year) = () => { throw new Error('Not chosen'); }; })()")
     let model = DashboardModel(desk, classId)
-    await model.read()
+    await #expect(throws: (any Error).self) { try await model.read() }
     #expect(model.shown == nil)
     _ = try await desk.door.engine.call("(() => { \(year) = globalThis.was; })()")
-    await model.read()
+    try await model.read()
     #expect(try await model.shown != nil && desk.door.readTermShown(classId) == nil)
   }
 
