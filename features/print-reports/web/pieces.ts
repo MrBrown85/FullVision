@@ -1,6 +1,8 @@
 declare module 'react' {
   interface CSSProperties {
     '--columns'?: string;
+    /** How large the paper is shown, for what is drawn on it as large as on any page. */
+    '--zoom'?: number;
     /** A rubric's type. */
     '--rubric-type'?: string | undefined;
     /** How black a level's bar is. */

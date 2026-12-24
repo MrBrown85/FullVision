@@ -39,7 +39,7 @@ import { getStudents } from '../shared/data-roster.ts';
 import { printedStudentName } from '../shared/data-utilities.ts';
 import { ReportScores } from '../shared/report-scores.ts';
 import { headerOf } from './printGrades.ts';
-import type { CompetencyBefore, Earlier, Standings } from './reportStandings.ts';
+import type { CompetencyWork, Earlier, Standings } from './reportStandings.ts';
 import { rankedWork, standingsOf } from './reportStandings.ts';
 
 interface ReportHeader {
@@ -72,7 +72,7 @@ interface ReportLevel extends Earlier {
   readonly sortsBy: number | null;
 }
 
-export interface ReportCompetency extends ReportLevel, Pick<CompetencyBefore, 'marks' | 'bestFirst' | 'area'> {
+export interface ReportCompetency extends ReportLevel, CompetencyWork {
   readonly id: CompetencyId;
   /** Its first I Can statement, '' for none. */
   readonly iCan: string;

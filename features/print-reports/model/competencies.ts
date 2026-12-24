@@ -37,10 +37,10 @@ export interface StandingTable {
   readonly groups: readonly StandingGroup[];
 }
 
-export type Standing = ReportCompetency | ReportFolder;
+export type StandingOf = ReportCompetency | ReportFolder;
 
 /** The work a row rests on, each piece once. */
-export const workUnder = (rows: readonly Standing[]): readonly AssessmentId[] => [
+export const workUnder = (rows: readonly StandingOf[]): readonly AssessmentId[] => [
   ...new Set(
     rows
       .flatMap(row => ('competencies' in row ? row.competencies : [row]))
@@ -49,10 +49,10 @@ export const workUnder = (rows: readonly Standing[]): readonly AssessmentId[] =>
 ];
 
 /** By what is printed, ties in the class's order, no evidence last. */
-const lowestFirst = (rows: readonly Standing[]): readonly Standing[] =>
+const lowestFirst = (rows: readonly StandingOf[]): readonly StandingOf[] =>
   [...rows].sort((a, b) => (a.sortsBy ?? Infinity) - (b.sortsBy ?? Infinity) || 0);
 
-function rowOf(row: Standing, choices: CompetencyChoices): StandingRow {
+function rowOf(row: StandingOf, choices: CompetencyChoices): StandingRow {
   const say = (figure: string, word: string) => (!choices.percent && word ? word : figure) || '—';
   const shown = {
     name: row.name,
@@ -71,7 +71,7 @@ function rowOf(row: Standing, choices: CompetencyChoices): StandingRow {
   };
 }
 
-function groupOf(heading: string, all: readonly Standing[], choices: CompetencyChoices): StandingGroup {
+function groupOf(heading: string, all: readonly StandingOf[], choices: CompetencyChoices): StandingGroup {
   const rows = (choices.order === 'lowest first' ? lowestFirst(all) : all).map(row => rowOf(row, choices));
   const isLeftOff = ({ competencyId, folderId }: StandingRow) =>
     (competencyId !== null && choices.leftOff.includes(competencyId)) ||
@@ -80,10 +80,10 @@ function groupOf(heading: string, all: readonly Standing[], choices: CompetencyC
 }
 
 /** What prints as rows, before any is left off, in the class's order. */
-export function standingsShown(card: ReportCard, choices: CompetencyChoices): readonly Standing[] {
+export function standingsShown(card: ReportCard, choices: CompetencyChoices): readonly StandingOf[] {
   const { folders, loose } = listed(card, choices);
   return [
-    ...folders.flatMap((folder): readonly Standing[] => (isOneRow(folder, choices) ? [folder] : folder.competencies)),
+    ...folders.flatMap((folder): readonly StandingOf[] => (isOneRow(folder, choices) ? [folder] : folder.competencies)),
     ...loose,
   ];
 }
@@ -92,14 +92,14 @@ const isOneRow = ({ countsAsOne }: ReportFolder, { rows }: CompetencyChoices): b
   rows === 'folders' || (rows === 'as graded' && countsAsOne);
 
 function listed(card: ReportCard, choices: CompetencyChoices) {
-  const isListed = ({ sortsBy }: Standing) => choices.withNoEvidence || sortsBy !== null;
+  const isListed = ({ sortsBy }: StandingOf) => choices.withNoEvidence || sortsBy !== null;
   const folders = card.folders
     .map(folder => ({ ...folder, competencies: folder.competencies.filter(isListed) }))
     .filter(({ competencies }) => competencies.length);
   return { folders, loose: card.loose.filter(isListed) };
 }
 
-const overallRow = (card: ReportCard, rows: readonly Standing[]): StandingRow => ({
+const overallRow = (card: ReportCard, rows: readonly StandingOf[]): StandingRow => ({
   competencyId: null,
   folderId: null,
   name: LABELS.overall,

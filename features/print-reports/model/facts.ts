@@ -2,7 +2,7 @@
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { ReportCard, ReportWork } from '../../../data-api/reportCard.ts';
 import type { CompetencyChoices } from './choices.ts';
-import type { Standing } from './competencies.ts';
+import type { StandingOf } from './competencies.ts';
 import { standingsShown, workUnder } from './competencies.ts';
 import { monthDay } from './dates.ts';
 
@@ -10,8 +10,6 @@ export interface Fact {
   /** "Strongest now:" */
   readonly title: string;
   readonly words: string;
-  /** Whose line it is. It goes when any of them is left off. */
-  readonly rows: readonly Standing[];
 }
 
 /** One piece's whole mark in a line of words: "Proficient +", "Proficient + · 83%", "17 / 20" or, in a Letter class, "83%". */
@@ -25,11 +23,11 @@ export function markText(
 type Mark = Pick<ReportWork, 'score' | 'outOf' | 'percent'>;
 
 /** Those that print the same as the one at the end, three at most: by the figure in a Letter class, else as they print. */
-function tied(card: ReportCard, rows: readonly Standing[], end: 'highest' | 'lowest'): readonly Standing[] {
+function tied(card: ReportCard, rows: readonly StandingOf[], end: 'highest' | 'lowest'): readonly StandingOf[] {
   const ranked = [...rows].sort((a, b) => (b.sortsBy ?? 0) - (a.sortsBy ?? 0));
   if (end === 'lowest') ranked.reverse();
   const isLetter = card.gradingStyle === 'letter';
-  const isSame = (row: Standing) => (isLetter ? row.now === ranked[0]?.now : row.sortsBy === ranked[0]?.sortsBy);
+  const isSame = (row: StandingOf) => (isLetter ? row.now === ranked[0]?.now : row.sortsBy === ranked[0]?.sortsBy);
   return (isLetter ? ranked : rows).filter(isSame).slice(0, 3);
 }
 
@@ -58,18 +56,17 @@ export function facts(card: ReportCard, choices: CompetencyChoices): readonly Fa
   if (!choices.lines || !rows.length) return [];
   const [highest, lowest] = [tied(card, rows, 'highest'), tied(card, rows, 'lowest')];
   const differ = rows.length > 1 && !lowest.some(row => highest.includes(row));
-  const lineOf = (title: string, named: readonly Standing[], work: string): Fact => ({
-    title,
-    words: `${inWords(named.map(({ name }) => name))} ${named[0]?.now ?? ''}.${work}`,
-    rows: named,
-  });
+  const isOff = ({ id }: StandingOf) => [...choices.leftOff, ...choices.foldersLeftOff].some(off => off === id);
+  /** None when any competency it names is left off. */
+  const lineOf = (title: string, named: readonly StandingOf[], work: string): readonly Fact[] =>
+    named.some(isOff)
+      ? []
+      : [{ title, words: `${inWords(named.map(({ name }) => name))} ${named[0]?.now ?? ''}.${work}` }];
   const best = workWords(card, workUnder(highest), 'best');
   // A piece named as best is not named again as lowest: a rubric can put one at both ends.
   const others = workUnder(lowest).filter(id => !best.pieces.some(piece => piece.id === id));
-  const isOff = ({ rows: named }: Fact) =>
-    named.some(({ id }) => [...choices.leftOff, ...choices.foldersLeftOff].some(off => off === id));
   return [
-    ...(differ || card.gradingStyle === 'letter' ? [lineOf('Strongest now:', highest, best.words)] : []),
-    ...(differ ? [lineOf('Next focus:', lowest, workWords(card, others, 'lowest').words)] : []),
-  ].filter(fact => !isOff(fact));
+    ...(differ || card.gradingStyle === 'letter' ? lineOf('Strongest now:', highest, best.words) : []),
+    ...(differ ? lineOf('Next focus:', lowest, workWords(card, others, 'lowest').words) : []),
+  ];
 }

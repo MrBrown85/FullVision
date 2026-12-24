@@ -1,51 +1,180 @@
+import type { ReactNode, RefObject } from 'react';
 import { useRef, useState } from 'react';
-import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import type { StudentId } from '../../../data-api/ids.ts';
+import { Nothing } from '../../../ui/Nothing.tsx';
+import { UndoMessage } from '../../../ui/UndoMessage.tsx';
+import hidden from '../../../ui/Hidden.module.css';
 import { fitLine } from '../model/fit.ts';
-import { WORDS } from '../model/labels.ts';
+import { LABELS, WORDS } from '../model/labels.ts';
+import { partsOff, nameOf as partName } from '../model/setup.ts';
 import { CanvasHead } from './CanvasHead.tsx';
+import { CommentEditor, CommentQuestion } from './CommentOnPage.tsx';
+import { OnPageContext } from './onPage.ts';
 import { Everyone, OneStudent, Pane } from './Pages.tsx';
+import { Panel } from './Panel.tsx';
+import { PartOnPage } from './PartOnPage.tsx';
 import css from './PrintReports.module.css';
+import type { Comments } from './useComments.ts';
+import type { PageTools } from './usePageTools.tsx';
+import { usePageTools } from './usePageTools.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
 import { useZoom } from './useZoom.ts';
 
+interface Props {
+  readonly page: PrintReportsPage;
+  readonly comments: Comments;
+  /** On a narrow window the panel opens over the pages. */
+  readonly isPanelOpen: boolean;
+  readonly isHidden: boolean;
+  readonly onHide: () => void;
+  readonly onStep: (by: 1 | -1) => void;
+}
+
 /** Print Reports: the class's reports as they will print, with the panel of parts beside them. */
-export function PrintReports({ page }: { readonly page: PrintReportsPage }) {
-  const { view, shown, told } = page;
+export function PrintReports(props: Props) {
+  const { page, comments } = props;
+  const { shown, told } = page;
   const pane = useRef<HTMLDivElement>(null);
-  const [isHidden, setIsHidden] = useState(false);
+  const [said, setSaid] = useState('');
+  const tools = usePageTools(page, comments, pane, setSaid);
+  const nextWithout = useNextWithout(page);
+  const writeThem = () => {
+    const first = nextWithout(null);
+    if (first) comments.edit(first, true);
+  };
+  return (
+    <div className={css['page']}>
+      {!props.isHidden && (
+        <div className={css['panel']} data-open={props.isPanelOpen || undefined}>
+          <Panel
+            page={page}
+            onFlash={tools.find}
+            onLight={tools.light}
+            onSay={setSaid}
+            onWriteThem={writeThem}
+            onChoose={tools.choose}
+            onWords={tools.editWords}
+          />
+        </div>
+      )}
+      <Canvas {...props} pane={pane} tools={tools}>
+        {shown && comments.editing && (
+          <CommentEditor
+            key={shown.id}
+            pane={pane}
+            comments={comments}
+            student={shown}
+            onNext={goNext(comments, nextWithout(shown.id))}
+          />
+        )}
+        {shown && comments.asking && <CommentQuestion key={shown.id} pane={pane} comments={comments} student={shown} />}
+      </Canvas>
+      {tools.boxes}
+      <p className={hidden['heard']} role="status">
+        {said}
+      </p>
+      {told && <UndoMessage key={told.key} words={told.words} onUndo={told.undo} onGone={page.forget} />}
+    </div>
+  );
+}
+
+/** The pages, under how they will print. */
+function Canvas(
+  props: Props & {
+    readonly pane: RefObject<HTMLDivElement | null>;
+    readonly tools: PageTools;
+    /** What opens over the pages. */
+    readonly children: ReactNode;
+  },
+) {
+  const { page, comments, pane, tools } = props;
+  const { view, shown } = page;
   const one = shown && page.filled.get(shown.id);
   const zoom = useZoom(pane, view, page.paper, one?.sides.length ?? 2);
   const nameOf = (id: StudentId) => page.students.find(each => each.id === id)?.name ?? '';
   const fits = [...page.filled.values()].map(({ fit }) => fit);
-  const step = (by: 1 | -1) => {
-    const to = by > 0 ? page.next : page.previous;
-    if (to) page.show(to);
-  };
   return (
-    <div className={css['page']}>
-      <div className={css['canvas']}>
-        <CanvasHead
-          page={page}
-          line={fitLine(fits, page.students.length, view === 'one' ? shown : null, nameOf)}
-          copyPaper=""
-          {...zoom}
-          onView={page.setView}
-          onStep={step}
-          isHidden={isHidden}
-          onHide={() => setIsHidden(!isHidden)}
-        />
-        <Pane at={pane}>
-          {!page.picked.length ? (
-            <p className={css['nothing']}>{WORDS.nobody}</p>
-          ) : view === 'all' ? (
-            <Everyone page={page} scale={zoom.scale} isWholeClass={zoom.zoom === 'class'} />
-          ) : (
-            one && <OneStudent page={page} of={one} scale={zoom.scale} across={zoom.across} />
-          )}
-        </Pane>
-      </div>
-      {told && <UndoMessage key={told.key} words={told.words} onUndo={told.undo} onGone={page.forget} />}
+    <div className={css['canvas']}>
+      <CanvasHead
+        page={page}
+        line={fitLine(fits, page.students.length, view === 'one' ? shown : null, nameOf)}
+        copyPaper=""
+        {...zoom}
+        onView={next => comments.before(() => page.setView(next))}
+        onStep={props.onStep}
+        isHidden={props.isHidden}
+        onHide={props.onHide}
+      />
+      <Pane at={pane}>
+        {!page.picked.length || !page.filled.size || !page.hasGrades ? (
+          <NoPages page={page} />
+        ) : view === 'all' ? (
+          <Everyone page={page} scale={zoom.scale} isWholeClass={zoom.zoom === 'class'} />
+        ) : (
+          one && (
+            <OnPageContext value={tools.onPage}>
+              {page.scope && <ForOne page={page} />}
+              {tools.hasTip && <Tip onClose={tools.closeTip} />}
+              <OneStudent page={page} of={one} scale={zoom.scale} across={zoom.across} Frame={PartOnPage} />
+              <Strip page={page} tools={tools} />
+            </OnPageContext>
+          )
+        )}
+        {props.children}
+      </Pane>
+    </div>
+  );
+}
+
+const goNext = ({ editing, edit }: Comments, next: StudentId | null) =>
+  editing?.isFromWrite && next ? () => edit(next, true) : null;
+
+/** The next student with no comment by last name, round to the top. Null when nobody else is without one. */
+const useNextWithout = (page: PrintReportsPage) => (after: StudentId | null) => {
+  const at = page.students.findIndex(({ id }) => id === after);
+  const order = [...page.students.slice(at + 1), ...page.students.slice(0, Math.max(0, at))];
+  return order.find(({ id }) => page.filled.get(id)?.fit.hasNoComment)?.id ?? null;
+};
+
+function NoPages({ page }: { readonly page: PrintReportsPage }) {
+  if (page.students.length > 0 && !page.picked.length) return <Nothing title={WORDS.nobody} onTryAgain={null} />;
+  if (page.state === 'failed')
+    return <Nothing title={LABELS.notLoaded} hint={WORDS.notLoadedHint} onTryAgain={() => location.reload()} />;
+  if (page.state === 'coming' && page.students.length > 0) return <Nothing title={WORDS.loading} onTryAgain={null} />;
+  return <Nothing title={WORDS.noData} hint={WORDS.noDataHint} onTryAgain={null} />;
+}
+
+const ForOne = ({ page }: { readonly page: PrintReportsPage }) => (
+  <p className={css['forOne']} role="status">
+    Parts and rows you switch off now apply to <b>{page.shown?.shortName}</b> only. {WORDS.scopeNote}{' '}
+    <button type="button" onClick={() => page.setIsForStudent(false)}>
+      {LABELS.backToClass}
+    </button>
+  </p>
+);
+
+const Tip = ({ onClose }: { readonly onClose: () => void }) => (
+  <p className={css['forOne']} role="status">
+    {WORDS.wordsTip}{' '}
+    <button type="button" onClick={onClose}>
+      {LABELS.gotIt}
+    </button>
+  </p>
+);
+
+/** Under the pages: each part that is off. */
+function Strip({ page, tools }: { readonly page: PrintReportsPage; readonly tools: PageTools }) {
+  const { setup, kind, scope } = page;
+  const off = partsOff(setup, kind, scope);
+  if (!off.length) return null;
+  return (
+    <div className={css['strip']} role="group" aria-label={WORDS.addToReport}>
+      <span>{WORDS.addToReport}</span>
+      {off.map(key => (
+        <button key={key} type="button" onClick={() => tools.add(key)}>
+          + {partName(key, kind)}
+        </button>
+      ))}
     </div>
   );
 }

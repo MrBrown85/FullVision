@@ -5,6 +5,7 @@ import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { keepPrinting, readKeptPrinting } from '../../../data-api/printGrades.ts';
 import type { Report } from '../../../data-api/reportComments.ts';
 import { readReports, readReportShown } from '../../../data-api/reportComments.ts';
+import { readHasGrades } from '../../../data-api/reportReady.ts';
 import { askForReports } from '../../../data-api/reportSaid.ts';
 import { readRoster } from '../../../data-api/roster.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -22,6 +23,8 @@ import type { Laid, Layouts } from './layouts.tsx';
 import { ClassLayouts } from './layouts.tsx';
 import type { SetupInUse } from './useSetup.ts';
 import { useSetup } from './useSetup.ts';
+import type { Undo } from './useUndo.ts';
+import { useUndo } from './useUndo.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import { readStudentsHavePage } from '../../../data-api/classAssignments.ts';
 
@@ -31,7 +34,7 @@ export interface Filled extends Laid {
   readonly fit: Fit;
 }
 
-export interface PrintReportsPage extends SetupInUse {
+export interface PrintReportsPage extends SetupInUse, Undo {
   readonly classId: ClassId;
   readonly kind: ClassKind;
   /** By last name. */
@@ -52,6 +55,8 @@ export interface PrintReportsPage extends SetupInUse {
   readonly paper: PaperSize;
   readonly setPaper: (paper: PaperSize) => void;
   readonly state: Layouts['state'];
+  /** A class with no returned grade has nothing to print yet. */
+  readonly hasGrades: boolean;
   /** Every one in the class laid out as they now stand. */
   readonly isWhole: boolean;
   readonly filled: ReadonlyMap<StudentId, Filled>;
@@ -109,7 +114,8 @@ function useClass(classId: ClassId) {
   const report = useDoor(() => readReportShown(classId));
   const paper = useDoor(() => readKeptPrinting(classId).paper);
   const reportName = reports.find(({ number }) => number === report)?.name ?? '';
-  return { students, roster, reports, report, reportName, paper, kind: useKind(classId) };
+  const hasGrades = useDoor(() => readHasGrades(classId));
+  return { students, hasGrades, roster, reports, report, reportName, paper, kind: useKind(classId) };
 }
 
 /** Whose report is on screen: the one gone to, while they are picked, else the first. */
@@ -121,7 +127,8 @@ function useShown(picked: readonly Student[]) {
 
 /** Print Reports for one class. Another starts it afresh. */
 export function usePrintReports(classId: ClassId, { picks, pick, found }: Picking): PrintReportsPage {
-  const inUse = useSetup(classId);
+  const undo = useUndo();
+  const inUse = useSetup(classId, undo);
   const read = useClass(classId);
   const { students, roster, report, paper } = read;
   const [view, setView] = useState<View>('one');
@@ -141,6 +148,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
     return beside(listed, shown?.id ?? null, picks, found, by);
   };
   return {
+    ...undo,
     ...inUse,
     classId,
     ...read,

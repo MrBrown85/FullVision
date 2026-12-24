@@ -24,8 +24,10 @@ import { Picker } from '../ui/Picker.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
+import type { Badge } from '../features/print-reports/model/fit.ts';
 import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
+import { usePrintList, useTellFound } from './printList.ts';
 import css from './Sidebar.module.css';
 import { useCommentRoster } from './useCommentRoster.ts';
 import { usePicked } from './usePicked.tsx';
@@ -67,6 +69,7 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
   const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
+  useTellFound(wanted ? found.map(({ id }) => id) : null);
   const navigate = useNavigate();
   const shown = useShownStudent();
   const comments = useCommentRoster(classId);
@@ -111,7 +114,8 @@ function Names(props: {
 }) {
   const { classId, comments } = props;
   const list = useRef<HTMLUListElement>(null);
-  const shown = comments ? comments.shown : props.shown.id;
+  const printing = usePrintList(classId);
+  const shown = comments ? comments.shown : (printing?.shown ?? props.shown.id);
   // On Write Comments the arrow keys move through the list from anywhere on the page. The name keeps the keyboard if the
   // list had it.
   const followed = comments?.shown;
@@ -132,7 +136,7 @@ function Names(props: {
           isShown={student.id === shown}
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
-          {!comments && <Badges classId={classId} of={student.id} />}
+          {!comments && <Badges classId={classId} of={student.id} sheets={printing?.badges.get(student.id)} />}
           {comments?.notes.get(student.id)?.isReady && (
             <span className={css['ready']} role="img" aria-label="Ready">
               ✓
@@ -224,7 +228,19 @@ function StudentRow(props: {
   );
 }
 
-function Badges({ classId, of }: { readonly classId: ClassId; readonly of: StudentId }) {
+function Badges(props: {
+  readonly classId: ClassId;
+  readonly of: StudentId;
+  /** Print Reports' own, in place of the grade. */
+  readonly sheets: Badge | undefined;
+}) {
+  const { classId, of, sheets } = props;
   const badges = useDoor(() => readRosterBadges(classId, of));
+  if (sheets)
+    return (
+      <span className={css['sheets']} data-look={sheets.look} title={sheets.why || undefined}>
+        {sheets.words}
+      </span>
+    );
   return badges.map(badge => <LevelBadge key={badge.text} {...badge} />);
 }

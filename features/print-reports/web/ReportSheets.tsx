@@ -89,7 +89,12 @@ function BlankWords({ part }: { readonly part: Extract<PrintedPart, { kind: 'bla
 }
 
 /** What stands round a part on the page: in One Student, the ways to change it. On paper, nothing. */
-export type FrameOfPart = (props: { readonly part: PrintedPart; readonly children: ReactNode }) => ReactNode;
+export type FrameOfPart = (props: {
+  readonly part: PrintedPart;
+  /** Where a long part starts. */
+  readonly isFirst: boolean;
+  readonly children: ReactNode;
+}) => ReactNode;
 
 const Bare: FrameOfPart = ({ children }) => children;
 
@@ -103,7 +108,7 @@ const Block = (props: { readonly part: PrintedPart; readonly cut: Cut; readonly 
       data-foot={(part.kind === 'response' && part.isAtFoot) || undefined}
       data-halves={(part.kind === 'assessments' && part.isTwoColumns) || undefined}
     >
-      <Frame part={part}>
+      <Frame part={part} isFirst={cut.from === 0}>
         <Drawn part={part} cut={cut} />
       </Frame>
     </section>

@@ -66,13 +66,16 @@ export interface CompetencyMark {
   readonly percent: string;
 }
 
-export interface CompetencyBefore extends Earlier {
+/** What a competency has that a folder hasn't. */
+export interface CompetencyWork {
   /** The work it rests on, oldest first. */
   readonly marks: readonly CompetencyMark[];
   /** Those with a mark, the best first, and of two alike the newest. */
   readonly bestFirst: readonly AssessmentId[];
   readonly area: AreaEarlier;
 }
+
+interface CompetencyBefore extends Earlier, CompetencyWork {}
 
 export interface Standings {
   /** "Report 1", or "Start of Term" on the year's first report. */

@@ -26,7 +26,7 @@ const Slot = (props: {
     data-over={props.isOver || undefined}
     style={{ width: WIDTH * props.scale, height: sideHeight(props.page.paper) * props.scale }}
   >
-    <div className={css['paper']} style={{ transform: `scale(${props.scale})` }}>
+    <div className={css['paper']} style={{ transform: `scale(${props.scale})`, '--zoom': props.scale || 1 }}>
       {props.children}
     </div>
   </div>

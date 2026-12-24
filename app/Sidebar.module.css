@@ -91,3 +91,19 @@
   font-size: var(--text-xs);
   font-weight: 700;
 }
+
+/* On Print Reports: more than one sheet, or no comment. */
+.sheets {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.sheets[data-look='none'] {
+  background: var(--seg-track);
+  color: var(--text-2);
+}

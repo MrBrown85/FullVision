@@ -1,13 +1,17 @@
-import type { Statement } from '../../../data-api/reportSetup.ts';
+import type { ReactNode } from 'react';
+import { WORDS } from '../model/labels.ts';
 import type { WordedKey } from '../model/partList.ts';
 import { wordedKey } from '../model/partList.ts';
 import type { PartOf } from '../model/report.ts';
-import type { Words } from '../model/wording.ts';
+import type { WordList, Words } from '../model/wording.ts';
 import { runAt } from '../model/wording.ts';
+import type { RowAt } from '../model/wordsAt.ts';
 import { FormWords, PartTitle } from './Handles.tsx';
+import { useOnPage } from './onPage.ts';
 import css from './Parts.module.css';
 import type { Cut } from './pieces.ts';
 import { within } from './pieces.ts';
+import { AddBetween, NewWords, RowTools } from './RowTools.tsx';
 import { WritingLines } from './SaidParts.tsx';
 
 /** A reflection's rows, its ticks and its questions, each on whichever side has room. */
@@ -46,17 +50,18 @@ export function Reflection({ part, cut }: { readonly part: PartOf<'reflection'>;
       {lines.some(({ kind }) => kind === 'ticks') && (
         <div className={css['question']} data-cut>
           <FormWords of={of} at={{ in: 'checkHead' }} text={words.checkHead} />
-          <Ticks of={of} checks={words.checks} />
+          <Ticks of={of} words={words} className={css['ticks']} />
         </div>
       )}
       {lines.map(({ kind, i }) =>
         kind === 'question' ? (
-          <div key={i} className={css['question']} data-cut data-row={`open|${i}`}>
+          <ListRow key={i} of={of} words={words} in="open" i={i} className={css['question']} isCut>
             <FormWords of={of} at={{ in: 'open', i }} text={words.open[i] ?? ''} />
             <WritingLines count={writing} />
-          </div>
+          </ListRow>
         ) : null,
       )}
+      {cut.to >= linesOf(part).length && !words.open.length && <NewWords of={of} in="open" i={0} />}
     </div>
   );
 }
@@ -78,14 +83,7 @@ function Statements(props: { readonly of: WordedKey; readonly words: Words; read
       </thead>
       <tbody>
         {rows.map(({ kind, i }) => (
-          <StatementRow
-            key={`${kind} ${i}`}
-            of={of}
-            item={words.items[i]}
-            i={i}
-            isHeading={kind === 'heading'}
-            scale={words.scale}
-          />
+          <StatementRow key={`${kind} ${i}`} of={of} words={words} i={i} isHeading={kind === 'heading'} />
         ))}
       </tbody>
     </table>
@@ -94,47 +92,109 @@ function Statements(props: { readonly of: WordedKey; readonly words: Words; read
 
 function StatementRow(props: {
   readonly of: WordedKey;
-  readonly item: Statement | undefined;
+  readonly words: Words;
   readonly i: number;
   readonly isHeading: boolean;
-  readonly scale: readonly string[];
 }) {
-  const { of, item, i, isHeading, scale } = props;
+  const { of, words, i, isHeading } = props;
+  const item = words.items[i];
+  const at: RowAt = { in: isHeading ? 'heading' : 'statement', i };
+  const onPage = useOnPage();
   if (!item) return null;
-  if (isHeading)
-    return (
-      <tr data-cut data-heading data-row={`heading|${i}`}>
-        <th colSpan={scale.length + 1}>
-          <FormWords of={of} at={{ in: 'heading', i }} text={item.group} />
-        </th>
-      </tr>
-    );
+  const isEmpty = isHeading && !item.label.trim();
   return (
-    <tr data-cut data-row={`statement|${i}`}>
-      <th>
-        <FormWords of={of} at={{ in: 'statement', i }} text={item.label} />
-        <Prompt of={of} i={i} text={item.prompt} />
+    <>
+      <tr
+        data-cut
+        data-heading={isHeading || undefined}
+        data-row={`${of}|${at.in}|${i}`}
+        data-mark={onPage?.markOf(of, at)}
+      >
+        <th colSpan={isHeading ? words.scale.length + 1 : 1}>
+          <RowTools of={of} at={at} words={words} />
+          <FormWords of={of} at={at} text={isHeading ? item.group : item.label} />
+          {isEmpty && onPage && (
+            <button
+              type="button"
+              className={css['empty']}
+              onClick={() => onPage.add({ of, in: 'statement', i, group: item.group })}
+            >
+              {WORDS.emptyHeading}
+            </button>
+          )}
+          {!isHeading && <Prompt of={of} i={i} text={item.prompt} />}
+          {!isEmpty && <AddBetween of={of} at={at} words={words} />}
+        </th>
+        {!isHeading &&
+          words.scale.map((word, at) => (
+            <td key={at} className={css['circle']}>
+              <i role="img" aria-label={word || 'Circle'} />
+            </td>
+          ))}
+      </tr>
+      <NewStatement of={of} words={words} i={isHeading ? i : i + 1} group={item.group} />
+    </>
+  );
+}
+
+/** The row for a new statement, across the table. */
+function NewStatement(props: {
+  readonly of: WordedKey;
+  readonly words: Words;
+  readonly i: number;
+  readonly group: string;
+}) {
+  const row = useOnPage()?.newRow;
+  if (row?.in !== 'statement' || row.of !== props.of || row.i !== props.i || row.group !== props.group) return null;
+  return (
+    <tr>
+      <th colSpan={props.words.scale.length + 1}>
+        <NewWords of={props.of} in="statement" i={props.i} />
       </th>
-      {scale.map((word, at) => (
-        <td key={at} className={css['circle']}>
-          <i role="img" aria-label={word || 'Circle'} />
-        </td>
-      ))}
     </tr>
   );
 }
 
 const Prompt = ({ of, i, text }: { readonly of: WordedKey; readonly i: number; readonly text: string }) => (
-  <FormWords of={of} at={{ in: 'prompt', i }} text={text} className={text ? css['about'] : css['noPrompt']} />
+  <FormWords
+    of={of}
+    at={{ in: 'prompt', i }}
+    text={text}
+    className={`${css['about'] ?? ''} ${text ? '' : (css['noPrompt'] ?? '')}`}
+  />
 );
 
-const Ticks = ({ of, checks }: { readonly of: WordedKey; readonly checks: readonly string[] }) => (
-  <div className={css['ticks']}>
-    {checks.map((check, i) => (
-      <div key={i} className={css['tick']} data-row={`checks|${i}`}>
-        <i />
-        <FormWords of={of} at={{ in: 'checks', i }} text={check} />
+/** A question, an item to tick or a line to fill in, and after it the one being added. */
+function ListRow(props: {
+  readonly of: WordedKey;
+  readonly words: Words;
+  readonly in: WordList;
+  readonly i: number;
+  readonly className: string | undefined;
+  readonly isCut?: boolean;
+  readonly children: ReactNode;
+}) {
+  const { of, words, in: list, i, className } = props;
+  const at: RowAt = { in: list, i };
+  return (
+    <>
+      <div className={className} data-row={`${of}|${list}|${i}`} data-cut={props.isCut}>
+        <RowTools of={of} at={at} words={words} />
+        {props.children}
+        {list === 'open' && <AddBetween of={of} at={at} words={words} />}
       </div>
+      <NewWords of={of} in={list} i={i + 1} />
+    </>
+  );
+}
+
+const Ticks = (props: { readonly of: WordedKey; readonly words: Words; readonly className: string | undefined }) => (
+  <div className={props.className}>
+    {props.words.checks.map((check, i) => (
+      <ListRow key={i} of={props.of} words={props.words} in="checks" i={i} className={css['tick']}>
+        <i />
+        <FormWords of={props.of} at={{ in: 'checks', i }} text={check} />
+      </ListRow>
     ))}
   </div>
 );
@@ -161,25 +221,18 @@ export function Response({ part }: { readonly part: PartOf<'response'> }) {
       </p>
       <div className={css['fields']}>
         {words.fields.map((field, i) => (
-          <div key={i} className={css['field']} data-row={`fields|${i}`}>
+          <ListRow key={i} of={of} words={words} in="fields" i={i} className={css['field']}>
             <FormWords of={of} at={{ in: 'fields', i }} text={field} />
             <i />
-          </div>
+          </ListRow>
         ))}
       </div>
-      <div className={css['stacked']}>
-        {words.checks.map((check, i) => (
-          <div key={i} className={css['tick']} data-row={`checks|${i}`}>
-            <i />
-            <FormWords of={of} at={{ in: 'checks', i }} text={check} />
-          </div>
-        ))}
-      </div>
+      <Ticks of={of} words={words} className={css['stacked']} />
       {words.open.map((question, i) => (
-        <div key={i} className={css['question']} data-row={`open|${i}`}>
+        <ListRow key={i} of={of} words={words} in="open" i={i} className={css['question']}>
           <FormWords of={of} at={{ in: 'open', i }} text={question} />
           <div className={css['box']} style={{ height: lines * BOX_LINE + 16 }} />
-        </div>
+        </ListRow>
       ))}
     </div>
   );

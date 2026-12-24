@@ -3,8 +3,9 @@ import { useRef, useState } from 'react';
 import { LABELS } from '../model/labels.ts';
 import type { PartKey, WordedKey } from '../model/partList.ts';
 import type { RowRef } from '../model/setup.ts';
+import type { WordsAt } from '../model/wordsAt.ts';
+import { placeName } from '../model/wordsAt.ts';
 import css from './Handles.module.css';
-import type { WordsAt } from './onPage.ts';
 import { useOnPage } from './onPage.ts';
 import parts from './Parts.module.css';
 
@@ -71,7 +72,25 @@ export function PartTitle(props: { readonly of: PartKey; readonly title: string;
           {shown}
         </button>
       )}
+      {!props.isContinued && <GoneRows of={of} />}
     </h2>
+  );
+}
+
+/** Beside a heading: how many of the part's rows are left off, and the way back. */
+function GoneRows({ of }: { readonly of: PartKey }) {
+  const gone = useOnPage()?.goneFrom(of);
+  if (!gone) return null;
+  if (!gone.show)
+    return (
+      <span className={css['gone']} data-note>
+        {gone.words}
+      </span>
+    );
+  return (
+    <button type="button" className={css['gone']} aria-label={gone.label || undefined} onClick={gone.show}>
+      {gone.words}
+    </button>
   );
 }
 
@@ -111,7 +130,6 @@ const NAMES: Readonly<Record<WordsAt['in'], string>> = {
   intro: 'Instructions',
   checkHead: 'Heading over the items to tick',
 };
-const nameOf = (at: WordsAt): string => ('i' in at ? `${at.in}.${at.i}` : at.in);
 
 interface WordsProps {
   readonly of: WordedKey;
@@ -128,8 +146,10 @@ export function FormWords({ of, at, text, printed = text, className }: WordsProp
   if (!onPage) return <span className={className}>{printed}</span>;
   const onBlur = ({ currentTarget }: FocusEvent<HTMLElement>) => {
     const typed = (currentTarget.textContent ?? '').replace(/\s+/g, ' ').trim();
-    currentTarget.textContent = printed;
-    if (typed !== text.trim()) onPage.typed(of, at, typed);
+    const isNew = typed !== text.trim();
+    // Its new words stay until the page is drawn with them. Blank ones give way to what was there first.
+    if (!isNew || !typed) currentTarget.textContent = printed;
+    if (isNew) onPage.typed(of, at, typed);
   };
   const onPaste = (event: ClipboardEvent<HTMLElement>) => {
     const pasted = event.clipboardData.getData('text/plain');
@@ -140,9 +160,10 @@ export function FormWords({ of, at, text, printed = text, className }: WordsProp
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     event.stopPropagation();
     if (event.key === 'Escape') {
+      event.preventDefault();
       event.currentTarget.textContent = text;
       event.currentTarget.blur();
-    } else onPage.pressed(of, at, event.nativeEvent);
+    } else onPage.pressed(of, at, event);
   };
   return (
     <span
@@ -155,7 +176,7 @@ export function FormWords({ of, at, text, printed = text, className }: WordsProp
       role="textbox"
       tabIndex={0}
       aria-label={NAMES[at.in]}
-      data-words-at={`${of}|${nameOf(at)}`}
+      data-words-at={`${of}|${placeName(at)}`}
       data-placeholder={at.in === 'prompt' ? 'Add the line under it' : undefined}
       onFocus={({ currentTarget }) => {
         if (printed !== text) currentTarget.textContent = text;
