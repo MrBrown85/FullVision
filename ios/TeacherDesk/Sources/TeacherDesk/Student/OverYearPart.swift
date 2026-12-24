@@ -48,7 +48,8 @@ struct OverYearPart: View {
       .frame(minWidth: 28, minHeight: Self.height, alignment: .trailing)
       .overlay(alignment: .topTrailing) {
         ForEach(chart.lines, id: \.name) { line in
-          Text(line.name).fixedSize().frame(height: 14).offset(y: Self.height * line.down / 100 - 7)
+          Text(line.name).fixedSize().frame(maxWidth: .infinity, alignment: .trailing).frame(height: 14).offset(
+            y: Self.height * line.down / 100 - 7)
         }
       }
       .accessibilityHidden(true)

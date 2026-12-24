@@ -289,6 +289,23 @@ struct FilledTrack: View {
   }
 }
 
+/// A table as wide as the page where it fits. In a narrower one it scrolls sideways.
+struct Sideways<Table: View>: View {
+  let least: CGFloat
+  @ViewBuilder let table: Table
+  @State private var width: CGFloat = 0
+
+  var body: some View {
+    ScrollView(.horizontal) { table.frame(minWidth: max(least, width)) }
+      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
+  }
+}
+
 /// Names and what they are, in a box: each on a line of its own.
 struct FactsBox<Value: View>: View {
   let names: [String]
