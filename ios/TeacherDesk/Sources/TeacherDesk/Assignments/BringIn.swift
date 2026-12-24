@@ -109,7 +109,9 @@ struct BringIn: View {
               Text(shown.none).foregroundStyle(Look.text2)
               if shown.canShowAll {
                 Button(Labels.showEvery) {
-                  (self.asked?.search, self.asked?.category, self.asked?.module) = ("", "", "")
+                  var all = asked
+                  (all.search, all.category, all.module) = ("", "", "")
+                  self.asked = all
                 }
                 .buttonStyle(.plain).foregroundStyle(Look.link)
               }
@@ -179,8 +181,12 @@ struct BringIn: View {
     HStack(spacing: Look.space2) {
       Text(shown.status).foregroundStyle(Look.text2).spoken(shown.status)
       if !asked.ticked.isEmpty {
-        Button(Labels.clear) { (self.asked?.ticked, self.asked?.leftOut) = ([], 0) }
-          .buttonStyle(.plain).foregroundStyle(Look.link)
+        Button(Labels.clear) {
+          var none = asked
+          (none.ticked, none.leftOut) = ([], 0)
+          self.asked = none
+        }
+        .buttonStyle(.plain).foregroundStyle(Look.link)
       }
       Spacer(minLength: 0)
       Button(Labels.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
