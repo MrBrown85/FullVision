@@ -130,7 +130,8 @@ final class StudentPreview: NSObject, Identifiable {
   private func take(_ name: String, _ asked: [String]) async {
     if name == "save" {
       guard asked.count == 2, let file = Data(base64Encoded: asked[1]) else { return }
-      return await savePanel.save(asked[0], file)
+      _ = await savePanel.save(asked[0], file)
+      return
     }
     guard let window = view.window else { return }
     let info = NSPrintInfo()
