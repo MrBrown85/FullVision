@@ -30,7 +30,7 @@ struct StudentsPart: View {
         }
         .padding(.vertical, 80)
       } else if model.shownAs == .grid, let grid = model.grid {
-        StudentsTable(grid: grid, isDimming: isDimming, model: model, page: page)
+        StudentsGridPart(grid: grid, isDimming: isDimming, model: model, page: page)
       } else if let cards = model.cards {
         StudentCardsPart(cards: cards, columns: width <= 720 ? 3 : 4, isDimming: isDimming, page: page)
       }
@@ -59,8 +59,8 @@ struct StudentsPart: View {
             model.show(as: $0)
           }
         ) {
-          Text(Labels.cards).tag(Rules.StudentsAs.cards)
-          Text(Labels.grid).tag(Rules.StudentsAs.grid)
+          Text(Labels.cards).tag(Door.StudentsAs.cards)
+          Text(Labels.grid).tag(Door.StudentsAs.grid)
         }
         .pickerStyle(.segmented)
         .labelsHidden()

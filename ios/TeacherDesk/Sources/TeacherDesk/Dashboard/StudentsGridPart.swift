@@ -5,7 +5,7 @@ private typealias Labels = Rules.DashboardLabels
 
 /// The students as a table: a row for each, a column for each folder and competency, and the class under them
 /// (features/dashboard/web/StudentGrid.tsx). A wide one scrolls sideways in its own box.
-struct StudentsTable: View {
+struct StudentsGridPart: View {
   let grid: Rules.StudentsGrid
   let isDimming: Bool
   let model: StudentsModel

@@ -14,7 +14,7 @@ final class StudentsModel {
 
   let page: DashboardModel
   private(set) var bar: Rules.StudentsBar?
-  private(set) var shownAs = Rules.StudentsAs.cards
+  private(set) var shownAs = Door.StudentsAs.cards
   /// The one that is on screen. Nil for the other.
   private(set) var cards: Rules.StudentCards?
   private(set) var grid: Rules.StudentsGrid?
@@ -55,7 +55,7 @@ final class StudentsModel {
   }
 
   /// Kept with the teacher's own settings, on every computer.
-  func show(as shown: Rules.StudentsAs) { Task { [door = desk.door] in try? await door.keepStudentsAs(shown) } }
+  func show(as shown: Door.StudentsAs) { Task { [door = desk.door] in try? await door.keepStudentsAs(shown) } }
 
   /// A press on a heading. The Sort menu follows it.
   func press(_ heading: Rules.GridHeading) {
