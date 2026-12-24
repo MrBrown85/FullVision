@@ -54,7 +54,7 @@ struct ShowChips<Id: Hashable>: View {
           }
         ) {
           HStack(spacing: 6) {
-            if chip.level > 0 { LevelDot(level: chip.level) }
+            if chip.level > 0 { LevelDot(level: chip.level).clipShape(.circle) }
             Text(chip.count.map { "\(chip.name) \(Int($0))" } ?? chip.name).font(.system(size: Look.textSm))
           }
         }

@@ -114,7 +114,7 @@ struct WorkWallSheet: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       if !group.name.isEmpty {
         HStack(spacing: Look.space2) {
-          if group.level > 0 { LevelDot(level: group.level) }
+          if group.level > 0 { LevelDot(level: group.level).clipShape(.circle) }
           Text(group.name).font(.system(size: Look.textMd, weight: .bold))
           Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
