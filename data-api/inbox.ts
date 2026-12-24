@@ -25,7 +25,7 @@ import { holdsGrades } from './waiting.ts';
 import { stackOf } from './work.ts';
 
 /** What a sheet shows: a page's picture, that it came on paper, a recording's sound, or plain lines. */
-export interface Sheet {
+export interface WorkSheet {
   readonly kind: 'page' | 'paper' | 'recording' | 'none';
   readonly studentId: StudentId;
   readonly pageId: PageId | null;
@@ -37,7 +37,7 @@ interface QuizWaiting {
 }
 
 /** One assessment's work to grade. */
-export interface Stack {
+export interface WorkStack {
   readonly assessmentId: AssessmentId;
   readonly title: string;
   /** A pair or group once. */
@@ -50,14 +50,14 @@ export interface Stack {
   /** When the oldest of it was sent. Null when that isn't known. */
   readonly since: number | null;
   /** The newest of it. */
-  readonly top: Sheet;
+  readonly top: WorkSheet;
   /** Minutes of listening. 0 for work that isn't recorded. */
   readonly minutes: number;
   readonly quiz: QuizWaiting | null;
 }
 
 /** Grades waiting to be returned. */
-export interface Pile {
+export interface ReturnPile {
   readonly assessmentId: AssessmentId;
   readonly title: string;
   readonly toReturn: number;
@@ -75,8 +75,8 @@ export interface Taking {
 }
 
 export interface Inbox {
-  readonly stacks: readonly Stack[];
-  readonly piles: readonly Pile[];
+  readonly stacks: readonly WorkStack[];
+  readonly piles: readonly ReturnPile[];
   /** The one assigned last first. */
   readonly taking: readonly Taking[];
 }
@@ -99,7 +99,7 @@ function isRecorded(classId: ClassId, assessmentId: AssessmentId, studentId: Stu
   );
 }
 
-function sheetOf(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, sent: Fields): Sheet {
+function sheetOf(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, sent: Fields): WorkSheet {
   const [page] = pagesOf(sent);
   const pageId = page ? toPageId(page['id']) : null;
   if (isRecorded(classId, assessmentId, studentId)) return { kind: 'recording', studentId, pageId: null };
@@ -124,10 +124,10 @@ function quizStack(classId: ClassId, assessmentId: AssessmentId, stack: ReturnTy
     since: Date.parse(quiz.from) || null,
     top: { kind: 'none', studentId: toStudentId(quiz.sids[0]), pageId: null },
     quiz: { toAssess: quiz.toAssess },
-  } satisfies Stack;
+  } satisfies WorkStack;
 }
 
-function toStack(classId: ClassId, assessmentId: AssessmentId, toGrade: number): Stack {
+function toStack(classId: ClassId, assessmentId: AssessmentId, toGrade: number): WorkStack {
   const stack = stackOf(classId, assessmentId, classList(classId));
   const quiz = quizStack(classId, assessmentId, stack, toGrade);
   if (quiz) return quiz;
@@ -155,9 +155,9 @@ function toStack(classId: ClassId, assessmentId: AssessmentId, toGrade: number):
 
 /** The newest first, each by its oldest work, then by title. A quiz never goes ahead of late work: many send one at once,
  * and it would push the late work out of sight. */
-function inOrder(stacks: readonly Stack[]): readonly Stack[] {
+function inOrder(stacks: readonly WorkStack[]): readonly WorkStack[] {
   const late = Math.min(...stacks.filter(({ isLate }) => isLate).map(({ since }) => since ?? Infinity));
-  const placeOf = ({ quiz, since }: Stack) => (quiz ? Math.min(since ?? 0, late) : (since ?? 0));
+  const placeOf = ({ quiz, since }: WorkStack) => (quiz ? Math.min(since ?? 0, late) : (since ?? 0));
   return [...stacks].sort(
     (a, b) =>
       placeOf(b) - placeOf(a) || Number(a.quiz !== null) - Number(b.quiz !== null) || (a.title < b.title ? -1 : 1),
@@ -212,7 +212,7 @@ interface PieceIn {
   readonly studentId: StudentId;
   /** Whoever sent it first. */
   readonly members: readonly StudentId[];
-  readonly sheet: Sheet;
+  readonly sheet: WorkSheet;
   readonly pages: number;
   /** "Thu 1:05 pm", or "Nov 3, 1:05 pm" once it is six days old. '' when it isn't known. */
   readonly sent: string;

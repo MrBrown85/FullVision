@@ -4,7 +4,7 @@ import { readEveryQuestion, readGroupsAsking } from '../../../data-api/asking.ts
 import { kept } from '../../../data-api/changes.ts';
 import { readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { Pile, Sheet, Stack, Taking } from '../../../data-api/inbox.ts';
+import type { ReturnPile, WorkSheet, WorkStack, Taking } from '../../../data-api/inbox.ts';
 import { readInbox, readOpenStack } from '../../../data-api/inbox.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import { readDueWork } from '../../../data-api/recentWork.ts';
@@ -25,7 +25,7 @@ export interface StackShown {
   readonly isLate: boolean;
   readonly isNew: boolean;
   readonly isQuiz: boolean;
-  readonly sheet: Sheet;
+  readonly sheet: WorkSheet;
   /** On a sheet with no picture: whose work it is. */
   readonly name: string;
   /** "About 3 Min", "5 to Assess" or "Ready to Confirm". '' for none. */
@@ -33,7 +33,7 @@ export interface StackShown {
   readonly spoken: string;
 }
 
-export interface PileShown extends Pile {
+export interface PileShown extends ReturnPile {
   /** "Return 5" */
   readonly returnWords: string;
   readonly spoken: string;
@@ -63,8 +63,8 @@ export interface ToGradeView {
   readonly piles: readonly PileShown[];
   readonly upcoming: readonly UpcomingShown[];
   readonly questions: readonly StudentQuestion[];
-  /** The one button in the head. '' for none. */
-  readonly button: '' | 'start' | 'returnAll';
+  /** The one button in the head. */
+  readonly button: 'none' | 'start' | 'returnAll';
   /** "Return All 9" */
   readonly returnAll: string;
   /** Said while the work is on its way, or didn't come: there may be some. '' once it is all here. */
@@ -76,13 +76,13 @@ export interface ToGradeView {
 const MOST_BEHIND = 4;
 const MOST_UPCOMING = 8;
 
-function underWords({ quiz, minutes }: Stack): string {
+function underWords({ quiz, minutes }: WorkStack): string {
   if (quiz) return quiz.toAssess ? `${quiz.toAssess} to Assess` : 'Ready to Confirm';
   return minutes ? `About ${minutes} Min` : '';
 }
 
 /** `seen`: when the teacher last looked, in milliseconds. 0 on a first look, when nothing is new. */
-export function stackShown(stack: Stack, seen: number, nameOf: (id: StudentId) => string): StackShown {
+export function stackShown(stack: WorkStack, seen: number, nameOf: (id: StudentId) => string): StackShown {
   const { assessmentId, title, toGrade, isLate, quiz, top } = stack;
   const isNew = seen > 0 && stack.newest > seen;
   const waits = quiz && (quiz.toAssess ? `${quiz.toAssess} to assess` : 'ready to confirm');
@@ -102,7 +102,7 @@ export function stackShown(stack: Stack, seen: number, nameOf: (id: StudentId) =
   };
 }
 
-const pileShown = (pile: Pile): PileShown => ({
+const pileShown = (pile: ReturnPile): PileShown => ({
   ...pile,
   returnWords: `Return ${pile.toReturn}`,
   spoken: `${pile.toReturn} graded, to return`,
@@ -155,15 +155,17 @@ export const readToGradeView = kept((classId: ClassId, seen: string): ToGradeVie
     piles: piles.map(pileShown),
     upcoming: upcomingShown(classId, new Set([...stacks, ...piles].map(({ assessmentId }) => assessmentId))),
     questions,
-    button: stacks.length ? 'start' : piles.length > 1 ? 'returnAll' : '',
+    button: stacks.length ? 'start' : piles.length > 1 ? 'returnAll' : 'none',
     returnAll: `Return All ${toReturn}`,
     unsure,
     isQuiet: !unsure && !stacks.length && !piles.length && !groups.length && !questions.length,
   };
 });
 
+export type InboxView = 'stacks' | 'rollcall';
+
 /** Which of the two the class was last on. */
-export const readInboxView = (classId: ClassId): 'stacks' | 'rollcall' =>
+export const readInboxView = (classId: ClassId): InboxView =>
   readClassChoice('inbox-view', classId) === 'rollcall' ? 'rollcall' : 'stacks';
 
 /** One page of an open stack. */
@@ -171,7 +173,7 @@ export interface PageShown {
   readonly studentId: StudentId;
   /** "Ana Ruiz and Ben Lee", "Ana Ruiz and 2 more". */
   readonly name: string;
-  readonly sheet: Sheet;
+  readonly sheet: WorkSheet;
   /** "3 pages", '' for one. */
   readonly pages: string;
   readonly sent: string;
@@ -179,9 +181,15 @@ export interface PageShown {
   readonly spoken: string;
 }
 
+interface NotInShown {
+  readonly id: StudentId;
+  readonly name: string;
+  readonly shortName: string;
+}
+
 export interface OpenStackShown {
   readonly pages: readonly PageShown[];
-  readonly notIn: readonly { readonly id: StudentId; readonly name: string; readonly shortName: string }[];
+  readonly notIn: readonly NotInShown[];
 }
 
 const togetherWords = ([first = '', second = '', ...more]: readonly string[]): string => {
@@ -221,7 +229,7 @@ export function startAt(classId: ClassId, assessmentId: AssessmentId, studentId:
 }
 
 /** A place to drop files, or to press to add some. */
-export interface Target {
+export interface WorkTarget {
   readonly assessmentId: AssessmentId;
   /** Its title, with the day it was assigned when another has the same one. */
   readonly title: string;
@@ -232,7 +240,7 @@ export interface Target {
 
 const MOST_TARGETS = 7;
 
-export const readTargets = kept((classId: ClassId): readonly Target[] => {
+export const readTargets = kept((classId: ClassId): readonly WorkTarget[] => {
   const { taking } = readInbox(classId);
   return taking.slice(0, MOST_TARGETS).map(({ assessmentId, title, assigned, notIn }) => {
     const isShared = taking.filter(each => each.title.trim().toLowerCase() === title.trim().toLowerCase()).length > 1;
@@ -250,7 +258,7 @@ export const readTargets = kept((classId: ClassId): readonly Target[] => {
 const shortDate = (day: string): string => dueDay(day).split(', ')[1] ?? '';
 
 /** Up to two still taking work with someone not in, for the line that says All Caught Up. */
-export const readChips = kept((classId: ClassId): readonly Target[] =>
+export const readChips = kept((classId: ClassId): readonly WorkTarget[] =>
   readTargets(classId)
     .filter(({ notIn }) => notIn)
     .slice(0, 2),

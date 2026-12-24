@@ -29,6 +29,7 @@
 }
 
 .title {
+  grid-row: 1;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -47,6 +48,7 @@
 }
 
 .value {
+  grid-row: 2;
   display: flex;
   align-items: baseline;
   align-self: end;

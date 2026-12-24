@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
-import type { GridCell, GridRow, Heading, StudentsGrid } from '../model/grid.ts';
+import type { GridCell, GridRow, GridHeading, StudentsGrid } from '../model/grid.ts';
 import { readStudentsGrid } from '../model/grid.ts';
 import { LABELS } from '../model/labels.ts';
 import { pressHeading } from '../model/order.ts';
@@ -59,7 +59,7 @@ export function StudentGrid(props: StudentsProps) {
   );
 }
 
-function Row(props: { readonly row: GridRow; readonly headings: readonly Heading[]; readonly page: string }) {
+function Row(props: { readonly row: GridRow; readonly headings: readonly GridHeading[]; readonly page: string }) {
   const { row, headings, page } = props;
   return (
     <tr data-flagged={row.flagged || undefined}>
@@ -87,7 +87,7 @@ const Key = ({ of }: { readonly of: StudentsGrid['key'] }) => (
   </div>
 );
 
-function Title({ heading, onSort }: { readonly heading: Heading; readonly onSort: () => void }) {
+function Title({ heading, onSort }: { readonly heading: GridHeading; readonly onSort: () => void }) {
   const { id, name, tip, sorted, bars, spokenBars } = heading;
   return (
     <th scope="col" title={tip || undefined} aria-sort={sorted === 'none' ? undefined : sorted} data-column={id}>

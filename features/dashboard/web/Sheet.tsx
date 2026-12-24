@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import type { Sheet as SheetSays } from '../../../data-api/inbox.ts';
+import type { WorkSheet as SheetSays } from '../../../data-api/inbox.ts';
 import { letGo, openPicture } from '../../../data-api/studentWork.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';

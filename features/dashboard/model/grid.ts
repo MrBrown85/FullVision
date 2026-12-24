@@ -18,7 +18,7 @@ interface LevelBarShown {
   readonly height: number;
 }
 
-export interface Heading {
+export interface GridHeading {
   /** What a press sorts by. */
   readonly id: string;
   readonly name: string;
@@ -47,12 +47,17 @@ export interface GridRow {
   readonly isLongAgo: boolean;
 }
 
+interface ShapeKey {
+  readonly shape: string;
+  readonly name: string;
+}
+
 export interface StudentsGrid {
-  readonly headings: readonly Heading[];
+  readonly headings: readonly GridHeading[];
   readonly rows: readonly GridRow[];
   /** The class's average under Overall and each column. */
   readonly averages: readonly string[];
-  readonly key: readonly { readonly shape: string; readonly name: string }[];
+  readonly key: readonly ShapeKey[];
 }
 
 function observedWords(days: number | null): string {
@@ -61,9 +66,9 @@ function observedWords(days: number | null): string {
   return `${days} days ago`;
 }
 
-function headingsOf(classId: ClassId, sort: Sort): readonly Heading[] {
+function headingsOf(classId: ClassId, sort: Sort): readonly GridHeading[] {
   const now = headingOf(sort);
-  const plain = (id: string, name: string, tip = ''): Heading => ({
+  const plain = (id: string, name: string, tip = ''): GridHeading => ({
     id,
     name,
     tip,

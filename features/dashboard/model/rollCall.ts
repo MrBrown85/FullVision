@@ -18,6 +18,12 @@ export interface RollName {
   readonly spoken: string;
 }
 
+interface RollCounts {
+  readonly toGrade: number;
+  readonly returned: number;
+  readonly notIn: number;
+}
+
 export interface RollShown {
   readonly assessments: readonly RollAssessment[];
   /** Null when nothing takes work. */
@@ -26,7 +32,7 @@ export interface RollShown {
   readonly newer: AssessmentId | null;
   readonly older: AssessmentId | null;
   readonly names: readonly RollName[];
-  readonly counts: { readonly toGrade: number; readonly returned: number; readonly notIn: number };
+  readonly counts: RollCounts;
 }
 
 const MARKS: Readonly<Record<RollStudent['stands'], RollMark>> = {

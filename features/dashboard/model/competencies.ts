@@ -130,11 +130,18 @@ export const isSpanCovered = (classId: ClassId): boolean => {
 
 export const readCompetenciesTile = kept((classId: ClassId): CompetenciesTile => competenciesTile(classId));
 
+/** What they have, as the class shows grades. */
+interface ListedStudent {
+  readonly id: StudentId;
+  readonly name: string;
+  readonly text: string;
+}
+
 export interface LevelList {
   /** "Inquiry · Proficient · 5" */
   readonly title: string;
   readonly nextStep: string;
-  readonly students: readonly { readonly id: StudentId; readonly name: string; readonly text: string }[];
+  readonly students: readonly ListedStudent[];
 }
 
 /** What a tick opens. Null when no one is at that level any more. */

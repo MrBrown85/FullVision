@@ -13,7 +13,7 @@ import {
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { takesSentWork } from '../../../data-api/recentWork.ts';
-import type { WorkLoad, WorkSummary } from '../../../data-api/work.ts';
+import type { GradingStart, WorkLoad, WorkSummary } from '../../../data-api/work.ts';
 import { readWorkLoad, readWorkSummary } from '../../../data-api/work.ts';
 import { LABELS } from './labels.ts';
 import type { NextReportCard } from './nextReport.ts';
@@ -55,6 +55,7 @@ export interface BandShown {
 interface ToGradeCard extends Card {
   /** The number is shown when `ready`, and when `partial` or `more` with words beside it: it may leave quiz answers out. */
   readonly load: WorkLoad;
+  readonly start: GradingStart | null;
   /** The class has an Inbox, which a press shows with nothing to grade. */
   readonly hasInbox: boolean;
 }
@@ -142,7 +143,8 @@ function spoken(counts: string, notes: readonly CardNote[], does: string): strin
 
 function toGradeCard(work: WorkSummary, load: WorkLoad, unsure: string, hasInbox: boolean): ToGradeCard {
   const { toGrade, start } = work;
-  if (unsure && !toGrade && !work.notReturned && !work.questions) return { ...unsureCard(unsure), load, hasInbox };
+  if (unsure && !toGrade && !work.notReturned && !work.questions)
+    return { ...unsureCard(unsure), load, start, hasInbox };
   const isWhole = load !== 'partial' && load !== 'more';
   const notes = workNotes(work, isWhole);
   const says = spoken(
@@ -150,7 +152,7 @@ function toGradeCard(work: WorkSummary, load: WorkLoad, unsure: string, hasInbox
     notes,
     start ? 'start grading' : hasInbox ? 'go to the Inbox' : 'open Assignments',
   );
-  return { load, value: String(toGrade), notes, spoken: says, hasInbox };
+  return { load, value: String(toGrade), notes, spoken: says, start, hasInbox };
 }
 
 /** The number is on the line above, so one kind alone says only that it is all of them. */

@@ -304,6 +304,7 @@ a.seen:hover {
 
 .note[data-reminder] .words {
   align-self: start;
+  -webkit-line-clamp: var(--fewer);
 }
 
 .note .words:has(img) {

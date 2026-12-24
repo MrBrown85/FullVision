@@ -18,7 +18,7 @@ import type { Sort, SortChoice } from './order.ts';
 import { inOrder, isFound, sortChoices } from './order.ts';
 
 /** One competency or folder on a card. */
-export interface Chip {
+export interface ColumnChip {
   readonly key: string;
   readonly code: string;
   readonly level: number;
@@ -37,7 +37,7 @@ interface Observed {
   readonly isOld: boolean;
 }
 
-export interface StudentCard {
+export interface PupilCard {
   readonly id: StudentId;
   readonly name: string;
   /** "Noor K." */
@@ -55,7 +55,7 @@ export interface StudentCard {
   readonly spokenGrade: string;
   readonly trend: Trend;
   readonly trendWords: string;
-  readonly chips: readonly Chip[];
+  readonly chips: readonly ColumnChip[];
   readonly observed: Observed;
   readonly missing: number;
   readonly notAssessed: number;
@@ -72,7 +72,7 @@ export interface StudentCards {
   /** Too many to have words on them: thin bars. */
   readonly areBars: boolean;
   /** Those a search and Show let through, in order. */
-  readonly cards: readonly StudentCard[];
+  readonly cards: readonly PupilCard[];
 }
 
 const MOST_CHIPS = 8;
@@ -96,7 +96,7 @@ export function shortNameOf({ shortName, lastName }: Pick<Student, 'shortName' |
   return isWhole ? shortName : `${shortName} ${lastName.trim().charAt(0)}.`;
 }
 
-function chipOf(column: ClassColumn, code: string, { text, word, level, withWork }: ColumnLevel): Chip {
+function chipOf(column: ClassColumn, code: string, { text, word, level, withWork }: ColumnLevel): ColumnChip {
   const { competencyIds, title, name, folderId, note } = column;
   const known = text ? [text, word].filter(Boolean).join(' ') : LABELS.notAssessedYet;
   const inside = `${withWork} of ${competencyIds.length} competencies with evidence`;
@@ -123,10 +123,10 @@ interface Facts {
   readonly grade: Shown;
   readonly figures: CardFigures;
   readonly noticed: Noticed;
-  readonly chips: readonly Chip[];
+  readonly chips: readonly ColumnChip[];
 }
 
-function cardOf(student: Student, shape: string, { grade, figures, noticed, chips }: Facts): StudentCard {
+function cardOf(student: Student, shape: string, { grade, figures, noticed, chips }: Facts): PupilCard {
   const { id, name, initials, colour, designations, flagged } = student;
   const { word, trend, missing, notAssessed } = figures;
   return {

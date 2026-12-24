@@ -166,7 +166,7 @@ onChange(({ data }) => {
 export const canLook = (): boolean => !isOffline() && !isSupabaseDegraded();
 
 /** Where grading starts, and the students waiting there in the order they sent their work. */
-interface GradingStart {
+export interface GradingStart {
   readonly assessmentId: AssessmentId;
   readonly studentIds: readonly StudentId[];
 }

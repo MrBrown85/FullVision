@@ -161,12 +161,15 @@ function useGrown(list: RefObject<HTMLOListElement | null>, room: Props['room'],
     if (!box) return;
     const { usual, most } = noteHeights(height);
     box.style.setProperty('--note', 'auto');
-    box.style.setProperty('--lines', isStacked ? '4' : 'none');
+    for (const each of ['--lines', '--fewer']) box.style.setProperty(each, isStacked ? '4' : 'none');
     if (isStacked) return;
     const papers = [...box.children].filter(child => child instanceof HTMLElement && !child.querySelector('img'));
     const needed = Math.max(0, ...papers.map(paper => (paper instanceof HTMLElement ? paper.offsetHeight : 0)));
     const own = Math.max(0, Math.min(most, Math.max(usual, Math.ceil(needed / 4) * 4)));
     box.style.setProperty('--note', `${own}px`);
-    box.style.setProperty('--lines', String(Math.max(1, Math.trunc((own - 56) / 20))));
+    const lines = Math.trunc((own - 56) / 20);
+    box.style.setProperty('--lines', String(Math.max(1, lines)));
+    // A reminder has its name over its words.
+    box.style.setProperty('--fewer', String(Math.max(1, lines - 1)));
   }, [list, height, isStacked, notes]);
 }

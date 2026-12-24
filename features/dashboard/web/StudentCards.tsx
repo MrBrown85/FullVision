@@ -4,7 +4,7 @@ import { readStudents, setFlagged } from '../../../data-api/students.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { Chip, StudentCard as Card } from '../model/students.ts';
+import type { ColumnChip as Chip, PupilCard as Card } from '../model/students.ts';
 import { readStudentCards } from '../model/students.ts';
 import { NoMatches } from './NoMatches.tsx';
 import css from './StudentCards.module.css';

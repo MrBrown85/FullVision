@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
-import type { Target } from '../model/inbox.ts';
+import type { WorkTarget } from '../model/inbox.ts';
 import { readTargets } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Targets.module.css';
@@ -61,7 +61,7 @@ export function Targets(props: {
 }
 
 const Place = (props: {
-  readonly of: Target;
+  readonly of: WorkTarget;
   readonly isOver: boolean;
   readonly onPick: (assessmentId: AssessmentId) => void;
 }) => (

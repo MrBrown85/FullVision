@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
-import type { Stack } from '../../../data-api/inbox.ts';
+import type { WorkStack } from '../../../data-api/inbox.ts';
 import { cardsShown, stackShown } from '../model/inbox.ts';
 
-const stack: Stack = {
+const stack: WorkStack = {
   assessmentId: toAssessmentId('lab'),
   title: 'Light Lab',
   toGrade: 9,
@@ -15,7 +15,7 @@ const stack: Stack = {
   minutes: 0,
   quiz: null,
 };
-const shown = (more: Partial<Stack> = {}, seen = 150) => stackShown({ ...stack, ...more }, seen, () => 'Ana Ruiz');
+const shown = (more: Partial<WorkStack> = {}, seen = 150) => stackShown({ ...stack, ...more }, seen, () => 'Ana Ruiz');
 
 it('says what a stack holds, with new work only since the last look (F2 F4 F5 F11 K2)', () => {
   expect(shown()).toMatchObject({ count: 9, behind: 4, isNew: true, name: 'Ana Ruiz' });
