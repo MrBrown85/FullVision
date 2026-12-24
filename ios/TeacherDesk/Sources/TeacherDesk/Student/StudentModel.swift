@@ -29,10 +29,13 @@ final class StudentModel {
   /// Nil until this student's own answer is here, so nothing of the last one shows as theirs.
   func page(of student: Door.StudentId) -> Rules.StudentPageRead? { answeredFor == student ? answer : nil }
 
-  /// The student on screen.
-  var shown: Rules.StudentPageShown? {
-    if case .student(let id) = desk.place { page(of: id)?.shown } else { nil }
+  /// What the page says of the student on screen.
+  private var onScreen: Rules.StudentPageRead? {
+    if case .student(let id) = desk.place { page(of: id) } else { nil }
   }
+  var shown: Rules.StudentPageShown? { onScreen?.shown }
+  /// Today's page, at the open tab.
+  var today: String? { onScreen?.today }
 
   func read(_ asked: Asked) async throws {
     let link = Rules.StudentPageLink(tab: asked.tab, observation: "", hadWork: hadWork)

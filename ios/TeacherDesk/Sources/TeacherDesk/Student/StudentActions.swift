@@ -15,8 +15,8 @@ struct StudentActions: View {
     Divider()
     Button(Labels.previous) { model?.go(to: shown?.before) }.disabled(shown?.before == nil)
     Button(Labels.next) { model?.go(to: shown?.after) }.disabled(shown?.after == nil)
-    Button(Labels.viewAsStudent) { open(shown?.todayPage) }.disabled(shown?.figures.hasStudentPage != true)
-    Button(Labels.editStudent) { open(shown?.todayPage) }.disabled(shown == nil)
+    Button(Labels.viewAsStudent) { open(model?.today) }.disabled(shown?.figures.hasStudentPage != true)
+    Button(Labels.editStudent) { open(model?.today) }.disabled(shown == nil)
     Button(Labels.writeComments) { open(shown?.comments) }.disabled(shown == nil)
   }
 

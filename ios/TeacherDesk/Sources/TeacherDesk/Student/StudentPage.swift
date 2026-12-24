@@ -122,7 +122,7 @@ private struct StudentBar: View {
         step("›", Labels.next, to: shown?.after)
       }
       if let shown {
-        let today = Today.page(shown.todayPage)
+        let today = Today.page(model.today ?? "")
         Group {
           if shown.figures.hasStudentPage { Link(Labels.viewAsStudent, destination: today) }
           Link(Labels.editStudent, destination: today)

@@ -179,13 +179,16 @@ struct StudentTests {
       mac, setUp: "saveReturnSettings('sci8', { student_page_enabled: \(hasPage) })")
     defer { page.close() }
     let id = try await page.studentShown().student.id.rawValue
+    // Both open today's page at the tab that is open here.
+    try await page.open(studentTab: "Grades")
+    let today = "https://fullvision.ca/student?course=sci8&id=\(id)&tab=grades"
     #expect(page.spoken.canPress(Labels.viewAsStudent) == hasPage)
+    if hasPage { try page.spoken.press(Labels.viewAsStudent) }
     try page.spoken.press(Labels.editStudent)
     try page.spoken.press(Labels.writeComments)
     #expect(
-      page.opened == [
-        "https://fullvision.ca/student?course=sci8&id=\(id)",
-        "https://fullvision.ca/reports?course=sci8&tab=questionnaire&student=\(id)",
+      page.opened == (hasPage ? [today] : []) + [
+        today, "https://fullvision.ca/reports?course=sci8&tab=questionnaire&student=\(id)",
       ])
     try page.spoken.press(Page.dashboard.name)
     #expect(page.desk.place == .page(.dashboard))
