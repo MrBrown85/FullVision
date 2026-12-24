@@ -54,3 +54,13 @@ it('a goal set since the last was taken off stays, whatever becomes of the messa
   expect(goal().text).toBe('Cite two sources');
   expect(server.callsTo('upsert_goal').map(({ p_body }) => p_body)).toEqual(['Cite two sources']);
 });
+
+it('a goal set while the message is up is not wiped when the message goes with no Undo pressed (W7)', async () => {
+  saveGoal(CID, ENR, section, '');
+  setGoal(CID, ENR, section, { text: 'Cite two sources', at: '' });
+  sendHeld();
+  await server.sendAll();
+  expect(goal().text).toBe('Cite two sources');
+  expect(getGoals(CID)[ENR][section]).toBe('Cite two sources');
+  expect(server.callsTo('upsert_goal').map(({ p_body }) => p_body)).toEqual(['Cite two sources']);
+});
