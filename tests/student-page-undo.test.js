@@ -56,6 +56,16 @@ it('a goal set since the last was taken off stays, whatever becomes of the messa
   expect(server.callsTo('upsert_goal').map(({ p_body }) => p_body)).toEqual(['Cite two sources']);
 });
 
+it('a goal set while the message is up is not wiped when the message goes with no Undo pressed (W7)', async () => {
+  saveGoal(CID, ENR, section, '');
+  setGoal(CID, ENR, section, { text: 'Cite two sources', at: '' });
+  sendHeld();
+  await server.sendAll();
+  expect(goal().text).toBe('Cite two sources');
+  expect(getGoals(CID)[ENR][section]).toBe('Cite two sources');
+  expect(server.callsTo('upsert_goal').map(({ p_body }) => p_body)).toEqual(['Cite two sources']);
+});
+
 const REPORT = { ordinal: 1, label: 'Report 1', starts_on: '2026-09-02', ends_on: '2026-10-31' };
 /** The level in the report that ended in October, and in the year so far. */
 const levels = () => {
@@ -104,4 +114,14 @@ it('a level cleared and brought back is as it was, its day too; it is cleared fo
   expect(byHand()).toBe(null);
   const sent = server.fake.calls.map(({ name }) => name).filter(name => name.endsWith('_section_override'));
   expect(sent.at(-1)).toBe('clear_section_override');
+});
+
+it('a level set while the message is up is not cleared when the message goes with no Undo pressed (P11)', async () => {
+  setSectionOverride(CID, ENR, section, 4, 'Seen in class');
+  clearLevel(CID, ENR, section);
+  saveLevel(CID, ENR, section, { level: 2, reason: 'Second look' });
+  sendHeld();
+  await server.sendAll();
+  expect(byHand()).toMatchObject({ level: 2, reason: 'Second look' });
+  expect(server.callsTo('clear_section_override')).toEqual([]);
 });
