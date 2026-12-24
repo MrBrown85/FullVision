@@ -80,7 +80,17 @@ test('a quiz found waiting shows with Send Work off while other pieces are left 
   await openWithQuiz(page, { isWaiting: true, sendWork: false, others: 23, quizDay: '2026-11-20' });
   await page.evaluate(() => window.__reply());
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^1 to grade so far, /);
-  await expect(cards(page).getByRole('status')).toHaveText('Loading the work…');
+  const status = cards(page).getByRole('status');
+  await expect(status).toHaveText('Loading the work…');
+  // Not in amber, as nothing is wrong.
+  const [colour, plain] = await status.evaluate(el => {
+    const other = Object.assign(document.createElement('i'), { style: 'color: var(--text-2)' });
+    el.append(other);
+    const colours = [el, other].map(each => getComputedStyle(each).color);
+    other.remove();
+    return colours;
+  });
+  expect(colour).toBe(plain);
   await page.clock.runFor(MINUTE);
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^1 to grade, /);
   await expect(cards(page).getByRole('status')).toHaveCount(0);
