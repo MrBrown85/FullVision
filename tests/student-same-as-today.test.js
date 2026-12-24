@@ -473,6 +473,8 @@ it(
 );
 
 it('leaves the Work tab out as today’s page does when Send Work is off and the server refuses the work (D8)', async () => {
+  // What the made-up classes left to do later is done first: signing in takes those classes away.
+  await new Promise(resolve => setTimeout(resolve, 50));
   globalThis.isDemoMode = () => false;
   const { fake, server, signOut } = signIn();
   const switches = { student_page_enabled: true, send_work: false };
