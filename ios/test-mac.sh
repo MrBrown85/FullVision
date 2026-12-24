@@ -61,23 +61,33 @@ tested() {
 for package in TeacherKit TeacherDesk; do
   xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
 done
-jobs=()
-for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests|GraderTests|PrintGradesLostProcessTests' &
-  jobs+=($!)
-done
-for job in "${jobs[@]}"; do wait "$job"; done
+# Every group runs, whatever failed before it: one push then says all there is to fix.
+failed=
+run() { tested "$@" || failed=1; }
+# TeacherDesk's suites in three groups, one after another, each a run of its own. In one run of 403 tests what every page
+# leaves behind slowed those after it, and another two or three waits ran out each time (Dec 24 2026). A name is matched
+# whole, from its dot to its slash, as a test's own name can have any of these words in it. A new suite is in the last.
+ALONE='GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests|GraderTests|PrintGradesLostProcessTests'
+GRID='\.(Gradebook|ClassResults|PrintGrades|Grid|GradeColour|LookGiven)[A-Za-z]*/'
+PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper|QuizCount|PageReads)[A-Za-z]*/'
+tested TeacherKit &
+kit=$!
+run TeacherDesk --filter "$GRID" --skip "$ALONE"
+wait "$kit" || failed=1
+run TeacherDesk --filter "$PAGES" --skip "$ALONE"
+run TeacherDesk --skip "$ALONE|$GRID|$PAGES"
 # The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
-# the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
-tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests'
+# the app, and other tests open sheets. A new suite that opens one is named here and in ALONE.
+run TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests'
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
-tested TeacherDesk --filter GraderTests
+run TeacherDesk --filter GraderTests
 # It ends the process WebKit draws its pages in, which another test's page can share.
-tested TeacherDesk --filter PrintGradesLostProcessTests
+run TeacherDesk --filter PrintGradesLostProcessTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
-tested TeacherDesk --filter GradebookSpeedTests
+run TeacherDesk --filter GradebookSpeedTests
+[ -z "$failed" ] || exit 1
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   LC_ALL=C grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | LC_ALL=C sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
 fi

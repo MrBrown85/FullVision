@@ -23,7 +23,7 @@ export const LINE_STEPS = {
   late: 'lateWork',
   closing: 'closer',
 } as const;
-export type ClassLineKind = keyof typeof LINE_STEPS;
+export type ClassLineKind = 'support' | 'language' | 'closing' | 'late';
 
 /** The line this student's comment would have. '' for none. */
 export const lineFor = ({ context }: Desk, kind: ClassLineKind): string => classLineText(context, LINE_STEPS[kind]);

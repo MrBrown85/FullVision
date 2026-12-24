@@ -3,7 +3,7 @@
 //
 //   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html, report-page.html, report-page.js,
 //                                                  preview-page.html, preview-page.js, word-page.js, sound-page.html, sound-page.js,
-//                                                  curriculum.json and the sample class's work into DIR
+//                                                  report-canvas.html, report-canvas.js, curriculum.json and the sample class's work into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,6 +13,7 @@ import { pack } from './build-teacher-pack.mjs';
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
 const PREVIEW = 'scripts/teacher-pack/preview-page.mjs';
+const CANVAS = 'scripts/teacher-pack/report-canvas.mjs';
 const SUPABASE = 'vendor/supabase.min.js';
 const WORD_READERS = ['vendor/mammoth/mammoth.browser.min.js', 'vendor/fflate/fflate.min.js'];
 const PAGE_STYLES = 'app/base.css';
@@ -38,6 +39,7 @@ export async function packDoorForMac() {
   const word = await pack(['scripts/teacher-pack/word-page.mjs']);
   const sound = await pack(['scripts/teacher-pack/sound-page.mjs']);
   const readers = WORD_READERS.map(file => readFileSync(resolve(ROOT, file), 'utf8'));
+  const canvas = await pack([CANVAS]);
   // A classic script, which sets the global `supabase` as it does on the page.
   return {
     ...packed,
@@ -46,6 +48,7 @@ export async function packDoorForMac() {
     preview,
     reading: [...readers, word.text].join('\n;\n'),
     playing: sound.text,
+    canvas,
     sources: [
       ...new Set([
         ...packed.sources,
@@ -54,6 +57,7 @@ export async function packDoorForMac() {
         ...word.sources,
         ...sound.sources,
         ...WORD_READERS,
+        ...canvas.sources,
         SUPABASE,
         PAGE_STYLES,
         BANK,
@@ -136,6 +140,23 @@ const SOUND_PAGE = `<!doctype html>
 </html>
 `;
 
+/** The page Print Reports' pages are on (ios/TeacherDesk/…/PrintReports/ReportCanvas.swift). It loads nothing: the app
+ * runs report-canvas.js in it. */
+const canvasPage = css => `<!doctype html>
+<html lang="en-CA">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:" />
+  <title>Print Reports</title>
+  <style>
+${PREVIEW_STYLES.map(file => readFileSync(resolve(ROOT, file), 'utf8')).join('\n')}
+${css}
+:root { --font-base: -apple-system, system-ui, sans-serif; }
+html, body, main { display: flex; flex: 1; width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  </style>
+  <body></body>
+</html>
+`;
+
 if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // Imported for packDoorForMac or reportPage.
 } else if (process.argv.includes('--browser')) {
@@ -144,7 +165,7 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else {
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
-  const { text, css, measuring, preview, reading, playing } = await packDoorForMac();
+  const { text, css, measuring, preview, reading, playing, canvas } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
@@ -155,6 +176,8 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   writeFileSync(resolve(dir, 'word-page.js'), reading);
   writeFileSync(resolve(dir, 'sound-page.js'), playing);
   writeFileSync(resolve(dir, 'sound-page.html'), SOUND_PAGE);
+  writeFileSync(resolve(dir, 'report-canvas.html'), canvasPage(canvas.css));
+  writeFileSync(resolve(dir, 'report-canvas.js'), canvas.text);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   copyFileSync(resolve(ROOT, CROSSWALK), resolve(dir, CROSSWALK));
   // Demo Mode's work, which the Grader shows.

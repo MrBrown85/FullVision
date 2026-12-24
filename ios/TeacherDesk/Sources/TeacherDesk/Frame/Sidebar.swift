@@ -36,8 +36,11 @@ struct Sidebar: View {
   @FocusedValue(AssignmentsModel.self) private var assignments
   @State private var roster = Roster()
   @State private var typed = ""
-  /// Where each comment stands, while Write Comments is on screen: a name there opens that student's.
-  @State private var notes: [Door.StudentId: Rules.StudentNote]?
+  /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
+  @FocusedValue(WriteCommentsModel.self) private var comments
+  private var notes: [Door.StudentId: Rules.CommentNote]? { isOnComments ? comments?.notes : nil }
+  /// Print Reports, while it is on screen: a name there picks that student's report.
+  @FocusedValue(PrintReportsModel.self) private var printing
 
   private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
 
@@ -73,14 +76,14 @@ struct Sidebar: View {
         StudentRow(row: row).simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
       }
       .onChange(of: roster.found(typed).map(\.student.id), initial: true) { assignments.order = $1 }
+    } else if let printing, desk.place == .page(.reporting), desk.isPrintingReports {
+      PrintList(rows: roster.found(typed), isSearched: !typed.isEmpty, model: printing)
     } else {
-      List(roster.found(typed), selection: chosen) { StudentRow(row: $0, note: notes?[$0.student.id]) }
+      List(roster.found(typed).filter { notes == nil || comments?.isListed($0.student.id) != false }, selection: chosen)
+      {
+        StudentRow(row: $0, note: notes?[$0.student.id])
+      }
     }
-  }
-
-  private struct NotesAsked: Equatable {
-    let version: Int
-    let isOn: Bool
   }
 
   var body: some View {
@@ -95,13 +98,6 @@ struct Sidebar: View {
         }
         if roster != now { roster = now }
       }
-      .task(id: NotesAsked(version: desk.version, isOn: isOnComments)) {
-        guard isOnComments, let classId = desk.classId else { return notes = nil }
-        let read = (try? await desk.door.rules.readStudentNotes(classId)) ?? nil
-        if !Task.isCancelled {
-          notes = read.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.studentId, $0) }) }
-        }
-      }
       .onChange(of: desk.classId) { typed = "" }
   }
 
@@ -113,7 +109,7 @@ struct Sidebar: View {
         OrderMenu(classId: classId, order: roster.order)
         Spacer()
         // Observations shows days beside each name, not a grade.
-        if desk.place != .page(.observations) {
+        if desk.place != .page(.observations), notes == nil {
           ShowMenu(classId: classId, show: roster.show, shows: roster.shows)
         }
       }
@@ -124,6 +120,7 @@ struct Sidebar: View {
       if let observations, desk.place == .page(.observations), observations.overdue > 0 {
         OverdueOnly(model: observations)
       }
+      if let comments, let notes, !notes.isEmpty { LookSwitch(model: comments, all: notes.count) }
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)
@@ -157,7 +154,7 @@ extension Door.RosterRow: @retroactive Identifiable {
 private struct StudentRow: View {
   let row: Door.RosterRow
   /// On Write Comments, where their comment stands, in place of the grade.
-  var note: Rules.StudentNote?
+  var note: Rules.CommentNote?
   /// Beside Observations, how long since they were last observed, in place of the grade.
   var isBesideNotes = false
   var observed: Rules.LastObserved?
@@ -179,7 +176,10 @@ private struct StudentRow: View {
       }
       Spacer(minLength: Look.space1)
       if let note {
-        if note.isReady {
+        if note.hasChanged {
+          Circle().fill(Look.score2).frame(width: 8, height: 8).help(Rules.ReportingLabels.changedTip)
+            .accessibilityLabel(Rules.ReportingLabels.changedSince)
+        } else if note.isReady {
           Image(systemName: "checkmark").foregroundStyle(Look.score3)
             .accessibilityLabel(Rules.ReportingLabels.ready)
         }

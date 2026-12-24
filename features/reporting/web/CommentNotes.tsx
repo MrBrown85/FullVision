@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { keepHabitNote, rate } from '../model/act.ts';
 import { changeNote } from '../model/changeNote.ts';
 import { readChecked } from '../model/checks.ts';
-import type { Desk } from '../model/desk.ts';
+import { alikeTip, alikeWords, areMarked, gradeNow, isAfterPronouns, rateItAs } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Twin } from '../model/notes.ts';
 import { bothComments, habitNote, twinOf } from '../model/notes.ts';
-import { isSamePronouns } from '../model/who.ts';
 import { Box } from '../../../ui/Box.tsx';
 import { readHeadGrade } from '../../../data-api/commentFacts.ts';
 import { ChangeCard } from './ChangeCard.tsx';
@@ -21,7 +20,7 @@ export function ApprovedChanges({ approvedOn }: { readonly approvedOn: string })
   if (!desk.isApproved || !changes.length) return isAfterPronouns(desk) ? <Note words={LABELS.pronounsSince} /> : null;
   const { grade } = readHeadGrade(desk.place, desk.facts);
   const isMarks = changes.some(({ kind }) => kind === 'marks');
-  const now = isMarks ? `The grade is now ${grade}.${gradeHolds ? ' The grade sentence still holds.' : ''}` : '';
+  const now = isMarks ? gradeNow(grade, gradeHolds) : '';
   return (
     <div className={css['changes']}>
       <Note words={changeNote(checked, approvedOn)} />
@@ -32,17 +31,6 @@ export function ApprovedChanges({ approvedOn }: { readonly approvedOn: string })
     </div>
   );
 }
-
-/** The pronouns changed after an approval, which has since come off. */
-const isAfterPronouns = ({ isApproved, saved, facts }: Desk): boolean => {
-  const { approved_at, pronouns } = saved.record ?? {};
-  return (
-    !isApproved &&
-    Boolean(approved_at && pronouns) &&
-    pronouns !== undefined &&
-    !isSamePronouns(pronouns, facts.pronouns)
-  );
-};
 
 const Note = ({ words }: { readonly words: string }) => (
   <p role="status" className={css['note']}>
@@ -59,7 +47,7 @@ export function HabitNote() {
     <div role="status" className={css['note']}>
       <span>{note.words}</span>
       <button type="button" className={css['link']} onClick={() => rate(desk, 'completes', note.lower)}>
-        {`Rate It ${note.lowerWord}`}
+        {rateItAs(note.lowerWord)}
       </button>
       <button type="button" className={css['link']} onClick={() => keepHabitNote(desk)}>
         {LABELS.keepIt}
@@ -76,14 +64,12 @@ export function TwinNote() {
   if (!twin) return null;
   return (
     <div role="status" className={css['note']}>
-      <span>
-        {`${twin.countWord} of these sentences are also in ${twin.name}’s comment. Press ${LABELS.generateAgain} for another version, or change a sentence.`}
-      </span>
+      <span>{alikeWords(twin)}</span>
       <button
         type="button"
         className={css['link']}
         aria-haspopup="dialog"
-        title={`Shows this comment beside ${twin.name}’s, with the ${twin.count} shared sentences marked.`}
+        title={alikeTip(twin)}
         onClick={() => setIsOpen(true)}
       >
         {LABELS.showBoth}
@@ -97,7 +83,7 @@ function Both({ twin, onClose }: { readonly twin: Twin; readonly onClose: () => 
   const { desk } = useWriting();
   return (
     <Box title={LABELS.bothComments} wide={720} head={<Done onClose={onClose} />} onClose={onClose}>
-      <p className={css['hint']}>{`${twin.countWord} shared sentences are marked.`}</p>
+      <p className={css['hint']}>{areMarked(twin)}</p>
       <div className={css['both']}>
         {bothComments(desk, twin).map(({ name, grade, sentences }) => (
           <section key={name}>

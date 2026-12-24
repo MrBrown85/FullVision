@@ -4,9 +4,10 @@ import { readCourseName } from '../../../data-api/commentFacts.ts';
 import { Box } from '../../../ui/Box.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import type { BankAsk, BankLine, PartId } from '../model/bank.ts';
-import { foundElsewhere, PARTS, partName, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
+import type { BankAsk, BankSentenceShown, PartId } from '../model/bank.ts';
+import { foundElsewhere, PARTS, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
 import { pickForStudent } from '../model/classLines.ts';
+import { allName, bankFor, fitsName, nothingIn, nowhereIn } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { OwnDraft } from '../model/own.ts';
 import { beginOnSheet } from '../model/own.ts';
@@ -41,12 +42,7 @@ export function BankSheet(props: {
     setKept(id);
   };
   return (
-    <Box
-      title={`${LABELS.commentBank} for ${studentName}`}
-      wide={820}
-      head={<Done onClose={onClose} />}
-      onClose={onClose}
-    >
+    <Box title={bankFor(studentName)} wide={820} head={<Done onClose={onClose} />} onClose={onClose}>
       {gap !== null && <p>{whereItGoes(desk.rows, gap)}</p>}
       <Bar ask={ask} onAsk={setAsk} fit={view.fit} all={view.all} />
       <WriteOwn part={ask.part} caseId={view.cases[0]?.id ?? ''} onKept={onKept} />
@@ -96,12 +92,12 @@ function usePutting(opened: BankOpened) {
   const { desk, tell } = useWriting();
   const [ask, setAsk] = useState<BankAsk>({ part: opened.part, isAll: false, search: '' });
   const [gap, setGap] = useState(opened.gap);
-  const put = (line: BankLine) => {
+  const put = (line: BankSentenceShown) => {
     if (ask.part === 'support') pickForStudent(desk, 'support', line.id);
     else tell({ added: putFromBank(desk, line, gap) });
     if (gap !== null) setGap(gap + 1);
   };
-  const takeOut = (line: BankLine) => {
+  const takeOut = (line: BankSentenceShown) => {
     tell(takeFromBank(desk, line, ask.part));
     if (gap !== null) setGap(Math.max(0, gap - 1));
   };
@@ -128,8 +124,8 @@ function Bar(props: Asking & { readonly fit: number; readonly all: number }) {
   const { ask, onAsk } = props;
   const { studentName } = useWriting();
   const fits = [
-    { id: 'fits', name: `Fits ${studentName} · ${props.fit}` },
-    { id: 'all', name: `${LABELS.all} · ${props.all}` },
+    { id: 'fits', name: fitsName(studentName, props.fit) },
+    { id: 'all', name: allName(props.all) },
   ] as const;
   return (
     <>
@@ -165,20 +161,13 @@ function Bar(props: Asking & { readonly fit: number; readonly all: number }) {
 
 function NothingHere({ ask, onAsk }: Asking) {
   const { desk, studentName } = useWriting();
-  const { part, isAll, search } = ask;
-  const sought = search.trim();
-  const course = readCourseName(desk.place.classId);
-  if (part === 'support' && !sought)
-    return <p>{`No support lines are ticked for ${course}. Tick some under Support Line in For the Class.`}</p>;
-  if (part === 'closing' && !sought) return <p>{`No closing sentence for ${course}. Add one in For the Class.`}</p>;
-  if (!sought) {
-    const none = `No sentences here fit ${studentName}. Choose every sentence to see them all.`;
-    return <p>{isAll ? LABELS.noneInPart : none}</p>;
-  }
+  const { search } = ask;
+  const why = nothingIn(ask, studentName, readCourseName(desk.place.classId));
+  if (!search.trim()) return <p>{why}</p>;
   const others = foundElsewhere(desk, ask);
   return (
     <div className={css['nothing']}>
-      <p>{`No ${partName(part)} sentences ${isAll ? 'match' : 'that fit match'} “${sought}”.`}</p>
+      <p>{why}</p>
       {others.length ? (
         <p>
           Matches elsewhere:{' '}
@@ -194,7 +183,7 @@ function NothingHere({ ask, onAsk }: Asking) {
           ))}
         </p>
       ) : (
-        <p>{`No sentence in the bank matches “${sought}”.`}</p>
+        <p>{nowhereIn(search)}</p>
       )}
     </div>
   );

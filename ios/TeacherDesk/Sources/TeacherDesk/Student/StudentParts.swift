@@ -34,6 +34,8 @@ struct ShowChips<Id: Hashable>: View {
     let id: Id
     let name: String
     var count: Double?
+    /// The level it is for, which gives it a dot. 0 for none.
+    var level: Double = 0
   }
 
   var label = Labels.show
@@ -51,7 +53,10 @@ struct ShowChips<Id: Hashable>: View {
             choose(chip.id)
           }
         ) {
-          Text(chip.count.map { "\(chip.name) \(Int($0))" } ?? chip.name).font(.system(size: Look.textSm))
+          HStack(spacing: 6) {
+            if chip.level > 0 { LevelDot(level: chip.level).clipShape(.circle) }
+            Text(chip.count.map { "\(chip.name) \(Int($0))" } ?? chip.name).font(.system(size: Look.textSm))
+          }
         }
         .toggleStyle(.button)
       }

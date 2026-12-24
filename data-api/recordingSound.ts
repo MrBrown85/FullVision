@@ -1,6 +1,6 @@
 // What a recording's player needs of it: which stretches of each part's file play, and which of them are quiet. The web's is
 // recordingPlayer.ts. An app plays the parts itself, from the bytes openSound gives it.
-import type { PartId } from './ids.ts';
+import type { SoundPartId } from './ids.ts';
 import './layer.ts';
 import { RecordingData } from '../shared/data-recordings.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
@@ -43,7 +43,7 @@ export function readSound(cell: Cell, isFirst: boolean): string {
 const lettingGo = new Map<string, () => void>();
 
 /** An address to have a part's file from, until `letSoundGo`. Null when it can't be had. */
-export async function openSound(cell: Cell, isFirst: boolean, partId: PartId): Promise<string | null> {
+export async function openSound(cell: Cell, isFirst: boolean, partId: SoundPartId): Promise<string | null> {
   const part = partsOf(cell, isFirst).find(({ id }) => id === partId);
   if (!part) return null;
   try {

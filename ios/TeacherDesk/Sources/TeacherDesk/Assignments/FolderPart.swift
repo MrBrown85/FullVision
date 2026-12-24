@@ -127,7 +127,11 @@ private struct ModuleName: View {
 
   private func leave() {
     guard typed != folder.name else { return }
-    Task { typed = await model.rename(id, to: typed) ?? folder.name }
+    let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    // An empty one puts the old one back.
+    if name.isEmpty || name == folder.name { return typed = folder.name }
+    typed = name
+    model.rename(id, to: name)
   }
 }
 

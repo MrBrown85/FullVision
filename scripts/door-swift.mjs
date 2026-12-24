@@ -42,7 +42,7 @@ const capital = word => word[0].toUpperCase() + word.slice(1);
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
 /** A word Swift keeps for itself is a name in backticks. */
 const swiftName = name =>
-  ['return', 'class', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private'].includes(name)
+  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private', 'class', 'switch'].includes(name)
     ? `\`${name}\``
     : name;
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
@@ -64,7 +64,11 @@ function labelsSwift() {
         return [name + capital(part), `${posix.dirname(file)}/${each}`, `${part.toUpperCase()}_LABELS`];
       }),
   );
-  return [...pages, ...parts, ['Shared', 'ui/labels.ts', 'LABELS']].flatMap(([name, file, words]) => {
+  // Print Reports keeps its hints and messages apart from its labels: `Rules.PrintReportsWordsLabels`.
+  const hints = pages
+    .map(([name, file]) => [`${name}Words`, file, 'WORDS'])
+    .filter(([, file]) => declared(file).words.has('WORDS'));
+  return [...pages, ...parts, ...hints, ['Shared', 'ui/labels.ts', 'LABELS']].flatMap(([name, file, words]) => {
     const labels = declared(file).words.get(words) ?? [];
     const lines = labels.map(
       ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,

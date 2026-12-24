@@ -1,6 +1,6 @@
 // A recording as an app shows it: its card, its comments and what is said over it, and what each press does. The app plays
 // the sound (data-api/recordingSound.ts) and says where it is. The web page keeps its own (web/audio/session.ts).
-import type { MomentId, PartId, RowId, StudentId } from '../../../data-api/ids.ts';
+import type { MomentId, SoundPartId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { ListeningWays, Moment, Recording } from '../../../data-api/recordings.ts';
 import {
@@ -69,7 +69,7 @@ interface MomentLine {
 }
 
 interface PartAdded {
-  readonly id: PartId;
+  readonly id: SoundPartId;
   readonly words: string;
   readonly play: string;
 }

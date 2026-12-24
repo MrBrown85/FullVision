@@ -16,7 +16,9 @@ export type PartKey =
   | 'teacher-narrative'
   | 'self-assessment'
   | 'learner-dimensions'
-  | WordedKey
+  | 'student-reflection-learning'
+  | 'student-reflection-habits'
+  | 'parent-response'
   | 'text-block'
   | 'student-page';
 

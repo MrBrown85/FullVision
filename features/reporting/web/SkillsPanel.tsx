@@ -1,3 +1,4 @@
+import { skillsOf } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import { skillsPanel } from '../model/panels.ts';
 import { Panel } from './Panel.tsx';
@@ -9,7 +10,7 @@ export function SkillsPanel({ onClose }: { readonly onClose: () => void }) {
   const { desk, studentName } = useWriting();
   const { about, groups } = skillsPanel(desk);
   return (
-    <Panel title={`${studentName}’s Skills`} about={about} closeName={LABELS.closePanel} onClose={onClose}>
+    <Panel title={skillsOf(studentName)} about={about} closeName={LABELS.closePanel} onClose={onClose}>
       {!groups.length && <p>{LABELS.noScores}</p>}
       {groups.map(({ name, count, skills }) => (
         <section key={name}>

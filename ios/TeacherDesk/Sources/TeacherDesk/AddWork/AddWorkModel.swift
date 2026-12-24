@@ -31,6 +31,8 @@ final class AddWorkModel {
   let assessmentId: Door.AssessmentId
   /// The page underneath.
   let from: Place
+  /// Opened from the Work Wall over that page.
+  let isFromWall: Bool
   private(set) var shown: Rules.AddWorkShown?
   let talking: Talking
   var viewed: Viewed?
@@ -52,8 +54,10 @@ final class AddWorkModel {
   @ObservationIgnored private var working: Task<Void, Never>?
   @ObservationIgnored private let pictures = NSCache<NSString, NSImage>()
 
-  init(_ desk: Desk, _ classId: Door.ClassId, _ assessmentId: Door.AssessmentId, from: Place) {
+  init(_ desk: Desk, _ classId: Door.ClassId, _ assessmentId: Door.AssessmentId, from: Place, isFromWall: Bool = false)
+  {
     (self.desk, self.classId, self.assessmentId, self.from) = (desk, classId, assessmentId, from)
+    self.isFromWall = isFromWall
     talking = Talking(desk)
     handed = desk.filesForWork
     desk.filesForWork = []

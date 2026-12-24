@@ -112,7 +112,7 @@ private struct WorkCardCell: View {
         HStack {
           Text(card.day).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
           Spacer(minLength: 0)
-          mark
+          WorkMark(mark: card.mark, level: card.level, isToGrade: card.isToGrade, isDraft: card.isDraft)
         }
         .padding(.horizontal, Look.space3)
       }
@@ -158,26 +158,6 @@ private struct WorkCardCell: View {
         .font(.system(size: Look.textSm))
         .foregroundStyle(Look.text2)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-  }
-
-  /// What was given. A grade kept back has a dashed edge, and says so.
-  @ViewBuilder private var mark: some View {
-    if !card.mark.isEmpty {
-      let ink = card.isToGrade ? Look.link : card.level == 0 ? Look.text2 : Look.markWords(card.level)
-      let fill = card.isToGrade ? Look.activeLight : card.level == 0 ? Look.surface2 : Look.markSoft(card.level)
-      Text(card.mark)
-        .font(.system(size: Look.textSm, weight: .bold))
-        .foregroundStyle(ink)
-        .padding(.horizontal, Look.space2)
-        .padding(.vertical, 2)
-        .background(fill, in: .rect(cornerRadius: 6))
-        .overlay {
-          if card.isDraft {
-            RoundedRectangle(cornerRadius: 6).strokeBorder(ink, style: StrokeStyle(lineWidth: 1, dash: [3]))
-          }
-        }
-        .help(card.isDraft ? Labels.draftTip : "")
     }
   }
 }

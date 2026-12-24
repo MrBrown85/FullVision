@@ -26,13 +26,19 @@ export const isDeadlinePast = ({ facts: { grade } }: Pick<Desk, 'facts'>): boole
 /** "January 26" */
 export const dayNamed = (day: string): string => engine().deadlineText(day);
 
+interface MonthDay {
+  readonly day: string;
+  readonly number: number;
+  readonly isOff: boolean;
+}
+
 /** Each day of a month, the empty places before its first, and whether each may be picked. */
 export interface Month {
   /** "2027-01" */
   readonly id: string;
   readonly name: string;
   readonly blanks: number;
-  readonly days: readonly { readonly day: string; readonly number: number; readonly isOff: boolean }[];
+  readonly days: readonly MonthDay[];
   /** '' when no day there may be picked. */
   readonly before: string;
   readonly after: string;

@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Switch } from 'react-aria-components';
-import type { ReportCard } from '../../../data-api/reportCard.ts';
 import { readReportCard } from '../../../data-api/reportCard.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { LABELS, WORDS } from '../model/labels.ts';
-import { count } from '../model/panel.ts';
 import type { WorkToChoose } from '../model/rows.ts';
-import { leaveOff, workToChoose } from '../model/rows.ts';
-import { rowsOff, setRowsOff } from '../model/setup.ts';
+import { workToChoose } from '../model/rows.ts';
 import css from './ChooseWork.module.css';
+import { workActs } from './panelActs.ts';
 import { Told } from './Told.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
@@ -29,7 +27,7 @@ export function ChooseWork(props: {
   const work = workToChoose(card, setup, student.id, scope);
   const found = work.filter(({ name, about }) => `${name} ${about}`.toLowerCase().includes(typed.trim().toLowerCase()));
   const listed = work.filter(({ isListed }) => isListed).length;
-  const { turn, turnAll } = turning(page, student, card, work);
+  const { turn, turnAll } = workActs(page, student, card, work);
   return (
     <Box title={LABELS.chooseAssessments} wide={520} onClose={onClose}>
       <p className={css['about']}>
@@ -62,33 +60,6 @@ export function ChooseWork(props: {
       {page.told && <Told page={page} told={page.told} />}
     </Box>
   );
-}
-
-/** Listing a piece, or leaving it off, for whoever changes apply to. */
-function turning(page: PrintReportsPage, student: Student, card: ReportCard, work: readonly WorkToChoose[]) {
-  const { setup, scope, change } = page;
-  const known = card.work.map(({ id, title }) => ({ id, name: title }));
-  const whose = scope ? `for ${student.shortName}` : 'for everyone';
-  const turn = (row: WorkToChoose, isOn: boolean) =>
-    change(
-      leaveOff(setup, 'assessments', known, row, !isOn, { shown: student.id, scope }),
-      `${isOn ? 'Listed' : 'Left off'} ${row.name} ${whose}`,
-    );
-  const turnAll = (isOn: boolean) => {
-    const { byClass, byStudent } = rowsOff(setup, 'assessments', known, student.id);
-    // One this student hasn't got stays as another student's list left it.
-    const others = (scope ? byStudent : byClass).filter(({ id }) => !work.some(row => row.id === id));
-    const free = work.filter(({ heldOff }) => !heldOff);
-    const changed = free.filter(({ isListed }) => isListed !== isOn).length;
-    const all = scope ? student.shortName : `all ${count(page.students.length, 'student', 'students')}`;
-    if (!changed) return;
-    const next = isOn ? [] : [...others, ...free];
-    change(
-      setRowsOff(setup, 'assessments', next, scope),
-      `Changed ${count(changed, 'assessment', 'assessments')} for ${all}`,
-    );
-  };
-  return { turn, turnAll };
 }
 
 function Pieces(props: {
