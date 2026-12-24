@@ -3,19 +3,24 @@
 // is shared/calc.ts's.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Fields } from './check.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
+import { toAssessmentId, toCompetencyId } from './ids.ts';
 import './layer.ts';
 import {
   _assessmentDate,
+  anyLevelWord,
   assessmentCellValue,
   assessmentInTermWindow,
   averageLevels,
+  biggestLevelChange,
+  competencyMarksByAssessment,
   countsTowardGrades,
   courseGradeMode,
+  coursePercentChange,
   formatLevelAs,
   formatPointsPercent,
   getAssessmentGroupPercentage,
+  getCourseLetterData,
   getOverallProficiency,
   getSectionProficiency,
   getTagScores,
@@ -32,18 +37,17 @@ import {
   studentGradeText,
   studentLevelChange,
   studentLevelText,
-  tagMarksByAssessment,
 } from '../shared/calc.ts';
 import { isPointsScored } from '../shared/constants.ts';
 import { getAssignedAssessments } from '../shared/data-assessments.ts';
-import { getSections } from '../shared/data-learning-map.ts';
+import { getGroupedSections, getSections } from '../shared/data-learning-map.ts';
 import { parseLocalDate } from '../shared/data-utilities.ts';
 
 /** What was said before this report, as the class prints a level. */
 export interface Earlier {
   /** "Developing", "Developing · 62%" or "62%". '' for none. */
   readonly before: string;
-  /** `before` without its percent. '' in a Letter class. */
+  /** `before` as its word alone. A Letter class prints it only with its Proficiency Word on. */
   readonly beforeWord: string;
   /** "↑ Up", "↓ Down", "Same", "+5%", or "—" with nothing to compare. */
   readonly change: string;
@@ -57,13 +61,21 @@ interface AreaEarlier {
   readonly isSinceReport: boolean;
 }
 
-/** A competency's own mark on one piece. All '' when its standards disagree on the piece: which of them stands is worked
- * out outside calc.ts today (teacher/grade-report.ts, _entries), so none is given. */
+/** A competency's own mark on one piece: where its standards disagree on the piece, the highest of theirs. */
 interface CompetencyMark {
   readonly id: AssessmentId;
   readonly score: string;
   readonly outOf: string;
   readonly percent: string;
+  /** "Proficient": a Letter class's Proficiency Word. '' in any other. */
+  readonly word: string;
+}
+
+/** The competency a report follows when the teacher has picked none. */
+export interface ReportFocus {
+  readonly id: CompetencyId;
+  /** It changed most. When none changed it is only the lowest now. */
+  readonly isBiggestChange: boolean;
 }
 
 /** What a competency has that a folder hasn't. */
@@ -84,6 +96,8 @@ export interface Standings {
   /** A folder's competencies together. */
   readonly together: (sections: readonly Fields[], now: number) => Earlier;
   readonly overall: Earlier;
+  /** Null when no competency has a level. */
+  readonly focus: ReportFocus | null;
 }
 
 const START_OF_TERM = 'Start of Term';
@@ -137,46 +151,60 @@ function startOf(classId: ClassId, studentId: StudentId, section: Fields, pieces
   return start ? start.start : (averageLevels(scores.filter(({ id }) => id === scores[0]?.id)) ?? 0);
 }
 
+/** The competency's mark on each piece this class can name. */
+const marked = (classId: ClassId, studentId: StudentId, section: Fields, pieces: Pieces) =>
+  scoresIn(
+    Object.entries(competencyMarksByAssessment(classId, studentId, tagsOf(section))).map(([assessmentId, score]) => ({
+      assessmentId,
+      score,
+    })),
+    pieces,
+  ).sort(oldestFirst(classId));
+
 function marksOf(classId: ClassId, studentId: StudentId, section: Fields, pieces: Pieces): readonly CompetencyMark[] {
   const style = courseGradeMode(classId);
-  const scores = tagsOf(section)
-    .flatMap(tag => scoresIn(tagMarksByAssessment(classId, studentId, tag), pieces))
-    .sort(oldestFirst(classId));
-  return [...new Set(scores.map(({ id }) => id))].map(id => {
-    const all = scores.filter(score => score.id === id);
-    const level = all[0]?.score ?? 0;
-    if (all.some(({ score }) => score !== level)) return { id: toAssessmentId(id), score: '', outOf: '', percent: '' };
-    const isLetter = style === 'letter';
-    const percent =
-      ownPercent(classId, studentId, pieces.get(id) ?? {}) || textOf(formatLevelAs(classId, level, 'percent'));
-    return {
-      id: toAssessmentId(id),
-      score: isLetter ? levelFigure(level) : textOf(nearestScoreLevelName(level)),
-      outOf: isLetter ? '4' : '',
-      percent: style === 'proficiency' ? '' : percent,
-    };
-  });
+  const isLetter = style === 'letter';
+  return marked(classId, studentId, section, pieces).map(({ id, score, piece }) => ({
+    id: toAssessmentId(id),
+    score: isLetter ? levelFigure(score) : textOf(nearestScoreLevelName(score)),
+    outOf: isLetter ? '4' : '',
+    percent:
+      style === 'proficiency'
+        ? ''
+        : ownPercent(classId, studentId, piece) || textOf(formatLevelAs(classId, score, 'percent')),
+    word: isLetter ? textOf(anyLevelWord(score)) : '',
+  }));
 }
 
-/** Its pieces by the mark each has on the competency. One whose standards disagree has none (CompetencyMark). */
+/** Its pieces by the mark each has on the competency. */
 function bestOf(classId: ClassId, studentId: StudentId, section: Fields, pieces: Pieces): readonly AssessmentId[] {
   const hasPercent = courseGradeMode(classId) !== 'proficiency';
-  const scores = tagsOf(section).flatMap(tag => scoresIn(tagMarksByAssessment(classId, studentId, tag), pieces));
-  const ranked = scores
-    .filter(({ id, score }) => scores.every(other => other.id !== id || other.score === score))
+  return marked(classId, studentId, section, pieces)
     .map(each => ({
       ...each,
       percent: percentOf(classId, studentId, each.piece) ?? levelToPercent(classId, each.score),
     }))
-    .sort((a, b) => (hasPercent ? b.percent - a.percent : 0) || b.score - a.score || oldestFirst(classId)(b, a));
-  return [...new Set(ranked.map(({ id }) => id))].map(toAssessmentId);
+    .sort((a, b) => (hasPercent ? b.percent - a.percent : 0) || b.score - a.score || oldestFirst(classId)(b, a))
+    .map(({ id }) => toAssessmentId(id));
 }
+
+/** A level as its word alone, in any class. '' with none. */
+export const wordOf = (classId: ClassId, level: number): string =>
+  textOf(courseGradeMode(classId) === 'letter' ? anyLevelWord(level) : levelWord(classId, level));
 
 const earlierOf = (classId: ClassId, before: number, now: number): Earlier => ({
   before: textOf(studentLevelText(classId, before, '')),
-  beforeWord: textOf(levelWord(classId, before)),
+  beforeWord: wordOf(classId, before),
   change: textOf(studentLevelChange(classId, before, now)),
 });
+
+/** The course percent as that report tells it. Null for none, and where the report holds it back with IE or No Letter Grade:
+ * a change beside it would give it away. */
+function percentTold(classId: ClassId, studentId: StudentId, report: number): number | null {
+  const told = textOf(studentGradeText(classId, studentId, `term-${report}`).text);
+  const isHeldBack = told !== textOf(studentGradeText(classId, studentId).text);
+  return isHeldBack ? null : numberOf(fieldsOf(getCourseLetterData(classId, studentId))['R']);
+}
 
 /** Each competency's level at the end of the report before this one. Null when there was none, or the student had none. */
 function lastReport(classId: ClassId, studentId: StudentId, sections: readonly Fields[]) {
@@ -188,6 +216,7 @@ function lastReport(classId: ClassId, studentId: StudentId, sections: readonly F
     ),
     // With the report's own IE or No Letter Grade: a grade held back there is not told here.
     course: textOf(studentGradeText(classId, studentId, `term-${term.ordinal}`).text),
+    percent: percentTold(classId, studentId, term.ordinal),
     level: getOverallProficiency(classId, studentId),
   }));
   return [...at.levels.values()].some(level => level > 0) ? { ...at, name: reportName(term) } : null;
@@ -205,8 +234,27 @@ function areaOf(classId: ClassId, last: LastReport, before: number, start: numbe
   };
 }
 
+/** Asked in the order the report lists them, so of two alike the first is the one. `fromOf`: the level its change is
+ * measured from, as Progress in One Area prints it. */
+function focusOf(classId: ClassId, studentId: StudentId, fromOf: (id: string) => number): ReportFocus | null {
+  const { groups, ungrouped } = fieldsOf(getGroupedSections(classId));
+  const inOrder = [...listOf(groups).flatMap(row => listOf(fieldsOf(row)['sections'])), ...listOf(ungrouped)];
+  const rows = inOrder
+    .map(idIn)
+    .map(id => ({ id, before: fromOf(id), now: getSectionProficiency(classId, studentId, id) }))
+    .filter(({ now }) => now > 0);
+  const found = biggestLevelChange(rows);
+  return found && { id: toCompetencyId(found.row.id), isBiggestChange: found.moved };
+}
+
 /** `beforeOf`: a competency's earlier level. */
-function overallOf(classId: ClassId, studentId: StudentId, last: LastReport, beforeOf: (id: string) => number) {
+function overallOf(
+  classId: ClassId,
+  studentId: StudentId,
+  report: number,
+  last: LastReport,
+  beforeOf: (id: string) => number,
+) {
   const now = getOverallProficiency(classId, studentId);
   if (courseGradeMode(classId) === 'proficiency')
     return earlierOf(
@@ -215,16 +263,15 @@ function overallOf(classId: ClassId, studentId: StudentId, last: LastReport, bef
       now,
     );
   const before = last?.course ?? '';
-  // A Letter class's change is worked out outside calc.ts today (teacher/report-blocks.ts), so it is not said.
-  const isSaid = last !== null && courseGradeMode(classId) === 'both';
-  return {
-    before,
-    beforeWord: before,
-    change: isSaid ? textOf(studentLevelChange(classId, last.level, now)) : NOTHING_TO_COMPARE,
-  };
+  const isBoth = courseGradeMode(classId) === 'both';
+  const change = (at: NonNullable<LastReport>) =>
+    isBoth
+      ? textOf(studentLevelChange(classId, at.level, now))
+      : coursePercentChange(at.percent, percentTold(classId, studentId, report));
+  return { before, beforeWord: before, change: last ? change(last) : NOTHING_TO_COMPARE };
 }
 
-export function standingsOf(classId: ClassId, studentId: StudentId): Standings {
+export function standingsOf(classId: ClassId, studentId: StudentId, report: number): Standings {
   const pieces: Pieces = new Map(
     listOf(getAssignedAssessments(classId))
       .map(fieldsOf)
@@ -262,7 +309,11 @@ export function standingsOf(classId: ClassId, studentId: StudentId): Standings {
         now,
       );
     },
-    overall: overallOf(classId, studentId, last, beforeOf),
+    focus: focusOf(classId, studentId, id => {
+      const { start = 0, before = 0 } = levels.get(id) ?? {};
+      return last && before > 0 ? before : start;
+    }),
+    overall: overallOf(classId, studentId, report, last, beforeOf),
   };
 }
 

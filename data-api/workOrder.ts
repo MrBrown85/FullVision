@@ -1,11 +1,11 @@
-// The Assignments page's folders and order: making, naming, colouring and moving modules, and moving work among them.
-// Taking a module away is not here: it waits for Colin's review (CLAUDE.md, rule 2).
+// The Assignments page's folders and order: making, naming, colouring, moving and deleting modules, and moving
+// work among them.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { readClosedModules, readAssignments, keepFolderClosed } from './classAssignments.ts';
 import type { AssessmentId, ClassId, ModuleId } from './ids.ts';
-import { toModuleId } from './ids.ts';
+import { moduleIdNow, toModuleId } from './ids.ts';
 import './layer.ts';
 import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import { getModules, saveModules } from '../shared/data-student-records.ts';
@@ -45,13 +45,11 @@ function change(classId: ClassId, id: ModuleId, to: { readonly name?: string; re
   );
 }
 
-/** An empty name leaves the old one. Answers with the name it has. */
-export function renameModule(classId: ClassId, id: ModuleId, typed: string): string {
-  const was = rowsOf(classId).find(row => row.id === id)?.name ?? '';
+/** An empty name leaves the old one. */
+export function renameModule(classId: ClassId, id: ModuleId, typed: string): void {
+  const now = moduleIdNow(id); // the server's, when it came while the name was typed
   const name = typed.trim();
-  if (!name || name === was) return was;
-  change(classId, id, { name });
-  return name;
+  if (name && rowsOf(classId).some(row => row.id === now && row.name !== name)) change(classId, now, { name });
 }
 
 export function colourModule(classId: ClassId, id: ModuleId, colour: string): void {
@@ -76,6 +74,21 @@ export function moveModule(classId: ClassId, id: ModuleId, place: number): void 
 /** Saves the class's work with some of it changed. */
 function changeWork(classId: ClassId, to: (piece: Fields) => Fields): void {
   if (may(classId, 'edit')) saveAssessments(classId, listOf(getAssessments(classId)).map(fieldsOf).map(to));
+}
+
+/** Deletes a module. Its work stays, in none, and keeps its place in the class's order. There is no way back. */
+export function deleteModule(classId: ClassId, id: ModuleId): void {
+  const rows = rowsOf(classId);
+  if (!may(classId, 'edit') || !rows.some(row => row['id'] === id)) return;
+  saveModules(
+    classId,
+    rows.filter(row => row['id'] !== id),
+  );
+  changeWork(classId, piece => {
+    if (piece['moduleId'] !== id) return piece;
+    const { moduleId: _gone, ...rest } = piece;
+    return rest;
+  });
 }
 
 /** The whole class's order, numbered from 1. */

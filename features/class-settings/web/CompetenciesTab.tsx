@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ClassCompetency } from '../../../data-api/classMap.ts';
 import { newCompetencyId } from '../../../data-api/mapChanges.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
@@ -24,9 +24,29 @@ const kept = new Set<string>();
 
 type Doing = 'list' | 'select' | 'relink' | Review;
 
+/** Tells the page while Re-link or a review is in the tab's place. */
+function useStep(isStep: boolean, onStep: TabProps['onStep']): void {
+  const tell = useEffectEvent(onStep);
+  useEffect(() => {
+    tell(isStep);
+    return () => tell(false);
+  }, [isStep]);
+}
+
+const BLANK = {
+  code: '',
+  words: '',
+  source: '',
+  iCan: [],
+  bankId: '',
+  folder: '',
+  makesFolder: false,
+  course: null,
+};
+
 /** Competencies: the list in its folders, with the curriculum, How Folders Count and the courses beside it. */
 export function CompetenciesTab(props: TabProps) {
-  const { of, ask } = props;
+  const { of, ask, onStep } = props;
   const editor = useMap(props);
   const [doing, setDoing] = useState<Doing>('list');
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(kept));
@@ -36,22 +56,13 @@ export function CompetenciesTab(props: TabProps) {
     setOpened(new Set(kept));
   };
   const back = () => setDoing('list');
+  useStep(doing !== 'list' && doing !== 'select', onStep);
   if (doing === 'relink') return <Relink of={of} map={editor.map} onReview={setDoing} onBack={back} />;
   if (doing === 'select') return <SelectCompetencies editor={editor} onDone={back} />;
   if (doing !== 'list') return <ReviewCompetencies review={doing} ask={ask} onChange={setDoing} onDone={back} />;
   const add = () => {
     const id = newCompetencyId();
-    const blank = {
-      code: '',
-      words: '',
-      source: '',
-      iCan: [],
-      bankId: '',
-      folder: '',
-      makesFolder: false,
-      course: null,
-    };
-    editor.save([{ kind: 'add', id, competency: { ...blank, name: LABELS.newCompetency } }]);
+    editor.save([{ kind: 'add', id, competency: { ...BLANK, name: LABELS.newCompetency } }]);
     open(id);
     setFresh(id);
   };
@@ -71,7 +82,7 @@ export function CompetenciesTab(props: TabProps) {
           onRemove={remove}
         />
       </div>
-      <CompetencySide classId={of.id} editor={editor} onRelink={() => setDoing('relink')} />
+      <CompetencySide editor={editor} onRelink={() => setDoing('relink')} />
     </div>
   );
 }

@@ -103,8 +103,8 @@ interface GraderComment {
 
 type MarkOn = 'complete' | 'incomplete' | 'neither';
 
-/** Print, in today's FullVision. */
-export interface GraderPrint {
+/** Print. The web opens its own box on the student; `page` and `asks` are today's page, for the Mac's link. */
+interface GraderPrint {
   /** "Print Rubrics" or "Print Scores". */
   readonly label: string;
   /** Its page, and what its address asks for. */

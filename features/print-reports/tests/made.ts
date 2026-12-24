@@ -70,6 +70,7 @@ export const madeWork = (id: string, more: Partial<ReportWork> = {}): ReportWork
   score: 'Proficient',
   outOf: '',
   percent: '75%',
+  word: '',
   ...more,
 });
 
@@ -92,6 +93,7 @@ export const madeCard = (more: Partial<ReportCard> = {}): ReportCard => ({
   overall: 'Proficient · B 75%',
   overallBefore: { before: '', beforeWord: '', change: '—' },
   beforeTitle: 'Start of Term',
+  focus: { id: toCompetencyId('Planning'), isBiggestChange: false },
   bestFirst: [],
   lowestFirst: [],
   categories: [

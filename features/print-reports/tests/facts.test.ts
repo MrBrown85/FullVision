@@ -6,7 +6,7 @@ import { madeCard, madeCompetency, madeWork } from './made.ts';
 const { competencies } = firstReportChoices();
 const marked = (id: string, level: number, piece: string) => ({
   ...madeCompetency(id, level),
-  marks: [{ id: madeWork(piece).id, score: 'x', outOf: '', percent: '' }],
+  marks: [{ id: madeWork(piece).id, score: 'x', outOf: '', percent: '', word: '' }],
 });
 const [lab, quiz] = [madeWork('Lab'), madeWork('Quiz', { score: 'Emerging', percent: '25%' })];
 const card = madeCard({

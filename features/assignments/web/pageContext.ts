@@ -39,6 +39,8 @@ export interface PageShared {
   readonly openResults: (id: AssessmentId, opener: HTMLElement) => void;
   /** On a quiz's card, how its answers stand, which leads to them, of the students the page shows now. */
   readonly quizLine: (id: AssessmentId, show: WorkShow) => ReactNode;
+  /** Asks, then deletes it. True when it was. */
+  readonly deleteWork: (id: AssessmentId) => Promise<boolean>;
   readonly openPrint: (id: AssessmentId) => void;
   /** The groups students made on the work, to answer. `next` has the keyboard once none is left, as the button goes. */
   readonly showAsking: (id: AssessmentId, next: Element | null) => void;

@@ -46,6 +46,10 @@
   font-weight: 600;
 }
 
+.line[data-danger] {
+  color: var(--danger);
+}
+
 .line[data-focused],
 .line[data-open] {
   background: var(--active-fill);

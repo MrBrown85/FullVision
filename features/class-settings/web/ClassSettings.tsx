@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
@@ -48,6 +48,7 @@ interface Props {
   readonly onOpenGradebook: (classId: ClassId) => void;
   readonly onOpenStudent: (classId: ClassId, studentId: StudentId) => void;
   readonly onGuard: TabProps['onGuard'];
+  readonly onStep: TabProps['onStep'];
   readonly onNew: () => void;
   /** The class on screen was taken away again: back to the open one. */
   readonly onGone: () => void;
@@ -70,7 +71,8 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
   const open = (id: ClassId) => onGo(id, 'details');
   const onOpenStudent = (id: StudentId) => props.onOpenStudent(of.id, id);
   const onTab = (to: TabId) => onGo(of.id, to);
-  const given = { of, today, looking, onLook, ask, say, onOpenStudent, onTab, onGuard: props.onGuard };
+  const { onGuard, onStep } = props;
+  const given = { of, today, looking, onLook, ask, say, onOpenStudent, onTab, onGuard, onStep };
   return (
     <div className={css['page']}>
       <ClassList
@@ -80,20 +82,13 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
         onRestore={() => setIsRestoring(true)}
       />
       <section className={css['class']} aria-labelledby="class-settings-name">
-        <header className={css['head']}>
-          <div className={css['heading']}>
-            <h1 id="class-settings-name" className={css['name']}>
-              {of.name}
-            </h1>
-            {of.students === null ? <NotRead key={of.id} classId={of.id} problem={of.problem} /> : <Line of={of} />}
-          </div>
-          <div className={css['actions']}>
-            <button type="button" className={css['button']} onClick={() => props.onOpenGradebook(of.id)}>
-              {LABELS.openGradebook}
-            </button>
-            <ClassActions key={of.firstId} {...{ of, today, say }} onStay={() => onGo(of.id, tab)} onOpen={open} />
-          </div>
-        </header>
+        <Head
+          {...{ of, ask, say }}
+          onOpenGradebook={props.onOpenGradebook}
+          onGone={props.onGone}
+          onStay={() => onGo(of.id, tab)}
+          onOpen={open}
+        />
         {of.students !== null && <ClassTabs key={of.firstId} tab={tab} {...given} />}
       </section>
       {isRestoring && (
@@ -102,6 +97,28 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
       {box}
       {message}
     </div>
+  );
+}
+
+type HeadProps = ComponentProps<typeof ClassActions> & Pick<Props, 'onOpenGradebook'>;
+
+/** The class's name and counts, and what can be done with it. */
+function Head({ of, onOpenGradebook, ...acts }: HeadProps) {
+  return (
+    <header className={css['head']}>
+      <div className={css['heading']}>
+        <h1 id="class-settings-name" className={css['name']}>
+          {of.name}
+        </h1>
+        {of.students === null ? <NotRead key={of.id} classId={of.id} problem={of.problem} /> : <Line of={of} />}
+      </div>
+      <div className={css['actions']}>
+        <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
+          {LABELS.openGradebook}
+        </button>
+        <ClassActions key={of.firstId} of={of} {...acts} />
+      </div>
+    </header>
   );
 }
 
@@ -132,6 +149,8 @@ export function NewClassPage(props: {
   readonly onChoose: (classId: ClassId) => void;
   readonly onMade: (classId: ClassId) => void;
   readonly onCancel: () => void;
+  readonly step: 1 | 2;
+  readonly onStep: (step: 1 | 2) => void;
 }) {
   const { box, ask } = useQuestion();
   const { message, say } = useMessage();
@@ -140,7 +159,7 @@ export function NewClassPage(props: {
     <div className={css['page']}>
       <ClassList chosen={null} onChoose={props.onChoose} onNew={() => {}} onRestore={() => setIsRestoring(true)} />
       <section className={css['class']} aria-label={LABELS.newClassName}>
-        <NewClass ask={ask} say={say} onMade={props.onMade} onCancel={props.onCancel} />
+        <NewClass {...props} ask={ask} say={say} />
       </section>
       {isRestoring && (
         <RestoreBox

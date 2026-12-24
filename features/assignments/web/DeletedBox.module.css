@@ -30,3 +30,13 @@
 .done {
   composes: main from '../../../ui/Button.module.css';
 }
+
+.forever {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.forever:hover {
+  text-decoration: underline;
+}

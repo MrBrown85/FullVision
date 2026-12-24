@@ -16,7 +16,7 @@ import { WorkChips } from './WorkChips.tsx';
 function actionsOf({ grading, shown, hasWords, over }: BarProps): readonly Action[] {
   const { print, unsubmit, offersLevelWords } = shown;
   const lines: readonly (Action | null)[] = [
-    print && { name: print.label, icon: <Icon name="print" />, onChoose: () => grading.openPrint(print) },
+    print && { name: print.label, icon: <Icon name="print" />, onChoose: grading.openPrint },
     offersLevelWords
       ? {
           name: LABELS.levelWords,
