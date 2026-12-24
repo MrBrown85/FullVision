@@ -6,10 +6,10 @@ import WebKit
 /// sees. It is in a window off the screen: WebKit prints nothing from a view in no window.
 @MainActor
 final class ReportPaper {
-  let paper: SheetPaper
+  private let paper: SheetPaper
   private let window: NSWindow
   /// The web's measuring, run beside the page and never in it.
-  private let script: String
+  let script: String
 
   static func open(_ resources: Bundle) async -> ReportPaper? {
     guard let script = resources.url(forResource: "report-page", withExtension: "js"),
@@ -49,8 +49,9 @@ final class ReportPaper {
     return await paper.print(on: paperSize, margin: 0, named: name, in: panel, over: window)
   }
 
+  /// Runs a script beside the page.
   @discardableResult
-  private func run(_ script: String, _ arguments: [String: Any]) async throws -> Any? {
+  func run(_ script: String, _ arguments: [String: Any] = [:]) async throws -> Any? {
     try await paper.view.callAsyncJavaScript(script, arguments: arguments, contentWorld: .defaultClient)
   }
 }

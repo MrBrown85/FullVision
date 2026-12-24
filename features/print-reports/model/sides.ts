@@ -27,6 +27,8 @@ export interface PaperPiece {
   readonly block: number;
   readonly from: number;
   readonly to: number;
+  /** Taller than a whole side: what runs past the foot does not print, so whoever prints has to say so. */
+  readonly isTooLong: boolean;
 }
 
 /** How tall a report came out drawn. */
@@ -77,8 +79,9 @@ export function fillSides({ line, blocks }: DrawnReport, size: PaperSize): Paper
     let from = 0;
     while (from < block.rows.length) {
       const to = endOf(block, from, left, side.length === 0);
-      if (to > from) side.push({ block: at, from, to });
-      left -= GAP + block.around + block.rows.slice(from, to).reduce((sum, { tall }) => sum + tall, 0);
+      left -= block.around + block.rows.slice(from, to).reduce((sum, { tall }) => sum + tall, 0);
+      if (to > from) side.push({ block: at, from, to, isTooLong: left < 0 });
+      left -= GAP;
       from = to;
       if (from < block.rows.length) {
         side = [];

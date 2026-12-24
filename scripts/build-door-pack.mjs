@@ -11,9 +11,12 @@ import { pack } from './build-teacher-pack.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
+const SUPABASE = 'vendor/supabase.min.js';
+const PAGE_STYLES = 'app/base.css';
+const BANK = 'curriculum_by_course.json';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
- * gives it, the sample class, then the door and the page rules. */
+ * gives it, the sample class, then the door and the page rules. `sources` is every file the app's copy is made from. */
 export async function packDoorForMac() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -26,7 +29,11 @@ export async function packDoorForMac() {
     'shared/seed-data.js',
   ]);
   // A classic script, which sets the global `supabase` as it does on the page.
-  return { ...packed, text: readFileSync(resolve(ROOT, 'vendor/supabase.min.js'), 'utf8') + '\n' + packed.text };
+  return {
+    ...packed,
+    text: readFileSync(resolve(ROOT, SUPABASE), 'utf8') + '\n' + packed.text,
+    sources: [...packed.sources, SUPABASE, PAGE_STYLES, BANK],
+  };
 }
 
 /** The page Print Grades' sheets are put on (features/grades-print/web/printBox.ts), with the web's own styles inside it.
@@ -37,7 +44,7 @@ const printPage = css => `<!doctype html>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
   <title>Print Grades</title>
   <style>
-${readFileSync(resolve(ROOT, 'app/base.css'), 'utf8')}
+${readFileSync(resolve(ROOT, PAGE_STYLES), 'utf8')}
 ${css}
 @media screen {
   :root { overflow: hidden; }
@@ -82,6 +89,6 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   writeFileSync(resolve(dir, 'report-page.html'), reportPage(css));
   writeFileSync(resolve(dir, 'report-page.js'), (await pack(['scripts/teacher-pack/report-page.mjs'])).text);
-  copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
+  copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   console.log(`wrote ${dir}/door-pack.js, ${Math.round(text.length / 1024)} KB`);
 }

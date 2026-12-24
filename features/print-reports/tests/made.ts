@@ -1,6 +1,6 @@
 // A made-up class of 27, as plain blocks: one long comment, one rubric taller than half a side, one report of three sides,
 // and 24 ordinary ones, no two the same length. No grade is worked out: every mark is a word written here.
-import type { PaperBlock, PaperPiece, PaperReport, PaperRow } from '../model/sides.ts';
+import type { DrawnReport, PaperBlock, PaperPiece, PaperReport, PaperRow } from '../model/sides.ts';
 
 const NAMES = `Ada Fenwick, Bram Okafor, Cleo Marchetti, Dev Lindqvist, Esme Tran, Finn Abara, Gia Holloway, Hugo Sato,
   Isla Verma, Jude Castellan, Kira Nystrom, Leo Bamford, Maya Iyer, Nico Strand, Opal Reyes, Pax Delacroix, Quin Harrow,
@@ -22,7 +22,7 @@ const of = (list: readonly string[], i: number): string => list[i % list.length]
 const words = (title: string, text: string): PaperBlock => ({ title, text, heads: [], rows: [] });
 const row = (...cells: string[]): PaperRow => ({ isHeading: cells.length === 1, cells });
 
-function comment(first: string, seed: number, sentences: number): PaperBlock {
+export function comment(first: string, seed: number, sentences: number): PaperBlock {
   const said = Array.from({ length: sentences }, (_, i) => `${first} ${of(SAID, seed + i)}`);
   return words('Comment', said.join(' '));
 }
@@ -73,3 +73,22 @@ export const inShort = (blocks: readonly PaperBlock[], sides: readonly (readonly
         .join(' '),
     )
     .join(' / ');
+
+/** Every height in a report, to the hundredth of a pixel: the line that names the student, then for each block what is
+ * around its rows, and each row. */
+export const tallsOf = ({ line, blocks }: DrawnReport): number[][] =>
+  [[line], ...blocks.map(({ around, rows }) => [around, ...rows.map(row => row.tall)])].map(talls =>
+    talls.map(tall => Math.round(tall * 100) / 100),
+  );
+
+/** Browsers round to different parts of a pixel. A wrapped line is 17. */
+const ALLOWED = 0.5;
+
+/** Where two readings of one report differ: "block 2: 22 39, not 22 22". Block 0 is the line that names the student. */
+export const tallsApart = (now: readonly number[][], kept: readonly number[][]): string[] =>
+  Array.from({ length: Math.max(now.length, kept.length) }, (_, i) => [now[i] ?? [], kept[i] ?? []] as const).flatMap(
+    ([a, b], i) =>
+      a.length === b.length && a.every((tall, row) => Math.abs(tall - (b[row] ?? 0)) <= ALLOWED)
+        ? []
+        : [`block ${i}: ${a.join(' ')}, not ${b.join(' ')}`],
+  );

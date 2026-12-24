@@ -495,10 +495,12 @@ extension Rules {
     public var block: Double
     public var from: Double
     public var to: Double
-    public init(block: Double, from: Double, to: Double) {
+    public var isTooLong: Bool
+    public init(block: Double, from: Double, to: Double, isTooLong: Bool) {
       self.block = block
       self.from = from
       self.to = to
+      self.isTooLong = isTooLong
     }
   }
 
@@ -1156,7 +1158,7 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
-    public static let tryAgain = "Try Again"
+    public static let checking = "Checking for updates…"
   }
 
   public enum ReportLabels {
@@ -1185,6 +1187,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }

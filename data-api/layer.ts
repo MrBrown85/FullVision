@@ -229,7 +229,9 @@ export {
   switchActiveCourse,
   updateCourse,
 } from '../shared/data-courses-terms.ts';
-export { _pageLocks } from '../shared/data-class-bundle.ts';
+export { _classBundleEnabled, _classFresh, _pageLocks, ensureClassFresh } from '../shared/data-class-bundle.ts';
+export { _refreshState } from '../shared/data-server-changes.ts';
+export { _useSupabase } from '../shared/data-state.ts';
 export { submitSupportReport } from '../shared/data-server-calls.ts';
 export { hearData, tellData } from '../shared/data-heard.ts';
 export {
@@ -292,6 +294,7 @@ export {
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
+export { _resolveKnownId } from '../shared/data-pending-ids.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';

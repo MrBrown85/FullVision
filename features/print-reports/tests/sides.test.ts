@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { DrawnReport, PaperPiece } from '../model/sides.ts';
+import { tallsApart, tallsOf } from './made.ts';
 import { fillSides, GAP, MARGIN, sideHeight } from '../model/sides.ts';
 
 /** Room for one side of Letter: 994. */
@@ -13,7 +14,7 @@ const table = (rows: string) => ({
   rows: rows.split('').map(row => ({ tall: 20, isHeading: row === '#' })),
 });
 const sidesOf = (...blocks: DrawnReport['blocks']) => fillSides({ line: LINE, blocks }, 'letter');
-const piece = (block: number, from = 0, to = 1): PaperPiece => ({ block, from, to });
+const piece = (block: number, from = 0, to = 1, isTooLong = false): PaperPiece => ({ block, from, to, isTooLong });
 
 test('blocks go down the front, then the back, and what is whole is never cut', () => {
   expect(sidesOf(whole(500), whole(ROOM - 500 - GAP))).toEqual([[piece(0), piece(1)], []]);
@@ -42,12 +43,22 @@ test('no side ends on a heading', () => {
   expect(sidesOf(whole(ROOM - GAP - 75), table('#..'))).toEqual([[piece(0)], [piece(1, 0, 3)]]);
 });
 
-test('what is taller than a side has one to itself', () => {
-  expect(sidesOf(whole(10), whole(2000), whole(10))).toEqual([[piece(0)], [piece(1)], [piece(2)], []]);
+test('what is taller than a side has one to itself, and says it is too long', () => {
+  expect(sidesOf(whole(10), whole(2000), whole(10))).toEqual([[piece(0)], [piece(1, 0, 1, true)], [piece(2)], []]);
+  expect(sidesOf(whole(ROOM + 1))).toEqual([[piece(0, 0, 1, true)], []]);
+  expect(sidesOf(whole(ROOM))).toEqual([[piece(0)], []]);
 });
 
 test('Legal holds more', () => {
   const report = { line: LINE, blocks: [table('.'.repeat(60))] };
   expect(fillSides(report, 'letter')[0]).toEqual([piece(0, 0, 47)]);
   expect(fillSides(report, 'legal')[0]).toEqual([piece(0, 0, 60)]);
+});
+
+test('two readings of a report are told apart by one more line, though every block keeps its side', () => {
+  const reading = (tall: number) => ({ line: LINE, blocks: [whole(tall), table('#..')] });
+  const [chrome, mac] = [reading(22), reading(39)];
+  expect(fillSides(mac, 'letter')).toEqual(fillSides(chrome, 'letter'));
+  expect(tallsApart(tallsOf(mac), tallsOf(chrome))).toEqual(['block 1: 0 39, not 0 22']);
+  expect(tallsApart([[17.4]], [[17]])).toEqual([]);
 });

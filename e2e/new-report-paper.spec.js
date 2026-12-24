@@ -1,14 +1,14 @@
 // The report sheets of a made-up class of 27 (features/print-reports/), filled, measured and printed to PDF by Chrome.
-// The Mac does the same with the same script (ReportPaperTests.swift), and both are held to one list of what goes on
-// which side: features/print-reports/tests/sides.json. FV_SIDES=1 writes the list again.
+// The Mac does the same with the same script (ReportPaperTests.swift), and both are held to one list of how tall each
+// block and row is and what goes on which side: features/print-reports/tests/sides.json. FV_SIDES=1 writes it again.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { inShort, MADE_CLASS, wordsOn } from '../features/print-reports/tests/made.ts';
+import { comment, inShort, MADE_CLASS, tallsApart, tallsOf, wordsOn } from '../features/print-reports/tests/made.ts';
 
 const LIST = 'features/print-reports/tests/sides.json';
 const TALL = { letter: 792, legal: 1008 };
-/** Helvetica Neue is on Macs alone. GitHub's computers have Arial's twin, as wide in every letter. */
+/** Helvetica Neue, the sheets' own, is on Macs alone. GitHub's computers have Arial's twin, as wide in every letter. */
 const FACES = process.platform === 'darwin' ? ['Helvetica Neue', 'Arial'] : ['Arial'];
 
 const MAKE = `
@@ -22,21 +22,44 @@ test.beforeAll(() => {
   web = JSON.parse(execFileSync('node', ['--input-type=module', '-e', MAKE], { maxBuffer: 64 * 1024 * 1024 }));
 });
 
-/** The class's sheets on the page, and what is on each side of them. */
-async function fill(page, size, face) {
+/** The reports' sheets on the page: how tall each part came out, and what is on each side. `css` is put on first. */
+async function fill(page, size, face, { css = '', reports = MADE_CLASS } = {}) {
   await page.setContent(web.html);
-  await page.addStyleTag({ content: `article { font-family: '${face}', 'Liberation Sans' !important; }` });
+  const arial = "article { font-family: Arial, 'Liberation Sans' !important; }";
+  await page.addStyleTag({ content: (face === 'Arial' ? arial : '') + css });
   await page.evaluate(web.script);
-  return page.evaluate(
+  const [drawn, sides] = await page.evaluate(
     ([reports, size]) => {
-      const { readSides, reportSheets, reportsToMeasure } = globalThis.reportPaper;
-      document.body.innerHTML = reportsToMeasure(reports);
-      const sides = readSides(document, size);
-      document.body.innerHTML = reportSheets(reports, sides, size);
-      return sides;
+      document.body.innerHTML = globalThis.reportsToMeasure(reports);
+      const answer = [globalThis.readTalls(document), globalThis.readSides(document, size)];
+      document.body.innerHTML = globalThis.reportSheets(reports, answer[1], size);
+      return answer;
     },
-    [MADE_CLASS, size],
+    [reports, size],
   );
+  return { talls: drawn.map(tallsOf), sides };
+}
+
+const hasHeading = (report, pieces) =>
+  pieces.some(({ block, from, to }) => report.blocks[block].rows.slice(from, to).some(row => row.isHeading));
+
+/** How the class differs from the list. */
+function apartFromList({ talls, sides }, size, face) {
+  const list = JSON.parse(readFileSync(LIST, 'utf8'));
+  return MADE_CLASS.flatMap(({ name, blocks }, i) => {
+    const [short, kept] = [inShort(blocks, sides[i]), list.sides[`${face}, ${size}`][name]];
+    const apart = tallsApart(talls[i], list.talls[face][name]);
+    return [...apart, ...(short === kept ? [] : [`${short}, not ${kept}`])].map(how => `${name}, ${how}`);
+  });
+}
+
+function writeList({ talls, sides }, size, face) {
+  const list = JSON.parse(readFileSync(LIST, 'utf8'));
+  const byName = of => Object.fromEntries(MADE_CLASS.map((report, i) => [report.name, of(report, i)]));
+  list.sides = { ...list.sides, [`${face}, ${size}`]: byName(({ blocks }, i) => inShort(blocks, sides[i])) };
+  list.talls = { ...list.talls, [face]: byName((_, i) => talls[i]) };
+  writeFileSync(LIST, JSON.stringify(list));
+  execFileSync('npx', ['prettier', '--write', LIST]);
 }
 
 /** Prints with Background Graphics off, and says what is wrong with the PDF. */
@@ -55,8 +78,7 @@ async function faultsOf(page, sides, size) {
     // The margins: 1/2 inch at the sides, 3/8 at the foot, 1/4 at the top.
     for (const { str, x, y, right } of words)
       if (x < 35.5 || right > 576.5 || y < 27 || y > TALL[size] - 18 - 8) say(`"${str}" is in the margin`);
-    const rows = pieces.flatMap(({ block, from, to }) => report.blocks[block].rows.slice(from, to));
-    if (rows.some(row => row.isHeading) && !fills.some(fill => /^#[de]/.test(fill))) say('no shading');
+    if (hasHeading(report, pieces) && !fills.some(fill => /^#[de]/.test(fill))) say('no shading');
   }
   return faults;
 }
@@ -66,20 +88,30 @@ for (const size of ['letter', 'legal']) {
     page,
   }) => {
     for (const face of FACES) {
-      const sides = await fill(page, size, face);
-      const list = JSON.parse(readFileSync(LIST, 'utf8'));
-      const now = Object.fromEntries(MADE_CLASS.map(({ name, blocks }, i) => [name, inShort(blocks, sides[i])]));
-      if (process.env.FV_SIDES) {
-        writeFileSync(LIST, JSON.stringify({ ...list, [`${face}, ${size}`]: now }, null, 2) + '\n');
-      } else expect(now).toEqual(list[`${face}, ${size}`]);
-      expect(sides.every(({ length }) => length % 2 === 0)).toBe(true);
-      expect(await faultsOf(page, sides, size)).toEqual([]);
+      const filled = await fill(page, size, face);
+      if (process.env.FV_SIDES) writeList(filled, size, face);
+      expect(apartFromList(filled, size, face)).toEqual([]);
+      expect(filled.sides.every(({ length }) => length % 2 === 0)).toBe(true);
+      expect(filled.sides.flat(2).filter(piece => piece.isTooLong)).toEqual([]);
+      expect(await faultsOf(page, filled.sides, size)).toEqual([]);
     }
   });
 }
 
+test('one more line in one comment, on the same side as before, is told from the list', async ({ page }) => {
+  const css = '[data-report]:first-child [data-block]:nth-of-type(2) { padding-bottom: 17px; }';
+  const apart = apartFromList(await fill(page, 'letter', 'Arial', { css }), 'letter', 'Arial');
+  expect(apart).toEqual([expect.stringMatching(/^Ada Fenwick, block 2: 0 /)]);
+});
+
+test('a comment longer than a side is told, not cut in silence', async ({ page }) => {
+  const long = { name: 'Ada Fenwick', blocks: [comment('Ada', 0, 150)] };
+  const { sides } = await fill(page, 'letter', 'Arial', { reports: [long] });
+  expect(sides).toEqual([[[{ block: 0, from: 0, to: 1, isTooLong: true }], []]]);
+});
+
 test('a side a hair too tall, a block left out, and shading left to the browser are each caught', async ({ page }) => {
-  const sides = await fill(page, 'letter', 'Arial');
+  const { sides } = await fill(page, 'letter', 'Arial');
   const pages = sides.flat().length;
   const plant = async css => {
     const style = await page.addStyleTag({ content: css });
@@ -89,9 +121,12 @@ test('a side a hair too tall, a block left out, and shading left to the browser 
   };
   const [tooTall] = await plant('article { height: calc(11in + 1px) !important; }');
   expect(tooTall).toMatch(new RegExp(`^\\d+ pages, not ${pages}$`));
-  expect(await plant('article { print-color-adjust: economy !important; }')).toContain(
-    'Ada Fenwick, side 1: no shading',
+  const headed = MADE_CLASS.flatMap((report, i) =>
+    sides[i].flatMap((pieces, side) =>
+      hasHeading(report, pieces) ? [`${report.name}, side ${side + 1}: no shading`] : [],
+    ),
   );
+  expect(await plant('article { print-color-adjust: economy !important; }')).toEqual(headed);
   await page.evaluate(() => document.querySelector('[data-block]:nth-child(2)').remove());
   expect(await faultsOf(page, sides, 'letter')).toEqual(['Ada Fenwick, side 1: other words']);
 });

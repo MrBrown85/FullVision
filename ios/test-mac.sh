@@ -18,10 +18,10 @@ const bundle = syntheticClass();
 const teacher = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 't@example.ca' };
 const answers = { bootstrap_teacher: teacher, list_teacher_courses: [bundle.gradebook.course], get_class_bundle: bundle };
 writeFileSync('ios/build/door-pack/answers.json', JSON.stringify(answers));
-// The class the report sheets are tried on, and what goes on each side of them in Chrome
+// The class the report sheets are tried on, and how tall each part is and what goes on each side in Chrome
 // (TeacherDeskTests/ReportPaperTests.swift).
-const sides = JSON.parse(readFileSync('features/print-reports/tests/sides.json', 'utf8'));
-writeFileSync('ios/build/door-pack/report-class.json', JSON.stringify({ reports: MADE_CLASS, sides }));
+const web = JSON.parse(readFileSync('features/print-reports/tests/sides.json', 'utf8'));
+writeFileSync('ios/build/door-pack/report-class.json', JSON.stringify({ reports: MADE_CLASS, ...web }));
 JS
 # Four tests at once in a package. Each test runs the web's data layer in its own JavaScript engine, and with every
 # test's engine asking for memory at the same moment the system's JavaScript library stops the run inside its own
@@ -53,10 +53,13 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip GradebookSpeedTests &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
+# The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
+# the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
+tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests
