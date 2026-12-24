@@ -961,6 +961,7 @@ extension Door {
     case reading
     case failed
     case partial
+    case more
     case ready
   }
 

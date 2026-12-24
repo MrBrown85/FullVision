@@ -77,6 +77,12 @@ it('gives the count so far when some quiz answers didn’t load, and never says 
   expect(some?.spoken).toBe('0 to grade so far, 0 not returned: open Assignments');
 });
 
+it('gives the count so far while quizzes are still to be asked about, and never says All Caught Up (C9)', () => {
+  const some = page({ load: 'more' }).toGrade;
+  expect([some?.load, some?.value, line(some?.notes)]).toEqual(['more', '0', '0 Not Returned']);
+  expect(some?.spoken).toBe('0 to grade so far, 0 not returned: open Assignments');
+});
+
 it('says how much is Missing and how much Late (C11 C12 C13)', () => {
   const words = (marked: Partial<MissingLate>) => line(page({ marked }).missingLate.notes);
   expect(words({ missing: 3, late: 2 })).toBe('3 Missing · 2 Late');

@@ -23,16 +23,16 @@ import {
   refreshCourseFeedback,
   refreshStudentWork,
 } from './layer.ts';
-import { mayHaveQuiz, readQuizAnswers } from './quizAnswers.ts';
+import { hasQuizzesLeft, mayHaveQuiz, readMoreQuizzes, readQuizAnswers } from './quizAnswers.ts';
 import { pieceOf } from './piece.ts';
 import { isLocked } from './open.ts';
 import { isOffline } from './saving.ts';
 import { everyone } from './students.ts';
 
-/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't, `off`
- * when all has for a class that takes no work, whose quizzes still count. The work is never kept on the device, so offline
- * there may be none. */
-export type WorkLoad = 'off' | 'reading' | 'failed' | 'partial' | 'ready';
+/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't,
+ * `more` when some pieces are still to be asked about, `off` when all has for a class that takes no work, whose quizzes
+ * still count. The work is never kept on the device, so offline there may be none. */
+export type WorkLoad = 'off' | 'reading' | 'failed' | 'partial' | 'more' | 'ready';
 
 const loads = new Map<ClassId, WorkLoad>();
 /** Took no work when it was looked at. */
@@ -41,11 +41,16 @@ const isTurnedOn = (classId: ClassId): boolean => tookNone.has(classId) && Grade
 /** Took no work, and its quiz answers didn't all come. Until they have, it says so. */
 const owed = new Set<ClassId>();
 
-/** The counts of a class that isn't `ready` may leave work out. */
-export const readWorkLoad = (classId: ClassId): WorkLoad =>
-  inDemoMode() ? 'ready' : isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
+/** All that has been asked for has come. */
+const isWhole = (load: WorkLoad | undefined): boolean => load === 'ready' || load === 'off';
 
-const hasAll = (classId: ClassId): boolean => ['ready', 'off'].includes(readWorkLoad(classId));
+/** The counts of a class that isn't `ready` may leave work out. */
+export function readWorkLoad(classId: ClassId): WorkLoad {
+  if (inDemoMode()) return 'ready';
+  const load = isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
+  return isWhole(load) && hasQuizzesLeft(classId) ? 'more' : load;
+}
+const hasAll = (classId: ClassId): boolean => inDemoMode() || (isWhole(loads.get(classId)) && !isTurnedOn(classId));
 
 /** Whether one kind of read has ever answered for the class. */
 const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
@@ -65,7 +70,21 @@ async function readParts(classId: ClassId): Promise<WorkLoad> {
   ]);
   if ((takesWork && !hasCome(_fbRead, classId)) || !_gradeReturnsLoaded(classId)) return 'failed';
   if (hasQuizzes === true) return takesWork ? 'ready' : 'off';
-  return takesWork || countWork(classId).tograde ? 'partial' : 'failed';
+  return withoutSome(classId);
+}
+
+/** Some quiz answers didn't come. With Send Work off and none known to wait, there is no count to show without them. */
+const withoutSome = (classId: ClassId): WorkLoad =>
+  GraderWork.workOnInClass(classId) || countWork(classId).tograde ? 'partial' : 'failed';
+
+/** What the class says once a round of reading has ended. */
+function settle(classId: ClassId, load: WorkLoad): void {
+  loads.set(classId, load);
+  quizzesReadAt.set(classId, Date.now());
+  const takesNone = !GraderWork.workOnInClass(classId);
+  if (takesNone) tookNone.add(classId);
+  if (takesNone && (load === 'failed' || load === 'partial') && mayHaveQuiz(classId)) owed.add(classId);
+  else owed.delete(classId);
 }
 
 /** When a class's quiz answers were last read all at once, which GraderQuiz's own pace doesn't count. */
@@ -73,29 +92,42 @@ const quizzesReadAt = new Map<ClassId, number>();
 /** How often GraderQuiz reads a quiz again (shared/grader-quiz.ts). */
 const QUIZ_EVERY_MS = 120_000;
 
+/** Whether pieces are still to be asked about, in a class whose work has come. */
+export const hasMoreToAsk = (classId: ClassId): boolean =>
+  !inDemoMode() &&
+  (loads.get(classId) ?? 'reading') !== 'reading' &&
+  hasCome(_workRead, classId) &&
+  hasQuizzesLeft(classId);
+
+/** Asks about the next pieces. A look at the whole class that began meanwhile says what came of it. */
+async function askMore(classId: ClassId): Promise<void> {
+  const hasThem = await readMoreQuizzes(classId);
+  const load = loads.get(classId) ?? 'reading';
+  if (hasThem === null || load === 'reading') return;
+  const isLost = load === 'failed' && GraderWork.workOnInClass(classId); // more than quizzes didn't come
+  settle(classId, (hasThem && isWhole(load)) || isLost ? load : withoutSome(classId));
+  noteChoice();
+}
+
 /** Asks for later quiz answers, for a page left open: once all the work has come, and at GraderQuiz's pace, however often
  * it is called. Sent work needs no asking, as it is read again with the class. */
-export function lookForQuizAnswers(classId: ClassId): void {
+export async function lookForQuizAnswers(classId: ClassId): Promise<void> {
+  if (hasMoreToAsk(classId)) return askMore(classId);
   if (!hasAll(classId)) return;
   if (Date.now() - (quizzesReadAt.get(classId) ?? 0) >= QUIZ_EVERY_MS) GraderQuiz.load(classId, noteChoice);
 }
 
 async function look(classId: ClassId): Promise<void> {
   if (hasAll(classId)) {
-    // Later answers, and a quiz added on another device.
-    GraderQuiz.load(classId, noteChoice);
-    await Promise.all([refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
+    // Later answers, and a quiz added on another device. GraderQuiz has its own count of the pieces it asks about.
+    const isMore = hasMoreToAsk(classId);
+    if (!isMore) GraderQuiz.load(classId, noteChoice);
+    await Promise.all([isMore && askMore(classId), refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
   } else {
     loads.set(classId, 'reading');
     tookNone.delete(classId);
     noteChoice();
-    const load = await readParts(classId);
-    loads.set(classId, load);
-    quizzesReadAt.set(classId, Date.now());
-    const takesNone = !GraderWork.workOnInClass(classId);
-    if (takesNone) tookNone.add(classId);
-    if (takesNone && load !== 'off' && mayHaveQuiz(classId)) owed.add(classId);
-    else owed.delete(classId);
+    settle(classId, await readParts(classId));
   }
   noteChoice();
 }
