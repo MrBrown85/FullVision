@@ -212,6 +212,88 @@ it('reads a class again when the app started with no connection and left the ser
   expect(readClassState(CID)).toBe('failed');
 });
 
+/** A class with no saved copy whose load failed. Each ask for a class waits in `asks` until the test answers it. */
+const failedAndAsking = async () => {
+  answer(NO_ANSWER);
+  await initData(CID);
+  const asks = [];
+  globalThis.getSupabase = () => ({
+    rpc: (name, { p_course_id: id } = {}) =>
+      name === 'get_class_bundle'
+        ? new Promise(resolve => asks.push({ id, answer: resolve }))
+        : Promise.resolve({ data: null, error: { message: 'no answer' } }),
+  });
+  return asks;
+};
+const ARRIVED = { data: { version: 8, gradebook: {} }, error: null };
+/** Asks again, and says when that ends. */
+const again = (id = CID) => {
+  const done = vi.fn();
+  readClassAgain(id).then(done);
+  return done;
+};
+const wait = ms => vi.advanceTimersByTimeAsync(ms);
+
+it('asks the server once for a class asked for twice, and both end with its answer', async () => {
+  const asks = await failedAndAsking();
+  const both = [again(), again()];
+  await wait(100);
+  expect(asks.length).toBe(1);
+  asks[0].answer(ARRIVED);
+  await wait(0);
+  expect(both.map(done => done.mock.calls.length)).toEqual([1, 1]);
+});
+
+it('asks nothing new after 30 seconds while the first is still out, and waits its own 30 seconds', async () => {
+  const asks = await failedAndAsking();
+  const first = again();
+  await wait(30_000);
+  expect(first).toHaveBeenCalled();
+  const second = again();
+  await wait(29_000);
+  expect([asks.length, second.mock.calls.length]).toEqual([1, 0]);
+  await wait(1000);
+  expect([asks.length, second.mock.calls.length]).toEqual([1, 1]);
+  asks[0].answer(ARRIVED);
+  await wait(0);
+});
+
+const OTHER = CID.replace(/1$/, '2');
+it('asks once for each class, and nothing new for the first after another has loaded', async () => {
+  const asks = await failedAndAsking();
+  const [first, other] = [again(), again(OTHER)];
+  await wait(100);
+  expect(asks.map(({ id }) => id)).toEqual([CID, OTHER]);
+  asks[1].answer(ARRIVED);
+  await wait(0);
+  expect([first.mock.calls.length, other.mock.calls.length]).toEqual([0, 1]);
+  const back = again();
+  await wait(100);
+  expect(asks.length).toBe(2);
+  asks[0].answer(ARRIVED);
+  await wait(0);
+  expect([first.mock.calls.length, back.mock.calls.length]).toEqual([1, 1]);
+  delete _cache.students[OTHER];
+});
+
+it.each([
+  ['worked', ARRIVED],
+  ['failed', NO_ANSWER],
+])('asks the server again once the first has %s', async (_, first) => {
+  const asks = await failedAndAsking();
+  const before = again();
+  await wait(100);
+  asks[0].answer(first);
+  await wait(0);
+  expect(before).toHaveBeenCalled();
+  const next = again();
+  await wait(100);
+  expect(asks.length).toBe(2);
+  asks[1].answer(ARRIVED);
+  await wait(0);
+  expect(next).toHaveBeenCalled();
+});
+
 it('is checking a copy too old to trust, kept while changes wait to be sent, until they are sent', async () => {
   vi.spyOn(v2Queue, 'stats').mockReturnValue({ queued: 1, online: true });
   ClassCopies.set('students', CID, '[]'); // nothing says when it was saved (_savedCopyUsable)

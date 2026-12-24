@@ -417,14 +417,14 @@ async function openFailed(page) {
 const failure = page => page.getByRole('main').getByRole('alert').filter({ hasText: /load/i });
 const tryAgain = page => page.getByRole('main').getByRole('button', { name: 'Try Again' });
 const tryingAgain = page => page.getByRole('main').getByRole('button', { name: 'Trying Again…' });
-/** Presses Try Again from the keyboard, this many times. The server is slow: it answers when `answer` is called. */
-async function pressTryAgain(page, times = 1) {
+/** Presses Try Again, with the keyboard unless told how. The server is slow: it answers when `answer` is called. */
+async function pressTryAgain(page, press = () => page.keyboard.press('Enter')) {
   await page.evaluate(() => {
     window.asked = 0;
     window.answered = new Promise(resolve => (window.answer = resolve));
   });
   await tryAgain(page).focus();
-  for (let n = 0; n < times; n++) await page.keyboard.press('Enter');
+  await press();
   await expect.poll(() => page.evaluate(() => window.asked)).toBe(1);
 }
 const answer = (page, parts) =>
@@ -443,7 +443,10 @@ test('Try Again brings a class that didn’t load, asks once, and keeps the keyb
   await openFailed(page);
   const middle = ({ x, y, width }) => [x + width / 2, y];
   const before = middle(await tryAgain(page).boundingBox());
-  await pressTryAgain(page, 2);
+  await pressTryAgain(page, async () => {
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+  });
   await expect(tryingAgain(page)).toBeFocused();
   await expect(tryingAgain(page)).toHaveAttribute('aria-disabled', 'true');
   const [across, down] = middle(await tryingAgain(page).boundingBox());
@@ -467,9 +470,10 @@ test('Try Again that fails too says so again, and can be pressed again (A8)', as
   await expect(failure(page)).not.toHaveAttribute('data-before');
   await expect(failure(page)).toHaveText(words);
   await expect(tryAgain(page)).toBeFocused();
-  await pressTryAgain(page);
+  await pressTryAgain(page, () => tryAgain(page).dblclick());
   await answer(page, ARRIVED);
   await expect(names(page)).toHaveText([/^Ava/]);
+  expect(await page.evaluate(() => window.asked)).toBe(1);
 });
 
 test('an answer to Try Again that comes after another class was picked leaves that class alone (A8)', async ({

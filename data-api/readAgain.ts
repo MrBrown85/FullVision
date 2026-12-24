@@ -15,12 +15,21 @@ const LONGEST = 30_000;
 /** Whether this device holds a copy of it. A failed load leaves an empty class in memory when there is none. */
 export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
 
-async function ask(classId: ClassId): Promise<void> {
+async function askServer(classId: ClassId): Promise<void> {
   if (isSupabaseDegraded()) await retrySupabaseRecovery(); // the server was left out since the start
   if (isSupabaseDegraded()) return;
   // Opening a class again from its saved copy would lock the page, and not wait for the server.
   await (hasSavedCopy(classId) ? _handleExternalCourseUpdate(classId, 'gradebook') : initData(classId));
   tellData('data');
+}
+
+/** What is being asked now, one for each class, so two presses, or two pages, wait for the same answer. */
+const asking = new Map<ClassId, Promise<void>>();
+
+function ask(classId: ClassId): Promise<void> {
+  const now = asking.get(classId) ?? askServer(classId).finally(() => asking.delete(classId));
+  asking.set(classId, now);
+  return now;
 }
 
 /** Ends when the server has answered or could not be reached, or after 30 seconds. What it asked goes on, and a late
