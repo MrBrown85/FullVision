@@ -46,7 +46,7 @@ const hasPage = (classId: ClassId): boolean => Boolean(getReturnSettings(classId
 /** Took no work when it was looked at, and whether it had a Student Page: without one nothing was read. */
 const tookNone = new Map<ClassId, boolean>();
 const isTurnedOn = (classId: ClassId): boolean =>
-  tookNone.has(classId) && (GraderWork.workOnInClass(classId) || (!tookNone.get(classId) && hasPage(classId)));
+  tookNone.has(classId) && GraderWork.workOnInClass(classId);
 /** Took no work, and its quiz answers didn't all come. Until they have, it says so. */
 const owed = new Set<ClassId>();
 
@@ -57,7 +57,7 @@ const isWhole = (load: WorkLoad | undefined): boolean => load === 'ready' || loa
 export function readWorkLoad(classId: ClassId): WorkLoad {
   if (inDemoMode()) return 'ready';
   const load = isTurnedOn(classId) ? 'reading' : (loads.get(classId) ?? 'reading');
-  return isWhole(load) && !classId ? 'more' : load;
+  return isWhole(load) && hasQuizzesLeft(classId) ? 'more' : load;
 }
 const hasAll = (classId: ClassId): boolean => inDemoMode() || (isWhole(loads.get(classId)) && !isTurnedOn(classId));
 

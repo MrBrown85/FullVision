@@ -28,7 +28,7 @@ export function useDashboard(classId: ClassId): Dashboard {
     if (isWaiting || !isReachable) return;
     const ask = () => void lookForQuizAnswers(classId).catch(reportError);
     ask();
-    if (hasMoreToAsk(classId) || classId) return;
+    if (!hasMoreToAsk(classId)) return;
     const timer = setInterval(ask, NEW_EVERY_MS);
     return () => clearInterval(timer);
   }, [classId, isWaiting, isReachable, rest]);
