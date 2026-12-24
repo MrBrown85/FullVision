@@ -6,7 +6,7 @@ import { ObsCapture } from '../shared/obs-capture.ts';
 import { PageAssignments } from './page-assignments.ts';
 import { WritingWork } from '../shared/writing-work.ts';
 import { esc } from '../shared/html.ts';
-import { gradebookTakeBackHtml } from './take-back-ui.ts';
+import { gradebookTakeBackHtml, returnKeeps } from './take-back-ui.ts';
 import { tellRefusedPoints } from '../shared/points-typed.ts';
 
 export type GradebookStatusMark = { sid: string; status: string };
@@ -1113,7 +1113,7 @@ export const PageGradebook = (function () {
     if (!klass.student_page || !GradeState.holds(klass)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, _rowIds() as string[]);
     if (!waiting.length) return false;
-    Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
+    returnKeeps(aid, Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting)).enrollment_ids);
     render();
     return true;
   }
