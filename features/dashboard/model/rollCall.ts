@@ -54,7 +54,7 @@ const WORDS: Readonly<Record<RollStudent['stands'], string>> = {
   excused: 'Excused',
 };
 
-function rollName(student: RollStudent, nameOf: (id: StudentId) => string): RollName {
+export function rollName(student: RollStudent, nameOf: (id: StudentId) => string): RollName {
   const { id, stands, isIn, isOnPaper, isLate, mates } = student;
   const said = [
     WORDS[stands] + (stands === 'returned' && isIn ? ', returned' : ''),
