@@ -153,7 +153,8 @@ struct AssignmentsTests {
       try page.spoken.press(Labels.openInTodays)
       return page.opened.last?.hasSuffix("open=\(named)") == true
     }
-    #expect(page.spoken.isOpen(card.title) == true && page.spoken.hasKeyboard.contains(card.title))
+    #expect(page.spoken.isOpen(card.title) == true)
+    try await until { page.spoken.hasKeyboard.contains(card.title) }
     try await page.fold(card.title, open: false)
   }
 
