@@ -215,11 +215,6 @@ private struct NoMatch: View {
   }
 }
 
-extension EnvironmentValues {
-  /// Too narrow for a student's name, score, status and comment on one line.
-  @Entry var isNarrowPage = false
-}
-
 /// What opens over the page.
 private struct WorkOver: View {
   let over: AssignmentsModel.Over
