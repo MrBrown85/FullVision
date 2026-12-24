@@ -348,3 +348,43 @@ test('the list’s grades go up to the report’s last day, and are the year so 
   await expect(rows(page).nth(0)).toContainText('EMG');
   await expect(roster(page).getByText(/^Grades to/)).toHaveCount(0);
 });
+
+test('a drafted sentence edited with two spaces in it is there once, after going away, a reload and an approval (K20 K22 M1)', async ({
+  page,
+}) => {
+  await start(page);
+  await button(page, 'Generate Comment').click();
+  await expect(comment(page)).toContainText('Her best piece');
+  const drafted = await comment(page).innerText();
+  await comment(page).press('Enter');
+  const at = drafted.indexOf(' best piece');
+  await page.getByRole('textbox', { name: 'Teacher Comment', exact: true }).evaluate((box, place) => {
+    box.setSelectionRange(place, place);
+  }, at);
+  await page.keyboard.type('  It shows real care.');
+  const edited = `${drafted.slice(0, at)} It shows real care.${drafted.slice(at)}`;
+  await rows(page).nth(1).getByRole('link').click();
+  await expect(student(page)).not.toHaveText('Cece Adeyemi');
+  await rows(page).nth(0).getByRole('link').click();
+  await expect(comment(page)).toHaveText(edited);
+  await page.reload();
+  await toTerm2(page);
+  await expect(comment(page)).toHaveText(edited);
+  await button(page, 'Approve and Next ›').click();
+  await expect(student(page)).not.toHaveText('Cece Adeyemi');
+  await rows(page).nth(0).getByRole('link').click();
+  await expect(comment(page)).toHaveText(edited);
+  const { narrative, approvedAt } = await saved(page, 'st1');
+  expect(approvedAt).toBeTruthy();
+  expect(narrative.replace(/\s+/g, ' ')).toBe(edited);
+});
+
+test('the Strength box names the skill his comment praises (G14)', async ({ page }) => {
+  await start(page);
+  await roster(page).getByRole('link', { name: 'Raj Venkatesh' }).click();
+  await expect(student(page)).toHaveText('Raj Venkatesh');
+  await button(page, 'Generate Again').click();
+  await expect(box(page, 'Strength')).toContainText('1 in the Comment');
+  await expect(box(page, 'Strength')).toContainText('Hypotheses · 2.0');
+  await expect(comment(page)).toContainText('hypotheses');
+});

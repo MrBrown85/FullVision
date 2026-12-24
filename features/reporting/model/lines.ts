@@ -121,14 +121,26 @@ export function inGroups(groups: readonly (readonly Line[])[]): readonly (readon
   });
 }
 
-/** What stands before each sentence in the comment: a space, or the break between two paragraphs. */
+/** Where the text ends in the words, read from this place on with spaces left aside. -1 where it isn't what comes next. */
+function endOf(text: string, words: string, from: number): number {
+  let at = from;
+  for (const letter of text.replace(/\s+/g, '')) {
+    while (/\s/.test(words.charAt(at))) at += 1;
+    if (!words.startsWith(letter, at)) return -1;
+    at += letter.length;
+  }
+  return at;
+}
+
+/** What stands before each sentence in the comment: a space, or the break between two paragraphs. A sentence is matched
+    without its spaces, as the teacher may have typed two, and none of the comment's words is ever in the answer. */
 export function gapsIn(words: string, lines: readonly Pick<Line, 'text'>[]): readonly string[] {
-  let end = 0;
+  let from = 0;
   return lines.map(({ text }, i) => {
-    const at = words.indexOf(text, end);
-    if (at < 0) return i ? ' ' : '';
-    const gap = words.slice(end, at);
-    end = at + text.length;
-    return i && !gap ? ' ' : gap;
+    const end = endOf(text, words, from);
+    const [space = ''] = /^\s*/.exec(words.slice(from)) ?? [];
+    if (end >= 0) from = end;
+    if (!i) return '';
+    return end >= 0 && space.includes('\n') ? space : ' ';
   });
 }
