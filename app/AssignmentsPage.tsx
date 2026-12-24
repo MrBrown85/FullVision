@@ -129,13 +129,14 @@ type QuizFirst = { readonly grade: (asked: Asked & ShownBy) => void };
 
 const graderFor =
   (classId: ClassId, grading: QuizFirst, byGroup: boolean): OpenGrader =>
-  (assessmentId, students, first, opener, show) =>
+  (assessmentId, students, first, opener, show, isWaiting = false) =>
     grading.grade({
       assessmentId,
       students: rowsOf(classId, students),
       row: students.indexOf(first),
       byGroup,
-      show: quizShow(show),
+      show: isWaiting ? 'toGrade' : 'all',
+      listed: quizShow(show),
       from: opener.getBoundingClientRect(),
       onClosed: () => opener.focus({ preventScroll: true }),
     });
