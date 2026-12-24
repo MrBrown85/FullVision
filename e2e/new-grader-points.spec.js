@@ -358,7 +358,9 @@ for (const [width, font] of SIZES) {
       const isClear = async () => {
         const graded = work === POINTS ? scoreBox(page) : grader(page).getByRole('group', { name: 'Mark' });
         const bar = grader(page).locator('header');
-        const parts = [message, bar, graded, comment(page), foot(page).getByRole('button').last()];
+        // A grade from before the class returned any has no button.
+        const button = await foot(page).getByRole('button').all();
+        const parts = [message, bar, graded, comment(page), ...button.slice(-1)];
         const [said, top, ...others] = await Promise.all(parts.map(part => part.boundingBox()));
         return others.every(
           ({ x, y, width: wide, height: high }) =>
@@ -379,12 +381,19 @@ for (const [width, font] of SIZES) {
         await expect(message).toBeVisible();
         await expect(scoreBox(page)).toHaveValue('6');
         await page.keyboard.press('Tab');
-      } else await next();
+      } else {
+        await next();
+        await grade(page, '6');
+      }
       await expect(nameShown(page)).toHaveText('Sam Blackwood');
+      await waits();
       expect(await height()).toBe(tall);
-      await foot(page)
-        .getByRole('button', { name: /^Return(ed.*)?$/ })
-        .click();
+      expect(await returns()).toEqual(at);
+      const more = name => foot(page).getByRole('button', { name }).click();
+      await more(/^Return$/);
+      await page.getByRole('menuitem', { name: 'Return', exact: true }).click();
+      await more(/^Returned/);
+      expect(await height()).toBe(tall);
       await page.getByRole('menuitem', { name: 'Take Back' }).click();
       await expect(message.getByRole('button', { name: 'Undo' })).toBeVisible();
       expect(await height()).toBe(tall);

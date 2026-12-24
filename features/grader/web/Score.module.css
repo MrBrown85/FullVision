@@ -5,6 +5,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* Room for the hint on two lines, which a weighted score beside it can make of it.  */
+  min-height: 96px;
 }
 
 .about {

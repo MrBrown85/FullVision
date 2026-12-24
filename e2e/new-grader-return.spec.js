@@ -173,7 +173,7 @@ for (const work of [CHECKLISTS, RUBRIC])
         await grader(page)
           .locator('h3')
           .nth(isAtEnd ? -1 : 0)
-          .evaluate(each => each.scrollIntoView({ block: isAtEnd ? 'end' : 'start', behavior: 'instant' }));
+          .evaluate((each, block) => each.scrollIntoView({ block, behavior: 'instant' }), isAtEnd ? 'end' : 'start');
         await expect(foot(page)).not.toContainText('Not returned yet.');
         const before = await cards();
         // By a press that scrolls nothing.
