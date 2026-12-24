@@ -37,7 +37,8 @@ struct AddWorkKeepingTests {
 
   private func path(_ page: Int) throws -> Place {
     let file = "f0000000-0000-4000-8000-00000000001\(page)"
-    let course = try #require(try OneClassChanged().course["id"] as? String)
+    let one = try OneClassChanged()
+    let course = try #require(one.course["id"] as? String)
     let base = [course, work.rawValue, student.rawValue, Self.submission, file].joined(separator: "/")
     return Place(file: file, base: base)
   }
@@ -144,8 +145,9 @@ struct AddWorkKeepingTests {
     // Every page is up, and the server has not said that it has the work.
     #expect(try uploads == names(1...2))
     #expect(waiting == 2)
-    let after = try #require(mac.server.requests.lastIndex { $0.name.hasSuffix(".jpg") })
-    #expect(try after < #require(mac.server.requests.firstIndex { $0.name == "finish_work_upload" }))
+    let lastPage = try #require(mac.server.requests.lastIndex { $0.name.hasSuffix(".jpg") })
+    let finished = try #require(mac.server.requests.firstIndex { $0.name == "finish_work_upload" })
+    #expect(lastPage < finished)
     mac.server.letGo("finish_work_upload")
     try await until { waiting == 0 }
     #expect(try uploads == names(1...2))
@@ -160,9 +162,11 @@ struct AddWorkKeepingTests {
     try await until { own(model)?.alreadyIn.hasPrefix("1 Photo") == true }
     #expect(uploads.isEmpty)
     let page = try #require(try JSONSerialization.jsonObject(with: Data(mac.store.waiting().utf8)) as? [Json]).first
-    let kept = try #require(mac.store.files(of: try #require(page?["id"] as? String)))
+    let id = try #require(page?["id"] as? String)
+    let kept = try #require(mac.store.files(of: id))
     let files = try #require(try JSONSerialization.jsonObject(with: Data(kept.utf8)) as? [String: Json])
-    let photo = try #require(mac.store.file(try #require(files["photo"]?["file"] as? String))).data
+    let name = try #require(files["photo"]?["file"] as? String)
+    let photo = try #require(mac.store.file(name)).data
 
     mac.goOffline(false)
     let again = try mac.desk()
