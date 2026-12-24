@@ -95,7 +95,7 @@ struct PartsPanel: View {
     VStack(spacing: 2) {
       ForEach(panel.on, id: \.key) { part in
         PartRow(part: part, isOn: true, isOpen: isOpen(part.key), model: model)
-          .modifier(MovedPart(part: part, all: panel.on, model: model))
+          .modifier(MovedPart(part: part, model: model))
       }
     }
   }
@@ -139,10 +139,9 @@ private struct OnOff: View {
   }
 }
 
-/// Drags a part to another place. It goes just above the one it is let go on, or last.
+/// Takes a part let go on this one.
 private struct MovedPart: ViewModifier {
   let part: Rules.PartShown
-  let all: [Rules.PartShown]
   let model: PrintReportsModel
   @State private var isOver = false
 
@@ -150,13 +149,7 @@ private struct MovedPart: ViewModifier {
     content
       .overlay(alignment: .top) { if isOver { Look.active.frame(height: 2) } }
       .dropDestination(for: String.self) { dropped, _ in
-        guard let key = dropped.first, key != part.key.rawValue, part.canMove,
-          all.contains(where: { $0.key.rawValue == key && $0.canMove })
-        else { return false }
-        let isLast = part.key == all.last(where: \.canMove)?.key
-        let isPassed = isLast && all.firstIndex { $0.key.rawValue == key }! < all.count - 1
-        model.does("movePart", key, isPassed ? "" : part.key.rawValue)
-        return true
+        dropped.first.map { model.move($0, onto: part.key) } ?? false
       } isTargeted: {
         isOver = $0 && part.canMove
       }

@@ -119,6 +119,16 @@ final class PrintReportsModel {
 
   func does(_ name: String, _ asked: String...) { Task { await canvas.does(name, asked) } }
 
+  /// A part let go on another goes just above it. Moved down onto the last, it goes last. False when it can't go there.
+  func move(_ key: String, onto other: Rules.PartKey) -> Bool {
+    let movable = (state?.panel.on ?? []).filter(\.canMove).map(\.key)
+    guard let from = movable.firstIndex(where: { $0.rawValue == key }), let to = movable.firstIndex(of: other),
+      from != to
+    else { return false }
+    does("movePart", key, to == movable.count - 1 ? "" : other.rawValue)
+    return true
+  }
+
   // MARK: Messages
 
   func takeBack() {

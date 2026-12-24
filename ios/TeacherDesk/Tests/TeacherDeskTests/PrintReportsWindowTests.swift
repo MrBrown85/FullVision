@@ -184,11 +184,8 @@ struct PrintReportsWindowTests {
     let row = try #require(opened.page.spoken.places(of: name).first)
     let at = window.convertPoint(fromScreen: NSPoint(x: row.midX, y: row.midY))
     let drop = Dropped("course-grade", at: at, in: window)
-    let all = [try #require(window.contentView)] + (window.contentView?.all(NSView.self) ?? [])
-    let takers = all.filter { !$0.registeredDraggedTypes.isEmpty }
-    let view = try #require(
-      takers.last { $0.bounds.contains($0.convert(at, from: nil)) },
-      "\(at) in \(takers.map { "\(type(of: $0)) \($0.convert($0.bounds, to: nil))" })")
+    // SwiftUI's own view takes every drop on what it draws.
+    let view = try #require(window.contentView)
     _ = view.draggingEntered(drop)
     _ = view.draggingUpdated(drop)
     try await picture(opened, "part-over")
@@ -199,6 +196,9 @@ struct PrintReportsWindowTests {
         == "header,course-grade,assessments,category-summary"
     }
     try await picture(opened, "part-moved")
+    #expect(!model.move("header", onto: .assessments))
+    #expect(model.move("course-grade", onto: .categorySummary))
+    try await until { order() == ["header", "assessments", "category-summary", "course-grade"] }
   }
 
   /// The class list's grades, and its sheets when a report runs long, to look at.
