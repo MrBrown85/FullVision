@@ -289,6 +289,8 @@ test('counts work sent since the class was read once a card is pressed (D14)', a
   const keepWork = lab => {
     const { rpc } = window._supabase;
     window.__sentWork = [];
+    window.__why = [];
+    Error.stackTraceLimit = 40;
     window.__workReads = 0;
     window._supabase.rpc = (name, params) => {
       if (name !== 'list_course_submissions_since') return rpc(name, params);
@@ -324,8 +326,10 @@ test('counts work sent since the class was read once a card is pressed (D14)', a
   await page.clock.setSystemTime(START + 60_000);
   expect(await reads()).toBe(before);
   await expect(card(page, 'Lab')).not.toContainText('To Grade');
+  await page.evaluate(() => window.__why.push('PRESS'));
   await opener(page, 'Lab').click();
   await expect(card(page, 'Lab')).toContainText('1 To Grade');
+  expect((await page.evaluate(() => window.__why)).join('\n@@ ')).toBe('');
 });
 
 test('asks for a quiz’s answers once its class has come, though the page was open before it (D14)', async ({

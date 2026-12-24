@@ -16,6 +16,9 @@ export function useList(classId: ClassId) {
   // Again once the page is unlocked, when the internet is back, and each time the class comes to rest after a change: its
   // assessments may only have come then. The data layer keeps its own wait between reads.
   useEffect(() => {
+    (window as { __why?: string[] }).__why?.push(
+      `${String(Date.now())} effect ${JSON.stringify([isWaiting, isAway, rest])}`,
+    );
     if (!isWaiting && !isAway) askForSentWork(classId).catch(reportError);
   }, [classId, isWaiting, isAway, rest]);
   return {

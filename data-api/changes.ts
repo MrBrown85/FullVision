@@ -45,6 +45,8 @@ function markMoved(onlyStudent: string | undefined): void {
 }
 
 function note(change: { data?: true; onlyStudent?: string | undefined; saving?: true; moved?: Moved }): void {
+  if (change.data)
+    (window as { __why?: string[] }).__why?.push(`${String(Date.now())} data ${new Error().stack ?? ''}`);
   if (change.data) markMoved(change.onlyStudent);
   if (!waiting) {
     waiting = { data: false, saving: false, moved: [] };

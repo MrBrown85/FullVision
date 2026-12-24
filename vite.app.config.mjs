@@ -113,5 +113,11 @@ export default defineConfig({
     copyAsWritten,
   ],
   server: { port: 8350, strictPort: true },
-  build: { outDir: OUT, emptyOutDir: true, sourcemap: true, rolldownOptions: { input: 'app/index.html' } },
+  build: {
+    outDir: OUT,
+    emptyOutDir: true,
+    minify: false,
+    sourcemap: true,
+    rolldownOptions: { input: 'app/index.html' },
+  },
 });
