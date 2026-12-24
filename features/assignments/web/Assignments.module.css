@@ -202,18 +202,18 @@
   font-weight: 600;
 }
 
-.custom > input {
+.customBox {
   composes: edge from '../../../ui/TextBox.module.css';
   height: 28px;
   border-radius: 7px;
 }
 
-.custom > [type='color'] {
+.customBox[type='color'] {
   width: 36px;
   padding: 2px;
 }
 
-.custom > [type='text'] {
+.customBox[type='text'] {
   flex: 1;
   min-width: 0;
   padding: 0 var(--space-2);

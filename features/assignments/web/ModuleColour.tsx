@@ -67,12 +67,14 @@ function Custom(props: { readonly colour: string; readonly onChoose: (colour: st
       <input
         ref={well}
         type="color"
+        className={css['customBox']}
         aria-label={LABELS.pickColour}
         value={valid ?? props.colour}
         onChange={({ target }) => setTyped(target.value)}
       />
       <input
         type="text"
+        className={css['customBox']}
         maxLength={7}
         spellCheck={false}
         autoComplete="off"
