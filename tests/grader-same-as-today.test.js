@@ -924,7 +924,9 @@ describe('What the Grader reads back', () => {
 describe('Return and Take Back', () => {
   const PAIR = ['st1', 'st2', 'st3']; // st3 is graded separately
 
-  /** What today's foot, Show and Take Back do for each press (assign-returns.ts, take-back-ui.ts). */
+  /** What today's foot, Show and Take Back do for each press (assign-returns.ts, take-back-ui.ts), but for one thing: the
+      foot also asks `returnArea` for marks, so marks drawn in Mark Up on a returned grade wait for a Return there. Neither
+      this nor the new Grader's `readReturnState` asks for them, which comes with Mark Up. */
   function todaysReturns({ ctx, cid }) {
     const { Grader, GraderWork, GradeState } = ctx;
     const everyone = ctx.sortStudents(ctx.getStudents(cid), 'lastName').map(({ id }) => id);
