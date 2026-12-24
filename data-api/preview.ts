@@ -22,7 +22,9 @@ export async function openPreview(
   // It is drawn again when more of the class comes, as its returned grades do.
   const stop = onChange(({ data }) => {
     if (!PreviewStudent.isOpen()) stop();
-    else if (data) PreviewStudent.refresh(classId);
+    else if (!data) return;
+    else if (getReturnSettings(classId).student_page) PreviewStudent.refresh(classId);
+    else PreviewStudent.close();
   });
   return true;
 }

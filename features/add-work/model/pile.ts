@@ -30,6 +30,8 @@ export interface PileFile extends ReadFile {
   readonly isByName: boolean;
   /** Its place in the scan it came off, from 1. 0 for a file. */
   readonly scanPlace: number;
+  /** The upload this device keeps its pages under, '' for none: they are not lost when the page is left. */
+  readonly kept: string;
 }
 
 /** What went wrong with files put on one student. */
@@ -53,7 +55,15 @@ export const TOO_MANY = `A piece of work can have ${MOST_PAGES} pages at most.`;
 
 export const forIdOf = ({ forPlace }: PileFile): AssessmentId | null => forPlace?.assessmentId ?? null;
 
-const NEW = { studentId: null, match: null, note: '', forPlace: null, isByName: false, scanPlace: 0 } as const;
+const NEW = {
+  studentId: null,
+  match: null,
+  note: '',
+  forPlace: null,
+  isByName: false,
+  scanPlace: 0,
+  kept: '',
+} as const;
 
 /** Whether pages fit beside what waits there for the same assessment. */
 function hasRoom({ files }: Pile, studentId: StudentId, forId: AssessmentId | null, pages: number): boolean {
@@ -112,6 +122,10 @@ export function pieceMatched(pile: Pile, file: ReadFile, studentId: StudentId, s
   if (!hasRoom(pile, studentId, null, file.pages)) return waits(pile, { ...piece, note: TOO_MANY });
   return placedOn(pile, piece, studentId);
 }
+
+/** Work the server refused after the teacher had gone on, back on its student. It is whole, so there is no asking for room. */
+export const fileKept = (pile: Pile, file: ReadFile, studentId: StudentId, upload: string): Pile =>
+  placedOn(pile, { ...NEW, ...file, kept: upload }, studentId);
 
 /** The teacher puts a file on a student, after what is there. One that doesn't fit stays where it was. */
 export function fileMoved(pile: Pile, fileId: string, studentId: StudentId): Pile {

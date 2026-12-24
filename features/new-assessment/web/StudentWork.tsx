@@ -32,7 +32,7 @@ const NO_YES = [
 type SetWork = (change: (work: HandInAsked) => HandInAsked) => void;
 
 /** What students are asked to send, in a class with Send Work on. A quiz asks for its answers another way. */
-export function StudentWork({ form }: { readonly form: Form }) {
+export function StudentWork({ form, isQuizOff }: { readonly form: Form; readonly isQuizOff: boolean }) {
   const { classId, draft, editing } = form;
   const offer = useDoor(() => readWorkOffer(classId));
   const isQuiz = useDoor(() => editing !== null && hasQuiz(classId, editing.id));
@@ -40,7 +40,7 @@ export function StudentWork({ form }: { readonly form: Form }) {
   useEffect(() => lookForHandIns(classId), [classId]); // what each piece asks for comes with the work
   const { work } = draft;
   const set: SetWork = change => form.change(now => ({ work: change(now.work) }));
-  if (!offer.isOffered || isQuiz) return null;
+  if (!offer.isOffered || (isQuiz && !isQuizOff)) return null;
   return (
     <Card title={LABELS.studentWork}>
       <div className={css['body']}>

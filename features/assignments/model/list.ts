@@ -17,6 +17,7 @@ import type { CopyThere } from '../../../data-api/otherClasses.ts';
 import { readCopiesThere } from '../../../data-api/otherClasses.ts';
 import { classTakesWork, readShowLists } from '../../../data-api/showLists.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import { offersNewQuiz } from '../../../data-api/quizMaking.ts';
 import type { WorkShow, WorkAsked } from './asked.ts';
 import { hasFilters, isCardOpen, opensFolders, UNGROUPED } from './asked.ts';
 import type { WorkCard } from './card.ts';
@@ -240,6 +241,7 @@ export function readWorkList(classId: ClassId, asked: WorkAsked): WorkList {
   return listNow(classId, asked);
 }
 
-const listNow = keptAsked((classId: ClassId, asked: WorkAsked): WorkList =>
-  listOf(readListed(classId, asked.student), asked),
-);
+const listNow = keptAsked((classId: ClassId, asked: WorkAsked): WorkList => ({
+  ...listOf(readListed(classId, asked.student), asked),
+  mayMakeQuiz: offersNewQuiz(classId),
+}));

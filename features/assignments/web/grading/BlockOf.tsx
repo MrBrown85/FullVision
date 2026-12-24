@@ -114,17 +114,18 @@ function RowOf(props: { readonly assessmentId: AssessmentId; readonly row: Row; 
   );
 }
 
-/** Its place is there whether or not it is, so nothing jumps. What is being typed is saved first: the box is left as the
+/** None while one student is picked: the row under the card has it (CardGrading.tsx). Its place is there whether or not it
+    is, so nothing jumps. What is being typed is saved first: the box is left as the
     button is pressed. */
 function BlockReturn(props: {
   readonly assessmentId: AssessmentId;
   readonly block: Block;
   readonly shown: BlockShown;
 }) {
-  const { classId, tell } = usePage();
+  const { classId, asked, tell } = usePage();
   const place = useRef<HTMLDivElement>(null);
   const { returns, called } = props.shown;
-  if (returns === null) return null;
+  if (returns === null || asked.student) return null;
   return (
     <div ref={place} className={css['return']} tabIndex={-1}>
       {returns !== 'none' && (
