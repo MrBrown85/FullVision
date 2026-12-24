@@ -63,6 +63,7 @@ import { tellData } from './data-heard.ts';
 import { _handoutCommit, assessmentLinkCheck } from './data-resources.ts';
 import { _queuedCardWrites } from './data-student-cards.ts';
 import { lateWorkWindow, untilNotBeforeDue } from './data-work-until.ts';
+import { keepWork, keptWork } from './work-refused-keep.ts';
 import { workKindsEntries, workKindsInto, workKindsNone, workKindsStored } from './data-work-kinds.ts';
 
 export var STUDENT_WORK_MAX_PAGES = 30;
@@ -1066,6 +1067,9 @@ export interface WorkUploadRecord {
   restarting?: boolean;
   /** What the server answered when it refused after the screen said sent. */
   held?: string;
+  /** Held until the teacher adds it again or takes it off, never sent again by itself; room: the pages that would fit. */
+  kept?: boolean;
+  room?: number;
 }
 export function _workUploads() {
   var all = _safeParseLS(_WORK_UPLOADS_KEY, null);
@@ -1096,9 +1100,7 @@ export function _workUploadDrop(key: string) {
 }
 export function _workUploadByBatch(batch: string) {
   var all = _workUploads();
-  var key = Object.keys(all).find(function (k) {
-    return all[k] && all[k].batch === batch;
-  });
+  var key = Object.keys(all).find(k => all[k] && all[k].batch === batch);
   return key ? all[key] : null;
 }
 
@@ -1112,9 +1114,7 @@ export function _workQueued(endpoint: string, match: (payload: QueuePayload) => 
   } catch (e) {
     entries = [];
   }
-  return entries.filter(function (e: B20WorkQueued) {
-    return e && e.payload && match(e.payload);
-  });
+  return entries.filter((e: B20WorkQueued) => e && e.payload && match(e.payload));
 }
 
 /* _workQueued for several endpoints from one read of the outbox: a function
@@ -1129,16 +1129,12 @@ export function _workQueuedReader(endpoints: string[]) {
     each = {};
   }
   return function (endpoint: string, match: (payload: QueuePayload) => unknown) {
-    return (each[endpoint] || []).filter(function (e: B20WorkQueued) {
-      return e && e.payload && match(e.payload);
-    });
+    return (each[endpoint] || []).filter((e: B20WorkQueued) => e && e.payload && match(e.payload));
   };
 }
 
 export function _workAssessmentOfClass(cid: string, aid: string) {
-  return (getAssessments(cid) || []).some(function (a: FvAssessment) {
-    return a && a.id === aid;
-  });
+  return (getAssessments(cid) || []).some((a: FvAssessment) => a && a.id === aid);
 }
 
 /* What the screens read for a signed-in class: the shape
@@ -1226,9 +1222,7 @@ export function _workServerView(cid: string): FvStoredWork {
     .map(function (k) {
       return uploads[k];
     })
-    .filter(function (u) {
-      return u && u.cid === cid;
-    })
+    .filter(u => u && u.cid === cid && !(u.held && keptWork.keep))
     .sort(function (x, y) {
       return String(x.at).localeCompare(String(y.at));
     })
@@ -1716,6 +1710,16 @@ export function _workUploadAbandon(key: string) {
   });
 }
 
+/* A start that came to nothing: its photos go, unless no screen waits for the answer and this app keeps them. */
+export function _workCouldNotStart(key: string, quiet?: boolean) {
+  var told = !_workAwaited[key];
+  if (told && keepWork(key, { result: 'store_failed' })) return Promise.resolve({ result: 'store_failed' });
+  return _workUploadAbandon(key).then(function () {
+    if (told && !quiet) _workNoteDropped();
+    return { result: 'store_failed' };
+  });
+}
+
 /* start_work_upload answered (from the call itself, or from the outbox's
    own event after a reload). `ready`: the waiting pages take the server's
    ids and go up. Anything else, while Add Work's screen still waits for
@@ -1731,8 +1735,10 @@ export function _workUploadStarted(key: string, data: unknown) {
   var told = !_workAwaited[key];
   if (!rec) return Promise.resolve(res || { result: 'store_failed' });
   if (rec.server && rec.restartKey !== key) return Promise.resolve({ result: 'sent' });
-  if (!res || res.result !== 'ready') {
-    if (told && _workRefusedAfterSent(rec, res)) return Promise.resolve({ result: 'sent', queued: true });
+  // An app that keeps refused work sends no Replace Them later than the teacher's own press.
+  if (!res || res.result !== 'ready' || (told && rec.mode === 'replace' && keptWork.keep)) {
+    if (told && (keepWork(key, res) || _workRefusedAfterSent(rec, res)))
+      return Promise.resolve({ result: 'sent', queued: true });
     return _workUploadAbandon(key).then(function () {
       if (told) _workNoteDropped();
       _workWriteLanded(rec.cid);
@@ -1749,10 +1755,7 @@ export function _workUploadStarted(key: string, data: unknown) {
   });
   var q = _wireWorkQueue();
   if (!q || files.length !== (rec.ids || []).length) {
-    return _workUploadAbandon(key).then(function () {
-      if (told) _workNoteDropped();
-      return { result: 'store_failed' };
-    });
+    return _workCouldNotStart(key);
   }
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
@@ -1781,10 +1784,7 @@ export function _workUploadStarted(key: string, data: unknown) {
     })
     .then(function (done) {
       if (done.bad) {
-        return _workUploadAbandon(key).then(function () {
-          if (told) _workNoteDropped();
-          return { result: 'store_failed' };
-        });
+        return _workCouldNotStart(key);
       }
       var now = _workUploads();
       var held = now[rec.key];
@@ -1916,7 +1916,7 @@ export async function _workCommit(batch: PqCommitArg): Promise<PqResult> {
   if (!res || res.error) return { error: (res && res.error) || { message: 'no answer', status: 503 } };
   var data = _rpcObject(res.data) || {};
   var cid = (rec && rec.cid) || batch.ids.course!;
-  if (data.result === 'sent' || data.result === 'already_sent') {
+  if (data.result === 'sent' || (data.result === 'already_sent' && !(rec && keepWork(rec.key, data)))) {
     if (data.result === 'sent' && data.submission) _workServerTake(cid, data.submission);
     if (rec) _workUploadDrop(rec.key);
     _workWriteLanded(cid);
@@ -1952,7 +1952,7 @@ export async function _workCommit(batch: PqCommitArg): Promise<PqResult> {
 export function _workRestart(rec: WorkUploadRecord, mode?: string) {
   var all = _workUploads();
   var held = all[rec.key];
-  if (!held || held.restarting) return;
+  if (!held || held.restarting || held.kept) return;
   var newKey = _newEntryId();
   held.restarting = true;
   delete held.server;
@@ -2028,9 +2028,7 @@ export function _serverTeacherWork(cid: string, sid: string, aid: string, pages:
         if (res && res.error) {
           if (!res.error.handledSessionExpired) console.warn('start_work_upload failed:', res.error);
           // Refused (the outbox's dead letter says so on the sync dot): the photos go.
-          return _workUploadAbandon(rec.key).then(function () {
-            return { result: 'store_failed' };
-          });
+          return _workCouldNotStart(rec.key, true);
         }
         return _workUploadStarted(rec.key, res && res.data);
       });
@@ -2060,7 +2058,7 @@ export function _serverDeleteWork(cid: string, sid: string, aid: string) {
     var uploads = _workUploads();
     var mine = Object.keys(uploads).filter(function (k) {
       var u = uploads[k];
-      return u && u.cid === cid && u.sid === sid && u.aid === aid;
+      return u && u.cid === cid && u.sid === sid && u.aid === aid && !u.kept;
     });
     var ids: string[] = [];
     mine.forEach(function (k) {
@@ -2179,7 +2177,7 @@ export function _onWorkWriteEvent(kind: string, endpoint: string, payload: Queue
   try {
     if (endpoint === 'start_work_upload' && payload && payload.p_idempotency_key) {
       if (kind === 'flush:success') _workUploadStarted(payload.p_idempotency_key as string, data);
-      else _workUploadAbandon(payload.p_idempotency_key as string);
+      else _workCouldNotStart(payload.p_idempotency_key as string, true);
     }
     if (kind !== 'flush:dead-letter') return;
     var cid =

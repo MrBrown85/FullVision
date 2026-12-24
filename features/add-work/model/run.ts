@@ -8,8 +8,8 @@ import type { Cell } from '../../../data-api/marks.ts';
 import { picked } from './choices.ts';
 import type { NotAdded } from './notAdded.ts';
 import { rowWords } from './notAdded.ts';
-import type { Pile } from './pile.ts';
-import { filesOff } from './pile.ts';
+import type { Pile, ReadFile } from './pile.ts';
+import { fileKept, filesOff } from './pile.ts';
 import type { Write } from './writes.ts';
 import { workFor } from './where.ts';
 
@@ -131,8 +131,17 @@ function turnedAway({ pile, run }: Adding, tried: Try, refused: NotAdded): Addin
   return { pile, run: next };
 }
 
-function told(adding: Adding, tried: Try, { state, why, room, upload }: Sent): Adding {
-  if (state === 'in') return taken(adding, tried);
+/** This device has their pages under the newest upload now. */
+const keptUnder = ({ pile, run }: Adding, { fileIds }: Try, upload: string): Adding => ({
+  pile: upload
+    ? { ...pile, files: pile.files.map(file => (fileIds.includes(file.id) ? { ...file, kept: upload } : file)) }
+    : pile,
+  run,
+});
+
+function told(was: Adding, tried: Try, { state, why, room, upload }: Sent): Adding {
+  if (state === 'in') return taken(was, tried);
+  const adding = keptUnder(was, tried, upload);
   if (state === 'refused') return turnedAway(adding, { ...tried, upload }, { why: why ?? 'not_saved', room });
   const tries = [...adding.run.tries.filter(each => !isTryOf(tried)(each)), { ...tried, upload, refused: null }];
   return { ...adding, run: { ...adding.run, tries } };
@@ -141,6 +150,25 @@ function told(adding: Adding, tried: Try, { state, why, room, upload }: Sent): A
 /** What came of one student's pages. */
 export const answered = (adding: Adding, write: Write, hashes: readonly string[], sent: Sent): Adding =>
   told(adding, { ...write, hashes, upload: '', refused: null }, sent);
+
+/** Work the server refused the last time the teacher was here, or on another page: back on its student, with the reason. */
+export function broughtBack(adding: Adding, cell: Cell, shortName: string, file: ReadFile, upload: string): Adding {
+  const { pile, run } = adding;
+  const before = tryOf(run, cell.studentId, null);
+  const tried: Try = {
+    cell,
+    forId: null,
+    shortName,
+    fileIds: [...(before?.fileIds ?? []), file.id],
+    hashes: [],
+    scanPlace: 0,
+    upload,
+    refused: null,
+  };
+  const { why, room } = readUpload(cell, upload, []);
+  const now = { pile: fileKept(pile, file, cell.studentId, upload), run };
+  return turnedAway(now, tried, { why: why ?? 'not_saved', room });
+}
 
 /** Asks again about each that is on its way, or that this device sends again by itself. */
 export function lookedAgain(adding: Adding): Adding {
