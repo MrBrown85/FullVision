@@ -23,3 +23,10 @@
   outline: 2px solid var(--active);
   outline-offset: 1px;
 }
+
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .return {
+    border: 1px solid ButtonBorder;
+  }
+}

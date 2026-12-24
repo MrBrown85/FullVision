@@ -29,7 +29,10 @@ test.describe('with forced colours', () => {
     await onlyChosen(page.getByRole('tab'), await page.getByRole('tab').nth(1).innerText());
     expect(await styleOf(page.getByRole('tab').first(), 'borderBottomWidth')).toBe('0px');
     expect(await lineOf(page.locator('span[aria-current="page"]')), 'the path').toBe('none');
-    expect(await lineOf(page.locator('button[aria-current]')), 'the chosen class').toBe('underline');
+    expect(
+      await lineOf(page.locator('button[aria-current]').getByText('Science 8', { exact: true })),
+      'the chosen class',
+    ).toBe('underline');
   });
 
   test('a switch that can be let go has a line under its choice', async ({ page }) => {
@@ -55,6 +58,12 @@ test.describe('with forced colours', () => {
     const card = page.locator('main').getByRole('article').first();
     await expect(card).toBeVisible();
     expect(await styleOf(card, 'borderTopWidth')).toBe('1px');
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Reset Demo Data' }).click();
+    const box = page.locator('[role=dialog], [role=alertdialog]').locator('..');
+    expect(await styleOf(box, 'borderTopWidth'), 'the question box').toBe('1px');
+    for (const answer of ['Reset', 'Cancel'])
+      expect(await styleOf(page.getByRole('button', { name: answer, exact: true }), 'borderTopWidth')).toBe('1px');
   });
 });
 

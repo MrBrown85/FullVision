@@ -70,6 +70,13 @@
   filter: brightness(0.92);
 }
 
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .primary {
+    border: 1px solid ButtonBorder;
+  }
+}
+
 .secondary {
   background: var(--surface-2);
 }

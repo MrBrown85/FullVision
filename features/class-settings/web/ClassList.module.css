@@ -83,6 +83,19 @@
   font-weight: 600;
 }
 
+/* High Contrast: the chosen one's line is under its name, with room for it, and not under every word (app/base.css). */
+@media (forced-colors: active) {
+  .row[aria-current] {
+    text-decoration: none;
+  }
+
+  .row[aria-current] .name {
+    padding-bottom: var(--space-1);
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 3px;
+  }
+}
+
 .line {
   color: var(--text-2);
   font-size: var(--text-xs);
@@ -123,12 +136,5 @@
     max-height: 40vh;
     border-right: 0;
     border-bottom: 1px solid var(--divider-subtle);
-  }
-}
-
-/* Forced colours take the chosen class's fill away. A line down its side: the outline is the keyboard's. */
-@media (forced-colors: active) {
-  .row[aria-current] {
-    border-left: 2px solid Highlight;
   }
 }
