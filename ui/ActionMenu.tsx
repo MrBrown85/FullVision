@@ -27,20 +27,21 @@ export function ActionMenu(props: {
   readonly isJoined?: boolean;
   /** For one at the bottom of its page. */
   readonly opensUp?: boolean;
-  /** Opened with the mouse too, the keyboard is on its first action. */
+  /** As a page's own ⋯ is: the keyboard starts on its first action, with the mouse too, and Tab shuts it. */
   readonly startsOnFirst?: boolean;
   /** Words under the actions. */
   readonly foot?: string | undefined;
   readonly children?: ReactNode;
 }) {
+  const { startsOnFirst = false } = props;
   const [isOpen, setIsOpen] = useState(false);
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen || !startsOnFirst) return undefined;
     // Tab leaves the menu, so it shuts.
     const leave = ({ key }: KeyboardEvent) => key === 'Tab' && setIsOpen(false);
     document.addEventListener('keydown', leave, true);
     return () => document.removeEventListener('keydown', leave, true);
-  }, [isOpen]);
+  }, [isOpen, startsOnFirst]);
   return (
     <MenuTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button
@@ -50,11 +51,7 @@ export function ActionMenu(props: {
         {props.children ?? <Icon name="more" />}
       </Button>
       <Popover className={css['menu'] ?? ''} placement={props.opensUp ? 'top end' : 'bottom end'} offset={4}>
-        <Menu
-          className={css['list'] ?? ''}
-          aria-label={props.label}
-          {...(props.startsOnFirst && { autoFocus: 'first' })}
-        >
+        <Menu className={css['list'] ?? ''} aria-label={props.label} {...(startsOnFirst && { autoFocus: 'first' })}>
           <Items actions={props.actions} />
         </Menu>
         {props.foot && <p className={css['foot']}>{props.foot}</p>}

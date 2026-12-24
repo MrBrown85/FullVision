@@ -413,3 +413,18 @@ test('the / menu lists the most used starter first, and Edit My Starters… open
   await offers.filter({ hasText: 'Edit My Starters…' }).click();
   await expect(page).toHaveURL(NEW_APP + '/observations/starters');
 });
+
+test('typing right after a press on a name keeps that student in the box (B9)', async ({ page }) => {
+  await openWith(page, NOTE);
+  await page.evaluate(async () => {
+    [...document.querySelectorAll('aside li a')].find(({ textContent }) => /Cece/.test(textContent)).click();
+    // As soon as the press is drawn, before the page has settled.
+    await new Promise(queueMicrotask);
+    const box = document.querySelector('main textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'Typed at once');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(noteBox(page)).toHaveValue('Typed at once');
+  const inBox = page.getByRole('region', { name: 'Add Observation' });
+  await expect(inBox.getByRole('button', { name: 'Remove Cece Adeyemi' })).toBeVisible();
+});
