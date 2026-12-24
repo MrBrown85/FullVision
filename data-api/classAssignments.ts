@@ -27,11 +27,13 @@ import {
   NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
   pieceTotal,
+  refreshStudentWork,
   saveDashboardPrefs,
   tintText,
 } from './layer.ts';
+import { isLocked } from './open.ts';
 import { everyone } from './students.ts';
-import { holdsGrades } from './waiting.ts';
+import { holdsGrades, lookForQuizzes } from './waiting.ts';
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -158,6 +160,17 @@ export const readAssignments = kept((classId: ClassId): readonly Assignment[] =>
   const pieces = listOf(getAssessments(classId)).map(fieldsOf);
   return inTheirOrder(pieces).map(piece => toAssignment(classId, piece, studentIds, holds));
 });
+
+/** Asks the server what students have sent since the class was read, which a hand-in doesn't bring by itself, and counts it
+ * as it comes. A refused read leaves the counts as they were. It may be asked often: the data layer reads the work at most
+ * every 30 seconds, and a quiz every two minutes. Nothing is asked while the page is locked.
+ * The Dashboard's `lookForWork` (data-api/work.ts) replaces it once both are on main. */
+export async function askForSentWork(classId: ClassId): Promise<void> {
+  if (isLocked()) return;
+  const work = refreshStudentWork(classId);
+  lookForQuizzes(classId);
+  await work;
+}
 
 /** The module folders the teacher left closed in this class, kept with their settings. '__none__' is Ungrouped's. Until
  * the first is kept there, they are the ones an older FullVision kept on this device, as in today's page. */
