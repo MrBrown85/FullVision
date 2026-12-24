@@ -84,9 +84,10 @@ private struct PieceInside: View {
         Line().stroke(Look.border, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(height: 1)
         HStack(spacing: Look.space4) {
           Label(Labels.onlyYou, systemImage: "lock").foregroundStyle(Look.text2)
-          TextLink(
-            piece.status == .missing ? Labels.enterScoreInAssignments : Labels.openInAssignments,
-            model.assessmentPage(piece.id))
+          Button(piece.status == .missing ? Labels.enterScoreInAssignments : Labels.openInAssignments) {
+            model.openAssessment(piece.id)
+          }
+          .buttonStyle(.link)
         }
         .font(.system(size: Look.textSm, weight: .semibold))
       }

@@ -139,10 +139,14 @@ private struct ScoreEvidence: View {
 
   var body: some View {
     if let id = line.assessmentId {
-      Link(destination: model.assessmentPage(id)) { row }
-        .buttonStyle(.plain)
-        .help(Labels.openInAssignments)
-        .accessibilityLabel("\(line.score), \(line.title), \(line.day)")
+      Button {
+        model.openAssessment(id)
+      } label: {
+        row
+      }
+      .buttonStyle(.plain)
+      .help(Labels.openInAssignments)
+      .accessibilityLabel("\(line.score), \(line.title), \(line.day)")
     } else {
       row.accessibilityElement(children: .combine)
     }
