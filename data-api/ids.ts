@@ -5,6 +5,7 @@ import { _resolveKnownId } from '../shared/data-pending-ids.ts';
 
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
+/** A question of a quiz. */
 
 export type AssessmentId = Id<'assessment'>;
 export type BulletinId = Id<'bulletin'>;
@@ -19,6 +20,7 @@ export type CompetencyId = Id<'competency'>;
 export type FolderId = Id<'folder'>;
 export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
+export type QuestionId = Id<'question'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
 /** A sentence starter. */
@@ -48,6 +50,7 @@ export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'com
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
+export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toStudentId = (value: unknown): StudentId => idOf(value, 'student');

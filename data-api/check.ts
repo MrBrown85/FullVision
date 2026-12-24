@@ -1,6 +1,8 @@
 // Values from the data layer, checked as they arrive. Its own types are loose, so the door reads each one as unknown.
 
-export function fieldsOf(value: unknown): Readonly<Record<string, unknown>> {
+export type Fields = Readonly<Record<string, unknown>>;
+
+export function fieldsOf(value: unknown): Fields {
   return isFields(value) ? value : {};
 }
 
