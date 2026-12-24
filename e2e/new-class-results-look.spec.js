@@ -33,42 +33,52 @@ const allDone = (page, gradingSystem) =>
     [DONE, gradingSystem],
   );
 
-/** How much room each line in the middle of the ring has, from its nearest corner to the ring. A line is as tall as its
-    capitals and digits, about 0.72 of its font's size. */
-const roomInRing = page =>
+/** Each word in the middle of the ring: the least room between its ink and the ring, in pixels, and how far down it is. */
+const wordsInRing = page =>
   panel(page)
     .getByRole('img', { name: /Complete/ })
     .evaluate(svg => {
       const box = svg.getBoundingClientRect();
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
       const inner = 52 - 16 / 2;
-      const words = document.createTreeWalker(svg.nextElementSibling, NodeFilter.SHOW_TEXT);
-      const lines = [];
-      while (words.nextNode()) {
-        const range = document.createRange();
-        range.selectNodeContents(words.currentNode);
-        const tall = parseFloat(getComputedStyle(words.currentNode.parentElement).fontSize) * 0.72;
-        for (const line of range.getClientRects()) {
-          const far = [line.left - x, line.right - x].map(Math.abs);
-          const high = Math.abs(line.top + line.height / 2 - y) + tall / 2;
-          lines.push(inner - Math.hypot(Math.max(...far), high));
+      const pen = document.createElement('canvas').getContext('2d');
+      const texts = document.createTreeWalker(svg.nextElementSibling, NodeFilter.SHOW_TEXT);
+      const found = [];
+      while (texts.nextNode()) {
+        const { font, letterSpacing } = getComputedStyle(texts.currentNode.parentElement);
+        Object.assign(pen, { font, letterSpacing });
+        for (const { 0: word, index } of texts.currentNode.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(texts.currentNode, index);
+          range.setEnd(texts.currentNode, index + word.length);
+          const at = range.getBoundingClientRect();
+          const ink = pen.measureText(word);
+          const line = at.top + ink.fontBoundingBoxAscent;
+          const across = [at.left - ink.actualBoundingBoxLeft - x, at.left + ink.actualBoundingBoxRight - x];
+          const down = [line - ink.actualBoundingBoxAscent - y, line + ink.actualBoundingBoxDescent - y];
+          const far = Math.hypot(Math.max(...across.map(Math.abs)), Math.max(...down.map(Math.abs)));
+          found.push({ word, room: Math.round((inner - far) * 10) / 10, top: at.top });
         }
       }
-      return lines;
+      return found;
     });
 
 for (const style of ['proficiency', 'letter', 'both'])
-  test(`the words in the middle of the ring stay clear of it (C6, ${style})`, async ({ page }) => {
+  test(`the words in the middle of the ring stay clear of it (C6, ${style})`, async ({ page }, info) => {
     await allDone(page, style);
     await openGradebook(page);
     await open(page, DONE);
-    await expect(panel(page).getByText('100%', { exact: true })).toBeVisible();
     for (const font of FONTS) {
       await useFont(page, font);
-      const room = await roomInRing(page);
-      expect(room, font).toHaveLength(3); // the figure, "Class" and "Average"
-      // The wide font is wider than any the app is drawn in, and "100%" can't fit in it at this size: there, the words.
-      for (const each of font === 'wide' ? room.slice(1) : room) expect(each, `${font}: ${room}`).toBeGreaterThan(2);
+      const words = await wordsInRing(page);
+      const said = `${font} font: ${words.map(({ word, room }) => `${word} ${room}`).join(', ')}`;
+      info.annotations.push({ type: 'room in the ring, in pixels', description: said });
+      expect(words.map(({ word }) => word)).toEqual(['100%', 'Class', 'Average']);
+      const [figure, first, second] = words;
+      expect(second.top, said).toBeGreaterThan(first.top);
+      // The wide font is wider than any the app is drawn in, and "100%" can't fit in it at this size.
+      for (const { room } of font === 'wide' ? [first, second] : [figure, first, second])
+        expect(room, said).toBeGreaterThan(2);
     }
   });
 
@@ -133,6 +143,25 @@ for (const colorScheme of ['light', 'dark']) {
       await expect(parts(page).first()).toBeVisible();
       await areTold(parts(page), by);
     });
+
+  test(`in High Contrast the ring keeps its colours (C6, ${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, forcedColors: 'none' });
+    await openGradebook(page);
+    await open(page, DONE);
+    const parts = panel(page)
+      .getByRole('img', { name: /Complete/ })
+      .locator('circle');
+    const strokes = () => parts.evaluateAll(all => all.map(part => getComputedStyle(part).stroke));
+    const before = await strokes();
+    // The ring behind, then Complete, Incomplete, Unmarked and Missing: nobody is Excused.
+    expect(new Set(before).size).toBe(5);
+    await page.emulateMedia(forced);
+    expect(await strokes()).toEqual(before);
+    for (const part of await parts.all()) {
+      const { stroke, page: behind } = await painted(part);
+      expect(stroke).not.toBe(behind);
+    }
+  });
 
   for (const [what, work, words] of COUNTS)
     test(`in High Contrast ${what} has an edge, and stays where it was (D1 G2, ${colorScheme})`, async ({ page }) => {
