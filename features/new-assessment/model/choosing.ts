@@ -1,7 +1,7 @@
 // Choose Competencies: which show for a search, in their folders.
 import type { FolderId } from '../../../data-api/ids.ts';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
-import type { Choosable } from '../../../data-api/newAssessment.ts';
+import type { Choosable } from '../../../data-api/choosable.ts';
 import { LABELS } from './labels.ts';
 
 export interface ChoosingFolder {

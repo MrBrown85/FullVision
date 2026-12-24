@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NOT_OPEN } from '../app/notOpen.ts';
 import { useClassFor } from '../app/useClassFor.ts';
 import { openClass } from '../data-api/open.ts';
+import { NO_LINK } from '../features/new-assessment/model/draft.ts';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { _classUnavailable } from '../shared/class-state.ts';
 import { _onCourseCreated } from '../shared/data-created.ts';
@@ -122,14 +123,14 @@ it('opens a class made here from a link with its first id, long after the server
 
 it('makes the work in a class the server names while its form is filled in', async () => {
   have({ id: 'cabc123', __pendingLocalId: 'cabc123' });
-  mount(() => useNewAssessment('cabc123', []));
+  mount(() => useNewAssessment({ classId: 'cabc123', link: NO_LINK, edit: null }));
   await vi.waitFor(() => expect(shown).toBeDefined());
   shown.change({ title: 'Quiz', scoring: 'points', points: '10' });
   await vi.waitFor(() => expect(shown.draft.title).toBe('Quiz'));
   _onCourseCreated({ kind: 'course', localId: 'cabc123', cid: 'cabc123', entryId: 'e1' }, NAMED);
   await vi.waitFor(() => expect(shown.classId).toBe(NAMED));
   expect(shown.draft.title).toBe('Quiz');
-  expect(shown.create()).toBe(true);
+  expect(await shown.save('create')).toMatchObject({ stop: null });
   expect(getAssessments(NAMED)).toEqual([expect.objectContaining({ title: 'Quiz' })]);
 });
 
@@ -137,23 +138,23 @@ it('takes a second press right after the stop for a deleted rubric as the same o
   const [A, B] = [1, 2].map(n => `d0000000-0000-4000-8000-00000000000${n}`);
   have({ id: NAMED });
   saveRubrics(NAMED, [{ id: A, name: 'Lab', criteria: [] }]);
-  mount(() => useNewAssessment(NAMED, []));
+  mount(() => useNewAssessment({ classId: NAMED, link: NO_LINK, edit: null }));
   await vi.waitFor(() => expect(shown).toBeDefined());
   shown.change({ title: 'Quiz', scoring: 'rubric', rubricId: A });
   await vi.waitFor(() => expect(shown.draft.rubricId).toBe(A));
   saveRubrics(NAMED, [{ id: B, name: 'Other', criteria: [] }]);
   await vi.waitFor(() => expect(shown.draft.rubricId).toBeNull());
-  expect(shown.create()).toBe(false);
+  expect(await shown.save('create')).toBeNull();
   await vi.waitFor(() => expect(shown.problemAt('rubric')).toMatch(/taken off here: Lab\.$/));
-  expect(shown.create()).toBe(false);
+  expect(await shown.save('create')).toBeNull();
   await new Promise(done => setTimeout(done, 510));
-  expect(shown.create()).toBe(true);
+  expect(await shown.save('create')).toMatchObject({ stop: null });
   expect(getAssessments(NAMED)).toHaveLength(1);
 });
 
 it('opens no form in a class that is no longer theirs', async () => {
   have({ id: NAMED });
-  mount(() => useNewAssessment(NAMED, []));
+  mount(() => useNewAssessment({ classId: NAMED, link: NO_LINK, edit: null }));
   await vi.waitFor(() => expect(shown).toBeDefined());
   saveCourses({});
   await vi.waitFor(() => expect(shown.readiness).toBe('not allowed'));
@@ -166,11 +167,11 @@ it('makes nothing in a class that has not loaded, whatever is typed', async () =
   have({ id: NAMED });
   expect(await openClass(NAMED)).toBe(true);
   expect(courseLoadFailed(NAMED)).toBe(true);
-  mount(() => useNewAssessment(NAMED, []));
+  mount(() => useNewAssessment({ classId: NAMED, link: NO_LINK, edit: null }));
   await vi.waitFor(() => expect(shown?.readiness).toBe('failed'));
   shown.change({ title: 'Quiz' });
   await vi.waitFor(() => expect(shown.draft.title).toBe('Quiz'));
-  expect(shown.create()).toBe(false);
+  expect(await shown.save('create')).toBeNull();
   expect(getAssessments(NAMED)).toEqual([]);
   expect(shown.draft.title).toBe('Quiz');
   await vi.waitFor(() => expect(shown.problemAt('form')).toMatch(/^This assessment wasn’t created/));

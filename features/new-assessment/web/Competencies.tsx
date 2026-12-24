@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import type { CompetencyId } from '../../../data-api/ids.ts';
-import { readChoosable, readRubrics } from '../../../data-api/newAssessment.ts';
+import { readChoosable } from '../../../data-api/choosable.ts';
+import { readRubrics } from '../../../data-api/newAssessment.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { AddChip } from '../../../ui/AddChip.tsx';
 import { Card } from '../../../ui/Card.tsx';
@@ -9,13 +10,24 @@ import { countsTowardNone, isFromRubric } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import { hasCompetencies } from '../model/scoring.ts';
 import { ChooseCompetencies } from './ChooseCompetencies.tsx';
+import { Core } from './Core.tsx';
 import css from './NewAssessment.module.css';
 import type { Form } from './useNewAssessment.tsx';
 
-/** The competencies it is linked to. A rubric that scores some decides them. */
+/** What it is linked to: the class's competencies, and BC's Core Competencies. */
 export function Competencies({ form }: { readonly form: Form }) {
+  const isShown = useDoor(() => hasCompetencies(form.classId, form.draft.scoring));
+  return (
+    <Card title={LABELS.competencies}>
+      {isShown && <Linked form={form} />}
+      <Core form={form} />
+    </Card>
+  );
+}
+
+/** A rubric that scores some decides them. */
+function Linked({ form }: { readonly form: Form }) {
   const { classId, draft, change } = form;
-  const isShown = useDoor(() => hasCompetencies(classId, draft.scoring));
   const rubrics = useDoor(() => readRubrics(classId));
   const isFixed = isFromRubric(draft, rubrics);
   const [isChoosing, setIsChoosing] = useState(false);
@@ -27,9 +39,8 @@ export function Competencies({ form }: { readonly form: Form }) {
     change(now => ({ competencyIds: now.competencyIds.filter(chosen => chosen !== id) }));
     row.current?.querySelector<HTMLElement>(':scope > button')?.focus();
   };
-  if (!isShown) return null;
   return (
-    <Card title={LABELS.competencies}>
+    <div>
       <div ref={row} className={css['chosen']} data-wrong={!!problem || undefined}>
         <Chips form={form} onRemove={isFixed ? null : remove} />
         {!isFixed && (
@@ -58,7 +69,7 @@ export function Competencies({ form }: { readonly form: Form }) {
           }}
         />
       )}
-    </Card>
+    </div>
   );
 }
 

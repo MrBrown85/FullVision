@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
 import type { RubricId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -7,36 +7,66 @@ import { Field } from '../../../ui/Field.tsx';
 import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import { Stepper } from '../../../ui/Stepper.tsx';
+import { factorStepped, factorTyped } from '../model/factor.ts';
 import { LABELS } from '../model/labels.ts';
 import { pointsFrom } from '../model/points.ts';
 import { rubricName, scoringWays } from '../model/scoring.ts';
 import css from './NewAssessment.module.css';
 import own from './Scoring.module.css';
 import type { Form } from './useNewAssessment.tsx';
+import { Worth } from './Worth.tsx';
 
 /** How it is scored, with only what that needs. */
 export function Scoring({ form }: { readonly form: Form }) {
-  const { draft, change } = form;
+  const { draft } = form;
   const segments = useDoor(() => scoringWays(form.classId, draft.scoring));
   return (
     <Card
       title={LABELS.scoring}
       beside={
-        <div className={own['ways']}>
-          <Segments
-            label={LABELS.scoring}
-            kind="toggles"
-            segments={segments}
-            chosen={draft.scoring}
-            onChoose={scoring => change({ scoring, isAsLast: false })}
-          />
-        </div>
+        <>
+          <div className={own['ways']}>
+            <Segments
+              label={LABELS.scoring}
+              kind="toggles"
+              segments={segments}
+              chosen={draft.scoring}
+              onChoose={form.chooseScoring}
+            />
+          </div>
+          {draft.scoring !== 'dibels' && <Factor form={form} />}
+        </>
       }
     >
       {draft.isAsLast && <p className={css['hint']}>{LABELS.asLast}</p>}
       {draft.scoring === 'rubric' && <RubricChoice form={form} />}
       {draft.scoring === 'points' && <Points form={form} />}
+      {draft.scoring === 'competencies' && <p className={css['hint']}>{LABELS.eachScored}</p>}
+      {draft.scoring === 'dibels' && <p className={css['hint']}>{LABELS.aboutDibels}</p>}
+      <Worth form={form} />
     </Card>
+  );
+}
+
+/** At the end of the row. A reading benchmark counts toward no grade, so it has none. */
+function Factor({ form }: { readonly form: Form }) {
+  const { draft, change } = form;
+  const id = useId();
+  return (
+    <div className={own['factor']}>
+      <label htmlFor={id}>{LABELS.factor}</label>
+      <Stepper
+        id={id}
+        less={LABELS.lowerFactor}
+        more={LABELS.raiseFactor}
+        keys="decimal"
+        text={draft.factorTyped ?? String(draft.factor)}
+        onType={text => change(now => factorTyped(text, now))}
+        onLeave={() => change({ factorTyped: null })}
+        onStep={by => change(now => factorStepped(now, by))}
+      />
+    </div>
   );
 }
 

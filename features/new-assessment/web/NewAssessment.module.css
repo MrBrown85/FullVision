@@ -77,56 +77,7 @@
   text-decoration: underline;
 }
 
-.foot {
-  flex: none;
-  border-top: 1px solid var(--divider-medium);
-  background: var(--surface);
-}
-
-.foot > .form {
+.twoLinks {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding-block: 10px;
-}
-
-.more {
-  display: grid;
-  flex: 1 1 260px;
-  font-size: var(--text-sm);
-}
-
-.more > span {
-  color: var(--text-2);
-  font-size: var(--text-xs);
-}
-
-.more > .link {
-  justify-self: start;
-}
-
-/* Together at the right, on a row of their own when the foot is narrow. */
-.answers {
-  display: flex;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.needs {
-  font-size: var(--text-sm);
-}
-
-.gone,
-.stop {
-  flex: 1 1 100%;
-  font-size: var(--text-sm);
-}
-
-.gone:empty {
-  margin-bottom: calc(-1 * var(--space-2));
-}
-
-.stop {
-  composes: problem from '../../../ui/Labelled.module.css';
+  gap: var(--space-3);
 }

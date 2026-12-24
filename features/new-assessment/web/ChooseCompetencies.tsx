@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
-import { readChoosable } from '../../../data-api/newAssessment.ts';
+import { readChoosable } from '../../../data-api/choosable.ts';
 import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Answers, Box } from '../../../ui/Box.tsx';
