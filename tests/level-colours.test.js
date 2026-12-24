@@ -11,7 +11,9 @@ const DARKER = [
   'AverageCell .average',
   'BenchmarkResults .moves b[data-level], .words, .move [data-level]',
   'BenchmarkResults .part',
+  "Benchmark .figures dd:not([data-level='0'])",
   'Donut .level > b',
+  "Foot .grade > [data-tone='level']",
   'Grade .grade [data-level]',
   "LevelBadge .badge[data-level='1']",
   "LevelBadge .badge[data-level='2']",
@@ -37,9 +39,13 @@ const LIGHTER = [
   "RowScoreCell .mark[data-kind='complete']",
   "ScoreCell .cell[data-kind='complete']",
   "ScoreCell .cell[data-kind='incomplete']",
+  // The + or − on a level's own bar, how much is Late, and how many comments are ready.
+  "LevelPick .sign[aria-pressed='true']",
+  "Owed .owed[data-status='Late'] b",
+  'WriteComments .ready[data-all] progress',
   // An observation's type, which is no grade.
-  "SaveStarter .pill[data-type='concern']",
-  "SaveStarter .pill[data-type='strength']",
+  "StarterPills .pill[data-type='concern']",
+  "StarterPills .pill[data-type='strength']",
   "TypeChips .type[aria-pressed='true'][data-type='concern']",
   "TypeChips .type[aria-pressed='true'][data-type='strength']",
 ];
