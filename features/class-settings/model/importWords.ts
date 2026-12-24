@@ -1,12 +1,17 @@
 // What Import Roster says: of the file, of each row that needs a look, before it saves, and after.
 import type { Counts, ImportPlan, Trouble } from './importPlan.ts';
-import { blanksIn, counted, countPlan, listed, nameSaid } from './importPlan.ts';
+import { blanksIn, counted, countPlan, listed } from './importPlan.ts';
+import { nameSaid } from './importMatch.ts';
+import type { Withdrawn } from '../../../data-api/enrolment.ts';
+import type { AskedRow } from './importMatch.ts';
 import { IMPORT_LABELS } from './importLabels.ts';
 
 /** "1 new student and 1 new name." */
-export function changesSaid({ added, renamed, updated, missing }: ImportPlan): string {
+export function changesSaid({ added, asked: same, returning, renamed, updated, missing }: ImportPlan): string {
   const parts = [
     added.length && counted(added.length, 'new student', 'new students'),
+    same.length && counted(same.length, 'name with a different number', 'names with different numbers'),
+    returning.length && counted(returning.length, 'withdrawn student', 'withdrawn students'),
     renamed.length && counted(renamed.length, 'new name', 'new names'),
     updated.length && counted(updated.length, 'updated detail', 'updated details'),
   ].filter(part => typeof part === 'string');
@@ -61,6 +66,25 @@ export interface FootSaid {
   readonly button: string;
   readonly mayGo: boolean;
 }
+/** A row with a question on it waits for its answer. */
+function waitingSaid({ asked: rows }: ImportPlan): string {
+  const [first, ...others] = rows.filter(({ answer }) => !answer).map(({ student }) => student.line);
+  if (first === undefined) return '';
+  if (!others.length) return `Row ${first} is left out until you choose.`;
+  return `${others.length + 1} rows are left out until you choose.`;
+}
+
+/** "Withdrawn in October" */
+export function withdrawnIn({ when }: Withdrawn): string {
+  const day = new Date(when);
+  const month = when && !Number.isNaN(day.getTime()) && day.toLocaleDateString('en-CA', { month: 'long' });
+  return month ? `Withdrawn in ${month}` : 'Withdrawn';
+}
+
+/** "Student number 12 in this class, 99 in the file." */
+export const askedSaid = ({ student, known }: AskedRow): string =>
+  `Student number ${known.number} ${known.withdrawn ? `(${withdrawnIn(known.withdrawn)})` : 'in this class'}, ${student.number} in the file.`;
+
 /** Before a first list goes in. */
 export function footFirst(plan: ImportPlan, className: string, isReady: boolean): FootSaid {
   const { added } = countPlan(plan);
@@ -84,9 +108,10 @@ export function footFirst(plan: ImportPlan, className: string, isReady: boolean)
 }
 /** Before a class with students changes. */
 export function footAgain(plan: ImportPlan): FootSaid {
-  const { added, renamed, updated, withdrawn } = countPlan(plan);
+  const { added, returned, renamed, updated, withdrawn } = countPlan(plan);
   const said = [
     added && `add ${added}`,
+    returned && `re-enrol ${returned}`,
     renamed && `rename ${renamed}`,
     updated && `update ${updated}`,
     withdrawn && `withdraw ${withdrawn}`,
@@ -94,21 +119,24 @@ export function footAgain(plan: ImportPlan): FootSaid {
     .filter(Boolean)
     .join(', ');
   const main = said && `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
-  const more = [!withdrawn && 'No one is withdrawn.', IMPORT_LABELS.nothingChanges].filter(Boolean).join(' ');
+  const more = [waitingSaid(plan), !withdrawn && 'No one is withdrawn.', IMPORT_LABELS.nothingChanges]
+    .filter(Boolean)
+    .join(' ');
   return {
     main: main || IMPORT_LABELS.nothingToChange,
-    more: main ? more : '',
+    more: main ? more : waitingSaid(plan),
     button: IMPORT_LABELS.save,
     mayGo: main !== '',
   };
 }
 
 /** "26 Students Added to Science 8", or "Roster Updated" and what changed. */
-export function doneSaid({ added, renamed, updated, withdrawn }: Counts, className: string) {
-  if (added && !renamed && !updated && !withdrawn)
+export function doneSaid({ added, returned, renamed, updated, withdrawn }: Counts, className: string) {
+  if (added && !returned && !renamed && !updated && !withdrawn)
     return { title: `${counted(added, 'Student', 'Students')} Added to ${className}`, says: '' };
   const parts = [
     added && `${added} added`,
+    returned && `${returned} re-enrolled`,
     renamed && `${renamed} renamed`,
     updated && `${updated} updated`,
     withdrawn && `${withdrawn} withdrawn`,

@@ -34,7 +34,7 @@ it('leaves a row off by its id, with a heading that has none left, and keeps Ove
   const [planning, questioning] = [madeCompetency('Planning', 1).id, madeCompetency('Questioning', 3).id];
   const left = table({ rows: 'competencies', leftOff: [planning, questioning] });
   expect(left?.groups.map(({ heading }) => heading)).toEqual(['Other Competencies']);
-  expect(left?.overall).toBe('Proficient · B 75%');
+  expect(left?.overall?.now).toBe('Proficient · B 75%');
 });
 
 it('is a table of groups only when every row is a folder’s, and nothing when no row has evidence', () => {

@@ -14,7 +14,13 @@ const table = (rows: string) => ({
   rows: rows.split('').map(row => ({ tall: 20, isHeading: row === '#' })),
 });
 const sidesOf = (...blocks: DrawnReport['blocks']) => fillSides({ line: LINE, blocks }, 'letter');
-const piece = (block: number, from = 0, to = 1, isTooLong = false): PaperPiece => ({ block, from, to, isTooLong });
+const piece = (block: number, from = 0, to = 1, isTooLong = false): PaperPiece => ({
+  block,
+  from,
+  to,
+  isTooLong,
+  turn: null,
+});
 
 test('blocks go down the front, then the back, and what is whole is never cut', () => {
   expect(sidesOf(whole(500), whole(ROOM - 500 - GAP))).toEqual([[piece(0), piece(1)], []]);
