@@ -67,7 +67,7 @@ function First({ card }: { readonly card: Card }) {
 }
 
 /** What was given. A grade kept back has a dashed edge, and says so. */
-export const Mark = ({ card }: { readonly card: Pick<Card, 'mark' | 'level' | 'isToGrade' | 'isDraft'> }) =>
+const Mark = ({ card }: { readonly card: Pick<Card, 'mark' | 'level' | 'isToGrade' | 'isDraft'> }) =>
   card.mark && (
     <span
       className={css['mark']}

@@ -19,8 +19,6 @@ interface Shown {
   readonly page: StudentPageRead;
   readonly shown: StudentPageShown;
   readonly dashboard: string;
-  /** Where today's FullVision has a page. */
-  readonly todayAt: (path: string) => string;
   readonly onStudent: (studentId: StudentId) => void;
   /** The open tab's part. */
   readonly children: ReactNode;
@@ -44,7 +42,7 @@ export function Student(props: Shown) {
       <Bar {...props} onEdit={() => setIsEditing(true)} />
       <div className={css['scroll']}>
         {notice && <Notice says={notice} />}
-        <Header shown={props.shown} commentsPage={props.todayAt(props.shown.comments)} />
+        <Header shown={props.shown} commentsPage={props.shown.comments} />
         <Tabs selectedKey={tab} onSelectionChange={choose}>
           <TabList aria-label={LABELS.tabs} className={css['tabs'] ?? ''}>
             {tabs.map(({ id, name, figure, needs }) => (

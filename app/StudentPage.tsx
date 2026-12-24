@@ -90,7 +90,6 @@ function Found(props: {
           page={page}
           shown={shown}
           dashboard="/dashboard"
-          todayAt={todayAt}
           onStudent={next => go(studentAt(classId, next, shown.tab))}
         >
           <TabPart

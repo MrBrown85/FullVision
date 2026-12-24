@@ -60,7 +60,7 @@ test('a private note is covered on every tab until Show, and again for the next 
   await openTab(page, 'evidence');
   await panel(page).getByRole('textbox', { name: 'Observation', exact: false }).first().fill('Tired all week');
   await button(page, 'Concern').click();
-  await button(page, 'Add').click();
+  await button(page, 'Add observation').click();
   await expect(page.getByRole('tab', { name: /^Observations/ })).toContainText('7 Notes');
   await expect(panel(page).getByText('Tired all week')).toHaveCount(0);
   await panel(page)
@@ -110,7 +110,7 @@ test('View as Student draws the student’s own page, and Escape gives the keybo
   await button(page, 'View as Student').click();
   const preview = page.getByRole('dialog', { name: /Previewing as/ });
   await expect(preview).toContainText('Noor Al-Rashid');
-  await expect(preview.getByText('My Learning').first()).toBeVisible();
+  await expect(preview.getByRole('button', { name: /My Learning/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(preview).toHaveCount(0);
   await expect(button(page, 'View as Student')).toBeFocused();

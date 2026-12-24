@@ -258,8 +258,9 @@ test('a finger’s press opens the missing work, and one elsewhere puts it away 
 });
 
 test('a long list stays inside the window, and its last title can be reached every way (C6)', async ({ browser }) => {
-  const page = await browser.newPage({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+  const page = await browser.newPage({ hasTouch: true });
   await openDemo(page);
+  await page.setViewportSize({ width: 1024, height: 768 }); // where the class list is put away
   const forty = await page.evaluate(() => {
     const work = JSON.parse(localStorage.getItem('gb-assessments-sci8')).slice(0, 40);
     localStorage.setItem(
@@ -449,7 +450,7 @@ test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their pa
 
 test('keeps a long name beside its initials, and what wraps in the bar at its edge (B5)', async ({ page }) => {
   const long = all => void Object.assign(all[0], { preferred: '', lastName: 'Featherstonehaugh-Papadopoulos-Adeyemi' });
-  await page.setViewportSize({ width: 800, height: 900 });
+  await page.setViewportSize({ width: 640, height: 900 });
   await openWith(page, 'students-sci8', long, { id: 'st1', course: 'sci8' });
   const [initials, name, crumbs, ways] = [
     await main(page).locator('header:has(h1)').getByText('CF', { exact: true }).boundingBox(),

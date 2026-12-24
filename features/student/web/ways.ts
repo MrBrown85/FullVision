@@ -6,7 +6,7 @@ import type { ObservationType } from '../../../data-api/observations.ts';
 import type { StudentTabId } from '../model/tabs.ts';
 
 /** How a tab shows an observation, and what a press on it does there. */
-export interface NoteCardAsks {
+interface NoteCardAsks {
   /** The private notes showing, by key. */
   readonly uncovered: ReadonlySet<string>;
   readonly onShow: (key: string) => void;

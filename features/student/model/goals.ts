@@ -78,7 +78,7 @@ function ownOf(classId: ClassId, studentId: StudentId): readonly OwnGoal[] {
   return goals;
 }
 
-export const hasSaid = ({ words, confidence }: CompetencyGoal): boolean => Boolean(words.trim() || confidence);
+const hasSaid = ({ words, confidence }: CompetencyGoal): boolean => Boolean(words.trim() || confidence);
 
 export const readGoalsShown = kept((classId: ClassId, studentId: StudentId): GoalsShown => {
   const goals = new Map(readGoals(classId, studentId).map(each => [each.id, each]));

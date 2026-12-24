@@ -35,8 +35,6 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 | B5  | On a phone's width the name takes its own line and the buttons go under it; nothing runs off the side                                              | `e/phone-width-desktop-pages` (that it fits) |     |     |
 | B6  | In a wide font the two buttons still fit at 1440 px                                                                                                | `e/view-as-student`                          |     |     |
 
-Student: View as Student and Edit Student open today's FullVision for now.
-
 ## The Header
 
 | #   | What it does                                                                                                                                                                         | Today's proof                             | Web | Mac |

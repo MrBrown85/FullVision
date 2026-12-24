@@ -24,7 +24,7 @@ interface Who {
   readonly answered: string;
 }
 
-export interface NoteToYou {
+interface NoteToYou {
   readonly has: boolean;
   /** It waits for Show. `text` is '' then. */
   readonly isCovered: boolean;
