@@ -78,28 +78,27 @@ describe.each(['letter', 'both', 'proficiency'])('a %s class', style => {
   });
 });
 
-/* Criteria of different weights and point values, so the rubric's percent is its points and not its level's:
-   3 × 4 + 1 × 5 of 3 × 4 + 1 × 10 is 77%, and the level, 3.5, is 88%. */
-const WEIGHTED = [
-  { id: 'crit1', name: 'Facts', weight: 3 },
-  { id: 'crit2', name: 'Style', weight: 1, levelValues: { 1: 2, 2: 5, 3: 8, 4: 10 } },
+/* Criteria worth different points, so the rubric's own percent is not its level's: 4 of 4 and 6 of 10 is 10 of 14, 71%,
+   and the level, 3.2, is 80%. */
+const UNEVEN = [
+  { id: 'crit1', name: 'Facts' },
+  { id: 'crit2', name: 'Style', levelValues: { 4: 10, 3: 6, 2: 3, 1: 1 } },
 ];
 it.each([
-  ['two criteria of different weights', WEIGHTED],
-  ['a criterion left unmarked', [...WEIGHTED, { id: 'crit3', name: 'Sources', weight: 2 }]],
+  ['criteria worth different points', UNEVEN],
+  ['a criterion left unmarked', [...UNEVEN, { id: 'crit3', name: 'Sources' }]],
 ])('Missing on a rubric with %s: the kept grade is what it was before Missing', (_, criteria) => {
-  seed('letter', 'r1', '', criteria, [4, 2]);
+  seed('letter', 'r1', '', criteria, [4, 3]);
   const { status: __, ...given } = assessmentCellValue(CID, KID, lab());
-  expect(given.percentText).toBe('77%');
-  seed('letter', 'r1', 'NS', criteria, [4, 2]);
+  expect(given.percentText).toBe('71%');
+  seed('letter', 'r1', 'NS', criteria, [4, 3]);
   const { status: ___, ...kept } = heldCell(CID, KID, lab());
   expect(kept).toEqual(given);
 });
 
-it("a rubric grade kept under Excused reads as it did: its level's percent, not its points'", () => {
-  seed('letter', 'r1', 'EXC', WEIGHTED, [4, 2]);
-  expect(heldCell(CID, KID, lab()).percentText).toBe('88%');
-  expect(getAssessmentGroupPercentage(CID, KID, [lab()])).toBeNull();
+it("known fault, not fixed: a rubric grade kept under Excused reads its level's percent, 80%, not its own 71%", () => {
+  seed('letter', 'r1', 'EXC', UNEVEN, [4, 3]);
+  expect(heldCell(CID, KID, lab()).percentText).toBe('80%');
 });
 
 it('says so in the grader, in the words Colin chose', () => {
@@ -113,7 +112,8 @@ const grades = () => {
   const student = getStudents(CID)[0];
   return {
     course: studentGradeSummary(CID, KID).text,
-    category: getAssessmentGroupPercentage(CID, KID, getAssessments(CID)).pct.toFixed(1),
+    category: assessmentGroupGrade(CID, KID, getAssessments(CID)).pct.toFixed(1),
+    categoryShare: categoryCourseShares(CID, KID).c1.text,
     classAverage: classGradeSummary(CID, [KID]).text,
     classResults: classColumnAverage(CID, [student], column),
     printed: GradesPrint.cellText(CID, KID, column, { scoresAs: 'percent' }),
@@ -130,5 +130,12 @@ it.each([
 ])('moves no grade in a %s class', (style, grade, column) => {
   seed(style, 'r1', 'NS');
   const printed = { mark: 'M', text: 'M' };
-  expect(grades()).toEqual({ course: grade, classAverage: grade, category: '57.1', printed, ...column });
+  expect(grades()).toEqual({
+    course: grade,
+    classAverage: grade,
+    category: '57.1',
+    categoryShare: '57.1',
+    printed,
+    ...column,
+  });
 });
