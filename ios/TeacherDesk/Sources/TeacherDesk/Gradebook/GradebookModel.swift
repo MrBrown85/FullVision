@@ -24,8 +24,12 @@ final class GradebookModel {
   var box: OpenBox?
   /// What is said beside a cell: what to press, or why a score wasn't saved.
   var said: CellSaid?
+  /// How long a refusal is said, as on the web (web/useTip.ts).
+  @ObservationIgnored var saysFor: Duration = .seconds(6)
   /// What was just done, for as long as it can be taken back.
   var told: Rules.Told?
+  /// How long that is (ui/UndoMessage.tsx).
+  @ObservationIgnored var tellsFor: Duration = .seconds(10)
   /// What its Undo does, where that is not a change to the scores.
   var undoTold: (@MainActor () async -> Void)?
   /// What a menu asks before it goes on.

@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import Testing
 
 @testable import TeacherKit
@@ -35,6 +36,53 @@ struct StoreTests {
     let again = try #require(Store(url: url, locksWithScreen: false))
     #expect(again.count == kept + 1)
     #expect(again.get("new") == "1")
+  }
+
+  /// Read as anyone with the Mac account's files could: SQLite leaves deleted rows in its files.
+  @Test func noNameCanBeReadInTheFilesAfterSigningOut() throws {
+    let name = "Zebediah Quill"
+    func isInTheFiles() throws -> Bool {
+      let files = try FileManager.default.contentsOfDirectory(
+        at: url.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+      return try files.contains { try Data(contentsOf: $0).range(of: Data(name.utf8)) != nil }
+    }
+    var store = Store(url: url, locksWithScreen: false)
+    for round in 0..<3 {
+      for index in 0..<100 { store?.set("class\(index)", String(repeating: "\(name) \(round) ", count: 200)) }
+    }
+    for index in 0..<50 { store?.remove("class\(index)") }
+    let photo = try #require(store?.put(Data(String(repeating: name, count: 1000).utf8), type: "image/jpeg"))
+    #expect(store?.keep(#"[{"meta":{"id":"1","student":"\#(name)"},"photo":"\#(photo)"}]"#) == "")
+    #expect(try isInTheFiles())
+
+    store?.wipe()
+    #expect(try !isInTheFiles(), "still open")
+    store?.set("mark", "4")
+    store = nil
+    #expect(try !isInTheFiles(), "closed")
+    #expect(Store(url: url, locksWithScreen: false)?.get("mark") == "4")
+  }
+
+  /// One made before Dec 23 2026 can't be opened behind a locked screen
+  /// (docs/decisions/2026-12-23-mac-store-while-locked.md).
+  @Test func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
+    func protection() throws -> [FileProtectionType?] {
+      try ["", "-wal", "-shm"].map {
+        try FileManager.default.attributesOfItem(atPath: url.path + $0)[.protectionKey] as? FileProtectionType
+      }
+    }
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    var old: OpaquePointer?
+    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
+    sqlite3_open_v2(url.path, &old, flags, nil)
+    let table = "CREATE TABLE kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+    sqlite3_exec(old, "PRAGMA journal_mode = WAL; \(table); INSERT INTO kept VALUES ('mark', '4')", nil, nil, nil)
+    sqlite3_close(old)
+    #expect(try protection().prefix(2) == [.complete, .complete])
+
+    let store = try #require(Store(url: url))
+    #expect(store.get("mark") == "4")
+    #expect(try protection() == Array(repeating: .completeUntilFirstUserAuthentication, count: 3))
   }
 
   @Test func aFullDiskIsToldToTheDataLayer() async throws {

@@ -1,0 +1,222 @@
+{
+  "group": "For the Family",
+  "subjects": ["math"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f07", "text": "At home, you can ask {him} to explain how {he} solved one problem, step by step." },
+        {
+          "id": "f08",
+          "text": "At home, you can ask {him} to estimate a cost or a distance before you check it together."
+        }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f41", "text": "You can ask {him} to show you one type of problem from class and how to start it." },
+        { "id": "f42", "text": "If a price, a time or a measurement matters at home, ask {him} to estimate it first." },
+        { "id": "f43", "text": "Ask {him} to explain one math idea from class without using numbers, in plain words." },
+        {
+          "id": "f44",
+          "text": "When {he} [mentions|mention] math, ask which type of problem is clear now and which is not yet."
+        },
+        {
+          "id": "f45",
+          "text": "It helps to ask {him} to show you a solved problem and explain why each step is there."
+        },
+        { "id": "f46", "text": "A short talk about where math appears in your week is one way to help with {course}." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f142",
+          "text": "At home, you can ask {him} to show you a solved problem with every step on the page.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f143",
+          "text": "If {he} [solves|solve] something in {his} head, ask {him} to say each step aloud.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f144",
+          "text": "Ask {him} to explain a solution so clearly that you could follow it without knowing the math.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f145",
+          "text": "When a problem comes home marked, you can ask {him} which step {he} would redo.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f146",
+          "text": "One thing to try: ask {him} to write a solution so that a reader could check it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f147",
+          "text": "At home, you can ask {him} why a method from class works, not just how to do it.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "f148",
+          "text": "If {he} [shows|show] you a solution, ask what would happen if one number changed.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "f149",
+          "text": "Ask {him} to explain the rule behind one type of problem in plain words.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "f150",
+          "text": "When {he} [uses|use] a shortcut, you can ask why it gives the right answer.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "f151",
+          "text": "You could invite {him} to explain why two methods for one problem give the same answer.",
+          "when": { "nextSkill": "reasoning" }
+        },
+        {
+          "id": "f152",
+          "text": "At home, you can ask {him} how {he} would start a problem {he} [has|have] never seen before.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "f153",
+          "text": "If a problem has {him} stuck, ask what is already known and what is left to find.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "f154",
+          "text": "Ask {him} to solve a problem two ways and say which way {he} [trusts|trust] more.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "f155",
+          "text": "When {he} [finishes|finish] a problem, you can ask how {he} [knows|know] the answer is right.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "f156",
+          "text": "It helps to ask {him} what {he} [does|do] first when a problem looks new.",
+          "when": { "nextSkill": "solving" }
+        },
+        {
+          "id": "f157",
+          "text": "At home, you can ask {him} where one math idea from class appears in your week.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f158",
+          "text": "If a bill, a recipe or a trip is being planned, ask {him} which math from class would help.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f159",
+          "text": "Ask {him} to find one thing at home that uses the math the class is studying.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f160",
+          "text": "When {he} [learns|learn] a new idea, you can ask how it connects to math {he} already [knows|know].",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f161",
+          "text": "You could invite {him} to explain one way a store, a kitchen or a game uses math from class.",
+          "when": { "nextSkill": "connecting" }
+        }
+      ]
+    },
+    "estimating": {
+      "every": { "when": { "nextSkill": "estimating" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f292",
+          "text": "At home, you can ask {him} to estimate how much something weighs or costs, then check it."
+        },
+        {
+          "id": "f293",
+          "text": "Ask {him} to guess a measurement, such as the length of a room, before measuring it."
+        },
+        {
+          "id": "f294",
+          "text": "If {he} [mentions|mention] a sale, ask {him} to estimate the new price without a calculator."
+        },
+        { "id": "f295", "text": "You could invite {him} to estimate how long a task takes and then time it." },
+        { "id": "f296", "text": "One thing to try: ask {him} whether an answer from class seems about right and why." }
+      ]
+    },
+    "patterns": {
+      "every": { "when": { "nextSkill": "patterns" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f297",
+          "text": "At home, you can ask {him} what comes next in a pattern, such as tiles or a song, and why."
+        },
+        { "id": "f298", "text": "Ask {him} to explain the rule in a number pattern from class in plain words." },
+        { "id": "f299", "text": "If {he} [plays|play] a game with a pattern in it, ask {him} what the rule is." },
+        {
+          "id": "f300",
+          "text": "You could invite {him} to make a pattern for you to continue, then check your answer."
+        },
+        { "id": "f301", "text": "One thing to try: ask {him} to predict a number far along a pattern and explain how." }
+      ]
+    },
+    "graphs": {
+      "every": { "when": { "nextSkill": "graphs" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f302", "text": "At home, you can ask {him} to explain a graph in the news in plain words." },
+        { "id": "f303", "text": "Ask {him} what the highest and lowest points on a graph from class mean." },
+        { "id": "f304", "text": "If a chart appears on a screen at home, ask {him} what each axis shows." },
+        {
+          "id": "f305",
+          "text": "You could invite {him} to make a quick table of something you both count, such as steps."
+        },
+        { "id": "f306", "text": "One thing to try: ask {him} what a rising line on a graph from class means." }
+      ]
+    },
+    "notation": {
+      "every": { "when": { "nextSkill": "notation" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f307", "text": "At home, you can ask {him} to show you a solution and name each symbol." },
+        { "id": "f308", "text": "Ask {him} what a symbol from class means, such as the equals sign or a minus sign." },
+        { "id": "f309", "text": "If {he} [writes|write] a measurement, ask whether it has its unit beside it." },
+        { "id": "f310", "text": "You could invite {him} to read an equation aloud to you, symbol by symbol." },
+        { "id": "f311", "text": "One thing to try: ask {him} to explain what a formula from class says, word by word." }
+      ]
+    },
+    "wordProblems": {
+      "every": { "when": { "nextSkill": "wordProblems" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f312", "text": "At home, you can ask {him} to invent a math question from something in the kitchen." },
+        { "id": "f313", "text": "Ask {him} to read a word problem aloud and say what it is asking before any math." },
+        { "id": "f314", "text": "If {he} [plans|plan] a trip or a purchase, ask what the math question in it is." },
+        { "id": "f315", "text": "You could invite {him} to explain a solved word problem and what the answer means." },
+        { "id": "f316", "text": "One thing to try: give {him} a real question, such as how much paint a wall needs." }
+      ]
+    },
+    "procedures": {
+      "every": { "when": { "nextSkill": "procedures" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f317", "text": "At home, you can ask {him} to teach you one procedure from class in three steps." },
+        {
+          "id": "f318",
+          "text": "Ask {him} to do a short calculation without a calculator and then check it with one."
+        },
+        { "id": "f319", "text": "If {he} [makes|make] a slip in a calculation, ask which step it was in." },
+        { "id": "f320", "text": "You could invite {him} to explain why the steps of a procedure are in that order." },
+        {
+          "id": "f321",
+          "text": "One thing to try: ask {him} to do the same type of question twice and compare the steps."
+        }
+      ]
+    }
+  }
+}

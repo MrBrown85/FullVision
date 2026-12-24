@@ -1,0 +1,103 @@
+{
+  "group": "IE Problem",
+  "note": "The problem in one plain fact, with the counts as they are. {missingWork} names the titles.",
+  "sets": {
+    "approved": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "ie01",
+          "text": "{missingWork}",
+          "needs": ["missingWork"],
+          "when": { "path": "ie", "ieProblem": "missing" },
+          "claims": ["ie", "notHandedIn"]
+        },
+        {
+          "id": "ie39",
+          "text": "{He} [has|have] a mark on {markedMine} of the {markedClass} assignments marked so far this year.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie40",
+          "text": "{He} [has|have] no marks yet on the {markedClass} assignments marked so far this year.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie03",
+          "text": "{His} marks average below 50%.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        }
+      ]
+    },
+    "more": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "ie41",
+          "text": "So far this year, {markedClass} assignments have been marked, and {he} [has|have] a mark on {markedMine} of them.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie42",
+          "text": "Of the {markedClass} assignments marked so far this year, {he} [has|have] a mark on {markedMine}.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie43",
+          "text": "{His} marks cover {markedMine} of the {markedClass} assignments marked so far this year.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie44",
+          "text": "So far this year, {markedClass} assignments have been marked, and {he} [has|have] no mark on any of them.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie45",
+          "text": "Of the {markedClass} assignments marked so far this year, none has a mark for {him}.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie46",
+          "text": "{He} [does|do] not yet have a mark on any of the {markedClass} assignments marked so far this year.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie17",
+          "text": "On average, {his} marks are below 50%.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        },
+        {
+          "id": "ie18",
+          "text": "The average of {his} marks is below 50%.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        },
+        {
+          "id": "ie19",
+          "text": "{His} average mark is below 50%.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        }
+      ]
+    }
+  }
+}

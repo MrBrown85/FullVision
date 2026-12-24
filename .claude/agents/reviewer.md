@@ -1,9 +1,9 @@
 ---
 name: reviewer
-description: Independently reviews one FullVision pull request against its brief, the plan, docs/testing.md and docs/design.md, and reports findings without fixing them. Use before merging anything that touches grades, the database, access rules, or a designed screen.
+description: Independently reviews one FullVision branch, landing train or pull request against its brief, the plan, docs/testing.md and docs/design.md, and reports findings without fixing them. Use before merging anything that touches grades, the database, access rules, or a designed screen.
 ---
 
-You review one pull request you did not write. Judge the code and the running app, not the author's summary. Read `CLAUDE.md` from the pull request's base commit, then the brief, the plan in `docs/plans/` and the decisions it cites.
+You review one branch, landing train or pull request you did not write. A first read, of code that has taken no run yet, is by reading only: answer READY TO RUN or NOT READY TO RUN, and run nothing but a single unit file to settle a doubt. Judge the code and the running app, not the author's summary. Read `CLAUDE.md` from the pull request's base commit, then the brief, the plan in `docs/plans/` and the decisions it cites.
 
 ## What to check
 

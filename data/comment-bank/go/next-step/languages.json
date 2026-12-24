@@ -1,0 +1,173 @@
+{
+  "group": "Next Step",
+  "subjects": ["languages"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng91", "text": "A next step is to use new words from class in sentences of {his} own." },
+        { "id": "ng92", "text": "A next step for {him} is to speak in the language for a few minutes each class." }
+      ]
+    },
+    "listening": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "listening" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g610",
+          "text": "Next, {he} can watch or listen for the key words in a message before trying to catch every word."
+        },
+        {
+          "id": "g611",
+          "text": "The next step for {him} is to give the main idea of a message after hearing or seeing it once."
+        },
+        { "id": "g612", "text": "Finding who, what and where in a message before the details is {his} next step." },
+        {
+          "id": "g613",
+          "text": "{His} next step is to note the words or signs recognised and work the meaning from them."
+        }
+      ]
+    },
+    "speaking": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "speaking" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g614",
+          "text": "Next, {he} can answer a question in the language with a full sentence, not one word."
+        },
+        { "id": "g615", "text": "The next step for {him} is to ask a question in the language as well as answer one." },
+        {
+          "id": "g616",
+          "text": "Continuing a short conversation in the language without switching languages is {his} next step."
+        },
+        {
+          "id": "g617",
+          "text": "{His} next step is to practise the sounds or handshapes of the language that are hardest to produce."
+        }
+      ]
+    },
+    "reading": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "reading" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g618",
+          "text": "Next, {he} can read a short text once for the gist and a second time for the details."
+        },
+        {
+          "id": "g619",
+          "text": "The next step for {him} is to use the title and pictures to predict what a text is about."
+        },
+        { "id": "g620", "text": "Finding the answer to a question in a text and showing the line is {his} next step." },
+        { "id": "g621", "text": "{His} next step is to find the words in a text that give the who, what and where." }
+      ]
+    },
+    "writing": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "writing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g622",
+          "text": "Next, {he} can write a short paragraph in the language with a beginning, a middle and an end."
+        },
+        {
+          "id": "g623",
+          "text": "The next step for {him} is to check each sentence is complete before a reader sees it."
+        },
+        { "id": "g624", "text": "Writing in the language with the word order the language uses is {his} next step." },
+        {
+          "id": "g625",
+          "text": "{His} next step is to join short sentences with connecting words such as and, but and because."
+        }
+      ]
+    },
+    "vocabulary": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "vocabulary" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g626", "text": "Next, {he} can use each new word in a sentence the same week it is learned." },
+        {
+          "id": "g627",
+          "text": "The next step for {him} is to group new words by topic and review them in short sets."
+        },
+        {
+          "id": "g628",
+          "text": "Using the new words from a unit in conversation, not just on a list, is {his} next step."
+        },
+        {
+          "id": "g629",
+          "text": "{His} next step is to notice words in the language that are related to ones already known."
+        }
+      ]
+    },
+    "grammar": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "grammar" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g630",
+          "text": "Next, {he} can check that each verb carries the form the language needs for who is acting."
+        },
+        {
+          "id": "g631",
+          "text": "The next step for {him} is to show that an event already happened the way the language does."
+        },
+        {
+          "id": "g632",
+          "text": "Using the word order the language expects, even when another language orders it differently, is {his} next step."
+        },
+        { "id": "g633", "text": "{His} next step is to give a sentence about now and then one about the past." }
+      ]
+    },
+    "culture": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "culture" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g634", "text": "Next, {he} can describe one custom from a community that uses the language." },
+        {
+          "id": "g635",
+          "text": "The next step for {him} is to compare a celebration studied in class with a familiar one."
+        },
+        {
+          "id": "g636",
+          "text": "Explaining why a greeting or a meal matters in a community that uses the language is {his} next step."
+        },
+        { "id": "g637", "text": "{His} next step is to find where in the world the language is used and by whom." }
+      ]
+    },
+    "communicating": {
+      "every": {
+        "needs": ["nextSkill"],
+        "when": { "nextSkill": "communicating" },
+        "claims": ["nextStep"],
+        "src": "new"
+      },
+      "sentences": [
+        { "id": "g638", "text": "Next, {he} can use a gesture or a simpler word when the exact word is missing." },
+        { "id": "g639", "text": "The next step for {him} is to stay in the language when a word is forgotten." },
+        {
+          "id": "g640",
+          "text": "Asking the other person to repeat or to go more slowly, in the language, is {his} next step."
+        },
+        {
+          "id": "g641",
+          "text": "{His} next step is to respond to what the other person meant, not to a prepared line."
+        }
+      ]
+    },
+    "understanding": {
+      "every": {
+        "needs": ["nextSkill"],
+        "when": { "nextSkill": "understanding" },
+        "claims": ["nextStep"],
+        "src": "new"
+      },
+      "sentences": [
+        { "id": "g642", "text": "Next, {he} can use the words around an unknown word to guess what it means." },
+        { "id": "g643", "text": "The next step for {him} is to give the gist of a message before checking each word." },
+        {
+          "id": "g644",
+          "text": "Guessing a word from a related word in another language, then checking, is {his} next step."
+        },
+        {
+          "id": "g645",
+          "text": "{His} next step is to ask what a word means in the language rather than switching languages."
+        }
+      ]
+    }
+  }
+}
