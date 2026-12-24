@@ -52,7 +52,7 @@ function useHeld(message: RefObject<HTMLElement | null>): boolean {
       before = relatedTarget ?? before; // none when the window itself comes back
     });
     return () => {
-      return;
+      if (!shown.contains(document.activeElement)) return;
       if (before instanceof HTMLElement) before.focus({ preventScroll: true });
       if (shown.contains(document.activeElement)) focusPlace(document.querySelector('main'));
     };
