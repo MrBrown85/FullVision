@@ -21,7 +21,7 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 - No pull request of your own: your branch joins your division's landing train ("Landing trains" in `docs/testing.md`). A reviewer reads your commit before it takes a browser run, a Mac compile or a simulator turn. Whoever drives the train opens its one pull request, sets auto-merge and confirms it (`gh pr view N --json autoMergeRequest`); never push to one whose run is still going.
 - Never delete or loosen a test to make your change pass. When a redesign replaces a screen, port its behaviour tests to the new screen.
 
-## Before the pull request opens
+## Before your branch joins
 
 Run what "Before a pull request opens" in `docs/testing.md` lists: the tests for your change and the type checks, never a whole suite (CLAUDE.md rule 8: quick checks before a merge, thorough ones after; GitHub runs the full sweep, and Safari after the merge). Where your change is that kind: the wide font for layout, `TZ=UTC` for dates, the slowed CPU for timing, and the registrations for a new file.
 

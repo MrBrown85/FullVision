@@ -118,8 +118,8 @@ Far fewer pull requests, and code is read before it is tested (Colin, 2026-12-23
 - **Read before run.** Write, then run only what takes seconds: the type checks, lint, `check:new` and the unit file for what changed. A reviewer who did not write it reads the diff. Only then does it take a browser run, a Mac compile or a simulator turn. Each behaviour still gets its red-then-green proof.
 - **Joining.** A branch joins by a merge once it has been read and its own tests pass. Whoever joins second settles the conflict, inside the train. Generated files are remade once, at the end.
 - **Leaving.** A train leaves with what is ready, at about 5,000 changed lines or when nothing else is within the hour. It never waits for a straggler. Its driver opens the pull request, sets auto-merge and confirms it.
-- **A failed check.** The failing test names the branch. Revert that branch's merge in the train and run again. Git then counts the branch as merged, so before it joins a later train, merge main into it, revert the revert there, and see that `git diff origin/main...HEAD` shows all of it.
-- **Alone, never in a train:** a change to `shared/offline-queue.ts`, class loading, the data-layer map or the re-key paths; grade math; a migration. Code that is wrong without a database change stays off main until that change is live.
+- **A failed check.** The failing test names the branch. Revert that branch's merge in the train (`git revert -m 1 --no-edit <merge>`) and run again. A revert finished by hand after a conflict removes that branch's tests, so its message needs a `Tests removed:` line naming the branch. Git then counts the branch as merged, so before it joins a later train, merge main into it, revert the revert there, and see that `git diff origin/main...HEAD` shows all of it.
+- **Alone, never in a train:** a change to `shared/offline-queue.ts`, class loading, the data-layer map or the re-key paths; grade math; a migration; a `Type check:` change, a gather or a cut (the same-program proof covers the whole diff). Code that is wrong without a database change stays off main until that change is live.
 - **Size.** Never split work to make it easier to read. One reviewer reads about 3,000 changed lines in a pass; a bigger train gets one reader per folder and one for the seams between them.
 - **A push is expected to be green.** Before the first push, run the tests for your change, both type checks, Prettier and your browser spec (none when the same-program proof passes). The checks run the rest.
 - **Never push to a pull request whose run is still going.** After a failed run, fix every failing job, then push once.
@@ -138,7 +138,7 @@ Do not touch the code until step 3.
    - **This change broke it.** Fix the code and add a test.
    - **The test is wrong.** Fix the test and say why in the commit.
    - **It fails on `origin/main` too.** Stop and tell whoever keeps the list. Change nothing.
-   - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own pull request.
+   - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own branch.
 4. Never re-run until green, raise a timeout, weaken or delete an assertion, or tag `@flaky` before looking for the cause.
 
 A test that fails twice under load is a lead: run it alone and trace what the app did.
