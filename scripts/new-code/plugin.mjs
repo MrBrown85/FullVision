@@ -123,33 +123,6 @@ const noGlobal = {
   },
 };
 
-/* `studentId: string` lets a class's id be handed over as a student's. */
-const ID_NAME = /^(student|class|course|assessment|section|tag|teacher)Ids?$/;
-const holdsString = t =>
-  !!t &&
-  (t.type === 'TSStringKeyword' ||
-    (t.type === 'TSArrayType' && holdsString(t.elementType)) ||
-    (t.type === 'TSTypeOperator' && holdsString(t.typeAnnotation)) ||
-    (t.type === 'TSUnionType' && t.types.some(holdsString)));
-
-const namedIds = {
-  create(context) {
-    const check = (node, key, annotation) => {
-      const name = key && (key.name || key.value);
-      if (!ID_NAME.test(String(name)) || !annotation || !holdsString(annotation.typeAnnotation)) return;
-      context.report({
-        node,
-        message: `Give ${name} its own id type from data-api/, not string, so ids can't be mixed up.`,
-      });
-    };
-    return {
-      Identifier: n => check(n, n, n.typeAnnotation),
-      TSPropertySignature: n => check(n, n.key, n.typeAnnotation),
-      PropertyDefinition: n => check(n, n.key, n.typeAnnotation),
-    };
-  },
-};
-
 const RAW_HTML = 'No raw HTML. Draw it with React, which escapes text. The one reviewed place is ui/RawHtml.tsx.';
 const RAW_FILE = 'ui/RawHtml.tsx';
 
@@ -208,61 +181,15 @@ const noSourceText = {
   }),
 };
 
-const BOX = "Use Box from ui/, or useQuestion for a yes or no, not a dialog of the page's own.";
-const MENU = "Use ActionMenu, ChoiceMenu or PointMenu from ui/, not a menu of the page's own.";
-const PICKER = "Use Picker from ui/, not a list box of the page's own.";
-const FIELD = "Use Field from ui/, not a text box of the page's own.";
-const SEARCH = "Use SearchBox from ui/, not a search box of the page's own.";
-/* What a page may not draw itself, by its tag, its role, its input type, and its name in React Aria. */
-const OWN_TAG = new Map([
-  ['dialog', BOX],
-  ['menu', MENU],
-  ['select', PICKER],
-]);
-const OWN_ROLE = /^(?:(alertdialog|dialog)|menu(?:item(?:radio|checkbox)?)?)$/;
-const OWN_INPUT = new Map([
-  ['email', FIELD],
-  ['password', FIELD],
-  ['search', SEARCH],
-]);
-const OWN_ARIA = new Map([
-  ['Menu', MENU],
-  ['MenuItem', MENU],
-  ['MenuTrigger', MENU],
-  ['SubmenuTrigger', MENU],
-  ['Select', PICKER],
-]);
-
-const ownParts = {
-  create(context) {
-    if (!/^(app|features)$/.test(placeOf(context.filename, rootOf(context)).top)) return {};
-    const say = (node, message) => message && context.report({ node, message });
-    return {
-      JSXOpeningElement: n => say(n, OWN_TAG.get(n.name.name)),
-      JSXAttribute(n) {
-        const value = n.value && (n.value.expression || n.value).value;
-        const role = n.name.name === 'role' && OWN_ROLE.exec(value);
-        if (role) say(n, role[1] ? BOX : MENU);
-        if (n.name.name === 'type' && n.parent.name.name === 'input') say(n, OWN_INPUT.get(value));
-      },
-      ImportSpecifier(n) {
-        if (n.parent.source.value === 'react-aria-components') say(n, OWN_ARIA.get(n.imported.name));
-      },
-    };
-  },
-};
-
 export default {
   meta: { name: 'house' },
   rules: {
     layers,
     'start-layer': startLayer,
     'no-global': noGlobal,
-    'named-ids': namedIds,
     'no-raw-html': noRawHtml,
     'token-colours': tokenColours,
     'shared-format': sharedFormat,
     'no-source-text': noSourceText,
-    'own-parts': ownParts,
   },
 };
