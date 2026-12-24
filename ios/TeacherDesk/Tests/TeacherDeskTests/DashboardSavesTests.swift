@@ -37,7 +37,7 @@ struct DashboardSavesTests {
     let shown = try await door.rules.readStudentCards(classId, search: "", show: "flagged", sort: "last-asc").cards
     let gone = try #require(students.first { student in !shown.contains { $0.id == student.id } })
     try await until { !page.has("\(Labels.flag): \(gone.name)") }
-    #expect(page.has("\(Labels.unflag): \(one.name)"))
+    try await page.shows("\(Labels.unflag): \(one.name)")
   }
 
   // L10 and G11: work handed in on paper takes the student out of Not In, and is there to grade.
