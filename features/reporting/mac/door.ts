@@ -1,7 +1,6 @@
 export {
   keepLastStudent,
   readComments,
-  readHasCourses,
   readLastStudent,
   readReports,
   readReportShown,

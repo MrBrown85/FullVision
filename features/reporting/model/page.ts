@@ -5,7 +5,6 @@ import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
 import {
   readComments,
-  readHasCourses,
   readLastStudent,
   readReports,
   readReportShown,
@@ -21,7 +20,6 @@ import { emptyOf, NO_STUDENTS, NOT_FOUND } from './empty.ts';
 /** Read from the door, or from a test's stand-in for it. */
 const DOOR = {
   readClassState,
-  readHasCourses,
   readReportRoster,
   readLastStudent,
   readReports,
@@ -39,8 +37,6 @@ interface CommentStudent extends CommentsBeside {
 }
 
 export interface WriteCommentsPage {
-  /** Two or more courses: today's page has these until the owner says how each is reported. */
-  readonly hasCourses: boolean;
   readonly reports: readonly Report[];
   readonly report: number;
   /** Null until the class is known to be whole: a count of what is here so far would be wrong. */
@@ -93,7 +89,6 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
   const comments = door.readComments(classId, report);
   const comment = student && comments.find(({ studentId }) => studentId === student.id);
   return {
-    hasCourses: door.readHasCourses(classId),
     reports: door.readReports(classId),
     report,
     ready: isKnown && comments.length ? readyOf(comments) : null,

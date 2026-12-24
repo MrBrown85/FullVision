@@ -10,7 +10,6 @@ import { openClassId } from '../data-api/open.ts';
 import {
   keepLastStudent,
   readComments,
-  readHasCourses,
   readLastStudent,
   readReportShown,
   showReport,
@@ -140,17 +139,6 @@ it('stays on the report picked in that class alone, tells every screen, and leav
   expect(readReportShown(cid)).toBe(3);
   showReport(cid, null);
   expect(readReportShown(cid)).toBe(2);
-});
-
-it('says which classes are two or more courses', () => {
-  const taught = count => {
-    saveLearningMap(cid, {
-      subjects: Array.from({ length: count }, (_, i) => ({ id: `c${i}`, name: `Course ${i}` })),
-      sections: [],
-    });
-    return readHasCourses(cid);
-  };
-  expect([0, 1, 2, 3].map(taught)).toEqual([false, false, true, true]);
 });
 
 it('opens on now’s report again once another class has been opened', async () => {

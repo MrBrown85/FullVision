@@ -10,6 +10,7 @@ import { isTrial } from '../data-api/trial.ts';
 import { moveInApp } from './inAppLinks.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
+import { SessionExpired } from './SessionExpired.tsx';
 import { router } from './routes.tsx';
 import { UpdatedCard } from './UpdatedCard.tsx';
 
@@ -19,6 +20,7 @@ const show = (screen: ReactNode) =>
     <StrictMode>
       {screen}
       <UpdatedCard />
+      <SessionExpired />
     </StrictMode>,
   );
 

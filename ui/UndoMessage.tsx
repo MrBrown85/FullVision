@@ -4,12 +4,13 @@ import { focusPlace } from './focusPlace.ts';
 import { LABELS } from './labels.ts';
 import css from './UndoMessage.module.css';
 
-/** What was just done, with a button that takes it back when it can be. It goes by itself, but its time starts over once
-    the pointer and the keyboard have left it. Give each its own key. */
+/** What was just done, with a button that takes it back when it can be, or that does what `button` says. It goes by itself,
+    but its time starts over once the pointer and the keyboard have left it. Give each its own key. */
 export function UndoMessage(props: {
   readonly words: string;
-  /** In milliseconds: ten seconds when not said. */
-  readonly lasts?: number;
+  /** In milliseconds: ten seconds when not said. Null stays until its button is pressed. */
+  readonly lasts?: number | null;
+  readonly button?: string;
   readonly onUndo?: (() => void) | undefined;
   readonly onGone: () => void;
 }) {
@@ -18,7 +19,7 @@ export function UndoMessage(props: {
   const isHeld = useHeld(message);
   const gone = useEffectEvent(props.onGone);
   useEffect(() => {
-    if (isHeld) return undefined;
+    if (isHeld || lasts === null) return undefined;
     const timer = setTimeout(() => gone(), lasts);
     return () => clearTimeout(timer);
   }, [lasts, isHeld]);
@@ -27,7 +28,7 @@ export function UndoMessage(props: {
       <span>{props.words}</span>
       {props.onUndo && (
         <button type="button" className={css['undo']} onClick={props.onUndo}>
-          {LABELS.undo}
+          {props.button ?? LABELS.undo}
         </button>
       )}
     </div>
