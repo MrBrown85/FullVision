@@ -179,6 +179,19 @@ extension GradebookPictures {
     }
   }
 
+  /// The bar of levels by itself, narrow and wide: four levels, and a rubric's own six.
+  @Test(.enabled(if: folder != nil), .serialized, arguments: [false, true])
+  func takesTheLevelBar(isSix: Bool) async throws {
+    let page = try await GraderInWindow(try OneMac(), setUp: isSix ? GraderTests.sixLevels : "0")
+    defer { page.close() }
+    let grader = try await page.open(0, GraderTests.rubric)
+    for width in isSix ? [CGFloat(672), 928] : [440, 900] {
+      let bar = try await BarInWindow(try #require(grader.shown.cards.first), grader, width)
+      try take(bar.window, "grader-bar-\(isSix ? "six" : "four")-\(Int(width))")
+      bar.window.close()
+    }
+  }
+
   /// A rubric's own six levels, in the smallest window.
   @Test(.enabled(if: folder != nil)) func takesSixLevels() async throws {
     let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.sixLevels, width: 800, height: 600)
