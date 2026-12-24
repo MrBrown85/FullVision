@@ -5,7 +5,7 @@ import type { Category } from '../../../data-api/assessments.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { readAssignments, readStudentsHavePage, shortDay } from '../../../data-api/classAssignments.ts';
-import { rowKeyOf } from '../../../data-api/changes.ts';
+import { keptAsked, rowKeyOf } from '../../../data-api/changes.ts';
 import type { Term } from '../../../data-api/classes.ts';
 import { readTerms } from '../../../data-api/classes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
@@ -176,7 +176,16 @@ const namesOf = (rows: readonly { readonly id: string; readonly name: string }[]
   rows.map(({ id, name }) => [id, name] as const);
 
 /** The list, as searched and filtered in the toolbar, then by its own filters. */
-export function readBulk(classId: ClassId, asked: WorkAsked, bulk: BulkAsked): BulkList {
+export const readBulk = (classId: ClassId, asked: WorkAsked, bulk: BulkAsked): BulkList =>
+  bulkNow(classId, { asked, bulk });
+
+const bulkNow = keptAsked((classId: ClassId, { asked, bulk }: BothAsked): BulkList => bulkOf(classId, asked, bulk));
+interface BothAsked {
+  readonly asked: WorkAsked;
+  readonly bulk: BulkAsked;
+}
+
+function bulkOf(classId: ClassId, asked: WorkAsked, bulk: BulkAsked): BulkList {
   const [work, modules, categories] = [readAssignments(classId), readModules(classId), readCategories(classId)];
   const [terms, today, hasPage] = [readTerms(classId), readToday(classId), readStudentsHavePage(classId)];
   const late = Object.values(readLateWork(classId));

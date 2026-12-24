@@ -9,6 +9,7 @@ import type { WorkShow } from '../model/asked.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Assignments.module.css';
 import { BulkEdit } from './bulk/BulkEdit.tsx';
+import { Calendar } from './calendar/Calendar.tsx';
 import { Cards } from './Cards.tsx';
 import { DeletedBox } from './DeletedBox.tsx';
 import type { PageShared } from './pageContext.ts';
@@ -94,6 +95,7 @@ function Views(
       {student && <Grading classId={classId} student={student} />}
       <div className={css['scroll']} data-scrolls>
         {view === 'bulk' && <BulkEdit />}
+        {view === 'calendar' && <Calendar />}
         {view === 'assess' && <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />}
       </div>
     </div>

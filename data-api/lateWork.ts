@@ -7,6 +7,7 @@ import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
 import './layer.ts';
 import { classTakesWork } from './showLists.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
+import { termLastDay } from '../shared/data-work-until.ts';
 import { LateWork as Rules } from '../shared/late-work.ts';
 import type { LateWork } from './workDates.ts';
 import { moveDates, storedDates } from './workDates.ts';
@@ -82,3 +83,6 @@ export function setLateWork(
   noteChoice();
   return { count: to.length, change };
 }
+
+/** The last day of the term that holds `day`. '' when none does. */
+export const termEndOf = (classId: ClassId, day: string): string => textOf(termLastDay(classId, day));

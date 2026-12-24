@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AssessmentId } from '../../../../data-api/ids.ts';
-import { useRest } from '../../../../data-api/useDoor.ts';
+import { useDoor } from '../../../../data-api/useDoor.ts';
 import type { BulkAsked, BulkRow } from '../../model/bulk.ts';
 import { NOTHING_BULK, readBulk } from '../../model/bulk.ts';
 import type { BulkChange, BulkField } from '../../model/bulkAct.ts';
@@ -11,8 +11,7 @@ import { usePage } from '../pageContext.ts';
 export function useBulk() {
   const { classId, asked, ask, tell } = usePage();
   const [bulk, setBulk] = useState<BulkAsked>(NOTHING_BULK);
-  useRest(); // read again once a change has come to rest, from here or another device
-  const list = readBulk(classId, asked, bulk);
+  const list = useDoor(() => readBulk(classId, asked, bulk));
   /** Goes up at each No, so a box shows again what is saved. */
   const [refused, setRefused] = useState(0);
   const save = async (change: BulkChange) => {

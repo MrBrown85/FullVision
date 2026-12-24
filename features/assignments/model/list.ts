@@ -4,7 +4,7 @@ import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { readAssignments, readClosedModules, readStudentsHavePage } from '../../../data-api/classAssignments.ts';
 import type { Category } from '../../../data-api/assessments.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
-import { kept } from '../../../data-api/changes.ts';
+import { keptAsked } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClassState } from '../../../data-api/classes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
@@ -16,7 +16,7 @@ import { readCopiesThere } from '../../../data-api/otherClasses.ts';
 import { classTakesWork, readShowLists } from '../../../data-api/showLists.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { WorkShow, WorkAsked } from './asked.ts';
-import { hasFilters, isCardOpen, NOTHING_ASKED, opensFolders, UNGROUPED } from './asked.ts';
+import { hasFilters, isCardOpen, opensFolders, UNGROUPED } from './asked.ts';
 import type { WorkCard } from './card.ts';
 import { plural, toCard } from './card.ts';
 import { LABELS } from './labels.ts';
@@ -225,14 +225,7 @@ export function readListed(classId: ClassId, student: StudentId | null): WorkLis
   };
 }
 
-let latest: WorkAsked = NOTHING_ASKED;
-/** `asked` tells one question from another: it is `latest`, as one text. */
-const listNow = kept((classId: ClassId, _state: ClassState, _today: string, _asked: string): WorkList =>
-  listOf(readListed(classId, latest.student), latest),
-);
-
 /** The whole page, for what the teacher has asked of it. */
-export function readWorkList(classId: ClassId, asked: WorkAsked): WorkList {
-  latest = asked;
-  return listNow(classId, readClassState(classId), readToday(classId), JSON.stringify(asked));
-}
+export const readWorkList = keptAsked((classId: ClassId, asked: WorkAsked): WorkList =>
+  listOf(readListed(classId, asked.student), asked),
+);

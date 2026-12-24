@@ -1,5 +1,7 @@
 // An assessment and a module made for a test.
 import type { Assignment } from '../../../data-api/classAssignments.ts';
+import { dayOf } from '../../../data-api/dayNumbers.ts';
+import type { CalendarPiece } from '../model/calendarLayout.ts';
 import type { Module } from '../../../data-api/competencies.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toModuleId } from '../../../data-api/ids.ts';
@@ -90,3 +92,20 @@ export async function openMade(): Promise<ClassId> {
   if (!opened) throw new Error('The made-up class did not open.');
   return opened;
 }
+
+/** A bar on the calendar, from one day to another, or with '' to none. */
+export const madePiece = (from: string, to: string, more: Partial<CalendarPiece> = {}): CalendarPiece => ({
+  id: toAssessmentId(more.title ?? 'Lab'),
+  title: 'Lab',
+  isDraft: false,
+  moduleId: '',
+  colour: '',
+  a: dayOf(from) ?? 0,
+  hasNoAssigned: false,
+  d: dayOf(to),
+  close: null,
+  late: 'stop',
+  until: null,
+  takesWork: true,
+  ...more,
+});

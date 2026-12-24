@@ -10,6 +10,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 import type { WorkShow } from '../features/assignments/model/asked.ts';
 import type { Leads } from '../features/assignments/web/Assignments.tsx';
 import { Assignments } from '../features/assignments/web/Assignments.tsx';
+import { forgetMonth } from '../features/assignments/web/calendar/useCalendar.ts';
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
@@ -35,6 +36,8 @@ export function AssignmentsPage() {
   const asked: Readonly<Record<string, unknown>> = useSearch({ strict: false });
   const classId = useDoor(openClassId);
   useTitle('FullVision — Assignments');
+  // The calendar keeps its month from class to class, until the page is left.
+  useEffect(() => forgetMonth, []);
   const [course, open, show, student] = ['course', 'open', 'show', 'student'].map(name => textOf(asked[name]));
   useEffect(() => {
     if (!course) return;
