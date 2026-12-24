@@ -6,6 +6,7 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
 import {
   _classRevisions,
+  courseDayOf,
   formatShortDate,
   getQuestionsWaiting,
   getReflectOnFeedback,
@@ -77,7 +78,9 @@ interface Question {
   readonly asked: string;
 }
 
-const shortDay = (time: unknown): string => textOf(formatShortDate(textOf(time).slice(0, 10)));
+/** The class's own day: an evening in BC is already the next day in the time the server keeps. */
+const shortDay = (classId: ClassId, time: unknown): string =>
+  textOf(formatShortDate(courseDayOf(classId, textOf(time))));
 
 /** Null while the class takes no questions. */
 const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
@@ -89,7 +92,7 @@ const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
     return {
       studentId: toStudentId(question['enrollment_id']),
       assessmentId: toAssessmentId(question['assessment_id']),
-      asked: shortDay(time),
+      asked: shortDay(classId, time),
     };
   });
 });
@@ -115,7 +118,7 @@ function cameIn(classId: ClassId, studentId: StudentId, assessmentId: Assessment
   const photos = listOf(work['files']).length;
   return {
     how: work['on_paper'] ? 'paper' : byTeacher,
-    day: shortDay(work['sent_at'] || work['created_at']),
+    day: shortDay(classId, work['sent_at'] || work['created_at']),
     photos,
     what: textOf(WritingWork.words(work, `${photos} ${photos === 1 ? 'photo' : 'photos'}`, 0)),
   };
