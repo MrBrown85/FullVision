@@ -61,6 +61,37 @@ test('wording and an I Can statement still being typed are saved when Back, or a
   await expect(page.locator('input[value="I can ask why"]')).toBeVisible();
 });
 
+test('Restore Original Wording is there once it was edited, and a shut folder opens under a drag (Y19, Z5)', async ({
+  page,
+}) => {
+  const more = page.getByRole('button', { name: 'More actions for Hypotheses' });
+  const restore = page.getByRole('menuitem', { name: 'Restore Original Wording' });
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Remove from Class…' })).toBeVisible();
+  await expect(restore).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const words = () =>
+    page.evaluate(() => window.getSections('sci8').find(({ name }) => name === 'Hypotheses').tags[0].text);
+  const original = await words();
+  await row(page, /Hypotheses/)
+    .first()
+    .click();
+  await page.setViewportSize({ width: 1440, height: 2400 }); // all of it on screen, for the drag
+  const over = async place => {
+    const { x, y, width, height } = await place.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 5 });
+  };
+  await over(page.getByRole('button', { name: 'Move competency: Hypotheses' }));
+  await page.mouse.down();
+  await over(folder);
+  await expect(inside.first()).toBeVisible();
+  // Over one inside it, it stays open.
+  await over(inside.nth(1));
+  await over(inside.nth(2));
+  await expect(inside.nth(1)).toBeVisible();
+  await page.mouse.up();
+});
+
 test('Remove says whose grade changes, and Re-link puts it back (AA2, AA4, AA14, AA19, AA20)', async ({ page }) => {
   await page.getByRole('button', { name: 'More actions for Hypotheses' }).click();
   await page.getByRole('menuitem', { name: 'Remove from Class…' }).click();

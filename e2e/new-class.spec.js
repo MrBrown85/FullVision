@@ -14,8 +14,35 @@ test.beforeEach(async ({ page }) => {
   await button(page, '+ New Class').click();
 });
 
+test('with no classes in Demo Mode, Demo Mode isn’t offered again (K1)', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('gb-courses', '{}');
+    localStorage.setItem('gb-data-wiped', '1'); // or Demo Mode puts its class back
+  });
+  await page.goto(`${NEW_APP}/class-settings`);
+  await expect(page.getByRole('heading', { name: 'No Classes Yet' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Create a Class' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Getting Started Guide' })).toBeVisible();
+  await expect(button(page, 'Open Demo Mode')).toHaveCount(0);
+});
+
 test('the path names New Class, under Class Settings (A5)', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText('Dashboard›Class SettingsNew Class');
+});
+
+test('Next, and the class as it will be, stay where they are as courses are ticked (K32)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 600 });
+  await button(page, 'Grade 11').click();
+  const courses = page.getByRole('main').getByRole('checkbox');
+  await expect(courses.nth(20)).toBeAttached();
+  const at = () => button(page, 'Next').boundingBox();
+  const before = await at();
+  for (const place of [0, 1, 12, 20]) {
+    await courses.nth(place).check();
+    expect(await at()).toEqual(before);
+  }
+  for (const each of [button(page, 'Next'), button(page, 'Cancel'), yours(page).getByRole('heading').first()])
+    await expect(each).toBeInViewport({ ratio: 1 });
 });
 
 test('two courses make one class, kept through a reload, and it opens on Students (K3-K5, K12-K19, K23, K26)', async ({

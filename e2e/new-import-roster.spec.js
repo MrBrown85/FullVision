@@ -221,7 +221,7 @@ test('a file it has to guess at is checked, fixed and saved, and names who has a
   await expect(tab(page).getByText('New', { exact: true })).toHaveCount(3);
 });
 
-test('in a class with students, only what is ticked changes, and an undo spares one with work (G14-G21, G25, G30)', async ({
+test('in a class with students, only what is ticked changes, and an undo spares one with work (G14-G21, G25, G26, G30)', async ({
   page,
 }) => {
   await open(page);
@@ -249,7 +249,49 @@ test('in a class with students, only what is ticked changes, and an undo spares 
   });
   await button(page, 'Undo This Import').click();
   await expect(tab(page)).toContainText('1 student was withdrawn. New One stays: they already have');
+  // What it changed on others stays changed.
+  expect((await page.evaluate(() => window.getStudents('sci8'))).find(({ id }) => id === second.id).preferred).toBe(
+    'Zee',
+  );
   expect(await page.evaluate(() => window.getStudents('sci8').length)).toBe(count + 1);
+});
+
+test('what is unticked stays so when a column is read another way (G20)', async ({ page }) => {
+  await open(page);
+  await button(page, 'Import Roster').click();
+  await choose(page, 'code.csv', 'First Name,Last Name,Code\nNew,One,990001\nNew,Two,990002\n');
+  const one = tab(page).getByRole('checkbox', { name: /New One/ });
+  await one.uncheck();
+  await tab(page)
+    .getByRole('button', { name: /^What Code holds/ })
+    .click();
+  await page.getByRole('menuitem', { name: /^Student Number/ }).click();
+  await expect(tab(page).getByRole('checkbox', { name: /New Two 990002/ })).toBeChecked();
+  await expect(one).not.toBeChecked();
+});
+
+test('pronouns suggested from Gender can be changed, on to the next student and then Add (G4 G29)', async ({
+  page,
+}) => {
+  await open(page, true);
+  await choose(
+    page,
+    'gender.csv',
+    'Legal Surname,Legal First Name,Pupil #,Gender\nBains,Arjun,1203400,M\nCastillo,Maya,1203407,F\n',
+  );
+  const of = name => tab(page).getByRole('combobox', { name: `Pronouns for ${name}` });
+  await expect(of('Arjun Bains')).toHaveValue('he/him');
+  await of('Arjun Bains').selectOption('they/them');
+  await expect(of('Maya Castillo')).toBeFocused();
+  await of('Maya Castillo').selectOption('none');
+  await expect(button(page, 'Add 2 Students')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(title(page, '✓ 2 Students Added to Science 8')).toBeVisible();
+  const saved = await page.evaluate(() => window.getStudents('sci8').map(each => [each.firstName, each.pronouns]));
+  expect(saved.sort()).toEqual([
+    ['Arjun', 'they/them'],
+    ['Maya', ''],
+  ]);
 });
 
 test('a student not in the file is withdrawn only when their row, which says so, is ticked (G18)', async ({ page }) => {

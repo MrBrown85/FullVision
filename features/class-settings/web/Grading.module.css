@@ -20,6 +20,7 @@
 }
 
 .style {
+  position: relative; /* its hidden radio scrolls with it */
   display: grid;
   justify-items: start;
   gap: 5px;

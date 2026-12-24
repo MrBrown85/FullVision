@@ -49,6 +49,38 @@ test('markers move only in Edit, Save asks and Undo puts them back (V5, V9, V14,
   await expect(scale.getByRole('img', { name: '3 counts as 75%' })).toBeVisible();
 });
 
+test('a draft shows in Check With a Student only once saved, and the ruler is there in every style (V2 W9)', async ({
+  page,
+}) => {
+  const percent = card(page, 'Course Percentage');
+  await percent.getByRole('button', { name: 'Edit' }).click();
+  await expect(check(page)).toContainText('40%');
+  await percent.getByLabel('Weight percent').first().fill('30');
+  await percent.getByLabel('Weight percent').nth(1).fill('45');
+  await expect(percent.getByRole('status')).toHaveText('Total: 100 / 100%');
+  await expect(check(page)).toContainText('40%');
+  await expect(check(page)).not.toContainText('45%');
+  await percent.getByRole('button', { name: 'Save' }).click();
+  await question(page).getByRole('button', { name: 'Save' }).click();
+  await expect(check(page)).toContainText('45%');
+  for (const style of ['Letter', 'Proficiency']) {
+    await page.getByRole('radio', { name: new RegExp(`^${style}`) }).check();
+    await expect(card(page, 'Points and Proficiency').getByRole('button', { name: 'Edit' })).toBeVisible();
+  }
+});
+
+test('a list an older FullVision kept is shown with Discard My Changes (U32)', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem('gb-category-draft-sci8', '{"rows":[{"name":"Mine","weight":100,"calcMode":"points"}]}'),
+  );
+  await page.reload();
+  const percent = card(page, 'Course Percentage');
+  await expect(percent).toContainText('Mine · 100% · Total Points');
+  await percent.getByRole('button', { name: 'Discard My Changes' }).click();
+  await expect(percent).not.toContainText('Mine · 100%');
+  await expect(percent.getByText('40%').first()).toBeVisible();
+});
+
 test('counts the year so far, though a report was in view (A9 S21)', async ({ page }) => {
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting', exact: true }).click();
   await expect(card(page, 'Course Percentage')).toHaveCount(0);
