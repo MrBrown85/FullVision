@@ -62,3 +62,12 @@ it('names nobody by a sticker that is on two pieces, replaced, another class’s
   const cutWrong = piecesOf(SCAN, IDS, stickers({ 1: maple, 2: ash }));
   expect([cutWrong[0]?.studentId, cutWrong[0]?.wrong]).toEqual([null, { place: 2, studentId: ash }]);
 });
+
+it('matches nothing when a sticker disagrees with the class list, until the teacher says whose one is (N10)', () => {
+  const listed = { ...SCAN, isInListOrder: true };
+  const read = stickers({ 1: maple }); // the list has River first and Maple last
+  const pieces = piecesOf(listed, IDS, read);
+  expect(pieces.map(({ studentId }) => studentId)).toEqual([maple, ash, maple]);
+  expect([onTwo(pieces).get(maple), mayMatch(pieces)]).toEqual([[0, 2], false]);
+  expect(mayMatch(piecesOf(pieceNamed(listed, 2, river), IDS, read))).toBe(true);
+});

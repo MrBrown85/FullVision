@@ -7,6 +7,7 @@ import { openSignedIn } from '../data-api/account.ts';
 import { countEveryClass } from '../data-api/iconCount.ts';
 import { startDemo } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
+import { watchOpener } from './backToOpener.ts';
 import { moveInApp } from './inAppLinks.ts';
 import { parseAsks, signInLink } from './links.ts';
 import { Opening } from './Opening.tsx';
@@ -36,6 +37,7 @@ async function start(): Promise<void> {
 }
 
 document.addEventListener('click', moveInApp);
+watchOpener(router);
 
 // Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying
 // Opening Google…. It is opened afresh instead.
