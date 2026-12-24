@@ -151,6 +151,10 @@ it('puts work with no unit, category or type in a group of its own, last (R2)', 
   noteChoice();
   const groups = by => grades(by).groups.map(({ name, rows }) => [name, rows.map(({ title }) => title)]);
   expect(groups('module')).toEqual([['No Unit', ['ahead', 'skill', 'trip', 'essay', 'lab', 'quiz']]]);
+  _cache.modules[CID] = [{ id: 'unit', name: '' }];
+  assessments[CID].find(({ id }) => id === 'quiz').moduleId = 'unit';
+  noteChoice();
+  expect(groups('module')[0]).toEqual(['Untitled Unit', ['quiz']]);
   expect(groups('category').at(-1)).toEqual(['No Category', ['essay']]);
   expect(groups('type').at(-1)).toEqual(['No Type', ['ahead', 'trip', 'essay']]);
 });
