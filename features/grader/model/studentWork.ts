@@ -101,6 +101,8 @@ export interface GraderWorkSide {
   readonly isFirst: boolean;
   /** Null where the pages take no marks: none is in, the first try is only to look at, or the class keeps none. */
   readonly markUp: MarkUpShown | null;
+  /** The writing takes comments pinned to it. */
+  readonly takesPins: boolean;
   /** Whose can be shown. Empty for the only one. */
   readonly whose: readonly WhoseWork[];
   readonly samePhotos: readonly SamePhoto[];
@@ -260,6 +262,7 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
     versions: sent && first ? versionsOf(first, sent) : [],
     isFirst: shown !== null && shown === first,
     markUp: shown?.pages.length && shown !== first ? whose.markUp : null,
+    takesPins: Boolean(shown?.writings.length) && shown !== first && whose.markUp !== null,
     whose: whose.each.map(id => ({ studentId: id, name: find(whose, id)?.shortName ?? '' })),
     samePhotos: sameOf(whose),
   };

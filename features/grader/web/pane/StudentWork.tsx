@@ -21,6 +21,8 @@ import type { Look } from './useLook.ts';
 import type { Marking } from './useMarking.ts';
 import { useMarking } from './useMarking.ts';
 import { useMarkTray } from './useMarkTray.ts';
+import type { Picker } from './usePicker.ts';
+import { usePicker } from './usePicker.ts';
 import { usePan } from './usePan.ts';
 import type { Tools } from './useTools.ts';
 import type { PaneRoom, WorkPane } from './useWorkPane.ts';
@@ -47,6 +49,8 @@ export function StudentWork(props: StudentWorkProps) {
   const at = useWorkPane(work, look, { width, covered });
   const { pane } = at.refs;
   const marking = useMarking(cell, props.tools);
+  // Its cards have no room in Side by Side.
+  const picker = usePicker(() => at.fit === 'all' && look.openWide());
   const { isDown, tool } = props.tools;
   const pan = usePan(pane, isDown ? tool : '');
   const tray = useMarkTray({ pane, marking, isOffered: work.markUp !== null, room: at.barRoom });
@@ -55,7 +59,7 @@ export function StudentWork(props: StudentWorkProps) {
   }, [pane]);
   return (
     <div className={css['side']} style={at.styles}>
-      {at.count > 0 && <Bars {...props} at={at} tray={tray} marking={marking} />}
+      {at.count > 0 && <Bars {...props} at={at} tray={tray} marking={marking} picker={picker} />}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the pointer moves the work, as its
           scroll bars do */}
       <section
@@ -70,7 +74,9 @@ export function StudentWork(props: StudentWorkProps) {
         onKeyDown={sideways}
       >
         <Whose {...{ cell, work, pickWhose }} />
-        {at.room && at.count > 0 && <Pages {...{ cell, work, pictures, look, at, marking }} room={at.room} />}
+        {at.room && at.count > 0 && (
+          <Pages {...{ cell, work, pictures, look, at, marking, picker, tell }} room={at.room} />
+        )}
         <Under cell={cell} work={work} tell={tell} />
       </section>
     </div>
@@ -96,15 +102,16 @@ const bothOf = (pan: ReturnType<typeof usePan>, pointer: Marking['pointer']) => 
   },
 });
 
+interface BarsProps extends StudentWorkProps {
+  readonly at: WorkPane;
+  readonly tray: ReturnType<typeof useMarkTray>;
+  readonly marking: Marking;
+  readonly picker: Picker;
+}
+
 /** The work's tool bar, and Mark Up's under it. */
-function Bars(
-  props: StudentWorkProps & {
-    readonly at: WorkPane;
-    readonly tray: ReturnType<typeof useMarkTray>;
-    readonly marking: Marking;
-  },
-) {
-  const { work, look, at, tray, marking, tools } = props;
+function Bars(props: BarsProps) {
+  const { work, look, at, tray, marking, tools, picker } = props;
   const { markUp } = work;
   return (
     <>
@@ -117,26 +124,48 @@ function Bars(
         onZoom={at.choose}
         before={<Versions {...props} />}
       >
-        {markUp && (
-          <button
-            ref={tray.button}
-            type="button"
-            className={css['markUp']}
-            aria-expanded={tools.isDown}
-            aria-label={LABELS.markUp}
-            title={LABELS.markUp}
-            onClick={tools.toggle}
-          >
-            <Drawn name="pen" />
-            <span>{LABELS.markUp}</span>
-            <Icon name="chevron" />
-          </button>
-        )}
+        <Markers {...{ work, tray, tools, picker }} />
       </WorkBar>
       {markUp && tools.isDown && <MarkTray ref={tray.tray} marking={marking} shown={markUp} />}
     </>
   );
 }
+
+/** Comment, for writing, and Mark Up, for pages. */
+const Markers = ({ work, tray, tools, picker }: Pick<BarsProps, 'work' | 'tray' | 'tools' | 'picker'>) => (
+  <>
+    {work.takesPins && (
+      <button
+        type="button"
+        className={css['markUp']}
+        aria-pressed={picker.isPicking}
+        aria-label={LABELS.comment}
+        title={LABELS.comment}
+        // What is selected in the writing stays so.
+        onMouseDown={event => event.preventDefault()}
+        onClick={picker.press}
+      >
+        <Drawn name="note" />
+        <span>{LABELS.comment}</span>
+      </button>
+    )}
+    {work.markUp && (
+      <button
+        ref={tray.button}
+        type="button"
+        className={css['markUp']}
+        aria-expanded={tools.isDown}
+        aria-label={LABELS.markUp}
+        title={LABELS.markUp}
+        onClick={tools.toggle}
+      >
+        <Drawn name="pen" />
+        <span>{LABELS.markUp}</span>
+        <Icon name="chevron" />
+      </button>
+    )}
+  </>
+);
 
 /** New and First, while a second try is in. */
 const Versions = ({ work: { versions, isFirst }, showFirst }: StudentWorkProps) =>

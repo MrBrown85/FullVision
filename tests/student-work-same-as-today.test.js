@@ -336,7 +336,7 @@ it('opens a picture or a writing only for its own student, and drops one that is
     expect(asked).toHaveLength(1);
     const writing = submissions[1].id;
     expect(await openWriting(cellOf(ana), writing)).toBe(null);
-    expect((await openWriting(cellOf(bo), writing))[0].lines[0].runs[0].text).toBe(`by ${writing}`);
+    expect((await openWriting(cellOf(bo), writing)).blocks[0].lines[0].runs[0].text).toBe(`by ${writing}`);
 
     // Taken back while its picture is on the way.
     const late = openPicture(cellOf(ana), page, 'page');

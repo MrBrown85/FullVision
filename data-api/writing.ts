@@ -11,6 +11,8 @@ import { handInsOf, hasWriting } from './studentWork.ts';
 /** Words that look the same all through. */
 export interface WritingRun {
   readonly text: string;
+  /** How far into the writing's words it starts. */
+  readonly start: number;
   readonly isBold: boolean;
   readonly isItalic: boolean;
   readonly isUnderlined: boolean;
@@ -35,36 +37,51 @@ export interface WritingBlock {
   readonly rows: readonly (readonly WritingLine[])[];
 }
 
-function runOf(value: unknown): WritingRun {
-  const run = fieldsOf(value);
-  return {
-    text: textOf(run['x']),
-    isBold: Boolean(run['b']),
-    isItalic: Boolean(run['i']),
-    isUnderlined: Boolean(run['u']),
-    raised: run['sup'] ? 'sup' : run['sub'] ? 'sub' : 'none',
-    highlight: oneOf(run['h'], ['y', 'g', 'b', 'p']) ?? 'none',
-    isLink: Boolean(run['a']),
+/** How far into the writing's plain text each thing is, counted as the server counts it: a character is one however it is
+    kept, with one between two lines and between two cells (WritingModel.plainText). */
+function blocksOf(blocks: unknown): readonly WritingBlock[] {
+  let at = 0;
+  const runOf = (value: unknown): WritingRun => {
+    const run = fieldsOf(value);
+    const [text, start] = [textOf(run['x']), at];
+    at += WritingModel.cpLength(text);
+    return {
+      text,
+      start,
+      isBold: Boolean(run['b']),
+      isItalic: Boolean(run['i']),
+      isUnderlined: Boolean(run['u']),
+      raised: run['sup'] ? 'sup' : run['sub'] ? 'sub' : 'none',
+      highlight: oneOf(run['h'], ['y', 'g', 'b', 'p']) ?? 'none',
+      isLink: Boolean(run['a']),
+    };
   };
-}
-
-function lineOf(value: unknown): WritingLine {
-  const line = fieldsOf(value);
-  return { depth: numberOf(line['lvl']) ?? 0, runs: listOf(line['c']).map(runOf) };
-}
-
-function blockOf(value: unknown): WritingBlock {
-  const block = fieldsOf(value);
-  const kind = oneOf(block['t'], ['h1', 'h2', 'ul', 'ol', 'table']) ?? 'p';
-  const isList = kind === 'ul' || kind === 'ol';
-  return {
-    kind,
-    lines: kind === 'table' ? [] : (isList ? listOf(block['items']) : [block]).map(lineOf),
-    rows: kind === 'table' ? listOf(block['rows']).map(row => listOf(row).map(lineOf)) : [],
+  const lineOf = (value: unknown): WritingLine => {
+    const line = fieldsOf(value);
+    const runs = listOf(line['c']).map(runOf);
+    at += 1;
+    return { depth: numberOf(line['lvl']) ?? 0, runs };
   };
+  return listOf(blocks).map(value => {
+    const block = fieldsOf(value);
+    const kind = oneOf(block['t'], ['h1', 'h2', 'ul', 'ol', 'table']) ?? 'p';
+    const isList = kind === 'ul' || kind === 'ol';
+    return {
+      kind,
+      lines: kind === 'table' ? [] : (isList ? listOf(block['items']) : [block]).map(lineOf),
+      rows: kind === 'table' ? listOf(block['rows']).map(row => listOf(row).map(lineOf)) : [],
+    };
+  });
 }
 
-const writingFor = (cell: Cell, id: HandInId): Fields | null =>
+/** A student's writing, whole. */
+export interface OpenedWriting {
+  readonly blocks: readonly WritingBlock[];
+  /** Its words alone, which a comment's place is counted in. */
+  readonly words: string;
+}
+
+export const writingFor = (cell: Cell, id: HandInId): Fields | null =>
   [...handInsOf(cell), ...handInsOf(cell, true)].find(one => one['id'] === id && hasWriting(one)) ?? null;
 
 /** The one kind there is so far (shared/writing-model.ts). */
@@ -72,11 +89,11 @@ const isWriting = (body: unknown): body is Parameters<typeof WritingModel.isEmpt
   fieldsOf(body)['v'] === 1 && Array.isArray(fieldsOf(body)['blocks']);
 
 /** A student's whole writing. Null when it can't be had, or when by the time it comes it is no longer this student's. */
-export async function openWriting(cell: Cell, id: HandInId): Promise<readonly WritingBlock[] | null> {
+export async function openWriting(cell: Cell, id: HandInId): Promise<OpenedWriting | null> {
   const one = writingFor(cell, id);
   const opened: unknown = one && (await WritingWork.load(cell.classId, one));
   const body = fieldsOf(opened)['body'];
   // The list says it has words: with none it hasn't come whole.
   if (!isWriting(body) || WritingModel.isEmpty(body) || !writingFor(cell, id)) return null;
-  return body.blocks.map(blockOf);
+  return { blocks: blocksOf(body.blocks), words: WritingModel.plainText(body) };
 }

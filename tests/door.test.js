@@ -1592,7 +1592,7 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
 
   const fatima = at('Hassan', 'sci8a4');
   const [writing] = shownFor(fatima).writings;
-  expect(plain(await door.openWriting(fatima, writing.id))[0].lines[0].runs[0].text).not.toBe('');
+  expect(plain(await door.openWriting(fatima, writing.id)).blocks[0].lines[0].runs[0].text).not.toBe('');
   expect(await door.openWriting(noor, writing.id)).toBe(null);
 });
 

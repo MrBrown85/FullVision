@@ -127,12 +127,15 @@ export const returnWords = (count: number) => ({
 /** One of these on its way back stays returned: the Return is the newer choice. One waiting on another student goes
     on, now, since this Return is what Undo reaches next. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
-  const { enrollment_ids: grades, marks_enrollment_ids: marks } = fieldsOf(
-    Grader.returnGrades(classId, assessmentId, [...students]),
-  );
+  const {
+    enrollment_ids: grades,
+    marks_enrollment_ids: marks,
+    comments_given: comments,
+  } = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]));
   noteChoice(); // the data layer doesn't say it of marks alone
-  if ([...listOf(grades), ...listOf(marks)].some(id => isTakingBack(classId, assessmentId, toStudentId(id))))
-    keepReturned();
+  // Comments on writing don't say whose they were.
+  const given = [...listOf(grades), ...listOf(marks), ...(comments ? students : [])];
+  if (given.some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
   else takeBackNow();
 }
 

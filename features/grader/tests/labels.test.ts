@@ -9,6 +9,7 @@ const SAID = [
   'noGrade',
   'rowsUnknown',
   'marksSaid',
+  'addComment',
   'writeNote',
   'marksChanged',
   'marksOff',
