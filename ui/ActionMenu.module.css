@@ -52,6 +52,8 @@
   border-radius: 8px;
   background: var(--surface);
   box-shadow: var(--shadow-md);
+  /* One too tall for its place scrolls. Spilling over its own button, it took the press that opened it as a choice. */
+  overflow-y: auto;
 }
 
 .list {
@@ -103,10 +105,14 @@
 }
 
 .note {
+  display: block;
   grid-column: 1 / -1;
+  max-width: 260px;
+  margin-top: 2px;
   color: var(--text-2);
   font-size: var(--text-xs);
   font-weight: 400;
+  white-space: normal;
 }
 
 .named {

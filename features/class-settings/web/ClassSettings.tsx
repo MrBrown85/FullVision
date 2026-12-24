@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { showYear } from '../../../data-api/classes.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { noteOpened, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -62,6 +63,8 @@ export function ClassSettings({ of, tab, onGo, site, ...props }: Props) {
     readClassesIn(of.id).catch(reportError);
   }, [of.id, all]);
   useEffect(() => noteOpened(of.id), [of.id]);
+  // Every figure here is the year so far.
+  useLayoutEffect(() => showYear(of.id), [of.id]);
   const [looking, onLook] = useState<Looking>({ find: '', order: 'lastName' });
   const [isRestoring, setIsRestoring] = useState(false);
   const { box, ask } = useQuestion();
@@ -185,6 +188,10 @@ function Line({ of }: { readonly of: ClassDetails }) {
 
 function ClassTabs({ tab, ...given }: TabProps & { readonly tab: TabId }) {
   const Panel = PANELS[tab];
+  // Each tab starts at its top.
+  useEffect(() => {
+    document.getElementById('class-settings-name')?.closest('section')?.scrollTo(0, 0);
+  }, [tab]);
   return (
     <Tabs selectedKey={tab} onSelectionChange={key => given.onTab(tabOf(key))}>
       <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>

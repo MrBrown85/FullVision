@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { readBlocks } from '../../../data-api/blocks.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
+import { giveRowLevel, readMarking } from '../../../data-api/marking.ts';
 import { setPoints } from '../../../data-api/marks.ts';
 import { takeBackGrades } from '../../../data-api/returns.ts';
 import { undoChange } from '../../../data-api/undo.ts';
@@ -9,6 +10,7 @@ import {
   askTakeBack,
   blockReturned,
   cardReturned,
+  oneReturned,
   readCardReturn,
   readOneReturn,
   takenBack,
@@ -63,4 +65,19 @@ it('a card’s Return names who still waits, and Take Back names who has theirs 
   expect(askTakeBack(classId, quiz)).toMatchObject({ title: 'Take Back 2 Grades?', isDanger: true });
   takenBack(classId, quiz);
   expect(readCardReturn(classId, quiz)?.label).toBe('Return 2 Graded');
+});
+
+it('one student’s row asks when a partner’s draft goes too, and says what the student still sees (H21 H22)', () => {
+  const talk = toAssessmentId('talk');
+  const [avery, blake] = [toStudentId('s1'), toStudentId('s2')];
+  const row = readMarking(classId, talk)?.rows[0]?.id;
+  if (!row) throw new Error('No rubric.');
+  giveRowLevel({ classId, assessmentId: talk, studentId: avery }, row, { level: 3, plusMinus: 0 });
+  const shown = readOneReturn(classId, talk, avery);
+  expect(shown).toMatchObject({ words: 'Saved. Not returned yet.', stillSees: '', canReturn: true });
+  expect(shown?.question?.message).toMatch(/Avery.*Blake/);
+  oneReturned(classId, talk, avery);
+  expect(readOneReturn(classId, talk, blake)?.words).toMatch(/^Returned/);
+  giveRowLevel({ classId, assessmentId: talk, studentId: avery }, row, { level: 4, plusMinus: 0 });
+  expect(readOneReturn(classId, talk, avery)?.stillSees).toMatch(/^Avery still sees the grade you returned/);
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Picker } from '../../../ui/Picker.tsx';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
 import type { Added } from '../model/importPlan.ts';
@@ -82,9 +82,15 @@ function Row(props: {
   const { added, columns, importing } = props;
   const { key, isOn, student } = added;
   const { line, isFromGender, pronouns } = student;
-  const choose = (to: string) => importing.fix(line, 'pronouns', to === 'none' ? '' : to);
+  const row = useRef<HTMLTableRowElement>(null);
+  const choose = (to: string) => {
+    importing.fix(line, 'pronouns', to === 'none' ? '' : to);
+    // On to the next student's, and after the last to Add.
+    const next = row.current?.nextElementSibling?.querySelector('select');
+    (next ?? document.querySelector<HTMLElement>('button[data-fix]'))?.focus();
+  };
   return (
-    <tr>
+    <tr ref={row}>
       <td>
         <input
           type="checkbox"

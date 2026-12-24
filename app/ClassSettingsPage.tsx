@@ -8,13 +8,16 @@ import { isLocked, openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { TabId } from '../features/class-settings/model/tabs.ts';
 import { tabOf } from '../features/class-settings/model/tabs.ts';
+import { forgetTypedTerms, hasAnyTypedTerms } from '../features/class-settings/web/useTerms.ts';
 import { ClassSettings, NewClassPage } from '../features/class-settings/web/ClassSettings.tsx';
 import { Breadcrumb } from '../ui/Breadcrumb.tsx';
+import { useQuestion } from '../ui/useQuestion.tsx';
 import css from './ClassSettingsPage.module.css';
 import { useLeftForm } from './leftForm.ts';
 import { NoClasses } from './NoClasses.tsx';
 import { CLASS_SETTINGS_PAGE, STUDENT_PAGE, todayAt } from './pages.ts';
 import { Shell } from './Shell.tsx';
+import { TYPED } from './useLeaving.ts';
 import { useTitle } from './useTitle.ts';
 
 const placeOf = (search: unknown): string => {
@@ -24,20 +27,30 @@ const placeOf = (search: unknown): string => {
 
 type MayLeave = (() => Promise<boolean>) | null;
 
-/** Another class, tab or page waits for the tab to say yes, when it has something to lose. */
-function useGuard(): (mayLeave: MayLeave) => void {
+/** Another class, tab or page waits for the tab to say yes, when it has something to lose. Reporting Terms typed and not
+    saved stay through the other tabs and classes, so only leaving the page asks about them. */
+function useGuard() {
   const mayLeave = useRef<MayLeave>(null);
+  const { box, ask } = useQuestion();
+  const mayLoseTerms = async () => {
+    if (!hasAnyTypedTerms()) return true;
+    if (!(await ask({ title: 'Unsaved Changes', message: TYPED, yes: 'Leave Anyway', isDanger: true }))) return false;
+    forgetTypedTerms();
+    return true;
+  };
   useBlocker({
     // Help opening beside the page is a move too, to the same place.
     shouldBlockFn: async ({ current, next }) =>
-      (next.pathname !== current.pathname || placeOf(next.search) !== placeOf(current.search)) &&
-      mayLeave.current !== null &&
-      !(await mayLeave.current()),
-    enableBeforeUnload: () => mayLeave.current !== null,
+      ((next.pathname !== current.pathname || placeOf(next.search) !== placeOf(current.search)) &&
+        mayLeave.current !== null &&
+        !(await mayLeave.current())) ||
+      (next.pathname !== current.pathname && !(await mayLoseTerms())),
+    enableBeforeUnload: () => mayLeave.current !== null || hasAnyTypedTerms(),
   });
-  return guard => {
+  const onGuard = (guard: MayLeave) => {
     mayLeave.current = guard;
   };
+  return { box, onGuard };
 }
 
 const Frame = (props: { readonly here: string; readonly whose?: string | undefined; readonly children: ReactNode }) => (
@@ -62,7 +75,8 @@ function useOpening(go: (classId: ClassId, tab: TabId) => void) {
     // A new class is the open one, and starts where its students are added.
     if (await openClass(classId)) go(classId, 'students');
   };
-  return { openGradebook, openStudent, settle };
+  const leave = () => void navigate({ to: '/dashboard' }).catch(reportError);
+  return { openGradebook, openStudent, settle, leave };
 }
 
 /** The class and tab the address names. */
@@ -99,14 +113,13 @@ export function ClassSettingsPage() {
   const { isNew, of, open, tab, go, step, goToStep } = usePlace();
   const [isStep, setIsStep] = useState(false);
   const navigate = useNavigate();
-  const onGuard = useGuard();
+  const { box, onGuard } = useGuard();
   const startNew = () => void navigate({ to: CLASS_SETTINGS_PAGE, search: { manage: 'new' } }).catch(reportError);
-  const leave = () => void navigate({ to: '/dashboard' }).catch(reportError);
-  const { openGradebook, openStudent, settle } = useOpening(go);
+  const { openGradebook, openStudent, settle, leave } = useOpening(go);
   if (isNew)
     return (
       <Shell isWaiting={isWaiting}>
-        <Frame here="New Class">
+        <Frame here="Class Settings" whose="New Class">
           <NewClassPage
             onChoose={classId => go(classId, 'details')}
             onMade={classId => void settle(classId).catch(reportError)}
@@ -140,6 +153,7 @@ export function ClassSettingsPage() {
       ) : (
         <NoClasses />
       )}
+      {box}
     </Shell>
   );
 }

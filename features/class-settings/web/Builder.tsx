@@ -16,15 +16,14 @@ import {
 } from '../model/builder.ts';
 import { LABELS } from '../model/labels.ts';
 import { REFLECT_LABELS } from '../model/reflectLabels.ts';
-import { Box } from '../../../ui/Box.tsx';
 import css from './Builder.module.css';
 import { BuilderCard } from './BuilderCard.tsx';
 import parts from './Parts.module.css';
 import { Problem } from './Problem.tsx';
-import { QuestionViews } from './QuestionView.tsx';
 import type { TabProps } from './TabProps.ts';
 import type { Editing } from './useDraft.ts';
 import { useDraft } from './useDraft.ts';
+import { TryReflection } from './TryReflection.tsx';
 import { useGlide } from './useGlide.ts';
 
 interface Props extends TabProps {
@@ -71,7 +70,14 @@ export function Builder(props: Props) {
       <p role="status" className={parts['hint']}>
         {heard}
       </p>
-      {isPreviewing && <Preview draft={draft} onClose={() => setIsPreviewing(false)} />}
+      {isPreviewing && (
+        <TryReflection
+          title={draft.title}
+          about={draft.about}
+          questions={draft.cards.map(toQuestion).filter(({ words }) => words)}
+          onClose={() => setIsPreviewing(false)}
+        />
+      )}
     </div>
   );
 }
@@ -85,16 +91,6 @@ const AddRow = ({ onAdd }: { readonly onAdd: (kind: OwnKind) => void }) => (
       </button>
     ))}
   </div>
-);
-
-/** The draft as students would see it. Nothing is sent. */
-const Preview = ({ draft, onClose }: { readonly draft: Draft; readonly onClose: () => void }) => (
-  <Box title={draft.title || REFLECT_LABELS.previewAs} wide={520} onClose={onClose}>
-    <div className={css['phone']}>
-      <p>{draft.about}</p>
-      <QuestionViews questions={draft.cards.map(toQuestion)} isPlain />
-    </div>
-  </Box>
 );
 
 /** Enter goes from the title to the description, then to the first question. */
