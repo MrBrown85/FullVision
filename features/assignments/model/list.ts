@@ -192,8 +192,7 @@ const meaningOf = (chips: readonly WorkChip[]): string =>
   chips
     .map(({ means }) => means)
     .filter(Boolean)
-    .join(' · ')
-    .replaceAll('. · ', '. ');
+    .join(' · ');
 
 function countsOf({ counts }: Assignment): readonly WorkChip[] {
   const { missing, toGrade, toReturn, returned } = counts;

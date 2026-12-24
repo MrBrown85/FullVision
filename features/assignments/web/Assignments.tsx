@@ -39,7 +39,7 @@ export function Assignments(props: {
   return (
     <Page title={LABELS.assignments}>
       {list.mayMake && !list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
-      <Nothing {...list.empty} onTryAgain={list.empty?.canTryAgain ? trySavingAgain : null}>
+      <Nothing key={list.empty?.title} {...list.empty} onTryAgain={list.empty?.canTryAgain ? trySavingAgain : null}>
         {list.hasNone && (
           <div className={css['start']}>
             {list.mayMakeQuiz && (
