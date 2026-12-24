@@ -11,6 +11,7 @@ export interface NothingToRead {
 const LOADING: NothingToRead = { title: LABELS.loading, hint: '', canTryAgain: false };
 const FAILED: NothingToRead = { title: LABELS.notLoaded, hint: LABELS.notLoadedHint, canTryAgain: true };
 export const NO_STUDENTS: NothingToRead = { title: LABELS.noStudents, hint: '', canTryAgain: false };
+export const NOT_FOUND: NothingToRead = { title: LABELS.notFound, hint: LABELS.notFoundHint, canTryAgain: false };
 export const NO_COMMENT: NothingToRead = { title: LABELS.noComment, hint: LABELS.noCommentHint, canTryAgain: false };
 
 /** `none` may be said only of a class that is all here, or of this device's copy with no internet. */

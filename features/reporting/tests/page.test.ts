@@ -56,17 +56,33 @@ it('shows the student asked for with their own comment, and who is above and bel
   expect(page('cy').shown?.below).toBeNull();
 });
 
-it('opens on the last student, else the first', () => {
+it('opens on the last student open, else the first', () => {
   expect(page('', { readLastStudent: () => 'cy' }).shown?.student.id).toBe('cy');
   expect(page('').shown?.student.id).toBe('ana');
-  expect(page('gone').shown?.student.id).toBe('ana');
+  expect(page('', { readLastStudent: () => 'gone' }).shown?.student.id).toBe('ana');
+});
+
+it('never shows another student in place of one who can’t be found', () => {
+  for (const state of ['here', 'offline'] as const) {
+    const gone = page('gone', { readClassState: () => state, readLastStudent: () => 'ben' });
+    expect(gone).toMatchObject({ shown: null, isSettled: false, isMissing: true });
+    expect(gone.empty.title).toBe('Student Not Found');
+  }
+});
+
+it('shows nobody else when the student on screen is taken out of the class', () => {
+  const shown = { readLastStudent: () => 'ben' };
+  expect(page('ben', shown).shown?.student.id).toBe('ben');
+  const after = page('ben', { ...shown, readRoster: () => [person('ana'), person('cy')] });
+  expect(after).toMatchObject({ shown: null, isMissing: true, isSettled: false });
 });
 
 it('puts nobody in place of the student asked for until the whole list is here', () => {
   for (const state of ['coming', 'unchecked', 'failed'] as const) {
     const waiting = page('new', { readClassState: () => state });
     expect(waiting).toMatchObject({ shown: null, isSettled: false });
-    expect(waiting.empty.canTryAgain).toBe(state === 'failed');
+    expect(waiting.isMissing).toBe(false);
+    expect(waiting.empty.title).toBe(state === 'failed' ? 'This Class Didn’t Load' : 'Loading the Comment');
     expect(page('ben', { readClassState: () => state }).shown?.student.id).toBe('ben');
   }
   expect(page('', { readClassState: () => 'coming' }).shown).toBeNull();
@@ -81,7 +97,12 @@ it('counts who is ready only in a class that is all here, or with no internet in
 
 it('says a class has no students only once that is known', () => {
   const nobody = { readRoster: () => [], readComments: () => [] };
-  expect(page('ana', nobody)).toMatchObject({ shown: null, ready: null, empty: { title: 'No students' } });
+  expect(page('ana', nobody)).toMatchObject({
+    shown: null,
+    ready: null,
+    isMissing: false,
+    empty: { title: 'No students' },
+  });
   const failed = page('ana', { ...nobody, readClassState: () => 'failed' });
-  expect(failed.empty.title).toBe('Comments Didn’t Load');
+  expect(failed.empty.title).toBe('This Class Didn’t Load');
 });

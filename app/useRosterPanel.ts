@@ -1,11 +1,14 @@
 import { useLocation } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
 import { readRosterOpen, setRosterOpen } from '../data-api/roster.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { useMedia } from './useMedia.ts';
 
 /** At this width there is no room for the list beside the page, so it opens over the page (Frame.module.css). */
 const NARROW = '(max-width: 1024px)';
+
+/** For a page with nobody to show: opens the list over it, where there is no room beside it. */
+export const ListOver = createContext(() => {});
 
 /** Whether the student list is open. A wide window keeps the teacher's choice. In a narrow one it starts closed, and
     closes again on Escape, a click on the page or another page opening. */
@@ -31,6 +34,7 @@ export function useRosterPanel() {
     isOpen: isNarrow ? isOver : isKeptOpen,
     isOver,
     toggle: () => (isNarrow ? setOpenOver(isOver ? null : page) : setRosterOpen(!isKeptOpen)),
+    openOver: () => isNarrow && setOpenOver(page),
     close: () => setOpenOver(null),
   };
 }

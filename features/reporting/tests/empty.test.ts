@@ -6,7 +6,7 @@ it('says none only of a class that is all here, or with no internet of this devi
   expect(said.map(({ title }) => title)).toEqual([
     'Loading the Comment',
     'Loading the Comment',
-    'Comments Didn’t Load',
+    'This Class Didn’t Load',
     'No comment yet',
     'No comment yet',
   ]);

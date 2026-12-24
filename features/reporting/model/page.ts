@@ -1,5 +1,5 @@
 // Everything Write Comments shows of a class, read at one moment.
-import { readClassState } from '../../../data-api/classes.ts';
+import { firstIdOf, readClassState } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
@@ -16,7 +16,7 @@ import type { Student } from '../../../data-api/students.ts';
 import type { ReadyCount } from './comments.ts';
 import { readyOf } from './comments.ts';
 import type { NothingToRead } from './empty.ts';
-import { emptyOf, NO_STUDENTS } from './empty.ts';
+import { emptyOf, NO_STUDENTS, NOT_FOUND } from './empty.ts';
 
 /** Read from the door, or from a test's stand-in for it. */
 const DOOR = {
@@ -50,24 +50,32 @@ export interface WriteCommentsPage {
   /** Null until the class is known to be whole: a count of what is here so far would be wrong. */
   readonly ready: ReadyCount | null;
   readonly shown: CommentStudent | null;
-  /** Whether it is known whom to show, so the address and the next visit may follow. */
+  /** Whether the address may follow what is shown. Never from a student who can't be found: the next would open. */
   readonly isSettled: boolean;
+  /** The student asked for is known not to be in the class, or not any more: the list is opened to choose another. */
+  readonly isMissing: boolean;
   /** In place of a student: why there is none, or what stands for a comment not known. */
   readonly empty: NothingToRead;
 }
 
-/** `asked`: the student the address names, '' for none. */
+/** The student an address names, '' for none. A class just opened may still have the last one's address, which names
+    nobody here. One just made keeps its own, though the server has given it another id since. */
+export const studentNamed = (classId: ClassId, course: string, student: string): string =>
+  !course || course === classId || course === firstIdOf(classId) ? student : '';
+
+/** `asked`: `studentNamed`. */
 export function readWriteComments(classId: ClassId, asked: string, door: Reads = DOOR): WriteCommentsPage {
   const state = door.readClassState(classId);
   const isKnown = state === 'here' || state === 'offline';
   const students = door.readRoster(classId);
   const wanted = asked || door.readLastStudent(classId);
   const id = wanted && studentIdNow(toStudentId(wanted));
-  // Until the whole list is here, nobody else opens in place of the one asked for.
-  const mayBeFirst = isKnown || (!wanted && state !== 'coming');
+  // Nobody else opens in place of the one asked for. The first may stand in for the last one open, once it is known gone.
+  const mayBeFirst = !asked && (isKnown || (!wanted && state !== 'coming'));
   const at = students.findIndex(each => each.id === id);
   const place = at < 0 && mayBeFirst ? 0 : at;
   const student = students[place];
+  const isMissing = isKnown && !student && students.length > 0;
   const report = door.readReportShown(classId);
   const comments = door.readComments(classId, report);
   const comment = student && comments.find(({ studentId }) => studentId === student.id);
@@ -86,7 +94,8 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
             below: students[place + 1]?.id ?? null,
           }
         : null,
-    isSettled: isKnown || student !== undefined,
-    empty: emptyOf(state, NO_STUDENTS),
+    isSettled: student !== undefined || (isKnown && !asked),
+    isMissing,
+    empty: emptyOf(state, isMissing ? NOT_FOUND : NO_STUDENTS),
   };
 }

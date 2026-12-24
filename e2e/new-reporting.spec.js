@@ -237,6 +237,31 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByText(/Ready|Loading the Comment/)).toHaveCount(0);
   });
 
+  test('never opens another student in place of one who can’t be found', async ({ page }) => {
+    await openDemo(page);
+    await page.goto(NEW_APP + '/reports?course=sci8&tab=questionnaire&student=gone');
+    await expect(page.getByText('Student Not Found')).toBeVisible();
+    await expect(page.getByText('Choose a student from the list.')).toBeVisible();
+    await expect(student(page)).toHaveText('Write Comments');
+    await expect(page.getByRole('heading', { name: 'Teacher Comment' })).toHaveCount(0);
+    await expect(shownRow(page)).toHaveCount(0);
+    expect(asks(page).student).toBe('gone');
+    await page.setViewportSize({ width: 400, height: 800 });
+    await page.reload();
+    await expect(rows(page).nth(1)).toBeInViewport();
+    await rows(page).nth(1).getByRole('link').click();
+    await expect(rows(page).nth(1).locator('[aria-current]')).toHaveCount(1);
+    await expect(rows(page).nth(1)).toBeHidden();
+    await expect(main(page)).toBeVisible();
+    // And one taken out of the class while open here.
+    await page.evaluate(gone => {
+      const left = window.getStudents('sci8').filter(({ id }) => id !== gone);
+      window.saveStudents('sci8', left);
+    }, asks(page).student);
+    await expect(page.getByText('Student Not Found')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Teacher Comment' })).toHaveCount(0);
+  });
+
   test('leaves cleanly, and is sound for a screen reader (N27 N63)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openWith(page, { 0: { 1: { narrative: 'Words.', approvedAt: APPROVED }, 2: { narrative: 'More.' } } });
@@ -402,7 +427,7 @@ test.describe('signed in', () => {
 
   test('says a class did not load, never that a comment was not written, and Try Again brings it', async ({ page }) => {
     await openSignedIn(page, '/reports', true);
-    await expect(page.getByRole('alert')).toContainText('Comments Didn’t Load');
+    await expect(page.getByRole('alert')).toContainText('This Class Didn’t Load');
     await expect(student(page)).toHaveText('Write Comments');
     await expect(page.getByText(/No Comment|No comment yet|No students|Ready/)).toHaveCount(0);
     await page.evaluate(() => (window.__e2eFailReads = false));

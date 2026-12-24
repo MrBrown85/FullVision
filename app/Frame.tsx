@@ -6,7 +6,7 @@ import { NoClasses } from './NoClasses.tsx';
 import { REPORTING_PAGE, WITHOUT_LIST } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
-import { useRosterPanel } from './useRosterPanel.ts';
+import { ListOver, useRosterPanel } from './useRosterPanel.ts';
 
 /** What is round every page: the top bar, the student list and Help. */
 export function Frame() {
@@ -27,7 +27,7 @@ export function Frame() {
   );
   return (
     <Shell isListOpen={hasList ? list.isOpen : null} onToggleList={list.toggle} beside={beside} isWaiting={isWaiting}>
-      {classId ? <Outlet /> : <NoClasses />}
+      <ListOver value={list.openOver}>{classId ? <Outlet /> : <NoClasses />}</ListOver>
     </Shell>
   );
 }

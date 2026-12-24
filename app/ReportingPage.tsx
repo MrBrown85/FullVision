@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { readClass } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
@@ -8,11 +8,13 @@ import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
 import { LABELS } from '../features/reporting/model/labels.ts';
+import { studentNamed } from '../features/reporting/model/page.ts';
 import { Reporting } from '../features/reporting/web/Reporting.tsx';
 import { useWriteComments } from '../features/reporting/web/useWriteComments.ts';
 import { NoStudent, WriteComments } from '../features/reporting/web/WriteComments.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
 import { REPORTING_PAGE, reportingAt, todayAt } from './pages.ts';
+import { ListOver } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
 
 /** Reporting. The address says the class, the tab and the student, so a reload or a saved link opens the same one. */
@@ -46,7 +48,7 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   const navigate = useNavigate();
   const go = (href: string) => void navigate({ href, replace: true }).catch(reportError);
   const onTab = (next: typeof tab) => go(reportingAt(classId, next));
-  const asked = link.get('student') ?? '';
+  const asked = studentNamed(classId, link.get('course') ?? '', link.get('student') ?? '');
   const page = useWriteComments(classId, asked);
   const student = page.shown?.student;
   const at = reportingAt(classId, tab, tab === 'questionnaire' ? student?.id : undefined);
@@ -56,6 +58,10 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
     if (student) keepLastStudent(classId, student.id);
   });
   useEffect(() => settle(), [page.isSettled, asks, at]);
+  const openList = useEffectEvent(useContext(ListOver));
+  useEffect(() => {
+    if (page.isMissing && !page.hasCourses && tab === 'questionnaire') openList();
+  }, [page.isMissing, page.hasCourses, tab, asked]);
   // Another visit opens on now's report again.
   useEffect(() => () => showReport(classId, null), [classId]);
 

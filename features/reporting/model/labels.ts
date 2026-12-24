@@ -12,6 +12,8 @@ export const LABELS = {
   ready: 'Ready',
   writeAndApprove: 'Write and Approve in Today’s FullVision',
   noStudents: 'No students',
+  notFound: 'Student Not Found',
+  notFoundHint: 'This student isn’t in this class. Choose a student from the list.',
   studentDashboard: 'Student Dashboard ›',
   teacherComment: 'Teacher Comment',
   thisReport: 'This Report',
@@ -25,6 +27,6 @@ export const LABELS = {
   loading: 'Loading the Comment',
   oldPronouns: 'The student’s pronouns may have changed since this was written.',
   updateIt: 'Update It in Today’s FullVision',
-  notLoaded: 'Comments Didn’t Load',
+  notLoaded: 'This Class Didn’t Load',
   notLoadedHint: 'Check your internet connection, then try again. Nothing you saved is lost.',
 } as const;
