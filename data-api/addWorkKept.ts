@@ -6,7 +6,7 @@ import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { getViewPref } from '../shared/data-term-ratings.ts';
-import type { Place } from './sameAssessment.ts';
+import type { WorkPlace } from './sameAssessment.ts';
 
 export type Layout = 'column' | 'grid';
 const LAYOUT = 'fv-add-work-class-layout';
@@ -30,6 +30,6 @@ export function readLastSetup(): (SplitSetup & { readonly title: string }) | nul
   return { perStudent, leavesBlanksOut: leaveOut, title: textOf(fieldsOf(from)['title']) };
 }
 
-export function keepSetup({ classId, assessmentId }: Place, { perStudent, leavesBlanksOut }: SplitSetup): void {
+export function keepSetup({ classId, assessmentId }: WorkPlace, { perStudent, leavesBlanksOut }: SplitSetup): void {
   _safeLSSet(SETUP, JSON.stringify({ cid: classId, aid: assessmentId, per: perStudent, leaveOut: leavesBlanksOut }));
 }

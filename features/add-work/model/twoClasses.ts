@@ -5,7 +5,7 @@ import { compareFileNames } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import type { Place, SameWork } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace, SameWork } from '../../../data-api/sameAssessment.ts';
 import { matchIn } from './match.ts';
 import type { Pile, PileFile } from './pile.ts';
 import { fileBack, fileRead, noted } from './pile.ts';
@@ -24,7 +24,7 @@ const isOnlyNamed = (file: PileFile): boolean => file.match !== null && !file.re
 
 /** Every file the page matched by its name, matched again now that both classes are listed. A file the teacher placed stays
  * where it is. */
-export function secondClassOn(places: readonly Place[], pile: Pile): Again {
+export function secondClassOn(places: readonly WorkPlace[], pile: Pile): Again {
   let now = pile;
   // Those waiting first, so a file sent back below isn't placed again.
   for (const file of pile.files.filter(each => !each.studentId && isOnlyNamed(each))) {
@@ -48,7 +48,7 @@ export function secondClassOn(places: readonly Place[], pile: Pile): Again {
 }
 
 /** The second class's files wait again, never on a student of the first. */
-export function secondClassOff(places: readonly Place[], pile: Pile): Again {
+export function secondClassOff(places: readonly WorkPlace[], pile: Pile): Again {
   const [first, second] = places;
   if (!first || !second) return { pile, said: '' };
   const theirs = new Set(studentsOn(places).flatMap(each => (each.classId === second.classId ? each.studentId : [])));
@@ -73,12 +73,12 @@ export function switchWords(isOn: boolean, others: readonly SameWork[], title: s
   return `${who} has ${title || 'this assessment'} too. Turn this on when the pile has papers from both.`;
 }
 
-const titleOf = ({ classId, assessmentId }: Place): string =>
+const titleOf = ({ classId, assessmentId }: WorkPlace): string =>
   readAssessment(classId, assessmentId)?.title || 'Untitled';
 
 /** A file's For choice goes with it to waiting and back. On a student it can't hold for, it is for their class's own
  * assessment, and the row says so. */
-export function forKept(places: readonly Place[], pile: Pile, fileId: string, studentId: StudentId): Pile {
+export function forKept(places: readonly WorkPlace[], pile: Pile, fileId: string, studentId: StudentId): Pile {
   const file = pile.files.find(({ id }) => id === fileId);
   const student = studentsOn(places).find(each => each.studentId === studentId);
   if (!file?.forPlace || !student || isTakenBy(file.forPlace, studentId)) return pile;

@@ -1,11 +1,11 @@
 // Whose a file is, by its name, on the page's one or two classes. Only a certain match is ever placed.
 import type { FileMatch } from '../../../data-api/addWork.ts';
 import { matchFileName } from '../../../data-api/addWork.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { studentsOn } from './where.ts';
 
 /** The match, among the students the page lists. A name in both classes fits two. */
-export function matchIn(places: readonly Place[], fileName: string): FileMatch {
+export function matchIn(places: readonly WorkPlace[], fileName: string): FileMatch {
   const match = matchFileName(
     places.map(({ classId }) => classId),
     fileName,

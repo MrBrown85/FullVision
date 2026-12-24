@@ -1,6 +1,6 @@
 // Which of the files dropped or chosen are read, and in what order.
 import { compareFileNames } from '../../../data-api/addWork.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { matchIn } from './match.ts';
 
 /** A file before it is opened. */
@@ -44,7 +44,7 @@ function leftOutWords(passed: number, isOver: boolean): string {
 }
 
 /** Files dropped off a student, or chosen for the class. The first 300 are taken as they came, then put in order. */
-export function takeFiles(places: readonly Place[], offered: readonly Offered[], isBusy: boolean): Taken {
+export function takeFiles(places: readonly WorkPlace[], offered: readonly Offered[], isBusy: boolean): Taken {
   const seen = offered.map((file, place) => ({ ...file, place })).filter(({ path }) => !isHidden(path));
   const read = seen.filter(isRead);
   const said = leftOutWords(seen.length - read.length, read.length > MOST_FILES);

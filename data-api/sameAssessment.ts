@@ -14,12 +14,12 @@ import { refreshStudentWork } from '../shared/data-student-work.ts';
 import { _isUuid } from '../shared/data-utilities.ts';
 
 /** One assessment of one class. */
-export interface Place {
+export interface WorkPlace {
   readonly classId: ClassId;
   readonly assessmentId: AssessmentId;
 }
 
-export interface SameWork extends Place {
+export interface SameWork extends WorkPlace {
   readonly className: string;
 }
 
@@ -40,7 +40,7 @@ export const readSameWork = kept((classId: ClassId, assessmentId: AssessmentId):
 });
 
 /** Reads the other class without opening it. `saving`: one of its students isn't on the server yet. */
-export async function readOtherClass({ classId, assessmentId }: Place): Promise<'read' | 'saving' | 'failed'> {
+export async function readOtherClass({ classId, assessmentId }: WorkPlace): Promise<'read' | 'saving' | 'failed'> {
   if (!may(classId, 'edit')) return 'failed';
   await loadClass(classId);
   const { error } = fieldsOf(await refreshStudentWork(classId, { force: true }));

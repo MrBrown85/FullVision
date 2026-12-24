@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { Receiver } from '../../../data-api/addWork.ts';
 import { readReceivers, readWorkInState } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -14,12 +15,12 @@ import { NOT_RUN } from '../model/run.ts';
 import { ash, certain, EVERYONE, file, maple, match, PLACES, receiver, river, work } from './made.ts';
 
 vi.mock('../../../data-api/addWork.ts', async () => {
-  const readReceivers = vi.fn<(classId: string, assessmentId: string) => readonly Receiver[] | null>();
+  const readReceivers = vi.fn<(classId: ClassId, assessmentId: AssessmentId) => readonly Receiver[] | null>();
   return {
     MOST_PAGES: 30,
     readReceivers,
     readWorkInState: vi.fn(),
-    readWorkIn: (classId: string, studentId: string, assessmentId: string) =>
+    readWorkIn: (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) =>
       readReceivers(classId, assessmentId)?.find(each => each.studentId === studentId)?.work ?? null,
   };
 });

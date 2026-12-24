@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
 import { useAdding } from './useAdding.ts';
 
 /** The whole of Add Work for the Class: the files, the scan over them, and what leaving now would lose. */
-export function useAddWork(first: Place) {
+export function useAddWork(first: WorkPlace) {
   const [scan, setScan] = useState<File | null>(null);
   /** What closing the scan would lose, which Split the Scan says. */
   const [scanLoses, setScanLoses] = useState('');

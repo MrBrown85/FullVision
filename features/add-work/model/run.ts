@@ -29,24 +29,34 @@ export interface Try {
   readonly refused: NotAdded | null;
 }
 
-interface Added {
+interface StudentAdded {
   readonly studentId: StudentId;
   readonly forId: AssessmentId | null;
   readonly scanPlace: number;
+}
+
+interface RunStep {
+  readonly now: number;
+  readonly all: number;
+}
+
+interface PaperSet {
+  readonly studentId: StudentId;
+  readonly isSaved: boolean;
 }
 
 export interface Run {
   /** Add Work has been pressed and its first round has ended. */
   readonly hasRun: boolean;
   /** "Adding 2 of 28…", while it is running. */
-  readonly step: { readonly now: number; readonly all: number } | null;
+  readonly step: RunStep | null;
   readonly tries: readonly Try[];
-  readonly added: readonly Added[];
+  readonly added: readonly StudentAdded[];
   /** Set to Handed in on paper by Add Work. */
   readonly onPaper: readonly StudentId[];
   /** On the finishing screen: left Not In, and set to paper there. */
   readonly leftAlone: readonly StudentId[];
-  readonly paperNow: readonly { readonly studentId: StudentId; readonly isSaved: boolean }[];
+  readonly paperNow: readonly PaperSet[];
   /** The last On Paper couldn't be saved. */
   readonly isPaperLost: boolean;
 }

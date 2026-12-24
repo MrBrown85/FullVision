@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { compareFileNames, readWorkIn } from '../../../data-api/addWork.ts';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { useUnsaved } from '../../../data-api/useDoor.ts';
 import type { WorkPage } from '../../../data-api/workPages.ts';
 import type { Choice } from '../model/choices.ts';
@@ -36,7 +36,7 @@ import { useTwoClasses } from './useTwoClasses.ts';
 type ChangePile = (next: (pile: Pile) => Pile) => void;
 
 /** The files, what became of those sent, and all the page says of them. They are let go when it is left. */
-export function useAdding(first: Place, onScan: (file: File) => void) {
+export function useAdding(first: WorkPlace, onScan: (file: File) => void) {
   const [adding, setAdding] = useState<Adding>({ pile: NO_FILES, run: NOT_RUN });
   const { pages, keep } = usePages(adding.pile);
   const [isLooking, setIsLooking] = useState(false);
@@ -65,14 +65,14 @@ export function useAdding(first: Place, onScan: (file: File) => void) {
       }, was),
     );
   };
-  const placeOf = (studentId: StudentId): Place =>
+  const placeOf = (studentId: StudentId): WorkPlace =>
     studentsOn(places).find(each => each.studentId === studentId) ?? first;
   return { page, places, placeOf, pages, two, run, setIsLooking, takePieces, ...giving, ...actsOn(places, change) };
 }
 
 /** Files dropped or chosen: a student's own, or for the page to match. */
 function useGiving(
-  places: readonly Place[],
+  places: readonly WorkPlace[],
   isBusy: boolean,
   change: ChangePile,
   read: (files: readonly File[], studentId: StudentId | null) => void,
@@ -98,7 +98,7 @@ function useGiving(
 }
 
 /** What the teacher does with a file on the page. */
-function actsOn(places: readonly Place[], change: ChangePile) {
+function actsOn(places: readonly WorkPlace[], change: ChangePile) {
   return {
     choose: (studentId: StudentId, forId: AssessmentId | null, choice: Choice) => {
       const student = studentsOn(places).find(each => each.studentId === studentId);
@@ -108,7 +108,7 @@ function actsOn(places: readonly Place[], change: ChangePile) {
     },
     move: (fileId: string, studentId: StudentId) =>
       change(was => forKept(places, fileMoved(was, fileId, studentId), fileId, studentId)),
-    setFor: (fileId: string, forPlace: Place | null) => change(was => fileFor(was, fileId, forPlace)),
+    setFor: (fileId: string, forPlace: WorkPlace | null) => change(was => fileFor(was, fileId, forPlace)),
     takeOff: (fileId: string) => change(was => filesOff(was, [fileId])),
     pressPaper: (studentId: StudentId) => change(was => paperPressed(was, studentId)),
   };

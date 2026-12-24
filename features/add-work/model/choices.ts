@@ -6,15 +6,17 @@ import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
 import type { Pile } from './pile.ts';
 
 export type Choice = 'add' | 'replace' | 'skip';
+/** usual: the teacher hasn't touched it. */
+type ChoiceAsked = 'add' | 'replace' | 'skip' | 'usual';
 
-export interface Pick {
+export interface ChoiceMade {
   readonly studentId: StudentId;
   /** The other assessment, null for the page's own. */
   readonly forId: AssessmentId | null;
   /** The work that was in when it was made (WorkIn's `seen`). Null for none. */
   readonly seen: string | null;
-  /** usual: the teacher hasn't touched it. Null: they must choose. */
-  readonly choice: Choice | 'usual' | null;
+  /** Null: they must choose. */
+  readonly choice: ChoiceAsked | null;
 }
 
 export interface Standing {
@@ -34,7 +36,7 @@ function choicesWith({ isOnPaper, photos }: WorkIn): readonly Choice[] {
 /** The teacher's own work still going up has no `seen` yet, and is no surprise to them. */
 const isSameWork = (seen: string | null, now: string): boolean => seen === '' || now === '' || seen === now;
 
-export function standingOf(work: WorkIn | null, pick: Pick | undefined): Standing {
+export function standingOf(work: WorkIn | null, pick: ChoiceMade | undefined): Standing {
   if (!work) return { choices: [], chosen: null, since: pick?.seen ? 'gone' : null };
   const choices = choicesWith(work);
   const usual = work.isOnPaper ? 'replace' : 'add';
@@ -45,15 +47,15 @@ export function standingOf(work: WorkIn | null, pick: Pick | undefined): Standin
   return { choices, chosen, since: null };
 }
 
-export const pickOf = ({ picks }: Pile, studentId: StudentId, forId: AssessmentId | null): Pick | undefined =>
+export const pickOf = ({ picks }: Pile, studentId: StudentId, forId: AssessmentId | null): ChoiceMade | undefined =>
   picks.find(pick => pick.studentId === studentId && pick.forId === forId);
 
 /** The teacher's choice, or null to ask for one, about the work that is in now. */
 export const picked = (
   pile: Pile,
-  { studentId, forId }: Pick | { readonly studentId: StudentId; readonly forId: AssessmentId | null },
+  { studentId, forId }: ChoiceMade | { readonly studentId: StudentId; readonly forId: AssessmentId | null },
   work: WorkIn | null,
-  choice: Pick['choice'],
+  choice: ChoiceMade['choice'],
 ): Pile => ({
   ...pile,
   picks: [

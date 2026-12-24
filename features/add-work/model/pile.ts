@@ -3,8 +3,8 @@ import type { FileMatch } from '../../../data-api/addWork.ts';
 import { MOST_PAGES } from '../../../data-api/addWork.ts';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
 import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
-import type { Pick } from './choices.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
+import type { ChoiceMade } from './choices.ts';
 
 /** A file once it is read. */
 export interface ReadFile {
@@ -25,7 +25,7 @@ export interface PileFile extends ReadFile {
   /** Why it couldn't go where it was put. */
   readonly note: string;
   /** The other assessment the teacher set it For. Null for the page's own. */
-  readonly forPlace: Place | null;
+  readonly forPlace: WorkPlace | null;
   /** The page put it on its student by its name, so it is matched again when a second class comes. */
   readonly isByName: boolean;
   /** Its place in the scan it came off, from 1. 0 for a file. */
@@ -43,7 +43,7 @@ export interface Pile {
   readonly files: readonly PileFile[];
   readonly notes: readonly RowNote[];
   /** What to do where work is in already. */
-  readonly picks: readonly Pick[];
+  readonly picks: readonly ChoiceMade[];
   /** Those to set to Handed in on paper. */
   readonly onPaper: readonly StudentId[];
 }
@@ -128,7 +128,7 @@ export function fileMoved(pile: Pile, fileId: string, studentId: StudentId): Pil
 }
 
 /** The teacher says which assessment a file on a student is for. Null for the page's own. */
-export function fileFor(pile: Pile, fileId: string, forPlace: Place | null): Pile {
+export function fileFor(pile: Pile, fileId: string, forPlace: WorkPlace | null): Pile {
   const file = pile.files.find(({ id }) => id === fileId);
   if (!file?.studentId) return pile;
   if (!hasRoom(pile, file.studentId, forPlace?.assessmentId ?? null, file.pages))

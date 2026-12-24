@@ -3,7 +3,7 @@ import type { WorkIn } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { readTakers } from '../../../data-api/sameAssessment.ts';
 import type { Choice } from './choices.ts';
 import type { StudentChoice } from './find.ts';
@@ -35,6 +35,11 @@ interface ChoiceShown {
   readonly name: string;
 }
 
+/** The button, off until what stops it is put right. */
+export interface TryAgain {
+  readonly isOff: boolean;
+}
+
 /** A student's files for one assessment. */
 export interface SpotShown {
   readonly forId: AssessmentId | null;
@@ -53,8 +58,11 @@ export interface SpotShown {
   /** Why the files weren't added, or that the work changed meanwhile. */
   readonly said: string;
   /** Null for no button. */
-  readonly tryAgain: { readonly isOff: boolean } | null;
+  readonly tryAgain: TryAgain | null;
 }
+
+/** On Paper: there to press, or pressed. */
+type PaperButton = 'offered' | 'set';
 
 export interface WorkRow extends StudentChoice {
   readonly shortName: string;
@@ -75,7 +83,7 @@ export interface WorkRow extends StudentChoice {
   readonly moveHere: string;
   readonly note: string;
   /** Only with nothing in and nothing placed. */
-  readonly paper: 'offered' | 'set' | null;
+  readonly paper: PaperButton | null;
 }
 
 /** A count on its own has a capital; one in a sentence has none. */
@@ -135,7 +143,11 @@ export interface RowAsk {
   readonly known: ReadonlySet<ClassId>;
 }
 
-export function rowOf(student: PageStudent, before: Place | undefined, { adding, beingRead, known }: RowAsk): WorkRow {
+export function rowOf(
+  student: PageStudent,
+  before: WorkPlace | undefined,
+  { adding, beingRead, known }: RowAsk,
+): WorkRow {
   const { studentId, name, shortName, className, work } = student;
   const [first, ...others] = spotsOf(adding, student).map(spot => spotShown(spot, student, known.has(student.classId)));
   if (!first) throw new Error('A student has a place for their own assessment.');

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { ScanPage } from '../../../data-api/workPages.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -13,7 +13,7 @@ import { useScanRead } from './useScanRead.ts';
 
 interface Props {
   readonly file: File;
-  readonly places: readonly Place[];
+  readonly places: readonly WorkPlace[];
   /** "Cell Lab · Science 8 · 28 Students" */
   readonly about: string;
   readonly takePieces: TakePieces;

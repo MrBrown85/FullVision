@@ -4,12 +4,12 @@ import { plainName, readReceivers, readWorkIn, readWorkInState } from '../../../
 import { readClass } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { picked, pickOf } from './choices.ts';
 import type { Pile, PileFile } from './pile.ts';
 import { forIdOf } from './pile.ts';
 
-export interface PageStudent extends Receiver, Place {
+export interface PageStudent extends Receiver, WorkPlace {
   /** Said beside a name when there are two classes. '' with one. */
   readonly className: string;
 }
@@ -27,7 +27,7 @@ export function callOf(students: readonly PageStudent[], studentId: StudentId): 
 }
 
 /** The page's own class first, each by last name. */
-export function studentsOn(places: readonly Place[]): readonly PageStudent[] {
+export function studentsOn(places: readonly WorkPlace[]): readonly PageStudent[] {
   return places.flatMap(place => {
     const className = places.length > 1 ? (readClass(place.classId)?.name ?? '') : '';
     return (readReceivers(place.classId, place.assessmentId) ?? []).map(each => ({ ...each, ...place, className }));
@@ -46,12 +46,12 @@ export const workFor = ({ classId, studentId, assessmentId }: Cell): WorkIn | nu
   readWorkIn(classId, studentId, assessmentId);
 
 /** Whether a student of the class is one the assessment takes work from. */
-export const isTakenBy = (place: Place, studentId: StudentId): boolean =>
+export const isTakenBy = (place: WorkPlace, studentId: StudentId): boolean =>
   Boolean(readReceivers(place.classId, place.assessmentId)?.some(each => each.studentId === studentId));
 
 /** Notes, for each student with files, the work that was in as the first was placed. Work that changes after that is a
  * surprise, and the teacher chooses again. */
-export function noticed(places: readonly Place[], pile: Pile): Pile {
+export function noticed(places: readonly WorkPlace[], pile: Pile): Pile {
   const byId = new Map(studentsOn(places).map(student => [student.studentId, student]));
   let now: Pile = {
     ...pile,

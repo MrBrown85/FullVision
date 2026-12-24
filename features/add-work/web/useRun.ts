@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { Sent, WhyNotAdded } from '../../../data-api/sendWork.ts';
 import { sendPages, setOnPaper } from '../../../data-api/sendWork.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
@@ -47,7 +47,7 @@ async function sendPaper(onPaper: Writes['onPaper'], step: (count: number) => vo
 }
 
 interface OnPage {
-  readonly places: readonly Place[];
+  readonly places: readonly WorkPlace[];
   readonly adding: Adding;
   readonly pages: PagesOf;
 }
@@ -91,7 +91,7 @@ export function useRun({ places, adding, pages }: OnPage, setAdding: Change) {
 }
 
 /** The finishing screen's buttons, each for one student. */
-function finishing(places: readonly Place[], setAdding: Change) {
+function finishing(places: readonly WorkPlace[], setAdding: Change) {
   const paperNow = async (studentId: StudentId) => {
     const student = studentsOn(places).find(each => each.studentId === studentId);
     if (!student) return;

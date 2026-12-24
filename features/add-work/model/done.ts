@@ -1,7 +1,7 @@
 // The finishing screen: who was added, who is still Not In, and grading the scan in its own order.
 import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { StudentChoice } from './find.ts';
 import { LABELS } from './labels.ts';
 import { stillWords } from './notAdded.ts';
@@ -9,13 +9,15 @@ import type { Adding } from './run.ts';
 import { goingIds, refusedIn } from './run.ts';
 import type { PageStudent } from './where.ts';
 
+type PaperNow = 'saving' | 'saved';
+
 interface StillNotIn extends StudentChoice {
   /** Set to paper here. saving: the answer isn't back. */
-  readonly paper: 'saving' | 'saved' | null;
+  readonly paper: PaperNow | null;
 }
 
 /** The Grader on the students just added. */
-export interface GradeInOrder extends Place {
+export interface GradeInOrder extends WorkPlace {
   readonly words: string;
   readonly studentIds: readonly StudentId[];
 }
@@ -48,7 +50,11 @@ export function scanOrder({ run }: Adding, listed: readonly PageStudent[]): read
   return [...scanned, ...added.filter(id => !own.get(id))];
 }
 
-function gradeOf(adding: Adding, listed: readonly PageStudent[], places: readonly Place[]): readonly GradeInOrder[] {
+function gradeOf(
+  adding: Adding,
+  listed: readonly PageStudent[],
+  places: readonly WorkPlace[],
+): readonly GradeInOrder[] {
   return places.flatMap(({ classId, assessmentId }) => {
     const own = listed.filter(each => each.classId === classId);
     const studentIds = scanOrder(adding, own);
@@ -59,7 +65,7 @@ function gradeOf(adding: Adding, listed: readonly PageStudent[], places: readonl
 }
 
 /** Null while there is anything left to do on the page. */
-export function readDone(adding: Adding, listed: readonly PageStudent[], places: readonly Place[]): Done | null {
+export function readDone(adding: Adding, listed: readonly PageStudent[], places: readonly WorkPlace[]): Done | null {
   const { pile, run } = adding;
   const isOut = goingIds(run);
   const isLeft = pile.files.some(({ id, refusal }) => !refusal && !isOut.has(id)) || pile.onPaper.length > 0;

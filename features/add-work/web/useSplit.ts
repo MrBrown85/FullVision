@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { keepSetup, readLastSetup } from '../../../data-api/addWorkKept.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { ScanPage, WorkPage } from '../../../data-api/workPages.ts';
 import type { Scan } from '../model/scan.ts';
 import { newScan } from '../model/scan.ts';
@@ -27,7 +27,7 @@ function setUp(read: readonly ScanPage[], students: number) {
 /** A scan that has been read: how it is cut, named and matched. */
 export function useSplit(
   read: readonly ScanPage[],
-  places: readonly Place[],
+  places: readonly WorkPlace[],
   { takePieces, onClose }: { readonly takePieces: TakePieces; readonly onClose: () => void },
 ) {
   const students = studentsOn(places);

@@ -1,6 +1,7 @@
 // A second class turned on or off: no file goes to another student by itself.
 import { expect, it, vi } from 'vitest';
 import type { FileMatch, Receiver } from '../../../data-api/addWork.ts';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toClassId, toStudentId } from '../../../data-api/ids.ts';
 import { matchIn } from '../model/match.ts';
 import { fileMoved, fileRead, NO_FILES } from '../model/pile.ts';
@@ -15,8 +16,8 @@ vi.mock('../model/match.ts', () => ({ matchIn: vi.fn() }));
 vi.mock('../../../data-api/addWork.ts', () => ({
   MOST_PAGES: 30,
   compareFileNames: (a: string, b: string) => a.localeCompare(b),
-  readReceivers: (classId: string, assessmentId: string): readonly Receiver[] =>
-    classId === 'other' ? [receiver(twin, 'Maple Stone')] : assessmentId === 'essay' ? [] : EVERYONE,
+  readReceivers: (classId: ClassId, assessmentId: AssessmentId): readonly Receiver[] =>
+    String(classId) === 'other' ? [receiver(twin, 'Maple Stone')] : String(assessmentId) === 'essay' ? [] : EVERYONE,
 }));
 vi.mock('../../../data-api/classes.ts', () => ({
   readClass: (id: string) => ({ name: id === 'other' ? 'Block B' : 'Block A' }),

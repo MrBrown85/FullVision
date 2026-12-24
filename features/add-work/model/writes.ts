@@ -1,7 +1,7 @@
 // What Add Work sends: one student at a time in the list's order, then On Paper for everyone set to it.
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { HowAdded, WhyNotAdded } from '../../../data-api/sendWork.ts';
 import { isFull, mayTryAgain } from './notAdded.ts';
 import type { ReplaceQuestion } from './replaceQuestion.ts';
@@ -36,7 +36,7 @@ const isAsked = (which: Which, { cell, forId, refused }: Spot): boolean => {
 
 export interface Writes {
   readonly students: readonly Write[];
-  readonly onPaper: readonly (Place & { readonly studentIds: readonly StudentId[] })[];
+  readonly onPaper: readonly (WorkPlace & { readonly studentIds: readonly StudentId[] })[];
   /** Asked before anything is sent. */
   readonly question: ReplaceQuestion | null;
 }
@@ -53,7 +53,7 @@ const writeOf = ({ shortName }: PageStudent, spot: Spot): Write => ({
   scanPlace: spot.files.find(file => file.scanPlace)?.scanPlace ?? 0,
 });
 
-export function writesOf(places: readonly Place[], adding: Adding, which: Which): Writes {
+export function writesOf(places: readonly WorkPlace[], adding: Adding, which: Which): Writes {
   const students = studentsOn(places);
   const ready = students
     .flatMap(student => spotsOf(adding, student).map(spot => ({ student, spot })))

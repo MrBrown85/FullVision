@@ -6,7 +6,7 @@ import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { studentIdNow } from '../../../data-api/ids.ts';
-import type { Place, SameWork } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace, SameWork } from '../../../data-api/sameAssessment.ts';
 import { readSameWork } from '../../../data-api/sameAssessment.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { Done } from './done.ts';
@@ -15,7 +15,7 @@ import { LABELS } from './labels.ts';
 import { whyWords } from './match.ts';
 import { footWords, mayTryAgain } from './notAdded.ts';
 import type { PileFile } from './pile.ts';
-import type { FileShown, WorkRow } from './rows.ts';
+import type { FileShown, TryAgain, WorkRow } from './rows.ts';
 import { fileShown, plural, rowOf } from './rows.ts';
 import type { Adding } from './run.ts';
 import { goingIds, refusedIn } from './run.ts';
@@ -68,6 +68,11 @@ export interface TwoClasses {
   readonly words: string;
 }
 
+interface AddButton {
+  readonly words: string;
+  readonly isOff: boolean;
+}
+
 export interface AddWorkPage {
   /** "Cell Lab · Science 8 · 28 Students" */
   readonly about: string;
@@ -86,11 +91,11 @@ export interface AddWorkPage {
   /** "3 ready to add · 2 files waiting · 1 to decide · 12 students with nothing to add stay Not In" */
   readonly counts: string;
   /** "Add Work for 3 Students" */
-  readonly button: { readonly words: string; readonly isOff: boolean };
+  readonly button: AddButton;
   /** What the last press did, '' before the first and once all is well. */
   readonly after: string;
   /** Try Again beside it: null when no row can go again as it is. */
-  readonly tryAgain: { readonly isOff: boolean } | null;
+  readonly tryAgain: TryAgain | null;
   /** In place of the students once everything is added. */
   readonly done: Done | null;
   /** What leaving now would lose, '' for nothing. */
@@ -176,7 +181,7 @@ function tallied(adding: Adding, listed: readonly PageStudent[]) {
   };
 }
 
-function buttonOf({ run }: Adding, reading: BeingRead, ready: number): AddWorkPage['button'] {
+function buttonOf({ run }: Adding, reading: BeingRead, ready: number): AddButton {
   if (run.step) return { words: `Adding ${run.step.now} of ${run.step.all}…`, isOff: true };
   if (reading.className) return { words: `Reading ${reading.className}…`, isOff: true };
   const isReading = reading.all > 0 || reading.studentIds.length > 0 || reading.isLooking;
@@ -192,7 +197,7 @@ function losesWords({ pile, run }: Adding): string {
   return pile.onPaper.length ? `${paperWords(pile.onPaper.length)}.` : '';
 }
 
-function twoClassesOf(places: readonly Place[], title: string): TwoClasses | null {
+function twoClassesOf(places: readonly WorkPlace[], title: string): TwoClasses | null {
   const [first, second] = places;
   if (!first) return null;
   const others = readSameWork(first.classId, first.assessmentId);
@@ -201,7 +206,7 @@ function twoClassesOf(places: readonly Place[], title: string): TwoClasses | nul
 }
 
 /** `places`: the assessment, and the same one in a second class when the pile has two. */
-export function readAddWork(places: readonly Place[], adding: Adding, reading: BeingRead): AddWorkPage {
+export function readAddWork(places: readonly WorkPlace[], adding: Adding, reading: BeingRead): AddWorkPage {
   const listed = studentsOn(places);
   const byId = new Map(listed.map(student => [student.studentId, student]));
   const known = new Set(places.flatMap(({ classId }) => (readWorkInState(classId) === 'here' ? classId : [])));

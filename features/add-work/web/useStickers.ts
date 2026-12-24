@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import type { Place } from '../../../data-api/sameAssessment.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { StickerCode, StickerFound } from '../../../data-api/stickers.ts';
 import { readStickerCodes, readStickers } from '../../../data-api/stickers.ts';
 import type { WorkPage } from '../../../data-api/workPages.ts';
@@ -16,7 +16,7 @@ interface Seen {
 }
 
 /** Reads the scan's pages for stickers while the teacher works, when its class has any. Leaving the scan stops it. */
-export function useStickers(places: readonly Place[], scan: Scan, pages: Pages, mayRead: boolean): Stickers {
+export function useStickers(places: readonly WorkPlace[], scan: Scan, pages: Pages, mayRead: boolean): Stickers {
   const [codes, setCodes] = useState<readonly StickerCode[]>([]);
   const [seen, setSeen] = useState<ReadonlyMap<number, Seen>>(new Map());
   const ask = useEffectEvent(() => readStickerCodes(places.map(({ classId }) => classId)));
