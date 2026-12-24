@@ -253,6 +253,8 @@ export function passageProblems({ questions, passages }: MadeQuiz, id: string): 
   };
 }
 
+export const firstProblem = ({ title, text, questions }: PassageProblems): string => title || text || questions;
+
 /** What the quiz is worth in all. */
 export const totalPoints = ({ questions }: MadeQuiz): number =>
   questions.reduce((sum, question) => sum + (madePoints(question) ?? 0), 0);
@@ -274,6 +276,6 @@ export function quizProblem(quiz: MadeQuiz, on: MadeOn): string {
     if (total <= 0) return 'On Points, give at least one question some points.';
     if (total > MOST.total) return 'On Points, a quiz can be worth up to 9,999 points in all.';
   }
-  const isUnfinished = quiz.passages.some(({ id }) => Object.values(passageProblems(quiz, id)).some(Boolean));
+  const isUnfinished = quiz.passages.some(({ id }) => firstProblem(passageProblems(quiz, id)) !== '');
   return isUnfinished ? 'Finish each passage: its title, the passage, and a question under it.' : '';
 }

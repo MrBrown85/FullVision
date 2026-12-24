@@ -83,6 +83,12 @@ export function withRight(question: MadeQuestion, id: string): MadeQuestion {
   return { ...question, right: right.includes(id) ? right.filter(each => each !== id) : [...right, id] };
 }
 
+export const withoutChoice = (question: MadeQuestion, id: string): MadeQuestion => ({
+  ...question,
+  choices: question.choices.filter(choice => choice.id !== id),
+  right: question.right.filter(each => each !== id),
+});
+
 /** The sentence as typed. Each blank keeps its answers, found by its word, then by its place among those left. */
 export function withSentence(blanks: MadeBlanks, sentence: string): MadeBlanks {
   const was = blankWords(blanks.sentence).map((word, at) => ({ word, blank: blanks.blanks[at] }));

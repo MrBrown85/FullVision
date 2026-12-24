@@ -30,9 +30,11 @@ import {
 import { getStudents } from '../shared/data-roster.ts';
 import { hasScoreOrFeedback } from '../shared/data-scoring.ts';
 import { getCourseSubmissions } from '../shared/data-student-work.ts';
+import { formatShortDate } from '../shared/data-utilities.ts';
 import { QuizModel } from '../shared/quiz-model.ts';
 import { quizNumberFigure, quizNumberFractions } from '../shared/quiz-number.ts';
-import type { MadeNumber, MadeQuestion, MadeQuiz, MadeShort } from './quizMade.ts';
+import { quizTryChoices } from '../shared/quiz-try-rules.ts';
+import type { MadeChoice, MadeNumber, MadeQuestion, MadeQuiz, MadeShort } from './quizMade.ts';
 import { madeFrom } from './quizMade.ts';
 import { acceptedAnswers, questionSaved, quizSaved } from './quizMadeSave.ts';
 
@@ -251,3 +253,12 @@ export function fractionsOf({ answer, within }: MadeNumber): readonly string[] {
 
 /** A number as the teacher would write it: "2.25". */
 export const numberWords = (value: number): string => textOf(quizNumberFigure(value));
+
+/** "Dec 9". */
+export const madeDayWords = (day: string): string => textOf(formatShortDate(day));
+
+/** An Ordering's items as a new try mixes them, never already right. */
+export function mixedItems(key: string, items: readonly MadeChoice[]): readonly MadeChoice[] {
+  const choices = items.map(({ id, text }) => ({ id, text }));
+  return quizTryChoices({ id: key, kind: 'order', choices }, { seed: 'preview' }) ?? items;
+}
