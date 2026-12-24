@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ClassState } from '../../../data-api/open.ts';
+import type { ClassState } from '../../../data-api/classes.ts';
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import { Card } from '../../../ui/Card.tsx';

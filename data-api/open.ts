@@ -1,12 +1,10 @@
 // Starting FullVision and opening a class, in the order the app has always started (teacher/router.ts, boot).
 import { may } from './access.ts';
-import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
-import { _classStateText } from '../shared/class-state.ts';
-import { _classFresh, _pageLocks } from '../shared/data-class-bundle.ts';
-import { courseLoadFailed, initData } from '../shared/data-class-loading.ts';
+import { _pageLocks } from '../shared/data-class-bundle.ts';
+import { initData } from '../shared/data-class-loading.ts';
 import { getActiveCourse } from '../shared/data-course-list.ts';
 import { switchActiveCourse } from '../shared/data-courses-terms.ts';
 import { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
@@ -55,33 +53,6 @@ export async function openDemo(): Promise<ClassId | null> {
     server hasn't yet said that it is current and that the teacher is still signed in (docs/DECISIONS.md, "Start-up draws
     the saved class list first"). */
 export const isLocked = (): boolean => Object.values(_pageLocks).some(count => count > 0);
-
-/** here: the server has said what the class holds. coming: it hasn't yet, and what shows is the copy on this device, if
-    any. failed: it could not be asked. */
-export type ClassState = 'here' | 'coming' | 'failed';
-
-/** Whether a class's data can be taken as all there is. The page's lock can't say: it lets go after 3 seconds, answer or
-    not (shared/data-class-bundle.ts, _startClassCheck). */
-export function readClassState(classId: ClassId): ClassState {
-  if (_classStateText(classId) || courseLoadFailed(classId)) return 'failed';
-  if (!isLocked() && _classFresh[classId] !== false) return 'here';
-  tellOnceAnswered(classId);
-  return 'coming';
-}
-
-const waiting = new Set<ClassId>();
-let timer: ReturnType<typeof setTimeout> | null = null;
-
-/** An answer that the copy is still right changes no data, so nothing else tells the screens. */
-function tellOnceAnswered(classId: ClassId): void {
-  waiting.add(classId);
-  timer ??= setTimeout(() => {
-    const asked = [...waiting];
-    waiting.clear();
-    timer = null;
-    if (asked.some(id => readClassState(id) !== 'coming')) noteChoice();
-  }, 500);
-}
 
 export const isDemo = (): boolean => inDemoMode();
 

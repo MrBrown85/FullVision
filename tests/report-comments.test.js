@@ -15,13 +15,21 @@ import {
   readReportShown,
   showReport,
 } from '../data-api/reportComments.ts';
-import { readTermShown } from '../data-api/classes.ts';
+import { readClassState, readTermShown } from '../data-api/classes.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
 
 const cid = 'commented';
 const other = 'commented-too';
+const before = { _useSupabase, __FV_CLASS_BUNDLE: window.__FV_CLASS_BUNDLE };
+
+const setOnline = online => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
+  vi.spyOn(v2Queue, 'stats').mockReturnValue({ queued: 0, online });
+};
 
 beforeEach(() => {
+  setOnline(true);
   vi.useFakeTimers();
   localStorage.clear();
   setActiveCourse(cid);
@@ -35,10 +43,17 @@ beforeEach(() => {
   }
 });
 afterEach(async () => {
+  Object.assign(window, before);
+  vi.restoreAllMocks();
+  setOnline(true);
+  _pageLocks.switching = 0;
+  ClassCopies.remove('students', cid);
   showReport(cid, null);
   for (const id of [cid, other]) {
     delete _loadError[id];
     delete _classFresh[id];
+    delete _refreshState[id];
+    delete _classLoads[id];
     delete _classUnavailable[id];
     delete COURSES[id];
   }
@@ -57,36 +72,41 @@ function expectRest(rest) {
   expect(readComments(cid, 2)[1]).toMatchObject(rest);
 }
 
-it('says nothing of a comment that did not load, not even that there is none', () => {
-  expectRest(NONE);
-  _loadError[cid] = { at: 0, message: 'offline' };
-  expectRest(NOT_KNOWN);
-  delete _loadError[cid];
-  expectRest(NONE);
-});
-
-it('says nothing of one still loading: another class opening, or this copy not checked, lock or no lock', () => {
-  setPageLock('switching', true);
-  expectRest(NOT_KNOWN);
-  setPageLock('switching', false);
-  expectRest(NONE);
-  _classFresh[cid] = false; // the lock lets go after 3 seconds, answered or not
-  expectRest(NOT_KNOWN);
-});
-
-it('tells the screens once the server answers, though the answer changes nothing', async () => {
+/** The server holds this class, and has not yet said whether this device's copy of it is current. */
+function unanswered() {
+  window._useSupabase = true;
+  window.__FV_CLASS_BUNDLE = true;
+  _classLoads[cid] = true;
   _classFresh[cid] = false;
-  expectRest(NOT_KNOWN);
-  await vi.advanceTimersByTimeAsync(2000);
-  let told = 0;
-  const stop = onChange(() => told++);
-  await vi.advanceTimersByTimeAsync(2000);
-  expect(told).toBe(0);
-  _classFresh[cid] = true;
-  await vi.advanceTimersByTimeAsync(1000);
-  stop();
-  expect(told).toBe(1);
+}
+
+/** Each of the class's states (data-api/classes.ts), and what may be said of a comment that isn't on this device. */
+const STATES = {
+  here: [() => {}, NONE],
+  offline: [
+    () => {
+      unanswered();
+      ClassCopies.set('students', cid, '[]');
+      setOnline(false);
+    },
+    NONE,
+  ],
+  coming: [() => setPageLock('switching', true), NOT_KNOWN],
+  unchecked: [
+    () => {
+      unanswered();
+      _refreshState[cid] = { running: new Promise(() => {}) };
+    },
+    NOT_KNOWN,
+  ],
+  failed: [() => (_loadError[cid] = { at: 0, message: 'no answer' }), NOT_KNOWN],
+};
+it.each(Object.keys(STATES))('in a class that is %s, says there is no comment only when that is known', state => {
+  const [become, rest] = STATES[state];
   expectRest(NONE);
+  become();
+  expect(readClassState(cid)).toBe(state);
+  expectRest(rest);
 });
 
 it('keeps each class’s comments and each report’s apart', () => {
@@ -219,14 +239,14 @@ it('leaves out a deadline that passes at midnight, with nothing saved', () => {
   expect(textsIn(cid, 1)[0]).toBe('');
 });
 
+const set = (subj, obj, poss, refl) => ({ subj, obj, poss, refl, verb: 's', capSubj: subj });
+const [he, xe] = [set('he', 'him', 'his', 'himself'), set('xe', 'xem', 'xyr', 'xemself')];
+const isMarked = (narrative, pronouns, approvedAt = null) => {
+  saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz', pronouns: 'he/him' }]);
+  saveTermRatings(cid, { ana: { 'term-1': { narrative, approvedAt, draftMeta: pronouns && { pronouns } } } });
+  return readComments(cid, 1)[0].mayHaveOldPronouns;
+};
 it('marks a draft with old pronouns, by the ones kept with it too, and never an approved comment', () => {
-  const set = (subj, obj, poss, refl) => ({ subj, obj, poss, refl, verb: 's', capSubj: subj });
-  const [he, xe] = [set('he', 'him', 'his', 'himself'), set('xe', 'xem', 'xyr', 'xemself')];
-  const isMarked = (narrative, pronouns, approvedAt = null) => {
-    saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz', pronouns: 'he/him' }]);
-    saveTermRatings(cid, { ana: { 'term-1': { narrative, approvedAt, draftMeta: pronouns && { pronouns } } } });
-    return readComments(cid, 1)[0].mayHaveOldPronouns;
-  };
   expect(isMarked('Ethan’s work is strong. He tries.', he)).toBe(false);
   expect(isMarked("Ethan's work is strong. He tries.", he)).toBe(false);
   expect(isMarked('He helps his group finish their lab.', he)).toBe(false);
@@ -237,8 +257,29 @@ it('marks a draft with old pronouns, by the ones kept with it too, and never an 
   expect(isMarked('She tries.', null, '2026-12-01T20:00:00Z')).toBe(false);
 });
 
+it('looks for old pronouns in each sentence by itself', () => {
+  expect(isMarked('He tried. They finished.', he)).toBe(true);
+});
+
+it('knows the student’s own word at the start of a sentence, after a blank line, a second space or a quote', () => {
+  const said = ['Good work.\n\nHe helped', 'Good work.  He helped', 'Good work. “He helped'];
+  const marked = said.map(start => isMarked(`${start} classmates with their lab.`, he));
+  expect(marked).toEqual([false, false, false]);
+});
+
 it('keeps the last student of each class apart', () => {
   keepLastStudent(cid, 'ana');
   keepLastStudent(other, 'ben');
   expect([readLastStudent(cid), readLastStudent(other)]).toEqual(['ana', 'ben']);
+});
+
+// As today's page leaves a comment changed after its approval: when that was stays with the draft's notes.
+const CHANGED = { narrative: 'Changed since.', approvedAt: null, draftMeta: { approved_at: '2026-12-01T20:00:00Z' } };
+it('calls a comment a draft though it was approved once, before it was changed', () => {
+  saveTermRatings(cid, { ana: { 'term-1': CHANGED } });
+  expect(readComments(cid, 1)[0]).toMatchObject({ isApproved: false, approvedOn: '' });
+});
+it('calls an earlier comment a draft though it was approved once, before it was changed', () => {
+  saveTermRatings(cid, { ana: { 'term-1': CHANGED } });
+  expect(readComments(cid, 2)[0].earlier).toMatchObject([{ report: 1, isApproved: false }]);
 });

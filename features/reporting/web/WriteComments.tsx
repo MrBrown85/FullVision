@@ -1,5 +1,5 @@
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { ClassState } from '../../../data-api/open.ts';
+import type { ClassState } from '../../../data-api/classes.ts';
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
 import {
   readComments,

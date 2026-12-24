@@ -55,8 +55,8 @@ function sentencesOf(text: string): string[] {
 }
 
 /** An unapproved comment's IE deadline: a sentence that still waits for a date says the one picked. With none picked,
-    or one that has passed or is after the school year, that sentence is left out, and so is one that names the date. As withDeadline and deadlineOk
-    (teacher/comment-bank.ts). */
+    or one that has passed or is after the school year, that sentence is left out, and so is one that names the date.
+    As withDeadline and deadlineOk (teacher/comment-bank.ts). */
 export function withDeadline(classId: ClassId, text: string, deadline: string): string {
   const today = readToday(classId);
   const { first, last } = schoolYear(classId, today);

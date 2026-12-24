@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { readClass } from '../data-api/classes.ts';
+import { readClass, readClassState } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
-import { openClass, openClassId, readClassState } from '../data-api/open.ts';
+import { openClass, openClassId } from '../data-api/open.ts';
 import { keepLastStudent, readHasCourses, readLastStudent, showReport } from '../data-api/reportComments.ts';
 import { readRoster } from '../data-api/roster.ts';
 import { useDoor } from '../data-api/useDoor.ts';

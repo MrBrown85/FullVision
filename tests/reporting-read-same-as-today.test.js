@@ -1,5 +1,5 @@
 /**
- * The new Write Comments (data-api/reportComments.ts, features/reporting/model/) against today's page, really drawn
+ * The new Write Comments (data-api/reportComments.ts) against today's page, really drawn
  * (teacher/page-reports.ts): made-up classes, every student in every report. The same comments, states and order, and
  * nobody else's words. It goes when the old page does.
  */
@@ -16,8 +16,6 @@ import {
   readReportShown,
   readSupports,
 } from '../data-api/reportComments.ts';
-import { cardOf, noteOf, readyOf } from '../features/reporting/model/comments.ts';
-import { LABELS } from '../features/reporting/model/labels.ts';
 import { pronounWords } from '../data-api/pronouns.ts';
 import { readRoster } from '../data-api/roster.ts';
 
@@ -169,7 +167,6 @@ function drawToday(CID, report) {
       facts: wordsIn('.qn-head-sub'),
       text: typedIn(box),
       approved: wordsIn('#tq-approved-chip'),
-      count: isShown('#tq-comment-foot') ? wordsIn('#tq-count') : '',
       canCopy: isShown('#tq-copy-btn'),
       tabs: tabs.map(each => each.textContent),
     };
@@ -178,34 +175,35 @@ function drawToday(CID, report) {
       return {
         label: wordsIn('.qn-hint').replace('Went home in ', ''),
         paragraphs: [...document.querySelectorAll('.qn-earlier p')].map(p => p.textContent),
-        canCopy: find('#tq-copy-btn') !== null,
       };
     });
     return { ...own, earlier };
   });
 }
 
-/** The same, through the door and the page's rules. */
-function drawNew(CID, report) {
+/** The same, from what the door says. */
+function readNew(CID, report) {
   const comments = readComments(CID, report);
-  const reports = readReports(CID);
+  const nameOf = number => readReports(CID).find(each => each.number === number)?.name ?? `Report ${number}`;
   return readRoster(CID).map(({ id, pronouns }) => {
-    // Old pronouns take the copy away, and that is tested by itself below.
-    const comment = { ...comments.find(({ studentId }) => studentId === id), mayHaveOldPronouns: false };
-    const card = cardOf(comment, reports, '');
+    const comment = comments.find(({ studentId }) => studentId === id);
+    const { isWritten } = comment;
+    const names = comment.earlier.map(each => nameOf(each.report));
     return {
       id,
-      note: noteOf(comment),
-      facts: [pronouns, ...readSupports(CID, id), LABELS.studentDashboard].filter(Boolean).join(' · '),
+      note: {
+        words: isWritten ? (comment.isApproved ? '' : 'Needs Approval') : 'No Comment',
+        isReady: comment.isApproved,
+      },
+      facts: [pronouns, ...readSupports(CID, id), 'Student Dashboard ›'].filter(Boolean).join(' · '),
       text: comment.text,
-      approved: card.approved,
-      count: card.copies && card.count,
-      canCopy: card.copies !== '',
-      tabs: card.tabs.map(({ name }) => name),
-      earlier: card.tabs.slice(1).map(tab => {
-        const each = cardOf(comment, reports, tab.id);
-        return { label: each.earlier, paragraphs: each.paragraphs, canCopy: each.copies !== '' };
-      }),
+      approved: comment.isApproved ? `Approved ${comment.approvedOn}` : '',
+      canCopy: comment.text.trim() !== '',
+      tabs: names.length ? ['This Report', ...names] : [],
+      earlier: comment.earlier.map(({ text }, i) => ({
+        label: `${names[i]} · read only`,
+        paragraphs: text.split(/\n\s*\n/).map(each => each.trim()),
+      })),
     };
   });
 }
@@ -215,14 +213,11 @@ beforeEach(() => localStorage.clear());
 const CLASSES = Object.keys(TERMS).flatMap(terms => [11, 22, 33, 44].map(seed => [terms, seed]));
 
 it.each(CLASSES)(
-  'terms %s, class %i: the same comments, states and order (A16 B1-B5 C2 D1 D2 D9 D14 K23 K26 K28)',
+  'terms %s, class %i: the same comments, states and order (A16 B1-B4 D1 D2 D9 D14 K26 K28)',
   (terms, seed) => {
     const CID = makeClass(seed, terms);
     // First, and all of it: today's page saves some of what it draws.
-    const read = readReports(CID).map(({ number }) => ({
-      students: drawNew(CID, number),
-      ready: readyOf(readComments(CID, number)),
-    }));
+    const read = readReports(CID).map(({ number }) => readNew(CID, number));
     PageReports.init({ course: CID, tab: 'questionnaire' });
     try {
       const picker = find('#report-period');
@@ -230,11 +225,7 @@ it.each(CLASSES)(
         [...picker.options].map(option => [option.value, option.textContent]),
       );
       expect(`Report ${readReportShown(CID)}`).toBe(picker.value);
-      const today = readReports(CID).map(({ number }) => drawToday(CID, number));
-      expect(read.map(({ students }) => students)).toEqual(today);
-      expect(read.map(({ ready }) => [ready.ready, ready.all])).toEqual(
-        today.map(students => [students.filter(({ note }) => note.isReady).length, students.length]),
-      );
+      expect(read).toEqual(readReports(CID).map(({ number }) => drawToday(CID, number)));
     } finally {
       PageReports.destroy();
     }
@@ -371,49 +362,102 @@ it('reads the pronouns on file as today’s page does', () => {
   }
 });
 
-it('warns of each bank-written draft of these that today’s page writes again, and of none with the same pronouns (F19)', () => {
-  window.isDemoMode = () => true;
-  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
-  seedIfNeeded();
-  const WAS = ['he/him', 'she/her', 'they/them', 'xe/xem', 'ey/em'];
-  const NOW = [...WAS, '', 'she/they', 'he/they', 'xe/they', 'ze/them'];
-  const [students, scores] = [getStudents('sci8').slice(0, 4), _cache.scores.sci8];
-  let [changed, warned, kept] = [0, 0, 0];
-  const change = (was, now) => {
-    // New students each time: today's page remembers the pronouns it last drew.
-    const named = id => `${id} ${was} ${now}`;
-    const enrol = pronouns =>
+let demo;
+/** Four of Demo Mode's students, afresh for each run, with the pronouns asked for. */
+function demoClass() {
+  if (!demo) {
+    window.isDemoMode = () => true;
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
+    seedIfNeeded();
+    demo = { students: getStudents('sci8').slice(0, 4), scores: _cache.scores.sci8 };
+  }
+  const { students, scores } = demo;
+  // New students each time: today's page remembers the pronouns it last drew.
+  return run => {
+    const named = id => `${id} ${run}`;
+    _cache.scores.sci8 = Object.fromEntries(Object.entries(scores).map(([id, all]) => [named(id), all]));
+    clearProfCache();
+    return pronouns => {
       saveStudents(
         'sci8',
         students.map(each => ({ ...each, id: named(each.id), pronouns })),
       );
-    _cache.scores.sci8 = Object.fromEntries(Object.entries(scores).map(([id, all]) => [named(id), all]));
-    clearProfCache();
-    enrol(was);
-    const drafts = getStudents('sci8').map((student, i) => {
-      const context = CommentBank.context(CommentBank.facts('sci8', student, 'term-2'), {});
-      const rows = ReportQuestionnaire.rowsFromDraft(CommentBank.draft(context, { seed: 1 }));
-      const narrative = rows.map(({ text }) => text).join(' ');
-      // Two in four keep the pronouns they were written with, one of those its sentences too, as an approval leaves it.
-      const sentences = i === 0 ? [{ text: narrative }] : [];
-      const draftMeta = i < 2 ? { v: 1, sentences, pronouns: ReportBlocks.getPronouns(student) } : null;
-      return [student.id, { 'term-2': { narrative, draftMeta, approvedAt: null } }];
-    });
-    saveTermRatings('sci8', Object.fromEntries(drafts));
-    enrol(now);
-    const read = readComments('sci8', 2);
-    PageReports.init({ course: 'sci8', tab: 'questionnaire' });
-    for (const { id, text } of drawToday('sci8', 2)) {
-      const comment = read.find(({ studentId }) => studentId === id);
-      if (text !== comment.text) {
-        changed++;
-        expect(comment, `${was} to ${now}: ${comment.text}`).toMatchObject({ mayHaveOldPronouns: true });
-      } else comment.mayHaveOldPronouns ? warned++ : kept++;
-      if (was === now) expect(comment, comment.text).toMatchObject({ mayHaveOldPronouns: false });
-    }
-    PageReports.destroy();
+      return getStudents('sci8');
+    };
   };
-  for (const was of WAS) for (const now of NOW) change(was, now);
+}
+/** What the bank writes of a student, a sentence each. */
+function bankSentences(student, seed) {
+  const context = CommentBank.context(CommentBank.facts('sci8', student, 'term-2'), {});
+  return ReportQuestionnaire.rowsFromDraft(CommentBank.draft(context, { seed })).map(({ text }) => text);
+}
+/** Each student's comment as the door has it, and whether today's page writes it again as it opens. */
+function readAndRewrite() {
+  const read = readComments('sci8', 2);
+  PageReports.init({ course: 'sci8', tab: 'questionnaire' });
+  const today = drawToday('sci8', 2);
+  PageReports.destroy();
+  return read.map(comment => {
+    const { text } = today.find(({ id }) => id === comment.studentId);
+    return { ...comment, isRewritten: text !== comment.text };
+  });
+}
+
+it('warns of a one-sentence “they” draft that says “its”, or names a piece titled “Her Story” (F19)', () => {
+  const runs = demoClass();
+  const assessments = _cache.assessments.sci8;
+  _cache.assessments.sci8 = assessments.map(each => ({ ...each, title: 'Her Story' }));
+  const found = [];
+  for (const [now, says] of [
+    ['it/its', /\bits?\b/i],
+    ['she/her', /Her Story/],
+  ]) {
+    for (const seed of [1, 2, 3]) {
+      const sentences = runs(`${now} ${seed}`)('they/them').map(student => bankSentences(student, seed));
+      const most = Math.max(...sentences.map(({ length }) => length));
+      for (let i = 0; i < most; i++) {
+        const enrol = runs(`${now} ${seed} ${i}`);
+        const drafts = enrol('they/them').map(({ id }, at) => [
+          id,
+          { 'term-2': { narrative: sentences[at][i] ?? '' } },
+        ]);
+        saveTermRatings('sci8', Object.fromEntries(drafts));
+        enrol(now);
+        for (const { text, isRewritten, mayHaveOldPronouns } of readAndRewrite())
+          if (isRewritten) found.push({ now, text, mayHaveOldPronouns, isCase: says.test(text) });
+      }
+    }
+  }
+  _cache.assessments.sci8 = assessments;
+  expect(found.filter(({ mayHaveOldPronouns }) => !mayHaveOldPronouns)).toEqual([]);
+  for (const now of ['it/its', 'she/her']) expect(found.some(each => each.now === now && each.isCase)).toBe(true);
+}, 120_000);
+
+it('warns of each bank-written draft of these that today’s page writes again, and of none with the same pronouns (F19)', () => {
+  const runs = demoClass();
+  const WAS = ['he/him', 'she/her', 'they/them', 'xe/xem', 'ey/em'];
+  const NOW = [...WAS, '', 'she/they', 'he/they', 'xe/they', 'ze/them'];
+  let [changed, warned, kept] = [0, 0, 0];
+  for (const was of WAS) {
+    for (const now of NOW) {
+      const enrol = runs(`${was} ${now}`);
+      const drafts = enrol(was).map((student, i) => {
+        const narrative = bankSentences(student, 1).join(' ');
+        // Two in four keep the pronouns they were written with, one of those its sentences too, as an approval leaves it.
+        const sentences = i === 0 ? [{ text: narrative }] : [];
+        const draftMeta = i < 2 ? { v: 1, sentences, pronouns: ReportBlocks.getPronouns(student) } : null;
+        return [student.id, { 'term-2': { narrative, draftMeta, approvedAt: null } }];
+      });
+      saveTermRatings('sci8', Object.fromEntries(drafts));
+      enrol(now);
+      for (const { text, isRewritten, mayHaveOldPronouns } of readAndRewrite()) {
+        if (isRewritten) changed++;
+        else mayHaveOldPronouns ? warned++ : kept++;
+        if (isRewritten) expect(mayHaveOldPronouns, `${was} to ${now}: ${text}`).toBe(true);
+        if (was === now) expect(mayHaveOldPronouns, text).toBe(false);
+      }
+    }
+  }
   expect(changed).toBeGreaterThan(100);
   expect(kept).toBeGreaterThan(warned);
 }, 60_000);
