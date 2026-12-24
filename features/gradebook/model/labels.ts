@@ -35,4 +35,6 @@ export const LABELS = {
   titlesHeight: 'Titles Row Height',
   key: 'Key',
   bonusUnit: 'bonus',
+  /** As a mark refused with no more to say (data-api/marks.ts). */
+  notSaved: 'Not saved.',
 } as const;

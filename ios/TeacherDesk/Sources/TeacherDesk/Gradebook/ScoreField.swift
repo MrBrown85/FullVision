@@ -26,10 +26,10 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     onEnd: @escaping (String, Bool, GridKey) -> Void
   ) {
     (self.open, self.percentOf, self.onEnd) = (open, percentOf, onEnd)
-    isUntouched = open.box.selects
+    isUntouched = open.box.selects && open.unsaved == nil
     super.init(frame: .zero)
     let hasPercent = open.box.hasPercent
-    text.stringValue = open.box.text
+    text.stringValue = open.unsaved ?? open.box.text
     text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
     text.textColor = Ink.colour(Look.text)
     text.alignment = .center
@@ -78,7 +78,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
 
   /// Takes the keyboard as it opens, with the score selected when it opened on one.
   func takeKeyboard() {
-    guard let window, window.makeFirstResponder(text), !open.box.selects else { return }
+    guard let window, window.makeFirstResponder(text), !isUntouched else { return }
     text.currentEditor()?.selectedRange = NSRange(location: text.stringValue.utf16.count, length: 0)
   }
 

@@ -76,6 +76,32 @@ struct GradebookTypingTests {
     #expect(try await page.score(0, column) == was)
   }
 
+  /// A save that fails is not a box that closed: what was typed is still in it, and Return saves it once it can be.
+  @Test func aScoreThatCannotBeSavedStaysInItsBox() async throws {
+    let page = try await opened()
+    let model = page.model
+    let column = try page.column(.points)
+    let (at, was) = (Rules.Place(row: 0, column: Double(column)), try await page.score(0, column))
+    model.choose(at)
+    model.type("9")
+    try await until { model.box != nil }
+    let engine = page.desk.door.engine
+    _ = try await engine.call("(globalThis.kept = FullVisionRules.boxDone, FullVisionRules.boxDone = () => null.x, 0)")
+    for failures in 1...2 {
+      model.endBox("9", isTyped: true, key: "Enter", shift: false)
+      try await until { model.box?.failures == failures }
+      #expect(model.box?.unsaved == "9" && model.boxPlace == at)
+      #expect(model.said?.words == "Not saved." && model.saidPlace == at)
+    }
+    let field = ScoreField(try #require(model.box), over: .zero, percentOf: { _ in nil }, onEnd: { _, _, _ in })
+    #expect(field.text.stringValue == "9")
+    #expect(try await page.score(0, column) == was)
+    _ = try await engine.call("(FullVisionRules.boxDone = kept, 0)")
+    model.endBox("9", isTyped: true, key: "Enter", shift: false)
+    try await until { try await page.score(0, column) != was }
+    #expect(model.boxPlace == Rules.Place(row: 1, column: Double(column)))
+  }
+
   @Test func savesALevelAtOnceInCompetenciesAndTakesChangesBack() async throws {
     let page = try await opened(.competencies)
     let model = page.model
