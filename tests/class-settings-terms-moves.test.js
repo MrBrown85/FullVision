@@ -160,8 +160,12 @@ it(`does as today for two or three classes in one save, on ${RUNS} made-up saves
   try {
     await fc.assert(same, { numRuns: RUNS });
     const unreached = () => wanted.filter(name => !reached.has(name));
-    for (let more = 0; more < 10 && unreached().length; more++)
-      await fc.assert(reached.has(wanted[1]) ? same : alike, { numRuns: 100 });
+    // Three of the same class reach their case in the first save whose grades move, so a few saves a round are
+    // enough. A hundred a round nearly doubled this test and ran it past its time on a slow machine (Dec 24).
+    for (let more = 0; more < 10 && unreached().length; more++) {
+      const isThreeLeft = !reached.has(wanted[1]);
+      await fc.assert(isThreeLeft ? alike : same, { numRuns: isThreeLeft ? 20 : 100 });
+    }
     expect(unreached()).toEqual([]);
   } finally {
     initData = load;
