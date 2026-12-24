@@ -48,13 +48,17 @@ interface Pile {
 
 const STATUS = { missing: 'Missing', excused: 'Excused' };
 
+/** Missing work is on no competency, so it goes back to one list. */
+const isByCompetency = ({ organize, onlyMissing }: AssessmentChoices): boolean =>
+  organize === 'competency' && !onlyMissing;
+
 function columnsOf({ gradingStyle }: ReportCard, choices: AssessmentChoices): readonly AssessmentColumn[] {
   const isLetter = gradingStyle === 'letter';
   const isJoined = !isLetter || choices.twoColumns; // "12 / 15" in one column
   const hasCategory = choices.category && !choices.twoColumns && choices.organize !== 'category';
   const hasScore = !isLetter || choices.score;
   const columns: readonly (AssessmentColumn | false)[] = [
-    choices.numbers && { key: 'number', title: '#' },
+    choices.numbers && !isByCompetency(choices) && { key: 'number', title: '#' },
     choices.date && { key: 'date', title: 'Date' },
     { key: 'title', title: 'Assessment' },
     hasCategory && { key: 'category', title: 'Category' },
@@ -67,8 +71,23 @@ function columnsOf({ gradingStyle }: ReportCard, choices: AssessmentChoices): re
   return columns.filter(column => column !== false);
 }
 
+/** Each competency's latest pieces, each with its mark on that competency and not its own. One marked on several prints
+ * under each. Work with no mark on it, Missing work too, is under none. */
+function byCompetency(card: ReportCard, { perCompetency, order }: AssessmentChoices, work: readonly ReportWork[]) {
+  const all = [...card.folders.flatMap(({ competencies }) => competencies), ...card.loose];
+  return all.map(({ name, marks }): Pile => {
+    const marked = work.flatMap(piece => {
+      const mark = marks.find(({ id }) => id === piece.id);
+      return mark ? [{ ...piece, ...mark, status: null }] : [];
+    });
+    const latest = order === 'newest' ? marked.slice(0, perCompetency) : marked.slice(-perCompetency);
+    return { heading: name, grade: '', work: latest };
+  });
+}
+
 function pilesOf(card: ReportCard, choices: AssessmentChoices): readonly Pile[] {
   const work = listedWork(card, choices);
+  if (isByCompetency(choices)) return byCompetency(card, choices, work);
   if (choices.organize === 'category') {
     const known = new Set(card.categories.map(({ id }) => id));
     const piles = card.categories.map(({ id, name, weight, grade }) => ({

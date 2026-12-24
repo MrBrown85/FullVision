@@ -1,0 +1,83 @@
+.about {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.tools > :first-child {
+  flex: 1;
+}
+
+.tools > button {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nothing {
+  padding: var(--space-6) 0;
+  color: var(--text-2);
+  text-align: center;
+}
+
+/* One height whatever the search finds, so the box doesn't jump. */
+.work {
+  height: min(420px, 50vh);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.work > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--divider-medium);
+}
+
+.work > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.work > li[data-off] .name {
+  color: var(--text-2);
+}
+
+.result {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.result[data-missing] {
+  color: var(--score-1-text);
+  font-weight: 600;
+}
+
+.onOff {
+  composes: onOff from './Panel.module.css';
+}
+
+.onOff[data-disabled] {
+  opacity: 0.45;
+}
+
+.switch {
+  composes: switch from './Panel.module.css';
+}
+
+.done {
+  composes: main from '../../../ui/Button.module.css';
+}

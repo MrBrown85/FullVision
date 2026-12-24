@@ -3,7 +3,7 @@ import { may } from './access.ts';
 import { readCards } from './cards.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { NewStudent } from './enrolment.ts';
-import { rowOf } from './enrolment.ts';
+import { reenrol, rowOf } from './enrolment.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { studentIdNow, toStudentId } from './ids.ts';
 import './layer.ts';
@@ -31,6 +31,8 @@ export interface RosterChange {
 export interface RosterImport {
   readonly added: readonly NewStudent[];
   readonly changed: readonly RosterChange[];
+  /** Withdrawn ones who come back, with every score. */
+  readonly returned: readonly StudentId[];
   readonly withdrawn: readonly StudentId[];
 }
 
@@ -57,6 +59,7 @@ export function saveImport(classId: ClassId, wanted: RosterImport): readonly Stu
   });
   // The outbox sends it, and the sync dot says if it can't.
   if (added.length || wanted.changed.length) saveStudents(classId, [...rows, ...added])?.catch(() => {});
+  for (const id of wanted.returned) reenrol(classId, id);
   for (const id of wanted.withdrawn) withdrawStudent(classId, studentIdNow(id));
   return added.map(({ id }) => toStudentId(id));
 }

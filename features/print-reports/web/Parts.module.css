@@ -1,0 +1,621 @@
+/* The parts of a report, as they print: black on white, one line height for each size of type so that no typeface makes a
+   row taller, and no margins, so what is measured is what stands on the side. */
+.part {
+  position: relative;
+  width: 100%;
+}
+
+.title {
+  position: relative;
+  width: fit-content;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+/* Over anything that has no column heads of its own. */
+.ruled {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid;
+  margin-bottom: 6px;
+}
+
+.beside {
+  color: color-mix(in srgb, CanvasText 65%, Canvas);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 15px;
+}
+
+/* The letterhead. */
+.letterhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid;
+}
+
+.class {
+  color: color-mix(in srgb, CanvasText 72%, Canvas);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.name {
+  padding-top: 4px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 32px;
+}
+
+.details {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: right;
+}
+
+.details dt {
+  color: color-mix(in srgb, CanvasText 62%, Canvas);
+}
+
+.withCode {
+  align-items: stretch;
+  gap: 20px;
+}
+
+.withCode .main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.withCode .details {
+  justify-content: start;
+  gap: 1px 10px;
+  text-align: left;
+}
+
+.codeBeside {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 12px;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: right;
+}
+
+.code {
+  flex: none;
+  width: 1.04in;
+  height: 1.04in;
+}
+
+/* A table: its heads over a black rule, grey rules between its rows. */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.table tr {
+  position: relative;
+}
+
+.table th,
+.table td {
+  padding: 4px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead :is(th, td) {
+  padding: 2px 4px 3px;
+  border-bottom: 1.5px solid;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  vertical-align: bottom;
+}
+
+.table thead .plain {
+  border-bottom: 0;
+}
+
+.table .figure {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table td.figure {
+  font-weight: 600;
+}
+
+.table td.count {
+  color: color-mix(in srgb, CanvasText 74%, Canvas);
+  font-weight: 400;
+}
+
+.table .strong > * {
+  font-weight: 600;
+}
+
+.table [data-heading] > * {
+  padding-top: 7px;
+  border-bottom: 1px solid;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.light {
+  color: color-mix(in srgb, CanvasText 67%, Canvas);
+  font-weight: 400;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 18px;
+}
+
+.pair .table {
+  font-size: 11px;
+}
+
+.under {
+  padding-top: 6px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* A list of work, a category's grade, the course grade. */
+.list {
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  gap: 0 6px;
+  padding: 2px 0 1px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+}
+
+.row > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* A second line is the most: past it the words end in "…". */
+.long {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.heads {
+  padding-bottom: 2px;
+  border-bottom: 1.5px solid;
+  font-weight: 700;
+}
+
+.right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.bold {
+  font-weight: 700;
+}
+
+.group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0 2px;
+  border-bottom: 1px solid;
+  font-weight: 700;
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 16px;
+}
+
+.grade {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1.5px solid;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* BC Proficiency Scale. */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 3px;
+}
+
+.level {
+  padding-right: 8px;
+  color: color-mix(in srgb, CanvasText 75%, Canvas);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.level b {
+  color: CanvasText;
+}
+
+.level h3 {
+  padding-bottom: 2px;
+  color: CanvasText;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.step {
+  height: 8px;
+  margin: 0 -8px 7px 0;
+  background: color-mix(in srgb, CanvasText calc(var(--step) * 1%), Canvas);
+}
+
+.level:first-child .step {
+  border-radius: 999px 0 0 999px;
+}
+
+.level:last-child .step {
+  border-radius: 0 999px 999px 0;
+}
+
+/* Words. */
+.said {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.said p + p {
+  padding-top: 6px;
+}
+
+.bullet {
+  display: list-item;
+  margin-left: 20px;
+  list-style: disc;
+}
+
+.line {
+  height: 22px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 3px 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.steps dt {
+  color: color-mix(in srgb, CanvasText 62%, Canvas);
+}
+
+.steps dd {
+  font-weight: 600;
+}
+
+.note {
+  display: block;
+  color: color-mix(in srgb, CanvasText 72%, Canvas);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 28px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.strip h2 {
+  width: 96px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.strip > :last-child {
+  margin-left: auto;
+}
+
+.progress {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.facts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 5px 10px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.facts dt {
+  color: color-mix(in srgb, CanvasText 62%, Canvas);
+}
+
+.scores {
+  flex: none;
+  width: 290px;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.scores .row {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+}
+
+.own {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.own > * {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.own > :nth-child(2) {
+  padding-left: 14px;
+  border-left: 1px solid color-mix(in srgb, CanvasText 15%, Canvas);
+}
+
+/* The line under a statement that has none: there to type in, and nothing on paper. */
+.form .about.noPrompt {
+  display: none;
+}
+
+[data-frame] tr[data-row]:is(:hover, :focus-within) .noPrompt {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  padding: 0 4px;
+  background: Canvas;
+}
+
+[data-frame] tr[data-row] .noPrompt:focus {
+  position: static;
+}
+
+/* A heading with no statement under it yet. */
+.empty {
+  margin-left: 12px;
+  color: var(--link);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+/* A row being dragged, and where it would go. */
+[data-row][data-mark='held'] {
+  opacity: 0.4;
+}
+
+[data-row][data-mark='before'] > * {
+  box-shadow: inset 0 3px var(--active);
+}
+
+/* The + between two rows moves what is under it down, so its choices cover nothing (RowTools.module.css). */
+[data-row]:has([data-between]:hover) ~ *,
+table:has([data-between]:hover) ~ * {
+  translate: 0 calc(32px / var(--zoom));
+}
+
+/* A form to fill in by hand. */
+.intro {
+  padding-bottom: 4px;
+  color: color-mix(in srgb, CanvasText 82%, Canvas);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.about {
+  display: block;
+  color: color-mix(in srgb, CanvasText 75%, Canvas);
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 14px;
+}
+
+.form td {
+  padding: 6px 4px;
+}
+
+.form .circle {
+  width: 74px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.form tbody th {
+  font-weight: 600;
+}
+
+.form .rating {
+  width: 90px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.circle i {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  padding-top: 4px;
+}
+
+.tick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.tick i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 3px;
+}
+
+.question {
+  position: relative;
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.question .line {
+  height: 26px;
+  border-color: color-mix(in srgb, CanvasText 50%, Canvas);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  padding: 4px 0 8px;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.field i {
+  flex: 1;
+  align-self: stretch;
+  border-bottom: 1.5px solid color-mix(in srgb, CanvasText 60%, Canvas);
+}
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.box {
+  border: 1.5px solid color-mix(in srgb, CanvasText 40%, Canvas);
+}
+
+.cut {
+  position: relative;
+  height: 14px;
+  border-top: 1.5px dashed color-mix(in srgb, CanvasText 60%, Canvas);
+  margin-top: 8px;
+}
+
+.cut span {
+  position: absolute;
+  top: -9px;
+  left: 8px;
+  padding: 0 4px;
+  background: Canvas;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.signIn {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 6px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.signIn ol {
+  flex: 1;
+  padding-left: 18px;
+  list-style: decimal;
+}
+
+.signIn li + li {
+  padding-top: 5px;
+}
+
+.card {
+  flex: 0 0 190px;
+  padding-left: 14px;
+  border-left: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.card p:last-child {
+  padding-top: 6px;
+}

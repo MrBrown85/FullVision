@@ -4,13 +4,17 @@ import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { LastObserved } from '../features/observations/model/roster.ts';
 import { readLastObserved } from '../features/observations/model/roster.ts';
+import { useReportBeside } from './useReportBeside.ts';
 import { usePicked } from './usePicked.tsx';
 
 const NOTHING: readonly LastObserved[] = [];
 
 /** What the class list says beside Observations, in place of the grades. Null beside any other page. */
 export function useLastObserved(classId: ClassId) {
-  const { picked } = usePicked(classId);
+  // Print Reports picks students too, and keeps the grades.
+  const isReporting = useReportBeside(classId) !== null;
+  const { picked: inList } = usePicked(classId);
+  const picked = isReporting ? null : inList;
   const isBeside = picked !== null;
   const days = useDoor(() => (isBeside ? readLastObserved(classId) : NOTHING));
   const overdue = days.filter(({ isOverdue }) => isOverdue).length;

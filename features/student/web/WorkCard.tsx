@@ -1,33 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import { besideCard } from '../../../ui/besideCard.ts';
 import { HoverCard } from '../../../ui/HoverCard.tsx';
+import { useResting } from '../../../ui/useResting.ts';
 import { LABELS } from '../model/labels.ts';
 import type { HandInCard as Card } from '../model/work.ts';
 import { RubricCard } from './RubricCard.tsx';
-import { besideCard } from './besideCard.ts';
 import { Thumb, WritingThumb } from './Thumb.tsx';
 import { useWays } from './ways.ts';
 import css from './WorkCard.module.css';
 
-/** How long the pointer rests on a card before its rubric shows. */
-const REST = 250;
-
 /** A piece of work that is in. A press opens the Grader on it, and pointing at it shows how it was scored. */
 export function WorkCard({ card }: { readonly card: Card }) {
-  const { grade } = useWays();
+  const { classId, studentId, grade } = useWays();
   const button = useRef<HTMLButtonElement>(null);
-  const { isResting, rest } = useRest();
+  const { isResting, leave, restsOn } = useResting();
   return (
     <div className={css['place']}>
       <button
         ref={button}
         type="button"
         className={css['card']}
-        onPointerEnter={({ pointerType }) => pointerType === 'mouse' && rest(REST)}
-        onPointerLeave={() => rest(null)}
-        onFocus={event => event.currentTarget.matches(':focus-visible') && rest(0)}
-        onBlur={() => rest(null)}
+        {...restsOn}
         onClick={event => {
-          rest(null);
+          leave();
           grade(card.id, event.currentTarget);
         }}
       >
@@ -47,9 +42,9 @@ export function WorkCard({ card }: { readonly card: Card }) {
           on={() => button.current}
           place={besideCard}
           isGoneOnScroll
-          onGone={() => rest(null)}
+          onGone={leave}
         >
-          <RubricCard id={card.id} />
+          <RubricCard classId={classId} studentId={studentId} assessmentId={card.id} />
         </HoverCard>
       )}
     </div>
@@ -79,16 +74,3 @@ const Mark = ({ card }: { readonly card: Pick<Card, 'mark' | 'level' | 'isToGrad
       {card.mark}
     </span>
   );
-
-/** Whether the pointer has rested, or the keyboard is, on it. `rest(ms)` begins the wait; `rest(null)` ends it. */
-function useRest() {
-  const [isResting, setIsResting] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const rest = (wait: number | null) => {
-    clearTimeout(timer.current);
-    if (wait === null) setIsResting(false);
-    else timer.current = setTimeout(() => setIsResting(true), wait);
-  };
-  return { isResting, rest };
-}

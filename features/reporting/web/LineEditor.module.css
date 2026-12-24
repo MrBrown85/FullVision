@@ -1,0 +1,28 @@
+.editor {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
+}
+
+.text {
+  border: 0;
+
+  flex: 1 1 220px;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--control-fill);
+  font-size: var(--text-md);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}

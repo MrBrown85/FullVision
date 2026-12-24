@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
-import { nameSaid } from '../model/importPlan.ts';
+import { nameSaid } from '../model/importMatch.ts';
 import { asked, lookSaid, troubleSaid } from '../model/importWords.ts';
 import css from './Import.module.css';
 import parts from './Parts.module.css';
