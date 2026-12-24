@@ -116,6 +116,10 @@ function lineOf(at: RowAt, row: MarkingRow, student: Student, isEach: boolean, d
   };
 }
 
+/** The line of whoever's pages show, or the first. Null for a row with no lines. */
+export const lineShown = (lines: readonly MemberLine[]): MemberLine | null =>
+  lines.find(({ isShown }) => isShown) ?? lines[0] ?? null;
+
 /** One row's card, with whose it is. Everything on it but the lines is the group's. */
 export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCard {
   const { cell, unit, rows, marking, students } = at;
@@ -126,8 +130,12 @@ export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCa
   const own = students.filter(({ id }) => unit.members.includes(id) && (isEach || isApart(rows, id, row.id)));
   const withGroup = students.filter(({ id }) => unit.members.includes(id) && !isEach && !isApart(rows, id, row.id));
   const card = cardOf(row, marking, door.readMark(from), marked, unit.group);
+  const lines = own.map(student => lineOf(at, row, student, isEach, door));
+  // Graded for each student, the button counts the ticks it opens: those of whoever's pages show.
+  const opened = isEach ? lineShown(lines) : null;
   return {
     ...card,
+    checklist: opened ? opened.card.checklist : card.checklist,
     // With nobody's on it, the row itself has no level.
     levels: savesFor ? card.levels : card.levels.map(level => ({ ...level, isChosen: false })),
     isNotScored: savesFor !== null && card.isNotScored,
@@ -138,7 +146,7 @@ export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCa
       label: savesFor && savesFor !== unit.studentId ? unit.group : '',
       allApart: isEach || savesFor ? '' : `Everyone in ${unit.group} is graded separately on this row.`,
       linesName: `${row.name}, ${isEach ? LABELS.gradedIndividually : LABELS.gradedSeparately}`,
-      lines: own.map(student => lineOf(at, row, student, isEach, door)),
+      lines,
       offers: withGroup.map(({ id, name }) => ({ studentId: id, label: `Grade ${name} Separately on ${row.name}` })),
     },
   };
