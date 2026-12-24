@@ -35,7 +35,7 @@ export function classLine(of: ClassDetails, state: ClassState): string {
 }
 
 /** One line of the class list, as the Mac draws it. */
-export interface ClassRow {
+interface ClassRow {
   readonly details: ClassDetails;
   readonly badge: string;
   readonly line: string;

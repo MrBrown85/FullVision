@@ -64,5 +64,5 @@ extension PageInWindow {
   }
 
   /// The titles a count has opened, in their own window.
-  var openTitles: NSWindow? { spoken.window.childWindows?.first { "\(type(of: $0))".contains("Popover") } }
+  var openTitles: NSWindow? { spoken.window.childWindows?.first { "\(Swift.type(of: $0))".contains("Popover") } }
 }

@@ -100,7 +100,7 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
   };
 }
 
-export interface StudentNote {
+interface StudentNote {
   readonly studentId: StudentId;
   /** "Needs Approval", or ''. */
   readonly words: string;

@@ -44,7 +44,7 @@ interface RubricNamed {
   readonly name: string;
 }
 
-export interface FormShown {
+interface FormShown {
   /** Whether work can be added to this class. */
   readonly isAllowed: boolean;
   readonly readiness: Readiness;
@@ -140,7 +140,7 @@ export function readForm(was: AssessmentForm, draft: AssessmentDraft): FormRead 
   return { form: same, shown: shownOf(same) };
 }
 
-export interface Choosing {
+interface Choosing {
   readonly folders: readonly ChoosingFolder[];
   /** "3 chosen" */
   readonly count: string;
