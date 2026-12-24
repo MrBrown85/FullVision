@@ -21,6 +21,7 @@ import { GradingTab } from './GradingTab.tsx';
 import { NewClass } from './NewClass.tsx';
 import { NotRead } from './NotRead.tsx';
 import { RestoreBox } from './RestoreBox.tsx';
+import { StudentPageTab } from './StudentPageTab.tsx';
 import { StudentsTab } from './StudentsTab.tsx';
 import type { Looking, Say, TabProps } from './TabProps.ts';
 import { TermsTab } from './TermsTab.tsx';
@@ -29,13 +30,14 @@ import { TermsTab } from './TermsTab.tsx';
 const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = {
   details: DetailsTab,
   students: StudentsTab,
+  'student-page': StudentPageTab,
   terms: TermsTab,
   grading: GradingTab,
   competencies: CompetenciesTab,
 };
 
 /** Those that take all the room there is. */
-const WIDE: readonly TabId[] = ['students', 'grading', 'competencies'];
+const WIDE: readonly TabId[] = ['students', 'student-page', 'grading', 'competencies'];
 
 interface Props {
   readonly of: ClassDetails;

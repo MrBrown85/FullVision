@@ -127,3 +127,12 @@ fieldset.stack {
     min-height: 44px;
   }
 }
+
+.card {
+  composes: card from '../../../ui/Card.module.css';
+}
+
+.title {
+  font-weight: 600;
+  font-size: var(--text-lg);
+}

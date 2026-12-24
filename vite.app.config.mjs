@@ -21,6 +21,7 @@ const AS_WRITTEN = [
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',
+  'vendor/qrcode.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
   'curriculum_crosswalk.json',
