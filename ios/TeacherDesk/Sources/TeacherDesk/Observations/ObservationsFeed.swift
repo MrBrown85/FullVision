@@ -36,6 +36,7 @@ struct ObservationsFeed: View {
     }
     .foregroundStyle(Look.text)
     .background(Look.bg)
+    .reads(model.asked) { try await model.read() }
     .overlay(alignment: .bottom) {
       if let words = model.flagged?.words {
         UndoMessage(words: words) { Task { await model.unflag() } }
@@ -48,7 +49,6 @@ struct ObservationsFeed: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { Task { await model.added(note) } }
     }
-    .task(id: model.asked) { try? await model.read() }
     .onChange(of: model.shown) {
       // The keyboard goes to the first of the new ones, on the answer to that press and no later one.
       if let before, model.cards.count > before { first = model.cards[before].key }

@@ -37,7 +37,7 @@ final class ObservationsModel {
   var today: URL { Today.at("/observations", [URLQueryItem(name: "course", value: classId.rawValue)]) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
-  /// Throws when it can't be read: what is on screen stays, which the page's read says (Parts/PageReads.swift, on its way).
+  /// Throws when it can't be read, which the page says (Parts/PageReads.swift). What was on screen stays under that.
   func read() async throws {
     let rules = desk.door.rules
     if typeNames.isEmpty { try await readTypes(rules) }
