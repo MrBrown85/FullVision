@@ -108,10 +108,6 @@ final class Grader: Identifiable {
   }
   /// How wide the grading is, inside the page's edges.
   var width: CGFloat = 928
-  /// Each level's words show under it.
-  var hasLevelWords: Bool {
-    shown.levelWords == .always || (shown.levelWords == .whenWide && width >= shown.levelWordsWidth)
-  }
 
   let desk: Desk
   /// What the student handed in, beside the grading.
@@ -311,6 +307,12 @@ final class Grader: Identifiable {
       await load(self.place)
       if typed?.text == text { typed = nil }
     }
+  }
+
+  /// The words saved go back in the box, which is left.
+  func putBack() {
+    typed = nil
+    goBack()
   }
 
   /// Out of a box to the card the keyboard was on before it, so 1 to 4 grade it at once.
