@@ -129,6 +129,7 @@ final class AssignmentsModel {
     guard !desk.isLocked, !desk.isOffline else { return }
     try? await desk.door.askForSentWork(classId)
     try? await desk.door.lookForAsking(classId)
+    try? await desk.door.lookForQuizzes(classId)  // for the line on a quiz's card
   }
 
   /// A message goes once its change no longer stands.
