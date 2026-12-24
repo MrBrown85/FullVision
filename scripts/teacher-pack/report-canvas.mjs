@@ -32,6 +32,7 @@ g.v2 = new Proxy(
 const root = createRoot(document.body.appendChild(document.createElement('main')));
 let shown = null;
 let doing = {};
+let showCopy = () => {};
 const draw = () =>
   root.render(
     createElement(OnMac, {
@@ -39,6 +40,9 @@ const draw = () =>
       key: `${shown.classId}|${shown.asked.report}`,
       tell: state => {
         app({ kind: 'state', name: '', asked: JSON.stringify(state) });
+      },
+      onCopies: show => {
+        showCopy = show;
       },
       onDoing: now => {
         doing = now;
@@ -51,7 +55,7 @@ g.openReports = (memory, classId, asked) => {
   givePreview(memory);
   setActiveCourse(classId);
   showReport(classId, asked.report);
-  shown = { classId, asked, copy: null };
+  shown = { classId, asked };
   draw();
 };
 g.sentSoFar = () => sent;
@@ -67,8 +71,5 @@ g.askReports = asked => {
   draw();
 };
 /** A printed copy in place of the reports as they are now, null to go back to them. */
-g.showCopy = copy => {
-  shown = { ...shown, copy };
-  draw();
-};
+g.showCopy = copy => showCopy(copy);
 g.doReports = (name, asked) => (Object.hasOwn(doing, name) ? doing[name](...asked) : null);

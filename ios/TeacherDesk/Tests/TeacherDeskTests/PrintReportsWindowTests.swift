@@ -73,7 +73,7 @@ struct PrintReportsWindowTests {
     try GradebookPictures().take(opened.page.spoken.window, name)
   }
 
-  // AA3 (review): a copy shows the pages of the student whose row is pressed, and for one it doesn't hold, nobody's.
+  // AA3 (review): a copy shows the pages of the student whose row is pressed, and one it doesn't hold is back on their own report as it is now.
   @Test func aCopyShowsTheStudentWhoseRowIsPressed() async throws {
     let opened = try await open()
     let (model, rows) = (opened.model, opened.rows)
@@ -96,24 +96,25 @@ struct PrintReportsWindowTests {
     await model.refresh()
     let copy = try #require(model.copies.first?.id)
     await model.open(copy: copy)
-    #expect(model.copyId == copy)
+    try await until { model.copyId == copy }
     let names = [first, second, third].map(\.name)
-    for (pressed, shown) in [(second, [second.name]), (first, [first.name]), (third, []), (second, [second.name])] {
+    for (pressed, isInCopy) in [(second, true), (first, true), (third, false)] {
       try opened.press(pressed.id)
       try await until { model.state?.shown == pressed.id }
       try await until {
         let words = try await opened.words()
-        return names.filter(words.contains) == shown
+        return names.filter(words.contains) == [pressed.name] && model.copyId == (isInCopy ? copy : "")
       }
-      if shown.isEmpty || pressed.id == first.id {
-        try await picture(opened, shown.isEmpty ? "copy-not-in-it" : "copy-pressed")
-      }
+      if pressed.id != second.id { try await picture(opened, isInCopy ? "copy-pressed" : "copy-not-in-it") }
     }
     // Asked for one after the other, the last is the one on screen.
     async let away: Void = model.open(copy: "")
     async let back: Void = model.open(copy: copy)
     _ = await (away, back)
-    #expect(model.copyId == copy)
+    try await until { model.copyId == copy }
+    // A change in the panel beside it goes back to the reports as they are now, where it shows.
+    await model.canvas.does("turnPart", ["legend", "true"])
+    try await until { model.copyId.isEmpty && model.state?.panel.on.contains { $0.key.rawValue == "legend" } == true }
   }
 
   // W3 W13: a form's words go to the classes ticked, and Undo takes them out.

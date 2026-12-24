@@ -21,9 +21,10 @@ export function PrintTab(props: {
   readonly onWrite: (id: StudentId) => void;
 }) {
   const { classId, onTab, onWrite } = props;
-  const page = usePrintReports(classId, { ...usePicks(classId), found: useFound() });
-  const comments = useComments(page);
-  const printing = usePrint(page, comments, onWrite);
+  const now = usePrintReports(classId, { ...usePicks(classId), found: useFound() });
+  const comments = useComments(now);
+  const printing = usePrint(now, comments, onWrite);
+  const { page } = printing;
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const { isHidden, setIsHidden } = useHidden(page);
   const step = (by: 1 | -1) => {
@@ -52,6 +53,7 @@ export function PrintTab(props: {
         page={page}
         comments={comments}
         copy={printing.copy}
+        onCloseCopy={printing.close}
         isPanelOpen={isPanelOpen}
         isHidden={isHidden}
         onHide={() => setIsHidden(!isHidden)}
