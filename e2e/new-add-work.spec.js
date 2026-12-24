@@ -22,8 +22,8 @@ async function choose(page, opener, files) {
 }
 async function twoPages(browser) {
   const paper = await browser.newPage();
-  await paper.setContent('<p>One</p><p style="break-before: page">Two</p>');
-  const pdf = await paper.pdf();
+  await paper.setContent('<style>@page wide { size: 11in 5in }</style><p>One</p><p style="page: wide">Two</p>');
+  const pdf = await paper.pdf({ preferCSSPageSize: true });
   await paper.close();
   return pdf;
 }
@@ -73,8 +73,13 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByText(/ · \d+ Students$/)).toBeVisible();
     await expect(page.getByText(/\d+ Photos?, \w+/).first()).toBeVisible();
     await expect(page.getByText('Nothing is added until you press Add Work.')).toBeVisible();
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-    expect(violations.map(({ id, nodes }) => `${id} ${nodes[0].target}`)).toEqual([]);
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.reload(); // so no colour is on its way to another
+      await expect(rows(page).first()).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(violations.map(({ id, nodes }) => `${id} ${nodes[0].target}`)).toEqual([]);
+    }
     await button(page, 'Back').click();
     await expect(page).toHaveURL(/assignments/);
   });
@@ -118,6 +123,35 @@ test.describe('in Demo Mode', () => {
     await expect(button(row(page, near), /^Choose files for /)).toBeFocused();
   });
 
+  test('a folder dropped on a student is matched by its files’ names, not given to that student (C12)', async ({
+    page,
+  }) => {
+    const [first, second] = await page.getByRole('rowheader').allTextContents();
+    // Only a real drag gives a browser a folder, so this one is made.
+    await page.evaluate(name => {
+      const file = {
+        isDirectory: false,
+        isFile: true,
+        name,
+        file: done => fetch('/favicon.svg').then(() => done(new File(['x'], name, { type: 'image/jpeg' }))),
+      };
+      const createReader = () => {
+        const batches = [[file], []];
+        return { readEntries: done => done(batches.shift()) };
+      };
+      DataTransferItem.prototype.webkitGetAsEntry = () => ({
+        isDirectory: true,
+        isFile: false,
+        name: 'Block A',
+        createReader,
+      });
+    }, `${first}.jpg`);
+    await drop(row(page, second), ['Block A']);
+    // It is no real photo, so it waits with its reason: with the class's files, not on the student under it.
+    await expect(waits(page, `${first}.jpg`)).toBeVisible();
+    await expect(row(page, second)).not.toContainText('.jpg');
+  });
+
   test('a long student name shows whole, in the table and in the list', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
     await drop(page.getByRole('heading', { level: 1 }), ['IMG_4471.jpg']);
@@ -147,11 +181,15 @@ test.describe('in Demo Mode', () => {
     browser,
   }) => {
     const pdf = await twoPages(browser);
+    await page.bringToFront(); // the PDF reader draws only on a page that is in front
     const [first] = await page.getByRole('rowheader').allTextContents();
     await choose(page, button(page, 'Choose Files…'), [
       { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: pdf },
     ]);
     await expect(row(page, first).getByText('2 Pages')).toBeVisible();
+    const shapes = row(page, first).locator('[data-placed] img');
+    const isWide = image => image.naturalWidth > image.naturalHeight;
+    await expect.poll(() => shapes.first().evaluate(isWide)).toBe(false);
     const worker = await (await page.request.get(NEW_APP + '/sw.js')).text();
     expect(worker).toContain('/vendor/exceljs.min.js');
     expect(worker).not.toContain('pdfjs');
@@ -178,10 +216,14 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByRole('heading', { name: 'Added Work for 1 Student' })).toBeVisible();
     await expect(page.getByText('1 set to Handed in on paper')).toBeVisible();
     await expect(page.getByText(`Still Not In (${count - 2})`)).toBeVisible();
+    const paper = page.getByRole('button', { name: /^On Paper, / }).first();
+    const third = (await paper.getAttribute('aria-label')).replace('On Paper, ', '');
+    await paper.click();
+    await expect(page.locator('[data-still]').filter({ hasText: third })).toContainText('Handed in on paper');
     await button(page, 'Done').click();
     await page.goto(NEW_APP + '/add-work?class=sci8&assessment=sci8a1');
     await expect(row(page, first)).toContainText('2 Photos');
-    await expect(row(page, second)).toContainText('Handed in on paper');
+    for (const name of [second, third]) await expect(row(page, name)).toContainText('Handed in on paper');
   });
 
   test('replacing a student’s own photos asks first, and Cancel adds nothing (D1 D4)', async ({ page }) => {
@@ -229,6 +271,7 @@ test.describe('in Demo Mode', () => {
     expect(await asks()).toBe(false);
     await drop(rows(page).first(), ['essay.pdf'], 'application/pdf', Buffer.from('%PDF-1.4'));
     await expect(rows(page).first()).toContainText('Reading…');
+    await expect(button(page, 'Reading Files…')).toBeDisabled(); // in place of Add Work
     expect(await asks()).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('alertdialog')).toContainText('1 file is waiting.');
@@ -280,7 +323,8 @@ test.describe('in Demo Mode', () => {
     await page.bringToFront();
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     await expect(page.getByRole('heading', { name: 'Split the Scan' })).toBeVisible();
-    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible();
+    // The reader itself is loaded first, and this Mac may be busy.
+    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible({ timeout: 20_000 });
     await button(page, 'One more page per student').click();
     await expect(page.getByText('6 pages make 3 pieces of 2.')).toBeVisible();
     const pieces = page.locator('[data-piece]');
@@ -291,6 +335,12 @@ test.describe('in Demo Mode', () => {
     await page.keyboard.type(second);
     await page.keyboard.press('Enter');
     await expect(name(2)).toBeFocused();
+    // Letters never taken name nobody.
+    await page.keyboard.type(first.slice(0, 3));
+    await expect(name(2)).toHaveValue(first.slice(0, 3));
+    await page.getByRole('heading', { name: 'Split the Scan' }).click();
+    await expect(name(2)).toHaveValue('');
+    await name(2).focus();
     // Space shows the piece full size, and gives the keyboard back.
     await page.keyboard.press(' ');
     await expect(page.getByRole('dialog')).toContainText('Page 5 · 1 of 2');
@@ -313,6 +363,49 @@ test.describe('in Demo Mode', () => {
     await expect(row(page, first)).toContainText('3 Pages');
     await expect(row(page, second)).toContainText('Scan, pages 3–5');
     await expect(button(page, 'Choose Files…')).toBeFocused();
+  });
+
+  test('a sticker names its piece and says so, and two on one page name no one (N3 N8)', async ({ page, browser }) => {
+    const [who, other] = await page.evaluate(async () => {
+      const { labels } = (await window.issueScanLabels('sci8')).data;
+      return window
+        .getStudents('sci8')
+        .slice(0, 2)
+        .map(({ id }) => ({
+          id,
+          code: labels.find(each => each.enrollment_id === id).code,
+        }));
+    });
+    const paper = await browser.newPage();
+    await paper.addScriptTag({ path: 'vendor/qrcode.js' });
+    await paper.evaluate(
+      sheets => {
+        const sticker = code => {
+          const qr = window.qrcode(1, 'Q');
+          qr.addData(`FVS${code}`, 'Alphanumeric');
+          qr.make();
+          return `<div style="margin: 24px">${qr.createSvgTag({ cellSize: 3, margin: 12 })}</div>`;
+        };
+        document.body.innerHTML = sheets
+          .map(
+            (codes, at) =>
+              `<div style="${at ? 'break-before: page' : ''}">${codes.map(sticker).join('')}<p>Work</p></div>`,
+          )
+          .join('');
+      },
+      [[who.code], [who.code, other.code]],
+    );
+    const pdf = await paper.pdf();
+    await paper.close();
+    await page.bringToFront();
+    await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
+    const pieces = page.locator('[data-piece]');
+    await expect(pieces).toHaveCount(2);
+    await expect(pieces.first()).toContainText('By Sticker');
+    await expect(pieces.nth(1)).not.toContainText('By Sticker');
+    await expect(pieces.nth(1).getByRole('combobox')).toHaveValue('');
+    await button(page, 'Match the Named Pieces').click();
+    await expect(page.locator(`[data-student="${who.id}"]`)).toContainText('Scan, page 1');
   });
 
   test('Grid shows a card for each student, and is kept (B2 B3)', async ({ page }) => {
@@ -494,6 +587,145 @@ test.describe('in Demo Mode', () => {
     await page.goto(NEW_APP + '/add-work?class=sci8&assessment=gone');
     await expect(page.getByText('Work Can’t Be Added Here')).toBeVisible();
   });
+});
+
+test('from the Work Wall and back: the wall is open, with the work on it, and the keyboard is where it was (A2 A10 V1)', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await openDemo(page);
+  await page.goto(NEW_APP + '/assignments?course=sci8&open=sci8a1');
+  const more = button(page, 'More for Cell Microscope Lab');
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Work Wall' }).click();
+  const wall = page.getByRole('dialog', { name: 'Work Wall' });
+  await wall.getByRole('link', { name: 'Add Work' }).click();
+  const empty = rows(page).filter({ hasText: 'Nothing in' }).first();
+  const who = await empty.getByRole('rowheader').textContent();
+  await drop(row(page, who), ['new.jpg']);
+  await button(page, 'Add Work for 1 Student').click();
+  await button(page, 'Done').click();
+  await expect(wall.getByRole('link', { name: 'Add Work' })).toBeFocused();
+  const card = wall
+    .getByRole('button')
+    .filter({ hasText: who.split(' ')[0] })
+    .first();
+  await expect(card.getByRole('img').or(card.locator('img'))).toBeVisible();
+  await card.click();
+  await expect(page.getByText(/^Added by you/i).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await button(wall, 'Back to Assignments').click();
+
+  // Straight from the card's menu, the keyboard is back on it and no wall opens.
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Add Work for the Class' }).click();
+  await button(page, 'Back').click();
+  await expect(more).toBeFocused();
+  await expect(wall).toHaveCount(0);
+});
+
+/** A photo that says where it was taken, as a phone's does. */
+function photoWithPlace() {
+  const bytes = readFileSync(PHOTO);
+  const note = Buffer.from('Exif\0\0TAKEN-AT-HOME');
+  const size = Buffer.alloc(2);
+  size.writeUInt16BE(note.length + 2);
+  return Buffer.concat([bytes.subarray(0, 2), Buffer.from([0xff, 0xe1]), size, note, bytes.subarray(2)]);
+}
+/** Whether any photo kept on this device has these words in it. */
+const isKeptWith = (page, words) =>
+  page.evaluate(async words => {
+    const all = await Promise.all(
+      window.PhotoQueue.pages().map(async ({ id }) => (await window.PhotoQueue.blobs(id)).photo.text()),
+    );
+    if (!all.length) throw new Error('No photo is kept.');
+    return all.some(text => text.includes(words));
+  }, words);
+
+/** A signed-in class of one student and one assessment, with nothing in. */
+async function signedIn(page) {
+  const [cid, sid, aid] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  await mockAuth(page);
+  await page.addInitScript(
+    ([course, student, lab]) => {
+      localStorage.setItem('gb-courses', JSON.stringify({ [course.id]: course }));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: course.id }));
+      localStorage.setItem('gb-students-' + course.id, JSON.stringify([student]));
+      localStorage.setItem('gb-assessments-' + course.id, JSON.stringify([lab]));
+    },
+    [
+      { ...TEST_COURSE, id: cid },
+      { ...TEST_STUDENTS[0], id: sid },
+      { id: aid, title: 'Leaf Lab', date: '2026-10-20' },
+    ],
+  );
+  await page.goto(`${NEW_APP}/add-work?class=${cid}&assessment=${aid}`);
+  await expect(rows(page)).toHaveCount(1);
+  return { cid, sid, aid };
+}
+
+test('pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const ids = await signedIn(page);
+  // The server says nothing of the upload until it is told to. By then the student has handed in.
+  await page.evaluate(({ sid, aid }) => {
+    const { rpc } = window._supabase;
+    const submissions = [];
+    const answers = {
+      list_course_submissions_since: () => ({
+        course: {},
+        assessments: [],
+        submissions,
+        version: `v${submissions.length}`,
+      }),
+      start_work_upload: () =>
+        new Promise(done => {
+          window.__studentIsFirst = () => {
+            const at = '2026-10-21T17:00:00Z';
+            const files = [{ id: 'e2e00000-0000-4000-8000-000000000009', page: 1, added_by: 'student' }];
+            const own = {
+              assessment_id: aid,
+              enrollment_id: sid,
+              version: 1,
+              state: 'sent',
+              sent_by: 'student',
+              files,
+            };
+            submissions.push({ ...own, id: 'e2e00000-0000-4000-8000-000000000008', sent_at: at, created_at: at });
+            done({ result: 'already_sent' });
+          };
+        }),
+    };
+    window._supabase.rpc = async (name, params) =>
+      answers[name] ? { data: await answers[name](), error: null } : rpc(name, params);
+  }, ids);
+  await button(page, 'Try Again').click();
+  await expect(rows(page).first()).toContainText('Nothing in');
+  await drop(rows(page).first(), ['a.jpg'], 'image/jpeg', photoWithPlace());
+  await button(page, 'Add Work for 1 Student').click();
+  // Nothing can be changed or closed while it runs.
+  await expect(button(page, 'Cancel')).toBeDisabled();
+  await expect(button(page, 'Back')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(rows(page).first().locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
+  await expect(rows(page).first()).toContainText('Adding…', { timeout: 15_000 });
+  expect(await isKeptWith(page, 'TAKEN-AT-HOME')).toBe(false);
+  await page.getByRole('link', { name: 'Assignments' }).click();
+  await expect(rows(page)).toHaveCount(0);
+  await page.evaluate(() => window.__studentIsFirst());
+  await page.goBack();
+  const first = TEST_STUDENTS[0].preferred || TEST_STUDENTS[0].firstName;
+  await expect(rows(page).first()).toContainText(`Not added. Work from ${first} came in first.`);
+  await expect(rows(page).first()).toContainText('1 Photo, ');
+  const placed = rows(page).first().locator('[data-placed]');
+  await expect(placed).toContainText('1 Page');
+  await expect.poll(() => placed.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  // Nothing goes until the teacher says what to do with it.
+  await expect(button(page, 'Add Work for 0 Students')).toBeDisabled();
+  await placed.getByRole('button', { name: /^Take this file off/ }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('gb-work-uploads'))).toBeNull();
 });
 
 test('a class that didn’t load is not called one with no students, and Try Again brings it', async ({ page }) => {

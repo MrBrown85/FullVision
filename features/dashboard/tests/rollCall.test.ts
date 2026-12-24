@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
 import type { RollStudent } from '../../../data-api/rollCall.ts';
-import { pickedFrom, rollName } from '../model/rollCall.ts';
+import { coverFor, pickedFrom, rollName } from '../model/rollCall.ts';
 
 const said = (more: Partial<RollStudent>) => {
   const student: RollStudent = {
@@ -35,4 +35,17 @@ it('starts on the one last picked, else the newest with work to grade, else the 
   expect(pickedFrom(list, 'gone')?.id).toBe('a1');
   expect(pickedFrom(list.slice(0, 1), '')?.id).toBe('a0');
   expect(pickedFrom([], '')).toBe(null);
+});
+
+it('says files have nowhere to go only when nothing takes work (N5 N6)', () => {
+  const [lab, quiz] = ['lab', 'quiz'].map(id => ({
+    id: toAssessmentId(id),
+    assessmentId: toAssessmentId(id),
+    title: id,
+  }));
+  if (!lab || !quiz) throw new Error('Two assessments.');
+  expect(coverFor(lab, [quiz, lab]).title).toBe('Drop to Add to lab');
+  expect(coverFor(lab, []).title).toBe('No assessment is taking work, so these files have nowhere to go.');
+  // Only the one shown takes none.
+  expect(coverFor(lab, [quiz]).title).toBe('This assessment isn’t taking work. Pick one that is.');
 });

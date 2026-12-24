@@ -2,10 +2,12 @@
 import { kept } from '../../../data-api/changes.ts';
 import { readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { Taking } from '../../../data-api/inbox.ts';
 import type { RollAssessment, RollStudent } from '../../../data-api/rollCall.ts';
 import { readRollAssessments, readRollCall } from '../../../data-api/rollCall.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { GradeAsk } from './inbox.ts';
+import { LABELS } from './labels.ts';
 
 /** The mark beside a name. `plain`: in, and neither to grade nor returned. */
 export type RollMark = 'toGrade' | 'returned' | 'notIn' | 'plain';
@@ -86,6 +88,17 @@ export const readRollShown = kept((classId: ClassId): RollShown => {
     counts: { toGrade: count('toGrade'), returned: count('returned'), notIn: count('notIn') },
   };
 });
+
+/** What files held over Roll Call are told: the assessment they would go to, that the one shown takes
+ * none while others do, or that nothing takes work. */
+export function coverFor(
+  now: Pick<RollAssessment, 'id' | 'title'> | null,
+  taking: readonly Pick<Taking, 'assessmentId'>[],
+): { readonly title: string; readonly hint: string } {
+  if (now && taking.some(({ assessmentId }) => assessmentId === now.id))
+    return { title: `Drop to Add to ${now.title}`, hint: LABELS.filesHint };
+  return { title: taking.length ? LABELS.notTaking : LABELS.nowhere, hint: '' };
+}
 
 /** Where a press on a name starts grading: through everyone whose work is in or graded, or for adding a scan, everyone
  * whose isn't. An excused student opens alone. */

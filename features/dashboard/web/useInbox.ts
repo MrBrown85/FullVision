@@ -4,11 +4,12 @@ import { lookForGroupsAsking } from '../../../data-api/asking.ts';
 import { keepClassChoice, readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId } from '../../../data-api/ids.ts';
+import { readInbox } from '../../../data-api/inbox.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import type { GradeAsk, ToGradeView } from '../model/inbox.ts';
 import { firstWaiting, isTaking, readInboxView, readToGradeView } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
-import { readRollShown } from '../model/rollCall.ts';
+import { coverFor, readRollShown } from '../model/rollCall.ts';
 import { useCounted } from './useCounted.ts';
 import type { FilesOver } from './useFileDrag.ts';
 import { useFileDrag } from './useFileDrag.ts';
@@ -24,9 +25,10 @@ export interface InboxState {
   readonly setAdding: (isAdding: boolean) => void;
   readonly said: string;
   readonly over: FilesOver | null;
-  /** Where files dropped on Roll Call go. '' for nowhere. */
-  readonly dropTitle: string;
-  readonly add: (assessmentId: AssessmentId) => void;
+  /** What files held over Roll Call are told. */
+  readonly cover: ReturnType<typeof coverFor>;
+  /** `hold`: keeps the files chosen for it. */
+  readonly add: (assessmentId: AssessmentId, hold?: () => void) => void;
   readonly start: (from: HTMLElement) => void;
 }
 
@@ -55,6 +57,21 @@ function useGroupsAsking(classId: ClassId, isOn: boolean): void {
   }, [classId, isOn, rest]);
 }
 
+/** Adding to an assessment, from a press or a drop. It can have stopped taking work since it was drawn. */
+function addsTo(classId: ClassId, onAddWork: OnAddWork, refuse: (words: string) => void) {
+  const add: InboxState['add'] = (assessmentId, hold) => {
+    if (!isTaking(classId, assessmentId)) return refuse(hold ? LABELS.stoppedFiles : LABELS.stopped);
+    hold?.();
+    onAddWork(assessmentId, null);
+  };
+  const drop = (target: string, files: DataTransfer) => {
+    const assessmentId = toAssessmentId(target);
+    if (isTaking(classId, assessmentId)) onAddWork(assessmentId, files);
+    else refuse(LABELS.stoppedFiles);
+  };
+  return { add, drop };
+}
+
 /** Which stack is open in each class, until another class is shown. */
 let lastOpen: { readonly classId: ClassId; readonly id: AssessmentId } | null = null;
 
@@ -80,12 +97,12 @@ export function useInbox(props: {
     lastOpen = id && { classId, id };
     setPicked(id);
   };
-  const add = (assessmentId: AssessmentId, files: DataTransfer | null = null) => {
-    if (isTaking(classId, assessmentId)) return onAddWork(assessmentId, files);
-    setSaid(files ? LABELS.stoppedFiles : LABELS.stopped);
+  const refuse = (words: string) => {
+    setSaid(words);
     setIsAdding(true);
   };
-  const over = useFileDrag(tile, dropOn?.id ?? null, (target, files) => add(toAssessmentId(target), files));
+  const { add, drop } = addsTo(classId, onAddWork, refuse);
+  const over = useFileDrag(tile, dropOn?.id ?? null, drop);
   const state: InboxState = {
     tile,
     mode,
@@ -99,7 +116,7 @@ export function useInbox(props: {
     },
     said,
     over,
-    dropTitle: dropOn?.title ?? '',
+    cover: coverFor(roll, readInbox(classId).taking),
     add,
     start: from => {
       const first = firstWaiting(classId);

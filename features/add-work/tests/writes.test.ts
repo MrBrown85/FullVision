@@ -2,12 +2,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { picked } from '../model/choices.ts';
 import type { Pile } from '../model/pile.ts';
-import { fileReadFor, NO_FILES, paperPressed } from '../model/pile.ts';
+import { fileFor, fileRead, fileReadFor, NO_FILES, paperPressed } from '../model/pile.ts';
 import { NOT_RUN } from '../model/run.ts';
 import { noticed } from '../model/where.ts';
 import { isStopped, writesOf } from '../model/writes.ts';
+import { toAssessmentId } from '../../../data-api/ids.ts';
 import { inNow } from './adding.ts';
-import { ash, file, LAB, maple, PLACES, river, work } from './made.ts';
+import { ash, CLASS, file, LAB, maple, match, PLACES, river, work } from './made.ts';
 
 vi.mock('../../../data-api/addWork.ts', async () => (await import('./adding.ts')).door());
 vi.mock('../../../data-api/sendWork.ts', () => ({ readUpload: vi.fn() }));
@@ -60,4 +61,19 @@ it('stops a full class, and everything when the computer is full (R5)', () => {
   expect(isStopped('class_full', first, elsewhere)).toBe(true);
   expect(isStopped('not_saved', first, second)).toBe(false);
   expect(isStopped('storage_full', first, second)).toBe(true);
+});
+
+it('sends a late paper to the assessment it is for, apart from the student’s other files (Q2)', () => {
+  const essay = toAssessmentId('essay');
+  const pile = fileFor(given(maple, maple), 'f1', { classId: CLASS, assessmentId: essay });
+  const { students } = writes(pile);
+  expect(students.map(({ cell, how, fileIds }) => [cell.studentId, cell.assessmentId, how, fileIds])).toEqual([
+    [maple, LAB, 'new', ['f0']],
+    [maple, essay, 'new', ['f1']],
+  ]);
+});
+
+it('adds the others’ work while a file waits, and sends none of the waiting one (F15)', () => {
+  const { students } = writes(fileRead(given(maple), file('waits'), match()));
+  expect(students.map(({ fileIds }) => fileIds)).toEqual([['f0']]);
 });

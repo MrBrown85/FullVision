@@ -581,7 +581,7 @@ export function _quizQueued(id: string) {
  * with an updated_at it was not based on.
  *
  */
-export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
+export function quizUnsent(cid: string, aid: string, serverAt: string | null | undefined) {
   _quizListen();
   var all = _quizUnsentLoad(cid);
   var n = Object.keys(all).length;
