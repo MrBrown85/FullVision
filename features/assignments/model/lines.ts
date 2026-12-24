@@ -17,6 +17,8 @@ interface LineLevel {
   /** What picks it. */
   readonly key: number;
   readonly name: string;
+  /** "PRF", for when the names don't fit. '' on a rubric's own levels, which go by their numbers. */
+  readonly short: string;
   /** "5" beside the name of a rubric's own level. '' on the four. */
   readonly number: string;
   /** 1 to 4: its colour. */
@@ -162,6 +164,7 @@ function lineOf(reading: Reading, studentId: StudentId, row: { id: RowId; name: 
     return {
       key: at.key,
       name: at.name,
+      short: at.short,
       number: marking.hasOwnLevels ? String(at.key) : '',
       level: at.level,
       isChosen: at.key === chosen,
