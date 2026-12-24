@@ -196,8 +196,17 @@ test('the class menu is there only while the student list is shut, and an archiv
       const main = document.querySelector('main');
       const list = document.querySelector('aside');
       const hasOld = main.textContent.includes('77.5%') && main.textContent.includes('All Late');
-      window.__seen.push([main.inert, hasOld && list.textContent.includes('Ava'), list.querySelector('select').value]);
+      window.__seen.push([main.inert, hasOld && list.textContent.includes('Ava')]);
     }).observe(document.body, { attributes: true, childList: true, subtree: true });
+    // The menu as it is painted: the page is locked, and then the menu drawn, in one frame.
+    window.__painted = [];
+    const look = () => {
+      if (document.querySelector('main').inert) window.__painted.push(document.querySelector('aside select').value);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    // Long enough on its way to be painted.
+    window.v2Queue.ready = () => new Promise(done => setTimeout(done, 200));
   });
   await roster(page).getByLabel('Select course').selectOption('New Class');
   await expect(page.getByText('No Students Yet')).toBeVisible();
@@ -205,8 +214,8 @@ test('the class menu is there only while the student list is shut, and an archiv
   const waits = seen.filter(([isWaiting]) => isWaiting);
   expect(waits.length).toBeGreaterThan(0);
   expect(waits.every(([, hasOld]) => hasOld)).toBe(true);
-  // The lock is set a moment before the list says what was picked, in the same turn, so nothing is painted between.
-  expect(waits.slice(1).every(([, , chosen]) => chosen === 'new')).toBe(true);
+  const painted = await page.evaluate(() => window.__painted);
+  expect([...new Set(painted)]).toEqual(['new']);
   await expect(roster(page).getByLabel('Select course')).toHaveValue('new');
 });
 
@@ -340,11 +349,12 @@ test('a page left while its class loads is not pulled back, and says it is loadi
   });
   await expect(page.locator('main')).toHaveText('Opening your gradebook…');
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
-  await expect(page).toHaveURL(NEW_APP + '/reports');
+  await expect(page).toHaveURL(/\/reports(\?|$)/);
   await page.evaluate(() => window.__arrive());
   await expect.poll(() => page.evaluate(() => document.querySelector('main').inert)).toBe(false);
   expect(await page.evaluate(() => window.getActiveCourse())).toBe('new');
-  await expect(page).toHaveURL(NEW_APP + '/reports');
+  // Reporting's address says its class, once there is one.
+  await expect(page).toHaveURL(NEW_APP + '/reports?course=new&tab=questionnaire');
 });
 
 test('a teacher with no classes can make one, or open Demo Mode (A4)', async ({ page }) => {

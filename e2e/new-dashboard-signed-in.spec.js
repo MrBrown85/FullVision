@@ -35,6 +35,8 @@ test('shows a class from its saved copy at once, while the server says nothing (
   await chosen(page).selectOption('Science 8');
   await expect(card(page, 'To Grade')).toContainText('To Grade4');
 
+  // Its copy is kept a moment after it shows, and a slow computer can be reloaded before then.
+  await expect.poll(() => page.evaluate(cid => window._savedCopyUsable(cid), other)).toBe(true);
   await page.evaluate(cid => sessionStorage.setItem('e2e-silent', cid), other);
   await page.reload();
   await expect(card(page, 'To Grade')).toContainText('To Grade4');
@@ -337,5 +339,7 @@ for (const [when, picks, answers] of LATE)
       [`gb-roster-show-${last.cid}`]: 'none',
     });
     await presses[2].click();
-    await expect(page).toHaveURL(new RegExp(`/student\\?id=${last.student.id}&course=${last.cid}`));
+    // The student's page is in the new app: nothing opens in today's.
+    await expect(page).toHaveURL(`${NEW_APP}/student?id=${last.student.id}&course=${last.cid}`);
+    expect(opened).toEqual([]);
   });
