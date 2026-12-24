@@ -8,6 +8,7 @@ import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import type { Rubric } from '../../../data-api/newAssessment.ts';
 import { newAssessmentId, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
+import { readStudents } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 import { readinessOf } from './ready.ts';
@@ -121,9 +122,15 @@ export const countsTowardNone = (classId: ClassId, draft: AssessmentDraft): bool
 export const needsCategory = (classId: ClassId, draft: AssessmentDraft): boolean =>
   !draft.categoryId && draft.scoring !== 'dibels' && readCategories(classId).length > 0;
 
+/** Everyone in the class is left out. */
+function isForNobody(classId: ClassId, { together }: AssessmentDraft): boolean {
+  const students = together.leftOut.length ? readStudents(classId, 'lastName') : [];
+  return students.length > 0 && students.every(({ id }) => together.leftOut.includes(id));
+}
+
 /** What stops a save, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'category' | 'rubric' | 'points' | 'competencies' | 'form';
+  readonly at: 'title' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'form';
   readonly words: string;
 }
 
@@ -136,6 +143,7 @@ export function stopOf(classId: ClassId, draft: AssessmentDraft, opened: Assessm
       at: 'category',
       words: 'This class has categories, so each assignment needs one to count toward the grade.',
     };
+  if (isForNobody(classId, draft)) return { at: 'students', words: LABELS.noStudents };
   if (draft.scoring === 'points' && pointsFrom(draft.points) === null)
     return { at: 'points', words: 'Max Points is a number above 0, up to 9,999.' };
   const isAsOpened =

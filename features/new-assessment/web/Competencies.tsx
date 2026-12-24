@@ -40,7 +40,7 @@ function Linked({ form }: { readonly form: Form }) {
     row.current?.querySelector<HTMLElement>(':scope > button')?.focus();
   };
   return (
-    <div>
+    <div className={css['linked']}>
       <div ref={row} className={css['chosen']} data-wrong={!!problem || undefined}>
         <Chips form={form} onRemove={isFixed ? null : remove} />
         {!isFixed && (

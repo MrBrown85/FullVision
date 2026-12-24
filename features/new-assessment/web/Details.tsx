@@ -13,6 +13,7 @@ import { isDueEarly, seenFrom, withAssigned } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './NewAssessment.module.css';
 import { Kind } from './Kind.tsx';
+import { Students } from './Students.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
 /** What it is, where it goes and when. */
@@ -57,6 +58,7 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
         </Labelled>
         <Dates form={form} />
       </div>
+      <Students form={form} />
     </Card>
   );
 }

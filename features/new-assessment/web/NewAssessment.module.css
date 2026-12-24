@@ -13,7 +13,7 @@
 }
 
 .form {
-  width: min(100%, 840px);
+  width: min(100%, 1040px);
   margin: 0 auto;
   padding: 0 var(--space-4);
 }
@@ -57,14 +57,19 @@
   composes: hint from '../../../ui/Labelled.module.css';
 }
 
+.linked {
+  display: grid;
+  gap: var(--space-2);
+}
+
 /* Nothing to say takes no room. */
-.chosen:has(+ p:empty) {
-  margin-bottom: calc(-1 * var(--space-4));
+.linked > p:empty {
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: var(--space-4);
 }
 

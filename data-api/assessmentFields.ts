@@ -17,7 +17,7 @@ import { readChoosable } from './choosable.ts';
     reading benchmark, which counts toward no grade. */
 export type NewScoring = 'rubric' | 'points' | 'complete' | 'competencies' | 'dibels';
 
-type Way = 'individual' | 'pair' | 'group';
+export type Way = 'individual' | 'pair' | 'group';
 
 /** Who does it, and with whom. */
 export interface WorkTogether {
