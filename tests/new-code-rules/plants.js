@@ -9,7 +9,8 @@ const component = body => `export function Planted() {\n${body}\n}\n`;
 export const SAMPLE = {
   'shared/marks.ts': `export const loose = (window as any).legacy;\nexport function level(mark: number): string {\n  return mark.toFixed(1);\n}\n`,
   'data-api/ids.ts': `declare const kind: unique symbol;\nexport type StudentId = string & { readonly [kind]: 'student' };\n`,
-  'data-api/marks.ts': `import { level } from '../shared/marks.ts';\nimport type { StudentId } from './ids.ts';\n\nexport interface Mark {\n  studentId: StudentId;\n  mark: number;\n}\nexport const showMark = (m: Mark): string => level(m.mark);\nexport const saveMark = async (m: Mark): Promise<void> => {\n  await Promise.resolve(m);\n};\n`,
+  'data-api/layer.ts': `import '../shared/marks.ts';\n`,
+  'data-api/marks.ts': `import './layer.ts';\nimport { level } from '../shared/marks.ts';\nimport type { StudentId } from './ids.ts';\n\nexport interface Mark {\n  studentId: StudentId;\n  mark: number;\n}\nexport const showMark = (m: Mark): string => level(m.mark);\nexport const saveMark = async (m: Mark): Promise<void> => {\n  await Promise.resolve(m);\n};\n`,
   'ui/Button.tsx': `import styles from './Button.module.css';\n\nexport function Button({ label, onPress }: { label: string; onPress: () => void }) {\n  return (\n    <button type="button" className={styles['button']} onClick={onPress}>\n      {label}\n    </button>\n  );\n}\n`,
   'ui/Button.stories.tsx': `import { Button } from './Button.tsx';\n\nexport default { component: Button };\n`,
   'ui/Button.module.css': `.button {\n  color: var(--text);\n  padding: 10px var(--space-3);\n}\n`,
@@ -90,6 +91,18 @@ export const PLANTS = [
     'features/sample/web/PastDoor.tsx',
     `import { level } from '../../../shared/marks.ts';\nexport const shown = level(3);\n`,
     'Only data-api/ may import shared/',
+  ),
+  plant(
+    'a shared file used with nothing to start it',
+    'data-api/unstarted.ts',
+    `import { level } from '../shared/marks.ts';\nexport const shown = level(3);\n`,
+    "Put import './layer.ts'; above this",
+  ),
+  plant(
+    'a shared file ahead of what starts it',
+    'data-api/tooEarly.ts',
+    `export { level } from '../shared/marks.ts';\nimport './layer.ts';\n`,
+    "Put import './layer.ts'; above this",
   ),
   plant(
     'a type taken past the door',

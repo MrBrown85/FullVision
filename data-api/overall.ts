@@ -5,12 +5,12 @@ import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
+import './layer.ts';
 import {
   classColumnAverage,
   classColumnAverageText,
   classGradeSummary,
   classPointsAverageText,
-  getGradingScale,
   getOverallProficiency,
   levelWord,
   pointsToProf,
@@ -18,7 +18,8 @@ import {
   studentGradeBadges,
   studentOverallSortValue,
   viewedReportTerm,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { getGradingScale } from '../shared/data-courses-terms.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';
 

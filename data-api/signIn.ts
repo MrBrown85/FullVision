@@ -2,6 +2,9 @@
 // today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import { isTrial, mayTry } from './trial.ts';
+import './layer.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { session } from '../shared/session-calls.ts';
 import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
@@ -9,11 +12,9 @@ import {
   promptRestoreAccount,
   RESEND_WAIT_SECONDS,
   resetPasswordRedirect,
-  session,
   signUpOutcome,
   startDemoMode,
-  v2Queue,
-} from './layer.ts';
+} from '../shared/sign-in.ts';
 
 /** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
     they were. */

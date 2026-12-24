@@ -1,19 +1,15 @@
+// A class's students as every screen lists them, and the flag beside a name.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import {
-  _AVATAR_COLORS,
-  designationInfo,
-  displayName,
-  displayNameFirst,
-  getFlags,
-  getStudents,
-  initials,
-  sortStudents,
-  toggleFlag,
-} from './layer.ts';
+import './layer.ts';
+import { _AVATAR_COLORS, designationInfo } from '../shared/constants.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { sortStudents } from '../shared/data-shape-upgrades.ts';
+import { getFlags, toggleFlag } from '../shared/data-student-records.ts';
+import { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
 
 /** A Ministry designation or a support flag. */
 export interface Designation {

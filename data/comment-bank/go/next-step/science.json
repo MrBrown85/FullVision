@@ -1,0 +1,176 @@
+{
+  "group": "Next Step",
+  "subjects": ["science"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng11", "text": "A next step is to explain what each result shows and why it happened." },
+        {
+          "id": "ng12",
+          "text": "A next step for {him} is to say what an investigation found and how sure {he} can be."
+        }
+      ]
+    },
+    "habit": {
+      "sentences": [
+        {
+          "id": "g222",
+          "text": "Explaining what the data shows, not just recording it, is the next step for {him}.",
+          "when": { "feedback": 2 },
+          "claims": ["habits"],
+          "advises": true,
+          "src": "new"
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g330",
+          "text": "Next, {he} can judge how reliable a result is and how to improve the method.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "g331",
+          "text": "The next step for {him} is to name one source of error in an experiment and a fix for it.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "g332",
+          "text": "Judging whether results can be trusted, and why, is what {he} can practise next.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "g333",
+          "text": "{His} next step is to suggest one change that would make a test fairer.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "g334",
+          "text": "Next, {he} can ask a question an experiment can test, and predict the answer.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "g335",
+          "text": "The next step for {him} is to write a prediction before an experiment begins.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "g336",
+          "text": "Writing a question an experiment can test is {his} next step.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "g337",
+          "text": "{His} next step is to state a prediction and the reason behind it.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "g338",
+          "text": "Next, {he} can plan a fair test and record each measurement carefully.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g339",
+          "text": "The next step for {him} is to change one variable at a time and keep the rest the same.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g340",
+          "text": "Recording every measurement as it is taken is what {he} can practise next.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g341",
+          "text": "{His} next step is to write a procedure someone else could follow.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "g342",
+          "text": "Next, {he} can describe the pattern in the data and what it shows.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "g343",
+          "text": "The next step for {him} is to say what a graph shows and what that means.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "g344",
+          "text": "Finding the pattern in a set of results is {his} next step.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "g345",
+          "text": "{His} next step is to explain what the data means for the question asked.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "g346",
+          "text": "Next, {he} can apply a science idea to a problem from daily life.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "g347",
+          "text": "The next step for {him} is to connect one idea from class to something in daily life.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "g348",
+          "text": "Using a science idea to explain an everyday problem is what {he} can practise next.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "g349",
+          "text": "{His} next step is to design a solution that uses an idea from the unit.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "g350",
+          "text": "Next, {he} can explain results clearly with science words and a labelled graph.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g351",
+          "text": "The next step for {him} is to label every axis and unit on a graph.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g352",
+          "text": "Using the science words from class to explain a result is {his} next step.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "g353",
+          "text": "{His} next step is to write a conclusion that answers the question asked.",
+          "when": { "nextSkill": "communicating" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"] },
+      "sentences": [
+        {
+          "id": "scg08",
+          "text": "Explaining each written answer in full sentences, with more detail, is {his} next step.",
+          "when": { "nextSkill": "communicating" },
+          "src": "GHS 527"
+        },
+        {
+          "id": "scg09",
+          "text": "Planning each lab carefully and recording the measurements is {his} next step.",
+          "when": { "nextSkill": "planning" },
+          "src": "GHS 533"
+        },
+        {
+          "id": "scg10",
+          "text": "Describing what the data from each lab shows is {his} next step.",
+          "when": { "nextSkill": "processing" },
+          "src": "GHS 533"
+        }
+      ]
+    }
+  }
+}
