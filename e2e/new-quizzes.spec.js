@@ -285,7 +285,9 @@ test.describe('in Demo Mode', () => {
     await score.fill('9');
     await score.press('Enter');
     await expect.poll(() => scoresOf(page, 'sci8-quiz-points-check', points)).toEqual([9]);
-    await expect(who(page, points)).toContainText('9 / 13');
+    // Out of what the class is: one of the sample's questions, worth 1 of its 13, was dropped for everyone.
+    await expect(who(page, points)).toContainText('9 / 12');
+    await expect(who(page, 'Liam')).toContainText('/ 12');
 
     const journal = await unsent('sci8-quiz-journal-check');
     await panel(page).getByRole('button', { name: 'Complete', exact: true }).click();
