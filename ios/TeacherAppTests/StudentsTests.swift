@@ -8,14 +8,8 @@ import Testing
 /// The Students tab against the engine's own answers, for every student of the Demo Mode class in each grading style,
 /// and the changes it makes (Return, Follow Up, Delete) kept in the data layer.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .noInternet)
 struct StudentsTests {
-  /// Demo Mode has no session to keep.
-  struct NothingKept: SessionKeeper {
-    func read() -> TeacherSession? { nil }
-    func write(_ session: TeacherSession?) {}
-  }
-
   /// What the engine's own functions answer for one student, asked apart from the Students module and with nothing
   /// worked out here: the same grade-math and phone-page functions, called by name.
   struct Truth: Decodable {
@@ -47,7 +41,7 @@ struct StudentsTests {
     """
 
   func openDemo() async throws -> Teacher {
-    let account = Account(keeper: NothingKept())
+    let account = Account.nobody()
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
     let teacher = Teacher(account: account, store: store)
     await teacher.startDemo()
@@ -58,7 +52,7 @@ struct StudentsTests {
   /// The app opened the first time with no internet has no class to open: one opens once there are classes.
   @Test func classesThatArriveLaterOpenOne() async throws {
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
-    let teacher = Teacher(account: Account(), store: store)
+    let teacher = Teacher(account: .nobody(), store: store)
     try await teacher.engine.start()
     #expect(teacher.classID == nil)
     _ = try await teacher.engine.call("FullVisionTeacher.startDemo()")

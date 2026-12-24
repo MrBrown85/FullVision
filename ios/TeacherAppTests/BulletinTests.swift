@@ -9,6 +9,7 @@ import os
 /// A bulletin a student could see never posts twice or loses its photo: one written with no connection is kept through
 /// closing the app, and posted once when the connection returns.
 @MainActor
+@Suite(.noInternet)
 struct BulletinTests {
   @Test func writtenOfflineSurvivesClosingAndIsPostedOnce() async throws {
     let (store, server) = (EngineTests().freshStore(), BulletinServer())

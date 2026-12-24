@@ -22,7 +22,7 @@ test('a browser tab has no switch (I1)', async ({ page }) => {
 test('installed, it asks only when pressed, and the icon says what is To Grade (I1 I2 I3)', async ({ page }) => {
   await page.addInitScript(installedApp, { answer: 'granted' });
   await openDemo(page);
-  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
   const [toGrade] = (await page.getByRole('button', { name: /^To Grade/ }).innerText()).match(/\d+/);
   await openMenu(page);
   await expect(count(page)).not.toBeChecked();
