@@ -20,7 +20,6 @@ export const LABELS = {
   remove: 'Remove',
   reading: 'Reading…',
   cancel: 'Cancel',
-  cancelled: 'Bulletin cancelled',
   post: 'Post',
   posting: 'Posting…',
   save: 'Save',

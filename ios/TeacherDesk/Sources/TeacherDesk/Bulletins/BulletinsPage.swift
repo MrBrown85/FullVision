@@ -53,14 +53,15 @@ struct BulletinsPage: View {
     }
     .overlay(alignment: .bottom) {
       if model.box?.canUndo == true {
-        UndoMessage(words: Labels.cancelled) { model.undoCancel() }
+        // What it says beside Undo waits on the owner.
+        UndoMessage(words: "") { model.undoCancel() }
           .task {
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { model.forgetCancelled() }
           }
       }
     }
-    .spoken(model.box?.canUndo == true ? Labels.cancelled : nil)
+    .spoken(model.box?.canUndo == true ? Shared.undo : nil)
     .modifier(BulletinQuestions(model: model))
     .sheet(item: $model.picture) { PictureSheet(picture: $0) }
   }

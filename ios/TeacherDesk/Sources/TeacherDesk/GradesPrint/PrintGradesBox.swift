@@ -73,6 +73,10 @@ struct PrintGradesBox: View {
   private var foot: some View {
     HStack {
       Text(model.box?.summary ?? "").foregroundStyle(.secondary)
+      if model.hasFailed {
+        Text("\(Shared.classFailed). \(Shared.classFailedWhy)").font(.callout).foregroundStyle(Look.danger)
+          .spoken(Shared.classFailed)
+      }
       Spacer()
       Button(Shared.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
       Button(model.box?.print ?? Labels.printGrades) {
