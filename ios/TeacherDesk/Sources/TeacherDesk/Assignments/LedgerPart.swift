@@ -113,6 +113,7 @@ private struct LedgerRow: View {
         }
       )
       .labelsHidden()
+      .accessibilityLabel("Score for \(block.name)")
       .textFieldStyle(.roundedBorder)
       .multilineTextAlignment(.trailing)
       .frame(width: 64)
