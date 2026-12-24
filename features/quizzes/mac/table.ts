@@ -70,7 +70,8 @@ function rowsOf(student: QuizStudent, steps: readonly QuizStep[]): readonly Leve
   ];
 }
 
-export const levelsTable = ({ students }: Quiz, steps: readonly QuizStep[]): LevelsTable => ({
-  columns: students[0]?.levels.map(({ name }) => name) ?? [],
-  rows: students.flatMap(student => rowsOf(student, steps)),
+/** `listed`: those the table has a row for. */
+export const levelsTable = (quiz: Quiz, listed: readonly QuizStudent[], steps: readonly QuizStep[]): LevelsTable => ({
+  columns: quiz.students[0]?.levels.map(({ name }) => name) ?? [],
+  rows: listed.flatMap(student => rowsOf(student, steps)),
 });

@@ -7,8 +7,12 @@ struct QuizLink: Hashable {
   let id: Door.AssessmentId
   var view = Rules.QuizView.student
   var student: Door.StudentId?
+  /// By Question, the one it starts at. '' for the first.
+  var question = ""
   /// Lists only the students whose grade has changed, or who sent fixes.
   var onlyChanged = false
+  /// Lists only those Assignments' Show means.
+  var show = Rules.WorkShow.all
 }
 
 extension Desk {
@@ -22,9 +26,11 @@ extension Desk {
   }
 
   /// A quiz's score opens the Quizzes page, not the Grader. False when the work has no quiz.
-  func opensQuiz(_ classId: Door.ClassId, _ id: Door.AssessmentId, on student: Door.StudentId?) async -> Bool {
+  func opensQuiz(
+    _ classId: Door.ClassId, _ id: Door.AssessmentId, on student: Door.StudentId?, show: Rules.WorkShow = .all
+  ) async -> Bool {
     guard (try? await door.hasQuiz(classId, assessmentId: id)) == true else { return false }
-    openQuiz(QuizLink(classId: classId, id: id, student: student))
+    openQuiz(QuizLink(classId: classId, id: id, student: student, show: show))
     return true
   }
 }
@@ -34,6 +40,7 @@ extension Desk {
 struct QuizLine: View {
   let classId: Door.ClassId
   let id: Door.AssessmentId
+  let show: Rules.WorkShow
   @Environment(Desk.self) private var desk
   @State private var line: Rules.QuizCardLine?
 
@@ -41,11 +48,13 @@ struct QuizLine: View {
     // A view that is there, or the task has nothing to run on.
     ZStack {
       if let line {
-        Button(line.words) { desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged)) }
-          .buttonStyle(.plain)
-          .foregroundStyle(Look.link)
-          .fontWeight(.semibold)
-          .pointerStyle(.link)
+        Button(line.words) {
+          desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged, show: show))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Look.link)
+        .fontWeight(.semibold)
+        .pointerStyle(.link)
       }
     }
     .task(id: desk.version) {

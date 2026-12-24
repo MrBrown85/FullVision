@@ -123,7 +123,8 @@ private struct QuizRowPoints: View {
     let was = model.was(points)
     QuizPoints(
       points: points, number: number, box: .row(place, was), model: model, at: at,
-      step: { [place] by in model.act { try await $0.quizRowStepped(place, step: by, box: was) } })
+      step: { [place] by in model.act { try await $0.quizRowStepped(place, step: by, box: was) } },
+      next: { at.wrappedValue = model.nextEmpty(after: place) })
   }
 }
 

@@ -86,6 +86,45 @@ struct QuizzesTests {
     #expect(now()?.text.isEmpty == true)
   }
 
+  // M7: from Assignments' To Grade it lists only those, who stay as they are graded, until Show All.
+  @Test func aQuizOpenedFromToGradeListsOnlyThoseStudents() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let everyone = try await open(desk)
+    let id = try #require(everyone.page).picks.count
+    let model = QuizModel(desk, QuizLink(classId: everyone.classId, id: everyone.id, show: .toGrade))
+    model.tryAgain()
+    try await until { model.page != nil && model.hasAsked }
+    let listed = try #require(model.page).picks.map(\.id)
+    #expect(!listed.isEmpty && listed.count < id)
+    #expect(model.page?.only == "To Grade")
+    model.confirm()
+    try await answer(model, "yes")
+    await model.finish()
+    #expect(model.page?.picks.map(\.id) == listed)
+    model.open(.competency)
+    await model.finish()
+    #expect(Set(model.page?.table?.rows.map(\.student.rawValue) ?? []) == Set(listed))
+    model.showAll()
+    model.open(.student)
+    await model.finish()
+    #expect(model.page?.picks.count == id && model.page?.only.isEmpty == true)
+  }
+
+  // Class Results' H1 and H4: each question is counted, and pressing one opens the quiz at it.
+  @Test func classResultsCountsEachQuestionAndOpensIt() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let quiz = try await open(desk)
+    let results = ClassResults(desk)
+    await results.open(Rules.Work(classId: quiz.classId, assessmentId: quiz.id, shown: []))
+    try await until { results.questions != nil }
+    let line = try #require(results.questions?.lines.first)
+    #expect(line.counts.map(\.count) == [16, 0, 2] && line.share == "89%")
+    #expect(line.mostWrong.contains("A pie chart"))
+    results.open(question: line.id)
+    let link = QuizLink(classId: quiz.classId, id: quiz.id, view: .question, question: line.id.rawValue)
+    try await until { desk.place == .quiz(link) }
+  }
+
   // New Quiz: what is typed is saved with its assessment, whose points are its questions' own, and opens again as it was.
   @Test func aQuizMadeOnTheFormIsSavedWithItsAssessment() async throws {
     let desk = try await PageInWindow.demoDesk(mac)

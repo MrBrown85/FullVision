@@ -19,7 +19,7 @@ enum QuizBox: Hashable {
 final class QuizModel {
   let desk: Desk
   let classId: Door.ClassId
-  private let id: Door.AssessmentId
+  let id: Door.AssessmentId
   /// What the page is on: the way of grading, whom, and the levels moved and not yet confirmed.
   private(set) var asked: Rules.QuizAsked
   private(set) var page: Rules.QuizPage?
@@ -29,6 +29,12 @@ final class QuizModel {
   private(set) var hasAsked = false
   /// What the last press has to say: "Updated 3 students.", or why it was not saved.
   private(set) var said = ""
+  /// By Question, the one being read: at the top of the column.
+  var seen: String?
+  /// Those Show has meant since the page opened. Grading one takes nobody off the list.
+  @ObservationIgnored private var held: [Door.StudentId] = []
+  /// Whose answers it opened on. They stay open while theirs is the grade being given.
+  @ObservationIgnored private var first: Door.StudentId?
   /// The answer to go to, once it is on screen.
   var goingTo: String?
   let talking: Talking
@@ -40,7 +46,9 @@ final class QuizModel {
   init(_ desk: Desk, _ link: QuizLink) {
     (self.desk, classId, id) = (desk, link.classId, link.id)
     asked = Rules.QuizAsked(
-      view: link.view, student: link.student, question: "", tryPicked: 0, onlyChanged: link.onlyChanged, steps: [])
+      view: link.view, student: link.student, tryPicked: 0, onlyChanged: link.onlyChanged, show: link.show.rawValue,
+      held: [], steps: [])
+    seen = link.question.isEmpty ? nil : link.question
     talking = Talking(desk)
     boxes.save = { [weak self] in await self?.save($0, $1) ?? "" }
   }
@@ -55,9 +63,15 @@ final class QuizModel {
   func read() async throws {
     let (asked, id) = (asked, await now())
     let title = try await rules.readQuizTitle(classId, assessmentId: id)
-    let page = try await rules.readQuizPage(classId, assessmentId: id, asked: asked)
+    var on = asked
+    (on.held, on.student) = (held, asked.student ?? first)
+    let page = try await rules.readQuizPage(classId, assessmentId: id, asked: on)
     guard !Task.isCancelled, asked == self.asked else { return }
     if self.title != title { self.title = title }
+    if let page {
+      held = page.held
+      if first == nil { first = page.student?.id }
+    }
     if self.page != page { self.page = page }
   }
 
@@ -104,17 +118,18 @@ final class QuizModel {
   }
 
   func open(_ view: Rules.QuizView) {
-    go { ($0.view, $0.student, $0.question, $0.tryPicked) = (view, nil, "", 0) }
+    first = nil
+    go { ($0.view, $0.student, $0.tryPicked) = (view, nil, 0) }
   }
 
   /// On a student, and at one of their answers.
   func open(_ student: Door.StudentId, at question: String = "") {
-    go { ($0.view, $0.student, $0.question, $0.tryPicked) = (.student, student, "", 0) }
+    go { ($0.view, $0.student, $0.tryPicked) = (.student, student, 0) }
     if !question.isEmpty { inTurn { [self] in goingTo = question } }
   }
 
-  func open(question: String) { go { ($0.view, $0.question) = (.question, question) } }
-  func showAll() { go { $0.onlyChanged = false } }
+  func open(question: String) { seen = question }
+  func showAll() { go { ($0.onlyChanged, $0.show) = (false, Rules.WorkShow.all.rawValue) } }
 
   /// A suggested level moved by a step, or back to what was suggested. Nothing is saved until Confirm.
   func step(_ line: Rules.QuizGradeLine, of student: Door.StudentId, to at: Double) {
@@ -213,6 +228,18 @@ final class QuizModel {
   }
   func at(question: String) -> Door.QuestionAt {
     Door.QuestionAt(classId: classId, assessmentId: id, questionId: Door.QuestionId(rawValue: question))
+  }
+
+  /// Return in a row's points goes on to the first answer still empty, down every question.
+  func nextEmpty(after place: Door.RowAt) -> QuizBox? {
+    for question in page?.questions ?? [] {
+      let rows = question.rows.flatMap(\.others) + question.once
+      for row in rows where row.points?.text.isEmpty == true {
+        let next = at(row: row.id, question.id)
+        if next != place, let points = row.points { return .row(next, was(points)) }
+      }
+    }
+    return nil
   }
 
   /// Nothing refused stays in its box, as on the web: what is saved shows again, and the page says why.

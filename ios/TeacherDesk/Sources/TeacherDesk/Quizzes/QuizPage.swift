@@ -60,14 +60,17 @@ struct QuizPage: View {
   @ViewBuilder private func shown(_ page: Rules.QuizPage) -> some View {
     switch page.view {
     case .competency:
-      if let table = page.table { QuizLevelsPart(table: table, model: model) }
+      if let table = page.table {
+        if !page.only.isEmpty { QuizOnly(words: page.only, model: model).padding(.horizontal, Look.space5) }
+        QuizLevelsPart(table: table, model: model)
+      }
     case .student:
       split(page, Labels.students, open: page.student?.id.rawValue) {
         if let student = page.student { QuizStudentPart(student: student, model: model).id(student.id) }
       }
     case .question:
-      split(page, Labels.questions, open: page.question?.id) {
-        if let question = page.question { QuizQuestionPart(question: question, model: model).id(question.id) }
+      split(page, Labels.questions, open: model.seen ?? page.questions.first?.id) {
+        QuizQuestionsPart(questions: page.questions, model: model)
       }
     }
   }
@@ -155,14 +158,7 @@ private struct QuizPicks: View {
     ScrollViewReader { scroll in
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          if !page.only.isEmpty {
-            HStack {
-              Text(page.only).fontWeight(.semibold)
-              Spacer(minLength: 0)
-              QuizAct(words: Labels.showAll, symbol: "arrow.uturn.backward") { model.showAll() }
-            }
-            .padding(Look.space2)
-          }
+          if !page.only.isEmpty { QuizOnly(words: page.only, model: model).padding(.horizontal, Look.space2) }
           ForEach(page.picks, id: \.id) { row($0) }
         }
         .padding(Look.space2)
@@ -218,6 +214,21 @@ private struct QuizPicks: View {
     else { return .ignored }
     press(page.picks[now + by].id)
     return .handled
+  }
+}
+
+/// Over a list of only some of the class: which, and the way back to everyone (web/Only.tsx).
+private struct QuizOnly: View {
+  let words: String
+  let model: QuizModel
+
+  var body: some View {
+    HStack {
+      Text(words).fontWeight(.semibold)
+      Spacer(minLength: 0)
+      QuizAct(words: Labels.showAll, symbol: "arrow.uturn.backward") { model.showAll() }
+    }
+    .padding(.vertical, Look.space2)
   }
 }
 

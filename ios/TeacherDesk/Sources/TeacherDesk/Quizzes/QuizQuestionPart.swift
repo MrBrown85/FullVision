@@ -3,12 +3,32 @@ import TeacherKit
 
 private typealias Labels = Rules.QuizzesLabels
 
-/// One question, with its answers folded into rows (web/ByQuestion.tsx).
-struct QuizQuestionPart: View {
+/// Every question on one page, each with its answers folded into rows. The list on the left is the way to each, and
+/// follows what is read (web/ByQuestion.tsx).
+struct QuizQuestionsPart: View {
+  let questions: [Rules.QuestionShown]
+  let model: QuizModel
+  @FocusState private var at: QuizBox?
+
+  var body: some View {
+    ScrollView {
+      // Not lazy: a question gone to has to be there, and VoiceOver's list of headings has every one.
+      VStack(alignment: .leading, spacing: Look.space6) {
+        ForEach(questions) { QuizQuestionPart(question: $0, model: model, at: $at) }
+      }
+      .scrollTargetLayout()
+      .padding(.bottom, Look.space8)
+    }
+    .scrollPosition(id: Bindable(model).seen, anchor: .top)
+  }
+}
+
+/// One question, with its answers folded into rows.
+private struct QuizQuestionPart: View {
   let question: Rules.QuestionShown
   let model: QuizModel
+  let at: FocusState<QuizBox?>.Binding
   @State private var isPassageOpen = false
-  @FocusState private var at: QuizBox?
 
   private var place: Door.QuestionAt { model.at(question: question.id) }
 
@@ -28,33 +48,30 @@ struct QuizQuestionPart: View {
       }
       .padding(.horizontal, Look.space5)
       .padding(.vertical, Look.space3)
-      .layoutPriority(1)  // The prompt whole; what scrolls has the rest.
       Divider()
-      ScrollView {
-        VStack(alignment: .leading, spacing: Look.space3) {
-          about
-          forEveryone
-          if !question.did.isEmpty {
-            QuizDone(words: question.did) {
-              model.act { [classId = place.classId, id = place.assessmentId] in
-                try await $0.quizRowUndone(classId, assessmentId: id)
-                return ""
-              }
+      VStack(alignment: .leading, spacing: Look.space3) {
+        about
+        forEveryone
+        if !question.did.isEmpty {
+          QuizDone(words: question.did) {
+            model.act { [classId = place.classId, id = place.assessmentId] in
+              try await $0.quizRowUndone(classId, assessmentId: id)
+              return ""
             }
-            .spoken(question.did)
           }
-          ForEach(question.rows) { QuizRowPart(row: $0, question: question, model: model, at: $at) }
-          if !question.onceTitle.isEmpty {
-            Text(question.onceTitle).fontWeight(.semibold).padding(.top, Look.space2)
-              .accessibilityAddTraits(.isHeader)
-          }
-          ForEach(question.once) { QuizOncePart(row: $0, question: question, model: model, at: $at) }
+          .spoken(question.did)
         }
-        .padding(.horizontal, Look.space5)
-        .padding(.top, Look.space4)
-        .padding(.bottom, Look.space8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        ForEach(question.rows) { QuizRowPart(row: $0, question: question, model: model, at: at) }
+        if !question.onceTitle.isEmpty {
+          Text(question.onceTitle).fontWeight(.semibold).padding(.top, Look.space2)
+            .accessibilityAddTraits(.isHeader)
+        }
+        ForEach(question.once) { QuizOncePart(row: $0, question: question, model: model, at: at) }
       }
+      .padding(.horizontal, Look.space5)
+      .padding(.top, Look.space4)
+      .padding(.bottom, Look.space8)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Question \(Int(question.number))")

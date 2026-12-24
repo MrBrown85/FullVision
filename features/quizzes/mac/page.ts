@@ -9,9 +9,23 @@ import { readQuizQuestions } from '../../../data-api/quizQuestions.ts';
 import type { QuizAnswersCame } from '../../../data-api/quizLoads.ts';
 import type { Quiz, QuizStudent } from '../../../data-api/quizzes.ts';
 import { readQuiz } from '../../../data-api/quizzes.ts';
+import { readShowLists } from '../../../data-api/showLists.ts';
+import { readStudents } from '../../../data-api/students.ts';
 import { confirmedWords, updateWords, waitWords } from '../model/asks.ts';
-import type { QuizFigure, QuizView } from '../model/card.ts';
-import { changedOnly, figureOf, lineOf, noticeOf, openAt, plural, sentWords, viewAt, viewsOf } from '../model/card.ts';
+import type { OnlyStudents, QuizFigure, QuizView } from '../model/card.ts';
+import {
+  changedOnly,
+  figureOf,
+  lineOf,
+  noticeOf,
+  openAt,
+  plural,
+  quizShowAt,
+  sentWords,
+  shownOnly,
+  viewAt,
+  viewsOf,
+} from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import { questionFigure } from '../model/questions.ts';
 import type { QuestionShown } from './question.ts';
@@ -26,12 +40,14 @@ export interface QuizAsked {
   readonly view: QuizView;
   /** Null for the first who sent it. */
   readonly student: StudentId | null;
-  /** '' for the first. */
-  readonly question: string;
   /** The try picked to read. 0 for the one that counts. */
   readonly tryPicked: number;
   /** Lists only those whose grade has changed, or who sent fixes. */
   readonly onlyChanged: boolean;
+  /** Lists only those the Assignments page's Show means: submitted, toGrade or notIn. '' for everyone. */
+  readonly show: string;
+  /** Those it has meant since the page opened: grading one takes nobody off the list. */
+  readonly held: readonly StudentId[];
   /** Levels moved from their suggestion, and not confirmed. */
   readonly steps: readonly QuizStep[];
 }
@@ -79,10 +95,13 @@ export interface QuizPage {
   readonly views: readonly QuizViewChoice[];
   readonly bar: QuizBarShown;
   readonly picks: readonly QuizPick[];
-  /** "3 Changed Students", while only those are listed. */
+  /** "3 Changed Students", or To Grade, while only those are listed. */
   readonly only: string;
+  /** What `held` is to be the next time it asks. */
+  readonly held: readonly StudentId[];
   readonly student: StudentShown | null;
-  readonly question: QuestionShown | null;
+  /** By Question, every question on one page. */
+  readonly questions: readonly QuestionShown[];
   readonly table: LevelsTable | null;
   /** The most letters a comment holds. */
   readonly longestNote: number;
@@ -118,11 +137,25 @@ function barOf(quiz: Quiz, plan: QuizPlan, last: LastConfirm | null): QuizBarSho
 }
 
 /** What each way of grading has down the left, and beside it. */
-type Beside = Pick<QuizPage, 'picks' | 'only' | 'student' | 'question' | 'table'>;
-const NOTHING: Beside = { picks: [], only: '', student: null, question: null, table: null };
+type Beside = Pick<QuizPage, 'picks' | 'only' | 'student' | 'questions' | 'table'>;
+const NOTHING: Beside = { picks: [], only: '', student: null, questions: [], table: null };
 
-function byStudent(classId: ClassId, quiz: Quiz, plan: QuizPlan, asked: QuizAsked): Beside {
-  const only = asked.onlyChanged ? changedOnly(quiz.students, plan) : null;
+/** The students Show means now, with those it has meant before. */
+function heldBy(classId: ClassId, assessmentId: AssessmentId, { show, held }: QuizAsked): readonly StudentId[] {
+  const by = quizShowAt(show);
+  if (!by) return [];
+  const everyone = readStudents(classId, 'lastName').map(({ id }) => id);
+  return [...new Set([...held, ...(readShowLists(classId, everyone)[assessmentId]?.[by] ?? [])])];
+}
+
+interface Listed {
+  readonly quiz: Quiz;
+  readonly plan: QuizPlan;
+  /** Null for the whole class. */
+  readonly only: OnlyStudents | null;
+}
+
+function byStudent(classId: ClassId, { quiz, plan, only }: Listed, asked: QuizAsked): Beside {
   const students = only?.students ?? quiz.students;
   const open = openAt(students, asked.student);
   return {
@@ -133,16 +166,15 @@ function byStudent(classId: ClassId, quiz: Quiz, plan: QuizPlan, asked: QuizAske
   };
 }
 
-function byQuestion(classId: ClassId, assessmentId: AssessmentId, asked: QuizAsked): Beside {
+const isShown = (question: QuestionShown | null): question is QuestionShown => question !== null;
+
+function byQuestion(classId: ClassId, assessmentId: AssessmentId): Beside {
   const questions = readQuizQuestions(classId, assessmentId);
-  const at = Math.max(
-    0,
-    questions.findIndex(({ id }) => id === asked.question),
-  );
+  const title = readQuizTitle(classId, assessmentId);
   return {
     ...NOTHING,
     picks: questions.map(each => pickOf(each.id, `Question ${each.number}`, each.prompt, questionFigure(each))),
-    question: questionShown(classId, assessmentId, questions, at, readQuizTitle(classId, assessmentId)),
+    questions: questions.map((_, at) => questionShown(classId, assessmentId, questions, at, title)).filter(isShown),
   };
 }
 
@@ -151,11 +183,20 @@ export function readQuizPage(classId: ClassId, assessmentId: AssessmentId, asked
   const quiz = readQuiz(classId, assessmentId);
   const plan = readQuizPlan(classId, assessmentId, stepKeys(asked.steps));
   if (!quiz || !plan) return null;
+  const held = heldBy(classId, assessmentId, asked);
+  const only = asked.onlyChanged
+    ? changedOnly(quiz.students, plan)
+    : shownOnly(quiz.students, quizShowAt(asked.show), held);
+  const listed = { quiz, plan, only };
   const view = viewAt(asked.view, quiz.scoring);
   const beside = {
-    student: () => byStudent(classId, quiz, plan, asked),
-    question: () => byQuestion(classId, assessmentId, asked),
-    competency: () => ({ ...NOTHING, table: levelsTable(quiz, asked.steps) }),
+    student: () => byStudent(classId, listed, asked),
+    question: () => byQuestion(classId, assessmentId),
+    competency: () => ({
+      ...NOTHING,
+      only: only?.words ?? '',
+      table: levelsTable(quiz, only?.students ?? quiz.students, asked.steps),
+    }),
   }[view]();
   return {
     title: readQuizTitle(classId, assessmentId),
@@ -164,6 +205,7 @@ export function readQuizPage(classId: ClassId, assessmentId: AssessmentId, asked
     views: viewsOf(quiz.scoring).map(({ id, name }) => ({ id, name })),
     bar: barOf(quiz, plan, readLastConfirm(classId, assessmentId)),
     ...beside,
+    held,
     longestNote: LONGEST_NOTE,
   };
 }

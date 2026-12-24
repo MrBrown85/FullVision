@@ -109,7 +109,10 @@ struct WorkCardPart: View {
       }
       if !card.dates.isEmpty { Text(card.dates).font(.system(size: Look.textSm)).frame(minHeight: 20) }
       ForEach(card.counts, id: \.self) { ChipPart(chip: $0) }
-      if !card.isDraft { QuizLine(classId: model.classId, id: card.id).font(.system(size: Look.textSm)) }
+      if !card.isDraft {
+        QuizLine(classId: model.classId, id: card.id, show: model.page?.asked.show ?? .all).font(
+          .system(size: Look.textSm))
+      }
     }
   }
 
