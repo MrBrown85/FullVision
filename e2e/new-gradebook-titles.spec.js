@@ -183,3 +183,48 @@ test('Return under a title in Competencies asks first, then hands the keyboard t
   await expect(toReturn(page)).toBeHidden();
   await expect(page.getByRole('link', { name: 'Light Refraction Lab' })).toBeFocused();
 });
+
+test('Delete Assessment asks, moves it to Recently Deleted with its scores, and Restore brings them back (G11)', async ({
+  page,
+}) => {
+  const name = 'Data Reading Quiz';
+  const scores = async () => (await scoresUnder(page, name)).allInnerTexts();
+  const before = await scores();
+  expect(before.join('')).toMatch(/\d/);
+  const ask = page.getByRole('alertdialog', { name: `Delete “${name}”?` });
+  const choose = async () => {
+    await openMenu(page, name);
+    await item(page, 'Delete Assessment').click();
+    await expect(ask).toContainText('It moves to Recently Deleted with its scores and the work students sent.');
+  };
+  await choose();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toHaveCount(0);
+  expect(await scores()).toEqual(before);
+
+  await choose();
+  await ask.getByRole('button', { name: 'Delete' }).click();
+  await expect(title(page, name)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(scores).toEqual(before);
+
+  await choose();
+  await ask.getByRole('button', { name: 'Delete' }).click();
+  await expect(title(page, name)).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(scores).toEqual(before);
+
+  await choose();
+  await ask.getByRole('button', { name: 'Delete' }).click();
+  await expect(title(page, name)).toHaveCount(0);
+  await page.goto(NEW_APP + '/assignments');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Recently Deleted' }).click();
+  const list = page.getByRole('dialog', { name: 'Recently Deleted' });
+  await expect(list).toContainText(name);
+  await list.getByRole('button', { name: 'Restore' }).click();
+  await list.getByRole('button', { name: 'Done' }).click();
+  await page.goto(NEW_APP + '/gradebook');
+  await expect(title(page, name)).toBeVisible();
+  await expect.poll(scores).toEqual(before);
+});
