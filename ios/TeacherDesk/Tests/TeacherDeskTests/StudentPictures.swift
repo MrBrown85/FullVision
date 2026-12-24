@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import TeacherDesk
@@ -58,7 +59,8 @@ extension GradebookPictures {
     let model = StudentModel(desk, PageInWindow.studentClass)
     try await model.read(.init(student: id, tab: "", version: 0))
     let alone = PageInWindow(
-      desk, showing: AloneOverview(model: model, studentId: id) {}, size: NSSize(width: 1440, height: 1000))
+      desk, showing: NavigationStack { AloneOverview(model: model, studentId: id) {} },
+      size: NSSize(width: 1440, height: 1000))
     defer { alone.close() }
     try await alone.shows(Labels.yourGradeNow)
     try await Task.sleep(for: .milliseconds(3000))
@@ -80,7 +82,14 @@ extension PageInWindow {
   /// Opens a student with much to show: work of each kind, and answers.
   @discardableResult
   static func seeStudent(_ desk: Desk) async throws -> Door.StudentId {
-    let id = Door.StudentId(rawValue: "st23")
+    // The one with the most work in.
+    let most = try await desk.door.engine.value(
+      String.self,
+      """
+      (() => { const work = id => getAssessments('sci8').filter(a => getStudentSubmission('sci8', id, a.id)).length;
+        return getStudents('sci8').map(s => s.id).sort((a, b) => work(b) - work(a))[0]; })()
+      """)
+    let id = Door.StudentId(rawValue: try #require(most))
     desk.place = .student(id)
     return id
   }
