@@ -73,7 +73,13 @@ final class PrintReportsModel {
     Task { try? await desk.door.loadCopies(classId) }
   }
 
+  /// Signing out or quitting asks first while a comment changed on the page isn't saved.
+  private func keepUnsaved(_ isUnsaved: Bool) {
+    Task { try? await desk.door.keepUnsaved("report-comment", isKept: isUnsaved) }
+  }
+
   func close() {
+    if state?.hasUnsaved == true { keepUnsaved(false) }
     paper?.close()
     paper = nil
   }
@@ -82,6 +88,7 @@ final class PrintReportsModel {
     let was = state
     state = now
     if now.told != nil, now.told != was?.told { told = nil }
+    if now.hasUnsaved != (was?.hasUnsaved ?? false) { keepUnsaved(now.hasUnsaved) }
     if !now.elsewhere.isEmpty, now.elsewhere != was?.elsewhere { openElsewhere(now.elsewhere) }
   }
 
