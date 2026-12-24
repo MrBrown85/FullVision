@@ -9,15 +9,16 @@ import { readClass, readClassProblem } from '../../../data-api/classes.ts';
 import { readCompetencies, readModules } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId, ModuleId, RubricId } from '../../../data-api/ids.ts';
 import { CLASS_NOT_READ } from '../../../data-api/notRead.ts';
-import type { Choosable } from '../../../data-api/newAssessment.ts';
-import { readChoosable, readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
+import type { Choosable } from '../../../data-api/choosable.ts';
+import { readChoosable } from '../../../data-api/choosable.ts';
+import { readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
 import type { ChoosingFolder } from './choosing.ts';
 import { chosenWords, foldersShown } from './choosing.ts';
-import type { AssessmentDraft } from './draft.ts';
+import type { AssessmentDraft, Stop } from './draft.ts';
 import {
   countsTowardNone,
-  discardMessage,
+  discardQuestion,
   isDueEarly,
   isFilledIn,
   isFromRubric,
@@ -26,12 +27,13 @@ import {
   withAssigned,
 } from './draft.ts';
 import type { AssessmentForm } from './form.ts';
-import { goneWords, withDraft, withNews } from './form.ts';
+import { goneWords, stopOfForm, withDraft, withNews } from './form.ts';
 import { pointsFrom } from './points.ts';
 import type { Readiness } from './ready.ts';
 import { isWhole, readinessOf } from './ready.ts';
 import type { ScoringWay } from './scoring.ts';
-import { hasCompetencies, rubricName, scoringWays } from './scoring.ts';
+import { draftCreated } from './saving.ts';
+import { hasCompetencies, scoringWays } from './scoring.ts';
 
 interface ModuleNamed {
   readonly id: ModuleId;
@@ -83,6 +85,8 @@ export interface FormRead {
 
 /** Every id the server has named since the first form was read. */
 const moves: Moved[] = [];
+const rubricName = ({ name, criteria }: { readonly name: string; readonly criteria: number }): string =>
+  `${name} (${criteria} ${criteria === 1 ? 'criterion' : 'criteria'})`;
 let isHearing = false;
 
 function hear(): void {
@@ -119,7 +123,7 @@ function shownOf({ classId, draft, first, gone }: AssessmentForm): FormShown {
     needsCategory: needsCategory(classId, draft),
     gone: goneWords(gone),
     isFilledIn: isFilledIn(draft, first),
-    discard: discardMessage(draft),
+    discard: discardQuestion(draft, false).message,
   };
 }
 
@@ -138,6 +142,19 @@ export function readForm(was: AssessmentForm, draft: AssessmentDraft): FormRead 
   const first = { ...form.first, id: was.first.id };
   const same = { ...form, first, draft: first };
   return { form: same, shown: shownOf(same) };
+}
+
+interface Asked {
+  readonly form: AssessmentForm;
+  /** Null once it is created. */
+  readonly stop: Stop | null;
+}
+
+/** Creates it, or says what stopped it. A rubric deleted meanwhile stops it once. */
+export function formCreated(form: AssessmentForm): Asked {
+  const stop = stopOfForm(form);
+  if (!stop) return { form, stop: draftCreated(form.classId, form.draft) };
+  return { form: stop.at === 'rubric' ? { ...form, isRubricLost: false } : form, stop };
 }
 
 interface Choosing {

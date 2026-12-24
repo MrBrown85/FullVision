@@ -9,7 +9,7 @@ vi.mock('../../../data-api/changes.ts', async load => ({ ...(await load<object>(
 const crossed = <T>(value: T): T => structuredClone(value);
 
 it('is one assessment however often the Mac asks, and a due date still follows the day it is assigned', () => {
-  const opened = openForm(toClassId('none'), []);
+  const opened = openForm(toClassId('none'));
   const once = readForm(crossed(opened), crossed(opened.draft)).form;
   const twice = readForm(crossed(once), crossed(once.draft)).form;
   expect(twice.draft).toEqual(opened.draft);

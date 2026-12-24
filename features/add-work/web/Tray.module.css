@@ -1,0 +1,106 @@
+.tray {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 340px;
+  padding: var(--space-4);
+  overflow: auto;
+  box-shadow: inset -0.5px 0 0 var(--divider-heavy);
+}
+
+.tray[data-grid] {
+  flex-direction: row;
+  width: auto;
+  overflow: visible;
+  box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
+}
+
+.rest {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.drop {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px var(--space-3);
+  border: 2px dashed var(--border-2);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.tray[data-grid] .drop {
+  width: 340px;
+}
+
+.drop[data-over='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.title {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+  background: var(--surface);
+}
+
+.said {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.said:empty {
+  display: none;
+}
+
+.private {
+  margin-top: auto;
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 1000px) {
+  .tray {
+    width: auto;
+    overflow: visible;
+    box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
+  }
+}
+
+@media (max-width: 760px) {
+  .tray[data-grid] {
+    flex-direction: column;
+  }
+
+  .tray[data-grid] .drop {
+    width: auto;
+  }
+}

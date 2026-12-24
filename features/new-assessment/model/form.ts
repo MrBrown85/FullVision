@@ -4,22 +4,45 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import type { Moved } from '../../../data-api/changes.ts';
 import { classIdNow } from '../../../data-api/classes.ts';
 import { readModules } from '../../../data-api/competencies.ts';
-import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
-import { toCategoryId, toCompetencyId, toModuleId, toRubricId } from '../../../data-api/ids.ts';
-import { readChoosable, readRubrics } from '../../../data-api/newAssessment.ts';
-import type { AssessmentDraft, Stop } from './draft.ts';
-import { draftCreated, firstDraft, stopOf } from './draft.ts';
+import { readOpened } from '../../../data-api/assessmentEdit.ts';
+import { readChoosable } from '../../../data-api/choosable.ts';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import {
+  assessmentIdNow,
+  toCategoryId,
+  toCompetencyId,
+  toModuleId,
+  toRubricId,
+  toStudentId,
+} from '../../../data-api/ids.ts';
+import { readRubrics } from '../../../data-api/newAssessment.ts';
+import { readHandouts } from '../../../data-api/handouts.ts';
+import { readWorkAsked } from '../../../data-api/workAsked.ts';
+import type { AssessmentDraft, FormLink, Stop } from './draft.ts';
+import { draftOf, firstDraft, NO_LINK, stopOf } from './draft.ts';
+import { isEachHeld, NOT_LOADED } from './each.ts';
 import { isWhole } from './ready.ts';
+import { rubricsFor } from './rubricChosen.ts';
 
 interface ClassOffer {
   readonly id: string;
   readonly name: string;
 }
 
+/** The work the form is changing. */
+interface Editing {
+  readonly id: AssessmentId;
+  readonly isDraft: boolean;
+  /** How many students have a score or feedback on it. */
+  readonly scored: number;
+}
+
 export interface AssessmentForm {
   readonly classId: ClassId;
+  /** Null for a new one. */
+  readonly editing: Editing | null;
   /** What a link to it already chose. */
-  readonly linked: readonly CompetencyId[];
+  readonly link: FormLink;
   /** As it opened, to tell what would be lost. */
   readonly first: AssessmentDraft;
   /** `first` itself until the teacher touches it. */
@@ -28,6 +51,8 @@ export interface AssessmentForm {
   readonly offers: readonly ClassOffer[];
   /** The names of what was chosen and has left the class. */
   readonly gone: readonly string[];
+  /** After Create and Add Another: it keeps what a run of similar work shares. */
+  readonly isAnother: boolean;
   /** Its rubric was deleted elsewhere, no other is chosen, and Create has not stopped for it yet. */
   readonly isRubricLost: boolean;
 }
@@ -39,9 +64,31 @@ const offersOf = (classId: ClassId): readonly ClassOffer[] => [
   ...readChoosable(classId).map(({ id, code, name }) => ({ id, name: `${code} ${name}` })),
 ];
 
-export function openForm(classId: ClassId, linked: readonly CompetencyId[]): AssessmentForm {
-  const first = firstDraft(classId, linked);
-  return { classId, linked, first, draft: first, offers: offersOf(classId), gone: [], isRubricLost: false };
+const opened = (classId: ClassId, first: AssessmentDraft, link: FormLink, editing: Editing | null): AssessmentForm => ({
+  classId,
+  editing,
+  link,
+  first,
+  draft: first,
+  offers: offersOf(classId),
+  gone: [],
+  isAnother: false,
+  isRubricLost: false,
+});
+
+export const openForm = (classId: ClassId, link: FormLink = NO_LINK): AssessmentForm =>
+  opened(classId, firstDraft(classId, link), link, null);
+
+/** The form for work already in the class. Null when it isn't. */
+export function openEdit(classId: ClassId, id: AssessmentId): AssessmentForm | null {
+  const held = readOpened(classId, id);
+  if (!held) return null;
+  const { work, isDraft, scored } = held;
+  return opened(classId, draftOf(work, readWorkAsked(classId, work.id), readHandouts(classId, work.id)), NO_LINK, {
+    id: work.id,
+    isDraft,
+    scored,
+  });
 }
 
 /** Without what the class doesn't have, once all it has is known. How it is scored stays: with nothing left to score,
@@ -55,7 +102,7 @@ function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
     ...draft,
     categoryId: held(readCategories(classId), draft.categoryId),
     moduleId: held(readModules(classId), draft.moduleId),
-    rubricId: held(readRubrics(classId), draft.rubricId),
+    rubricId: held(rubricsFor(classId, draft), draft.rubricId),
     competencyIds: draft.competencyIds.filter(id => held(choosable, id)),
   };
 }
@@ -65,7 +112,7 @@ function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
 export function withDraft(form: AssessmentForm, changed: AssessmentDraft): AssessmentForm {
   const draft = onClass(form.classId, changed);
   const isChosen = draft.rubricId !== form.draft.rubricId;
-  const own = isChosen && readRubrics(form.classId).find(({ id }) => id === draft.rubricId)?.competencyIds;
+  const own = isChosen && rubricsFor(form.classId, draft).find(({ id }) => id === draft.rubricId)?.competencyIds;
   return {
     ...form,
     draft: own ? { ...draft, competencyIds: own } : draft,
@@ -75,14 +122,37 @@ export function withDraft(form: AssessmentForm, changed: AssessmentDraft): Asses
 
 /** With the server's ids in place of the local ones it has just named. */
 function withMoved(draft: AssessmentDraft, now: (id: string) => string): AssessmentDraft {
-  const { categoryId, moduleId, rubricId, competencyIds } = draft;
+  const { categoryId, moduleId, rubricId, competencyIds, together } = draft;
+  const people = (ids: AssessmentDraft['together']['leftOut']) => ids.map(id => toStudentId(now(id)));
   return {
     ...draft,
+    each: Object.fromEntries(Object.entries(draft.each).map(([row, isOn]) => [now(row), isOn])),
+    together: {
+      ...together,
+      leftOut: people(together.leftOut),
+      pairs: together.pairs.map(people),
+      groups: together.groups.map(people),
+    },
     categoryId: categoryId && toCategoryId(now(categoryId)),
     moduleId: moduleId && toModuleId(now(moduleId)),
     rubricId: rubricId && toRubricId(now(rubricId)),
     competencyIds: competencyIds.map(id => toCompetencyId(now(id))),
   };
+}
+
+/** The form nobody has touched, as it opens now. */
+function reopened(form: AssessmentForm, classId: ClassId, now: (id: string) => string): AssessmentForm {
+  if (form.editing) return openEdit(classId, assessmentIdNow(form.editing.id)) ?? form;
+  const competencyIds = form.link.competencyIds.map(id => toCompetencyId(now(id)));
+  const fresh = openForm(classId, { ...form.link, competencyIds });
+  return form.isAnother ? another(fresh, onClass(classId, withMoved(form.draft, now))) : fresh;
+}
+
+/** A fresh form with what a run of similar work shares, from the draft just created. */
+export function another(fresh: AssessmentForm, draft: AssessmentDraft): AssessmentForm {
+  const { moduleId, scoring, points, factor, assigned, due, followed } = draft;
+  const first = { ...fresh.first, moduleId, scoring, points, factor, assigned, due, followed };
+  return { ...fresh, isAnother: true, first, draft: first };
 }
 
 /** After a change to the class. Until the teacher touches the form it follows the class; after that, what they chose
@@ -91,11 +161,7 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
   const now = (id: string) => moves.find(({ from }) => from === id)?.to ?? id;
   const classId = classIdNow(form.classId);
   if (!may(classId, 'view')) return form;
-  if (form.draft === form.first)
-    return openForm(
-      classId,
-      form.linked.map(id => toCompetencyId(now(id))),
-    );
+  if (form.draft === form.first) return reopened(form, classId, now);
   const draft = withMoved(form.draft, now);
   const known = offersOf(classId);
   const before = form.offers.map(offer => ({ ...offer, id: now(offer.id) }));
@@ -104,7 +170,8 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
     const unseen = before.filter(({ id }) => !known.some(offer => offer.id === id));
     return { ...form, classId, first: withMoved(form.first, now), draft, offers: [...known, ...unseen] };
   }
-  const left = [draft.categoryId, draft.moduleId, draft.rubricId, ...draft.competencyIds].filter(
+  const rubricId = draft.made?.rubric.id === draft.rubricId ? null : draft.rubricId; // one made here is in no class yet
+  const left = [draft.categoryId, draft.moduleId, rubricId, ...draft.competencyIds].filter(
     id => id && !known.some(offer => offer.id === id),
   );
   const names = before.filter(({ id }) => left.some(gone => gone === id)).map(({ name }) => name);
@@ -123,18 +190,11 @@ export function withNews(form: AssessmentForm, moves: readonly Moved[]): Assessm
 export const goneWords = (gone: readonly string[]): string =>
   gone.length ? `No longer in this class, so taken off here: ${gone.join(', ')}.` : '';
 
-export interface Asked {
-  readonly form: AssessmentForm;
-  /** Null once it is created. */
-  readonly stop: Stop | null;
-}
-
-/** Creates it, or says what stopped it. A rubric deleted meanwhile stops it once: the teacher chooses another, or goes on
-    without one (docs/decisions/2026-12-23-new-assessment-form.md). */
-export function formCreated(form: AssessmentForm): Asked {
-  const { classId, draft } = form;
-  const stop = stopOf(classId, draft);
-  if (stop || !form.isRubricLost || draft.scoring !== 'rubric')
-    return { form, stop: stop ?? draftCreated(classId, draft) };
-  return { form: { ...form, isRubricLost: false }, stop: { at: 'rubric', words: goneWords(form.gone) } };
+/** What stops a save of it. A rubric deleted meanwhile stops it once: the teacher chooses another, or goes on without one
+    (docs/decisions/2026-12-23-new-assessment-form.md). */
+export function stopOfForm(form: AssessmentForm): Stop | null {
+  const stop = stopOf(form.classId, form.draft, form.editing && form.first);
+  if (!stop && isEachHeld(form)) return { at: 'each', words: NOT_LOADED };
+  if (stop || !form.isRubricLost || form.draft.scoring !== 'rubric') return stop;
+  return { at: 'rubric', words: goneWords(form.gone) };
 }

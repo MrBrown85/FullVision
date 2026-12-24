@@ -1,0 +1,114 @@
+// The files of a bulletin: one chosen, made into pages that wait on this device until it is posted, and the pictures of
+// one already posted.
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import type { BulletinFileId, BulletinId, ClassId } from './ids.ts';
+import './layer.ts';
+import {
+  BULLETIN_NAME_MAX,
+  BULLETIN_PAGES_MAX,
+  getBulletinPage,
+  getBulletins,
+  releaseBulletinPictures,
+} from '../shared/data-bulletins.ts';
+import { PhotoReaders } from '../shared/photo-readers.ts';
+import { PhotoShrink } from '../shared/photo-shrink.ts';
+
+export const MOST_BULLETIN_PAGES = BULLETIN_PAGES_MAX;
+
+/** One chosen and not posted yet. `key` names it to `postBulletin`. */
+export interface NewBulletinFile {
+  readonly key: string;
+  readonly kind: 'pdf' | 'photo';
+  readonly name: string;
+  readonly pages: number;
+}
+
+/** Why a file can't be used. noPdfReader, noReader: what reads it didn't load. */
+export type FileRefusal =
+  | 'tooManyPages'
+  | 'tooLarge'
+  | 'locked'
+  | 'heic'
+  | 'noPdfReader'
+  | 'noReader'
+  | 'office'
+  | 'unsupported'
+  | 'unreadable';
+
+interface Held {
+  readonly kind: 'pdf' | 'photo';
+  readonly title: string;
+  readonly pages: { blob: Blob; thumb?: Blob }[];
+}
+
+const held = new Map<string, Held>();
+let made = 0;
+
+/** What students see: the file's name without its ending, and with spaces for its underscores. */
+function nameOf(fileName: string, kind: Held['kind']): string {
+  const name = fileName
+    .replace(/\.[A-Za-z0-9]{1,5}$/, '')
+    .replace(/[_\s]+/g, ' ')
+    .trim();
+  return (name || (kind === 'pdf' ? 'PDF' : 'Photo')).slice(0, BULLETIN_NAME_MAX);
+}
+
+function refusalOf(answer: ReturnType<typeof fieldsOf>): FileRefusal {
+  const { TOO_MANY_PAGES, PDF_TOO_LARGE, NO_DECODER, OFFICE, UNSUPPORTED } = PhotoShrink.REASONS;
+  const { reason, locked, kind } = answer;
+  if (reason === TOO_MANY_PAGES) return 'tooManyPages';
+  if (reason === PDF_TOO_LARGE) return 'tooLarge';
+  if (locked) return 'locked';
+  if (reason === NO_DECODER && kind === 'heic') return 'heic';
+  if (reason === NO_DECODER) return kind === 'pdf' ? 'noPdfReader' : 'noReader';
+  if (reason === OFFICE) return 'office';
+  return reason === UNSUPPORTED ? 'unsupported' : 'unreadable';
+}
+
+function pagesOf(answer: ReturnType<typeof fieldsOf>): Held['pages'] {
+  return listOf(answer['pages'])
+    .map(fieldsOf)
+    .flatMap(({ blob, thumb }) => (blob instanceof Blob ? [{ blob, ...(thumb instanceof Blob && { thumb }) }] : []));
+}
+
+/** Makes a photo or a PDF into pages. They stay in this browser until it is posted. */
+export async function makeBulletinFile(file: File): Promise<NewBulletinFile | { readonly refused: FileRefusal }> {
+  const options = { openPdf: PhotoReaders.openPdf, maxPages: BULLETIN_PAGES_MAX };
+  try {
+    const answer = fieldsOf(await PhotoShrink.prepare(file, options));
+    const pages = pagesOf(answer);
+    if (answer['ok'] !== true || !pages.length) return { refused: refusalOf(answer) };
+    const kind = answer['kind'] === 'pdf' ? 'pdf' : 'photo';
+    const name = nameOf(file.name, kind);
+    made += 1;
+    const key = `file-${made}`;
+    held.set(key, { kind, title: name, pages });
+    return { key, kind, name, pages: pages.length };
+  } catch {
+    return { refused: 'unreadable' };
+  }
+}
+
+/** Those still held, for posting. */
+export const heldFiles = (files: readonly NewBulletinFile[]): Held[] => files.flatMap(({ key }) => held.get(key) ?? []);
+
+/** Lets go of files taken out, or posted. */
+export const letGoOfFiles = (files: readonly NewBulletinFile[]): void => {
+  for (const { key } of files) held.delete(key);
+};
+
+/** The address of one page's picture, from 0. Null when it can't be shown. */
+export async function bulletinPicture(
+  classId: ClassId,
+  bulletinId: BulletinId,
+  fileId: BulletinFileId,
+  page: number,
+): Promise<string | null> {
+  const bulletin = getBulletins(classId).find(({ id }) => id === bulletinId);
+  const file = bulletin?.files.find(({ id }) => id === fileId);
+  if (!file || page >= (numberOf(file.page_count) ?? 1)) return null;
+  return textOf(fieldsOf(await getBulletinPage(classId, file, page))['url']) || null;
+}
+
+/** Lets go of every picture shown, once their page is left. */
+export const letGoOfPictures = (): void => releaseBulletinPictures();

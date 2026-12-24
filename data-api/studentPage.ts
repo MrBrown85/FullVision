@@ -3,7 +3,9 @@
 import { readAssessments } from './assessments.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
+import { isDeleted } from './deletedObservation.ts';
 import type { ClassId, StudentId } from './ids.ts';
+import { toObservationId } from './ids.ts';
 import './layer.ts';
 import {
   courseGradeMode,
@@ -161,6 +163,12 @@ function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['
   return { count: those.length, waiting: getQuestionsWaiting(classId, studentId).length };
 }
 
+/** Not one deleted a moment ago, though Undo may still bring it back. */
+export const notesOf = (classId: ClassId, studentId: StudentId) =>
+  listOf(getStudentQuickObs(classId, studentId))
+    .map(fieldsOf)
+    .filter(({ id }) => !isDeleted(studentId, toObservationId(id)));
+
 type SentPart = keyof SentLoads;
 
 const loads = new Map<string, SentLoad>();
@@ -203,7 +211,7 @@ export const readStudentFigures = kept((classId: ClassId, studentId: StudentId):
     proficient: levels.filter(level => roundLevel(level) >= 3).length,
     assessments: readAssessments(classId).length,
     work: workOf(classId, studentId),
-    notes: getStudentQuickObs(classId, studentId).length,
+    notes: notesOf(classId, studentId).length,
     goals: goalsOf(classId, studentId, competencyIds),
     reflections: reflectionsOf(classId, studentId),
     sent: {

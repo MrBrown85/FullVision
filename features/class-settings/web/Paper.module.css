@@ -1,0 +1,20 @@
+/* The screen never shows it, and paper shows nothing else. */
+.paper {
+  display: none;
+  color: CanvasText;
+  color-scheme: only light;
+}
+
+@media print {
+  .paper {
+    display: block;
+  }
+
+  body:has(> .paper) {
+    background: none;
+  }
+
+  body:has(> .paper) > :not(.paper) {
+    display: none;
+  }
+}

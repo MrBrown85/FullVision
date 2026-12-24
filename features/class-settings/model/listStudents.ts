@@ -5,7 +5,7 @@ import type { Column, ReadList } from './listColumns.ts';
 import { codesIn } from './listColumns.ts';
 import { dateIn, isNumbers } from './listDates.ts';
 
-interface ListedStudent {
+export interface ListedStudent {
   readonly line: number;
   readonly firstName: string;
   readonly lastName: string;
@@ -21,7 +21,7 @@ interface ListedStudent {
 }
 
 /** A cell that was left out, by its row in the spreadsheet. A date that 'waits' could go either way. */
-interface LeftOut {
+export interface LeftOut {
   readonly line: number;
   readonly what: 'date' | 'date that waits' | 'code';
   readonly text: string;
@@ -42,13 +42,36 @@ const PRONOUNS: Readonly<Record<string, string>> = {
   x: 'they/them',
 };
 
-export function studentsIn({ columns, rows }: ReadList): Students {
-  const read = rows.map(row => studentIn(columns, row));
+/** What the teacher typed over a row, by its number in the spreadsheet. */
+export type Fixes = ReadonlyMap<number, Readonly<Partial<Record<'name' | 'number' | 'born' | 'pronouns', string>>>>;
+const NO_FIXES: Fixes = new Map();
+
+export function studentsIn({ columns, rows }: ReadList, fixes: Fixes = NO_FIXES): Students {
+  const read = rows.map(row => fixed(studentIn(columns, row), fixes.get(row.line)));
   const isNamed = ({ student }: (typeof read)[number]) => student.firstName || student.lastName;
   return {
     students: read.filter(isNamed).map(({ student }) => student),
     leftOut: read.flatMap(({ leftOut }) => leftOut),
     unnamed: read.filter(each => !isNamed(each)).map(({ student }) => student.line),
+  };
+}
+
+/** A row with what was typed over it. A birthday that still can't be read stays in the list of what is left out. */
+function fixed(row: ReturnType<typeof studentIn>, fix: ReturnType<Fixes['get']>): ReturnType<typeof studentIn> {
+  if (!fix) return row;
+  const { line } = row.student;
+  const { name = '', number, born: typed = '', pronouns } = fix;
+  const born = typed && dateIn(typed, null);
+  const others = row.leftOut.filter(({ what }) => what === 'code' || !typed);
+  return {
+    student: {
+      ...row.student,
+      ...(name && splitName(name)),
+      ...(number && { number }),
+      ...(typed && { born: born ?? '' }),
+      ...(pronouns !== undefined && { pronouns }),
+    },
+    leftOut: typed && !born ? [...others, { line, what: 'date', text: typed }] : others,
   };
 }
 

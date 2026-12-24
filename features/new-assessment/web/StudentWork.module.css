@@ -1,0 +1,102 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--space-5);
+}
+
+@media (max-width: 960px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.list {
+  container: asks / inline-size;
+  min-width: 0;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ask {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.question {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.question > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-2);
+}
+
+.ask[data-follows] > .question {
+  padding-left: var(--space-6);
+  font-weight: 500;
+}
+
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-6);
+}
+
+@container asks (width >= 600px) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: center;
+  }
+
+  .answer {
+    margin-left: 0;
+  }
+}
+
+.kinds {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.day {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 180px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  color-scheme: light dark;
+}
+
+.day[aria-invalid='true'] {
+  border-color: var(--score-1-text);
+}
+
+.tag {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.problem {
+  composes: problem from '../../../ui/Labelled.module.css';
+}

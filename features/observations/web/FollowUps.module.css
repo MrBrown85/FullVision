@@ -1,0 +1,136 @@
+.strip {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--space-2);
+}
+
+.panel {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.heading,
+.toggle,
+.none {
+  font-size: var(--text-sm);
+}
+
+.heading {
+  font-weight: 600;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  color: var(--text-2);
+}
+
+.toggle:hover {
+  color: var(--text);
+}
+
+.toggle svg {
+  transform: rotate(-90deg);
+  transition: transform var(--duration-normal);
+}
+
+.toggle[aria-expanded='true'] svg {
+  transform: none;
+}
+
+.resolved {
+  padding: 0 7px;
+  border: 1px solid var(--score-3);
+  border-radius: var(--radius-xl);
+  color: var(--score-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.none {
+  margin-top: 6px;
+  color: var(--text-3);
+}
+
+/* It glides open. */
+.open {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: open 200ms var(--motion-ease);
+}
+
+@keyframes open {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open {
+    animation: none;
+  }
+}
+
+.list {
+  min-height: 0;
+  margin: 6px 0 0 4px;
+  padding-left: var(--space-3);
+  overflow: hidden;
+  border-left: 2px solid var(--border);
+  list-style: none;
+}
+
+.one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  width: 100%;
+  padding: var(--space-1) 6px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  text-align: left;
+}
+
+.one:hover {
+  background: var(--overlay-hover);
+}
+
+.one:focus-visible {
+  outline-offset: -2px;
+}
+
+.one b {
+  font-weight: 600;
+}
+
+.list li[data-kind='resolved'] b {
+  color: var(--score-3);
+}
+
+.one i {
+  color: var(--text-2);
+}
+
+.day {
+  min-width: 46px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

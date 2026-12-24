@@ -1,5 +1,5 @@
-// Import Roster in the new Class Settings (features/class-settings/web/ImportRoster.tsx): choosing a class list and what
-// is said of it. Nothing is saved yet. Each test names the lines of docs/plans/class-settings-parity.md it holds. How a
+// Import Roster in the new Class Settings (features/class-settings/web/ImportRoster.tsx): choosing a class list and how
+// it was read, and what is saved. Each test names the lines of docs/plans/class-settings-parity.md it holds. How a
 // file is read is held by tests/class-list-same-as-today.test.js.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
@@ -15,7 +15,6 @@ const tab = page => page.getByRole('tabpanel');
 const button = (page, name) => tab(page).getByRole('button', { name, exact: true });
 const title = (page, name) => tab(page).getByRole('heading', { name, exact: true });
 const strip = page => tab(page).getByRole('region', { name: 'Import Roster' });
-const TODAY = /^https:\/\/fullvision\.ca\/dashboard\?manage=students&class=sci8$/;
 const LIST = 'Legal Surname,Legal First Name,Grade,Student Email\nMarsh,Kit,8,k.marsh@home.example\nLee,Rowan,8,\n';
 
 /** The Students tab in Demo Mode, with its own class or with nobody in it. */
@@ -75,7 +74,7 @@ test('a class with no students shows Add Your Students, and the ways to do it (F
   const saved = await saving;
   expect(saved.suggestedFilename()).toBe('roster-template.csv');
   expect(readFileSync(await saved.path(), 'utf8')).toMatch(/^Last Name,First Name,.*,ELL\n/);
-  await expect(tab(page).getByRole('link', { name: 'Add Student' })).toHaveAttribute('href', TODAY);
+  await expect(tab(page).getByRole('button', { name: 'Add Student' })).toBeVisible();
 });
 
 test('Import Roster opens a strip with Choose File ready; Cancel goes back to it (F4, F5, F6)', async ({ page }) => {
@@ -93,7 +92,7 @@ test('Import Roster opens a strip with Choose File ready; Cancel goes back to it
   // Once a file is read, the same button goes straight to choosing another.
   await button(page, 'Import Roster').click();
   await choose(page, 'list.csv', LIST);
-  await expect(title(page, '2 Students Found')).toBeFocused();
+  await expect(title(page, 'What This File Will Change')).toBeFocused();
   const picker = page.waitForEvent('filechooser');
   await button(page, 'Import Roster').click();
   await picker;
@@ -110,7 +109,7 @@ test('a dragged file lights the area, and only the first one, only there, is tak
     ['first.csv', LIST],
     ['second.csv', 'Name\nA B\n'],
   ]);
-  await expect(title(page, '2 Students Found')).toBeVisible();
+  await expect(title(page, 'Ready to Add 2 Students')).toBeVisible();
   await expect(tab(page)).toContainText('first.csv');
 });
 
@@ -155,9 +154,12 @@ test('says when no column holds names, and the ways on', async ({ page }) => {
   await choose(page, 'numbers.csv', 'Pupil #,Homeroom\n1234567,12A\n');
   await expect(title(page, 'No Names Found')).toBeVisible();
   await expect(tab(page)).toContainText('names in numbers.csv. Its columns are Pupil # and Homeroom.');
-  await expect(tab(page).getByRole('link', { name: 'Choose the Name Column' })).toHaveAttribute('href', TODAY);
   await expect(button(page, 'Choose Another File')).toBeVisible();
   await expect(button(page, 'Cancel')).toBeVisible();
+  await button(page, 'Choose the Name Column').click();
+  await expect(title(page, 'Check How Your File Was Read')).toBeVisible();
+  await expect(tab(page)).toContainText('choose the column that holds them');
+  await expect(button(page, 'Add 0 Students')).toBeDisabled();
 });
 
 test('says that a name column is blank in every row, and never “0 Students Found”', async ({ page }) => {
@@ -167,10 +169,10 @@ test('says that a name column is blank in every row, and never “0 Students Fou
   await expect(tab(page)).toContainText(
     'FullVision found no student names in blank.csv. Its columns are First Name, Last Name and Student Number.',
   );
-  await expect(tab(page).getByRole('link', { name: 'Choose the Name Column' })).toHaveAttribute('href', TODAY);
+  await expect(button(page, 'Choose the Name Column')).toBeVisible();
 });
 
-test('says how many students it found, and keeps nothing from the file anywhere', async ({ page }) => {
+test('keeps and sends nothing from the file until it is saved, and never an email (F14, G1, G5)', async ({ page }) => {
   await open(page, true);
   const kept = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
   const before = await kept();
@@ -179,13 +181,75 @@ test('says how many students it found, and keeps nothing from the file anywhere'
   page.on('request', request => sent.push(request.url() + (request.postData() ?? '')));
   page.on('console', message => said.push(message.text()));
   await choose(page, 'list.csv', LIST);
-  await expect(title(page, '2 Students Found')).toBeVisible();
-  await expect(tab(page)).toContainText('Left out: Grade. FullVision doesn’t keep them. To add the students');
-  await expect(tab(page).getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute('href', TODAY);
+  await expect(title(page, 'Ready to Add 2 Students')).toBeVisible();
+  await expect(tab(page)).toContainText('Left out: Grade and Student Email. FullVision doesn’t keep them.');
+  await expect(tab(page)).toContainText(
+    '2 students will be added to Science 8. Untick anyone who isn’t in this class.',
+  );
   expect(await kept()).toBe(before);
-  for (const words of [...sent, ...said, page.url(), await tab(page).textContent()])
-    expect(words).not.toMatch(/marsh|rowan/i);
-  expect(await page.evaluate(() => window.getStudents('sci8'))).toEqual([]);
+  for (const words of [...sent, ...said, page.url()]) expect(words).not.toMatch(/marsh|rowan/i);
+  await tab(page).getByRole('checkbox', { name: 'Add Rowan Lee' }).uncheck();
+  await button(page, 'Add 1 Student').click();
+  await expect(title(page, '✓ 1 Student Added to Science 8')).toBeFocused();
+  expect(
+    await page.evaluate(() => window.getStudents('sci8').map(({ firstName, email }) => [firstName, email])),
+  ).toEqual([['Kit', '']]);
+});
+
+test('a file it has to guess at is checked, fixed and saved, and names who has a blank (G6-G8, G12, G13, G22, G23)', async ({
+  page,
+}) => {
+  await open(page, true);
+  await choose(page, 'odd.csv', 'Learner,Birthday\n"Marsh, Kit",2012-02-30\n"Lee, Rowan",2012-05-15\n,2012-05-16\n');
+  await expect(title(page, 'Check How Your File Was Read')).toBeFocused();
+  await expect(title(page, '2 Rows Need a Look')).toBeVisible();
+  const name = tab(page).getByLabel('Type a name to add them');
+  await name.fill('Osei, Ama');
+  await name.press('Enter');
+  await expect(tab(page).getByLabel('Birthday', { exact: true })).toBeFocused();
+  await expect(tab(page)).toContainText('3 students will be added to Science 8. 1 with a blank birthday or number.');
+  await button(page, 'What Birthday holds: Date of Birth').click();
+  await page.getByRole('menuitem', { name: /^Don’t Import/ }).click();
+  await expect(tab(page)).not.toContainText('with a blank birthday');
+  await button(page, 'What Birthday holds: Don’t Import').click();
+  await page.getByRole('menuitem', { name: /^Date of Birth/ }).click();
+  await button(page, 'Add 3 Students').click();
+  await expect(tab(page)).toContainText('1 has a blank to fill in: Kit Marsh’s birthday.');
+  await button(page, 'Show Them').click();
+  await expect(tab(page).getByRole('textbox', { name: /Last name/i })).toHaveCount(1);
+  await button(page, 'Show All Students').click();
+  await expect(tab(page).getByText('New', { exact: true })).toHaveCount(3);
+});
+
+test('in a class with students, only what is ticked changes, and an undo spares one with work (G14-G21, G25, G30)', async ({
+  page,
+}) => {
+  await open(page);
+  const [first, second] = await page.evaluate(() => window.getStudents('sci8').slice(0, 2));
+  const count = await page.evaluate(() => window.getStudents('sci8').length);
+  await button(page, 'Import Roster').click();
+  await choose(
+    page,
+    'again.csv',
+    `Student Number,First Name,Last Name,Preferred Name\n${first.studentNumber},Zed,${first.lastName},\n` +
+      `${second.studentNumber},${second.firstName},${second.lastName},Zee\n990001,New,One,\n990002,New,Two,\n`,
+  );
+  await expect(title(page, 'What This File Will Change')).toBeVisible();
+  await expect(tab(page)).toContainText('Add 2, rename 1, update 1. No one is withdrawn.');
+  await tab(page).getByRole('checkbox', { name: /Zed/ }).uncheck();
+  await button(page, 'Save Changes').click();
+  await expect(tab(page)).toContainText('2 added, 1 updated.');
+  const now = await page.evaluate(() => window.getStudents('sci8'));
+  expect(now.length).toBe(count + 2);
+  expect(now.find(({ id }) => id === first.id).firstName).toBe(first.firstName);
+  expect(now.find(({ id }) => id === second.id).preferred).toBe('Zee');
+  await page.evaluate(() => {
+    const { id } = window.getStudents('sci8').find(({ lastName }) => lastName === 'One');
+    window.saveFlags('sci8', { ...window.getFlags('sci8'), [id]: true });
+  });
+  await button(page, 'Undo This Import').click();
+  await expect(tab(page)).toContainText('1 student was withdrawn. New One stays: they already have');
+  expect(await page.evaluate(() => window.getStudents('sci8').length)).toBe(count + 1);
 });
 
 test('fits at every width and in the wide font, and has no accessibility fault', async ({ page }) => {

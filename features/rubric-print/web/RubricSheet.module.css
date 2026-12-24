@@ -1,0 +1,332 @@
+/* A printed rubric. The sheets are photocopied, so everything is the page's own black, white and grey, in dark mode too. Its
+   text size is set on the page, and everything else is in ems of it. */
+@page rubric-portrait {
+  size: letter portrait;
+  margin: 0.25in;
+}
+
+@page rubric-landscape {
+  size: letter landscape;
+  margin: 0.25in;
+}
+
+.page {
+  --ink: CanvasText;
+  --soft: color-mix(in srgb, CanvasText 70%, Canvas);
+  --light: color-mix(in srgb, CanvasText 5%, Canvas);
+  --shaded: color-mix(in srgb, CanvasText 12%, Canvas);
+
+  display: grid;
+  overflow: hidden;
+  background: Canvas;
+  color: var(--ink);
+  font-family: var(--font-base);
+  break-inside: avoid;
+  color-scheme: only light;
+  hyphens: auto;
+  print-color-adjust: exact;
+}
+
+.page:not(:last-child) {
+  break-after: page;
+}
+
+.page[data-size='full'],
+.page[data-size='quarter'] {
+  page: rubric-portrait;
+  width: 8in;
+  height: 10.5in;
+}
+
+.page[data-size='half'] {
+  page: rubric-landscape;
+  grid-template-columns: 1fr 1fr;
+  width: 10.5in;
+  height: 8in;
+}
+
+.page[data-size='quarter'] {
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
+}
+
+.sheet {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  line-height: 1.3;
+}
+
+.page:not([data-size='full']) > .sheet {
+  padding: 0.12in;
+  line-height: 1.22;
+}
+
+/* Where to cut. */
+.page[data-size='half'] > .sheet:first-child,
+.page[data-size='quarter'] > .sheet:nth-child(odd) {
+  border-right: 1px dashed var(--soft);
+}
+
+.page[data-size='quarter'] > .sheet:nth-child(-n + 2) {
+  border-bottom: 1px dashed var(--soft);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  height: 100%;
+}
+
+.page:not([data-size='full']) .inside {
+  gap: 0.4em;
+}
+
+.head {
+  display: flex;
+  gap: 1em;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: 0.4em;
+  border-bottom: 2px solid var(--ink);
+}
+
+.head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.student {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.nameLine {
+  display: flex;
+  gap: 0.4em;
+  align-items: flex-end;
+  max-width: 22em;
+  font-weight: 700;
+}
+
+.nameLine > span {
+  flex: 1;
+  height: 1.5em;
+  border-bottom: 1px solid var(--ink);
+}
+
+.about,
+.word {
+  color: var(--soft);
+  font-size: 0.9em;
+}
+
+.mark {
+  flex: none;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.mark > b {
+  display: block;
+  font-size: 1.5em;
+}
+
+.label {
+  color: var(--soft);
+  font-size: 0.72em;
+  font-weight: 700;
+}
+
+.description {
+  font-size: 0.95em;
+  white-space: pre-line;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  padding: 0.4em 0.45em;
+  border: 1px solid var(--ink);
+  text-align: left;
+  overflow-wrap: break-word;
+  vertical-align: top;
+}
+
+.page:not([data-size='full']) .table :is(th, td) {
+  padding: 0.28em 0.32em;
+}
+
+/* It holds a long word whole on a half sheet. */
+.table thead th:first-child {
+  width: 22%;
+  font-size: 0.85em;
+}
+
+.table thead th:not(:first-child) {
+  background: var(--light);
+  font-size: 0.95em;
+  text-align: center;
+}
+
+.table tbody th {
+  background: var(--light);
+  font-weight: 700;
+  hyphens: manual;
+  overflow-wrap: normal;
+}
+
+.table tbody td {
+  font-size: 0.8em;
+  line-height: 1.25;
+}
+
+.table[data-own] thead th:first-child {
+  width: 16%;
+}
+
+.table[data-own] thead th:not(:first-child) {
+  font-size: 0.82em;
+}
+
+.table[data-own] tbody td {
+  font-size: 0.72em;
+}
+
+.table thead th[data-standard] {
+  width: 38%;
+}
+
+.number {
+  display: block;
+  font-size: 1.25em;
+}
+
+.codes {
+  display: block;
+  margin-top: 0.3em;
+  color: var(--soft);
+  font-size: 0.78em;
+  font-weight: 400;
+}
+
+.page[data-size='quarter'] .codes {
+  display: none;
+}
+
+/* The level given: a light grey, a heavy border and a tick. */
+.table tbody td[data-given] {
+  background: var(--shaded);
+  font-weight: 600;
+  outline: 2.5px solid var(--ink);
+  outline-offset: -2.5px;
+}
+
+.tick {
+  float: right;
+  margin: -0.1em -0.1em 0.1em 0.4em;
+  padding: 0 0.35em;
+  border-radius: 0.3em;
+  background: var(--ink);
+  color: Canvas;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.given {
+  display: block;
+  margin-bottom: 0.3em;
+  font-size: 1.05em;
+  font-weight: 700;
+}
+
+.check {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 0.3em;
+  font-size: 0.86em;
+  font-weight: 400;
+}
+
+.check > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.1em;
+  border: 1px solid var(--ink);
+  font-size: 0.85em;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.check[data-on] > i {
+  background: var(--ink);
+  color: Canvas;
+}
+
+.table tbody td.comment {
+  border-top: 0;
+  font-size: 0.92em;
+}
+
+.comment > .label,
+.feedback > .label {
+  margin-right: 0.6em;
+}
+
+.feedback {
+  padding: 0.4em 0.5em;
+  border: 1px solid var(--ink);
+  font-size: 0.95em;
+  white-space: pre-line;
+}
+
+/* Lines to write on: they take the rest of the sheet, three at least, and their spare ones don't count toward its height. */
+.lines {
+  --line: 0.32in;
+
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
+.page[data-size='half'] .lines {
+  --line: 0.3in;
+}
+
+.page[data-size='quarter'] .lines {
+  --line: 0.26in;
+}
+
+.lines > div {
+  flex: 1 1 0;
+  min-height: calc(var(--line) * 3);
+  overflow: hidden;
+}
+
+/* A border prints whether or not the printer is asked for backgrounds. */
+.lines hr {
+  height: var(--line);
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--soft);
+}
+
+.page[data-size='quarter'] .lines > div {
+  min-height: calc(var(--line) * 2);
+}
+
+.ask {
+  font-size: 0.92em;
+}

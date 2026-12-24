@@ -1,0 +1,4 @@
+.buttons {
+  composes: row from './Parts.module.css';
+  margin-left: auto;
+}

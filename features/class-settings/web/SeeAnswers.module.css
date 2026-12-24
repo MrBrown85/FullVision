@@ -1,0 +1,124 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
+}
+
+.question {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-base);
+  break-inside: avoid;
+}
+
+.question[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(80px, 38%) minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 3px 0;
+  text-align: left;
+}
+
+.bar[aria-expanded='true'] {
+  font-weight: 700;
+}
+
+.track {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--divider-subtle);
+}
+
+.track > span {
+  display: block;
+  width: var(--share);
+  height: 100%;
+  border-radius: 4px;
+  background: var(--active);
+}
+
+.said {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+}
+
+.said > button {
+  text-align: left;
+}
+
+.said > span {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--text-sm);
+}
+
+.grid tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.cell {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--active) calc(var(--shade) * 14%), var(--surface));
+  text-align: center;
+}
+
+.cell[data-dark] {
+  color: var(--on-fill);
+}
+
+.sheet {
+  composes: card from './Parts.module.css';
+}
+
+.one {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+}
+
+.one p {
+  white-space: pre-line;
+}
+
+.paper {
+  display: grid;
+  gap: 12pt;
+  font-size: 10.5pt;
+  page: answers;
+}
+
+.paper .cards {
+  display: block;
+}
+
+.paper .question {
+  margin-bottom: 12pt;
+  padding: 0;
+  background: none;
+}
+
+@page answers {
+  size: letter portrait;
+  margin: 0.5in;
+}

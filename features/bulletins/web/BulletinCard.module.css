@@ -8,6 +8,15 @@
   box-shadow: var(--shadow-sm);
 }
 
+.card {
+  scroll-margin-top: var(--space-4);
+}
+
+.card[data-arrived] {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
 .glide {
   animation: glide 200ms var(--motion-ease);
 }
@@ -89,16 +98,41 @@
 }
 
 .file {
-  align-self: start;
+  display: grid;
+  gap: 6px;
   color: var(--text-2);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
 .file b {
-  color: var(--link);
+  color: var(--text);
   font-size: var(--text-base);
   font-weight: 600;
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.picture {
+  display: block;
+  width: 84px;
+  height: 108px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--seg-track);
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .foot {
@@ -119,6 +153,29 @@
 .seen {
   display: grid;
   gap: 5px;
+  color: var(--link);
+  text-align: left;
+}
+
+.seen:hover > :first-child,
+.act:hover {
+  text-decoration: underline;
+}
+
+.act {
+  color: var(--link);
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.problem {
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 .bar {
@@ -132,12 +189,6 @@
   color: var(--link);
 }
 
-.file:hover b,
 .work a:hover {
   text-decoration: underline;
-}
-
-.change {
-  composes: today from '../../../ui/FeedPage.module.css';
-  margin-left: auto;
 }

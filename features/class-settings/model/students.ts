@@ -5,6 +5,7 @@ import type { ClassState } from '../../../data-api/classes.ts';
 import { readClassState } from '../../../data-api/classes.ts';
 import type { StudentDetail, StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readDesignations, readStudentRows } from '../../../data-api/classStudents.ts';
+import type { NewStudent } from '../../../data-api/enrolment.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Designation } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
@@ -157,3 +158,23 @@ const keyOf = (row: StudentRow): string => row.key;
 /** Whether the first, last or preferred name has what was typed in it. */
 const has = ({ firstName, lastName, preferred }: StudentRow, typed: string): boolean =>
   `${firstName} ${lastName} ${preferred}`.toLowerCase().includes(typed.trim().toLowerCase());
+
+/** Add Student's form, empty. */
+export const NO_STUDENT: NewStudent = {
+  firstName: '',
+  lastName: '',
+  preferred: '',
+  pronouns: '',
+  number: '',
+  born: '',
+  codes: [],
+};
+
+export const isBlankStudent = ({ codes, ...words }: NewStudent): boolean =>
+  !codes.length && Object.values(words).every(word => !word.trim());
+
+/** After Save and Add Another. */
+export function addedSays({ preferred, firstName, lastName }: NewStudent): string {
+  const name = `${preferred.trim() || firstName.trim()} ${lastName.trim()}`.trim();
+  return `Added ${name}. Type the next student, or press Escape to close.`;
+}

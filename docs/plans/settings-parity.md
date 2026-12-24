@@ -26,7 +26,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | --- | --------------------------------------------------------------------------------------------- | ------------------------- | --- | --- | ---------------------------------- |
 | B1  | Sign Out goes to the sign-in page                                                             | `e/regression-smoke`      | ✓   | ✓   | `supabase` `signOut`               |
 | B2  | The classes kept on this device, and the sign-in, are removed                                 | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `_clearDeviceData`      |
-| B3  | So are printed report copies and photos of student work still waiting                         | `u/signout-offline-queue` |     | ✓   | `supabase` `signOut`               |
+| B3  | So are printed report copies and photos of student work still waiting                         | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `signOut`               |
 | B4  | Changes not yet saved stop it: it says how many would be lost, with Sign Out Anyway or Cancel | `u/signout-offline-queue` | ✓   | ✓   | `ui` `signOut`                     |
 | B5  | Only this device is signed out; the phone and other computers stay signed in                  | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `signOut`               |
 | B6  | Other FullVision tabs in the same browser sign out too                                        | `u/signout-offline-queue` | ✓   | n/a | `supabase` `_onSignedOutElsewhere` |

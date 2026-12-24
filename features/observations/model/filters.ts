@@ -122,6 +122,8 @@ export interface Sought {
   readonly today: string;
   /** What a search looks in, a field to a line. A private note's words are not in it until they are shown. */
   readonly seekOf: (note: ClassObservation) => string;
+  /** One that Open Concerns still lets through, though it has just been resolved. */
+  readonly isStaying?: (note: ClassObservation) => boolean;
 }
 
 /** One kind of filter lets a note through when it has any of the choices ticked, or when none is. */
@@ -132,7 +134,7 @@ const passes = <T>(ticked: readonly T[], has: readonly (T | null)[]): boolean =>
 export function passing(
   notes: readonly ClassObservation[],
   filters: NoteFilters,
-  { terms, today, seekOf }: Sought,
+  { terms, today, seekOf, isStaying }: Sought,
 ): readonly ClassObservation[] {
   const range = dateRange(filters, terms, today);
   const sought = filters.search.trim().toLowerCase();
@@ -146,7 +148,7 @@ export function passing(
       passes(filters.types, [note.type]) &&
       passes(filters.contexts, [note.context]) &&
       (!range || ((!range.from || note.day >= range.from) && (!range.to || note.day <= range.to))) &&
-      (!filters.openConcerns || note.isOpenConcern) &&
+      (!filters.openConcerns || note.isOpenConcern || isStaying?.(note) === true) &&
       (!sought || seekOf(note).toLowerCase().includes(sought)),
   );
 }

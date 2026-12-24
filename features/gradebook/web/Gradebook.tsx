@@ -19,14 +19,21 @@ import type { Newest } from './useStaysInView.ts';
 import type { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
-/** An address in today's FullVision, for what isn't built here yet. */
-type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
+/** Where the page leads. The app knows the addresses. */
+interface Ways {
+  /** The form that changes a piece of work, and its print box. */
+  readonly editPage: (id: AssessmentId) => string;
+  readonly printPage: (id: AssessmentId) => string;
+  /** Its card on Assignments. */
+  readonly assessmentPage: (id: AssessmentId) => string;
+  readonly addStudents: string;
+}
 
 interface Props {
   readonly classId: ClassId;
   /** Its rows and columns, which the page it is on reads too. */
   readonly page: ReturnType<typeof useGradebook>;
-  readonly todayAt: TodayAt;
+  readonly ways: Ways;
   readonly studentPage: (studentId: StudentId) => string;
   /** The page that makes an assessment. */
   readonly newAssessment: string;
@@ -43,7 +50,7 @@ interface Props {
 
 /** The Gradebook, on one class. */
 export function Gradebook(props: Props) {
-  const { classId, page, todayAt } = props;
+  const { classId, page, ways } = props;
   const title = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<View>(FIRST_CHOICES.view);
   const [preview, setPreview] = useState<Show>('all');
@@ -57,7 +64,7 @@ export function Gradebook(props: Props) {
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
-    workPage: (id: AssessmentId, opens: 'edit' | 'print') => todayAt('/assignments', { course: classId, [opens]: id }),
+    workPage: (id: AssessmentId, opens: 'edit' | 'print') => ways[`${opens}Page`](id),
   };
   return (
     <div className={css['page']}>
@@ -71,7 +78,7 @@ export function Gradebook(props: Props) {
           hint={page.empty.hint}
           failures={page.empty.wayOut === 'tryAgain' ? page.again.failures : undefined}
         >
-          <WayOut classId={classId} page={page} todayAt={todayAt} onGone={() => title.current?.focus()} />
+          <WayOut page={page} addStudents={ways.addStudents} onGone={() => title.current?.focus()} />
         </EmptyPage>
       ) : (
         <>
@@ -82,7 +89,7 @@ export function Gradebook(props: Props) {
               {...grid}
               competencies={page.filters.competencies}
               hasRubrics={page.everything.some(({ onRubric }) => onRubric)}
-              assessmentPage={id => todayAt('/assignments', { course: classId, open: id })}
+              assessmentPage={ways.assessmentPage}
             />
           )}
           <Key classId={classId} assessments={page.everything} waiting={page.waiting} />
@@ -94,9 +101,8 @@ export function Gradebook(props: Props) {
 
 /** The empty page's one button. */
 function WayOut(props: {
-  readonly classId: ClassId;
   readonly page: ReturnType<typeof useGradebook>;
-  readonly todayAt: TodayAt;
+  readonly addStudents: string;
   /** Try Again went, with the keyboard on it. */
   readonly onGone: () => void;
 }) {
@@ -109,7 +115,7 @@ function WayOut(props: {
   switch (page.empty?.wayOut) {
     case 'addStudents':
       return (
-        <a className={css['wayOut']} href={props.todayAt('/dashboard', { course: props.classId, manage: 'students' })}>
+        <a className={css['wayOut']} href={props.addStudents}>
           {LABELS.addStudents}
         </a>
       );
