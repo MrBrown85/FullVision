@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import { badgeOf, bySheets, sideName } from '../model/fit.ts';
+import { badgeOf, sideName } from '../model/fit.ts';
 import { sideHeight, WIDTH } from '../model/sides.ts';
 import type { FrameOfPart } from './ReportSheets.tsx';
 import { Side } from './ReportSheets.tsx';
@@ -36,10 +36,21 @@ const isOver = ({ sides }: Filled, at: number) =>
   at > 1 || [...(sides[at]?.pieces ?? []), ...(sides[at]?.right ?? [])].some(({ isTooLong }) => isTooLong);
 
 /** One Student: every side of their report, each with its name over it. */
-export function OneStudent(props: Shown & { readonly of: Filled; readonly Frame?: FrameOfPart }) {
+export function OneStudent(
+  props: Shown & {
+    readonly of: Filled;
+    /** A new zoom glides there. A pinch is already moving. */
+    readonly glides: boolean;
+    readonly Frame?: FrameOfPart;
+  },
+) {
   const { page, of, scale, across, Frame } = props;
   return (
-    <div className={css['grid']} style={{ gridTemplateColumns: `repeat(${across}, max-content)` }}>
+    <div
+      className={css['grid']}
+      data-glides={props.glides || undefined}
+      style={{ gridTemplateColumns: `repeat(${across}, max-content)` }}
+    >
       {of.sides.map((_, at) => (
         <div key={at}>
           <p className={css['name']}>{sideName(of.sides, at)}</p>
@@ -54,10 +65,9 @@ export function OneStudent(props: Shown & { readonly of: Filled; readonly Frame?
 
 /** Everyone picked, small, whoever is on the most sheets first. A click opens that student's report. */
 export function Everyone({ page, scale, isWholeClass }: Omit<Shown, 'across'> & { readonly isWholeClass: boolean }) {
-  const fits = new Map([...page.filled].map(([id, { fit }]) => [id, fit]));
   return (
     <div className={css['everyone']} data-whole={isWholeClass || undefined}>
-      {bySheets(page.picked, fits).map(({ id, name }) => {
+      {page.inOrder.map(({ id, name }) => {
         const of = page.filled.get(id);
         if (!of) return null;
         const badge = badgeOf(of.fit);

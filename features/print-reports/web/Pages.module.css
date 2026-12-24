@@ -38,6 +38,19 @@
   transform-origin: 0 0;
 }
 
+/* Not while the pages are first fitted, nor under a pinch. */
+@media (prefers-reduced-motion: no-preference) {
+  .grid[data-glides] .slot {
+    transition:
+      width var(--duration-normal) var(--ease-out),
+      height var(--duration-normal) var(--ease-out);
+  }
+
+  .grid[data-glides] .paper {
+    transition: transform var(--duration-normal) var(--ease-out);
+  }
+}
+
 .everyone {
   display: flex;
   flex-wrap: wrap;

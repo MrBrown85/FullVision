@@ -88,7 +88,7 @@ function useMarks(page: PrintReportsPage, paper: RefObject<HTMLDivElement | null
 
 /** Whose reports the box prints. */
 function useWho(page: PrintReportsPage, paper: RefObject<HTMLDivElement | null>) {
-  const { classId, report, picked, view, shown } = page;
+  const { classId, report, inOrder: picked, view, shown } = page;
   const [opened] = useState(view === 'one' ? shown : null);
   const [who, setWho] = useState<Who>(opened ? 'one' : 'all');
   const marks = useMarks(page, paper);

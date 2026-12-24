@@ -12,7 +12,7 @@ import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Fit } from '../model/fit.ts';
-import { fitOf, longest } from '../model/fit.ts';
+import { bySheets, fitOf, longest } from '../model/fit.ts';
 import type { ClassKind } from '../model/partList.ts';
 import type { Picks } from '../model/picking.ts';
 import { beside, pickedOf } from '../model/picking.ts';
@@ -41,7 +41,10 @@ export interface PrintReportsPage extends SetupInUse, Undo {
   readonly students: readonly Student[];
   readonly picks: Picks;
   readonly pick: (picks: Picks) => void;
+  /** Those picked, in the class list's order. */
   readonly picked: readonly Student[];
+  /** The same as Everyone shows and prints them: whoever is on the most sheets first. */
+  readonly inOrder: readonly Student[];
   readonly reports: readonly Report[];
   readonly report: number;
   readonly reportName: string;
@@ -135,7 +138,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
   const [isForStudent, setIsForStudent] = useState(false);
   useEffect(() => askForReports(classId), [classId]);
 
-  const picked = pickedOf(students, picks);
+  const picked = pickedOf(roster, picks);
   const { shown, setChosen, isChosen } = useShown(picked);
   const { now, finish } = useLayouts(classId, report, students, shown?.id ?? null);
   const filled = fill(now.laid, paper);
@@ -155,6 +158,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
     picks,
     pick,
     picked,
+    inOrder: bySheets(picked, new Map([...filled].map(([id, { fit }]) => [id, fit]))),
     view,
     setView,
     shown,

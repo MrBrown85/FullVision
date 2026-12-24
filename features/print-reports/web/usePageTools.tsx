@@ -4,6 +4,7 @@ import { keepOnDevice, readDevice } from '../../../data-api/devicePrefs.ts';
 import { undoKey } from '../../../ui/undoKey.ts';
 import type { PartKey, WordedKey } from '../model/partList.ts';
 import { wordedKey } from '../model/partList.ts';
+import { nameOf } from '../model/setup.ts';
 import type { OnPage } from './onPage.ts';
 import { ChooseWork } from './ChooseWork.tsx';
 import type { Comments } from './useComments.ts';
@@ -77,6 +78,8 @@ export function usePageTools(
     add: key => addPart(page, key, soon, say),
     find: key => {
       const found = foundIn(pane, key);
+      if (!found.length && key !== 'feedback' && shown)
+        say(`${nameOf(key, page.kind)} prints nothing for ${shown.shortName}.`);
       found[0]?.scrollIntoView({ block: 'center' });
       flash(found);
     },

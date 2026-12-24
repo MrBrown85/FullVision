@@ -24,9 +24,8 @@ export function PrintTab(props: {
   const page = usePrintReports(classId, { ...usePicks(classId), found: useFound() });
   const comments = useComments(page);
   const printing = usePrint(page, comments, onWrite);
-  const [isHidden, setIsHidden] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  useClassList(page, isHidden);
+  const { isHidden, setIsHidden } = useHidden(page);
   const step = (by: 1 | -1) => {
     const to = by > 0 ? page.next : page.previous;
     if (to) comments.before(() => page.show(to));
@@ -57,6 +56,7 @@ export function PrintTab(props: {
         isHidden={isHidden}
         onHide={() => setIsHidden(!isHidden)}
         onStep={step}
+        onView={view => comments.before(() => page.setView(view))}
       />
       {printing.boxes}
     </Reporting>
@@ -76,8 +76,24 @@ function usePicks(classId: ClassId): { readonly picks: Picks; readonly pick: (pi
   };
 }
 
+/** Hide Panels: the parts and the class list, for this visit. The list's own button brings the list back alone. */
+function useHidden(page: PrintReportsPage) {
+  const [isHidden, setIsHidden] = useState(false);
+  const [isListHidden, setIsListHidden] = useState(false);
+  useClassList(page, isListHidden, setIsListHidden);
+  const hide = (next: boolean) => {
+    setIsHidden(next);
+    setIsListHidden(next);
+  };
+  return { isHidden, setIsHidden: hide };
+}
+
 /** Marks the class list: whose report is on screen, and who has something to see to. */
-function useClassList({ classId, filled, shown, view, picks }: PrintReportsPage, isListHidden: boolean): void {
+function useClassList(
+  { classId, filled, shown, view, picks }: PrintReportsPage,
+  isListHidden: boolean,
+  setIsListHidden: (isHidden: boolean) => void,
+): void {
   const id = view === 'one' && picks?.length !== 1 ? (shown?.id ?? null) : null;
   const badges = useMemo(
     () =>
@@ -89,7 +105,12 @@ function useClassList({ classId, filled, shown, view, picks }: PrintReportsPage,
       ),
     [filled],
   );
-  useTellList(useMemo(() => ({ classId, shown: id, badges, isListHidden }), [classId, id, badges, isListHidden]));
+  useTellList(
+    useMemo(
+      () => ({ classId, shown: id, badges, isListHidden, showList: () => setIsListHidden(false) }),
+      [classId, id, badges, isListHidden, setIsListHidden],
+    ),
+  );
 }
 
 /** Escape closes the Parts panel and puts the keyboard back on its button, unless something open took the Escape. */

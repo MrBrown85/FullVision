@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { keepOnDevice, readDevice } from '../../../data-api/devicePrefs.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
 import css from './LegalPaper.module.css';
@@ -84,10 +84,25 @@ export function AfterPrint(props: {
   readonly onClose: () => void;
 }) {
   const { isLegal, onDidNotPrint, onLetter, onClose } = props;
+  const bar = useRef<HTMLDivElement>(null);
+  // It takes the keyboard, once the print box has given it back to the page.
+  useEffect(() => {
+    const timer = setTimeout(() => bar.current?.querySelector('button')?.focus({ preventScroll: true }), 0);
+    return () => clearTimeout(timer);
+  }, []);
+  const escape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape' && bar.current?.contains(document.activeElement)) onClose();
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => escape(event);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const asks = isLegal && readDevice('fv-legal-print-quiet') !== '1';
   if (!asks && !onDidNotPrint) return null;
   return (
     <div
+      ref={bar}
       className={css['after']}
       role="region"
       aria-label={LABELS.savedAsPrinted}

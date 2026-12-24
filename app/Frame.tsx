@@ -23,7 +23,8 @@ export function Frame() {
   // The calendar and Bulk Edit want the room, and show nothing about students.
   const isWide = useDoor(readAssignView) !== 'assess' && page === '/assignments';
   const hasList = !WITHOUT_LIST.includes(page) && !isWide;
-  const isHidden = usePrintList(classId)?.isListHidden && !list.isOver;
+  const printing = usePrintList(classId);
+  const isHidden = printing?.isListHidden && list.isOpen && !list.isOver;
   // The Dashboard keeps the class that was open until the next has loaded, and so does the list beside it.
   const shownId = useShownClass(page === '/dashboard');
   const beside = hasList && (
@@ -44,8 +45,8 @@ export function Frame() {
     <PickedKeeper>
       <LookFilter>
         <Shell
-          isListOpen={hasList ? list.isOpen : null}
-          onToggleList={list.toggle}
+          isListOpen={hasList ? list.isOpen && !isHidden : null}
+          onToggleList={isHidden ? printing.showList : list.toggle}
           beside={beside}
           isWaiting={isWaiting}
         >

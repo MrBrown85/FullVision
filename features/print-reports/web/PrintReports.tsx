@@ -6,6 +6,7 @@ import { Nothing } from '../../../ui/Nothing.tsx';
 import hidden from '../../../ui/Hidden.module.css';
 import { fitLine } from '../model/fit.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
+import type { View } from '../model/zoom.ts';
 import { partsOff, nameOf as partName } from '../model/setup.ts';
 import { CanvasHead } from './CanvasHead.tsx';
 import { CommentEditor, CommentQuestion } from './CommentOnPage.tsx';
@@ -32,6 +33,7 @@ interface Props {
   readonly isHidden: boolean;
   readonly onHide: () => void;
   readonly onStep: (by: 1 | -1) => void;
+  readonly onView: (view: View) => void;
 }
 
 /** Print Reports: the class's reports as they will print, with the panel of parts beside them. */
@@ -93,7 +95,7 @@ function Canvas(
     readonly children: ReactNode;
   },
 ) {
-  const { page, comments, copy, pane, tools } = props;
+  const { page, copy, pane, tools } = props;
   const { view, shown } = page;
   const one = shown && page.filled.get(shown.id);
   const zoom = useZoom(pane, view, copy?.paper ?? page.paper, one?.sides.length ?? 2);
@@ -104,7 +106,7 @@ function Canvas(
         line={lineOf(page)}
         copyPaper={paperOf(copy)}
         {...zoom}
-        onView={next => comments.before(() => page.setView(next))}
+        onView={props.onView}
         onStep={props.onStep}
         isHidden={props.isHidden}
         onHide={props.onHide}
@@ -121,7 +123,7 @@ function Canvas(
             <OnPageContext value={tools.onPage}>
               {page.scope && <ForOne page={page} />}
               {tools.hasTip && <Tip onClose={tools.closeTip} />}
-              <OneStudent page={page} of={one} scale={zoom.scale} across={zoom.across} Frame={PartOnPage} />
+              <OneStudent page={page} of={one} {...zoom} Frame={PartOnPage} />
               <Strip page={page} tools={tools} />
             </OnPageContext>
           )

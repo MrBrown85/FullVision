@@ -48,7 +48,7 @@ export function useZoom(pane: Pane, view: View, paper: PaperSize, sides: number)
   const zoomAbout = useZoomAbout(pane, pinchTo);
   useWheel(pane, scale, zoomAbout);
   useGesture(pane, scale, zoomAbout);
-  return { zoom, scale, across: sidesAcross(scale, at), setZoom };
+  return { zoom, scale, glides: pinched === null, across: sidesAcross(scale, at), setZoom };
 }
 
 type ZoomAbout = (scale: number, x: number, y: number) => void;

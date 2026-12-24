@@ -11,6 +11,8 @@ interface OnTab {
   /** In place of the grade of those whose report needs something said of it. */
   readonly badges: ReadonlyMap<StudentId, Badge>;
   readonly isListHidden: boolean;
+  /** The list's own button brings the list back alone. */
+  readonly showList: () => void;
 }
 
 let onTab: OnTab | null = null;

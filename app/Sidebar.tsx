@@ -146,9 +146,9 @@ function Names(props: {
   const shown = comments ? comments.shown : props.shown.id;
   // On Write Comments the arrow keys move through the list from anywhere on the page. The name keeps the keyboard if the
   // list had it.
-  const followed = comments?.shown;
+  const followed = comments?.shown ?? printing?.shown;
   useEffect(() => {
-    const row = followed && list.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const row = followed && list.current?.querySelector<HTMLElement>('[aria-current="page"], [data-beside]');
     if (!row) return;
     row.scrollIntoView({ block: 'nearest' });
     if (list.current?.contains(document.activeElement)) row.focus({ preventScroll: true });
