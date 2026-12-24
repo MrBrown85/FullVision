@@ -21,7 +21,7 @@ final class ObservationsModel {
   let classId: Door.ClassId
   private(set) var shown: Rules.ObservationsPage?
   private(set) var typeNames: [Rules.ObservationType: String] = [:]
-  private(set) var limit = step
+  private(set) var limit = ObservationsModel.step
   private(set) var filters = ObservationsModel.everything
   private static let everything = Rules.NoteFilters(
     search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
