@@ -172,7 +172,7 @@ final class GradebookModel {
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
   /// either end of a row, with whether it was going back.
   func press(_ key: String, shift: Bool, leaves: @escaping @MainActor (Bool) -> Void) {
-    inTurn { [self] in
+    inTurn(changes: false) { [self] in
       isTypingDown = false
       guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
       let step = try? await desk.door.rules.stepped(
@@ -183,13 +183,15 @@ final class GradebookModel {
     }
   }
 
-  /// One thing at a time, in the order asked: a move and a score typed after it land in that order.
-  func inTurn(_ work: @escaping @MainActor () async -> Void) {
+  /// One thing at a time, in the order asked: a move and a score typed after it land in that order. A move `changes`
+  /// nothing Undo could take back.
+  func inTurn(changes: Bool = true, _ work: @escaping @MainActor () async -> Void) {
     let last = pressing
-    underWay += 1
+    if changes { underWay += 1 }
     pressing = Task {
       await last?.value
       await work()
+      guard changes else { return }
       await readUndo()
       underWay -= 1
     }

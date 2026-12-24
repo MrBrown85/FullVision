@@ -65,7 +65,10 @@ extension GridScroll {
     }
   }
 
-  func inLine(_ undo: GridKey) { if isBusy { waiting.append(undo) } else { takeBack(undo) } }
+  func inLine(_ undo: GridKey) {
+    if model.grading != nil { return }
+    if isBusy { waiting.append(undo) } else { takeBack(undo) }
+  }
 
   private func takeBack(_ undo: GridKey) {
     if model.isForGrader(undo) { return }

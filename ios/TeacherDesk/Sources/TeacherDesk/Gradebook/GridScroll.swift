@@ -283,7 +283,7 @@ extension GridScroll {
 
   /// The page answers in its own time. Once it has, the grid shows what changed and the next key has its turn.
   func answer() {
-    model.inTurn { [weak self, model] in
+    model.inTurn(changes: false) { [weak self, model] in
       if let shown = model.shown { self?.show(shown, over: model.over) }
       self?.settle()
     }
