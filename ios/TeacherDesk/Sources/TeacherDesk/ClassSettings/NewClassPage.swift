@@ -63,7 +63,8 @@ final class NewClassModel {
   }
   private func leave() async {
     try? await rules.forgetNewClass()
-    if let open = desk.classId { desk.place = .classSettings(open, tab: "details") }
+    // A teacher with no class yet goes back to being told so.
+    desk.place = desk.classId.map { .classSettings($0, tab: "details") } ?? .page(.dashboard)
   }
 
   func create() async {

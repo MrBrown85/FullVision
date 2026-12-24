@@ -54,6 +54,39 @@ struct QuizzesTests {
     #expect(model.page?.picks == before.picks)
   }
 
+  // Return 3 Graded: what Confirm saved goes back to students only once it is answered Yes, and then the button goes.
+  @Test func returnSendsTheDraftsBackOnlyOnYes() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await open(desk)
+    model.confirm()
+    try await answer(model, "yes")
+    await model.finish()
+    let words = try #require(model.page?.bar.giveBack)
+    try #require(words.hasPrefix("Return "), "Confirm left no draft to return.")
+    func drafts() async throws -> Int {
+      let ids = try await desk.door.readStudents(model.classId, order: .lastName).map(\.id)
+      return try await desk.door.readToReturn(model.classId, assessmentId: model.id, studentIds: ids)?.students.count
+        ?? 0
+    }
+    let waiting = try await drafts()
+    #expect(waiting > 0 && words == "Return \(waiting) Graded")
+
+    let page = SpokenWindow(
+      QuizPage(desk: desk, link: QuizLink(classId: model.classId, id: model.id)).environment(desk))
+    defer { page.close() }
+    try await until { page.canPress(words) }
+    try page.press(words)
+    try await until { page.canPress("Cancel") }
+    try page.press("Cancel")
+    try await until { !page.canPress("Cancel") }
+    #expect(try await drafts() == waiting)
+    model.giveBack()
+    try await answer(model, "yes")
+    await model.finish()
+    #expect(try await drafts() == 0)
+    try await until { !page.canPress(words) }
+  }
+
   // Points typed for an answer are saved, held to what the question is worth and to the nearest half. Words change
   // nothing, and an emptied box takes them away (O4).
   @Test func typedPointsAreHeldToWhatTheQuestionIsWorth() async throws {

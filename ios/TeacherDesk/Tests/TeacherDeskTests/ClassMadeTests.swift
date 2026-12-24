@@ -42,6 +42,19 @@ struct ClassMadeTests {
     #expect(try await desk.door.rules.openNewClass().courses.isEmpty)
   }
 
+  @Test("A teacher with no classes makes the first one here, and Cancel goes back to being told there are none")
+  func makesTheFirstClass() async throws {
+    mac.server.answer("list_teacher_courses", [Any]())
+    let desk = try await mac.signedIn()
+    let page = SpokenWindow(DeskWindow(desk: desk))
+    defer { page.close() }
+    try await until { page.canPress("Create a Class") }
+    try page.press("Create a Class")
+    try await until { page.words.contains(Rules.ClassSettingsLabels.whatDoYouTeach) }
+    try page.press("Cancel")
+    try await until { page.canPress("Create a Class") }
+  }
+
   @Test("New Class shows its courses in Class Settings' place")
   func showsNewClass() async throws {
     let desk = try await PageInWindow.demoDesk(mac)

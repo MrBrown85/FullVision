@@ -22,7 +22,15 @@ export {
   quizUsed,
   quizWayChosen,
 } from './acts.ts';
-export { quizConfirming, quizCounting, quizForEveryone, quizReopening, quizShowing, quizUpdating } from './asks.ts';
+export {
+  quizConfirming,
+  quizCounting,
+  quizForEveryone,
+  quizReopening,
+  quizReturning,
+  quizShowing,
+  quizUpdating,
+} from './asks.ts';
 export { quizNotice, readQuizLine, readQuizPage, readQuizTitle } from './page.ts';
 export {
   quizAnswerTested,

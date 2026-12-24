@@ -183,6 +183,7 @@ final class QuizModel {
     ask(clears: true) { [classId] in try await $0.quizConfirming(classId, assessmentId: $1, steps: steps) }
   }
   func update() { ask { [classId] in try await $0.quizUpdating(classId, assessmentId: $1) } }
+  func giveBack() { ask { [classId] in try await $0.quizReturning(classId, assessmentId: $1) } }
   func showAnswers() { ask { [classId] in try await $0.quizShowing(classId, assessmentId: $1) } }
   func reopen(_ student: Door.StudentId) {
     ask { [classId] in try await $0.quizReopening(classId, assessmentId: $1, studentId: student) }

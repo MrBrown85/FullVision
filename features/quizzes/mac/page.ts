@@ -1,5 +1,7 @@
 // One quiz's answers in one answer for the Mac: its bar, who or what is down the left, and what is open beside them. Every
 // word is the page's own rules' (../model), and every grade the door's.
+import { readGivenTo } from '../../../data-api/blocks.ts';
+import { readToReturn } from '../../../data-api/returns.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { LONGEST_NOTE } from '../../../data-api/quizGrading.ts';
@@ -11,7 +13,7 @@ import type { Quiz, QuizStudent } from '../../../data-api/quizzes.ts';
 import { readQuiz } from '../../../data-api/quizzes.ts';
 import { readShowLists } from '../../../data-api/showLists.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { confirmedWords, updateWords, waitWords } from '../model/asks.ts';
+import { confirmedWords, returnAsk, updateWords, waitWords } from '../model/asks.ts';
 import type { OnlyStudents, QuizFigure, QuizView } from '../model/card.ts';
 import {
   changedOnly,
@@ -79,6 +81,8 @@ interface QuizBarShown {
   readonly update: string;
   readonly returns: boolean;
   readonly confirm: string;
+  /** "Return 3 Graded": the drafts waiting on this quiz. */
+  readonly giveBack: string;
   readonly canShowAnswers: boolean;
 }
 
@@ -123,7 +127,13 @@ const waysFor = ({ id, first, tries }: QuizStudent): readonly QuizWay[] => [
   { id: `off|${id}`, name: `Take ${first}’s Day Off` },
 ];
 
-function barOf(quiz: Quiz, plan: QuizPlan, last: LastConfirm | null): QuizBarShown {
+/** The drafts waiting to go back, where the class holds its grades. */
+export function toGiveBack(classId: ClassId, assessmentId: AssessmentId, holds: boolean) {
+  const waiting = holds ? readToReturn(classId, assessmentId, readGivenTo(classId, assessmentId)) : null;
+  return waiting && returnAsk(waiting);
+}
+
+function barOf(quiz: Quiz, plan: QuizPlan, last: LastConfirm | null, giveBack: string): QuizBarShown {
   const who = quiz.waitsFor.flatMap(id => quiz.students.find(student => student.id === id) ?? []);
   return {
     waits: who.length ? waitWords(who.map(({ first }) => first)) : '',
@@ -132,6 +142,7 @@ function barOf(quiz: Quiz, plan: QuizPlan, last: LastConfirm | null): QuizBarSho
     update: updateWords(plan, quiz.scoring),
     returns: plan.returning > 0,
     confirm: plan.confirm ? `Confirm ${plural(plan.confirm.students, 'Student')}` : '',
+    giveBack,
     canShowAnswers: quiz.canShowAnswers,
   };
 }
@@ -203,7 +214,12 @@ export function readQuizPage(classId: ClassId, assessmentId: AssessmentId, asked
     sent: sentWords(quiz),
     view,
     views: viewsOf(quiz.scoring).map(({ id, name }) => ({ id, name })),
-    bar: barOf(quiz, plan, readLastConfirm(classId, assessmentId)),
+    bar: barOf(
+      quiz,
+      plan,
+      readLastConfirm(classId, assessmentId),
+      toGiveBack(classId, assessmentId, plan.holds)?.yes ?? '',
+    ),
     ...beside,
     held,
     longestNote: LONGEST_NOTE,

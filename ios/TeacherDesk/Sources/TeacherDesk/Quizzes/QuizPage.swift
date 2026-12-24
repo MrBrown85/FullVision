@@ -135,6 +135,9 @@ private struct QuizBar: View {
     if !bar.did.isEmpty { QuizDone(words: bar.did) { model.undoConfirm() } }
     if !model.said.isEmpty { QuizDone(words: model.said) }
     if bar.canShowAnswers { Button(Labels.showAnswers, systemImage: "checkmark") { model.showAnswers() }.fixedSize() }
+    if !bar.giveBack.isEmpty {
+      Button(bar.giveBack, systemImage: "paperplane") { model.giveBack() }.fixedSize()
+    }
     if !bar.update.isEmpty {
       Button(bar.update, systemImage: bar.returns ? "paperplane" : "checkmark") { model.update() }.fixedSize()
     }

@@ -194,13 +194,18 @@ private struct NoClasses: View {
   @Environment(Desk.self) private var desk
   @State private var isAskingDemo = false
 
-  var body: some View {
+  /// No class is open for the page to be at.
+  private static let makes = Place.classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new)
+
+  var body: some View { if desk.place == Self.makes { NewClassPage(desk: desk) } else { none } }
+
+  private var none: some View {
     ContentUnavailableView {
       Text("No Classes Yet")
     } description: {
-      Text("Make your first class in today’s FullVision, then open this app again.")
+      Text("Build a class from BC curriculum courses, then add students.")
     } actions: {
-      Link("Open Today’s FullVision", destination: Today.at("/dashboard"))
+      Button("Create a Class") { desk.place = Self.makes }.buttonStyle(.borderedProminent)
       Button("Open Demo Mode…") { isAskingDemo = true }
     }
     .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
