@@ -22,10 +22,10 @@ import { outOf } from './quizMarks.ts';
 import type { QuizLevel, QuizPlace, QuizTry } from './quizTries.ts';
 import { isWaiting, triesOf } from './quizTries.ts';
 
-type QuizScoring = 'levels' | 'points' | 'complete';
-type TryThatCounts = 'best' | 'latest';
+export type QuizScoring = 'levels' | 'points' | 'complete';
+export type TryThatCounts = 'best' | 'latest';
 /** 'nothing', not 'none': Swift reads `.none` as no value. */
-type PointsBack = 'nothing' | 'half' | 'all';
+export type PointsBack = 'nothing' | 'half' | 'all';
 type QuizState = 'notSent' | 'waiting' | 'nothingCounts' | 'marked';
 
 interface ScoreRead {
@@ -34,7 +34,7 @@ interface ScoreRead {
   readonly percent: string;
 }
 
-interface QuizScores {
+export interface QuizScores {
   readonly saved: ScoreRead | null;
   /** Null unless `state` is marked and there are points to be out of. */
   readonly suggested: ScoreRead | null;

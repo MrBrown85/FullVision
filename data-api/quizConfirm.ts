@@ -76,14 +76,16 @@ export interface QuizMove {
   readonly toFigure: string;
 }
 
+interface ConfirmAsk {
+  readonly students: number;
+  readonly title: string;
+  readonly message: string;
+  readonly yes: string;
+}
+
 export interface QuizPlan {
   /** What Confirm would write. Null for nothing. */
-  readonly confirm: {
-    readonly students: number;
-    readonly title: string;
-    readonly message: string;
-    readonly yes: string;
-  } | null;
+  readonly confirm: ConfirmAsk | null;
   readonly moves: readonly QuizMove[];
   /** Whose confirmed score has moved, or whose marks have. */
   readonly changed: readonly StudentId[];
@@ -209,13 +211,14 @@ export const stepKeys = (steps: readonly QuizStep[]): readonly string[] => steps
 
 /* ── What was done last, and its Undo ─────────────────────────── */
 
+/** marks: only how the answers are marked was kept. */
 type Deed = 'confirmed' | 'updated' | 'marks';
-interface Last {
+export interface LastConfirm {
   readonly deed: Deed;
   /** Scores set, or with `marks` students. */
   readonly count: number;
 }
-const done = new Map<string, Last & { readonly work: unknown; readonly drafts: readonly string[] }>();
+const done = new Map<string, LastConfirm & { readonly work: unknown; readonly drafts: readonly string[] }>();
 const quizKey = (classId: ClassId, assessmentId: AssessmentId): string => `${classId}|${assessmentId}`;
 
 function keep(classId: ClassId, assessmentId: AssessmentId, model: Fields, plan: Fields, deed: Deed, count?: number) {
@@ -228,7 +231,7 @@ function keep(classId: ClassId, assessmentId: AssessmentId, model: Fields, plan:
 }
 
 /** What Confirm or an Update did last, while it can still be taken back: not once one of the drafts it left is returned. */
-export const readLastConfirm = kept((classId: ClassId, assessmentId: AssessmentId): Last | null => {
+export const readLastConfirm = kept((classId: ClassId, assessmentId: AssessmentId): LastConfirm | null => {
   const last = done.get(quizKey(classId, assessmentId));
   const isDraft = (id: string) => GradeState.stateOf(classId, id, assessmentId) === GradeState.DRAFT;
   return last?.drafts.every(isDraft) ? { deed: last.deed, count: last.count } : null;

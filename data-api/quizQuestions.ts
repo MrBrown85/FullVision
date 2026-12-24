@@ -4,7 +4,7 @@ import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, AttemptId, ClassId, PictureId, QuestionId, StudentId } from './ids.ts';
-import { toAttemptId, toPictureId, toQuestionId, toStudentId } from './ids.ts';
+import { toAttemptId, toPictureId, toQuestionId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { quizByLevel } from '../shared/calc.ts';
 import { QuizOverrides } from '../shared/data-quiz-overrides.ts';
@@ -12,6 +12,7 @@ import { markQuizAnswer } from '../shared/data-quiz-tries.ts';
 import { getQuiz } from '../shared/data-quizzes.ts';
 import { QuizModel } from '../shared/quiz-model.ts';
 import { QuizPiece } from '../shared/quiz-piece.ts';
+import { addObservation } from './observations.ts';
 import { pieceOf } from './piece.ts';
 import { shown } from './quizGrading.ts';
 import type { AnswerNote, AnswerResult } from './quizMarks.ts';
@@ -53,6 +54,24 @@ export interface QuizRow {
   readonly others: readonly QuizRow[];
 }
 
+/** What was done to a question for the whole class. */
+export type ForEveryone = 'fullPoints' | 'dropped' | 'nothing';
+
+interface PassageOver {
+  readonly title: string;
+  readonly text: string;
+}
+
+interface Picked {
+  readonly words: string;
+  readonly count: number;
+}
+
+interface TooFew {
+  readonly competency: string;
+  readonly left: number;
+}
+
 export interface QuizQuestion {
   readonly id: QuestionId;
   readonly number: number;
@@ -63,8 +82,8 @@ export interface QuizQuestion {
   readonly descriptors: readonly string[];
   readonly picture: PictureId | null;
   /** The passage it sits under. */
-  readonly passage: { readonly title: string; readonly text: string } | null;
-  readonly forEveryone: 'fullPoints' | 'dropped' | 'nothing';
+  readonly passage: PassageOver | null;
+  readonly forEveryone: ForEveryone;
   /** How many answers wait, and of those assessed how many are right. */
   readonly waiting: number;
   readonly assessed: number;
@@ -74,7 +93,7 @@ export interface QuizQuestion {
   readonly rows: readonly QuizRow[];
   readonly once: readonly QuizRow[];
   /** The wrong choice picked most. */
-  readonly mostPicked: { readonly words: string; readonly count: number } | null;
+  readonly mostPicked: Picked | null;
   readonly ifDropped: IfDropped;
 }
 
@@ -82,7 +101,7 @@ export interface QuizQuestion {
 interface IfDropped {
   readonly outOf: number;
   /** A competency that would be left with too few questions to suggest a level, and how many. */
-  readonly tooFew: { readonly competency: string; readonly left: number } | null;
+  readonly tooFew: TooFew | null;
 }
 
 /** How many questions a level is suggested from (calc.ts). */
@@ -215,6 +234,12 @@ export const readQuizQuestions = kept((classId: ClassId, assessmentId: Assessmen
 
 /* ── For everyone in a row ────────────────────────────────────── */
 
+export interface QuestionAt {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+  readonly questionId: QuestionId;
+}
+
 /** A row: of which question, on which quiz. */
 export interface RowAt {
   readonly classId: ClassId;
@@ -324,6 +349,20 @@ export async function commentOnRow(at: RowAt, note: AnswerNote): Promise<void> {
   );
 }
 
+/** One private note on each student in the row, on the quiz and the question's competency. Answers how many were kept. */
+export function observeRow(at: RowAt, text: string): number {
+  const { classId, assessmentId } = at;
+  const found = find(at);
+  if (!found) return 0;
+  const { question, row } = found;
+  const note = { text, type: 'note', context: null, tagIds: [], starterId: null, assessmentId } as const;
+  const mapLineId = question['tag_id'] ? toRowId(question['tag_id']) : null;
+  return row.who.filter(
+    ({ student }) =>
+      addObservation(classId, { ...note, mapLineId, studentId: toStudentId(student['sid']) }) === 'added',
+  ).length;
+}
+
 /** Count As Right: the answer joins the key, for whoever answers it later too. Off takes one out again: `words` says
     which of the row's. */
 export async function countAsRight(at: RowAt, isOn: boolean, words = ''): Promise<void> {
@@ -337,11 +376,9 @@ export async function countAsRight(at: RowAt, isOn: boolean, words = ''): Promis
 /* ── For the class ────────────────────────────────────────────── */
 
 /** Gives everyone the question's points, drops it for everyone, or puts it back. A drop lowers the quiz's total at once. */
-export const setForEveryone = (
-  { classId, assessmentId, questionId }: Omit<RowAt, 'rowId'>,
-  to: QuizQuestion['forEveryone'],
-): Promise<void> =>
-  shown(classId, () => {
+export const setForEveryone = (question: QuestionAt, to: ForEveryone): Promise<void> =>
+  shown(question.classId, () => {
+    const { classId, assessmentId, questionId } = question;
     const value = { fullPoints: 'full_points', dropped: 'dropped', nothing: null }[to];
     const saving: unknown = QuizOverrides.forEveryone(classId, assessmentId, questionId, value);
     QuizPiece.keepDropped(classId, assessmentId, getQuiz(classId, assessmentId));

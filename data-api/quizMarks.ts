@@ -38,7 +38,7 @@ export interface AnswerNote {
 }
 
 /** What the teacher can do to an answer, and has done. */
-export interface AnswerWork {
+interface AnswerWork {
   /** The try it is on. */
   readonly attemptId: AttemptId;
   /** What the question is worth. */

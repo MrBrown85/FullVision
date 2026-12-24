@@ -10,6 +10,39 @@ interface Drawing {
 
 /** The one set of line icons, drawn in the colour of the words beside them. In order of name. */
 const DRAWINGS = {
+  accept: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M5.5 8.2l1.8 1.8 3.2-3.5" />
+      </>
+    ),
+  },
+  back: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M5.5 3L2.5 6l3 3" />
+        <path d="M2.5 6h7a4 4 0 0 1 0 8H7" />
+      </>
+    ),
+  },
+  calendar: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <rect x="2" y="3" width="12" height="11" rx="1.5" />
+        <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
+      </>
+    ),
+  },
   camera: {
     size: 11,
     on: 24,
@@ -35,7 +68,29 @@ const DRAWINGS = {
       </>
     ),
   },
+  clock: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.2 1.4" />
+      </>
+    ),
+  },
   close: { size: 11, on: 24, line: 3, shape: <path d="M6 6l12 12M18 6L6 18" /> },
+  comment: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+        <path d="M5.5 7h5" />
+      </>
+    ),
+  },
   copy: {
     size: 14,
     on: 16,
@@ -44,6 +99,17 @@ const DRAWINGS = {
       <>
         <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5" />
         <path d="M10.5 5.5V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h2.5" />
+      </>
+    ),
+  },
+  drop: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M3.5 3.5l9 9" />
+        <path d="M12.5 3.5l-9 9" />
       </>
     ),
   },

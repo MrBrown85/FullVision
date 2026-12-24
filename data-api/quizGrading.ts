@@ -39,18 +39,24 @@ export async function shown(classId: ClassId, saving: () => unknown): Promise<vo
 /** The most a comment on an answer holds. */
 export const LONGEST_NOTE = 1000;
 
-/** What was typed in a points box, kept between 0 and what the question is worth, to the nearest half. Null for nothing
-    typed, 'words' for what is no number. */
-export function pointsTyped(typed: string, worth: number): number | null | 'words' {
+/** What was typed in a points box. */
+export interface QuizPointsTyped {
+  /** False for words: the old points come back. */
+  readonly isNumber: boolean;
+  /** Kept between 0 and what the question is worth, to the nearest half. Null for nothing typed. */
+  readonly points: number | null;
+}
+
+export function quizPointsTyped(typed: string, worth: number): QuizPointsTyped {
   const text = typed.trim().replace(',', '.');
-  if (!text) return null;
-  return Number.isFinite(Number(text)) ? numberOf(quizGivenPoints(Number(text), String(worth))) : 'words';
+  if (text && !Number.isFinite(Number(text))) return { isNumber: false, points: null };
+  return { isNumber: true, points: text ? numberOf(quizGivenPoints(Number(text), String(worth))) : null };
 }
 
 /** Half a point more or less than the box holds. An empty one goes to half a point, or to none. */
-export const pointsStepped = (typed: string, worth: number, by: 1 | -1): number => {
-  const now = pointsTyped(typed, worth);
-  const next = typeof now === 'number' ? now + by / 2 : by > 0 ? 0.5 : 0;
+export const quizPointsStepped = (typed: string, worth: number, by: 1 | -1): number => {
+  const now = quizPointsTyped(typed, worth).points;
+  const next = now !== null ? now + by / 2 : by > 0 ? 0.5 : 0;
   return numberOf(quizGivenPoints(next, String(worth))) ?? 0;
 };
 
@@ -62,20 +68,21 @@ export const giveAnswerPoints = (at: AnswerAt, points: number | null): Promise<v
 export const giveAnswerLevel = (at: AnswerAt, level: LevelNumber | null): Promise<void> =>
   shown(at.classId, () => levelQuizAnswer(at.classId, at.assessmentId, at.attemptId, at.questionId, level));
 
-/** changed: this student has these points on it, in place of the key's. out: it doesn't count for them. key: neither. */
-export type AnswerChange = { readonly points: number } | 'out' | 'key';
+/** changed: this student has points of their own on it, in place of the key's. out: it doesn't count for them. key:
+    neither. */
+export type AnswerChange = 'changed' | 'out' | 'key';
 
-export function changeAnswer(at: AnswerAt, change: AnswerChange): Promise<void> {
-  const reason = typeof change === 'object' ? 'changed' : change === 'out' ? 'out' : null;
-  const points = typeof change === 'object' ? change.points : null;
-  return shown(at.classId, () =>
-    QuizOverrides.review(at.classId, at.assessmentId, at.attemptId, at.questionId, reason, points),
-  );
-}
+export const changeAnswer = (at: AnswerAt, to: AnswerChange, points: number | null = null): Promise<void> =>
+  shown(at.classId, () => {
+    const [reason, own] = [to === 'key' ? null : to, to === 'changed' ? points : null];
+    return QuizOverrides.review(at.classId, at.assessmentId, at.attemptId, at.questionId, reason, own);
+  });
 
 /** A comment on an answer. '' takes it away. */
-export const commentOnAnswer = (at: AnswerAt, { text, onlyMe }: AnswerNote): Promise<void> =>
-  shown(at.classId, () => QuizOverrides.note(at.classId, at.assessmentId, at.attemptId, at.questionId, text, onlyMe));
+export const commentOnAnswer = (at: AnswerAt, note: AnswerNote): Promise<void> =>
+  shown(at.classId, () =>
+    QuizOverrides.note(at.classId, at.assessmentId, at.attemptId, at.questionId, note.text, note.onlyMe),
+  );
 
 /** One more try for a student, even after the quiz closes. */
 export const reopenFor = (classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): Promise<void> =>

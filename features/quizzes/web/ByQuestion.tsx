@@ -1,0 +1,216 @@
+import { useRef, useState } from 'react';
+import type { QuizQuestion } from '../../../data-api/quizQuestions.ts';
+import { readQuizQuestions, readRowPoints, setForEveryone, undoRowPoints } from '../../../data-api/quizQuestions.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import { Icon } from '../../../ui/Icon.tsx';
+import { dropAsk, fullPointsAsk } from '../model/asks.ts';
+import { LABELS } from '../model/labels.ts';
+import { mostPickedWords, onceWords, questionFigure, rightWords, rowPointsWords } from '../model/questions.ts';
+import { AnswerRow } from './AnswerRow.tsx';
+import css from './ByQuestion.module.css';
+import { Done } from './Done.tsx';
+import links from './Links.module.css';
+import { OnceRow } from './OnceRow.tsx';
+import { PickRows } from './PickRows.tsx';
+import page from './QuizCard.module.css';
+import { useGlide } from './useGlide.ts';
+import type { Grading } from './useGrading.ts';
+
+/** A question at a time: every question down the left, and the open one's answers folded into rows. */
+export function ByQuestion({ grading, asked }: { readonly grading: Grading; readonly asked: string | undefined }) {
+  const { classId, assessmentId, go } = grading;
+  const questions = useDoor(() => readQuizQuestions(classId, assessmentId));
+  const at = Math.max(
+    0,
+    questions.findIndex(({ id }) => id === asked),
+  );
+  const question = questions[at];
+  if (!question) return null;
+  const open = (id: string) => go({ view: 'question', question: id });
+  return (
+    <div className={page['split']}>
+      <PickRows
+        label={LABELS.questions}
+        rows={questions.map(each => ({
+          id: each.id,
+          name: (
+            <>
+              <b className={css['number']}>Question {each.number}</b>
+              <span className={css['prompt']}>{each.prompt}</span>
+            </>
+          ),
+          figure: questionFigure(each),
+        }))}
+        open={question.id}
+        onOpen={open}
+      />
+      <Panel
+        key={question.id}
+        grading={grading}
+        question={question}
+        previous={questions[at - 1]}
+        next={questions[at + 1]}
+        onOpen={open}
+      />
+    </div>
+  );
+}
+
+interface Of {
+  readonly grading: Grading;
+  readonly question: QuizQuestion;
+}
+
+function Panel(
+  props: Of & {
+    readonly previous: QuizQuestion | undefined;
+    readonly next: QuizQuestion | undefined;
+    readonly onOpen: (id: string) => void;
+  },
+) {
+  const { grading, question } = props;
+  const { classId, assessmentId } = grading;
+  const { rows, once } = question;
+  const did = useDoor(() => readRowPoints(classId, assessmentId));
+  const list = useRef<HTMLUListElement>(null);
+  useGlide(list);
+  return (
+    <section className={links['panel']} aria-label={`Question ${question.number}`}>
+      <Head {...props} />
+      <div className={css['body']}>
+        <About question={question} />
+        <ForEveryone grading={grading} question={question} />
+        {did?.questionId === question.id && (
+          <Done
+            words={rowPointsWords(did)}
+            onUndo={() => void undoRowPoints(classId, assessmentId).catch(reportError)}
+          />
+        )}
+        {rows.length > 0 && (
+          <ul ref={list} className={css['rows']}>
+            {rows.map(row => (
+              <AnswerRow key={row.id} grading={grading} question={question} row={row} />
+            ))}
+          </ul>
+        )}
+        {onceWords(question) && <h3 className={css['heading']}>{onceWords(question)}</h3>}
+        {once.length > 0 && (
+          <ol className={css['rows']}>
+            {once.map(row => (
+              <OnceRow key={row.id} grading={grading} question={question} row={row} />
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Head(props: {
+  readonly question: QuizQuestion;
+  readonly previous: QuizQuestion | undefined;
+  readonly next: QuizQuestion | undefined;
+  readonly onOpen: (id: string) => void;
+}) {
+  const { question, previous, next, onOpen } = props;
+  return (
+    <header className={links['head']}>
+      <h2 className={css['title']}>
+        <b>Question {question.number}</b>
+        <span>{question.prompt}</span>
+      </h2>
+      <div className={links['tools']}>
+        <button
+          type="button"
+          className={links['button']}
+          aria-label={LABELS.previousQuestion}
+          disabled={!previous}
+          onClick={() => previous && onOpen(previous.id)}
+        >
+          <span className={links['previous']}>
+            <Icon name="next" />
+          </span>
+        </button>
+        <button type="button" className={links['button']} disabled={!next} onClick={() => next && onOpen(next.id)}>
+          {LABELS.nextQuestion}
+          <Icon name="next" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/** Its passage, and how many of its answers are right. */
+function About({ question }: Pick<Of, 'question'>) {
+  const { assessed, right, passage } = question;
+  const words = rightWords(question);
+  return (
+    <>
+      <Passage passage={passage} />
+      {words && (
+        <div className={css['meter']}>
+          <progress max={assessed} value={right} aria-label={words} />
+          {words}
+        </div>
+      )}
+      {question.mostPicked && <p>{mostPickedWords(question)}</p>}
+    </>
+  );
+}
+
+function Passage({ passage }: Pick<QuizQuestion, 'passage'>) {
+  const [isShown, setIsShown] = useState(false);
+  if (!passage) return null;
+  return (
+    <div className={css['passage']}>
+      <b>{passage.title}</b>
+      <button type="button" className={links['button']} aria-expanded={isShown} onClick={() => setIsShown(!isShown)}>
+        <Icon name="eye" />
+        {isShown ? LABELS.hidePassage : LABELS.showPassage}
+      </button>
+      {isShown && <p>{passage.text}</p>}
+    </div>
+  );
+}
+
+/** What can be done to the question for the whole class, or what has been, with the way back. */
+function ForEveryone({ grading, question }: Of) {
+  const { classId, assessmentId, act, ask } = grading;
+  const { forEveryone, isByLevel } = question;
+  const place = useRef<HTMLDivElement>(null);
+  const set = async (to: QuizQuestion['forEveryone']) => {
+    await act(() => setForEveryone({ classId, assessmentId, questionId: question.id }, to));
+    place.current?.querySelector('button')?.focus(); // the one pressed has gone
+  };
+  const setAsked = async (to: 'fullPoints' | 'dropped') => {
+    if (await ask(to === 'dropped' ? dropAsk(question) : fullPointsAsk(question))) await set(to);
+  };
+  return (
+    <div ref={place} className={css['acts']}>
+      {forEveryone === 'nothing' ? (
+        <>
+          {!isByLevel && <Act icon="check" words={LABELS.giveFullPoints} onPress={() => setAsked('fullPoints')} />}
+          <Act icon="drop" words={LABELS.drop} onPress={() => setAsked('dropped')} />
+        </>
+      ) : (
+        <>
+          <span className={links['tag']}>
+            {forEveryone === 'dropped' ? LABELS.droppedForAll : LABELS.fullPointsForAll}
+          </span>
+          <Act icon="back" words={LABELS.putItBack} onPress={() => set('nothing')} />
+        </>
+      )}
+    </div>
+  );
+}
+
+const Act = (props: {
+  readonly icon: 'back' | 'check' | 'drop';
+  readonly words: string;
+  readonly onPress: () => Promise<void>;
+}) => (
+  <button type="button" className={links['button']} onClick={() => void props.onPress().catch(reportError)}>
+    <Icon name={props.icon} />
+    {props.words}
+  </button>
+);

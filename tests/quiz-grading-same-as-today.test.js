@@ -11,7 +11,7 @@ import { appScript } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { noteChoice } from '../data-api/changes.ts';
 import { confirmQuiz, readLastConfirm, readQuizPlan, undoConfirm, updateStudent } from '../data-api/quizConfirm.ts';
-import { changeAnswer, giveAnswerPoints, pointsStepped, pointsTyped } from '../data-api/quizGrading.ts';
+import { changeAnswer, giveAnswerPoints, quizPointsStepped, quizPointsTyped } from '../data-api/quizGrading.ts';
 import {
   countAsRight,
   giveRowPoints,
@@ -95,7 +95,7 @@ describe('By Question', () => {
     );
     const row = question.rows.find(each => each.result === 'wrong' && each.who.length > 1 && !each.others.length);
     const at = { classId: CID, assessmentId: PLANT, questionId: question.id, rowId: row.id };
-    await changeAnswer({ ...at, attemptId: row.who[0].attemptId }, { points: 0 });
+    await changeAnswer({ ...at, attemptId: row.who[0].attemptId }, 'changed', 0);
     const reviews = () => row.who.map(({ attemptId }) => reviewOf(attemptId, question.id));
     const before = reviews();
     await giveRowPoints(at, 0.5);
@@ -190,8 +190,13 @@ describe('Confirm', () => {
 });
 
 it('keeps typed points to the half, between none and what the question is worth', async () => {
-  expect(['1,3', '9', '-2', '', 'two'].map(typed => pointsTyped(typed, 2))).toEqual([1.5, 2, 0, null, 'words']);
-  expect([pointsStepped('', 2, 1), pointsStepped('', 2, -1), pointsStepped('2', 2, 1)]).toEqual([0.5, 0, 2]);
+  expect(['1,3', '9', '-2', ''].map(typed => quizPointsTyped(typed, 2).points)).toEqual([1.5, 2, 0, null]);
+  expect(quizPointsTyped('two', 2).isNumber).toBe(false);
+  expect([quizPointsStepped('', 2, 1), quizPointsStepped('', 2, -1), quizPointsStepped('2', 2, 1)]).toEqual([
+    0.5, 0, 2,
+  ]);
+  for (const { id } of readQuizQuestions(CID, PLANT))
+    await setForEveryone({ classId: CID, assessmentId: PLANT, questionId: id }, 'nothing');
   const student = readQuiz(CID, PLANT).students.find(({ toAssess }) => toAssess);
   const toRead = ({ tries, firstTry }) => tries.find(({ number }) => number === firstTry).answers;
   const answer = toRead(student).find(({ id }) => id === student.toAssess.id);
@@ -199,5 +204,5 @@ it('keeps typed points to the half, between none and what the question is worth'
   await giveAnswerPoints(at, 1);
   const now = readQuiz(CID, PLANT).students.find(({ id }) => id === student.id);
   const all = now.tries.flatMap(({ answers }) => answers);
-  expect(all.find(({ work }) => work.attemptId === at.attemptId && work.given === 1).id).toBe(answer.id);
+  expect(all.find(({ id, work }) => id === answer.id && work.attemptId === at.attemptId).work.given).toBe(1);
 });
