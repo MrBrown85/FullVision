@@ -5,12 +5,12 @@ import { _resolveKnownId } from '../shared/data-pending-ids.ts';
 
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
-/** A checkbox under one level of a rubric's row. */
 
 export type AssessmentId = Id<'assessment'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
+/** A checkbox under one level of a rubric's row. */
 export type CheckId = Id<'check'>;
 export type ClassId = Id<'class'>;
 export type CompetencyId = Id<'competency'>;
