@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { may } from '../../../data-api/access.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
+import { readChoosable } from '../../../data-api/choosable.ts';
 import { classIdNow, readClassState } from '../../../data-api/classes.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import {
@@ -11,20 +12,21 @@ import {
   toModuleId,
   toRubricId,
 } from '../../../data-api/ids.ts';
-import type { NewScoring, Rubric } from '../../../data-api/newAssessment.ts';
-import { newAssessmentId, readChoosable, readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
-import { isFilledIn } from '../model/draft.ts';
+import type { NewScoring } from '../../../data-api/assessmentFields.ts';
+import type { Rubric } from '../../../data-api/newAssessment.ts';
+import { newAssessmentId, readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
+import { isFilledIn, NO_LINK } from '../model/draft.ts';
 import type { AssessmentForm } from '../model/form.ts';
-import { formCreated, goneWords, openForm, withDraft, withNews } from '../model/form.ts';
+import { goneWords, openForm, stopOfForm, withDraft, withNews } from '../model/form.ts';
 
 vi.mock('../../../data-api/access.ts', () => ({ may: vi.fn() }));
 vi.mock('../../../data-api/assessments.ts', () => ({ readCategories: vi.fn() }));
+vi.mock('../../../data-api/assessmentEdit.ts', () => ({ readOpened: vi.fn() }));
+vi.mock('../../../data-api/choosable.ts', () => ({ readChoosable: vi.fn() }));
 vi.mock('../../../data-api/classes.ts', () => ({ classIdNow: vi.fn(), readClassState: vi.fn() }));
 vi.mock('../../../data-api/competencies.ts', () => ({ readModules: vi.fn() }));
 vi.mock('../../../data-api/newAssessment.ts', () => ({
-  createAssessment: () => 'created',
   newAssessmentId: vi.fn(),
-  readChoosable: vi.fn(),
   readFormStart: vi.fn(),
   readRubrics: vi.fn(),
   readToday: () => '2026-10-28',
@@ -73,6 +75,7 @@ function has({
     scoring: scoring,
     lastRubricId: null,
     studentsSee: false,
+    ownKinds: [],
   });
 }
 /** What the teacher does. */
@@ -89,14 +92,14 @@ beforeEach(() => {
 });
 
 it('ticks the competencies a rubric scores, and only those, as it is chosen (K37, T19)', () => {
-  const ruled = change(change(openForm(CLASS, []), { competencyIds: [plan] }), { rubricId: lab.id });
+  const ruled = change(change(openForm(CLASS), { competencyIds: [plan] }), { rubricId: lab.id });
   expect(ruled.draft.competencyIds).toEqual([ask]);
   expect(change(ruled, { rubricId: null }).draft.competencyIds).toEqual([ask]);
   expect(change(ruled, { rubricId: effort.id }).draft.competencyIds).toEqual([ask]);
 });
 
 it('keeps the ticks changed after a rubric was chosen, on a return to Rubric and past it (T19)', () => {
-  const ruled = change(openForm(CLASS, []), { rubricId: lab.id });
+  const ruled = change(openForm(CLASS), { rubricId: lab.id });
   const edited = change(change(ruled, { scoring: 'competencies' }), { competencyIds: [listen] });
   const back = change(edited, { scoring: 'rubric' });
   expect(back.draft).toMatchObject({ rubricId: lab.id, competencyIds: [listen] });
@@ -105,7 +108,7 @@ it('keeps the ticks changed after a rubric was chosen, on a return to Rubric and
 });
 
 it('keeps the teacher’s ticks when the rubric is edited elsewhere to score something else', () => {
-  const ticked = change(change(openForm(CLASS, []), { rubricId: effort.id }), { competencyIds: [plan, listen] });
+  const ticked = change(change(openForm(CLASS), { rubricId: effort.id }), { competencyIds: [plan, listen] });
   has({ rubrics: [lab, { ...effort, competencyIds: [ask] }] });
   const after = withNews(ticked, []);
   expect(after).toMatchObject({ draft: { competencyIds: [plan, listen] }, gone: [] });
@@ -114,7 +117,7 @@ it('keeps the teacher’s ticks when the rubric is edited elsewhere to score som
 
 it('takes off what has left the class, and names each once', () => {
   const chosen = { categoryId: toCategoryId('tests'), moduleId: toModuleId('unit'), competencyIds: [plan, listen] };
-  const form = change(openForm(CLASS, []), { title: 'Lab', ...chosen });
+  const form = change(openForm(CLASS), { title: 'Lab', ...chosen });
   has({ competencies: ['plan'], others: false });
   const after = withNews(form, []);
   expect(after.draft).toMatchObject({ title: 'Lab', categoryId: null, moduleId: null, competencyIds: [plan] });
@@ -124,14 +127,14 @@ it('takes off what has left the class, and names each once', () => {
 });
 
 it('never changes how it is scored, and names the competencies that left', () => {
-  const form = change(openForm(CLASS, []), { title: 'Lab', scoring: 'competencies', competencyIds: [plan] });
+  const form = change(openForm(CLASS), { title: 'Lab', scoring: 'competencies', competencyIds: [plan] });
   has({ competencies: [] });
   expect(withNews(form, [])).toMatchObject({ draft: { scoring: 'competencies', competencyIds: [] }, gone: ['P plan'] });
 });
 
 it('follows the class until the teacher touches it, and a linked competency is not lost (A4)', () => {
   has({ competencies: [], scoring: 'points' });
-  const opened = openForm(CLASS, [plan]);
+  const opened = openForm(CLASS, { ...NO_LINK, competencyIds: [plan] });
   expect(opened.draft).toMatchObject({ scoring: 'points', competencyIds: [] });
   has({});
   const arrived = withNews(opened, []);
@@ -146,7 +149,7 @@ it('takes the server’s ids, and that alone is nothing to lose', () => {
     { from: 'plan', to: 'plan2' },
     { from: 'effort', to: 'effort2' },
   ];
-  const linked = change(change(openForm(CLASS, [plan]), { title: 'L' }), { title: '' });
+  const linked = change(change(openForm(CLASS, { ...NO_LINK, competencyIds: [plan] }), { title: 'L' }), { title: '' });
   const ruled = change(linked, { rubricId: effort.id });
   has({ competencies: ['plan2'], rubrics: [{ ...effort, id: toRubricId('effort2') }] });
   vi.mocked(classIdNow).mockReturnValue(toClassId('real')); // the news doesn't name the class itself
@@ -157,13 +160,13 @@ it('takes the server’s ids, and that alone is nothing to lose', () => {
 });
 
 it('keeps a linked competency the server renames before the form is touched (A4)', () => {
-  const opened = openForm(CLASS, [plan]);
+  const opened = openForm(CLASS, { ...NO_LINK, competencyIds: [plan] });
   has({ competencies: ['plan2'] });
   expect(withNews(opened, [{ from: 'plan', to: 'plan2' }]).draft.competencyIds).toEqual(['plan2']);
 });
 
 it.each(['failed', 'coming'] as const)('takes nothing off while the class is %s', state => {
-  const typed = change(openForm(CLASS, []), {
+  const typed = change(openForm(CLASS), {
     categoryId: toCategoryId('tests'),
     rubricId: lab.id,
     competencyIds: [ask],
@@ -184,24 +187,24 @@ it.each(['failed', 'coming'] as const)('takes nothing off while the class is %s'
 /** A form scored on the Lab Rubric, just after that was deleted elsewhere. */
 function lost(): AssessmentForm {
   has({});
-  const ruled = change(openForm(CLASS, []), { title: 'Lab', categoryId: toCategoryId('tests'), rubricId: lab.id });
+  const ruled = change(openForm(CLASS), { title: 'Lab', categoryId: toCategoryId('tests'), rubricId: lab.id });
   has({ rubrics: [effort] });
   return withNews(ruled, []);
 }
 
 it('stops once for a deleted rubric, whatever other news comes first', () => {
-  const { form, stop } = formCreated(withNews(lost(), []));
-  expect(stop?.at).toBe('rubric');
-  expect(formCreated(withNews(form, [])).stop).toBeNull();
+  const form = withNews(lost(), []);
+  expect(stopOfForm(form)?.at).toBe('rubric');
+  expect(stopOfForm(withNews({ ...form, isRubricLost: false }, []))).toBeNull();
 });
 
 it('does not stop for a deleted rubric once another is chosen, or it is scored another way', () => {
-  expect(formCreated(change(lost(), { rubricId: effort.id })).stop).toBeNull();
-  expect(formCreated(change(lost(), { scoring: 'competencies' })).stop).toBeNull();
+  expect(stopOfForm(change(lost(), { rubricId: effort.id }))).toBeNull();
+  expect(stopOfForm(change(lost(), { scoring: 'competencies' }))).toBeNull();
 });
 
 it('keeps what is typed when the class itself is gone', () => {
-  const form = change(openForm(CLASS, []), { title: 'Lab', categoryId: toCategoryId('tests') });
+  const form = change(openForm(CLASS), { title: 'Lab', categoryId: toCategoryId('tests') });
   vi.mocked(may).mockReturnValue(false);
   has({ others: false });
   expect(withNews(form, [])).toBe(form);

@@ -12,6 +12,9 @@ import { Picker } from '../../../ui/Picker.tsx';
 import { isDueEarly, seenFrom, withAssigned } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './NewAssessment.module.css';
+import { Handouts } from './Handouts.tsx';
+import { Kind } from './Kind.tsx';
+import { Students } from './Students.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
 /** What it is, where it goes and when. */
@@ -22,14 +25,16 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
   const modules = useDoor(() => readModules(classId));
   return (
     <Card>
-      <Field
-        label={LABELS.title}
-        placeholder={LABELS.titleExample}
-        isFirst={!isWaiting && !draft.title} // the page takes no typing while it waits
-        problem={form.problemAt('title')}
-        text={draft.title}
-        onType={title => change({ title })}
-      />
+      <div data-title>
+        <Field
+          label={LABELS.title}
+          placeholder={LABELS.titleExample}
+          isFirst={!isWaiting && !form.editing && !draft.title} // the page takes no typing while it waits
+          problem={form.problemAt('title')}
+          text={draft.title}
+          onType={title => change({ title })}
+        />
+      </div>
       <Field
         label={LABELS.description}
         hint={studentsSee && LABELS.studentsRead}
@@ -38,8 +43,10 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
         text={draft.description}
         onType={description => change({ description })}
       />
+      <Handouts form={form} />
       <div className={css['row']}>
         <Category form={form} addCategories={addCategories} />
+        <Kind form={form} />
         <Labelled label={LABELS.module}>
           {said => (
             <Picker<ModuleId | ''>
@@ -53,13 +60,14 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
         </Labelled>
         <Dates form={form} />
       </div>
+      <Students form={form} />
     </Card>
   );
 }
 
 function Dates({ form }: { readonly form: Form }) {
-  const { classId, draft, change } = form;
-  const seen = useDoor(() => seenFrom(classId, draft));
+  const { classId, draft, change, editing } = form;
+  const seen = useDoor(() => (editing ? '' : seenFrom(classId, draft)));
   return (
     <>
       <Field
@@ -68,7 +76,7 @@ function Dates({ form }: { readonly form: Form }) {
         type="date"
         isOptional
         text={draft.assigned}
-        onType={day => change(now => withAssigned(now, day))}
+        onType={day => change(now => withAssigned(now, day, !editing))}
       />
       <Field
         label={LABELS.due}
@@ -84,7 +92,8 @@ function Dates({ form }: { readonly form: Form }) {
 
 function Category({ form, addCategories }: { readonly form: Form; readonly addCategories: ReactNode }) {
   const categories = useDoor(() => readCategories(form.classId));
-  const none = { id: '', name: categories.length ? LABELS.chooseCategory : LABELS.noCategory } as const;
+  const isNone = !categories.length || form.draft.scoring === 'dibels';
+  const none = { id: '', name: isNone ? LABELS.noCategory : LABELS.chooseCategory } as const;
   const add = (
     <>
       {LABELS.noCategories} {addCategories}

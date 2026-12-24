@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
 import { toCompetencyId, toFolderId } from '../../../data-api/ids.ts';
-import type { Choosable } from '../../../data-api/newAssessment.ts';
+import type { Choosable } from '../../../data-api/choosable.ts';
 import { chosenWords, foldersShown } from '../model/choosing.ts';
 
 const plan = toCompetencyId('plan');

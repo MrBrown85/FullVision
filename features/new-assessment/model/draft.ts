@@ -1,39 +1,54 @@
-// A new assessment as it is filled in: what it starts with, what each choice changes, what stops Create, and creating it.
+// An assessment as it is filled in: what it starts with, what each choice changes and what stops a save.
 import { readCategories } from '../../../data-api/assessments.ts';
+import type { AssessmentChoices, NewAssessment } from '../../../data-api/assessmentFields.ts';
+import { ALONE, FIRST_KIND } from '../../../data-api/assessmentFields.ts';
+import { readChoosable } from '../../../data-api/choosable.ts';
 import { readClass } from '../../../data-api/classes.ts';
-import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from '../../../data-api/ids.ts';
-import type { NewScoring, Rubric } from '../../../data-api/newAssessment.ts';
-import {
-  createAssessment,
-  newAssessmentId,
-  readChoosable,
-  readFormStart,
-  readToday,
-} from '../../../data-api/newAssessment.ts';
+import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
+import type { Rubric } from '../../../data-api/newAssessment.ts';
+import { newAssessmentId, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import type { WorkAsked } from '../../../data-api/workAsked.ts';
+import { FIRST_WORK } from '../../../data-api/workAsked.ts';
+import type { Handout } from '../../../data-api/handouts.ts';
+import type { HandoutsDraft } from './handouts.ts';
+import { handoutProblem, NO_HANDOUTS } from './handouts.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 import { readinessOf } from './ready.ts';
+import type { BlankRubric, MadeRubric } from './rubricChosen.ts';
+import { isWritten } from './rubricChosen.ts';
+import { isCloseEarly } from './studentWork.ts';
 
-export interface AssessmentDraft {
-  /** What it is made with, so that one form makes one assessment. */
-  readonly id: AssessmentId;
-  readonly title: string;
-  readonly description: string;
-  readonly categoryId: CategoryId | null;
-  readonly moduleId: ModuleId | null;
-  readonly assigned: string;
-  readonly due: string;
+export interface AssessmentDraft extends AssessmentChoices {
   /** The last day `assigned` held, which `due` follows. */
   readonly followed: string;
-  readonly scoring: NewScoring;
   /** Still on the scoring the last assessment had. */
   readonly isAsLast: boolean;
   /** Max Points as typed. Kept, like the rubric, while another scoring is chosen. */
   readonly points: string;
-  readonly rubricId: RubricId | null;
-  readonly competencyIds: readonly CompetencyId[];
+  /** The Factor while it is being typed, null when the box shows the one it has. */
+  readonly factorTyped: string | null;
+  /** What students are asked to send. */
+  readonly work: WorkAsked;
+  readonly handouts: HandoutsDraft;
+  /** A rubric made for this work, saved with it. It is chosen while `rubricId` is its own. */
+  readonly made: MadeRubric | null;
+  /** The one being written, open or folded away. */
+  readonly blank: BlankRubric | null;
+  /** Rows of pair or group work the teacher ticked or cleared, by row: graded for each student. */
+  readonly each: Readonly<Record<string, boolean>>;
 }
+
+/** What a link to the form already chose. Days as YYYY-MM-DD, '' for none. */
+export interface FormLink {
+  readonly competencyIds: readonly CompetencyId[];
+  readonly assigned: string;
+  readonly due: string;
+}
+
+export const NO_LINK: FormLink = { competencyIds: [], assigned: '', due: '' };
 
 function weekAfter(day: string): string {
   const date = new Date(`${day}T12:00:00Z`);
@@ -41,31 +56,60 @@ function weekAfter(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** The form as it opens. `linked` is what a link to it already chose. */
-export function firstDraft(classId: ClassId, linked: readonly CompetencyId[]): AssessmentDraft {
+/** The form as it opens. */
+export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
   const { scoring } = readFormStart(classId);
-  const today = readToday(classId);
+  const assigned = link.assigned || readToday(classId);
   return {
     id: newAssessmentId(),
     title: '',
     description: '',
     categoryId: null,
     moduleId: null,
-    assigned: today,
-    due: weekAfter(today),
-    followed: today,
+    assigned,
+    due: link.due || weekAfter(assigned),
+    followed: assigned,
     scoring: scoring ?? 'rubric',
     isAsLast: scoring !== null,
     points: '100',
     rubricId: null,
-    competencyIds: readChoosable(classId).flatMap(({ id }) => (linked.includes(id) ? id : [])),
+    competencyIds: readChoosable(classId).flatMap(({ id }) => (link.competencyIds.includes(id) ? id : [])),
+    kind: FIRST_KIND,
+    core: [],
+    factor: 1,
+    factorTyped: null,
+    showsFactored: false,
+    together: ALONE,
+    work: FIRST_WORK,
+    handouts: NO_HANDOUTS,
+    made: null,
+    blank: null,
+    each: {},
   };
 }
 
-/** The due date stays a week after, until the teacher sets one of their own. */
-export function withAssigned(draft: AssessmentDraft, assigned: string): AssessmentDraft {
+/** The form for work that is already there. */
+export function draftOf(
+  { outOf, ...choices }: NewAssessment,
+  work: WorkAsked = FIRST_WORK,
+  list: readonly Handout[] = [],
+): AssessmentDraft {
+  const points = String((choices.scoring === 'points' && outOf) || 100);
+  const typed = { points, followed: choices.assigned, isAsLast: false, factorTyped: null };
+  return { ...choices, ...typed, work, handouts: { ...NO_HANDOUTS, list }, made: null, blank: null, each: {} };
+}
+
+/** What the draft would be saved as. */
+export function workOf(draft: AssessmentDraft): NewAssessment {
+  const { points, isAsLast: _isAsLast, followed: _followed, factorTyped: _typed, ...rest } = draft;
+  const { work: _work, handouts: _handouts, made: _made, blank: _blank, each: _each, ...choices } = rest;
+  return { ...choices, outOf: pointsFrom(points) };
+}
+
+/** The due date stays a week after, until the teacher sets one of their own. `mayFill`: one with none is given one. */
+export function withAssigned(draft: AssessmentDraft, assigned: string, mayFill = true): AssessmentDraft {
   if (!assigned) return { ...draft, assigned };
-  const follows = !draft.due || draft.due === weekAfter(draft.followed);
+  const follows = draft.due ? draft.due === weekAfter(draft.followed) : mayFill;
   return { ...draft, assigned, followed: assigned, due: follows ? weekAfter(assigned) : draft.due };
 }
 
@@ -74,11 +118,21 @@ export const isFromRubric = (draft: AssessmentDraft, rubrics: readonly Rubric[])
   draft.scoring === 'rubric' && Boolean(rubrics.find(({ id }) => id === draft.rubricId)?.competencyIds);
 
 /** Whether leaving would lose anything. */
-export const isFilledIn = (draft: AssessmentDraft, first: AssessmentDraft): boolean =>
-  !isSame({ ...draft, isAsLast: first.isAsLast, followed: first.followed }, first);
+export function isFilledIn(draft: AssessmentDraft, first: AssessmentDraft): boolean {
+  const { isAsLast, followed, factorTyped } = first;
+  const link = draft.handouts.link?.address.trim() ? draft.handouts.link : null; // an empty row for one is nothing
+  const { blank } = isWritten(draft.blank) ? draft : first;
+  return !isSame({ ...draft, isAsLast, followed, factorTyped, blank, handouts: { ...draft.handouts, link } }, first);
+}
 
-export const discardMessage = (draft: AssessmentDraft): string =>
-  `${draft.title.trim() || 'This assessment'} hasn’t been created.`;
+/** Before it is left. `isEdit`: only the changes are lost. */
+export function discardQuestion(draft: AssessmentDraft, isEdit: boolean) {
+  const title = draft.title.trim();
+  if (isEdit)
+    return { title: LABELS.discardChanges, message: `Your changes to ${title || 'this assessment'} aren’t saved.` };
+  const lost = draft.made ? ' The rubric you made for it isn’t kept either.' : '';
+  return { title: LABELS.discardTitle, message: `${title || 'This assessment'} hasn’t been created.${lost}` };
+}
 
 export const isDueEarly = (draft: AssessmentDraft): boolean =>
   Boolean(draft.assigned && draft.due && draft.due < draft.assigned);
@@ -97,36 +151,41 @@ export function seenFrom(classId: ClassId, draft: AssessmentDraft): string {
 export const countsTowardNone = (classId: ClassId, draft: AssessmentDraft): boolean =>
   !draft.competencyIds.length && readChoosable(classId).length > 0 && readClass(classId)?.gradingStyle !== 'letter';
 
+/** A reading benchmark counts toward no grade, so it needs none. */
 export const needsCategory = (classId: ClassId, draft: AssessmentDraft): boolean =>
-  !draft.categoryId && readCategories(classId).length > 0;
+  !draft.categoryId && draft.scoring !== 'dibels' && readCategories(classId).length > 0;
 
-/** What stops Create, and the part of the form it is about. */
+/** Everyone in the class is left out. */
+function isForNobody(classId: ClassId, { together }: AssessmentDraft): boolean {
+  const students = together.leftOut.length ? readStudents(classId, 'lastName') : [];
+  return students.length > 0 && students.every(({ id }) => together.leftOut.includes(id));
+}
+
+/** What stops a save, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'category' | 'rubric' | 'points' | 'competencies' | 'form';
+  readonly at: 'title' | 'handouts' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'close' | 'form';
   readonly words: string;
 }
 
-export function stopOf(classId: ClassId, draft: AssessmentDraft): Stop | null {
+/** `opened` is the draft as it was, for work already there: one with no competencies is saved as it was, unless its
+    scoring or its competencies change. */
+export function stopOf(classId: ClassId, draft: AssessmentDraft, opened: AssessmentDraft | null = null): Stop | null {
   if (!draft.title.trim()) return { at: 'title', words: 'Title is required' };
+  const unread = handoutProblem(draft.handouts);
+  if (unread) return { at: 'handouts', words: unread };
   if (needsCategory(classId, draft))
     return {
       at: 'category',
       words: 'This class has categories, so each assignment needs one to count toward the grade.',
     };
+  if (isForNobody(classId, draft)) return { at: 'students', words: LABELS.noStudents };
   if (draft.scoring === 'points' && pointsFrom(draft.points) === null)
     return { at: 'points', words: 'Max Points is a number above 0, up to 9,999.' };
-  if (draft.scoring === 'competencies' && !draft.competencyIds.length)
+  const isAsOpened =
+    opened?.scoring === draft.scoring && isSame([...opened.competencyIds].sort(), [...draft.competencyIds].sort());
+  if (draft.scoring === 'competencies' && !draft.competencyIds.length && !isAsOpened)
     return { at: 'competencies', words: 'Choose at least one competency to score.' };
+  if (isCloseEarly(draft)) return { at: 'close', words: LABELS.closeEarly };
   if (readinessOf(classId) !== 'ready') return { at: 'form', words: LABELS.notWhole };
   return null;
-}
-
-/** Creates it, or says what stopped it. */
-export function draftCreated(classId: ClassId, draft: AssessmentDraft): Stop | null {
-  const stop = stopOf(classId, draft);
-  if (stop) return stop;
-  const { points, isAsLast: _isAsLast, followed: _followed, ...work } = draft;
-  const answer = createAssessment(classId, { ...work, outOf: pointsFrom(points) });
-  if (answer === 'created') return null;
-  return { at: 'form', words: answer === 'not found' ? LABELS.notFound : LABELS.notAllowed };
 }

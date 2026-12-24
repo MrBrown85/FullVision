@@ -22,9 +22,18 @@ import {
 } from './helpers/pin-save-paths.js';
 import { noteChoice } from '../data-api/changes.ts';
 import { readGrade } from '../data-api/grades.ts';
+import { undoChange } from '../data-api/undo.ts';
 import { createAssessment, readFormStart } from '../data-api/newAssessment.ts';
-import { draftCreated, withAssigned } from '../features/new-assessment/model/draft.ts';
-import { formCreated, goneWords, openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
+import { withAssigned } from '../features/new-assessment/model/draft.ts';
+import {
+  goneWords,
+  openEdit,
+  openForm,
+  stopOfForm,
+  withDraft,
+  withNews,
+} from '../features/new-assessment/model/form.ts';
+import { draftCreated, formSaved, questionsBefore } from '../features/new-assessment/model/saving.ts';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 
 // The box that asks before what is typed is lost: it needs a real browser's window.
@@ -137,12 +146,19 @@ function byToday(choices) {
   if (choices.scoring) PRESS.scoring(choices.scoring);
   for (const [what, value] of choices.steps ?? []) PRESS[what](value);
   if (choices.points) put('af-maxpoints', choices.points, 'input');
-  click(document.querySelector('.af-actions .btn-primary[data-action="saveNewAssess"]'));
+  if (choices.kind) put('af-evidence', choices.kind, 'change');
+  if (choices.factor) put('af-weight', String(choices.factor), 'change');
+  if (choices.showsFactored) {
+    FactorField.refreshFactored(document); // the page puts the switch in a moment later
+    tick(field('af-factored'), true);
+  }
+  for (const code of choices.core ?? []) click(document.querySelector(`.af-cc-chip[data-cc="${code}"]`));
+  click(document.querySelector('.af-actions .btn-primary'));
 }
 
 /** The new form, by the rules its page calls for the same presses. */
 function byNew({ rubric, assigned, steps = [], ...rest }) {
-  let form = openForm(CID, []);
+  let form = openForm(CID);
   const change = changes => (form = withDraft(form, { ...form.draft, ...changes }));
   if (assigned !== undefined) change(withAssigned(form.draft, assigned));
   if (rest.competencyIds) change({ competencyIds: rest.competencyIds });
@@ -259,6 +275,13 @@ const CASES = {
   'the scoring of the last work: points': [base, { scoreMode: 'points', maxPoints: 20 }],
   'the scoring of the last work: complete': [base, { scoreMode: 'complete', maxPoints: 1 }],
   'the scoring of the last work: a rubric': [base, { rubricId: PLAIN }],
+  'a type, Core Competencies and a Factor': [
+    { ...base, kind: 'lab', core: ['CT', 'COM'], factor: 2.5, scoring: 'competencies', competencyIds: [SEC_Q] },
+  ],
+  'points that students see times the Factor': [
+    { ...base, scoring: 'points', points: '6', factor: 4, showsFactored: true },
+  ],
+  'a Factor on points that students don’t see': [{ ...base, scoring: 'points', points: '6', factor: 0.5 }],
   'a class with no categories': [{ title: 'Cell Lab' }, undefined, { categories: [] }],
   'a category that counts for nothing': [
     base,
@@ -321,7 +344,7 @@ it.each([
   ['complete', { scoreMode: 'complete', maxPoints: 1 }],
 ])('starts as today’s form does, after %s', (_name, last) => {
   openToday('both', last);
-  const { draft } = openForm(CID, []);
+  const { draft } = openForm(CID);
   expect({
     title: draft.title,
     assigned: draft.assigned,
@@ -330,7 +353,7 @@ it.each([
     module: draft.moduleId ?? '',
     scoring: TODAY_MODE[draft.scoring] ?? draft.scoring,
     points: draft.points,
-    factor: 1, // the new form has none, so its work counts once
+    factor: draft.factor,
     rubric: draft.rubricId ?? '',
     ticked: draft.competencyIds,
     isAsLast: draft.isAsLast,
@@ -355,7 +378,7 @@ it.each(['categoryId', 'moduleId', 'rubricId', 'competencyIds'])(
     openToday('both');
     await settle();
     session.since();
-    const { draft } = openForm(CID, []);
+    const { draft } = openForm(CID);
     const work = { ...draft, title: 'Quiz', categoryId: TASKS, scoring: 'rubric', outOf: null };
     const before = getAssessments(CID).length;
     expect(createAssessment(CID, { ...work, [what]: what === 'competencyIds' ? [U(99)] : U(99) })).toBe('not found');
@@ -377,7 +400,7 @@ it('makes one, however often it is asked with the same form', async () => {
   openToday('both');
   await settle();
   session.since();
-  const draft = { ...openForm(CID, []).draft, title: 'Quiz', categoryId: TASKS, scoring: 'complete' };
+  const draft = { ...openForm(CID).draft, title: 'Quiz', categoryId: TASKS, scoring: 'complete' };
   expect([draftCreated(CID, draft), draftCreated(CID, draft)]).toEqual([null, null]);
   await settle();
   expect(draftCreated(CID, draft)).toBeNull(); // its id is the server's now
@@ -389,9 +412,9 @@ it('makes one, however often it is asked with the same form', async () => {
 it('starts on the day it is opened, though nothing in the class has changed since yesterday', () => {
   openToday('both');
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T20:00:00Z') });
-  expect(openForm(CID, []).draft).toMatchObject({ assigned: '2026-12-23', due: '2026-12-30' });
+  expect(openForm(CID).draft).toMatchObject({ assigned: '2026-12-23', due: '2026-12-30' });
   vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
-  expect(openForm(CID, []).draft).toMatchObject({ assigned: '2026-12-24', due: '2026-12-31' });
+  expect(openForm(CID).draft).toMatchObject({ assigned: '2026-12-24', due: '2026-12-31' });
   vi.useRealTimers();
 });
 
@@ -400,7 +423,7 @@ it('counts, or stops, when the competencies it is scored by leave the class and 
   const today = await outcome('proficiency', undefined, undefined, () => byToday(choices));
   const now = await outcome('proficiency', undefined, undefined, () => {
     const { competencyIds, ...rest } = choices;
-    let form = openForm(CID, []);
+    let form = openForm(CID);
     form = withDraft(form, { ...form.draft, ...rest, competencyIds });
     for (const sections of [[], inFolders([null, null, null]).sections]) {
       saveLearningMap(CID, { ...inFolders([null, null, null]), sections });
@@ -419,7 +442,7 @@ it('stops once when its rubric is deleted elsewhere, with all else kept, then ma
   const choices = { ...base, scoring: 'competencies', competencyIds: [SEC_P, SEC_L] };
   const today = await outcome('proficiency', undefined, undefined, () => byToday(choices));
   const now = await outcome('proficiency', undefined, undefined, () => {
-    let form = openForm(CID, []);
+    let form = openForm(CID);
     form = withDraft(form, { ...form.draft, ...base, scoring: 'rubric', rubricId: SCORED });
     expect(form.draft.competencyIds).toEqual([SEC_P, SEC_L]); // the rubric's own
     _cache.rubrics[CID] = getRubrics(CID).filter(({ id }) => id !== SCORED);
@@ -428,11 +451,9 @@ it('stops once when its rubric is deleted elsewhere, with all else kept, then ma
     expect(form.draft).toMatchObject({ rubricId: null, scoring: 'rubric', competencyIds: [SEC_P, SEC_L] });
     expect(goneWords(form.gone)).toBe('No longer in this class, so taken off here: Lab Report.');
     const had = getAssessments(CID).length;
-    const first = formCreated(form);
-    expect(first.stop).toEqual({ at: 'rubric', words: goneWords(form.gone) });
+    expect(stopOfForm(form)).toEqual({ at: 'rubric', words: goneWords(form.gone) });
     expect(getAssessments(CID)).toHaveLength(had);
-    expect(first.form.draft).toEqual(form.draft);
-    expect(formCreated(first.form).stop).toBeNull();
+    expect(draftCreated(CID, form.draft)).toBeNull();
   });
   expect(now.made).toHaveLength(1);
   expect(now.made[0]).toMatchObject({ tagIds: [P1, L1] });
@@ -445,13 +466,14 @@ it('stops once when its rubric is deleted elsewhere, with all else kept, then ma
 
 it('uses the rubric chosen in place of one deleted elsewhere, with no stop left over', async () => {
   const made = await outcome('proficiency', undefined, undefined, () => {
-    let form = openForm(CID, []);
+    let form = openForm(CID);
     form = withDraft(form, { ...form.draft, ...base, scoring: 'rubric', rubricId: SCORED });
     _cache.rubrics[CID] = getRubrics(CID).filter(({ id }) => id !== SCORED);
     noteChoice();
-    form = formCreated(withNews(form, [])).form;
+    form = withNews(form, []);
     form = withDraft(form, { ...form.draft, rubricId: PLAIN });
-    expect(formCreated(form).stop).toBeNull();
+    expect(stopOfForm(form)).toBeNull();
+    expect(draftCreated(CID, form.draft)).toBeNull();
   });
   expect(made.made).toEqual([expect.objectContaining({ rubricId: PLAIN, tagIds: [P1, L1] })]);
 });
@@ -461,7 +483,7 @@ it('names what left the class, though the teacher typed before the page had draw
   await settle();
   let form;
   const Page = () => {
-    form = useNewAssessment(CID, []);
+    form = useNewAssessment({ classId: CID, link: openForm(CID).link, edit: null });
     return null;
   };
   const root = createRoot(document.createElement('div'));
@@ -479,4 +501,72 @@ it('names what left the class, though the teacher typed before the page had draw
   await vi.waitFor(() => expect(form.draft.title).toBe('Lab'));
   expect(form).toMatchObject({ gone: ['Unit 1'], draft: { moduleId: null } });
   root.unmount();
+});
+
+/** One change to work already there, by today's Edit form. */
+function editToday(choices) {
+  click(document.querySelector(`[data-action="editAssess"][data-aid="${OLD}"]`));
+  byToday(choices);
+}
+/** The same by the new one, for a teacher who says yes to whatever it asks. Answers with what it asked. */
+function editNew(choices) {
+  let form = openEdit(CID, OLD);
+  if (choices.assigned !== undefined) form = withDraft(form, withAssigned(form.draft, choices.assigned, false));
+  const { assigned: _assigned, ...rest } = choices;
+  form = withDraft(form, { ...form.draft, ...rest });
+  const asked = questionsBefore(form, 'save');
+  const saved = formSaved(form, 'save');
+  expect(saved.stop).toBeNull();
+  return { asked, saved };
+}
+const yes = () => document.querySelector('.confirm-overlay .confirm-ok, .confirm-overlay [data-confirm="ok"]');
+
+const EDITS = {
+  'nothing at all': [{}],
+  'its title and description': [{ title: 'Lab 2', description: 'Bring goggles.' }],
+  'its category': [{ categoryId: TASKS }],
+  'its Factor': [{ factor: 2 }],
+  'its due date': [{ due: '2026-09-20' }],
+  'its type and a Core Competency': [{ kind: 'project', core: ['PAR'] }],
+};
+describe.each(['proficiency', 'both'])('in a %s class, changing work already scored', style => {
+  it.each(Object.entries(EDITS))('stores, sends and grades %s as today’s form does', async (_name, [choices]) => {
+    const all = () => ({ made: structuredClone(getAssessments(CID)[0]), grades: gradesNow() });
+    const run = async make => {
+      openToday(style);
+      await settle();
+      session.since();
+      make();
+      await settle();
+      const sent = session.since().filter(([name]) => name !== 'patch_teacher_preferences');
+      const result = JSON.parse(JSON.stringify({ ...all(), sent }));
+      closePages();
+      clearClass(CID);
+      localStorage.clear();
+      return result;
+    };
+    const today = await run(() => {
+      editToday(choices);
+      if (yes()) click(yes());
+    });
+    expect(await run(() => editNew(choices))).toEqual(today);
+  });
+});
+
+/** Everyone's grade, as it stands. */
+function gradesNow() {
+  clearProfCache();
+  return STUDENTS.map(({ id }) => [studentGradeSummary(CID, id), getOverallProficiency(CID, id)]);
+}
+
+it('takes back only what moved grades, and leaves the rest of the save', () => {
+  openToday('both');
+  const before = gradesNow();
+  const { asked, saved } = editNew({ title: 'Lab 2', factor: 3, categoryId: TASKS });
+  expect(asked[0].title).toBe('Change How This Counts?');
+  expect(getAssessments(CID)[0]).toMatchObject({ title: 'Lab 2', weight: 3, categoryId: TASKS });
+  undoChange(saved.undo);
+  expect(getAssessments(CID)[0]).toMatchObject({ title: 'Lab 2', categoryId: TESTS });
+  expect(getAssessments(CID)[0].weight).toBeUndefined();
+  expect(gradesNow()).toEqual(before);
 });
