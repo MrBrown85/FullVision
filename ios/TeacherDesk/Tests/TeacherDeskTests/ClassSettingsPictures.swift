@@ -7,7 +7,9 @@ import Testing
 
 extension GradebookPictures {
   /// Class Settings' tabs in a 1440 window, tall enough for most of each.
-  @Test(.enabled(if: folder != nil), arguments: ["students", "grading"])
+  @Test(
+    .enabled(if: folder != nil),
+    arguments: ["students", "grading", "questionnaires", "student-page", "terms", "competencies", "new"])
   func takesClassSettings(_ tab: String) async throws {
     let mac = try OneMac()
     let desk = try mac.desk()
