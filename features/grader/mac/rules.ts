@@ -1,3 +1,4 @@
+export { noteReadOf } from './note.ts';
 export {
   boxTicked,
   cellNow,

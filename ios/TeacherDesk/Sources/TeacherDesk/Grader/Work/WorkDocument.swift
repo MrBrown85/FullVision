@@ -153,7 +153,8 @@ final class WorkDocument: NSView {
       }
     }
     put(under, CGSize(width: min(640, seen.width - laid.covered - 2 * edge), height: under.tall), gap: gap)
-    let spare = 2 * laid.spare.width
+    // At the right there is at least what the rubric is over, to pull the page out from under it.
+    let spare = laid.spare.width + max(laid.spare.width, look.covered - laid.covered)
     // A page wider than the pane keeps its left in reach.
     let wide = max(seen.width, widest + 2 * edge + laid.covered) + spare
     let over = max(0, (widest + 2 * edge + laid.covered - seen.width) / 2)

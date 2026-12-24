@@ -69,7 +69,12 @@ struct CommentOffers: View {
           .buttonStyle(.plain)
           .foregroundStyle(Look.text2)
           .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-            BankList(levels: bank.levels.map { BankShelf(name: $0.name, level: $0.level, picks: $0.picks) }) { put($0) }
+            BankList(
+              levels: bank.levels.map { BankShelf(name: $0.name, level: $0.level, picks: $0.picks) }, pick: put
+            ) {
+              isOpen = false
+              grader.editRubric()
+            }
           }
           ForEach(bank.offers, id: \.text) { pick($0.text, count: $0.count) }
           if bank.canAdd || isAdded { add }
@@ -155,6 +160,8 @@ struct BankShelf {
 struct BankList: View {
   let levels: [BankShelf]
   let pick: (String) -> Void
+  /// Opens the rubric to change them.
+  var edit: (() -> Void)?
   @State private var search = ""
   @FocusState private var isSearching: Bool
 
@@ -183,6 +190,7 @@ struct BankList: View {
           }
         }
       }
+      if let edit { Button(Labels.editComments, action: edit).buttonStyle(.link) }
     }
     .padding(Look.space3)
     .frame(width: 520)

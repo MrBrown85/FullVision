@@ -10,8 +10,6 @@ struct GraderHalves<Grading: View>: View {
   let focus: FocusState<Grader.Focus?>.Binding
   @ViewBuilder let grading: Grading
 
-  /// Narrower than this, the work is over the rubric and there is no edge between them.
-  private static var stacked: CGFloat { 876 }
   /// The rubric over the work stands off the page's edge.
   private static var offEdge: CGFloat { 8 }
 
@@ -21,7 +19,7 @@ struct GraderHalves<Grading: View>: View {
     Group {
       if !grader.work.isBeside {
         grading
-      } else if total <= Self.stacked {
+      } else if total <= WorkEdge.stacked {
         VStack(spacing: 0) {
           work(covered: 0).frame(maxHeight: .infinity)
           Divider()

@@ -65,6 +65,8 @@ final class Grader: Identifiable {
   var revising: Revising?
   /// Print Rubrics or Print Scores, open over the Grader.
   var printing: PrintWork?
+  /// The rubric's editor is over it, and this is what asks for it.
+  var editingRubric: Talking?
   /// All Caught Up, after the last student of a run through the Inbox.
   var caughtUp: Rules.CaughtUp?
   /// Answers to a reflection, half written, for as long as the Grader is open.

@@ -57,6 +57,13 @@ struct GraderSheet: View {
     .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
     .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
     .sheet(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
+    .sheet(
+      isPresented: Binding {
+        grader.editingRubric != nil
+      } set: {
+        if !$0 { grader.editingRubric = nil }
+      }
+    ) { if let talking = grader.editingRubric { RubricFromGrader(talking: talking) } }
     .spoken(grader.told?.words)
     .spoken(shown.bar.name)
     .accessibilityElement(children: .contain)
@@ -167,23 +174,26 @@ private struct GraderTop: View {
 
   private var hasMore: Bool {
     let shown = grader.shown
-    return shown.offersLevelWords || shown.print != nil || shown.unsubmit != nil || grader.work.isBeside
+    return shown.offersLevelWords || shown.print != nil || shown.unsubmit != nil || canFloat
   }
+
+  /// With the work above the rubric there is no edge between them, and nothing to float.
+  private var canFloat: Bool { grader.work.isBeside && !grader.work.edge.isStacked }
 
   private var more: some View {
     Menu {
       if grader.shown.offersLevelWords {
         Toggle(
-          Labels.levelWords,
+          Labels.levelWords, systemImage: "text.below.rectangle",
           isOn: Binding {
             grader.hasLevelWords
           } set: {
             grader.showLevelWords($0)
           })
       }
-      if grader.work.isBeside {
+      if canFloat {
         Toggle(
-          Labels.rubricOver,
+          Labels.rubricOver, systemImage: "rectangle.righthalf.inset.filled",
           isOn: Binding {
             grader.work.edge.isOver
           } set: { _ in
@@ -191,7 +201,7 @@ private struct GraderTop: View {
           })
       }
       if let print = grader.shown.print {
-        Button(print.label) { grader.print() }
+        Button(print.label, systemImage: "printer") { grader.print() }
       }
       if let asks = grader.shown.unsubmit {
         Divider()

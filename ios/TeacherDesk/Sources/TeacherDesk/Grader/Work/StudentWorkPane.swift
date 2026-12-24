@@ -91,6 +91,7 @@ struct WorkSaid: View {
 struct WorkChips: View {
   let says: Rules.GraderWorkSide
   let grader: Grader
+  @State private var isTelling = false
 
   private var work: StudentWork { grader.work }
 
@@ -131,7 +132,15 @@ struct WorkChips: View {
           .help(chip.line)
           .accessibilityLabel(chip.line)
       } else {
-        Chip(words: chip.words).help(chip.line).accessibilityLabel(chip.line)
+        Button {
+          isTelling = true
+        } label: {
+          Chip(words: chip.words)
+        }
+        .buttonStyle(.plain)
+        .help(chip.line)
+        .accessibilityLabel(chip.line)
+        .popover(isPresented: $isTelling, arrowEdge: .bottom) { Text(chip.line).padding(Look.space3) }
       }
     }
   }
