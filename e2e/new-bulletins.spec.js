@@ -1,4 +1,4 @@
-// The rebuilt Bulletins page (features/bulletins/), to read. Each test names the lines of
+// The rebuilt Bulletins page (features/bulletins/), to read. Writing is new-bulletins-write.spec.js. Each test names the lines of
 // docs/plans/observations-bulletins-parity.md it holds. That its words and counts are today's own is
 // tests/bulletins-same-as-today.test.js.
 import AxeBuilder from '@axe-core/playwright';
@@ -15,7 +15,7 @@ const link = (within, name) => within.getByRole('link', { name });
 const tab = (page, name) => link(page.getByRole('navigation'), name);
 
 /** An address in today's FullVision, at the sample class. */
-const today = (path, asks) => `https://fullvision.ca${path}?${new URLSearchParams({ course: 'sci8', ...asks })}`;
+const today = path => `https://fullvision.ca${path}?course=sci8`;
 
 /** Reads them again, as coming back to the tab does. */
 const comeBack = page => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -59,16 +59,17 @@ test.describe('in Demo Mode', () => {
     await expect(card(page, 'Seen by All 27')).toContainText('Photo');
   });
 
-  test('leads to today’s page for what it can’t do yet (N4 T3 T10)', async ({ page }) => {
-    const ids = [1, 2, 3].map(n => `00000000-0000-4000-8000-00000000b00${n}`);
-    const at = (within, name) => expect(link(within, name));
-    await at(main(page), 'Write a Bulletin').toHaveAttribute('href', today('/bulletins', { write: '1' }));
-    await at(main(page), 'View as Student').toHaveAttribute('href', today('/bulletins'));
+  test('leads to the linked work, the link and each picture, and to today’s page for View as Student (N4 T3 T5 T6 T10)', async ({
+    page,
+  }) => {
+    await expect(link(main(page), 'View as Student')).toHaveAttribute('href', today('/bulletins'));
     const [form, reading] = [card(page, 'Lab safety form'), card(page, 'Read the Cell Theory')];
-    await at(form, 'Open in Today’s FullVision').toHaveAttribute('href', today('/bulletins', { seen: ids[0] }));
-    await at(form, 'Cell Microscope Lab').toHaveAttribute('href', today('/assignments', { open: 'sci8a1' }));
-    await at(reading, 'Cell Theory Reading').toHaveAttribute('href', today('/bulletins', { open: ids[1] }));
+    const lab = '/assignments?course=sci8&open=sci8a1';
+    await expect(link(form, 'Cell Microscope Lab')).toHaveAttribute('href', lab);
     await expect(reading).toContainText('PDF · Cell Theory Reading 2 Pages');
+    const pageTwo = link(reading, 'Page 2 of Cell Theory Reading');
+    await expect(pageTwo).toHaveAttribute('href', /^\/assets\/sample/);
+    await expect(pageTwo).toHaveAttribute('target', '_blank');
 
     const video = link(reading, 'Cell Theory Video');
     await expect(video).toHaveText('Cell Theory Videokhanacademy.orgStudents are asked before it opens');
@@ -80,7 +81,7 @@ test.describe('in Demo Mode', () => {
     const gliding = () =>
       cards(page).evaluateAll(all => all.filter(each => getComputedStyle(each).animationName !== 'none').length);
     expect(await gliding()).toBe(0);
-    const held = link(card(page, 'Lab safety form'), 'Open in Today’s FullVision');
+    const held = card(page, 'Lab safety form').getByRole('button', { name: 'More' });
     await held.focus();
     await post(page, 'Bring a calculator.');
     await comeBack(page);
@@ -136,7 +137,7 @@ test.describe('in Demo Mode', () => {
     await comeBack(page);
     await expect(main(page)).toContainText('Nothing Posted YetWrite the first bulletin above.');
     await expect(main(page)).toContainText('Students cannot see Bulletins until the Student Page is turned on.');
-    const settings = today('/dashboard', { manage: 'student-page' });
+    const settings = '/class-settings?manage=student-page&class=sci8';
     await expect(link(main(page), 'Class Settings →')).toHaveAttribute('href', settings);
     await expect(link(main(page), 'View as Student')).toHaveCount(0);
   });
@@ -216,11 +217,11 @@ test.describe('signed in', () => {
   });
 
   test('offers nothing to write with where the server has no bulletins (M10)', async ({ page }) => {
-    await expect(link(main(page), 'Write a Bulletin')).toBeVisible();
+    await expect(main(page).getByRole('button', { name: /^Write to/ })).toBeVisible();
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();
     await answer(page, ONE, null, { message: 'Could not find the function', code: 'PGRST202' });
     await expect(main(page)).toContainText('Bulletins are not available yet.');
-    await expect(link(main(page), 'Write a Bulletin')).toHaveCount(0);
+    await expect(main(page).getByRole('button', { name: /^Write to/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Try Again', exact: true })).toHaveCount(0);
   });
 

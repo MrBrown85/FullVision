@@ -5,6 +5,7 @@ import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { isDeleted } from './deletedObservation.ts';
 import type { ClassId, StudentId } from './ids.ts';
+import { toObservationId } from './ids.ts';
 import './layer.ts';
 import {
   courseGradeMode,
@@ -166,7 +167,7 @@ function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['
 export const notesOf = (classId: ClassId, studentId: StudentId) =>
   listOf(getStudentQuickObs(classId, studentId))
     .map(fieldsOf)
-    .filter(({ id }) => !isDeleted(studentId, id));
+    .filter(({ id }) => !isDeleted(studentId, toObservationId(id)));
 
 type SentPart = keyof SentLoads;
 
