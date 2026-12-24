@@ -8,9 +8,6 @@ import { comment, inShort, MADE_CLASS, tallsApart, tallsOf, wordsOn } from '../f
 
 const LIST = 'features/print-reports/tests/sides.json';
 const TALL = { letter: 792, legal: 1008 };
-/** Helvetica Neue, the sheets' own, is on Macs alone. GitHub's computers have Arial's twin, as wide in every letter. */
-const FACES = process.platform === 'darwin' ? ['Helvetica Neue', 'Arial'] : ['Arial'];
-
 const MAKE = `
   import { reportPage } from './scripts/build-door-pack.mjs';
   import { pack } from './scripts/build-teacher-pack.mjs';
@@ -83,18 +80,26 @@ async function faultsOf(page, sides, size) {
   return faults;
 }
 
-for (const size of ['letter', 'legal']) {
-  test(`${size}: each side prints once, whole, on its own page, and where the list has it (AB1 AB2 AB5 AB10 AB15 AB16)`, async ({
+for (const [size, face] of [
+  ['letter', 'Helvetica Neue'],
+  ['legal', 'Helvetica Neue'],
+  ['letter', 'Arial'],
+  ['legal', 'Arial'],
+]) {
+  test(`${size} in ${face}: each side prints once, whole, on its own page, and as the list has it (AB1 AB2 AB5 AB10 AB15 AB16)`, async ({
     page,
   }) => {
-    for (const face of FACES) {
-      const filled = await fill(page, size, face);
-      if (process.env.FV_SIDES) writeList(filled, size, face);
-      expect(apartFromList(filled, size, face)).toEqual([]);
-      expect(filled.sides.every(({ length }) => length % 2 === 0)).toBe(true);
-      expect(filled.sides.flat(2).filter(piece => piece.isTooLong)).toEqual([]);
-      expect(await faultsOf(page, filled.sides, size)).toEqual([]);
-    }
+    // GitHub's computers have Arial's twin, Liberation Sans, as wide in every letter.
+    test.skip(
+      face === 'Helvetica Neue' && process.platform !== 'darwin',
+      'Helvetica Neue is on Macs alone: run this on a Mac.',
+    );
+    const filled = await fill(page, size, face);
+    if (process.env.FV_SIDES) writeList(filled, size, face);
+    expect(apartFromList(filled, size, face)).toEqual([]);
+    expect(filled.sides.every(({ length }) => length % 2 === 0)).toBe(true);
+    expect(filled.sides.flat(2).filter(piece => piece.isTooLong)).toEqual([]);
+    expect(await faultsOf(page, filled.sides, size)).toEqual([]);
   });
 }
 
