@@ -198,6 +198,17 @@ test.describe('in Demo Mode', () => {
     await expect(yes).toHaveCount(1);
   });
 
+  test('a double-click on × in a student’s row takes off one file', async ({ page }) => {
+    const placed = rows(page).first().locator('[data-placed]');
+    await drop(rows(page).first(), ['1.jpg', '2.jpg', '3.jpg']);
+    await expect(placed).toHaveCount(3);
+    await placed
+      .first()
+      .getByRole('button', { name: /^Take this file off/ })
+      .dblclick();
+    await expect(placed).toHaveCount(2);
+  });
+
   test('Back finds a class by the id it had before the server named it, with another class open since', async ({
     page,
   }) => {
