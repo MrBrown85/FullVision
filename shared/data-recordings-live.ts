@@ -46,8 +46,10 @@ interface LiveSending {
   version?: number | string;
   transcript?: RecTranscript | null;
   parts?: LivePartRow[];
-  first?: { sent_at?: string | null; parts?: LivePartRow[] } | null;
+  first?: { submission_id?: string; sent_at?: string | null; parts?: LivePartRow[] } | null;
   comments?: RecComment[];
+  /** 0 until its comments are first saved. */
+  comments_rev?: number;
   teacher_transcript?: RecTranscript | null;
 }
 /** A link a student sent in place of a recording. */
@@ -289,6 +291,13 @@ export const RecordingDataLive = (function () {
       var r = find(cid, aid, sid);
       return r ? JSON.parse(JSON.stringify(r.comments || [])) : [];
     },
+    /** On one sent again, the comments made on the first sending, and whether any were saved on this one since. Null on a
+        first sending. The new app asks this (data-api/recordings.ts). */
+    firstComments: function (cid: string, aid: string, sid: string) {
+      const r = find(cid, aid, sid);
+      const was = r && r.first && cache[cid].recordings.find(each => each.submission_id === r.first!.submission_id);
+      return was ? { comments: was.comments || [], areSaved: Boolean(r.comments_rev) } : null;
+    },
     saveComments: function (cid: string, aid: string, sid: string, list: RecComment[]) {
       var r = find(cid, aid, sid);
       if (!r) return Promise.reject(new Error('not_found'));
@@ -301,6 +310,7 @@ export const RecordingDataLive = (function () {
           text: String(c.text || ''),
         }));
       r.comments = clean;
+      r.comments_rev = (r.comments_rev || 0) + 1;
       var key = typeof _newEntryId === 'function' ? _newEntryId() : undefined;
       return write('save_recording_comments', {
         p_submission_id: r.submission_id,

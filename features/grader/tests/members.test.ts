@@ -63,8 +63,25 @@ it('counts on the button the ticks of whoever’s pages show, on a row graded fo
     readMarked: (_: unknown, id: StudentId) => (id === ben.id ? BENS : madeMarked()),
   };
   const counted = (shownId: StudentId) =>
-    rowCard({ cell, unit: UNIT, rows: EACH, marking, students: everyone, shownId }, row, ticked).checklist?.text;
-  expect([ana.id, ben.id].map(counted)).toEqual(['Checklist', '1']);
+    rowCard({ cell, unit: UNIT, rows: EACH, marking, students: everyone, shownId }, row, ticked).checklist;
+  expect(counted(ana.id)).toEqual({ text: 'Checklist', spoken: 'Checklist for Ideas, Ana Abe, 0 ticked' });
+  expect(counted(ben.id)).toEqual({ text: '1', spoken: 'Checklist for Ideas, Ben Bo, 1 ticked' });
+  // Everyone apart on a group's row: it opens each one's, so it counts nobody's.
+  const allApart = apart(ana.id, ben.id, cy.id);
+  expect(
+    rowCard(
+      {
+        cell: { ...cell, studentId: ben.id },
+        unit: { ...UNIT, studentId: ben.id },
+        rows: allApart,
+        marking,
+        students: everyone,
+        shownId: ben.id,
+      },
+      row,
+      ticked,
+    ).checklist,
+  ).toEqual({ text: 'Checklist', spoken: 'Checklist for Ideas, each student’s' });
 });
 
 it('saves a group’s row for one still with the group there, never for one apart on it (P23, P24)', () => {
