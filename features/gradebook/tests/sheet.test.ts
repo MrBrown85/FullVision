@@ -128,7 +128,7 @@ it('leaves the rows the search finds, and says so when it finds none', () => {
   ]);
   const none = readSheet(CLASS, { ...SCORES, search: 'nobody' }, door());
   expect(none.rows).toEqual([]);
-  expect(none.empty).toEqual({ text: 'No students match “nobody”.', wayOut: 'clearSearch' });
+  expect(none.empty).toEqual({ text: 'No students match “nobody”.', hint: '', wayOut: 'clearSearch' });
 });
 
 it('sorts by Overall, and says what each sort button does next', () => {
