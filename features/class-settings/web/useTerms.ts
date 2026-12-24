@@ -12,6 +12,9 @@ import { alsoSaved, readTermsFrom } from '../model/termsTab.ts';
 /** What is being typed, by class. It stays through the other tabs and classes until it is saved or cancelled. */
 const typed = new Map<string, TermsDraft>();
 
+/** Whether a class has terms typed and not saved. */
+export const hasTypedTerms = (firstId: string): boolean => typed.get(firstId)?.isChanged === true;
+
 /** The terms being changed, and Save Terms. */
 export function useTerms(of: ClassDetails, ask: Ask) {
   const from = useDoor(() => readTermsFrom(of.id));

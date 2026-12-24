@@ -22,6 +22,7 @@ interface Props {
   readonly canChange: boolean;
   readonly ask: Ask;
   readonly say: (words: string) => void;
+  readonly onCopy: () => void;
 }
 
 /** How the letter grade and % come from points and proficiency. Locked until Edit. */
@@ -52,6 +53,9 @@ export function PercentCard(props: Props) {
         <div className={parts['between']}>
           <button type="button" className={parts['link']} onClick={() => percent.change(addCategory(draft))}>
             {LABELS.addCategory}
+          </button>
+          <button type="button" className={parts['link']} onClick={props.onCopy}>
+            {LABELS.copyFrom}
           </button>
           <span role="status">{totalSaid(draft)}</span>
         </div>

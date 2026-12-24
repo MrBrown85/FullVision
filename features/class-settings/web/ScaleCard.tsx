@@ -37,6 +37,7 @@ function pointTo(edit: HTMLElement | null): void {
 interface Props {
   readonly percent: Percent;
   readonly canChange: boolean;
+  readonly onCopy: () => void;
   /** What is on the ruler: the draft, or the preset pointed at. */
   readonly shown: Scale;
   readonly onPreview: (preset: Preset | null) => void;
@@ -46,7 +47,7 @@ interface Props {
 }
 
 /** Points and Proficiency: what each score counts as, and what a points score shows as. Locked until Edit. */
-export function ScaleCard({ percent, canChange, shown, isPreview, onPreview, effect }: Props) {
+export function ScaleCard({ percent, canChange, shown, isPreview, onPreview, effect, onCopy }: Props) {
   const { draft, saved, lost } = percent;
   const [picked, setPicked] = useState<Handle | null>(null);
   const [problem, setProblem] = useState('');
@@ -68,7 +69,13 @@ export function ScaleCard({ percent, canChange, shown, isPreview, onPreview, eff
   return (
     <Card
       title={LABELS.pointsAndProficiency}
-      beside={<EditButtons percent={percent} canChange={canChange} edit={edit} />}
+      beside={
+        <EditButtons percent={percent} canChange={canChange} edit={edit}>
+          <button type="button" className={parts['outline']} onClick={onCopy}>
+            {LABELS.useInOthers}
+          </button>
+        </EditButtons>
+      }
     >
       {lost && lost.scale.length > 0 && (
         <Typed says={LABELS.scaleChanged} lines={lost.scale} done={LABELS.dismiss} onDone={percent.dismiss} />

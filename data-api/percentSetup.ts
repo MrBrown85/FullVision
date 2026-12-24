@@ -137,7 +137,7 @@ export interface PercentChange {
   readonly scale: Scale | null;
 }
 
-const categoryRows = (categories: readonly WeightedCategory[]) =>
+export const categoryRows = (categories: readonly WeightedCategory[]) =>
   categories.map(({ id, name, weight, mode }, at) => ({
     id,
     name: name.trim(),
@@ -146,7 +146,7 @@ const categoryRows = (categories: readonly WeightedCategory[]) =>
     calcMode: mode,
   }));
 
-function movedWork(classId: ClassId, moves: readonly CategorizedWork[]) {
+export function movedWork(classId: ClassId, moves: readonly CategorizedWork[]) {
   const to = new Map<unknown, CategoryId | null>(moves.map(({ id, categoryId }) => [id, categoryId]));
   return listOf(getAssessments(classId)).map(row => {
     const piece = fieldsOf(row);

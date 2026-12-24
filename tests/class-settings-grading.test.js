@@ -4,7 +4,7 @@
  */
 import './setup.js';
 import * as fc from 'fast-check';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import { movesOfPercent, readPercentSetup, savePercent, undoScale } from '../data-api/percentSetup.ts';
 import {
   addCategory,
@@ -21,9 +21,16 @@ import {
 } from '../features/class-settings/model/percentDraft.ts';
 import { askPercent } from '../features/class-settings/model/percentWords.ts';
 import { editScale, presetScale, STEPS } from '../features/class-settings/model/scale.ts';
+import { copyOf, PARTS_AT_FIRST, planCopy } from '../features/class-settings/model/copySetup.ts';
+import { copySetup, movesOfCopy } from '../data-api/copySetup.ts';
 import { askThenSave, madeUpClass, seedClass } from './helpers/class-with-grades.js';
 
 const RUNS = Number(process.env.FC_RUNS) || 80;
+const signedIn = window.isDemoMode;
+beforeEach(() => (window.isDemoMode = () => true)); // no server, and nothing waits for one
+afterEach(() => (window.isDemoMode = signedIn));
+
+let sources = 0;
 const LONG = { timeout: 60000 + RUNS * 200 };
 
 const handle = fc.oneof(
@@ -94,6 +101,36 @@ it('the ruler takes and refuses what today’s does (V4, V10, V11, V16-V18)', as
     { numRuns: 300 },
   );
 });
+
+it(
+  'says whose grade Copy Grading Setup changes in the other class, then changes those (W14, W17-W20)',
+  LONG,
+  async () => {
+    let moved = 0;
+    const parts = [...PARTS_AT_FIRST.filter(part => part !== 'gradingSystem'), 'reportingTerms'];
+    const same = fc.asyncProperty(madeUpClass, madeUpClass, fc.boolean(), async (made, other, isNew) => {
+      const from = `from${sources++}`; // a new class each time: nothing kept from the last one
+      seedClass(from, other);
+      if (isNew)
+        _cache.categories[from] = [{ id: 'n1', name: 'New', weight: 100, displayOrder: 0, calcMode: 'percent' }];
+      let copy;
+      const { moves } = await askThenSave(
+        made,
+        cid => {
+          const plan = planCopy(from, cid, parts);
+          copy = copyOf({ ...plan, work: plan.work.map(each => ({ ...each, to: each.to || plan.categories[0].id })) });
+          return movesOfCopy(copy);
+        },
+        () => copySetup(copy),
+      );
+      moved += moves.length ? 1 : 0;
+      const left = planCopy(from, copy.to, parts);
+      expect(left.changes).toEqual([]);
+    });
+    await fc.assert(same, { numRuns: RUNS });
+    expect(moved).toBeGreaterThan(0);
+  },
+);
 
 const [plain] = await fc.sample(madeUpClass, { numRuns: 1, seed: 3 });
 

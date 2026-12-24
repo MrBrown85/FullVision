@@ -64,6 +64,7 @@ export function usePercent({ of, ask, say, onGuard }: Pick<TabProps, 'of' | 'ask
     saved,
     draft,
     lost,
+    isChanged,
     canSave: draft !== null && !isSaving && canSavePercent(draft),
     edit: () => {
       setLost(null);

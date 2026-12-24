@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from 'react';
 import { checkStudent, lettersThatChange, readOverallNow } from '../../../data-api/checkStudent.ts';
+import { readClassesToCopy } from '../../../data-api/copySetup.ts';
 import { saveGradingStyle, saveLevelOrder, saveSetup } from '../../../data-api/gradingSetup.ts';
 import type { SetupChange } from '../../../data-api/gradingSetup.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
@@ -14,6 +15,9 @@ import { askSetup, LEVEL_ORDERS, readGradingTab, STYLES } from '../model/grading
 import { LABELS } from '../model/labels.ts';
 import type { Preset } from '../model/scale.ts';
 import { presetScale } from '../model/scale.ts';
+import type { CopyStart } from './CopySetup.tsx';
+import { CopySetup } from './CopySetup.tsx';
+import buttons from './EditButtons.module.css';
 import { CheckCard } from './CheckCard.tsx';
 import css from './Grading.module.css';
 import { MethodCard } from './MethodCard.tsx';
@@ -21,6 +25,8 @@ import parts from './Parts.module.css';
 import { PercentCard } from './PercentCard.tsx';
 import { ScaleCard } from './ScaleCard.tsx';
 import type { TabProps } from './TabProps.ts';
+import { hasTypedTerms } from './useTerms.ts';
+import type { Percent } from './usePercent.ts';
 import { usePercent } from './usePercent.ts';
 import { useRead } from './useRead.ts';
 
@@ -37,23 +43,31 @@ export function GradingTab(props: TabProps) {
   const shown = draft ? (preset ? presetScale(preset, draft.scale) : draft.scale) : saved.scale;
   const check = useCheck(props, draft ? shown : null);
   const { canChange } = tab;
+  const { box: copyBox, copy } = useCopyBox(props, percent);
   const change = async (to: SetupChange) => {
     const question = askSetup(of.id, to);
     if (!question || (await ask({ ...question, message: question.words.join(' ') }))) saveSetup(of.id, to);
   };
   return (
     <div className={parts['stack']}>
-      <StyleCard {...props} tab={tab} />
+      <StyleCard {...props} tab={tab} onCopy={() => copy({ way: 'to', only: null })} />
+      {copyBox}
       <div className={css['body']}>
         <div className={css['lanes']}>
           <MethodCard tab={tab} onChange={to => void change(to).catch(reportError)} />
           <ScaleCard
             {...{ percent, canChange, shown }}
+            onCopy={() => copy({ way: 'to', only: 'gradingScale' })}
             isPreview={preset !== null}
             onPreview={setPreset}
             effect={check ? effectSaid(check) : ''}
           />
-          <PercentCard {...{ percent, canChange, ask, say }} classId={of.id} isUsed={tab.style !== 'proficiency'} />
+          <PercentCard
+            {...{ percent, canChange, ask, say }}
+            classId={of.id}
+            isUsed={tab.style !== 'proficiency'}
+            onCopy={() => copy({ way: 'from', only: 'categories' })}
+          />
         </div>
         {check ? (
           <CheckCard tab={tab} {...check} />
@@ -65,6 +79,19 @@ export function GradingTab(props: TabProps) {
       </div>
     </div>
   );
+}
+
+/** Copy Grading Setup. It waits for what is being changed here: a copy would write over it. */
+function useCopyBox({ of, say }: TabProps, percent: Percent) {
+  const [copying, setCopying] = useState<CopyStart | null>(null);
+  const copy = (start: CopyStart) => {
+    if (percent.isChanged || hasTypedTerms(of.firstId)) return say(LABELS.saveEditsFirst);
+    if (!readClassesToCopy(of.id).length) return say(LABELS.noOtherClasses);
+    percent.cancel();
+    return setCopying(start);
+  };
+  const box = copying && <CopySetup classId={of.id} start={copying} say={say} onClose={() => setCopying(null)} />;
+  return { box, copy };
 }
 
 /** One student under the scale on the ruler. Null for a class with none. A drag doesn't wait for it. */
@@ -88,9 +115,18 @@ function useCheck({ of }: TabProps, scale: Scale | null) {
   return { ...read, students, chosen: student.id, name: `${student.firstName} ${student.lastName}`.trim(), onChoose };
 }
 
-function StyleCard({ of, tab }: TabProps & { readonly tab: Shown }) {
+function StyleCard({ of, tab, onCopy }: TabProps & { readonly tab: Shown; readonly onCopy: () => void }) {
   return (
-    <Card title={LABELS.gradingSystem}>
+    <Card
+      title={LABELS.gradingSystem}
+      beside={
+        <div className={buttons['buttons']}>
+          <button type="button" className={parts['outline']} onClick={onCopy}>
+            {LABELS.copySetup}
+          </button>
+        </div>
+      }
+    >
       <p className={parts['hint']}>{LABELS.aboutGradingSystem}</p>
       <fieldset className={css['styles']} disabled={!tab.canChange} aria-label={LABELS.gradingSystem}>
         {STYLES.map(({ id, name, about, sample }) => (
