@@ -85,7 +85,12 @@ function Figure(props: { readonly answer: QuizAnswer; readonly pointsBack: Gradi
   const { mark } = props.answer;
   const { result, points, level, levelName, isFullPoints } = mark;
   const fix = fixWords(props.answer, props.pointsBack);
-  if (result === 'waiting') return <span className={links['tag']}>{LABELS.toAssess}</span>;
+  if (result === 'waiting')
+    return (
+      <span className={links['tag']} data-to-do>
+        {LABELS.toAssess}
+      </span>
+    );
   if (result === 'level')
     return (
       <span className={links['tag']} data-level={level}>

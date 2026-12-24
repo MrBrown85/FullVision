@@ -5,7 +5,7 @@
 
 .grid {
   width: 100%;
-  min-width: 740px;
+  min-width: 640px;
   border-collapse: separate;
   border-spacing: 6px 0;
   table-layout: fixed;

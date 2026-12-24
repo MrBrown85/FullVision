@@ -17,6 +17,11 @@
   margin-left: auto;
 }
 
+/* A student's name whole. */
+.end > button {
+  max-width: 320px;
+}
+
 .button {
   composes: button from './Links.module.css';
 }

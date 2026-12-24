@@ -16,6 +16,7 @@ const DRAWINGS = {
     line: 1.5,
     shape: <path d="M1.5 2.5h13v3h-13z M2.5 5.5v8h11v-8M6.5 8.5h3" />,
   },
+  arrowDown: { size: 14, on: 16, line: 1.8, shape: <path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" /> },
   camera: {
     size: 11,
     on: 24,

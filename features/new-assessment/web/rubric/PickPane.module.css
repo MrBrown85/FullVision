@@ -45,3 +45,8 @@
   max-height: 380px;
   overflow: auto;
 }
+
+/* Wide enough for its longest words whole. */
+.preview table {
+  min-width: 740px;
+}
