@@ -14,6 +14,7 @@ const ICONS = {
   excused: 'excused',
   undoBlanks: 'undo',
   takeBack: 'undo',
+  delete: 'trash',
 } as const satisfies Record<TitleAction, string>;
 
 /** The menu open on an assessment's title. */

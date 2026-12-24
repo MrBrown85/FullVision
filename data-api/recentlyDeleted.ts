@@ -22,14 +22,15 @@ export interface DeletedWork {
   readonly left: string;
 }
 
-/** Moves it there, with everything under it. Null when it is gone, or the class can only be looked at. */
-export function deleteWork(classId: ClassId, id: AssessmentId): ChangeId | null {
+/** Moves it there, with everything under it. Null when it is gone, or the class can only be looked at. `isAmongScores`:
+ * deleted on a page of scores, where ⌘Z takes it back in its turn. */
+export function deleteWork(classId: ClassId, id: AssessmentId, isAmongScores = false): ChangeId | null {
   if (!may(classId, 'edit') || !RecentlyDeleted.remove(classId, id)) return null;
   noteChoice();
   return remember({
     classId,
     cell: null,
-    isApart: true,
+    ...(!isAmongScores && { isApart: true }),
     stands: () => RecentlyDeleted.canUndo(classId, id),
     takeBack: () => {
       restoreDeleted(classId, id).catch(() => undefined); // the sync dot says so
