@@ -81,6 +81,7 @@ function useHands({ keys, students, menus, headingAt }: Props) {
       card.close();
       menus.name.open(event);
       const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
+      if (cell) cell.append(document.createElement('input'));
       if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
     },
   };
