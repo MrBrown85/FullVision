@@ -1,6 +1,6 @@
 # The Grader, Everything It Does
 
-The list the rebuilt Grader is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22 and 23. Colin answered its questions on 2026-12-23 (`docs/decisions/2026-12-23-how-the-new-grader-works.md`), called decision 1 to 7 here.
+The list the rebuilt Grader is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22 and 23. Colin said "Yes" on 2026-12-23 to the lead's seven picks for its questions (`docs/decisions/2026-12-23-how-the-new-grader-works.md`), called decision 1 to 7 here.
 
 Every line, and the facts in the questions, had a second reading against the code on 2026-12-23.
 
@@ -623,7 +623,7 @@ A recording's keys and Mark Up's M are with their parts, above.
 | U2  | Printed Oct 30 shows by the name, and turns to Changed Since Printed when a level, tick, comment or status changes; not for points, Complete/Incomplete or a group. In a class that holds grades, a changed grade turns it only once returned | `u/rubric` (not in the Grader, nor once returned) |     |     |
 | U3  | Clearing a level shows "Score cleared" with Undo for 5 seconds, or ⌘Z; it puts back the level and its + or −. _Needs Colin's review_                                                                                                          | `u/pin-grader-dialog-writes` (not ⌘Z)             | ✓   |     |
 | U4  | It leaves the score alone if it has changed again since. _Needs Colin's review_                                                                                                                                                               | `u/fill-undo-cells` (the same Undo, after a fill) |     |     |
-| U5  | Undo and Redo work for everything on the rubric: a level changed, points, Complete, a status, a tick, a comment (decision 3). Today nothing else has one                                                                                      | None found                                        |     |     |
+| U5  | Undo and Redo work for everything on the rubric: a level changed, points, Complete, a status, a tick, a comment (decision 3; Redo added by the lead). Today nothing else has one                                                              | None found                                        |     |     |
 | U6  | Changes from other devices wait while a box is typed in or the mouse is down, so no word and no click is lost                                                                                                                                 | `e/click-after-typing` (the click)                |     |     |
 | U7  | A save that fails shows only on the sync dot                                                                                                                                                                                                  | None found                                        |     |     |
 
