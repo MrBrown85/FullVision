@@ -154,8 +154,10 @@ for (const colorScheme of ['light', 'dark']) {
       .locator('circle');
     const strokes = () => parts.evaluateAll(all => all.map(part => getComputedStyle(part).stroke));
     const before = await strokes();
-    // The ring behind, then Complete, Incomplete, Unmarked and Missing: nobody is Excused.
-    expect(new Set(before).size).toBe(5);
+    // The ring behind, then Complete, Incomplete, Unmarked and Missing: nobody is Excused. In the dark Incomplete and
+    // Missing are one red, as in today's ring (shared/tokens.css).
+    expect(before).toHaveLength(5);
+    expect(new Set(before).size).toBe(colorScheme === 'dark' ? 4 : 5);
     await page.emulateMedia(forced);
     expect(await strokes()).toEqual(before);
     for (const part of await parts.all()) {
