@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Icon } from '../../../ui/Icon.tsx';
-import { changedOnly, figureOf, openAt } from '../model/card.ts';
+import type { OnlyStudents } from '../model/card.ts';
+import { figureOf, openAt } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './QuizCard.module.css';
-import own from './ByStudent.module.css';
+import { Only } from './Only.tsx';
 import { PickRows } from './PickRows.tsx';
 import { StudentPanel } from './StudentPanel.tsx';
 import type { Grading, Place } from './useGrading.ts';
@@ -12,12 +12,12 @@ import type { Grading, Place } from './useGrading.ts';
 export function ByStudent(props: {
   readonly grading: Grading;
   readonly place: Place;
-  readonly onlyChanged: boolean;
+  /** Null for the whole class. */
+  readonly only: OnlyStudents | null;
   readonly onShowAll: () => void;
 }) {
-  const { grading, place } = props;
-  const { quiz, plan } = grading;
-  const only = props.onlyChanged ? changedOnly(quiz.students, plan) : null;
+  const { grading, place, only } = props;
+  const { quiz } = grading;
   const students = only?.students ?? quiz.students;
   // The first who sent it stays open while theirs is the grade being given.
   const [first] = useState(() => openAt(students, null)?.id ?? null);
@@ -31,15 +31,7 @@ export function ByStudent(props: {
         open={student.id}
         onOpen={id => grading.go({ view: 'student', student: id })}
       >
-        {only && (
-          <p className={own['only']}>
-            {only.words}
-            <button type="button" className={own['link']} onClick={props.onShowAll}>
-              <Icon name="opensList" />
-              {LABELS.showAll}
-            </button>
-          </p>
-        )}
+        {only && <Only words={only.words} onShowAll={props.onShowAll} />}
       </PickRows>
       <StudentPanel
         key={student.id}

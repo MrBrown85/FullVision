@@ -1,7 +1,7 @@
 // Every page has a row in one of these two lists, a component in its own file (app/DashboardPage.tsx) and a line in
 // routes.tsx. Until a page is built here, its file offers today's FullVision.
 
-import type { AssessmentId, ClassId, StudentId } from '../data-api/ids.ts';
+import type { AssessmentId, ClassId, QuestionId, StudentId } from '../data-api/ids.ts';
 /** The six pages, in the page switcher's order. */
 export const PAGES = [
   { path: '/dashboard', name: 'Dashboard' },
@@ -32,21 +32,30 @@ export const NEW_ASSESSMENT_PAGE = '/assignments/new';
 export const editAt = (classId: ClassId, edit: AssessmentId): string =>
   `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, edit }).toString()}`;
 
-/** One quiz's answers: `?course=<id>&open=<the assessment>`, and `student` and `question` to start at. */
+/** One quiz's answers: `?course=<id>&open=<the assessment>`, and `student` and `question` to start at. `show` and
+    `changed` list only some students. */
 export const QUIZZES_PAGE = '/quizzes';
 
 interface QuizAsks {
   /** Just the students whose grade has changed. */
   readonly onlyChanged?: boolean;
   readonly student?: StudentId | undefined;
+  /** Just those the Assignments page's Show means. */
+  readonly show?: string | undefined;
+  /** By Question, at this one. */
+  readonly question?: QuestionId;
 }
-export const quizAt = (course: ClassId, open: AssessmentId, { onlyChanged, student }: QuizAsks = {}): string =>
-  `${QUIZZES_PAGE}?${new URLSearchParams({
+export const quizAt = (course: ClassId, open: AssessmentId, asks: QuizAsks = {}): string => {
+  const { onlyChanged, student, show, question } = asks;
+  return `${QUIZZES_PAGE}?${new URLSearchParams({
     course,
     open,
     ...(student && { student }),
     ...(onlyChanged && { changed: '1' }),
+    ...(show && { show }),
+    ...(question && { view: 'question', question }),
   }).toString()}`;
+};
 
 /** Reached from an assessment: `?class=<id>&assessment=<id>`. */
 export const ADD_WORK_PAGE = '/add-work';

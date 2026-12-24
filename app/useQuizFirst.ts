@@ -4,17 +4,21 @@ import type { ClassId } from '../data-api/ids.ts';
 import type { OnGrade } from '../features/gradebook/web/gridContext.ts';
 import { quizAt } from './pages.ts';
 
-interface Grading<T> {
-  readonly grade: (asked: T) => void;
+/** What the Assignments page's Show means, for a quiz's own page to list. */
+export interface ShownBy {
+  readonly show?: string | undefined;
 }
 
 /** The Grader, but for a quiz: that is graded on its own page, with the answers, starting at the same student. */
-export function useQuizFirst<T extends Parameters<OnGrade>[0], G extends Grading<T>>(classId: ClassId, grading: G): G {
+export function useQuizFirst<T extends Parameters<OnGrade>[0], G extends { readonly grade: (asked: T) => void }>(
+  classId: ClassId,
+  grading: G & { readonly grade: (asked: T) => void },
+) {
   const navigate = useNavigate();
-  const grade = (asked: T) => {
-    const { assessmentId, students, row } = asked;
+  const grade = (asked: T & ShownBy) => {
+    const { assessmentId, students, row, show } = asked;
     if (!hasQuiz(classId, assessmentId)) return grading.grade(asked);
-    navigate({ href: quizAt(classId, assessmentId, { student: students[row]?.id }) }).catch(reportError);
+    navigate({ href: quizAt(classId, assessmentId, { student: students[row]?.id, show }) }).catch(reportError);
   };
   return { ...grading, grade };
 }

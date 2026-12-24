@@ -1,6 +1,16 @@
 import { expect, it } from 'vitest';
 import type { Quiz, QuizStudent } from '../../../data-api/quizzes.ts';
-import { afterMark, besides, changedOnly, figureOf, lineOf, openAt, tagsOf, totalOf } from '../model/card.ts';
+import {
+  afterMark,
+  besides,
+  changedOnly,
+  figureOf,
+  lineOf,
+  openAt,
+  shownOnly,
+  tagsOf,
+  totalOf,
+} from '../model/card.ts';
 import { made, madePlan, madeQuiz, notSent, oneTry } from './made.ts';
 
 const suggested = { score: '8', outOf: '10', percent: '80%' };
@@ -60,4 +70,11 @@ it('says on Assignments what is left to do, and lists the students it means (M1 
   expect(changedOnly(quiz.students, changed)?.words).toBe('2 Changed Students');
   expect(changedOnly(quiz.students, madePlan())).toEqual({ students: [ava], words: '1 Student Sent Fixes' });
   expect(changedOnly([ben], madePlan())).toBeNull();
+});
+
+it('lists only the students Show means, and the class where that is no one (M7)', () => {
+  const [ava, ben] = [made('Ava'), made('Ben')];
+  expect(shownOnly([ava, ben], 'toGrade', [ben.id])).toEqual({ students: [ben], words: 'To Grade' });
+  expect(shownOnly([ava, ben], 'toGrade', [])).toBeNull();
+  expect(shownOnly([ava, ben], null, [ben.id])).toBeNull();
 });

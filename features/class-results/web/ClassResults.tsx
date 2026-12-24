@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useId, useMemo, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
-import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, QuestionId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -23,6 +23,8 @@ export interface Ways {
   readonly editPage: (assessmentId: AssessmentId) => string;
   readonly printPage: (assessmentId: AssessmentId) => string;
   readonly observationsPage: string;
+  /** A quiz, at one of its questions. */
+  readonly questionPage: (assessmentId: AssessmentId, questionId: QuestionId) => string;
 }
 
 export type Observe = (students: readonly Student[], work: Assessment, opener: HTMLElement) => void;
@@ -63,6 +65,7 @@ export function ClassResults(props: Props): ReactNode {
     students,
     studentPage,
     observationsPage,
+    questionPage: (questionId: QuestionId) => ways.questionPage(assessmentId, questionId),
     observe: (whom: readonly Student[], opener: HTMLElement) => observe(whom, last, opener),
   };
   return (

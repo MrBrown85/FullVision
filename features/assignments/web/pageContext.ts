@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { createContext, use } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Ask } from '../../../ui/useQuestion.tsx';
-import type { WorkAsked } from '../model/asked.ts';
+import type { WorkAsked, WorkShow } from '../model/asked.ts';
 import type { Tell } from './useTold.ts';
 
 /** Opens the Grader on a piece of work: the students to step through, and the one to start on. */
@@ -11,6 +11,8 @@ export type OpenGrader = (
   students: readonly StudentId[],
   first: StudentId,
   opener: HTMLElement,
+  /** What the page shows now, for a quiz, which has a page of its own. */
+  show?: WorkShow,
 ) => void;
 
 /** Where the page leads. The app says. */
@@ -35,8 +37,8 @@ export interface PageShared {
   readonly ways: Ways;
   readonly openGrader: OpenGrader;
   readonly openResults: (id: AssessmentId, opener: HTMLElement) => void;
-  /** On a quiz's card, how its answers stand, which leads to them. */
-  readonly quizLine: (id: AssessmentId) => ReactNode;
+  /** On a quiz's card, how its answers stand, which leads to them, of the students the page shows now. */
+  readonly quizLine: (id: AssessmentId, show: WorkShow) => ReactNode;
   readonly openPrint: (id: AssessmentId) => void;
   /** The groups students made on the work, to answer. `next` has the keyboard once none is left, as the button goes. */
   readonly showAsking: (id: AssessmentId, next: Element | null) => void;

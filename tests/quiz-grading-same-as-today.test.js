@@ -20,6 +20,7 @@ import {
   setForEveryone,
   undoRowPoints,
 } from '../data-api/quizQuestions.ts';
+import { readQuestionResults } from '../data-api/quizResults.ts';
 import { readQuiz } from '../data-api/quizzes.ts';
 
 const CID = 'sci8';
@@ -31,6 +32,7 @@ beforeAll(() => {
   globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
   globalThis.CSS = { escape: String };
   runInThisContext(appScript('teacher/quiz-card-grade.ts'), { filename: 'quiz-card-grade' });
+  runInThisContext(appScript('teacher/class-results-quiz.ts'), { filename: 'class-results-quiz' });
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(FROZEN_AT));
   loadDemoClass({ quizzes: true });
@@ -138,6 +140,32 @@ const scores = () =>
   Object.fromEntries(
     Object.entries(JSON.parse(JSON.stringify(getScores(CID)))).map(([id, rows]) => [id, rows.filter(r => r.score > 0)]),
   );
+
+/* Class Results' row for a question, as both say it. */
+const todayResult = r => [r.n, r.tag, r.ps, r.right, r.partly, r.wrong, r.waiting, r.levels ?? [], r.pct, r.top];
+const doorResult = r => [
+  r.number,
+  r.competency,
+  r.passage,
+  r.right,
+  r.partly,
+  r.wrong,
+  r.waiting,
+  r.levels.map(({ count }) => count),
+  r.percent,
+  r.mostWrong && { text: r.mostWrong.words, count: r.mostWrong.count },
+];
+
+it('counts each question’s results as today’s Class Results does, also with full points or dropped (Y1 Y2 Y3)', async () => {
+  const same = id =>
+    expect(readQuestionResults(CID, id).map(doorResult)).toEqual(ClassResultsQuiz.stats(model(id)).map(todayResult));
+  for (const { id } of quizzes()) same(id);
+  const at = { classId: CID, assessmentId: PLANT, questionId: readQuizQuestions(CID, PLANT)[3].id };
+  for (const to of ['fullPoints', 'dropped', 'nothing']) {
+    await setForEveryone(at, to);
+    same(PLANT);
+  }
+});
 
 describe('Confirm', () => {
   it('would write what today’s would, for each quiz', () => {
