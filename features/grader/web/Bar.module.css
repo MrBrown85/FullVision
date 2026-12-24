@@ -165,6 +165,37 @@
     padding: 0 var(--space-3);
   }
 
+  /* The name has a line to itself, with the count and what came in under it. */
+  .who {
+    display: grid;
+    grid-template: 22px 20px / auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    row-gap: 0;
+  }
+
+  .step {
+    grid-row: 1 / 3;
+  }
+
+  .step[data-way='back'] {
+    grid-column: 1;
+  }
+
+  .step[data-way='on'] {
+    grid-column: 4;
+  }
+
+  .whose {
+    display: contents;
+  }
+
+  .name {
+    grid-column: 2 / 4;
+    max-width: 100%;
+    line-height: 22px;
+  }
+
   .needs {
     display: none;
   }

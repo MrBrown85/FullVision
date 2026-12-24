@@ -37,7 +37,10 @@ const placesOutside = bar =>
     [...bar.closest('[role=dialog]').querySelectorAll('h2, h3, p, label, textarea, button')]
       .filter(each => !bar.contains(each) && !each.closest('[role=alert]'))
       .map(each => {
-        const { x, y, height } = each.getBoundingClientRect();
+        // A line of words is where its words are: the box around them may take more or less of the row.
+        const words = document.createRange();
+        words.selectNodeContents(each);
+        const { x, y, height } = (each.tagName === 'P' ? words : each).getBoundingClientRect();
         return `${each.tagName} ${Math.round(x)} ${Math.round(y)} ${Math.round(height)}`;
       }),
   );

@@ -178,7 +178,8 @@ for (const [width, height] of [
         const [name, bar] = [each.querySelector('h3'), each.querySelector('[role=group]')].map(one =>
           one.getBoundingClientRect(),
         );
-        return name.top >= top && bar.bottom <= bottom;
+        // A scroll stops on a whole pixel, which can leave half of one above.
+        return name.top > top - 1 && bar.bottom <= bottom;
       });
     // With no scroll, for a comment of one line.
     expect(await isInView()).toBe(true);
@@ -192,7 +193,8 @@ for (const [width, height] of [
       .evaluate(each => each.scrollIntoView());
     expect(await isInView()).toBe(true);
     // The message with Undo is over the work, and over no level.
-    await level(page, INQUIRY, 'Emerging').click();
+    // The one chosen: a press takes it off, which is said.
+    await level(page, INQUIRY, 'Developing').click();
     const message = await place(page.getByRole('alert'));
     expect(message.top).toBeGreaterThanOrEqual(work.top);
     expect(message.bottom).toBeLessThanOrEqual(work.bottom);
@@ -219,6 +221,38 @@ test('beside the name is where the student comes among those ‹ and › go thro
   // Returned and still open, it counts until ‹ or ›.
   await expect(count).toHaveText(before);
 });
+
+for (const font of FONTS)
+  test(`on a phone the name has its own line, and the arrows and Done never move, ${font} font`, async ({ page }) => {
+    await openLong(page);
+    await (await cell(page, 'Cece Adeyemi', CHECKLISTS)).click();
+    await page.setViewportSize({ width: 400, height: 720 });
+    await useFont(page, font);
+    const bar = grader(page).locator('header');
+    const still = [step(page, 'Previous'), step(page, 'Next'), bar.getByRole('button', { name: 'Done' })];
+    const edges = part => part.evaluate(each => each.getBoundingClientRect().toJSON());
+    const at = await Promise.all(still.map(edges));
+    const { x, y, height } = await edges(nameShown(page));
+    const { height: tall } = await edges(bar);
+    const cut = [];
+    const chips = new Set();
+    for (let n = 1; n <= 8; n++) {
+      const count = bar.getByText(`${n} of 27`, { exact: true });
+      await expect(count).toBeVisible();
+      expect(await Promise.all(still.map(edges)), `student ${n}`).toEqual(at);
+      expect(await edges(nameShown(page)), `student ${n}`).toMatchObject({ x, y, height });
+      expect((await edges(count)).y).toBeGreaterThanOrEqual(y + height);
+      if (await nameShown(page).evaluate(each => each.scrollWidth > each.clientWidth))
+        cut.push(await nameShown(page).innerText());
+      chips.add(await bar.getByRole('button').evaluateAll(all => all.length));
+      await step(page, 'Next').click();
+    }
+    expect(tall).toBeLessThanOrEqual(49);
+    // With a chip beside the count, and without one.
+    expect(chips.size).toBe(2);
+    // Only the long name gives way, and on its own line.
+    if (font === 'page') expect(cut).toEqual(['Hannah-Alexandrina Berg']);
+  });
 
 for (const [width, font] of SIZES)
   test(`a revision not graded yet says so beside the grey Return, once, ${width} wide, ${font} font (Q2)`, async ({

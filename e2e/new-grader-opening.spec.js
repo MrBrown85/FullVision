@@ -331,7 +331,8 @@ test('the Grader asks for quiz answers again once more of the class has arrived'
 
 test('closed with the keyboard on Undo, the Grader gives it back to the scores as it always does', async ({ page }) => {
   await (await cell(page, CECE, RUBRIC)).click();
-  await level(page, 'Variable Identification', 'Developing').click();
+  // The one chosen: a press takes it off, which is said.
+  await level(page, 'Variable Identification', 'Proficient').click();
   await page.getByRole('alert').getByRole('button', { name: 'Undo' }).focus();
   await page.keyboard.press('Escape');
   await expect(grader(page)).toHaveCount(0);

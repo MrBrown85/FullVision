@@ -205,12 +205,19 @@ const fitsItsWork = page =>
     return work.scrollHeight === work.clientHeight && under <= 17;
   });
 
-/** For `openGradebook`: students can send work for POINTS and COMPLETE. Nobody has. */
+/** For `openGradebook`: Hannah's work is in for POINTS and COMPLETE, and nobody else's. */
 function withWorkFor() {
   const work = JSON.parse(localStorage.getItem('gb-student-work-sci8'));
-  work.course.send_work = true;
+  const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+  const { id: hers } = students.find(({ lastName }) => lastName === 'Berg');
   for (const id of ['sci8q12', 'sci8a13'])
-    work.assessments.push({ id, students_send: 'photos', after_due: 'keep', accept_until: null });
+    work.submissions.push({
+      ...work.submissions[0],
+      id: `demo-sub-${id}`,
+      assessment_id: id,
+      enrollment_id: hers,
+      demo_added: true,
+    });
   localStorage.setItem('gb-student-work-sci8', JSON.stringify(work));
 }
 
@@ -308,7 +315,11 @@ for (const [width, font] of SIZES) {
           .last()
           .evaluate(each => [each.getBoundingClientRect().right, each.getBoundingClientRect().bottom]);
       const waits = () => expect(foot(page)).toContainText('Saved. Not returned yet.');
-      const next = () => step(page, 'Next').click();
+      // From a group it is only "Next".
+      const next = () =>
+        grader(page)
+          .getByRole('button', { name: /^Next( Student)?$/ })
+          .click();
 
       // Scored, with a long comment.
       await grade(page, '7.5');

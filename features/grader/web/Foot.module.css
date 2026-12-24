@@ -45,9 +45,9 @@
   min-height: var(--control-h);
 }
 
-/* Room for two lines beside the button, whoever has them. */
+/* Room for two lines beside the button, one with the dashed line, whoever has them. */
 .row[data-returns] {
-  min-height: 36px;
+  min-height: 42px;
 }
 
 .stands {
@@ -108,7 +108,6 @@
 
 .foot[data-short] > .row[data-returns] {
   align-content: flex-end;
-  min-height: 42px;
 }
 
 @container (width < 900px) {

@@ -6,19 +6,28 @@ import type { StudentId } from '../../../data-api/ids.ts';
     up under the pointer. From the keyboard, a click has no detail, and is never one. */
 const AGAIN = { ms: 1000, px: 4, fingerPx: 10 };
 
-/** Not every browser says so on a click, and then the press before it does. */
-const isFinger = ({ nativeEvent }: MouseEvent, pressedBy: string): boolean =>
-  (('pointerType' in nativeEvent && nativeEvent.pointerType) || pressedBy) === 'touch';
+/** Where a press went down, and by what. A click can't say: the browser moves a tap's on to the button it takes it for, and
+    not every browser says it was a finger. */
+interface Down {
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly pointerType?: string;
+}
 
-const isAgain = (press: MouseEvent, last: MouseEvent, pressedBy: string): boolean =>
-  last.detail > 0 &&
-  press.detail > 0 &&
-  press.timeStamp - last.timeStamp < AGAIN.ms &&
-  Math.hypot(press.clientX - last.clientX, press.clientY - last.clientY) <=
-    (isFinger(press, pressedBy) ? AGAIN.fingerPx : AGAIN.px);
+interface Press {
+  readonly click: MouseEvent;
+  readonly down: Down;
+}
+
+const isAgain = (press: Press, last: Press): boolean =>
+  last.click.detail > 0 &&
+  press.click.detail > 0 &&
+  press.click.timeStamp - last.click.timeStamp < AGAIN.ms &&
+  Math.hypot(press.down.clientX - last.down.clientX, press.down.clientY - last.down.clientY) <=
+    (press.down.pointerType === 'touch' ? AGAIN.fingerPx : AGAIN.px);
 
 interface Picked {
-  readonly press: MouseEvent;
+  readonly press: Press;
   readonly key: number;
   readonly studentId: StudentId;
 }
@@ -26,22 +35,30 @@ interface Picked {
 /** Tells a second press on a level from a press on the − or + that came up in it. */
 export function usePickedAgain(studentId: StudentId) {
   const picked = useRef<Picked>(null);
-  const pressedBy = useRef('');
+  const down = useRef<Down>(null);
+  /** The click, and where it went down: only its own, so a click with none is where it says. */
+  const pressOf = (click: MouseEvent): Press => {
+    const press = { click, down: down.current ?? click };
+    down.current = null;
+    return press;
+  };
   return {
-    onPointerDown: ({ pointerType }: { readonly pointerType: string }) => {
-      pressedBy.current = pointerType;
+    onPointerDown: ({ clientX, clientY, pointerType }: Required<Down>) => {
+      down.current = { clientX, clientY, pointerType };
     },
-    pick: (press: MouseEvent, key: number) => {
-      picked.current = { press, key, studentId };
+    pick: (click: MouseEvent, key: number) => {
+      picked.current = { press: pressOf(click), key, studentId };
     },
     clear: () => {
       picked.current = null;
+      down.current = null;
     },
     /** Asked once for each press on − or +. */
-    takeAgain: (press: MouseEvent, key: number): boolean => {
+    takeAgain: (click: MouseEvent, key: number): boolean => {
       const last = picked.current;
+      const press = pressOf(click);
       picked.current = null;
-      return last?.key === key && last.studentId === studentId && isAgain(press, last.press, pressedBy.current);
+      return last?.key === key && last.studentId === studentId && isAgain(press, last.press);
     },
   };
 }

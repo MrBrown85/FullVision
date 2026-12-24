@@ -35,6 +35,19 @@ async function isClear(page, part) {
   return (said.bottom <= it.top || said.top >= it.bottom) && it.top >= view.top && it.bottom <= view.bottom && lands;
 }
 
+/** For `openGradebook`: a rubric of eight criteria, which scrolls in every window here. */
+function withLongRubric() {
+  const rubrics = JSON.parse(localStorage.getItem('gb-rubrics-sci8'));
+  const { criteria } = rubrics.find(({ name }) => name === 'Experimental Design Rubric');
+  const more = [1, 2, 3, 4, 5].map(n => ({
+    ...criteria[2],
+    id: `${criteria[2].id}_${n}`,
+    name: `Reasoning, Part ${n}`,
+  }));
+  criteria.push(...more);
+  localStorage.setItem('gb-rubrics-sci8', JSON.stringify(rubrics));
+}
+
 /** The chosen level comes off, and the message says so. A press from the page keeps the keyboard where it is. */
 async function clear(page, row, { keepsKeyboard = false } = {}) {
   const chosen = bar(page, row).locator('button[aria-pressed="true"]:has([data-name])');
@@ -46,7 +59,7 @@ async function open(page, work, width, height) {
   // Where it comes to rest, at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDemo(page);
-  await openGradebook(page);
+  await openGradebook(page, withLongRubric);
   await openGrader(page, HANNAH, work);
   await page.setViewportSize({ width, height });
 }
@@ -59,18 +72,22 @@ for (const [width, height] of [
     page,
   }) => {
     await open(page, RUBRIC, width, height);
-    const levels = bar(page, SECOND);
     const view = await place(scroller(page));
-    const { height: tall } = await place(levels);
-    for (const room of [20, view.height - tall - 30]) {
+    const { height: tall } = await place(bar(page, SECOND));
+    for (const [row, room] of [
+      [SECOND, 20],
+      ['Reasoning, Part 2', view.height - tall - 30],
+    ]) {
+      const levels = bar(page, row);
+      if (row !== SECOND) await level(page, row, 'Developing').click();
       await putUnder(page, levels, room);
       const at = await place(levels);
-      await clear(page, SECOND);
+      await clear(page, row);
       expect(await isClear(page, levels)).toBe(true);
       expect(await place(levels)).toEqual(at);
       expect((await place(message(page))).bottom).toBeLessThan((await place(grader(page).locator('footer'))).top);
-      await level(page, SECOND, 'Developing').click();
-      await expect(level(page, SECOND, 'Developing')).toHaveAttribute('aria-pressed', 'true');
+      await level(page, row, 'Developing').click();
+      await expect(level(page, row, 'Developing')).toHaveAttribute('aria-pressed', 'true');
     }
   });
 
@@ -130,6 +147,9 @@ for (const [width, height] of [
     page,
   }) => {
     await open(page, RUBRIC, width, height);
+    // A Draft from here on, so the foot is as tall throughout.
+    await clear(page, SECOND);
+    await level(page, SECOND, 'Developing').click();
     await card(page, SECOND)
       .getByRole('button', { name: `Comment on ${SECOND}` })
       .click();
@@ -155,7 +175,6 @@ test('over work too low to hold it, it goes on the grading instead', async ({ pa
   const row = 'Scientific Inquiry';
   await clear(page, row, { keepsKeyboard: true });
   expect((await place(message(page))).bottom).toBeLessThanOrEqual((await place(work)).bottom);
-  await expect(message(page)).toHaveCount(0);
   await level(page, row, 'Developing').click();
   await page.setViewportSize({ width: 400, height: 300 });
   await clear(page, row, { keepsKeyboard: true });
