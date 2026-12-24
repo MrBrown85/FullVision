@@ -72,6 +72,8 @@ import {
   readTags,
 } from '../../data-api/observations.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../data-api/overall.ts';
+import { loadQuizAnswers } from '../../data-api/quizLoads.ts';
+import { readQuiz } from '../../data-api/quizzes.ts';
 import {
   isTakingBack,
   keepReturned,
@@ -132,6 +134,7 @@ globalThis.FullVisionDoor = {
   isTooOld,
   keepReturned,
   lastChange,
+  loadQuizAnswers,
   lookForQuizzes,
   makeAllMyData,
   markBlankCells,
@@ -177,6 +180,7 @@ globalThis.FullVisionDoor = {
   readOverall,
   readPicker,
   readPointsShown,
+  readQuiz,
   readResultRows,
   readReturned,
   readRoster,

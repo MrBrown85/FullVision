@@ -238,6 +238,6 @@ export const readCellWaiting = kept(
 );
 
 /** Asks the server for quiz answers to grade, which don't come with the class, and counts them as they arrive. For a page
- * that shows the counts, as it opens. It may be asked often: each quiz is read at most every two minutes. */
+ * that shows the counts, as it opens. It may be asked often: `loadEveryQuiz` keeps the pace. */
 export const lookForQuizzes = (classId: ClassId): void =>
   void loadEveryQuiz(classId).catch((error: unknown) => console.warn('quizzes to grade not read:', error));

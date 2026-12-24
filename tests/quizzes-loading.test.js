@@ -131,6 +131,7 @@ describe('what an ask answers', () => {
     await expect(loadQuizAnswers(cid, 'sci8-quiz-plant-growth')).resolves.toBe('here');
     expect(readQuiz(cid, 'sci8-quiz-plant-growth').students.length).toBeGreaterThan(5);
     expect(session.sent()).toEqual([]);
+    await expect(loadQuizAnswers(cid, 'sci8a1')).resolves.toBe('no quiz');
     COURSES[cid].gradingSystem = 'proficiency';
   });
 
@@ -154,19 +155,19 @@ describe('what an ask answers', () => {
   it('off, not failed, for a class that has no quizzes', async () => {
     serverSaysStudentPageOn(CID, false);
     await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('off');
-    await expect(loadEveryQuiz(CID)).resolves.toBe(true);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
     expect(session.sent()).toEqual([]);
     serverSaysStudentPageOn(CID, true);
     quizzes[PROBE] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
     await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('off');
-    await expect(loadEveryQuiz(CID)).resolves.toBe(true);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
     expect(names()).toEqual(['probe']);
   });
 
   it('failed when the server can’t be reached at all, and here once it can', async () => {
     quizzes[PROBE] = OFFLINE;
     await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('failed');
-    await expect(loadEveryQuiz(CID)).resolves.toBe(false);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
     delete quizzes[PROBE];
     await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('here');
   });
@@ -176,6 +177,7 @@ describe('what an ask answers', () => {
     const coming = loadQuizAnswers(CID, QUIZ);
     await settle();
     _cache.assessments[CID].find(({ id }) => id === QUIZ).isDraft = true;
+    noteChoice();
     tries[QUIZ].arrive(triesOf('one'));
     await expect(coming).resolves.toBe('draft');
     expect(readQuiz(CID, QUIZ)).toBeNull();
@@ -197,11 +199,11 @@ describe('what the screen has meanwhile', () => {
     expect(news).toEqual([]);
     noteChoice();
     expect(readQuiz(CID, QUIZ)).toEqual(before);
-    // Its assessment's total is as new as the server's all the same: saved scores are out of it.
+    // Nor does its assessment's total, which saved scores are out of.
     quizzes[QUIZ] = quizOf('Edited', { for_everyone: 'dropped' });
     await expect(loadQuizAnswers(CID, QUIZ)).resolves.toBe('failed');
     expect(saidIn(QUIZ)).toBe('First: one');
-    expect(_cache.assessments[CID].find(({ id }) => id === QUIZ).quizDroppedPoints).toBe(2);
+    expect(_cache.assessments[CID].find(({ id }) => id === QUIZ).quizDroppedPoints).toBeFalsy();
   });
 
   it('a failure leaves nothing behind: answers read later by today’s code don’t bring its questions with them', async () => {
@@ -228,13 +230,105 @@ describe('what the screen has meanwhile', () => {
     tries[QUIZ].arrive(triesOf('two'));
     await settle();
     noteChoice();
-    expect(saidIn(QUIZ)).toBe('Edited: two');
+    expect(saidIn(QUIZ)).toBe('First: one');
     written.arrive({ data: {}, error: null });
     await expect(coming).resolves.toBe('here');
     await settle();
     expect(news.at(-1)).toBe('Edited: two');
     noteChoice();
     expect(saidIn(QUIZ)).toBe('Edited: two');
+  });
+
+  it('a question dropped elsewhere never has what is suggested out of another total', async () => {
+    const ask = (id, more) => ({
+      id,
+      position: 1,
+      kind: 'true_false',
+      prompt: 'So?',
+      points: 5,
+      tag_id: TAG,
+      key: { answer: true },
+      ...more,
+    });
+    const quizWith = more => {
+      const quiz = quizOf('');
+      quiz.data.questions = [ask(Q1), ask(U(62), more)];
+      return quiz;
+    };
+    const both = triesOf(true);
+    both.data.students[0].tries[0].answers.push({ question_id: U(62), answer: true });
+    Object.assign(
+      _cache.assessments[CID].find(({ id }) => id === QUIZ),
+      { scoreMode: 'points', maxPoints: 10 },
+    );
+    [quizzes[QUIZ], tries[QUIZ]] = [quizWith({}), both];
+    await loadQuizAnswers(CID, QUIZ);
+    const suggested = () => {
+      noteChoice();
+      const { score, outOf, percent } = readQuiz(CID, QUIZ).students[0].score.suggested;
+      return `${score}/${outOf} ${percent}`;
+    };
+    expect(suggested()).toBe('10/10 100%');
+    quizzes[QUIZ] = quizWith({ for_everyone: 'dropped' });
+    tries[QUIZ] = later();
+    const coming = loadQuizAnswers(CID, QUIZ);
+    await settle();
+    expect(suggested()).toBe('10/10 100%');
+    tries[QUIZ].arrive(OFFLINE);
+    await expect(coming).resolves.toBe('failed');
+    expect(suggested()).toBe('10/10 100%');
+    tries[QUIZ] = both;
+    await loadQuizAnswers(CID, QUIZ);
+    expect(suggested()).toBe('5/5 100%');
+  });
+
+  it('a quiz saved here on the way stays, over an older one the server sends again', async () => {
+    tries[QUIZ] = later();
+    const coming = loadQuizAnswers(CID, QUIZ);
+    await settle();
+    const saved = quizOf('Saved here').data;
+    saved.quiz.updated_at = '2026-11-01T18:00:09Z';
+    _quizHeld[QUIZ] = saved;
+    tries[QUIZ].arrive(triesOf('two'));
+    tries[QUIZ] = triesOf('two');
+    await expect(coming).resolves.toBe('here');
+    expect(saidIn(QUIZ)).toBe('Saved here: two');
+  });
+
+  it('a mark given here on the way is asked about again, not put back', async () => {
+    tries[QUIZ] = later();
+    const coming = loadQuizAnswers(CID, QUIZ);
+    await settle();
+    _qtHeld[QUIZ].students[0].tries[0].answers[0].given_points = 2;
+    const marked = triesOf('one');
+    marked.data.students[0].tries[0].answers[0].given_points = 2;
+    tries[QUIZ].arrive(triesOf('one'));
+    tries[QUIZ] = marked;
+    await coming;
+    expect(readQuiz(CID, QUIZ).students[0].tries[0].answers[0].mark.points).toBe('2 / 2');
+  });
+
+  it('the same answers read by today’s code on the way don’t keep the news from the screen', async () => {
+    await watch(QUIZ);
+    tries[QUIZ] = later();
+    const coming = loadQuizAnswers(CID, QUIZ);
+    await settle();
+    const first = tries[QUIZ];
+    tries[QUIZ] = triesOf('two');
+    await QuizTries.load(CID, QUIZ);
+    first.arrive(triesOf('two'));
+    await coming;
+    await settle();
+    expect(news.at(-1)).toBe('First: two');
+  });
+
+  it('what comes is held as today’s own loaders hold it', async () => {
+    quizzes[QUIZ].data.passages = [{ id: U(81), text: 'Read this' }];
+    await loadQuizAnswers(CID, QUIZ);
+    const held = structuredClone([_quizHeld[QUIZ], _qtHeld[QUIZ]]);
+    await QuizData.load(CID, QUIZ);
+    await QuizTries.load(CID, QUIZ);
+    expect([_quizHeld[QUIZ], _qtHeld[QUIZ]]).toEqual(held);
   });
 
   it('a quiz removed elsewhere goes from the screen at once', async () => {
@@ -291,12 +385,93 @@ describe('several asks', () => {
     expect(askedOf('list_quiz')).toEqual([...ids.slice(0, 3), ids[4]]);
     for (const id of ids) quizzes[id].arrive(noQuiz);
     await expect(shown).resolves.toBe('no quiz');
-    await expect(all).resolves.toBe(true);
+    await expect(all).resolves.toBe('here');
     expect(askedOf('list_quiz').sort()).toEqual(ids);
   });
 });
 
+it('three asks that are never answered fail in the end, and let the next through', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const ids = [21, 22, 23].map(U);
+  seedOne(CID, [piece(QUIZ), ...ids.map(id => piece(id))]);
+  for (const id of ids) quizzes[id] = later();
+  const stuck = ids.map(id => loadQuizAnswers(CID, id));
+  const next = loadQuizAnswers(CID, QUIZ);
+  await vi.advanceTimersByTimeAsync(29_000);
+  expect(askedOf('list_quiz')).toEqual(ids);
+  await vi.advanceTimersByTimeAsync(2_000);
+  await expect(Promise.all(stuck)).resolves.toEqual(['failed', 'failed', 'failed']);
+  await expect(next).resolves.toBe('here');
+  // One that comes after all is too late: a newer ask may have been answered since.
+  tries[ids[0]] = triesOf('late');
+  quizzes[ids[0]].arrive(quizOf('Late'));
+  await vi.advanceTimersByTimeAsync(100);
+  expect(readQuiz(CID, ids[0])).toBeNull();
+});
+
 describe('every quiz of a class', () => {
+  it('says why some may be left out: the class isn’t open, or was closed on the way', async () => {
+    await expect(loadEveryQuiz(U(99))).resolves.toBe('not loaded');
+    tries[QUIZ] = later();
+    const coming = loadEveryQuiz(CID);
+    await settle();
+    delete _classLoads[CID];
+    tries[QUIZ].arrive(triesOf('one'));
+    await expect(coming).resolves.toBe('not loaded');
+  });
+
+  it('says why some may be left out: cloud sync is paused, before or on the way', async () => {
+    const paused = is => ([_useSupabase, _supabaseDegraded] = [!is, is]);
+    const ids = [21, 22, 23, 24].map(U);
+    seedOne(
+      CID,
+      ids.map(id => piece(id)),
+    );
+    for (const id of ids) quizzes[id] = later();
+    const coming = loadEveryQuiz(CID);
+    await settle();
+    paused(true);
+    for (const id of ids) quizzes[id].arrive(noQuiz);
+    await expect(coming).resolves.toBe('paused');
+    await expect(loadEveryQuiz(CID)).resolves.toBe('paused');
+    await expect(loadQuizAnswers(CID, ids[3])).resolves.toBe('paused');
+    paused(false);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
+  });
+
+  it('asks about one that fails once a minute, however often the page draws, and says failed until it is read', async () => {
+    const ids = Array.from({ length: 20 }, (_, i) => U(200 + i));
+    seedOne(
+      CID,
+      ids.map(id => piece(id)),
+    );
+    for (const id of ids) quizzes[id] = OFFLINE;
+    for (let draw = 0; draw < 10; draw++) await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
+    expect(askedOf('list_quiz')).toHaveLength(20);
+    vi.setSystemTime(Date.now() + 60_000);
+    for (const id of ids) quizzes[id] = noQuiz;
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
+    // Known to have none, and then asked again in vain.
+    vi.setSystemTime(Date.now() + 3 * 60_000);
+    for (const id of ids) quizzes[id] = OFFLINE;
+    await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
+    await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
+    // Try Again asks for those at once, and for no other.
+    for (const id of ids) quizzes[id] = noQuiz;
+    session.since();
+    await expect(loadEveryQuiz(CID, true)).resolves.toBe('here');
+    expect(session.since()).toHaveLength(5);
+  });
+
+  it('a full device is no save problem: which pieces have a quiz is not the teacher’s work', async () => {
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(key => {
+      if (/^fv-quiz-seen-/.test(key)) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+    });
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
+    setItem.mockRestore();
+    expect(getSaveProblem()).toBeFalsy();
+  });
+
   it('leaves out drafts and what students send work to, and asks again only after a while', async () => {
     _cache.assessments[CID].push(piece(U(6)), piece(U(7), { scoreMode: 'dibels' }));
     _workServer[CID] = {
@@ -305,7 +480,7 @@ describe('every quiz of a class', () => {
       submissions: [],
     };
     _workChanged(CID);
-    await expect(loadEveryQuiz(CID)).resolves.toBe(true);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
     expect(new Set(askedOf('list_quiz'))).toEqual(new Set([QUIZ, SECOND, NONE]));
     expect(askedOf('list_quiz_tries').sort()).toEqual([QUIZ, SECOND]);
     expect([saidIn(QUIZ), saidIn(SECOND)]).toEqual(['First: one', 'Second: two']);
@@ -347,10 +522,11 @@ describe('every quiz of a class', () => {
 
   it('says when some could not be read, and reads the rest', async () => {
     tries[QUIZ] = OFFLINE;
-    await expect(loadEveryQuiz(CID)).resolves.toBe(false);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
     expect([saidIn(QUIZ), saidIn(SECOND)]).toEqual([null, 'Second: two']);
     tries[QUIZ] = triesOf('one');
-    await expect(loadEveryQuiz(CID)).resolves.toBe(true); // the one that failed is asked for again at once
+    vi.setSystemTime(Date.now() + 60_000);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
     expect(saidIn(QUIZ)).toBe('First: one');
   });
 });

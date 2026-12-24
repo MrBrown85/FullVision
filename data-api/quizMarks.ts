@@ -15,8 +15,10 @@ import {
   scoreLevelText,
 } from './layer.ts';
 
-/** level: a written answer given a level, not points. out: it doesn't count for this student, or for anyone. */
 const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
+/** level: a written answer given a level, not points. out: it doesn't count for this student, or for anyone. */
+type AnswerResult = 'right' | 'partly' | 'wrong' | 'waiting' | 'out' | 'level';
+type FixResult = 'right' | 'wrong' | 'ignored';
 
 export interface QuizAnswer {
   readonly id: QuestionId;
@@ -37,12 +39,12 @@ interface AnswerFix {
   readonly why: string;
   /** right: it gives the quiz's Points Back, which may be none. ignored: the teacher decided this answer, or no fix
       counts for it. */
-  readonly result: 'right' | 'wrong' | 'ignored';
+  readonly result: FixResult;
 }
 
 /** Not for a Complete/Incomplete quiz, which marks nothing right or wrong. */
 interface AnswerMark {
-  readonly result: (typeof RESULTS)[number];
+  readonly result: AnswerResult;
   /** "2 / 3". '' for a written answer assessed by level. */
   readonly points: string;
   /** 1 to 4 for a written answer given a level, 0 for any other. */

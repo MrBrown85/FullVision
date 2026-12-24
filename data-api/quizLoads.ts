@@ -9,40 +9,55 @@
 //   so an edit to one that the server refused, and was to be sent again, no longer looks unsent.
 // - On this device, which pieces have a quiz (`fv-quiz-seen-`).
 import { readAssessments } from './assessments.ts';
-import { dataVersion, noteChoice } from './changes.ts';
-import { fieldsOf, listOf } from './check.ts';
+import { noteChoice } from './changes.ts';
+import type { Fields } from './check.ts';
+import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import {
+  _callRpcWithAuthGuard,
   _isUuid,
   _qtHeld,
   _quizHeld,
   _quizOnServer,
   _quizProbe,
+  _rpcObject,
   _safeLSSet,
   _safeParseLS,
+  AppBadgeTeacher,
   getAssessments,
   getAssessmentStudentWork,
-  AppBadgeTeacher,
+  getQuiz,
   GraderQuiz,
+  inDemoMode,
   isClassLoaded,
-  loadQuiz,
-  loadQuizTries,
+  isSupabaseDegraded,
   probeQuizzes,
+  QuizPiece,
+  QuizWritten,
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
 
 /** here: `readQuiz` has them.
     failed: they could not be read. What was read before still stands. The only one that means "try again".
+    paused: cloud sync is paused, so nothing was asked. What was read before still stands.
     off: this class has no quizzes, with its Student Page off or on a server that keeps none.
     not loaded: the class isn't open yet, so nothing is known of its assessments.
     not in class: no such assessment there.
     draft: not assigned yet, so nobody has answered.
     unsent: the assessment is on this device only so far, and so is any quiz it has.
-    no quiz: the server says it has none. */
-type QuizAnswersCame = 'here' | 'failed' | 'off' | 'not loaded' | 'not in class' | 'draft' | 'unsent' | 'no quiz';
+    no quiz: it has none. */
+export type QuizAnswersCame =
+  'here' | 'failed' | 'paused' | 'off' | 'not loaded' | 'not in class' | 'draft' | 'unsent' | 'no quiz';
+
+/** The same for all of a class's quizzes. here: every one it has, which may be none. Any other: a count may leave some
+    out, and this is why. */
+type EveryQuizCame = 'here' | 'failed' | 'paused' | 'not loaded';
 
 const AT_ONCE = 3;
+/** One with no answer by then has failed, and the next goes. */
+const LONGEST = 30_000;
 const QUIZ_EVERY = 2 * 60_000;
+const FAILED_EVERY = 60_000;
 /** A piece with no quiz may be given one on another device: the newest few are asked about again, now and then. */
 const OTHERS_EVERY = 3 * 60_000;
 const OTHERS_AT_ONCE = 5;
@@ -53,14 +68,26 @@ const keyOf = (classId: ClassId, id: AssessmentId): string => `${classId}|${id}`
 
 const asked = new Map<string, Promise<QuizAnswersCame>>();
 const line: { readonly key: string; readonly start: () => void }[] = [];
+const askedAt = new Map<string, number>(); // when this page last asked for each quiz, and was answered or not
+const failed = new Set<string>(); // the last ask for it failed
 let running = 0;
 
-async function inTurn<T>(key: string, isFirst: boolean, work: () => Promise<T>): Promise<T> {
+/** `isOver` says to `work` that nobody waits for it any more. */
+async function inTurn<T>(key: string, isFirst: boolean, work: (isOver: () => boolean) => Promise<T>) {
   if (running < AT_ONCE) running += 1;
   else await new Promise<void>(start => line[isFirst ? 'unshift' : 'push']({ key, start }));
+  let isOver = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<'failed'>(resolve => {
+    timer = setTimeout(() => {
+      isOver = true;
+      resolve('failed');
+    }, LONGEST);
+  });
   try {
-    return await work();
+    return await Promise.race([work(() => isOver), tooLong]);
   } finally {
+    clearTimeout(timer);
     const next = line.shift(); // it takes this one's place
     if (next) next.start();
     else running -= 1;
@@ -76,7 +103,14 @@ function ask(classId: ClassId, id: AssessmentId, isFirst: boolean): Promise<Quiz
     if (place > 0) line.unshift(...line.splice(place, 1));
     return already;
   }
-  const coming = inTurn(key, isFirst, () => load(classId, id)).finally(() => asked.delete(key));
+  const coming = inTurn(key, isFirst, isOver => load(classId, id, isOver))
+    .then(came => {
+      if (came !== 'paused') askedAt.set(key, Date.now());
+      if (came === 'failed') failed.add(key);
+      else if (came !== 'paused') failed.delete(key);
+      return came;
+    })
+    .finally(() => asked.delete(key));
   asked.set(key, coming);
   return coming;
 }
@@ -87,70 +121,62 @@ function whyNot(classId: ClassId, id: AssessmentId): QuizAnswersCame | null {
   if (!isClassLoaded(classId)) return 'not loaded';
   if (!pieceOf(classId, id))
     return listOf(getAssessments(classId)).some(each => fieldsOf(each)['id'] === id) ? 'draft' : 'not in class';
-  return _quizOnServer(classId) && !_isUuid(id) ? 'unsent' : null;
+  return !inDemoMode() && !_isUuid(id) ? 'unsent' : null;
 }
 
 /** Null when the class can have quizzes. */
-async function whyNoQuizzes(classId: ClassId): Promise<'off' | 'failed' | null> {
+async function whyNoQuizzes(classId: ClassId): Promise<'off' | 'paused' | 'failed' | null> {
   if (await probeQuizzes(classId)) return null;
+  if (isSupabaseDegraded()) return 'paused';
   return _quizOnServer(classId) && _quizProbe[classId]?.state === 'failed' ? 'failed' : 'off';
 }
 
-type HeldQuiz = (typeof _quizHeld)[string] | undefined;
-
-/** The assessment keeps the dropped points it was just given, since its saved scores are out of that total now. */
-function hold(id: AssessmentId, quiz: HeldQuiz): void {
-  if (quiz) _quizHeld[id] = quiz;
-  else delete _quizHeld[id];
+/** What the server answers. Null when it doesn't. shared/'s own loadQuiz and loadQuizTries each put what comes where every
+    page reads it, one before the other, so a page could read one quiz's questions with another reading's answers. */
+async function fromServer(name: 'list_quiz' | 'list_quiz_tries', id: AssessmentId): Promise<Fields | null> {
+  try {
+    const quietly = { suppressSessionExpiredModal: true };
+    const { data, error } = fieldsOf(await _callRpcWithAuthGuard(name, { p_assessment_id: id }, quietly));
+    return error ? null : fieldsOf(_rpcObject(data));
+  } catch {
+    return null;
+  }
 }
 
-/** Asks for a quiz's answers. Its questions came first and wait for them: until then every read has the questions and the
-    answers it had, never new ones of one with old ones of the other. */
-async function loadAnswers(classId: ClassId, id: AssessmentId, before: HeldQuiz): Promise<boolean> {
-  const questions = _quizHeld[id];
-  hold(id, before);
-  const quizAnswers: Record<string, unknown> = _qtHeld;
-  const had = quizAnswers[id];
-  let isHere = false;
-  const settle = (answers: unknown) => {
-    delete quizAnswers[id];
-    if (answers) quizAnswers[id] = answers;
-  };
-  // loadQuizTries keeps them as they land, then asks for one thing more, so waiting for it would be too late.
-  Object.defineProperty(quizAnswers, id, {
-    configurable: true,
-    enumerable: true,
-    get: () => had,
-    set: (answers: unknown) => {
-      isHere = true;
-      settle(answers);
-      hold(id, questions);
-      noteChoice(); // the data layer doesn't say that they came
-    },
-  });
-  await loadQuizTries(classId, id);
-  if (!isHere) settle(had);
-  return isHere;
+const heldNow = (id: AssessmentId): string => JSON.stringify([_quizHeld[id], _qtHeld[id]]);
+const savedAt = (quiz: unknown): string => textOf(fieldsOf(fieldsOf(quiz)['quiz'])['updated_at']);
+
+function put(classId: ClassId, id: AssessmentId, quiz: Fields, answers: Fields): void {
+  const quizzes: Record<string, unknown> = _quizHeld;
+  const tries: Record<string, unknown> = _qtHeld;
+  const had = _quizHeld[id];
+  // One saved here since the server answered is the newer.
+  if (!quiz['quiz'] || savedAt(had) <= savedAt(quiz)) quizzes[id] = quiz;
+  tries[id] = answers;
+  QuizPiece.keepDropped(classId, id, _quizHeld[id]);
+  if (quiz['quiz'] || had?.quiz) noteChoice(); // the data layer doesn't say that they came
 }
 
-async function load(classId: ClassId, id: AssessmentId): Promise<QuizAnswersCame> {
+/** Its questions, its answers and its dropped points all change together, or none of them does. */
+async function load(classId: ClassId, id: AssessmentId, isOver: () => boolean): Promise<QuizAnswersCame> {
   const why = whyNot(classId, id) ?? (await whyNoQuizzes(classId));
   if (why) return why;
-  if (!_quizOnServer(classId)) return 'here'; // Demo Mode keeps them on this device
-  const [before, version] = [_quizHeld[id], dataVersion()];
-  const found = await loadQuiz(classId, id);
-  if (!found) return 'failed';
-  noteSeen(classId, id, Boolean(found.quiz));
-  if (!found.quiz) {
-    if (before?.quiz) noteChoice();
-    return whyNot(classId, id) ?? 'no quiz';
-  }
-  const answers = loadAnswers(classId, id, before);
-  if (dataVersion() !== version) noteChoice(); // a read may have had the new questions before they were put by
-  if (!(await answers)) return 'failed';
-  readAt.set(keyOf(classId, id), Date.now());
-  AppBadgeTeacher.soon(); // the count on the app's icon has these in it
-  return whyNot(classId, id) ?? 'here'; // it may have been taken away meanwhile
+  if (inDemoMode()) return getQuiz(classId, id)?.quiz ? 'here' : 'no quiz'; // it keeps them on this device
+  const before = heldNow(id);
+  const { quiz = null, questions, archived = [], passages = [] } = (await fromServer('list_quiz', id)) ?? {};
+  if (!Array.isArray(questions)) return 'failed';
+  // What Confirm wrote comes with the answers, as in loadQuizTries.
+  const [answers] = quiz
+    ? await Promise.all([fromServer('list_quiz_tries', id), QuizWritten.readRecord(classId, id, id)])
+    : [{ students: [] }];
+  if (isOver() || !Array.isArray(answers?.['students'])) return 'failed';
+  const gone = whyNot(classId, id); // taken away meanwhile
+  if (gone) return gone;
+  if (heldNow(id) !== before) return load(classId, id, isOver); // changed here meanwhile, so this may be from before that
+  noteSeen(classId, id, Boolean(quiz));
+  put(classId, id, { quiz, questions, archived, passages }, { students: answers['students'] });
+  if (quiz) AppBadgeTeacher.soon(); // the count on the app's icon has these in it
+  return quiz ? 'here' : 'no quiz';
 }
 
 /** Asks for a quiz's answers afresh, ahead of any asked for only to be counted. */
@@ -159,46 +185,58 @@ export const loadQuizAnswers = (classId: ClassId, assessmentId: AssessmentId): P
 
 /* ── Every quiz of a class ────────────────────────────────────── */
 
-const readAt = new Map<string, number>(); // when this page last read each quiz
-const othersAt = new Map<ClassId, number>(); // when it last asked about pieces with none
+const othersAt = new Map<ClassId, number>(); // when this page last asked about pieces with none
 
 /** Which pieces have a quiz, as this device last heard: 1 or 0, and when. Shared with today's app (GraderQuiz). */
 const seenKey = (classId: ClassId): string => `fv-quiz-seen-${classId}`;
 const readSeen = (classId: ClassId) => fieldsOf(_safeParseLS(seenKey(classId), null));
 
 function noteSeen(classId: ClassId, id: AssessmentId, isQuiz: boolean): void {
-  _safeLSSet(seenKey(classId), JSON.stringify({ ...readSeen(classId), [id]: [isQuiz ? 1 : 0, Date.now()] }));
+  // 'copy': with the device full, the sync dot says nothing. This is no work of the teacher's.
+  const seen = { ...readSeen(classId), [id]: [isQuiz ? 1 : 0, Date.now()] };
+  _safeLSSet(seenKey(classId), JSON.stringify(seen), 'copy');
 }
 
 const takesNoWork = (classId: ClassId, id: AssessmentId): boolean =>
   fieldsOf(getAssessmentStudentWork(classId, id))['students_send'] === 'nothing';
 
-/** The pieces to ask about now, newest first. One that students send work to never has a quiz, nor has a DIBELS one. */
-function due(classId: ClassId): AssessmentId[] {
-  const now = Date.now();
-  const seen = readSeen(classId);
-  const pieces = readAssessments(classId)
+/** The pieces that may have a quiz, newest first. One that students send work to never does, nor does a DIBELS one. */
+const mayHaveOne = (classId: ClassId): AssessmentId[] =>
+  readAssessments(classId)
     .filter(({ id, scoring }) => _isUuid(id) && scoring !== 'dibels' && takesNoWork(classId, id))
     .sort((a, b) => b.assigned.localeCompare(a.assigned))
-    .map(({ id }) => ({ id, isQuiz: listOf(seen[id])[0] !== 0, seenAt: Number(listOf(seen[id])[1]) }));
-  const quizzes = pieces.filter(
-    ({ id, isQuiz }) => isQuiz && now - (readAt.get(keyOf(classId, id)) ?? 0) >= QUIZ_EVERY,
-  );
+    .map(({ id }) => id);
+
+/** The pieces to ask about now: on a press, every one that failed, however lately. */
+function due(classId: ClassId, isPressed: boolean): AssessmentId[] {
+  const now = Date.now();
+  const seen = readSeen(classId);
+  const pieces = mayHaveOne(classId).map(id => {
+    const [isQuiz, seenAt] = listOf(seen[id]);
+    return { id, isQuiz: isQuiz !== 0, seenAt: Number(seenAt) };
+  });
+  const isDue = (key: string) => now - (askedAt.get(key) ?? 0) >= (failed.has(key) ? FAILED_EVERY : QUIZ_EVERY);
+  const isAgain = (key: string) => isPressed && failed.has(key);
+  const first = pieces.filter(({ id, isQuiz }) => isAgain(keyOf(classId, id)) || (isQuiz && isDue(keyOf(classId, id))));
   const isOthersTurn = now - (othersAt.get(classId) ?? 0) >= OTHERS_EVERY;
   const others = pieces
-    .filter(({ isQuiz, seenAt }) => isOthersTurn && !isQuiz && now - seenAt >= OTHERS_EVERY)
+    .filter(each => isOthersTurn && !each.isQuiz && now - each.seenAt >= OTHERS_EVERY && !first.includes(each))
     .slice(0, OTHERS_AT_ONCE);
   if (others.length > 0) othersAt.set(classId, now);
-  return [...quizzes, ...others].map(({ id }) => id);
+  return [...first, ...others].map(({ id }) => id);
 }
 
-/** Asks for the answers to every quiz of an open class, for a page that counts them. They land one by one, and `onChange`
-    says so. False when any could not be read, so a count is not the whole of it. May be asked often: each quiz is read
-    at most every two minutes. */
-export async function loadEveryQuiz(classId: ClassId): Promise<boolean> {
-  if (!GraderQuiz.on()) return true;
-  const why = await whyNoQuizzes(classId);
-  if (why) return why === 'off';
-  const came = await Promise.all(due(classId).map(id => ask(classId, id, false)));
-  return !came.includes('failed');
+/** Asks for the answers to every quiz of a class, for a page that counts them. They land one by one, and `onChange` says
+    so. May be asked often: each quiz is asked for at most every two minutes, or every minute while it fails, and until
+    one that failed is read the answer is `failed`, asked again or not. `isPressed`, for Try Again and for coming back
+    online: the ones that failed are asked for at once. */
+export async function loadEveryQuiz(classId: ClassId, isPressed = false): Promise<EveryQuizCame> {
+  if (!GraderQuiz.on()) return 'here';
+  if (!isClassLoaded(classId)) return 'not loaded';
+  const why = await inTurn('', false, () => whyNoQuizzes(classId));
+  if (why) return why === 'off' ? 'here' : why;
+  const came = await Promise.all(due(classId, isPressed).map(id => ask(classId, id, false)));
+  if (!isClassLoaded(classId)) return 'not loaded';
+  if (came.includes('paused')) return 'paused';
+  return mayHaveOne(classId).some(id => failed.has(keyOf(classId, id))) ? 'failed' : 'here';
 }

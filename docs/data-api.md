@@ -19,7 +19,7 @@
 | `undo.ts`, `blanks.ts`, `rowMarks.ts`                        | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused                        |
 | `results.ts`, `resultRows.ts`, `scoreSpread.ts`, `copies.ts` | Class Results: an assessment's average, spread and lists; by rubric or competency; on points; in other classes             |
 | `benchmark.ts`                                               | A reading benchmark's windows, and who moved                                                                               |
-| `quizzes.ts`, `quizMarks.ts`, `quizLoads.ts`                 | Asking for a quiz's answers, how they are marked and what they suggest. Read only (the web only, so far)                   |
+| `quizzes.ts`, `quizMarks.ts`, `quizLoads.ts`                 | Asking for a quiz's answers, how they are marked and what they suggest. Read only                                          |
 | `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                               |
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |

@@ -285,6 +285,7 @@ export { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/ro
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export {
   _isUuid,
+  _rpcObject,
   cssColor,
   displayName,
   displayNameFirst,
@@ -293,6 +294,8 @@ export {
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
 export { getAssessmentStudentWork } from '../shared/data-student-work.ts';
+export { _callRpcWithAuthGuard } from '../shared/data-server-calls.ts';
+export { QuizWritten } from '../shared/data-quiz-written.ts';
 export { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
@@ -308,8 +311,8 @@ export { quizBlanksWords } from '../shared/quiz-blanks.ts';
 export { quizMatchWords } from '../shared/quiz-match.ts';
 export { quizNumberWords } from '../shared/quiz-number.ts';
 export { quizOrderWords } from '../shared/quiz-order.ts';
-export { _quizHeld, _quizOnServer, _quizProbe, loadQuiz, probeQuizzes } from '../shared/data-quizzes.ts';
-export { _qtHeld, loadQuizTries } from '../shared/data-quiz-tries.ts';
+export { _quizHeld, _quizOnServer, _quizProbe, getQuiz, probeQuizzes } from '../shared/data-quizzes.ts';
+export { _qtHeld } from '../shared/data-quiz-tries.ts';
 export { quizLaterDay, quizLaterOn, quizLaterWord } from '../shared/data-quiz-later.ts';
 export { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
 export { WritingWork } from '../shared/writing-work.ts';

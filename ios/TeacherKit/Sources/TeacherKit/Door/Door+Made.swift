@@ -23,6 +23,30 @@ extension Door {
     case noRoom = "no room"
   }
 
+  public struct AnswerFix: Decodable, Hashable, Sendable {
+    public let said: String
+    public let why: String
+    public let result: FixResult
+  }
+
+  public struct AnswerMark: Decodable, Hashable, Sendable {
+    public let result: AnswerResult
+    public let points: String
+    public let level: Double
+    public let levelName: String
+    public let rightAnswer: String
+    public let isFullPoints: Bool
+  }
+
+  public enum AnswerResult: String, Codable, CaseIterable, Sendable {
+    case right
+    case partly
+    case wrong
+    case waiting
+    case out
+    case level
+  }
+
   public struct Assessment: Decodable, Hashable, Sendable, Identifiable {
     public let id: AssessmentId
     public let title: String
@@ -288,6 +312,12 @@ extension Door {
     public let without: [StudentId]
   }
 
+  public enum FixResult: String, Codable, CaseIterable, Sendable {
+    case right
+    case wrong
+    case ignored
+  }
+
   public struct Folder: Codable, Hashable, Sendable, Identifiable {
     public var id: FolderId
     public var name: String
@@ -368,6 +398,11 @@ extension Door {
   public struct LevelPart: Decodable, Hashable, Sendable {
     public let level: Double
     public let count: Double
+  }
+
+  public struct LevelRead: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let words: String
   }
 
   public struct LinePoint: Decodable, Hashable, Sendable {
@@ -507,11 +542,122 @@ extension Door {
     }
   }
 
+  public enum PointsBack: String, Codable, CaseIterable, Sendable {
+    case nothing
+    case half
+    case all
+  }
+
   public struct PointsShown: Decodable, Hashable, Sendable {
     public let points: String
     public let outOf: String
     public let percent: String
     public let bonus: Bool
+  }
+
+  public struct QuestionId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct Quiz: Decodable, Hashable, Sendable {
+    public let scoring: QuizScoring
+    public let counts: TryThatCounts
+    public let pointsBack: PointsBack?
+    public let students: [QuizStudent]
+  }
+
+  public struct QuizAnswer: Decodable, Hashable, Sendable, Identifiable {
+    public let id: QuestionId
+    public let number: Double
+    public let prompt: String
+    public let said: String
+    public let mark: AnswerMark
+    public let fix: AnswerFix?
+  }
+
+  public enum QuizAnswersCame: String, Codable, CaseIterable, Sendable {
+    case here
+    case failed
+    case paused
+    case off
+    case notLoaded = "not loaded"
+    case notInClass = "not in class"
+    case draft
+    case unsent
+    case noQuiz = "no quiz"
+  }
+
+  public struct QuizCompletion: Decodable, Hashable, Sendable {
+    public let saved: Bool?
+    public let suggested: Bool?
+    public let blanks: Double
+  }
+
+  public struct QuizLevel: Decodable, Hashable, Sendable, Identifiable {
+    public let id: CompetencyId
+    public let name: String
+    public let state: QuizLevelState
+    public let saved: LevelRead?
+    public let suggested: LevelRead?
+    public let evidence: String
+  }
+
+  public enum QuizLevelState: String, Codable, CaseIterable, Sendable {
+    case notSent
+    case waiting
+    case tooFew
+    case level
+  }
+
+  public struct QuizPlace: Decodable, Hashable, Sendable, Identifiable {
+    public let id: QuestionId
+    public let number: Double
+  }
+
+  public struct QuizScores: Decodable, Hashable, Sendable {
+    public let saved: ScoreRead?
+    public let suggested: ScoreRead?
+  }
+
+  public enum QuizScoring: String, Codable, CaseIterable, Sendable {
+    case levels
+    case points
+    case complete
+  }
+
+  public enum QuizState: String, Codable, CaseIterable, Sendable {
+    case notSent
+    case waiting
+    case nothingCounts
+    case marked
+  }
+
+  public struct QuizStudent: Decodable, Hashable, Sendable, Identifiable {
+    public let id: StudentId
+    public let name: String
+    public let status: Status?
+    public let isSetAside: Bool
+    public let writesLater: String
+    public let isReopened: Bool
+    public let isAnswering: Bool
+    public let tries: [QuizTry]
+    public let countedTry: Double?
+    public let firstTry: Double
+    public let state: QuizState
+    public let toAssess: QuizPlace?
+    public let total: String
+    public let levels: [QuizLevel]
+    public let score: QuizScores?
+    public let complete: QuizCompletion?
+  }
+
+  public struct QuizTry: Decodable, Hashable, Sendable {
+    public let number: Double
+    public let points: String
+    public let answers: [QuizAnswer]
   }
 
   public struct Reader: Decodable, Hashable, Sendable {
@@ -668,6 +814,12 @@ extension Door {
     public let name: String
     public let gradingStyle: GradingStyle
     public let archived: Bool
+  }
+
+  public struct ScoreRead: Decodable, Hashable, Sendable {
+    public let score: String
+    public let outOf: String
+    public let percent: String
   }
 
   public struct ScoreSpread: Decodable, Hashable, Sendable {
@@ -849,6 +1001,11 @@ extension Door {
     public let isThis: Bool
   }
 
+  public enum TryThatCounts: String, Codable, CaseIterable, Sendable {
+    case best
+    case latest
+  }
+
   public enum TypedDetail: String, Codable, CaseIterable, Sendable {
     case name
     case block
@@ -899,6 +1056,7 @@ extension Door {
   public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
+  public func loadQuizAnswers(_ classId: ClassId, assessmentId: AssessmentId) async throws -> QuizAnswersCame { try await ask("loadQuizAnswers", classId, assessmentId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
@@ -943,6 +1101,7 @@ extension Door {
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
+  public func readQuiz(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Quiz? { try await ask("readQuiz", classId, assessmentId) }
   public func readResultRows(_ classId: ClassId, assessmentId: AssessmentId, by: ResultsBy) async throws -> [ResultRow] { try await ask("readResultRows", classId, assessmentId, by) }
   public func readReturned(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Returned { try await ask("readReturned", classId, assessmentId, studentIds) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }

@@ -109,7 +109,7 @@ const MARKS = {
   waiting: 'Not Assessed Yet',
   out: 'Doesn’t count',
 };
-const BACK = { none: 'Fixed', half: 'Half Back', all: 'All Back' };
+const BACK = { nothing: 'Fixed', half: 'Half Back', all: 'All Back' };
 const FIXED = { right: back => `${BACK[back]} `, wrong: () => 'Fix Not Right ', ignored: () => '' };
 /* What is saved, else what is suggested, as today's card shows them. */
 const shownOf = given => given && (given.saved ?? given.suggested);
@@ -147,10 +147,18 @@ function listFigure(s) {
 
 const hasTotal = ({ state }) => state === 'marked' || state === 'nothingCounts';
 
+/* What today's card says a sent try comes to. It has no word for the state: a grade is waiting where it shows none, or
+   the way to an answer, and nothing counts where it says so of every answer. */
+function stateDrawn({ total, score, answers }, scoring) {
+  if (scoring === 'complete') return 'marked';
+  if (scoring === 'levels' ? !total : /^Assess Question [1-9]/.test(score)) return 'waiting';
+  return answers.every(({ mark }) => mark === MARKS.out) ? 'nothingCounts' : 'marked';
+}
+
 function doorSays(quiz, s) {
   const { scoring, counts } = quiz;
   const isOpen = s.tries.length > 0 && !s.isSetAside;
-  // With no question left that counts, today's card still says to assess one, often "Question 0". The door says why.
+  // With no points to be out of, today's card says to assess "Question 0". The door says what the state is.
   const toAssess = s.toAssess ? `Assess Question ${s.toAssess.number}` : 'Assess Question 0';
   const { complete } = s;
   const score = hasTotal(s) ? shownOf(s.score) : null;
@@ -186,7 +194,7 @@ function doorSays(quiz, s) {
 /* The words can be right while an id, a number, the order or a flag is not, and those are what a later save would use.
    So each is held to today's own model (shared/quiz-model.ts) and the card's own reading of it. */
 const levelHeld = l => (l ? { level: l.level, words: scoreLevelText(l.level, l.mod) } : null);
-const STATES = { not_sent: 'notSent', waiting: 'waiting', none: 'nothingCounts', level: 'marked' };
+const LEVEL_STATES = { not_sent: 'notSent', waiting: 'waiting', too_few: 'tooFew', level: 'level' };
 
 function tryHeld(m, s, t) {
   const raw = s.row.tries.find(each => each.attempt_id === t.attempt_id);
@@ -210,7 +218,9 @@ function studentHeld(m, s) {
   const { sug, row } = s;
   const { t } = QuizCardKit.shownTry(s);
   const kind = m.points ? (isCompletionScored(m.a) ? 'complete' : 'points') : 'levels';
-  const waits = kind !== 'complete' && !s.locked && t?.waiting > 0;
+  // The card's score box shows the way to one where it has no score to show, saved or suggested.
+  const isScoreless = kind === 'points' && s.heldPoints === null && sug.score === null;
+  const waits = kind !== 'complete' && !s.locked && t && (t.waiting > 0 || isScoreless);
   const first = waits && tryHeld(m, s, t).answers.find(({ mark }) => mark.result === 'waiting');
   const held = s.heldPoints?.value ?? null;
   return {
@@ -222,13 +232,13 @@ function studentHeld(m, s) {
     tries: sug.tries.map(each => tryHeld(m, s, each)),
     countedTry: sug.counted?.try ?? null,
     firstTry: t?.try ?? 0,
-    state: STATES[sug.total.state],
     toAssess: first ? { id: first.id, number: first.number } : null,
     levels:
       kind === 'levels'
         ? s.cells.map((c, i) => ({
             id: c.tagId,
             name: m.tags[i].name,
+            state: LEVEL_STATES[c.state],
             saved: levelHeld(c.held),
             suggested: levelHeld(c.suggested),
           }))
@@ -249,7 +259,7 @@ function quizHeld(cid, aid) {
   return {
     scoring: m.points ? (isCompletionScored(m.a) ? 'complete' : 'points') : 'levels',
     counts: tries === 1 ? 'latest' : counts,
-    pointsBack: corrections,
+    pointsBack: corrections === 'none' ? 'nothing' : corrections,
     students: m.students.map(s => studentHeld(m, s)),
   };
 }
@@ -271,7 +281,8 @@ function sameAsToday(cid, aid) {
   expect(quiz).toMatchObject(quizHeld(cid, aid));
   for (const s of quiz.students) {
     const today = drawn(cid, aid, s.id);
-    if (s.state === 'nothingCounts') today.score = today.score.replace(/^(Assess Question) \d+$/, '$1 0');
+    if (!s.tries.length) expect(s.state).toBe('notSent');
+    else if (!s.isSetAside) expect(s.state).toBe(stateDrawn(today, quiz.scoring));
     expect(doorSays(quiz, s)).toEqual({ ...today, answers: blankSaid(today.answers, quiz) });
   }
   return quiz;
@@ -394,7 +405,13 @@ const student = fc.record({
     { freq: 2 },
   ),
 });
+/* A class's own Points to Proficiency table, or none. */
+const OWN_TABLE = {
+  ...DEFAULT_GRADING_SCALE,
+  boundaries: [95, 60, 30, 0].map((min, i) => ({ min, proficiency: 4 - i })),
+};
 const madeUp = fc.record({
+  gradingScale: fc.constantFrom(null, OWN_TABLE),
   style: fc.constantFrom('proficiency', 'letter', 'both'),
   scoreMode: fc.constantFrom('proficiency', 'proficiency', 'points', 'complete'),
   tries: fc.constantFrom(0, 1, 3),
@@ -461,6 +478,7 @@ function seed(made) {
         ),
       },
     ],
+    courseConfigs: made.gradingScale ? { gradingScale: made.gradingScale } : {},
     scores: each(
       () => true,
       x => scoresOf(made, max, x.held),
@@ -607,7 +625,56 @@ const tryWords =
     ];
   };
 
+/* The same quizzes every time, then `more` new ones: so what was compared can be counted, and never falls short by chance. */
+const sameThenNew = async (same, more) => {
+  const examples = (await fc.sample(madeUp, { numRuns: same, seed: 1 })).map(made => [made]);
+  return { examples, numRuns: same + more };
+};
+
+/* The card draws one try, and a saved grade before a suggested one. So each is drawn alone: every try as if it were the
+   only one sent, what is suggested with nothing saved, and what is saved with nothing sent that waits. */
+it('each try, each suggested score and each saved one reads as today’s card draws it alone', async () => {
+  const seen = { otherTries: 0, suggested: 0, savedAndWaiting: 0 };
+  await fc.assert(
+    fc.property(madeUp, made => {
+      seed(made);
+      noteChoice();
+      const quiz = readQuiz(CID, QUIZ);
+      const [sentAsWas, scoresAsWere] = structuredClone([_qtHeld[QUIZ].students, _cache.scores[CID]]);
+      const drawnWith = (s, tries, scores) => {
+        _qtHeld = { [QUIZ]: { students: [{ ...sentAsWas.find(x => x.enrollment_id === s.id), tries }] } };
+        _cache.scores[CID] = scores;
+        clearProfCache();
+        const today = drawn(CID, QUIZ, s.id);
+        return { ...today, answers: blankSaid(today.answers, quiz) };
+      };
+      const boxOf = ({ score, outOf, percent }, kind) => `${score}/ ${outOf}${percent} ${kind}`;
+      for (const s of quiz.students.filter(each => each.tries.length && !each.isSetAside)) {
+        const sent = sentAsWas.find(x => x.enrollment_id === s.id).tries;
+        for (const t of s.tries) {
+          const alone = drawnWith(s, [sent.find(each => each.try === t.number)], scoresAsWere);
+          expect(t.answers.map(answerWords(quiz))).toEqual(alone.answers);
+          seen.otherTries += Number(t.number !== s.firstTry);
+        }
+        if (s.score?.suggested && s.score.saved) {
+          expect(boxOf(s.score.suggested, 'suggested')).toBe(drawnWith(s, sent, {}).score);
+          seen.suggested += 1;
+        }
+        if (s.score?.saved) {
+          const blank = { ...sent[0], answers: [], reviews: [], fixes: [] };
+          expect(boxOf(s.score.saved, 'saved')).toBe(drawnWith(s, [blank], scoresAsWere).score);
+          seen.savedAndWaiting += Number(s.state === 'waiting');
+        }
+      }
+    }),
+    await sameThenNew(600, RUNS),
+  );
+  expect(Object.entries(seen).filter(([, times]) => times <= 5)).toEqual([]);
+}, 60000);
+
 it('each of several tries, and what is saved while one waits, reads as on today’s Results Screen', async () => {
+  let tries = 0;
+  let savedAndWaiting = 0;
   await fc.assert(
     fc.asyncProperty(madeUp, async made => {
       seed(made);
@@ -621,13 +688,74 @@ it('each of several tries, and what is saved while one waits, reads as on today�
         const score = s.score?.saved ? [s.score.saved.score] : [];
         if (quiz.scoring !== 'complete')
           expect([...levels, ...score]).toEqual(savedOnTheResultsScreen(s.id, quiz.scoring === 'points'));
+        if (s.state === 'waiting') savedAndWaiting += levels.length + score.length;
       }
       for (const s of quiz.students.filter(each => each.tries.length > 1)) {
         const today = await eachTryOnTheResultsScreen(s.id);
         expect(s.tries.map(tryWords(worth))).toEqual(today);
+        tries += s.tries.length;
       }
       QuizResults.close(true);
     }),
-    { numRuns: Math.ceil(RUNS / 5) },
+    await sameThenNew(200, Math.ceil(RUNS / 5)),
   );
+  expect(tries).toBeGreaterThan(50);
+  expect(savedAndWaiting).toBeGreaterThan(5);
 }, 60000);
+
+/* ── What a student's work comes to, by hand ──────────────────── */
+
+const NOTHING = { points: null, level: null, reason: null, fix: null };
+/* One student who sent one try: `questions` are [kind, points, which of its answers, more]. */
+function oneStudent({ questions, scoreMode = 'proficiency', level = null, status = null, held = null }) {
+  const nobody = { tries: [], status: null, isReopened: false, isAnswering: false, day: null, held: null };
+  const answers = questions.map(([, , which]) => ({ ...NOTHING, which, level }));
+  seed({
+    ...{ style: 'proficiency', scoreMode, tries: 1, counts: 'latest', corrections: null, gradingScale: null },
+    questions: questions.map(([of, points, , more]) => ({
+      ...{ of, points, tag_id: T1, for_everyone: null, archived_at: null, answer: KINDS[of].key[0] },
+      ...more,
+    })),
+    students: [{ ...nobody, tries: [answers], status, held }, nobody, nobody],
+  });
+  return sameAsToday(CID, QUIZ).students.find(({ id }) => id === SIDS[0]);
+}
+
+it('a by-level answer given a level is marked, with its level suggested, not a try where nothing counts', () => {
+  const s = oneStudent({ questions: [['byLevel', 2, 0]], level: 3 });
+  expect(s).toMatchObject({ state: 'marked', toAssess: null });
+  expect(s.levels[0]).toMatchObject({ state: 'level', suggested: { level: 3, words: 'Proficient' } });
+});
+
+it('nothing counts only where every question is out: not for questions worth no points', () => {
+  expect(oneStudent({ questions: [['choice', 0, 0]] }).state).toBe('marked');
+  expect(oneStudent({ questions: [['choice', 2, 0, { for_everyone: 'dropped' }]] }).state).toBe('nothingCounts');
+});
+
+it('on a points quiz of one by-level answer, it is the one to assess, until a score is saved', () => {
+  const quiz = { questions: [['byLevel', 2, 0]], scoreMode: 'points' };
+  expect(oneStudent(quiz)).toMatchObject({ state: 'waiting', toAssess: { id: U(100), number: 1 }, total: '' });
+  const held = { level: 3, mod: 0, part: 0.5, outOf: null };
+  expect(oneStudent({ ...quiz, held })).toMatchObject({
+    state: 'marked',
+    toAssess: null,
+    score: { saved: { score: '1' } },
+  });
+});
+
+it('one marked Missing who sent it is set aside, with the total still to show; one Excused has none', () => {
+  const questions = [0, 0, 1].map(which => ['choice', 2, which]);
+  expect(oneStudent({ questions, status: 'NS' })).toMatchObject({
+    isSetAside: true,
+    status: 'missing',
+    total: '4 / 6',
+  });
+  expect(oneStudent({ questions, status: 'EXC' })).toMatchObject({ isSetAside: true, status: 'excused', total: '' });
+});
+
+it('a level says nothing was sent, for a student who sent nothing', () => {
+  oneStudent({ questions: [0, 0, 1].map(which => ['choice', 2, which]) });
+  const [sent, none] = readQuiz(CID, QUIZ).students.toSorted((a, b) => b.tries.length - a.tries.length);
+  expect(sent.levels.map(({ state }) => state)).toEqual(['level', 'tooFew']);
+  expect(none.levels.map(({ state }) => state)).toEqual(['notSent', 'notSent']);
+});
