@@ -159,6 +159,7 @@ struct FormText: View {
       axis: lines == nil ? .horizontal : .vertical
     )
     .lineLimit(lines ?? 1...1)
+    .fixedSize(horizontal: false, vertical: lines != nil)
     .focused($isIn)
     .onSubmit(submit)
     .onChange(of: typed) { _, now in

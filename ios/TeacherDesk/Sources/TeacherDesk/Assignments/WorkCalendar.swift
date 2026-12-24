@@ -59,7 +59,7 @@ private struct CalendarTop: View {
       .fixedSize()
       Text(shown.name)
         .font(.system(size: Look.textLg, weight: .bold))
-        .frame(minWidth: 160)
+        .frame(minWidth: 160, minHeight: 28)
         .accessibilityAddTraits(.isHeader)
         .spoken(shown.name)
       Button(Labels.today) { model.goToday() }

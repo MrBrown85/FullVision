@@ -47,14 +47,14 @@ struct AssignmentsTests {
     try await page.shows("Lab 1")
     let card = try #require(try await page.workList().cards.first)
     let open = try #require(try await page.workList(open: [card.id]).cards.first)
-    #expect(!open.means.isEmpty && !page.has(open.means))
+    #expect(!open.means.isEmpty && !page.spoken.words.contains(open.means))
     try await page.fold("Lab 1", open: true)
-    try await page.shows(open.means)
+    try await until { page.spoken.words.contains(open.means) }
     let blocks = try await page.block(of: open)
     #expect(blocks.count == 2)
     for block in blocks { try await page.shows(block.name) }
     try await page.fold("Lab 1", open: false)
-    #expect(!page.has(open.means))
+    #expect(!page.spoken.words.contains(open.means))
   }
 
   // On the title, VoiceOver's button is over the heading. The pointer goes through it, or one click would fold it and
@@ -177,6 +177,14 @@ struct AssignmentsTests {
     try page.spoken.key(" ", 49)
     try await until { page.spoken.isOpen(folder.cards[0].title) == false }
     try page.spoken.key("\u{F700}", 126)
+    try await Task.sleep(for: .seconds(1))
+    print("KEYBOARD", page.spoken.hasKeyboard, page.spoken.window.firstResponder ?? "none")
+    for part in page.spoken.parts(of: page.spoken.window)
+    where SpokenWindow.asked(part, "accessibilityLabel") as? String == "Unit 1" {
+      print(
+        "PART", type(of: part), SpokenWindow.asked(part, "accessibilityRole") ?? "-",
+        part.value(forKey: "accessibilityFocused") ?? "-")
+    }
     try await until { page.spoken.hasKeyboard.contains(folder.name) }
     try page.spoken.key("\r", 36)
     try await until { page.spoken.isOpen(folder.name) == false }
