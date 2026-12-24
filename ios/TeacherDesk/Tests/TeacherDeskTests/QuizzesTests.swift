@@ -19,7 +19,7 @@ struct QuizzesTests {
     let asked = Rules.RowAsked(
       windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
     let inbox = try #require(try await desk.door.rules.readMiddleRow(classId, asked: asked).inbox)
-    let quiz = try #require(inbox.view.stacks.first(where: \.isQuiz))
+    let quiz = try #require(inbox.view.stacks.first { $0.isQuiz })
     let model = QuizModel(desk, QuizLink(classId: classId, id: quiz.assessmentId))
     model.tryAgain()
     try await until { model.page != nil && model.hasAsked }
