@@ -15,14 +15,15 @@ extension GraderTests {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let (work, box) = inComment ? (Self.rubric, Grader.Box.comment) : (Self.points, .score)
+    let (was, now) = inComment ? ("Good work", "Good work7") : ("8", "7")
     let cell = try page.at(0, work).cell
     let rules = page.desk.door.rules
-    _ = try await inComment ? rules.commentLeft(cell, text: "Good work") : rules.scoreLeft(cell, text: "8")
+    _ = try await inComment ? rules.commentLeft(cell, text: was) : rules.scoreLeft(cell, text: was)
     let grader = try await page.open(0, work)
     grader.focus = .box(box)
     try await until { grader.focus == .box(box) && grader.editor != nil }
     if inComment { grader.editor?.moveToEndOfDocument(nil) }
-    #expect(grader.text(in: box) == (inComment ? "Good work" : "8"))
+    #expect(grader.text(in: box) == was)
 
     let other = try await OtherBox()
     defer { other.close() }
@@ -30,10 +31,12 @@ extension GraderTests {
     // SwiftUI tells the Grader a moment later.
     try await page.settle()
     try page.press("7")
-    try await page.settle()
+    for _ in 0..<100 where grader.text(in: box) != now { try await Task.sleep(for: .milliseconds(20)) }
+    let words = grader.text(in: box)
+    #expect(words == was || words == now)
     #expect(other.text.isEmpty && grader.shown.cell == cell && page.sheet != nil)
     withKnownIssue("A box in another window takes SwiftUI's one editor, and the next key goes to the page") {
-      #expect(grader.text(in: box) == (inComment ? "Good work7" : "7"))
+      #expect(words == now)
     }
     await grader.finish()
   }
