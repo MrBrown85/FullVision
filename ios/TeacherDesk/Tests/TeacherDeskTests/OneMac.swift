@@ -10,10 +10,8 @@ import Testing
 struct OneMac {
   static let pack = URL(filePath: #filePath).appending(path: "../../../../build/door-pack").standardizedFileURL
 
-  let store = Store(
-    url: .temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"), locksWithScreen: false)!
-  let demo = Store(
-    url: .temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"), locksWithScreen: false)!
+  let store = Scratch.store { Store(url: $0, locksWithScreen: false) }
+  let demo = Scratch.store { Store(url: $0, locksWithScreen: false) }
   let keeper = KeptInMemory()
   let defaults = UserDefaults(suiteName: "one-mac-\(UUID().uuidString)")!
   let server: StandInServer

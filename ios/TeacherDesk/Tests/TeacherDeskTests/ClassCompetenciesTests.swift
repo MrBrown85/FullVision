@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -51,7 +52,7 @@ struct ClassCompetenciesTests {
   func reviewsAFile() async throws {
     let model = try await opened()
     let all = try #require(model.now?.map.competencies)
-    let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).csv")
+    let file = Scratch.file("csv")
     try Data("Code,Title,Curricular Competency\nZQ1,Zephyr,Reads the wind\nZQ2,Quill,Cuts a pen\n".utf8).write(to: file)
     await model.take(file)
     var asked = try #require(model.review)

@@ -88,7 +88,7 @@ struct BulletinsWriteTests {
   @Test("Q8 Q9 Q12 Q13 T5 T6: a PDF becomes pages with pictures, and what can't be used is refused by itself")
   func files() async throws {
     let model = try await opened(try await PageInWindow.demoDesk(mac))
-    let word = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).docx")
+    let word = Scratch.file("docx")
     try Data("PK".utf8).write(to: word)
     model.add([try pdf(pages: 2, name: "Unit_2_Reading"), word])
     try await until { model.box?.isReading == false && model.box?.says == "Save it as a PDF first." }
@@ -123,8 +123,7 @@ struct BulletinsWriteTests {
   }
 
   private func pdf(pages: Int, name: String = UUID().uuidString) throws -> URL {
-    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let folder = try Scratch.made()
     let url = folder.appending(path: "\(name).pdf")
     var box = CGRect(x: 0, y: 0, width: 612, height: 792)
     let context = try #require(CGContext(url as CFURL, mediaBox: &box, nil))

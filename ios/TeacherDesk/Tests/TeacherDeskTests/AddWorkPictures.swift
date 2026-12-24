@@ -1,5 +1,6 @@
 import AppKit
 import PDFKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -51,7 +52,7 @@ extension GradebookPictures {
   }
 
   private func sheet(_ name: String, _ pages: Int) throws -> URL {
-    let url = FileManager.default.temporaryDirectory.appending(path: name)
+    let url = try Scratch.made().appending(path: name)
     let image = NSImage(size: NSSize(width: 612, height: 792), flipped: false) { box in
       NSColor.white.setFill()
       box.fill()

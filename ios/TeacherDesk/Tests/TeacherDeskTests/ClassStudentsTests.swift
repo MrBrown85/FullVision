@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -19,7 +20,7 @@ struct ClassStudentsTests {
   }
 
   private func file(_ text: String) throws -> URL {
-    let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).csv")
+    let url = Scratch.file("csv")
     try Data(text.utf8).write(to: url)
     return url
   }

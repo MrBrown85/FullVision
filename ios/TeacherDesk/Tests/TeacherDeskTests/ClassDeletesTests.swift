@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -133,7 +134,7 @@ struct ClassDeletesTests {
     let model = ClassStudentsModel(desk, id)
     try await model.read()
     let before = try #require(model.shown?.rows.map(\.id))
-    let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).csv")
+    let file = Scratch.file("csv")
     try Data("Student Number,First Name,Last Name\n99001,Zephyrine,Quill\n99002,Barnaby,Finch\n".utf8).write(to: file)
     let list = ClassListFile(desk, id)
     await list.take(file)

@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -46,8 +47,7 @@ extension GraderTests {
     defer { page.close() }
     let grader = try await page.open("sci8a1") { $0.add != nil }
     let (cell, door) = (grader.shown.workCell, page.desk.door)
-    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let folder = try Scratch.made()
     defer { try? FileManager.default.removeItem(at: folder) }
     let (words, photo) = (folder.appending(path: "notes.txt"), folder.appending(path: "photo.png"))
     try Data("Not a photo".utf8).write(to: words)

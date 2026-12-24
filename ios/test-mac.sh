@@ -9,6 +9,11 @@ cd "$(dirname "$0")/.."
 if [ -z "${FV_MAC_TESTS_TURN:-}" ] && command -v lockf >/dev/null; then
   FV_MAC_TESTS_TURN=1 exec lockf -k -t 1500 /tmp/fullvision-mac-tests.lock bash ios/test-mac.sh "$@"
 fi
+# What earlier runs left in the temporary folder, once it is a day old: a run now clears up after itself (Scratch.swift),
+# but one that dies can't, and 110 GB of the tests' stores had filled this Mac's disk (Dec 24 2026). Only names the tests
+# make: a run's own folder, and, from before it had one, a folder named by a UUID with a store in it, add-work-UUID and
+# UUID.pdf.
+bash ios/clear-test-files.sh "$(getconf DARWIN_USER_TEMP_DIR 2>/dev/null || true)"
 # Swift's test library is Xcode's: the Command Line Tools alone do not have it.
 case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *Xcode*) ;;

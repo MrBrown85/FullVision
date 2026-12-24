@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import SQLite3
 import Testing
 
@@ -6,7 +7,8 @@ import Testing
 
 /// What a teacher did is kept, or the data layer is told it was not.
 struct StoreTests {
-  private let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite")
+  private let url: URL
+  init() throws { url = try Scratch.made().appending(path: "store.sqlite") }
 
   @Test func aFileThatIsNotAStoreIsPutAsideAndANewOneKeeps() throws {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

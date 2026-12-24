@@ -1,6 +1,7 @@
 import AppKit
 import CoreImage
 import PDFKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -11,10 +12,10 @@ import Testing
 @MainActor @Suite(.serialized)
 struct AddWorkTests {
   private let mac: OneMac
-  private let folder = FileManager.default.temporaryDirectory.appending(path: "add-work-\(UUID().uuidString)")
+  private let folder: URL
   init() throws {
     mac = try OneMac()
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    folder = try Scratch.made()
   }
 
   /// Add Work on a piece of the sample class that has students with nothing in and one with photos of their own.
