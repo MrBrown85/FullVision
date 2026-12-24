@@ -7,6 +7,7 @@ import { _swapProfCaches, readAsOfTerm, studentGradeSummary, viewedReportTerm } 
 import { getCourseConfig } from '../shared/data-config-settings.ts';
 import { getReportingTerms } from '../shared/data-courses-terms.ts';
 import { COURSES } from '../shared/data.ts';
+import { _cache } from '../shared/data-state.ts';
 import { readStudents } from './students.ts';
 
 /** One grade that would read differently. */
@@ -25,6 +26,8 @@ type Fields = Readonly<Record<string, unknown>>;
 export interface ClassChange {
   readonly course?: Fields;
   readonly settings?: Fields;
+  /** Its categories, assessments or competencies, whole. */
+  readonly lists?: Readonly<Partial<Record<'categories' | 'assessments' | 'learningMaps', unknown>>>;
 }
 
 /** Puts `change` in `held` and answers with how to take it out. */
@@ -49,8 +52,14 @@ function withFreshCaches<T>(before: Parameters<typeof _swapProfCaches>[0], read:
   }
 }
 
-function asIf<T>(classId: ClassId, change: ClassChange, read: () => T): T {
-  const takeOut = [putIn(fieldsOf(COURSES)[classId], change.course), putIn(getCourseConfig(classId), change.settings)];
+/** What `read` answers with the change made. */
+export function asIf<T>(classId: ClassId, change: ClassChange, read: () => T): T {
+  const lists = Object.entries(change.lists ?? {});
+  const takeOut = [
+    putIn(fieldsOf(COURSES)[classId], change.course),
+    putIn(getCourseConfig(classId), change.settings),
+    ...lists.map(([name, list]) => putIn(fieldsOf(_cache)[name], { [classId]: list })),
+  ];
   return withFreshCaches(_swapProfCaches(), () => {
     try {
       return read();

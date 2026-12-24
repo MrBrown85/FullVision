@@ -94,11 +94,6 @@ test('opens on the open class and Details, and the address keeps the class and t
   await page.reload();
   await expect(heading(page, 'Art 9')).toBeVisible();
   await expect(tab(page, 'Grading')).toHaveAttribute('aria-selected', 'true');
-  // Not built here: today's page, on the same class and tab.
-  await expect(page.getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute(
-    'href',
-    `https://fullvision.ca/dashboard?manage=grading&class=${ART}`,
-  );
   await page.goto(`${NEW_APP}/dashboard?manage=nothing&course=${CLUB}`);
   await expect(heading(page, 'Chess')).toBeVisible();
   await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');

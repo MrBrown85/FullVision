@@ -21,5 +21,7 @@ export interface TabProps {
   /** The page's one question and one message. */
   readonly ask: Ask;
   readonly say: Say;
+  /** Leaving the tab, the class or the page waits for this to say yes. Null lets it go. */
+  readonly onGuard: (mayLeave: (() => Promise<boolean>) | null) => void;
   readonly onOpenStudent: (studentId: StudentId) => void;
 }

@@ -16,6 +16,7 @@ import { ClassActions } from './ClassActions.tsx';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
+import { GradingTab } from './GradingTab.tsx';
 import { NotRead } from './NotRead.tsx';
 import { RestoreBox } from './RestoreBox.tsx';
 import { StudentsTab } from './StudentsTab.tsx';
@@ -27,6 +28,7 @@ const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = {
   details: DetailsTab,
   students: StudentsTab,
   terms: TermsTab,
+  grading: GradingTab,
 };
 
 interface Props {
@@ -35,6 +37,7 @@ interface Props {
   readonly onGo: (classId: ClassId, tab: TabId) => void;
   readonly onOpenGradebook: (classId: ClassId) => void;
   readonly onOpenStudent: (classId: ClassId, studentId: StudentId) => void;
+  readonly onGuard: TabProps['onGuard'];
   /** The class on screen was taken away again: back to the open one. */
   readonly onGone: () => void;
   readonly todayAt: (path: string, asks?: Readonly<Record<string, string>>) => string;
@@ -54,7 +57,7 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
   const { message, say } = useMessage();
   const open = (id: ClassId) => onGo(id, 'details');
   const onOpenStudent = (id: StudentId) => props.onOpenStudent(of.id, id);
-  const given = { of, today, looking, onLook, ask, say, onOpenStudent };
+  const given = { of, today, looking, onLook, ask, say, onOpenStudent, onGuard: props.onGuard };
   return (
     <div className={css['page']}>
       <ClassList
@@ -132,7 +135,11 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
           </Tab>
         ))}
       </TabList>
-      <TabPanel id={tab} className={css['panel'] ?? ''} data-wide={tab === 'students' || undefined}>
+      <TabPanel
+        id={tab}
+        className={css['panel'] ?? ''}
+        data-wide={tab === 'students' || tab === 'grading' || undefined}
+      >
         {Built ? (
           <Built {...given} />
         ) : (

@@ -1,5 +1,6 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useEffectEvent } from 'react';
+import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { fieldsOf, textOf } from '../data-api/check.ts';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { isLocked, openClass, openClassId } from '../data-api/open.ts';
@@ -13,6 +14,29 @@ import { NoClasses } from './NoClasses.tsx';
 import { CLASS_SETTINGS_PAGE, STUDENT_PAGE, todayAt } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { useTitle } from './useTitle.ts';
+
+const placeOf = (search: unknown): string => {
+  const { class: of, manage } = fieldsOf(search);
+  return `${textOf(of)}|${textOf(manage)}`;
+};
+
+type MayLeave = (() => Promise<boolean>) | null;
+
+/** Another class, tab or page waits for the tab to say yes, when it has something to lose. */
+function useGuard(): (mayLeave: MayLeave) => void {
+  const mayLeave = useRef<MayLeave>(null);
+  useBlocker({
+    // Help opening beside the page is a move too, to the same place.
+    shouldBlockFn: async ({ current, next }) =>
+      (next.pathname !== current.pathname || placeOf(next.search) !== placeOf(current.search)) &&
+      mayLeave.current !== null &&
+      !(await mayLeave.current()),
+    enableBeforeUnload: () => mayLeave.current !== null,
+  });
+  return guard => {
+    mayLeave.current = guard;
+  };
+}
 
 /** Class Settings under the top bar, with the classes where the student list would be. The address says which class and
     tab, so a reload or Back returns to them. */
@@ -34,6 +58,7 @@ export function ClassSettingsPage() {
   useEffect(() => {
     if (newId) follow(newId);
   }, [newId]);
+  const onGuard = useGuard();
   const openGradebook = async (classId: ClassId) => {
     if (await openClass(classId)) await navigate({ to: '/gradebook' });
   };
@@ -53,6 +78,7 @@ export function ClassSettingsPage() {
             onGo={go}
             onOpenGradebook={classId => void openGradebook(classId).catch(reportError)}
             onOpenStudent={(classId, id) => void openStudent(classId, id).catch(reportError)}
+            onGuard={onGuard}
             onGone={() => open && go(open, 'details')}
             todayAt={todayAt}
           />
