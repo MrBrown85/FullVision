@@ -59,10 +59,6 @@ test.describe('in Demo Mode', () => {
     await page.mouse.click(x + width - 40, y + height / 2); // far from the title: the whole header opens it
     await expect(opener(page, title)).toHaveAttribute('aria-expanded', 'true');
     const link = card(page, title).getByRole('link', { name: 'Open in Today’s FullVision' });
-    await expect(card(page, title).getByRole('listitem')).toHaveText([
-      /^Category worth \d+%/,
-      'CRT: Critical & Reflective Thinking',
-    ]);
     await expect(link).toHaveAttribute('href', /^https:\/\/fullvision\.ca\/assignments\?course=sci8&open=\S+$/);
     await opener(page, title).focus();
     await page.keyboard.press('Enter');
@@ -73,6 +69,21 @@ test.describe('in Demo Mode', () => {
     await opener(page, 'Data Patterns Quick Check').press('Space');
     await expect(draft).toContainText('Students can’t see this yet, and it isn’t in the gradebook.');
     await expect(draft.getByRole('link', { name: 'Open in Today’s FullVision' })).toBeVisible();
+  });
+
+  test('an open card says what its chips mean in one run of text, in their order, and a closed one doesn’t', async ({
+    page,
+  }) => {
+    const title = 'Disease Research Poster';
+    const means = card(page, title).getByRole('paragraph').filter({ hasText: 'CRT:' });
+    await expect(opener(page, title)).toHaveAttribute('aria-expanded', 'false');
+    await expect(means).toHaveCount(0);
+    await opener(page, title).click();
+    await expect(means).toHaveText(
+      /^Category worth \d+% of the course grade\. COM: Communicating · CRT: Critical & Reflective Thinking · PAR: Personal Awareness & Responsibility$/,
+    );
+    await opener(page, title).click();
+    await expect(means).toHaveCount(0);
   });
 
   test('a chip’s tip shows by pointer and by keyboard, and Escape hides it (D22)', async ({ page }) => {
@@ -309,51 +320,50 @@ test('counts work students send while the class is open, as the page opens and a
 test('asks for a quiz’s answers once its class has come, though the page was open before it (D14)', async ({
   page,
 }) => {
-  const QUIZ = 'e2e00000-0000-4000-8000-000000000004';
-  const holdClass = quiz => {
-    localStorage.setItem('fv-build-quizzes', '1');
-    localStorage.setItem('fv-build-quizCard', '1');
+  const [SECOND, QUIZ] = ['e2e00000-0000-4000-8000-000000000005', 'e2e00000-0000-4000-8000-000000000006'];
+  // A second class, whose load the server holds back.
+  const addSecond = ([first, second, quiz]) => {
+    const courses = JSON.parse(localStorage.getItem('gb-courses'));
+    courses[second] = { ...courses[first], id: second, name: 'Second Class' };
+    localStorage.setItem('gb-courses', JSON.stringify(courses));
+    localStorage.setItem('gb-assessments-' + second, JSON.stringify([quiz]));
+    for (const name of ['quizzes', 'quizCard']) localStorage.setItem('fv-build-' + name, '1');
     const { rpc } = window._supabase;
     const released = new Promise(resolve => (window.__release = resolve));
-    const work = {
-      ...{ course: { send_work: true }, submissions: [], uploads: [] },
-      assessments: [{ id: quiz, students_send: 'nothing', group_work: 'each' }],
-    };
-    window._supabase.rpc = (name, params) => {
-      if (name === 'get_class_bundle') return released.then(() => rpc(name, params));
-      return name === 'list_course_submissions_since'
-        ? Promise.resolve({ data: work, error: null })
+    window._supabase.rpc = (name, params) =>
+      name === 'get_class_bundle' && params.p_course_id === second
+        ? released.then(() => rpc(name, params))
         : rpc(name, params);
-    };
   };
   const askedFor = () =>
     page.evaluate(() =>
       window.__e2eRpcLog.filter(({ name }) => name === 'list_quiz').map(({ params }) => params.p_assessment_id),
     );
-  const kept = {
-    assessments: [work(QUIZ, 'Tide Quiz')],
-    courseconfig: { student_page_enabled: true, return_grades: 'on_return', send_work: true },
-    'bundle-meta': { studentPage: true },
-  };
-  await openSignedIn(page, kept, false, [holdClass, QUIZ]);
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true })).toBeVisible();
+  await openSignedIn(page, {}, false, [addSecond, [CID, SECOND, work(QUIZ, 'Tide Quiz')]]);
+  await expect(page.getByRole('heading', { level: 2, name: 'No Assessments Yet' })).toBeVisible();
+  await classes(page).selectOption('Second Class');
+  await expect(page.getByRole('heading', { level: 2, name: 'No Assessments Yet' })).toHaveCount(0);
   expect(await askedFor()).not.toContain(QUIZ);
   await page.evaluate(() => window.__release());
+  await expect(card(page, 'Tide Quiz')).toBeVisible();
   await expect.poll(askedFor).toContain(QUIZ);
 });
 
-test('says aloud that the class is coming, then what came, each once (D26)', async ({ page }) => {
-  const holdClass = () => {
+test('says aloud that the class is being checked, then what came, each once (D26)', async ({ page }) => {
+  await openSignedIn(page, {});
+  // The words alone: not the buttons under them, and in one place that is there before they change.
+  const spoken = page.getByRole('main').getByRole('status');
+  await expect(spoken).toHaveText(/^No Assessments Yet/);
+  await spoken.evaluate(el => (el.dataset.same = 'yes'));
+  // The check a saved copy gets as it opens, with a server slow to answer.
+  await page.evaluate(cid => {
     const { rpc } = window._supabase;
     const released = new Promise(resolve => (window.__release = resolve));
     window._supabase.rpc = (name, params) =>
       name === 'get_class_bundle' ? released.then(() => rpc(name, params)) : rpc(name, params);
-  };
-  await openSignedIn(page, {}, false, [holdClass]);
-  // The words alone: not the buttons under them, and in one place that is there before they change.
-  const spoken = page.getByRole('main').getByRole('status');
+    void window._startClassCheck(cid);
+  }, CID);
   await expect(spoken).toHaveText('Checking for updates…');
-  await spoken.evaluate(el => (el.dataset.same = 'yes'));
   await page.evaluate(() => window.__release());
   await expect(spoken).toHaveText(/^No Assessments Yet/);
   await expect(spoken).toHaveAttribute('data-same', 'yes');
