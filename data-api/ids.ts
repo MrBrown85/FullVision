@@ -20,6 +20,8 @@ export type CompetencyId = Id<'competency'>;
 export type FolderId = Id<'folder'>;
 /** One time work was handed in. */
 export type HandInId = Id<'hand-in'>;
+/** The tag a competency is stored as on work and rubrics, which is not always its own id. */
+export type LinkedTagId = Id<'linked-tag'>;
 export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
 /** A page of what was handed in. */
@@ -58,6 +60,7 @@ export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toHandInId = (value: unknown): HandInId => idOf(value, 'hand-in');
+export const toLinkedTagId = (value: unknown): LinkedTagId => idOf(value, 'linked-tag');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');

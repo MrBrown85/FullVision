@@ -1,0 +1,73 @@
+.classes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.chips,
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.chips > .label {
+  flex: 1 0 100%;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: var(--control-h);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.chip[data-on] {
+  border-color: var(--active);
+  background: var(--active-light);
+}
+
+.chip:disabled {
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+.already {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.already:empty {
+  display: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) repeat(2, minmax(160px, 1fr));
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@media (max-width: 620px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

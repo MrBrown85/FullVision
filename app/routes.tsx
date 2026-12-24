@@ -105,11 +105,16 @@ const newAssessment = createRoute({
   getParentRoute: () => frame,
   path: NEW_ASSESSMENT_PAGE,
   component: NewAssessmentPage,
-  /** The class it is for, and competencies to start with, by their ids with commas between. */
-  validateSearch: (asks: { course?: unknown; competencies?: unknown }) => ({
-    ...(typeof asks.course === 'string' && { course: asks.course }),
-    ...(typeof asks.competencies === 'string' && { competencies: asks.competencies }),
-  }),
+  /** The class it is for, `edit` to change one of its own, and for a new one what it starts with: competencies by their
+      ids with commas between, and days as YYYY-MM-DD. */
+  validateSearch: (
+    asks: Readonly<Record<string, unknown>>,
+  ): { course?: string; edit?: string; competencies?: string; assigned?: string; due?: string } =>
+    Object.fromEntries(
+      ['course', 'edit', 'competencies', 'assigned', 'due'].flatMap(name =>
+        typeof asks[name] === 'string' ? [[name, asks[name]]] : [],
+      ),
+    ),
 });
 const framed = [dashboard, assignments, bulletins, observations, gradebook, student, reports, newAssessment];
 

@@ -11,7 +11,7 @@ export function Box(props: {
   /** A click beside it doesn't close it, and what was done in it is safe. */
   readonly keepsClicks?: boolean;
   /** How wide it is, for a box with work in it. It is as tall as it needs, then scrolls. */
-  readonly wide?: 520 | 720;
+  readonly wide?: 520 | 720 | 1160;
   /** Beside the title. The last of it is at the right. */
   readonly head?: ReactNode;
   readonly onClose: () => void;

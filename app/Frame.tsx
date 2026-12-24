@@ -5,6 +5,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
 import { NoClasses } from './NoClasses.tsx';
 import { REPORTING_PAGE, WITHOUT_LIST } from './pages.ts';
+import { SavedMessage } from './SavedMessage.tsx';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { PickedKeeper } from './usePicked.tsx';
@@ -38,6 +39,7 @@ export function Frame() {
         <ListOpen value={list.isOpen}>
           <ListOver value={list.openOver}>
             <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
+            <SavedMessage />
           </ListOver>
         </ListOpen>
       </Shell>
