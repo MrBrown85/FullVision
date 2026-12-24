@@ -104,6 +104,7 @@ struct QuizzesTests {
     maker.did(.isTrue, true)
     maker.did(.points, "3")
     form.score(by: "points")
+    form.did(.category, try #require(form.shown.categories.last).id)
     try await until {
       await maker.read()
       return maker.shown?.question?.points == "3" && form.shown.scoring.points == "3"
