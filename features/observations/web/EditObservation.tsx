@@ -24,6 +24,8 @@ interface Props {
   readonly onFollowUp: (id: FollowUpId | null, from: HTMLElement) => void;
   readonly onDelete: () => void;
   readonly onClose: () => void;
+  /** It has closed, and fades out. */
+  readonly isLeaving: boolean;
 }
 
 /** One student's copy of a note, open to change. Nothing is saved until Save. */
@@ -32,7 +34,12 @@ export function EditObservation(props: Props) {
   const { note, card } = open;
   const { words, now, set, save, problem, hasChanged } = useEdit(props);
   return (
-    <ModalOverlay className={css['behind'] ?? ''} isOpen isDismissable={!hasChanged} onOpenChange={onClose}>
+    <ModalOverlay
+      className={css['behind'] ?? ''}
+      isOpen={!props.isLeaving}
+      isDismissable={!hasChanged}
+      onOpenChange={onClose}
+    >
       <Modal className={css['box'] ?? ''}>
         <Dialog className={css['inside'] ?? ''} aria-label={`${LABELS.editFor} ${card.name}`}>
           <div className={css['band']}>
@@ -42,11 +49,7 @@ export function EditObservation(props: Props) {
           <div className={css['head']}>
             <b>{card.name}</b> {card.others}
           </div>
-          {open.notice && (
-            <p className={css['notice']} role="note">
-              <b>{open.notice[0]}</b> {open.notice[1]}
-            </p>
-          )}
+          <Notice notice={open.notice} />
           {card.isCovered ? (
             <p>
               <PrivateWords name={card.name} text="" isCovered onToggle={props.onShow} />
@@ -91,6 +94,13 @@ function useEdit({ classId, open: { note }, onClose }: Props) {
   };
   return { words, now, set, save, problem, hasChanged: isChanged(was, now) };
 }
+
+const Notice = ({ notice }: Pick<OpenNote, 'notice'>) =>
+  notice && (
+    <p className={css['notice']} role="note">
+      <b>{notice[0]}</b> {notice[1]}
+    </p>
+  );
 
 /** The cursor starts after them. */
 function Words(props: {
