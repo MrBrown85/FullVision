@@ -47,6 +47,10 @@ struct WorkWallTests {
       await wall.read()
       guard let order = wall.shown?.wall.order, order.count > 1 else { continue }
       #expect(wall.shown?.sort == .toGrade)
+      let other = try #require(model.cards.first { $0.id != card.id && !$0.isDraft })
+      model.press(card)
+      model.press(other)
+      try await model.read()
 
       model.grade(card.id, from: order[1], only: order)
       try await until { model.grader != nil }
@@ -63,6 +67,15 @@ struct WorkWallTests {
       await wall.read()
       let graded = wall.shown?.wall.groups.flatMap(\.cards).first { $0.studentId == order[1] }
       #expect(graded?.isToGrade == false && graded?.level == 3)
+
+      // Closed, both cards are still open, and the one graded has the level.
+      model.wall = nil
+      try await model.read()
+      let open = model.cards.filter(\.isOpen)
+      #expect(Set(open.map(\.id)) == [card.id, other.id])
+      await model.readGrading(try #require(open.first { $0.id == card.id }))
+      let line = model.grading[card.id]?.blocks.first { $0.studentId == order[1] }?.rows.first { $0.rowId == row.rowId }
+      #expect(line?.line?.levels.first(where: \.isChosen)?.level == 3)
       return
     }
     Issue.record("No work of the sample class waits for a level")
