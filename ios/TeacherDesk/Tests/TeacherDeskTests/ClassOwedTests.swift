@@ -44,7 +44,7 @@ struct ClassOwedTests {
     model.change { try await $0.splitWeights($1, at: 0, weight: 50) }
     await model.settled()
     try await model.read()
-    #expect(try await work(in: gone) == Int(row.work) && work(in: to.id) == had)
+    #expect(try await [work(in: gone), work(in: to.id)] == [Int(row.work), had])
     // What the rest weigh is the teacher's to put right first.
     let left = try #require(model.draft?.categories)
     let each = (100 / Double(left.count)).rounded(.down)
@@ -56,7 +56,7 @@ struct ClassOwedTests {
     model.save()
     try await until { model.draft == nil || model.talk.asked != nil }
     await model.talk.asked?.yes()
-    #expect(try await work(in: gone) == 0 && work(in: to.id) == had + Int(row.work))
+    #expect(try await [work(in: gone), work(in: to.id)] == [0, had + Int(row.work)])
     #expect(try await door.rules.editPercent(id).saved.categories.contains { $0.id == gone } == false)
   }
 
