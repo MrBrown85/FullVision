@@ -239,23 +239,26 @@ it('leaves out a deadline that passes at midnight, with nothing saved', () => {
   expect(textsIn(cid, 1)[0]).toBe('');
 });
 
+const set = (subj, obj, poss, refl) => ({ subj, obj, poss, refl, verb: 's', capSubj: subj });
+const [he, xe] = [set('he', 'him', 'his', 'himself'), set('xe', 'xem', 'xyr', 'xemself')];
+const isMarked = (narrative, pronouns, approvedAt = null) => {
+  saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz', pronouns: 'he/him' }]);
+  saveTermRatings(cid, { ana: { 'term-1': { narrative, approvedAt, draftMeta: pronouns && { pronouns } } } });
+  return readComments(cid, 1)[0].mayHaveOldPronouns;
+};
 it('marks a draft with old pronouns, by the ones kept with it too, and never an approved comment', () => {
-  const set = (subj, obj, poss, refl) => ({ subj, obj, poss, refl, verb: 's', capSubj: subj });
-  const [he, xe] = [set('he', 'him', 'his', 'himself'), set('xe', 'xem', 'xyr', 'xemself')];
-  const isMarked = (narrative, pronouns, approvedAt = null) => {
-    saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz', pronouns: 'he/him' }]);
-    saveTermRatings(cid, { ana: { 'term-1': { narrative, approvedAt, draftMeta: pronouns && { pronouns } } } });
-    return readComments(cid, 1)[0].mayHaveOldPronouns;
-  };
   expect(isMarked('Ethan’s work is strong. He tries.', he)).toBe(false);
   expect(isMarked("Ethan's work is strong. He tries.", he)).toBe(false);
   expect(isMarked('He helps his group finish their lab.', he)).toBe(false);
   expect(isMarked('They tried.', null)).toBe(true);
-  expect(isMarked('He tried. They finished.', he)).toBe(true); // each sentence by itself
   expect(isMarked('Xe tries.', xe)).toBe(true);
   expect(isMarked('Xe tries.', null)).toBe(false); // today's page looks for he, she, they and the ones kept
   expect(isMarked('She tries.', null)).toBe(true);
   expect(isMarked('She tries.', null, '2026-12-01T20:00:00Z')).toBe(false);
+});
+
+it('looks for old pronouns in each sentence by itself', () => {
+  expect(isMarked('He tried. They finished.', he)).toBe(true);
 });
 
 it('keeps the last student of each class apart', () => {
@@ -264,10 +267,13 @@ it('keeps the last student of each class apart', () => {
   expect([readLastStudent(cid), readLastStudent(other)]).toEqual(['ana', 'ben']);
 });
 
+// As today's page leaves a comment changed after its approval: when that was stays with the draft's notes.
+const CHANGED = { narrative: 'Changed since.', approvedAt: null, draftMeta: { approved_at: '2026-12-01T20:00:00Z' } };
 it('calls a comment a draft though it was approved once, before it was changed', () => {
-  // As today's page leaves it: the approval goes, and when it was stays with the draft's notes.
-  const was = { narrative: 'Changed since.', approvedAt: null, draftMeta: { approved_at: '2026-12-01T20:00:00Z' } };
-  saveTermRatings(cid, { ana: { 'term-1': was } });
+  saveTermRatings(cid, { ana: { 'term-1': CHANGED } });
   expect(readComments(cid, 1)[0]).toMatchObject({ isApproved: false, approvedOn: '' });
+});
+it('calls an earlier comment a draft though it was approved once, before it was changed', () => {
+  saveTermRatings(cid, { ana: { 'term-1': CHANGED } });
   expect(readComments(cid, 2)[0].earlier).toMatchObject([{ report: 1, isApproved: false }]);
 });
