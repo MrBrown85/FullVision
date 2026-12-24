@@ -6,7 +6,7 @@ import type { ClassLineKind } from './classLines.ts';
 import type { Desk } from './desk.ts';
 import type { HabitSwitch } from './habits.ts';
 import type { Line, Sheet } from './lines.ts';
-import { factKeysOf, restsOn } from './parts.ts';
+import { factKeysOf } from './parts.ts';
 import type { SayThis } from './say.ts';
 
 export interface Chip {
@@ -58,7 +58,7 @@ export const PLAIN_FACT: Omit<Fact, 'id' | 'name'> = {
   classLine: null,
 };
 
-/** Each line under the first fact it rests on. */
+/** Each line under the fact it names: the first of these it was filled with. */
 export function linesFor(
   mine: readonly Line[],
   { desk }: Sheet,
@@ -66,7 +66,8 @@ export function linesFor(
 ): readonly (readonly Line[])[] {
   const placeOf = ({ at }: Line) => {
     const row = desk.rows[at];
-    return row ? keys.findIndex(key => restsOn(row, key)) : -1;
+    const named = row && factKeysOf(row).find(key => keys.includes(key));
+    return named ? keys.indexOf(named) : -1;
   };
   return keys.map((_, i) => mine.filter(line => placeOf(line) === i));
 }
@@ -102,11 +103,12 @@ export function skillFact(sheet: Sheet, skill: Competency, box: 'strength' | 'ne
 export const skillHead = ({ place }: Desk, skill: Competency | undefined): string =>
   skill ? `${skill.name} · ${levelText(place.classId, skill.level)}` : '';
 
-/** The skill the first of these sentences names. */
+/** The skill the first of these sentences names. One can rest on others beside it: "where his marks are highest". */
 export function skillSaid({ rows, facts }: Desk, mine: readonly Line[]): Competency | undefined {
-  const keys = mine.flatMap(({ at }) => {
+  const named = mine.flatMap(({ at }) => {
     const row = rows[at];
-    return row ? factKeysOf(row) : [];
+    const key = row && factKeysOf(row).find(each => each.startsWith('comp:'));
+    return facts.comps.find(({ id }) => key === `comp:${id}`) ?? [];
   });
-  return facts.comps.find(({ id }) => keys.includes(`comp:${id}`));
+  return named[0];
 }

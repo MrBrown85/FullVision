@@ -4,7 +4,7 @@ import { boxView, isFound, settledFact } from '../model/boxes.ts';
 import { sheetOf } from '../model/lines.ts';
 import { typedRow } from '../model/rows.ts';
 import { sentenceFor } from '../model/say.ts';
-import { madeDesk, madeFacts, madePiece } from './made.ts';
+import { madeDesk, madeFacts, madePiece, madeSkill } from './made.ts';
 
 beforeAll(loadCommentEngine);
 
@@ -41,4 +41,25 @@ it('finds a fact by its name, or by a sentence of it (E10)', () => {
   const lines = sheetOf(madeDesk({ rows: [typedRow('She sings.')] })).lines;
   expect(isFound('SINGS', { name: 'Voice', quote: '', lines })).toBe(true);
   expect(isFound('dances', { name: 'Voice', quote: '', lines })).toBe(false);
+});
+
+it('the Strength box names the skill the comment names, not another its marks rest on (G14)', () => {
+  const comps = [madeSkill('ask', 'Inquiry', 1), madeSkill('guess', 'Hypotheses', 2), madeSkill('plan', 'Planning', 2)];
+  const desk = madeDesk({ facts: { comps } });
+  // Said of one skill, and true only beside the others.
+  const rests = {
+    sentenceId: 's',
+    part: null,
+    claims: [],
+    factKeys: [],
+    values: {},
+    sources: { skill: ['comp:plan'], rest: ['comp:ask', 'comp:guess'] },
+  };
+  const row = typedRow('Her marks in planning are highest.', { step: 'overall', rests });
+  const box = boxView(sheetOf({ ...desk, rows: [row] }), 'strength');
+  expect([box.head.split(' · ')[0], box.facts[0]?.name, box.facts[0]?.lines.length]).toEqual([
+    'Planning',
+    'Planning',
+    1,
+  ]);
 });
