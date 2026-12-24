@@ -47,17 +47,21 @@ struct GradeColourTests {
     try onlyWords(try Drawn(key, key.bounds), 3)
   }
 
-  @Test func theListsBadgeIsItsLevelsWordsOnItsTint() throws {
+  @Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func theListsBadgeIsItsLevelsWordsOnItsTint(_ look: NSAppearance.Name) throws {
     for level in [1.0, 2, 3, 4] {
       let badge = NSHostingView(rootView: LevelBadge(badge: Door.RosterBadge(text: "MMM", level: level, title: "")))
+      badge.appearance = NSAppearance(named: look)
       badge.frame = NSRect(origin: .zero, size: badge.fittingSize)
       try onlyWords(try Drawn(badge, badge.bounds), level)
     }
   }
 
   private func onlyWords(_ drawn: Drawn, _ level: Double) throws {
-    let (words, fill) = (try drawn.count(Look.markWords(level)), try drawn.count(Look.mark(level)))
-    // The edge of a letter, half on what is behind it, can come near the fill.
+    // In the dark a level's words and its fill are 23 apart, and the soft edge of a letter runs through the fill: only
+    // what is very near either is counted.
+    let words = try drawn.count(Look.markWords(level), within: 4)
+    let fill = try drawn.count(Look.mark(level), within: 4)
     #expect(words > 5 && words > fill * 2, "level \(level): \(words) and \(fill)")
   }
 
@@ -70,9 +74,12 @@ struct GradeColourTests {
     _ = try await desk.door.engine.call(Self.anEmergingStudent)
     let classId = try #require(desk.classId)
     let pair = try #require(try await desk.door.readAssessments(classId).first { $0.id.rawValue == "sci8a21" })
-    let apart = Door.Cell(classId: classId, studentId: Door.StudentId(rawValue: "st16"), assessmentId: pair.id)
-    let level = Door.Level(level: 3, plusMinus: 0)
-    for row in pair.rows { #expect(try await desk.door.setLevel(apart, rowId: row.id, level: level).saved) }
+    // A draft at every level, Sam's own at the first.
+    for (student, level) in [("st1", 2), ("st16", 3), ("st2", 4)] {
+      let cell = Door.Cell(classId: classId, studentId: Door.StudentId(rawValue: student), assessmentId: pair.id)
+      let level = Door.Level(level: level, plusMinus: 0)
+      for row in pair.rows { #expect(try await desk.door.setLevel(cell, rowId: row.id, level: level).saved) }
+    }
     let page = try await GradebookWindow(desk, height: 1500)
     defer { page.close() }
     let window = try #require(page.search?.window)
@@ -87,6 +94,13 @@ struct GradeColourTests {
     keyWindow.appearance = window.appearance
     keyWindow.contentView = key
     try take(key, "key-\(name)")
+    page.show(.competencies)
+    try await until { page.grid?.shown.layout.isScores == false }
+    // Along to the drafts.
+    let grid = try #require(page.grid)
+    let columns = grid.shown.sheet.pieces.flatMap { piece in piece.columns.map { _ in piece.assessment.id } }
+    grid.reveal(Rules.Place(row: 0, column: Double(try #require(columns.lastIndex(of: pair.id)))))
+    try take(try #require(window.contentView), "competencies-\(name)")
     let list = try #require(window.contentView?.all(NSTableView.self).first)
     try take(list, "student-list-\(name)")
   }
