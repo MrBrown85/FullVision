@@ -718,44 +718,48 @@ function oneStudent({ questions, scoreMode = 'proficiency', level = null, status
     })),
     students: [{ ...nobody, tries: [answers], status, held }, nobody, nobody],
   });
-  return sameAsToday(CID, QUIZ).students.find(({ id }) => id === SIDS[0]);
 }
 
+/* What that student's work comes to: first as it should be, then as today has it. */
+function comesTo(made, expected) {
+  oneStudent(made);
+  noteChoice();
+  expect(readQuiz(CID, QUIZ).students.find(({ id }) => id === SIDS[0])).toMatchObject(expected);
+  sameAsToday(CID, QUIZ);
+}
+const THREE_CHOICES = [0, 0, 1].map(which => ['choice', 2, which]);
+
 it('a by-level answer given a level is marked, with its level suggested, not a try where nothing counts', () => {
-  const s = oneStudent({ questions: [['byLevel', 2, 0]], level: 3 });
-  expect(s).toMatchObject({ state: 'marked', toAssess: null });
-  expect(s.levels[0]).toMatchObject({ state: 'level', suggested: { level: 3, words: 'Proficient' } });
+  comesTo(
+    { questions: [['byLevel', 2, 0]], level: 3 },
+    {
+      state: 'marked',
+      toAssess: null,
+      levels: [{ state: 'level', suggested: { level: 3, words: 'Proficient' } }, {}],
+    },
+  );
 });
 
 it('nothing counts only where every question is out: not for questions worth no points', () => {
-  expect(oneStudent({ questions: [['choice', 0, 0]] }).state).toBe('marked');
-  expect(oneStudent({ questions: [['choice', 2, 0, { for_everyone: 'dropped' }]] }).state).toBe('nothingCounts');
+  comesTo({ questions: [['choice', 0, 0]] }, { state: 'marked' });
+  comesTo({ questions: [['choice', 2, 0, { for_everyone: 'dropped' }]] }, { state: 'nothingCounts' });
 });
 
 it('on a points quiz of one by-level answer, it is the one to assess, until a score is saved', () => {
   const quiz = { questions: [['byLevel', 2, 0]], scoreMode: 'points' };
-  expect(oneStudent(quiz)).toMatchObject({ state: 'waiting', toAssess: { id: U(100), number: 1 }, total: '' });
+  comesTo(quiz, { state: 'waiting', toAssess: { id: U(100), number: 1 }, total: '' });
   const held = { level: 3, mod: 0, part: 0.5, outOf: null };
-  expect(oneStudent({ ...quiz, held })).toMatchObject({
-    state: 'marked',
-    toAssess: null,
-    score: { saved: { score: '1' } },
-  });
+  comesTo({ ...quiz, held }, { state: 'marked', toAssess: null, score: { saved: { score: '1' } } });
 });
 
 it('one marked Missing who sent it is set aside, with the total still to show; one Excused has none', () => {
-  const questions = [0, 0, 1].map(which => ['choice', 2, which]);
-  expect(oneStudent({ questions, status: 'NS' })).toMatchObject({
-    isSetAside: true,
-    status: 'missing',
-    total: '4 / 6',
-  });
-  expect(oneStudent({ questions, status: 'EXC' })).toMatchObject({ isSetAside: true, status: 'excused', total: '' });
+  const questions = THREE_CHOICES;
+  comesTo({ questions, status: 'NS' }, { isSetAside: true, status: 'missing', total: '4 / 6' });
+  comesTo({ questions, status: 'EXC' }, { isSetAside: true, status: 'excused', total: '' });
 });
 
 it('a level says nothing was sent, for a student who sent nothing', () => {
-  oneStudent({ questions: [0, 0, 1].map(which => ['choice', 2, which]) });
-  const [sent, none] = readQuiz(CID, QUIZ).students.toSorted((a, b) => b.tries.length - a.tries.length);
-  expect(sent.levels.map(({ state }) => state)).toEqual(['level', 'tooFew']);
+  comesTo({ questions: THREE_CHOICES }, { levels: [{ state: 'level' }, { state: 'tooFew' }] });
+  const none = readQuiz(CID, QUIZ).students.find(({ tries }) => !tries.length);
   expect(none.levels.map(({ state }) => state)).toEqual(['notSent', 'notSent']);
 });

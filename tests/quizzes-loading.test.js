@@ -69,6 +69,7 @@ function seedOne(cid, assessments) {
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
   serverSaysStudentPageOn(cid, true);
+  _classFresh[cid] = true; // its load has ended, and well
 }
 const piece = (id, more) => ({ id, title: id, tagIds: [TAG], date: '2026-11-01', isDraft: false, ...more });
 
@@ -99,6 +100,7 @@ afterEach(() => {
   for (const cid of [CID, OTHER_CLASS]) {
     serverSaysStudentPageOn(cid, false);
     clearClass(cid);
+    delete _loadError[cid];
     for (const aid of [QUIZ, SECOND]) QuizWritten.setRecord(cid, aid, {}, true);
     delete _workServer[cid];
     _workChanged(cid);
@@ -308,7 +310,7 @@ describe('what the screen has meanwhile', () => {
     expect(readQuiz(CID, QUIZ).students[0].tries[0].answers[0].mark.points).toBe('2 / 2');
   });
 
-  it('the same answers read by today’s code on the way don’t keep the news from the screen', async () => {
+  it('answers read by today’s code on the way don’t keep newer ones from the screen', async () => {
     await watch(QUIZ);
     tries[QUIZ] = later();
     const coming = loadQuizAnswers(CID, QUIZ);
@@ -316,10 +318,11 @@ describe('what the screen has meanwhile', () => {
     const first = tries[QUIZ];
     tries[QUIZ] = triesOf('two');
     await QuizTries.load(CID, QUIZ);
-    first.arrive(triesOf('two'));
+    tries[QUIZ] = triesOf('three');
+    first.arrive(triesOf('three'));
     await coming;
     await settle();
-    expect(news.at(-1)).toBe('First: two');
+    expect(news.at(-1)).toBe('First: three');
   });
 
   it('what comes is held as today’s own loaders hold it', async () => {
@@ -418,6 +421,16 @@ describe('every quiz of a class', () => {
     delete _classLoads[CID];
     tries[QUIZ].arrive(triesOf('one'));
     await expect(coming).resolves.toBe('not loaded');
+  });
+
+  it('a class whose load failed has no quizzes in it, which is not to say it has none', async () => {
+    seedOne(CID, []);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
+    delete _classFresh[CID];
+    _courseLoadFailed(CID, { message: 'offline' });
+    await expect(loadEveryQuiz(CID)).resolves.toBe('not loaded');
+    serverSaysStudentPageOn(CID, false); // nor does it say that the class has its Student Page off
+    await expect(loadEveryQuiz(CID)).resolves.toBe('not loaded');
   });
 
   it('says why some may be left out: cloud sync is paused, before or on the way', async () => {

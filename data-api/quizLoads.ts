@@ -12,6 +12,7 @@ import { readAssessments } from './assessments.ts';
 import { noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
+import { readClassState } from './classes.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import {
   _callRpcWithAuthGuard,
@@ -50,7 +51,7 @@ export type QuizAnswersCame =
   'here' | 'failed' | 'paused' | 'off' | 'not loaded' | 'not in class' | 'draft' | 'unsent' | 'no quiz';
 
 /** The same for all of a class's quizzes. here: every one it has, which may be none. Any other: a count may leave some
-    out, and this is why. */
+    out, and this is why. For `not loaded`, `readClassState` (classes.ts) says the rest. */
 type EveryQuizCame = 'here' | 'failed' | 'paused' | 'not loaded';
 
 const AT_ONCE = 3;
@@ -234,9 +235,10 @@ export async function loadEveryQuiz(classId: ClassId, isPressed = false): Promis
   if (!GraderQuiz.on()) return 'here';
   if (!isClassLoaded(classId)) return 'not loaded';
   const why = await inTurn('', false, () => whyNoQuizzes(classId));
-  if (why) return why === 'off' ? 'here' : why;
-  const came = await Promise.all(due(classId, isPressed).map(id => ask(classId, id, false)));
-  if (!isClassLoaded(classId)) return 'not loaded';
+  if (why === 'paused' || why === 'failed') return why;
+  const came = why ? [] : await Promise.all(due(classId, isPressed).map(id => ask(classId, id, false)));
   if (came.includes('paused')) return 'paused';
-  return mayHaveOne(classId).some(id => failed.has(keyOf(classId, id))) ? 'failed' : 'here';
+  // A failed load leaves a class with nothing in it, or with an old copy, so what it has is not known.
+  if (!isClassLoaded(classId) || readClassState(classId) === 'failed') return 'not loaded';
+  return !why && mayHaveOne(classId).some(id => failed.has(keyOf(classId, id))) ? 'failed' : 'here';
 }
