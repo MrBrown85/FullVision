@@ -44,6 +44,7 @@ export const LABELS = {
   collapseAll: 'Collapse All',
   rubrics: 'Rubrics',
   recentlyDeleted: 'Recently Deleted',
+  rubric: 'Rubric',
   grading: 'Grading:',
   showAllStudents: 'Show All Students',
   noMatch: 'No Matching Assessments',

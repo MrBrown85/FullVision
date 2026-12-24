@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { DeletedWork } from '../../../data-api/recentlyDeleted.ts';
-import { deleteForever, readDeleted, restoreDeleted } from '../../../data-api/recentlyDeleted.ts';
+import type { Deleted } from '../../../data-api/recentlyDeleted.ts';
+import { deleteForever, readDeleted, restoreDeleted, restoreRubric } from '../../../data-api/recentlyDeleted.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
+import { toAssessmentId, toRubricId } from '../../../data-api/ids.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { askForever } from '../model/deleting.ts';
@@ -8,11 +10,14 @@ import { LABELS } from '../model/labels.ts';
 import css from './DeletedBox.module.css';
 import { usePage } from './pageContext.ts';
 
+const putBack = (classId: ClassId, { kind, id }: Deleted) =>
+  kind === 'rubric' ? restoreRubric(classId, toRubricId(id)) : restoreDeleted(classId, toAssessmentId(id));
+
 /** Recently Deleted: what was deleted in the last 30 days, newest first, with Restore and Delete Forever. */
 export function DeletedBox({ onClose }: { readonly onClose: () => void }) {
   const { classId } = usePage();
   const { box, ask } = useQuestion();
-  const [rows, setRows] = useState<readonly DeletedWork[] | 'offline' | null>(null);
+  const [rows, setRows] = useState<readonly Deleted[] | 'offline' | null>(null);
   useEffect(() => {
     let isOpen = true;
     readDeleted(classId).then(
@@ -23,17 +28,17 @@ export function DeletedBox({ onClose }: { readonly onClose: () => void }) {
       isOpen = false;
     };
   }, [classId]);
-  const drop = (row: DeletedWork) => {
+  const drop = (row: Deleted) => {
     if (rows !== 'offline') setRows(rows?.filter(each => each !== row) ?? null);
   };
-  const remove = async (row: DeletedWork) => {
+  const remove = async (row: Deleted) => {
     if (!(await ask(askForever(row)))) return;
     drop(row);
     await deleteForever(classId, row);
   };
-  const restore = (row: DeletedWork) => {
+  const restore = (row: Deleted) => {
     drop(row);
-    restoreDeleted(classId, row.id).catch(reportError);
+    putBack(classId, row).catch(reportError);
   };
   return (
     <Box title={LABELS.recentlyDeleted} wide={520} onClose={onClose}>
@@ -58,9 +63,9 @@ export function DeletedBox({ onClose }: { readonly onClose: () => void }) {
 }
 
 function Row(props: {
-  readonly row: DeletedWork;
-  readonly onRestore: (row: DeletedWork) => void;
-  readonly onRemove: (row: DeletedWork) => void;
+  readonly row: Deleted;
+  readonly onRestore: (row: Deleted) => void;
+  readonly onRemove: (row: Deleted) => void;
 }) {
   const { row } = props;
   return (
@@ -68,17 +73,19 @@ function Row(props: {
       <span className={css['what']}>
         <b>{row.title}</b>
         <span>
-          Deleted {row.day} · {row.left}
+          {row.kind === 'rubric' && `${LABELS.rubric} · `}Deleted {row.day} · {row.left}
         </span>
       </span>
-      <button
-        type="button"
-        className={css['forever']}
-        aria-label={`${LABELS.deleteForever}: ${row.title}`}
-        onClick={() => props.onRemove(row)}
-      >
-        {LABELS.deleteForever}
-      </button>
+      {!row.isNeeded && (
+        <button
+          type="button"
+          className={css['forever']}
+          aria-label={`${LABELS.deleteForever}: ${row.title}`}
+          onClick={() => props.onRemove(row)}
+        >
+          {LABELS.deleteForever}
+        </button>
+      )}
       <button type="button" className={css['restore']} onClick={() => props.onRestore(row)}>
         {LABELS.restore}
       </button>

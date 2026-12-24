@@ -18,7 +18,8 @@ it('names each assessment and how many are scored on it, and the copy that stays
   expect(deletion).toMatchObject({
     title: 'Delete Lab Report?',
     message: '2 assessments use this rubric.',
-    warning: 'The rubric scores in these assessments will be deleted with it. This cannot be undone.',
+    warning: 'It moves to Recently Deleted with its scores. You can restore it there for 30 days.',
+    losesScores: false,
     linked: 'This rubric is linked with Other 8. That copy stays.',
   });
   expect(deletion?.uses.map(({ title, about }) => `${title}: ${about}`)).toEqual([
@@ -30,9 +31,10 @@ it('names each assessment and how many are scored on it, and the copy that stays
   expect(copy && readWholeRubric(OTHER, copy)?.rows).toHaveLength(2);
 });
 
-it('says plainly that one nothing uses can’t come back (O22)', () => {
+it('says where one nothing uses goes (O22)', () => {
   expect(readDeletion(classId, toRubricId('r2'))).toMatchObject({
-    message: 'No assessment uses this rubric. This cannot be undone.',
+    message:
+      'No assessment uses this rubric. It moves to Recently Deleted with its scores. You can restore it there for 30 days.',
     warning: '',
     linked: '',
   });

@@ -113,6 +113,13 @@ function _classOf(aid: string) {
   return typeof getActiveCourse === 'function' ? getActiveCourse() : null;
 }
 
+/* What the rebuilt web app keeps of the rubrics the server holds (data-recently-deleted-rubrics.ts), told of each class
+   load's count. Today's app loads no such file, and nothing here changes for it. */
+let _keepRubrics: ((cid: string, count: unknown) => void) | null = null;
+export function _registerRubricKeeping(keep: (cid: string, count: unknown) => void) {
+  _keepRubrics = keep;
+}
+
 /* ── What the pages call ── */
 
 export const RecentlyDeleted = {
@@ -194,6 +201,12 @@ export const RecentlyDeleted = {
     );
   },
 
+  /** The rubric of a piece Recently Deleted holds here, or null: Restore brings it back too. */
+  rubricOf(cid: string, aid: string): string | null {
+    const snap = _isDemoSession() ? _demoLoad(cid).find(s => s.aid === aid) : _held.get(_key(cid, aid));
+    return (snap && snap.assessment.rubricId) || null;
+  },
+
   /** The class's Recently Deleted, newest first. Signed in it is the server's, read once the waiting saves are sent;
    * offline, or when the read fails, { offline: true }.
    **/
@@ -234,7 +247,8 @@ export const RecentlyDeleted = {
    * delete (the download was made before the delete reached the server), its marks with it, from the class and the
    * baseline. True when one was taken out: the load is then not the server's version.
    **/
-  loaded(cid: string, bundle: B20Bundle & { recently_deleted?: unknown }) {
+  loaded(cid: string, bundle: B20Bundle & { recently_deleted?: unknown; recently_deleted_rubrics?: unknown }) {
+    if (_keepRubrics) _keepRubrics(cid, bundle && bundle.recently_deleted_rubrics);
     const n = bundle && bundle.recently_deleted;
     if (typeof n === 'number' && isFinite(n)) _setCount(cid, n);
     const q = window.v2Queue;
