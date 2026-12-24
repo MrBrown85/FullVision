@@ -238,6 +238,22 @@ test('a score changes it at once, and it keeps its place and its pick (B8)', asy
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Scored 8 · 8')).toBeVisible();
   await expect(button(page, '8 students scored 8')).toHaveAttribute('aria-pressed', 'true');
+  // Changed again with the panel scrolled and the keyboard in it.
+  const all = button(page, 'Show the 25 Without Comments');
+  await all.scrollIntoViewIfNeeded();
+  await all.focus();
+  const top = () =>
+    all.evaluate(node => {
+      for (let at = node; at; at = at.parentElement) if (at.scrollTop) return at.scrollTop;
+      return 0;
+    });
+  const was = await top();
+  expect(was).toBeGreaterThan(0);
+  await row.locator(`[data-column="${column}"]`).evaluate(cell => cell.closest('[role=grid]').scrollTo(0, 0));
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(button(page, '7 students scored 8')).toHaveAttribute('aria-pressed', 'true');
+  await expect(all).toBeFocused();
+  expect(await top()).toBe(was);
 });
 
 test('the same work in other classes, and another class opens its Gradebook (B9 C8)', async ({ page }) => {
@@ -450,6 +466,13 @@ test('Score Spread as Bars, a Donut or Dots (E1 E2 E3)', async ({ page }) => {
 });
 
 test('the lists: weakest first, and what is said of the work (F1 F2 F4 F5 F6)', async ({ page }) => {
+  await page.evaluate(() => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    const raj = students.find(({ lastName }) => lastName === 'Venkatesh');
+    raj.designations = ['Q'];
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+  });
+  await page.goto(NEW_APP + '/gradebook');
   await open(page, POINTS);
   const names = () => panel(page).getByRole('link').allTextContents();
   await expect(heading(page, 'Missing · 1')).toBeVisible();
@@ -459,6 +482,11 @@ test('the lists: weakest first, and what is said of the work (F1 F2 F4 F5 F6)', 
   await button(page, 'Show All 12').click();
   expect((await names()).length).toBe(before + 6);
   await expect(panel(page).getByRole('link', { name: 'Tyler Rowe' })).toHaveAttribute('href', /\/student\?id=/);
+  const line = panel(page)
+    .locator('div')
+    .filter({ has: page.getByRole('link', { name: 'Raj Venkatesh' }) })
+    .last();
+  await expect(line.getByText('Q', { exact: true })).toHaveAttribute('title', /Learning Disability/);
 
   await button(page, 'Show the 25 Without Comments').click();
   await expect(button(page, 'Hide the 25 Without Comments')).toHaveAttribute('aria-expanded', 'true');
