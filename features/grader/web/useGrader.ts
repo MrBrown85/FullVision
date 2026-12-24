@@ -10,7 +10,7 @@ import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { GraderTold } from '../model/act.ts';
 import { cellNow, notSaved, shownAfter } from '../model/act.ts';
-import type { GraderPrint, GraderShown } from '../model/grader.ts';
+import type { GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import { rowCellNow } from '../model/members.ts';
 import type { GraderPlace } from '../model/queue.ts';
@@ -52,8 +52,8 @@ export interface GraderProps {
   readonly place: GraderPlace;
   /** What was pressed, to grow from. Null for none. */
   readonly from: DOMRect | null;
-  /** A page of today's FullVision, which still has Print. */
-  readonly todayAt: (path: string, asks: Readonly<Record<string, string>>) => string;
+  /** Opens the print box over it, on this student. */
+  readonly onPrint: (cell: Cell) => void;
   readonly tell: (told: GraderTold | null) => void;
   /** For Undo on the message, which the page draws. */
   readonly ref: Ref<UndoOne>;
@@ -125,14 +125,9 @@ const savesOn = (place: GraderPlace) => ({
   },
 });
 
-const openIn =
-  (todayAt: GraderProps['todayAt']) =>
-  ({ page, asks }: GraderPrint) =>
-    window.open(todayAt(page, asks), '_blank', 'noopener');
-
 /** Whose grade is open, what is being typed, and the ways on from it. */
 export function useGrader(props: GraderProps) {
-  const { tell, todayAt, onClose } = props;
+  const { tell, onPrint, onClose } = props;
   const { place, shown, open, openPiece, openWork, showFirst } = usePlace(props.place);
   const typed = useTyped(tell);
   useNewest(place.classId);
@@ -172,7 +167,10 @@ export function useGrader(props: GraderProps) {
     answers,
     ...returning,
     onUnsubmit: unsubmitting.onUnsubmit,
-    openPrint: openIn(todayAt),
+    openPrint: () => {
+      typed.leave(); // what is being typed is on the sheet
+      if (shown) onPrint(shown.cell);
+    },
     close,
     ...undoing,
     ...taking,
