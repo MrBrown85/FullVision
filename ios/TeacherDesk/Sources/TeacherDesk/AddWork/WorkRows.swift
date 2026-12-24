@@ -17,7 +17,7 @@ struct WorkRows: View {
     Group {
       if shown.layout == .grid {
         LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: 260), spacing: Look.space3, alignment: .top)], alignment: .leading,
+          columns: [GridItem(.adaptive(minimum: 280), spacing: Look.space3, alignment: .top)], alignment: .leading,
           spacing: Look.space3
         ) {
           ForEach(rows, id: \.key) { row in
@@ -213,8 +213,10 @@ private struct WorkToAdd: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
+      // In a card each file has the card's width, and what can be done with it goes under its name.
+      if hasPicture { files(row.own) }
       Wrapping(across: Look.space2, down: Look.space2) {
-        files(row.own)
+        if !hasPicture { files(row.own) }
         if row.isReading { Text(Labels.reading).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
         if row.paper == .set, held == nil {
           Text(Labels.paperSet).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).frame(minHeight: 32)
@@ -238,8 +240,9 @@ private struct WorkToAdd: View {
       if !row.note.isEmpty { note(row.note) }
       ForEach(row.late, id: \.assessmentId) { spot in
         Divider()
+        if hasPicture { files(spot) }
         Wrapping(across: Look.space2, down: Look.space2) {
-          files(spot)
+          if !hasPicture { files(spot) }
           if !spot.alreadyIn.isEmpty {
             Text(spot.alreadyIn).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
           }
@@ -327,7 +330,7 @@ private struct PlacedFile: View {
         // In a card there is no room for these beside the name.
         if hasPicture { ways }
       }
-      .frame(maxWidth: hasPicture ? .infinity : 170, alignment: .leading)
+      .frame(maxWidth: hasPicture ? .infinity : 150, alignment: .leading)
       .fixedSize(horizontal: !hasPicture, vertical: true)
       if !hasPicture { ways }
       TakeOff(id: file.id, name: file.name, model: model)
@@ -362,7 +365,7 @@ private struct PlacedFile: View {
       }
     ) { ForEach(row.forChoices, id: \.id) { Text($0.name).tag($0.id) } }
     .controlSize(.small)
-    .frame(maxWidth: 230)
+    .frame(maxWidth: 190)
     .fixedSize()
     .accessibilityLabel("Which assessment \(file.name) is for")
   }
