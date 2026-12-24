@@ -1,4 +1,4 @@
-// The rebuilt Bulletins page (features/bulletins/), to read. Each test names the lines of
+// The rebuilt Bulletins page (features/bulletins/), to read. Writing is new-bulletins-write.spec.js. Each test names the lines of
 // docs/plans/observations-bulletins-parity.md it holds. That its words and counts are today's own is
 // tests/bulletins-same-as-today.test.js.
 import AxeBuilder from '@axe-core/playwright';
@@ -11,11 +11,9 @@ const cards = page => page.getByRole('article');
 const card = (page, words) => cards(page).filter({ hasText: words });
 const days = page => page.getByRole('heading', { level: 2 });
 const main = page => page.getByRole('main');
+const viewAs = page => main(page).getByRole('button', { name: 'View as Student' });
 const link = (within, name) => within.getByRole('link', { name });
 const tab = (page, name) => link(page.getByRole('navigation'), name);
-
-/** An address in today's FullVision, at the sample class. */
-const today = (path, asks) => `https://fullvision.ca${path}?${new URLSearchParams({ course: 'sci8', ...asks })}`;
 
 /** Reads them again, as coming back to the tab does. */
 const comeBack = page => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -47,7 +45,7 @@ test.describe('in Demo Mode', () => {
     await expect(list.getByRole('link').first()).toHaveAttribute('href', /\/student\?id=/);
 
     await expect(main(page).getByRole('banner').or(main(page).locator('header').first())).toHaveText(
-      'BulletinsFind View as Student in Today’s FullVision',
+      'BulletinsView as Student',
     );
     await expect(days(page).first()).toHaveText('Pinned');
     await expect(cards(page)).toHaveCount(3);
@@ -59,16 +57,20 @@ test.describe('in Demo Mode', () => {
     await expect(card(page, 'Seen by All 27')).toContainText('Photo');
   });
 
-  test('leads to today’s page for what it can’t do yet (N4 T3 T10)', async ({ page }) => {
-    const ids = [1, 2, 3].map(n => `00000000-0000-4000-8000-00000000b00${n}`);
-    const at = (within, name) => expect(link(within, name));
-    await at(main(page), 'Write a Bulletin').toHaveAttribute('href', today('/bulletins', { write: '1' }));
-    await at(main(page), 'View as Student').toHaveAttribute('href', today('/bulletins'));
+  test('leads to the linked work, the link and each picture, and to the student’s own Bulletins (N4 T3 T5 T6 T10)', async ({
+    page,
+  }) => {
+    await viewAs(page).click();
+    await expect(page.locator('.ps-screen')).toContainText('Lab safety form');
+    await page.keyboard.press('Escape');
+    await expect(viewAs(page)).toBeFocused();
     const [form, reading] = [card(page, 'Lab safety form'), card(page, 'Read the Cell Theory')];
-    await at(form, 'Open in Today’s FullVision').toHaveAttribute('href', today('/bulletins', { seen: ids[0] }));
-    await at(form, 'Cell Microscope Lab').toHaveAttribute('href', today('/assignments', { open: 'sci8a1' }));
-    await at(reading, 'Cell Theory Reading').toHaveAttribute('href', today('/bulletins', { open: ids[1] }));
+    const lab = '/assignments?course=sci8&open=sci8a1';
+    await expect(link(form, 'Cell Microscope Lab')).toHaveAttribute('href', lab);
     await expect(reading).toContainText('PDF · Cell Theory Reading 2 Pages');
+    const pageTwo = link(reading, 'Page 2 of Cell Theory Reading');
+    await expect(pageTwo).toHaveAttribute('href', /^\/assets\/sample/);
+    await expect(pageTwo).toHaveAttribute('target', '_blank');
 
     const video = link(reading, 'Cell Theory Video');
     await expect(video).toHaveText('Cell Theory Videokhanacademy.orgStudents are asked before it opens');
@@ -80,7 +82,7 @@ test.describe('in Demo Mode', () => {
     const gliding = () =>
       cards(page).evaluateAll(all => all.filter(each => getComputedStyle(each).animationName !== 'none').length);
     expect(await gliding()).toBe(0);
-    const held = link(card(page, 'Lab safety form'), 'Open in Today’s FullVision');
+    const held = card(page, 'Lab safety form').getByRole('button', { name: 'More' });
     await held.focus();
     await post(page, 'Bring a calculator.');
     await comeBack(page);
@@ -136,9 +138,9 @@ test.describe('in Demo Mode', () => {
     await comeBack(page);
     await expect(main(page)).toContainText('Nothing Posted YetWrite the first bulletin above.');
     await expect(main(page)).toContainText('Students cannot see Bulletins until the Student Page is turned on.');
-    const settings = today('/dashboard', { manage: 'student-page' });
+    const settings = '/class-settings?manage=student-page&class=sci8';
     await expect(link(main(page), 'Class Settings →')).toHaveAttribute('href', settings);
-    await expect(link(main(page), 'View as Student')).toHaveCount(0);
+    await expect(viewAs(page)).toHaveCount(0);
   });
 
   test('passes the accessibility check, but for the colours that wait on the owner', async ({ page }) => {
@@ -208,7 +210,7 @@ test.describe('signed in', () => {
   test('never calls bulletins that did not load none, and Try Again brings them (M9)', async ({ page }) => {
     await expect(page.getByRole('alert')).toContainText('Bulletins Didn’t LoadTry again in a moment.');
     await expect(page.getByText('Nothing Posted Yet')).toHaveCount(0);
-    await expect(link(main(page), 'View as Student')).toBeVisible(); // as today's: by the class's own setting
+    await expect(viewAs(page)).toBeVisible(); // as today's: by the class's own setting
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();
     await answer(page, ONE, said('From the server'));
     await expect(cards(page)).toContainText('From the server');
@@ -216,22 +218,22 @@ test.describe('signed in', () => {
   });
 
   test('offers nothing to write with where the server has no bulletins (M10)', async ({ page }) => {
-    await expect(link(main(page), 'Write a Bulletin')).toBeVisible();
+    await expect(main(page).getByRole('button', { name: /^Write to/ })).toBeVisible();
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();
     await answer(page, ONE, null, { message: 'Could not find the function', code: 'PGRST202' });
     await expect(main(page)).toContainText('Bulletins are not available yet.');
-    await expect(link(main(page), 'Write a Bulletin')).toHaveCount(0);
+    await expect(main(page).getByRole('button', { name: /^Write to/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Try Again', exact: true })).toHaveCount(0);
   });
 
   test('offers no View as Student in a class with no students (N4)', async ({ page }) => {
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();
     await answer(page, ONE, said('For the first class'));
-    await expect(link(main(page), 'View as Student')).toBeVisible();
+    await expect(viewAs(page)).toBeVisible();
     await page.getByLabel('Select course').selectOption({ label: 'Art 9' });
     await answer(page, EMPTY, said('For Art 9'));
     await expect(cards(page)).toContainText('For Art 9');
-    await expect(link(main(page), 'View as Student')).toHaveCount(0);
+    await expect(viewAs(page)).toHaveCount(0);
   });
 
   test('shows View as Student beside the notice when another device has turned the Student Page off, as today’s page does', async ({
@@ -240,7 +242,7 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();
     await answer(page, ONE, { ...said('Still here'), page_on: false });
     await expect(main(page)).toContainText('Students cannot see Bulletins until the Student Page is turned on.');
-    await expect(link(main(page), 'View as Student')).toBeVisible();
+    await expect(viewAs(page)).toBeVisible();
   });
 
   test('reading only: never shows one class’s bulletin on another’s page, though its answer comes late', async ({

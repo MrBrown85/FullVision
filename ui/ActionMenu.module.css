@@ -105,17 +105,21 @@
   font-weight: 400;
 }
 
-.action[data-icon] {
-  display: grid;
-  grid-template-columns: 14px 1fr;
-  gap: var(--space-2);
+.named {
+  display: flex;
   align-items: center;
+  gap: var(--space-2);
 }
 
-.action[data-icon][data-switch] {
-  grid-template-columns: 14px 1fr 36px;
+.parting {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
 }
 
-.action[data-icon][data-switch]::after {
-  grid-area: 1 / 3;
+.foot {
+  max-width: 240px;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
 }

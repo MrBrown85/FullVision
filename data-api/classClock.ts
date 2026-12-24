@@ -24,3 +24,10 @@ export function clockOf(classId: ClassId): ClassClock {
     return clockIn('UTC'); // a zone this browser doesn't know: today is UTC's then too (courseDayOf)
   }
 }
+
+/** The day of a moment, where the class is: "2026-10-16". A day given stays that day. '' for neither. */
+export function dayOfMoment(classId: ClassId, at: string): string {
+  const moment = new Date(at);
+  if (at.length <= 10 || Number.isNaN(moment.getTime())) return at.slice(0, 10);
+  return clockOf(classId).day.format(moment);
+}

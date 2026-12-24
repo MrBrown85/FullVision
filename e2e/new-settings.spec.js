@@ -169,6 +169,48 @@ test('changes the password only with the current one, and says when the server d
   await expect(next).toHaveAccessibleDescription('That is already your password. Choose a different one.');
 });
 
+test('Sign Out leaves no printed report and no waiting photo on this device (B3)', async ({ page }) => {
+  await openSettings(page);
+  /** How many photos wait in the queue's store, after putting `more` in it. */
+  const photos = more =>
+    page.evaluate(
+      put =>
+        new Promise((resolve, reject) => {
+          const asked = indexedDB.open('fv-photo-queue', 1);
+          asked.onerror = reject;
+          // As shared/photo-queue.ts makes it, for a device that has queued none yet.
+          asked.onupgradeneeded = () => {
+            asked.result.createObjectStore('meta', { keyPath: 'id' });
+            asked.result.createObjectStore('blobs');
+          };
+          asked.onsuccess = () => {
+            asked.result.onversionchange = () => asked.result.close();
+            const store = asked.result.transaction('blobs', 'readwrite').objectStore('blobs');
+            if (put) store.put(new Blob(['a photo']), 'waiting');
+            const count = store.count();
+            count.onsuccess = () => resolve(count.result);
+            count.onerror = reject;
+          };
+        }),
+      more,
+    );
+  expect(await photos(true)).toBe(1);
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const asked = indexedDB.open('fv-report-issues', 1);
+        asked.onsuccess = () => resolve(asked.result.close());
+        asked.onerror = reject;
+      }),
+  );
+  await page.getByRole('button', { name: 'Account' }).click();
+  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+  await expect(page).toHaveURL(/login/);
+  const names = await page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name));
+  expect(names).not.toContain('fv-report-issues');
+  if (names.includes('fv-photo-queue')) expect(await photos(false)).toBe(0);
+});
+
 test('a teacher with no classes and no password is sent a link to choose one', async ({ page, context }) => {
   await openSettings(page);
   await page.addInitScript(() => {

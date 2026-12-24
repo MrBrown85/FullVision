@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { rowKeyOf } from '../data-api/changes.ts';
 import { showYear } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { toClassId, toStudentId } from '../data-api/ids.ts';
@@ -8,12 +9,17 @@ import { trySavingAgain } from '../data-api/saving.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { LABELS } from '../features/student/model/labels.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
+import type { StudentPageRead, StudentPageShown } from '../features/student/model/page.ts';
+import { Said } from '../features/student/web/Said.tsx';
 import { Student } from '../features/student/web/Student.tsx';
+import { TabPart } from '../features/student/web/TabPart.tsx';
+import { WaysContext } from '../features/student/web/ways.ts';
 import { LABELS as SHARED } from '../ui/labels.ts';
 import { Failed } from './Failed.tsx';
 import { Notice } from './NotBuilt.tsx';
 import { Opening } from './Opening.tsx';
 import { studentAt, todayAt } from './pages.ts';
+import { useStudentWays } from './useStudentWays.tsx';
 import { useTitle } from './useTitle.ts';
 
 /** The student the address names. A link to one in another class opens that class first. */
@@ -42,8 +48,6 @@ function OfClass(props: {
   readonly studentId: StudentId;
   readonly link: URLSearchParams;
 }) {
-  const navigate = useNavigate();
-  const go = (href: string, replace: boolean) => void navigate({ href, replace }).catch(reportError);
   const observation = props.link.get('ob') ?? '';
   const [hadWork, setHadWork] = useState(false);
   const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
@@ -64,18 +68,40 @@ function OfClass(props: {
     );
   }
   if (!shown) return <Opening />;
-  const { id } = shown.student;
+  return <Found page={page} shown={shown} observation={observation} />;
+}
+
+/** The page itself, and what opens over it. */
+function Found(props: {
+  readonly page: StudentPageRead;
+  readonly shown: StudentPageShown;
+  /** The one the link names, '' for none. */
+  readonly observation: string;
+}) {
+  const { page, shown, observation } = props;
+  const navigate = useNavigate();
+  const { classId, notice } = page;
+  const { ways, boxes } = useStudentWays(classId, shown.student, notice === null);
+  const go = (href: string) => void navigate({ href }).catch(reportError);
   return (
-    <Student
-      page={page}
-      shown={shown}
-      dashboard="/dashboard"
-      todayAt={todayAt}
-      onTab={tab => go(studentAt(classId, id, tab), true)}
-      onStudent={next => go(studentAt(classId, next, shown.tab), false)}
-    >
-      <Notice text={LABELS.notBuilt} way={LABELS.openToday} href={todayAt(today)} />
-    </Student>
+    <WaysContext value={ways}>
+      <Said>
+        <Student
+          page={page}
+          shown={shown}
+          dashboard="/dashboard"
+          onStudent={next => go(studentAt(classId, next, shown.tab))}
+        >
+          <TabPart
+            key={rowKeyOf(shown.student.id)}
+            tab={shown.tab}
+            sent={shown.figures.sent}
+            observation={observation}
+          />
+        </Student>
+      </Said>
+      {boxes}
+    </WaysContext>
   );
 }
 

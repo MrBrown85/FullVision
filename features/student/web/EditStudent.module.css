@@ -1,0 +1,77 @@
+.who {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-6);
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.column h3 {
+  font-size: var(--text-md);
+}
+
+.column :is(input, select) {
+  min-height: 44px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.codes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.codes button {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.codes button:hover {
+  border-color: var(--text-3);
+}
+
+.codes button[aria-pressed='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.codes b {
+  display: inline-block;
+  min-width: 32px;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+/* A finger's height, both. */
+.columns ~ footer button {
+  min-height: 44px;
+}

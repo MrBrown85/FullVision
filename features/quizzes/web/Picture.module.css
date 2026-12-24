@@ -1,0 +1,23 @@
+.picture {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.picture > img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: var(--radius-sm);
+}
+
+.coming {
+  height: 160px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.large {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}

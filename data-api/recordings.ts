@@ -7,6 +7,7 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, MomentId, PartId, RowId, StudentId } from './ids.ts';
 import { toMomentId, toPartId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
 import { _safeLSSet } from '../shared/data-local-copies.ts';
 import { RecordingData } from '../shared/data-recordings.ts';
 import { getSubmissionVersions } from '../shared/data-revisions.ts';
@@ -338,3 +339,13 @@ export function keepEarlier(cell: Cell, owner: StudentId, { sentAt: nowAt, momen
   const ids = moments.map(({ id }) => id);
   _safeLSSet(`fv-rec-earlier-${keyOf(cell, owner)}`, JSON.stringify({ nowAt, original, ids }));
 }
+
+/** By assessment, for work that takes a recording: how many minutes of listening are still to grade. */
+export const readListening = kept((classId: ClassId): Readonly<Record<string, number>> =>
+  Object.fromEntries(
+    listOf(getAssessments(classId))
+      .map(row => textOf(fieldsOf(row)['id']))
+      .filter(id => RecordingData.settings(classId, id).takesRecording)
+      .map(id => [id, Math.round(numberOf(RecordingData.minutes(classId, id)) ?? 0)]),
+  ),
+);

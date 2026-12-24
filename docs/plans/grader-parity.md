@@ -733,8 +733,6 @@ Nothing a teacher can reach is on the first list.
 
 - **Edit Comments,** under the Bank's list (N22), until rubrics are edited in the new app.
 - **Printed and Changed Since Printed (U2), and "The comment will read" (N36).** Both are worked out in today's own files, which the new app doesn't read.
-- **Assignments doesn't open the Grader yet (C15).** The Grader goes group by group when it does.
-- **Quizzes (S2, S4, S5)** wait for the Quizzes page. A quiz opens as any other piece.
 - **A recording sent again, signed in (J37):** the comments on the first one are not there, as today.
 - **Making a transcript, and playing a part this device can't,** once the new app is on a server: its security rules don't let WebAssembly run (`scripts/new-app-site.mjs`), and the transcript's model isn't in its build.
 - **An iPad's own ways (E12, E13, E15, T21).**

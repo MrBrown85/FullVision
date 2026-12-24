@@ -69,8 +69,8 @@ function AddAt({ session, rows }: { readonly session: Session; readonly rows: re
     session.comments.add(time, row || null, text);
     setText('');
   };
-  const choices = [
-    { id: '' as const, name: LABELS.noCriterion },
+  const choices: readonly { readonly id: RowId | ''; readonly name: string }[] = [
+    { id: '', name: LABELS.noCriterion },
     ...rows.map(({ rowId, name }) => ({ id: rowId, name })),
   ];
   return (

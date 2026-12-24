@@ -5,6 +5,7 @@ import { askForOlder, readToday } from '../../../data-api/classObservations.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useUncovered } from '../../../data-api/useUncovered.ts';
+import type { FeedAsked } from '../model/feed.ts';
 import { showMore, STEP } from '../model/feed.ts';
 import type { NoteFilters } from '../model/filters.ts';
 import { NO_FILTERS } from '../model/filters.ts';
@@ -13,16 +14,25 @@ import { readObservations } from '../model/page.ts';
 /** How long after the last key the feed follows a search, in milliseconds. */
 const SEARCH_WAIT = 120;
 
+/** How far down the feed goes, and the cards that stay whatever the filters say. */
+const TOP: Pick<FeedAsked, 'limit' | 'staying'> = { limit: STEP, staying: [] };
+
 /** The page as it is now, read again after each change to the data. */
-function usePage(classId: ClassId, limit: number, uncovered: ReadonlySet<string>, filters: NoteFilters) {
+function usePage(
+  classId: ClassId,
+  limit: number,
+  uncovered: ReadonlySet<string>,
+  filters: NoteFilters,
+  staying: readonly string[],
+) {
   // React's compiler would leave these two out, because nothing below reads them, and never read the class again.
   'use no memo';
   const version = useDoor(dataVersion);
   const today = useDoor(() => readToday(classId)); // This Week and "Today" move on with it, though nothing changed
   return useMemo(
-    () => readObservations(classId, { limit, uncovered: [...uncovered], filters }),
+    () => readObservations(classId, { limit, uncovered: [...uncovered], filters, staying }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` and `today` say when to read again
-    [version, today, classId, limit, uncovered, filters],
+    [version, today, classId, limit, uncovered, filters, staying],
   );
 }
 
@@ -44,14 +54,14 @@ export function useFeed(
   only: readonly StudentId[],
   onOnly: (students: readonly StudentId[]) => void,
 ) {
-  const [limit, setLimit] = useState(STEP);
+  const [{ limit, staying }, setPlace] = useState(TOP);
   const [chosen, setChosen] = useState(NO_FILTERS);
   const [typed, setTyped] = useState('');
   const [picked, setPicked] = useState(only);
   // Other students, picked in the list, start again at the newest too.
   if (picked !== only) {
     setPicked(only);
-    setLimit(STEP);
+    setPlace(TOP);
   }
   const { uncovered, toggle } = useUncovered();
   const sought = chosen.search;
@@ -60,18 +70,21 @@ export function useFeed(
     if (typed === sought) return undefined;
     const wait = setTimeout(() => {
       setChosen(now => ({ ...now, search: typed }));
-      setLimit(STEP);
+      setPlace(TOP);
     }, SEARCH_WAIT);
     return () => clearTimeout(wait);
   }, [typed, sought]);
   const filters = useMemo(() => ({ ...chosen, students: only }), [chosen, only]);
   useOlder(classId);
-  const page = usePage(classId, limit, uncovered, filters);
+  const page = usePage(classId, limit, uncovered, filters, staying);
   return {
     ...page,
     classId,
     limit,
-    showMore: () => setLimit(showMore({ limit, uncovered: [...uncovered], filters }).limit),
+    showMore: () => setPlace(showMore({ limit, uncovered: [...uncovered], filters, staying })),
+    isShown: (key: string) => uncovered.has(key),
+    /** A concern just resolved stays on screen until the feed is next filtered. */
+    stay: (key: string) => setPlace({ limit, staying: [...staying, key] }),
     toggle,
     typed,
     setTyped,
@@ -79,7 +92,7 @@ export function useFeed(
     /** A new filter starts again at the newest. */
     setFilters: (next: NoteFilters) => {
       setChosen(next);
-      setLimit(STEP);
+      setPlace(TOP);
       if (next.students !== only) onOnly(next.students);
     },
   };

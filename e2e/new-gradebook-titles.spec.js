@@ -3,8 +3,6 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { addressOf } from './new-gradebook-today.js';
-import { appBooted } from './app-booted.js';
 
 const title = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}`) });
 const menu = page => page.getByRole('menu');
@@ -36,7 +34,7 @@ test('a click where a title leans opens its own menu, and its column stays lit (
   await expect(page.getByRole('menu', { name: new RegExp(`^${name}`) })).toBeVisible();
   const first = (await scoresUnder(page, name)).first();
   await expect(first).toHaveAttribute('data-lit', 'true');
-  await expect(item(page, 'Edit Assessment Details')).toHaveAttribute('href', /\/assignments\?.*edit=/);
+  await expect(item(page, 'Edit Assessment Details')).toHaveAttribute('href', /^\/assignments\/new\?.*edit=/);
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await page.mouse.move(5, 5);
@@ -47,23 +45,18 @@ for (const [prints, name] of [
   ['Print Rubrics', 'Science Fair Proposal'],
   ['Print Scores', 'Data Reading Quiz'],
 ])
-  test(`${prints} opens today’s print box on this assessment (G7)`, async ({ page, baseURL, browserName }) => {
+  test(`${prints} opens the print box on this assessment (G7)`, async ({ page }) => {
     await openMenu(page, name);
     await expect(item(page, 'Edit Assessment Details').locator('xpath=following-sibling::*[1]')).toHaveText(prints);
-    const { pathname, search } = await addressOf(item(page, prints), browserName);
-    // The same address in this build of today's app.
-    await page.goto(baseURL + '/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/);
-    await appBooted(page);
-    await page.goto(baseURL + pathname + search);
+    await item(page, prints).click();
     const box = page.getByRole('dialog', { name: prints });
     await expect(box).toBeVisible();
     await expect(box).toContainText(name);
 
-    // One that isn't in the class opens nothing. The form is asked for after it, so by then it has been looked for.
-    const id = new URLSearchParams(search).get('print');
-    await page.goto(`${baseURL}${pathname}?course=sci8&print=gone&edit=${id}`);
-    await expect(page.getByLabel('Assignment Title')).toHaveValue(new RegExp(`^${name}`));
+    // One that isn't in the class opens nothing. The card is asked for with it, so by then it has been looked for.
+    const id = new URL(page.url()).searchParams.get('print');
+    await page.goto(`${NEW_APP}/assignments?course=sci8&print=gone&open=${id}`);
+    await expect(page.getByRole('button', { name, exact: true, expanded: true })).toBeVisible();
     await expect(page.getByRole('dialog', { name: /^Print/ })).toHaveCount(0);
   });
 

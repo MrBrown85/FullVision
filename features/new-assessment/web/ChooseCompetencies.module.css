@@ -3,7 +3,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.count + * {
+.count ~ :last-child {
   width: 240px;
 }
 
@@ -31,44 +31,57 @@
   margin-top: var(--space-5);
 }
 
-.folderName {
-  margin-bottom: var(--space-1);
+.course {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
-.folderName label,
-.competency {
-  display: flex;
-  gap: var(--space-2);
-  cursor: pointer;
-}
-
-.folderName label {
-  align-items: center;
+.folderName {
+  margin-bottom: var(--space-1);
   padding-left: calc(var(--space-2) + 3px);
 }
 
-.competency {
-  align-items: baseline;
-  padding: 6px var(--space-2);
+.line {
   border-left: 3px solid;
 }
 
-.competency:hover {
+.line:hover {
   background: var(--overlay-hover);
 }
 
-.list input {
+.competency {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 6px var(--space-2);
+  cursor: pointer;
+}
+
+.competency input {
   flex: none;
+  align-self: flex-start;
   width: 15px;
   height: 15px;
+  margin-top: 3px;
   accent-color: var(--active-fill);
   color-scheme: light dark;
 }
 
-.competency input {
-  align-self: flex-start;
-  margin-top: 3px;
+.statements {
+  padding: 0 var(--space-2) var(--space-2) 84px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.statements > summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+.statements > ul {
+  margin: 0;
+  padding-left: var(--space-4);
 }
 
 .competency b {

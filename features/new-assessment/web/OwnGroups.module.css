@@ -1,0 +1,16 @@
+.own {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 420px);
+}
+
+.most {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}

@@ -1,0 +1,44 @@
+/* For the printer: the page's own black and white. */
+.page {
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: only light;
+  font-size: 10pt;
+}
+
+.page h1 {
+  font-size: 15pt;
+}
+
+.page > p {
+  margin-bottom: 8pt;
+}
+
+.page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.page th,
+.page td {
+  padding: 3pt 5pt;
+  border: 1px solid;
+  text-align: right;
+}
+
+.page thead th {
+  text-align: center;
+}
+
+.page tbody th {
+  text-align: left;
+}
+
+.page tr {
+  break-inside: avoid;
+}
+
+.page .cuts {
+  margin-top: 8pt;
+  font-size: 8.5pt;
+}

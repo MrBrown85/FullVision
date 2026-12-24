@@ -1,23 +1,38 @@
 // What the whole page says: each student's row, the files that wait, and the three ways of having nobody to show.
 import { beforeEach, expect, it, vi } from 'vitest';
+import type { Receiver } from '../../../data-api/addWork.ts';
 import { readReceivers, readWorkInState } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import type { BeingRead } from '../model/page.ts';
 import { readAddWork } from '../model/page.ts';
 import type { Pile } from '../model/pile.ts';
 import { fileRead, fileReadFor, NO_FILES } from '../model/pile.ts';
-import { ash, certain, CLASS, EVERYONE, file, LAB, maple, match, receiver, river } from './made.ts';
+import { NOT_RUN } from '../model/run.ts';
+import { ash, certain, EVERYONE, file, maple, match, PLACES, receiver, river, work } from './made.ts';
 
-vi.mock('../../../data-api/addWork.ts', () => ({ MOST_PAGES: 30, readReceivers: vi.fn(), readWorkInState: vi.fn() }));
+vi.mock('../../../data-api/addWork.ts', async () => {
+  const readReceivers = vi.fn<(classId: ClassId, assessmentId: AssessmentId) => readonly Receiver[] | null>();
+  return {
+    MOST_PAGES: 30,
+    readReceivers,
+    readWorkInState: vi.fn(),
+    readWorkIn: (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) =>
+      readReceivers(classId, assessmentId)?.find(each => each.studentId === studentId)?.work ?? null,
+  };
+});
+vi.mock('../../../data-api/sendWork.ts', () => ({ readUpload: vi.fn() }));
+vi.mock('../../../data-api/sameAssessment.ts', () => ({ readSameWork: () => [], readTakers: () => [] }));
 vi.mock('../../../data-api/assessments.ts', () => ({ readAssessment: vi.fn() }));
 vi.mock('../../../data-api/classes.ts', () => ({ readClass: vi.fn(), readClassState: vi.fn() }));
 vi.mock('../../../data-api/students.ts', () => ({ readStudents: vi.fn() }));
 
-const STILL = { done: 0, all: 0, studentIds: [] };
-const page = (pile: Pile = NO_FILES, reading: Parameters<typeof readAddWork>[3] = STILL) =>
-  readAddWork(CLASS, LAB, pile, reading);
+const STILL: BeingRead = { done: 0, all: 0, studentIds: [], isLooking: false, className: '' };
+const page = (pile: Pile = NO_FILES, reading: BeingRead = STILL) =>
+  readAddWork(PLACES, { pile, run: NOT_RUN }, reading);
 
 beforeEach(() => {
   vi.mocked(readReceivers).mockReturnValue(EVERYONE);
@@ -34,7 +49,7 @@ it('names the assessment, the class and how many students (A8)', () => {
 });
 
 it('says what each student has in (B6)', () => {
-  const had = { isOnPaper: false, photos: 0, links: 0, day: 'Oct 30' };
+  const had = work({ photos: 0 });
   const works = [
     { ...had, photos: 2 },
     { ...had, photos: 1, links: 3, day: '' },
@@ -43,8 +58,8 @@ it('says what each student has in (B6)', () => {
     { ...had, isOnPaper: true },
     null,
   ];
-  vi.mocked(readReceivers).mockReturnValue(works.map(work => receiver(maple, 'Maple Stone', { work })));
-  expect(page().rows.map(({ alreadyIn }) => alreadyIn)).toEqual([
+  vi.mocked(readReceivers).mockReturnValue(works.map(own => receiver(maple, 'Maple Stone', { work: own })));
+  expect(page().rows.map(({ own }) => own.alreadyIn)).toEqual([
     '2 Photos, Oct 30',
     '1 Photo',
     '1 Link, Oct 30',
@@ -58,7 +73,7 @@ it('never says that nothing is in until the server has said what is', () => {
   for (const state of ['coming', 'failed'] as const) {
     vi.mocked(readWorkInState).mockReturnValue(state);
     const { rows, counts, isWorkMissing } = page();
-    expect(rows.map(({ alreadyIn }) => alreadyIn)).toEqual(['', '', '']);
+    expect(rows.map(({ own }) => own.alreadyIn)).toEqual(['', '', '']);
     expect([counts, isWorkMissing]).toEqual(['', state === 'failed']);
   }
 });
@@ -107,13 +122,13 @@ it('counts who is ready, what waits, and who stays Not In (B8 C2 F17)', () => {
   expect(page(pile).counts).toBe('1 ready to add · 1 file waiting · 2 students with nothing to add stay Not In');
   expect(page(pile).waitingHint).toBe('Drag each onto a student, or choose one.');
   expect(page().waitingHint).toBe('Files that don’t match a student wait here.');
-  expect(page(pile).rows[2]).toMatchObject({ files: [{ pages: '2 Pages' }], choose: 'Add More…' });
+  expect(page(pile).rows[2]).toMatchObject({ own: { files: [{ pages: '2 Pages' }] }, choose: 'Add More…' });
   vi.mocked(readReceivers).mockReturnValue(EVERYONE.slice(1));
   expect(page(pile).counts).toMatch(/· 1 student with nothing to add stays Not In$/);
 });
 
 it('says how far the reading is, and which student’s own files are being read (C6 F9)', () => {
-  expect(page(NO_FILES, { done: 2, all: 28, studentIds: [] }).reading).toBe('Reading 3 of 28…');
+  expect(page(NO_FILES, { ...STILL, done: 2, all: 28 }).reading).toBe('Reading 3 of 28…');
   const { reading, rows } = page(NO_FILES, { ...STILL, studentIds: [ash] });
   expect([reading, ...rows.map(({ isReading }) => isReading)]).toEqual(['', false, true, false]);
 });
