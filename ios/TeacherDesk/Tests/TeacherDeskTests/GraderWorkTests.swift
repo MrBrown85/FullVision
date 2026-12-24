@@ -58,10 +58,10 @@ extension GraderTests {
     }
     let tiff = try #require(image.tiffRepresentation)
     try #require(NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])).write(to: photo)
-    #expect(await WorkFiles.add([photo, words], for: cell, door, page.desk.resources).isEmpty == false)
+    #expect(await GraderFiles.add([photo, words], for: cell, door, page.desk.resources).isEmpty == false)
     await grader.read()
     #expect(grader.shown.work?.pages.isEmpty == true)
-    #expect(await WorkFiles.add([photo], for: cell, door, page.desk.resources) == "")
+    #expect(await GraderFiles.add([photo], for: cell, door, page.desk.resources) == "")
     await grader.read()
     #expect(grader.shown.work?.pages.count == 1)
     grader.unsubmit(cell, try #require(grader.shown.unsubmit))
