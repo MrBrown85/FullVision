@@ -1,29 +1,14 @@
 import type { MomentId, RowId } from '../../../../data-api/ids.ts';
 import { toMomentId } from '../../../../data-api/ids.ts';
-import type { Cell } from '../../../../data-api/marks.ts';
-import type { Moment, Recording } from '../../../../data-api/recordings.ts';
-import { keepEarlier, readEarlier, readMoments, saveMoments } from '../../../../data-api/recordings.ts';
-import { levelMarked, momentAdded, momentGone, momentsKept, momentWritten, whereNow } from '../../model/moments.ts';
+import type { Moment } from '../../../../data-api/recordings.ts';
+import { saveMoments } from '../../../../data-api/recordings.ts';
+import { levelMarked, momentAdded, momentGone, momentsKept, momentWritten } from '../../model/moments.ts';
 import type { Opened, Store } from './store.ts';
 
 /** Saved this long after the last key. */
 const SAVES_AFTER = 600;
 
 const newId = () => toMomentId(crypto.randomUUID());
-
-/** The comments as the page opens them: the first sending's go to where they fall in the one sent again, once. */
-export function readOpened(cell: Cell, { owner, first, parts }: Recording, isFirst: boolean) {
-  const kept = readMoments(cell.classId, owner, cell.assessmentId);
-  if (!first) return { moments: kept, earlier: [], isMoved: false };
-  const was = readEarlier(cell, owner);
-  const isKnown = was?.sentAt === first.sentAt;
-  const original = isKnown ? was.moments : kept;
-  if (!isKnown) keepEarlier(cell, owner, { sentAt: first.sentAt, moments: original });
-  const earlier = original.map(({ id }) => id);
-  if (isFirst) return { moments: original, earlier, isMoved: false };
-  const moved = isKnown ? kept : kept.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
-  return { moments: moved, earlier, isMoved: !isKnown };
-}
 
 /** Saves the comments a moment after the last change, and again with the next one when they were refused. */
 function makeSaver({ cell, recording: { owner } }: Opened, now: () => readonly Moment[]) {

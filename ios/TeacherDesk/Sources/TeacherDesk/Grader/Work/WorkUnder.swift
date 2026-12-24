@@ -77,7 +77,7 @@ struct UnderWork: View {
 
   private func links(_ links: [Door.WorkLink]) -> some View {
     onPaper {
-      Text(links.count == 1 ? Labels.link : Labels.links).font(.system(size: Look.textMd, weight: .semibold))
+      Text(links.count == 1 ? Labels.sentLink : Labels.links).font(.system(size: Look.textMd, weight: .semibold))
         .accessibilityAddTraits(.isHeader)
       ForEach(links, id: \.address) { link in
         if let address = URL(string: link.address) {

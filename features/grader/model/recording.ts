@@ -55,14 +55,26 @@ interface ListedPart {
   readonly speakers: readonly StudentId[];
 }
 
-/** First Time and Sent Again. */
+/** First Time, or Sent Again. */
+interface Sending {
+  readonly isFirst: boolean;
+  readonly name: string;
+}
+
 interface SentAgain {
-  readonly versions: readonly { readonly isFirst: boolean; readonly name: string }[];
+  readonly versions: readonly Sending[];
   /** "Play What Changed · 1:50", and the part it starts at. */
   readonly changed: string;
   readonly from: PartId | null;
   /** "Your Comments From Dec 1". */
   readonly earlier: string;
+}
+
+/** A time under the waveform. */
+interface Tick {
+  /** Of the whole length, from 0 to 1. */
+  readonly at: number;
+  readonly words: string;
 }
 
 export interface RecordingCard {
@@ -75,7 +87,7 @@ export interface RecordingCard {
   /** Over 6 parts or 2 people: the list of parts, in place of the strip. */
   readonly list: readonly ListedPart[] | null;
   /** Times to write under the waveform. */
-  readonly ticks: readonly { readonly at: number; readonly words: string }[];
+  readonly ticks: readonly Tick[];
   readonly again: SentAgain | null;
 }
 

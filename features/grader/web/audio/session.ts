@@ -1,9 +1,10 @@
 import type { Cell } from '../../../../data-api/marks.ts';
 import type { Recording } from '../../../../data-api/recordings.ts';
 import { keepSeenParts, readSeenParts, readStopped } from '../../../../data-api/recordings.ts';
+import { readOpened } from '../../model/earlier.ts';
 import { isWorthKeeping } from '../../model/listening.ts';
 import { partAdded, recordingCard } from '../../model/recording.ts';
-import { makeComments, readOpened } from './comments.ts';
+import { makeComments } from './comments.ts';
 import { makePlayback } from './playback.ts';
 import { makeStore } from './store.ts';
 

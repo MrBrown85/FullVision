@@ -2,7 +2,7 @@
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
 //   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html, report-page.html, report-page.js,
-//                                                  word-page.js, curriculum.json and the sample class's work into DIR
+//                                                  word-page.js, sound-page.html, sound-page.js, curriculum.json and the sample class's work into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -18,7 +18,7 @@ const BANK = 'curriculum_by_course.json';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
  * gives it, the sample class, then the door and the page rules. `measuring` is what its page of report sheets runs,
- * `reading` what its page that reads a Word file runs, and `sources` every file the app's copy is made from. */
+ * `reading` what its page that reads a Word file runs, `playing` the one that plays a recording, and `sources` every file the app's copy is made from. */
 export async function packDoorForMac() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -32,6 +32,7 @@ export async function packDoorForMac() {
   ]);
   const page = await pack(['scripts/teacher-pack/report-page.mjs']);
   const word = await pack(['scripts/teacher-pack/word-page.mjs']);
+  const sound = await pack(['scripts/teacher-pack/sound-page.mjs']);
   const readers = WORD_READERS.map(file => readFileSync(resolve(ROOT, file), 'utf8'));
   // A classic script, which sets the global `supabase` as it does on the page.
   return {
@@ -39,7 +40,17 @@ export async function packDoorForMac() {
     text: readFileSync(resolve(ROOT, SUPABASE), 'utf8') + '\n' + packed.text,
     measuring: page.text,
     reading: [...readers, word.text].join('\n;\n'),
-    sources: [...packed.sources, ...page.sources, ...word.sources, ...WORD_READERS, SUPABASE, PAGE_STYLES, BANK],
+    playing: sound.text,
+    sources: [
+      ...packed.sources,
+      ...page.sources,
+      ...word.sources,
+      ...sound.sources,
+      ...WORD_READERS,
+      SUPABASE,
+      PAGE_STYLES,
+      BANK,
+    ],
   };
 }
 
@@ -82,6 +93,16 @@ ${css}
 </html>
 `;
 
+/** The page a recording plays on, which shows nothing. It loads only the sound the app hands it. */
+const SOUND_PAGE = `<!doctype html>
+<html lang="en-CA">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:" />
+  <title>Recording</title>
+  <body></body>
+</html>
+`;
+
 if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // Imported for packDoorForMac or reportPage.
 } else if (process.argv.includes('--browser')) {
@@ -90,13 +111,15 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else {
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
-  const { text, css, measuring, reading } = await packDoorForMac();
+  const { text, css, measuring, reading, playing } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   writeFileSync(resolve(dir, 'report-page.html'), reportPage(css));
   writeFileSync(resolve(dir, 'report-page.js'), measuring);
   writeFileSync(resolve(dir, 'word-page.js'), reading);
+  writeFileSync(resolve(dir, 'sound-page.js'), playing);
+  writeFileSync(resolve(dir, 'sound-page.html'), SOUND_PAGE);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   // Demo Mode's work, which the Grader shows.
   for (const name of readdirSync(resolve(ROOT, 'assets')).filter(each => each.startsWith('sample-')))

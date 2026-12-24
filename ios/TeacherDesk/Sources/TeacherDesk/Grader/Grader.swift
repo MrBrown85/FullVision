@@ -97,7 +97,7 @@ final class Grader: Identifiable {
   @ObservationIgnored var countsTwice = false
   /// The box being typed in, as AppKit has it. A note or a comment on the work has its own keys.
   var editor: NSTextView? {
-    guard let text = window?.firstResponder as? NSTextView else { return nil }
+    guard let text = window?.firstResponder as? NSTextView, !work.isWriting else { return nil }
     return work.look.scroll.map(text.isDescendant(of:)) == true ? nil : text
   }
   /// How wide the grading is, inside the page's edges.
@@ -132,7 +132,7 @@ final class Grader: Identifiable {
 
   private init(_ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk) {
     (self.place, self.shown, self.since, self.desk) = (place, shown, since, desk)
-    work = StudentWork(desk.door, shown)
+    work = StudentWork(desk, shown)
   }
 
   var isInComment: Bool { if case .box(let box) = focus { box.isComment } else { false } }
@@ -325,5 +325,6 @@ final class Grader: Identifiable {
   func finish() async {
     leave()
     await turnsTaken()
+    await work.listening.leave()
   }
 }

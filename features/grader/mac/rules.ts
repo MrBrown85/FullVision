@@ -19,6 +19,25 @@ export { readGrader } from '../model/grader.ts';
 export { backQuestion, rejoined, separated } from '../model/group.ts';
 export { graderKeyDoes, isReturnKey } from '../model/keys.ts';
 export {
+  addedPlayed,
+  clockOf,
+  heardKey,
+  levelHeard,
+  listeningSet,
+  listeningShown,
+  listenOpened,
+  listenStopped,
+  momentLeft,
+  momentMade,
+  momentRemoved,
+  momentsSaved,
+  momentTyped,
+  readKeyList,
+  readListeningBar,
+  readTime,
+  speedStepped,
+} from '../model/listenSession.ts';
+export {
   markKeyPressed,
   markRemoved,
   marksBegun,
@@ -63,3 +82,6 @@ export { reviseChoices } from '../model/revision.ts';
 export { rowBackQuestion, rowRejoined, rowSeparated } from '../model/rowBack.ts';
 export { nearPages } from '../model/studentWork.ts';
 export { layWork, turnedOn, zoomPicked, zoomStepped } from '../model/workLaid.ts';
+export { lineAt } from '../model/transcript.ts';
+export { readWords, writingOut } from '../model/wordsSession.ts';
+export { nextLoop } from '../model/listening.ts';

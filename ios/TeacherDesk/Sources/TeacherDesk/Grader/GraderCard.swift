@@ -64,6 +64,7 @@ struct GraderCard: View {
       Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
       ForEach(card.codes, id: \.self) { Chip(words: $0) }
       Spacer(minLength: 0)
+      MomentChip(listening: grader.work.listening, rowId: card.rowId)
       if card.isNotScored {
         Text(Rules.GraderLabels.notScored).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       }

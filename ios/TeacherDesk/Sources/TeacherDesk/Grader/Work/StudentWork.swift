@@ -36,17 +36,25 @@ final class StudentWork {
   let look: WorkLook
   /// The rubric's edge beside it.
   let edge: WorkEdge
+  /// The recording that came in, in place of pages.
+  let listening: Listening
+  /// A comment on a recording has the keyboard.
+  @ObservationIgnored var isWritingMoment = false
+  /// A box of the work's own has the keyboard: a note, a comment on the writing, or one on a recording.
+  var isWriting: Bool { isWritingMoment || listening.asking != nil || look.scroll?.isWriting == true }
 
   /// Whole and small together: a whole page is about half a megabyte.
   private static let kept = 60
 
-  init(_ door: Door, _ shown: Rules.GraderShown) {
-    (self.door, cell) = (door, shown.cell)
+  init(_ desk: Desk, _ shown: Rules.GraderShown) {
+    (door, listening) = (desk.door, Listening(desk))
+    cell = shown.cell
     (look, edge) = (WorkLook(door, shown.workCell), WorkEdge(door.rules))
     (hasWork, isBeside, wasBeside) = (shown.work != nil, shown.work != nil, shown.work != nil)
     edge.hasGoneSmall = { [look] in look.openWide() }
     look.follow(shown)
     askFor(shown)
+    Task { await listening.follow(shown) }
   }
 
   /// Each page small, which comes sooner, and whole.
@@ -74,6 +82,7 @@ final class StudentWork {
     }
     look.follow(shown)
     askFor(shown)
+    Task { await listening.follow(shown) }
     fetchNear(place, after: shown)
   }
 

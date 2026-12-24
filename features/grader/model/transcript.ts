@@ -9,6 +9,13 @@ import { LABELS } from './labels.ts';
 /** students: the ones who recorded it sent it. own: the teacher made it. */
 export type TranscriptKind = 'students' | 'own';
 
+/** A comment, beside the line it falls in. */
+interface LineMoment {
+  readonly id: MomentId;
+  readonly at: number;
+  readonly time: string;
+}
+
 interface ShownLine {
   /** Among all of them, in time order. */
   readonly place: number;
@@ -16,7 +23,7 @@ interface ShownLine {
   readonly time: string;
   readonly text: string;
   /** The comments that fall in it. */
-  readonly moments: readonly { readonly id: MomentId; readonly at: number; readonly time: string }[];
+  readonly moments: readonly LineMoment[];
 }
 
 /** The lines of one part. */

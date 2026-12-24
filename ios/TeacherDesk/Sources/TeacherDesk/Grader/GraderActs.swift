@@ -28,7 +28,13 @@ extension Grader {
 
   func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
     press(on: row, for: cell)
-    act(cell) { try await $0.levelPicked($1, rowId: row, key: level) }
+    // A level given while a recording plays marks that moment on the criterion.
+    let isGiven = card(row)?.levels.contains { $0.key == level && $0.isChosen } == false
+    act(cell) { [work] in
+      let told = try await $0.levelPicked($1, rowId: row, key: level)
+      if isGiven, told == nil { await work.listening.hears(levelOn: row) }
+      return told
+    }
   }
 
   func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
@@ -137,11 +143,19 @@ extension Grader {
     }
   }
 
+  /// Ask for the File: Return for Revision with What to Fix filled in, to change.
+  func revise(asking whatToFix: String) {
+    leave()
+    inStep { [self] in await revise(.revise, on: place, asking: whatToFix) }
+  }
+
   /// Return for Revision asks what to fix first. Its Take Back goes at once.
-  private func revise(_ action: Rules.ReturnAction, on page: Rules.GraderPlace) async {
+  private func revise(
+    _ action: Rules.ReturnAction, on page: Rules.GraderPlace, asking whatToFix: String = ""
+  ) async {
     guard let cell = (try? await rules.cellNow(page)) ?? nil else { return }
     if action == .revise {
-      revising = Revising(cell: cell, choices: (try? await rules.reviseChoices(cell)) ?? [])
+      revising = Revising(cell: cell, whatToFix: whatToFix, choices: (try? await rules.reviseChoices(cell)) ?? [])
     } else {
       let said = (try? await desk.door.takeBackRevision(cell)) ?? ""
       tell((try? await rules.told(said)) ?? nil)

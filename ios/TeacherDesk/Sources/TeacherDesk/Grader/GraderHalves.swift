@@ -23,7 +23,7 @@ struct GraderHalves<Grading: View>: View {
         grading
       } else if total <= Self.stacked {
         VStack(spacing: 0) {
-          StudentWorkPane(grader: grader, covered: 0).frame(maxHeight: .infinity)
+          work(covered: 0).frame(maxHeight: .infinity)
           Divider()
           grading.frame(maxHeight: .infinity)
         }
@@ -34,11 +34,19 @@ struct GraderHalves<Grading: View>: View {
     .onChange(of: total, initial: true) { edge.measure(total) }
   }
 
+  @ViewBuilder private func work(covered: Double) -> some View {
+    if grader.shown.work?.recording == nil {
+      StudentWorkPane(grader: grader, covered: covered)
+    } else {
+      RecordingPane(grader: grader, covered: covered)
+    }
+  }
+
   /// The work keeps its place in the page as the rubric goes over it, and comes beside it.
   private var halves: some View {
     let isOver = edge.isOver
     return ZStack(alignment: .trailing) {
-      StudentWorkPane(grader: grader, covered: isOver ? edge.width + Self.offEdge : 0)
+      work(covered: isOver ? edge.width + Self.offEdge : 0)
         .padding(.trailing, isOver ? 0 : edge.width)
       grading
         .frame(width: edge.width)

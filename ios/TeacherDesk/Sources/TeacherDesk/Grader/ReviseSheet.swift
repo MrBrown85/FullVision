@@ -8,6 +8,7 @@ extension Grader {
   struct Revising: Identifiable {
     let id = UUID()
     let cell: Door.Cell
+    let whatToFix: String
     /// The whole of it, or one criterion. None with nothing to choose.
     let choices: [Rules.ReviseChoice]
   }
@@ -71,6 +72,7 @@ struct ReviseSheet: View {
     .frame(width: 520)
     .interactiveDismissDisabled(isSending)
     .spoken(said)
+    .onAppear { whatToFix = revising.whatToFix }
   }
 
   private func send() {

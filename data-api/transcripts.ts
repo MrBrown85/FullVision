@@ -67,16 +67,17 @@ export const readTranscripts = kept((classId: ClassId, owner: StudentId, assessm
   };
 });
 
+export type Language = 'en' | 'fr' | 'pa' | 'zh' | 'es' | 'hi';
+
 /** What it is made in, as the class's recordings are spoken. */
-export const LANGUAGES = [
+export const LANGUAGES: readonly { readonly id: Language; readonly name: string }[] = [
   { id: 'en', name: 'English' },
   { id: 'fr', name: 'French' },
   { id: 'pa', name: 'Punjabi' },
   { id: 'zh', name: 'Mandarin' },
   { id: 'es', name: 'Spanish' },
   { id: 'hi', name: 'Hindi' },
-] as const;
-export type Language = (typeof LANGUAGES)[number]['id'];
+];
 
 /** The class's, on this device. */
 export const readLanguage = kept((classId: ClassId): Language => {
@@ -160,22 +161,45 @@ async function write(cell: Cell, raw: NonNullable<ReturnType<typeof rawRecording
   return { ...fieldsOf(made), by: 'teacher' as const, lang: language, lines: listOf(fieldsOf(made)['lines']) };
 }
 
+type MadeTranscript = Awaited<ReturnType<typeof write>>;
+
+/** Shown from now on, and saved with the recording. '' once it is, or that it isn't. */
+async function keepMade(at: Pick<TranscriptMaking, 'classId' | 'assessmentId' | 'owner'>, transcript: MadeTranscript) {
+  const { classId, assessmentId, owner } = at;
+  madeHere.set(keyOf(classId, assessmentId, owner), linesOf(transcript) ?? []);
+  const isSaved = await RecordingData.saveTranscript(classId, assessmentId, owner, transcript).then(
+    () => true,
+    () => false,
+  );
+  noteChoice();
+  return isSaved ? '' : NOT_SAVED;
+}
+
+/** Keeps one an app has made itself, for the student it was begun for. '' once it is saved, or what to say. */
+export async function keepTranscript(
+  cell: Cell,
+  language: Language,
+  lines: readonly TranscriptLine[],
+): Promise<string> {
+  const raw = rawRecording(cell);
+  if (!raw || !may(cell.classId, 'edit')) return sayWhy('failed');
+  const at = { classId: cell.classId, assessmentId: cell.assessmentId, owner: raw.owner };
+  return keepMade(at, { by: 'teacher', lang: language, lines: [...lines] });
+}
+
+/** Why one couldn't be made: `code` is shared/transcribe.ts's. */
+export const transcriptFailed = (code: string): string => sayWhy(code);
+
 /** Makes the teacher's own, in place of any made before. It goes on while the teacher plays, grades and moves to another
     student, and is kept for the one it was begun for. */
 export async function makeTranscript(cell: Cell, language: Language): Promise<TranscriptMade> {
   const raw = rawRecording(cell);
   if (making) return { result: 'busy', words: '' };
   if (!raw || !may(cell.classId, 'edit')) return { result: 'failed', words: sayWhy('failed') };
-  const { classId, assessmentId } = cell;
-  setMaking({ classId, assessmentId, owner: raw.owner, now: { stage: 'ready', loaded: 0, total: 0 } });
+  const at = { classId: cell.classId, assessmentId: cell.assessmentId, owner: raw.owner };
+  setMaking({ ...at, now: { stage: 'ready', loaded: 0, total: 0 } });
   try {
-    const transcript = await write(cell, raw, language);
-    madeHere.set(keyOf(classId, assessmentId, raw.owner), linesOf(transcript) ?? []);
-    const isSaved = await RecordingData.saveTranscript(classId, assessmentId, raw.owner, transcript).then(
-      () => true,
-      () => false,
-    );
-    return { result: 'made', words: isSaved ? '' : NOT_SAVED };
+    return { result: 'made', words: await keepMade(at, await write(cell, raw, language)) };
   } catch (failed) {
     const { code } = fieldsOf(failed);
     if (code === 'cancelled') return { result: 'stopped', words: '' };
