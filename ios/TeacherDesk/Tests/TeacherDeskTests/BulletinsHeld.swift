@@ -44,6 +44,13 @@ struct HeldTurns {
 }
 
 extension OneMac {
+  /// The class's own Student Page switch, on, as its teacher left it.
+  func studentPageOn() throws {
+    var one = try OneClassChanged()
+    one.course.merge(["student_page_enabled": true]) { $1 }
+    one.serve(self)
+  }
+
   /// What the server answers of a class's bulletins.
   func bulletins(_ rows: [[String: Any]], isPageOn: Bool = true) {
     let common: [String: Any] = [

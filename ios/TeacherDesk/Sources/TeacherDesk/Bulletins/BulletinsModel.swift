@@ -31,6 +31,8 @@ final class BulletinsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var shown: Rules.BulletinsPage?
+  /// The bulletins it opened with are on screen, so one that comes now is new.
+  private(set) var isSettled = false
   private(set) var box: Rules.BoxNow?
   /// What is in the box as the teacher has it: here at once, and the rules' answer follows.
   private(set) var words: Door.BulletinWords?
@@ -47,6 +49,7 @@ final class BulletinsModel {
   var deleting: Rules.BulletinShown?
   var puttingBack: Rules.NotPosted?
   var picture: Picture?
+  var previewing: StudentPreview?
   @ObservationIgnored private var turn: Task<Void, Never>?
   @ObservationIgnored private var making: Task<Void, Never>?
   @ObservationIgnored private var leaving: Task<Void, Never>?
@@ -65,6 +68,8 @@ final class BulletinsModel {
     guard !desk.isLocked else { return }
     let now = try await rules.readBulletinsPage(classId)
     guard !Task.isCancelled else { return }
+    let wasHere = shown?.state == .here
+    if isSettled != wasHere { isSettled = wasHere }
     if shown != now { shown = now }
     await readBox()
     answer()
@@ -198,8 +203,16 @@ final class BulletinsModel {
 
   func say(_ why: String, of id: Door.BulletinId) { problems[id] = why.isEmpty ? nil : why }
 
-  /// Assignments, where the work it is linked to is.
-  func openWork(_ id: Door.AssessmentId) { desk.place = .page(.assignments) }
+  /// Assignments, at the work it is linked to.
+  func openWork(_ id: Door.AssessmentId) { desk.openWork(WorkLink(classId: classId, open: id)) }
+
+  /// The student page as the first student by last name has it.
+  func preview() {
+    Task {
+      let students = try? await desk.door.readStudents(classId, order: .lastName)
+      if previewing == nil, let first = students?.first { previewing = StudentPreview(desk, classId, first) }
+    }
+  }
 
   func toggleSeen(_ id: Door.BulletinId) {
     problems[id] = nil

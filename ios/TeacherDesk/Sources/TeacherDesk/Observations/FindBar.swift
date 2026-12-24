@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TeacherKit
 
@@ -18,11 +19,14 @@ struct FindBar: View {
       search
       filter.focused($isOnFilter)
       show
-      FilterChips(chips: chips) { isOnFilter = true }
+      FilterChips(chips: chips, toFilter: toFilter)
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
-    .onChange(of: model.cardsGone) { if !isSearching { isOnFilter = true } }
+    .onChange(of: model.cardsGone) { if !isSearching { toFilter() } }
   }
+
+  /// Without the Mac's Keyboard Navigation no button takes the keyboard, and asking would send it to the note box.
+  private func toFilter() { if NSApp.isFullKeyboardAccessEnabled { isOnFilter = true } }
 
   private var search: some View {
     TextField(Labels.search, text: Bindable(model).search)

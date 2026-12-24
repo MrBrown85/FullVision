@@ -63,7 +63,7 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests' &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests|PrintGradesLostProcessTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
@@ -73,6 +73,8 @@ tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
 tested TeacherDesk --filter GraderTests
+# It ends the process WebKit draws its pages in, which another test's page can share.
+tested TeacherDesk --filter PrintGradesLostProcessTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests

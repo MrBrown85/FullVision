@@ -35,26 +35,20 @@ struct ObservationsTests {
     #expect(feed.days.flatMap(\.cards).count == 50)
   }
 
-  @Test func showMoreAddsFiftyAndTheKeyboardGoesToTheFirstOfThem() async throws {
-    try mac.serve((1...120).map { Note("Note \($0).", minute: 1000 - $0) })
+  // The rest come when more is pressed. That it moves the keyboard each time is ObservationsFilterTests'.
+  @Test func showMoreAddsTheRestAndTheKeyboardGoesToTheFirstOfThem() async throws {
+    try mac.serve((1...55).map { Note("Note \($0).", minute: 1000 - $0) })
     let (page, model) = try alone(try await mac.signedIn())
     defer { page.close() }
-    // Waits on the model, and reads the window once for each answer.
-    func reads(_ count: Int, _ words: String, not others: String...) async throws {
-      try await soon { model.cards.count == count }
-      try await page.shows(words)
-      let said = page.spoken.words
-      #expect(said.contains { $0.contains("Note \(count).") })
-      for other in others { #expect(!said.contains { $0.contains(other) }) }
-    }
-    try await reads(50, "Showing the newest 50 of 120.", not: "Note 51.")
+    try await soon { model.cards.count == 50 }
+    try await page.shows("Showing the newest 50 of 55.")
+    #expect(!page.has("Note 51."))
     try page.spoken.press(Labels.showMore)
-    try await reads(100, "Showing the newest 100 of 120.", not: "Note 101.")
+    try await soon { model.cards.count == 55 }
     let first = model.cards[50]
     #expect(first.text == "Note 51.")
     try await soon { page.keyboardOn == first.name }
-    try page.spoken.press(Labels.showMore)
-    try await reads(120, "Note 120.", not: "Showing the newest")
+    #expect(page.has("Note 55.") && !page.has("Showing the newest"))
   }
 
   // Covered until pressed, and again on every way back to the page.

@@ -7,8 +7,9 @@ private typealias Labels = Rules.DashboardLabels
 /// the window (features/dashboard/web/MiddleRow.tsx).
 struct MiddleRow: View {
   let row: RowModel
-  /// How tall the page is, and whether the tiles are one under another.
+  /// How tall the page is, how wide the row, and whether the tiles are one under another.
   let windowHeight: CGFloat
+  let width: CGFloat
   let isStacked: Bool
   /// The Inbox has a ring round it for a moment.
   let isRinged: Bool
@@ -19,20 +20,23 @@ struct MiddleRow: View {
   static let space = "dashboard"
   private static let sideStacked: CGFloat = 520
 
+  @State private var top: CGFloat?
+
+  /// Nil until the page has been laid out: a row sized for no room would be drawn in none.
+  private var room: RowModel.Room? {
+    guard let top, width > 200, windowHeight > 100 else { return nil }
+    return RowModel.Room(windowHeight: windowHeight, top: top, width: width.rounded(.down), isStacked: isStacked)
+  }
+
   var body: some View {
     tiles
       .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
-      .onGeometryChange(for: RowModel.Room.self) { [windowHeight, isStacked] in
-        RowModel.Room(
-          windowHeight: windowHeight, top: $0.frame(in: .named(Self.space)).minY.rounded(),
-          width: $0.size.width.rounded(.down), isStacked: isStacked)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.frame(in: .named(Self.space)).minY.rounded()
       } action: {
-        row.room = $0
+        top = $0
       }
-      .onChange(of: [windowHeight, isStacked ? 1 : 0]) {
-        row.room?.windowHeight = windowHeight
-        row.room?.isStacked = isStacked
-      }
+      .onChange(of: room, initial: true) { row.room = room }
       .task(id: row.asked) { [asked = row.asked] in await row.read(asked) }
       .task(id: isShowing && !row.desk.isLocked) { await follow() }
       .onDisappear { Task { await row.endLook() } }
