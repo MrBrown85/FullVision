@@ -6,7 +6,7 @@ private typealias Labels = Rules.BulletinsLabels
 /// One bulletin: what it says, and what came of it.
 struct BulletinCard: View {
   let card: Rules.BulletinShown
-  let classId: Door.ClassId
+  let model: BulletinsModel
   private var bulletin: Door.Bulletin { card.bulletin }
 
   var body: some View {
@@ -24,22 +24,22 @@ struct BulletinCard: View {
           .textSelection(.enabled)
       }
       if let link = bulletin.link { LinkBox(link: link) }
-      ForEach(Array(card.files.enumerated()), id: \.offset) { _, file in
-        Link(destination: classId.today("/bulletins", ["open": bulletin.id.rawValue])) {
-          Text(
-            """
-            \(Text(file.name).font(.system(size: Look.textBase, weight: .semibold)).foregroundStyle(Look.link)) \
-            \(Text(file.pages).font(.system(size: Look.textSm)).foregroundStyle(Look.text2))
-            """)
-        }
-        .pointerStyle(.link)
-        .help(Labels.openFile)
-      }
+      ForEach(card.files) { BulletinFile(card: card, file: $0, model: model) }
       Look.dividerMedium.frame(height: 1)
-      BulletinFoot(card: card, classId: classId)
+      BulletinFoot(card: card, model: model)
+      if let problem = model.problems[bulletin.id] {
+        Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(problem)
+      }
+      if model.seenOpen.contains(bulletin.id), bulletin.seen != nil { BulletinSeen(bulletin: bulletin, model: model) }
     }
-    .padding(Look.space4)
+    .padding(Look.space3)
     .modifier(Paper())
+    .overlay {
+      if model.arrived == bulletin.id {
+        RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 2)
+      }
+    }
+    .contextMenu { BulletinMenuLines(card: card, model: model) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(card.label), \(card.time)")
   }
@@ -111,80 +111,85 @@ private struct LinkBox: View {
   }
 }
 
-/// Who has seen it, the reactions and the linked work, or why no student has it. On more lines when one won't hold it.
+/// Who has seen it, the reactions and the linked work, or why no student has it. Then its menu. On more lines when one won't
+/// hold it.
 private struct BulletinFoot: View {
   let card: Rules.BulletinShown
-  let classId: Door.ClassId
+  let model: BulletinsModel
   private var bulletin: Door.Bulletin { card.bulletin }
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 14) {
-        came
-        work
-        Spacer(minLength: 0)
-        change
+    HStack(alignment: .top, spacing: 14) {
+      Wrapping(across: 14, down: Look.space2) {
+        if !card.problem.isEmpty {
+          Text(card.problem).foregroundStyle(bulletin.state == .stalled ? Look.danger : Look.text2)
+        }
+        if !bulletin.takeBackKey.isEmpty {
+          Button(Labels.takeBack) { model.takeBack(bulletin) }.buttonStyle(.plain).foregroundStyle(Look.link)
+        }
+        if let seen = bulletin.seen { seenButton(seen) }
+        if !bulletin.reactions.isEmpty { Text(bulletin.reactions) }
+        if let work = bulletin.work {
+          HStack(alignment: .firstTextBaseline, spacing: Look.space1) {
+            Text(Labels.linkedTo)
+            Button(work.title) { model.openWork(work.id) }
+              .buttonStyle(.plain).foregroundStyle(Look.link).pointerStyle(.link)
+          }
+        }
       }
-      VStack(alignment: .leading, spacing: Look.space2) {
-        HStack(spacing: 14) { came }
-        work
-        change
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      Spacer(minLength: 0)
+      if card.menu.canDelete { BulletinMenu(card: card, model: model) }
     }
     .font(.system(size: Look.textSm))
     .foregroundStyle(Look.text2)
   }
 
-  @ViewBuilder private var came: some View {
-    if !card.problem.isEmpty {
-      Text(card.problem).foregroundStyle(bulletin.state == .stalled ? Look.danger : Look.text2)
+  private func seenButton(_ seen: Door.BulletinSeen) -> some View {
+    let isOpen = model.seenOpen.contains(bulletin.id)
+    let words = seen.notSeen.isEmpty ? seen.words : "\(seen.words) · \(seen.notSeen)"
+    return VStack(alignment: .leading, spacing: 5) {
+      Text(seen.notSeen.isEmpty ? Text(seen.words) : Text("\(seen.words) · \(Text(seen.notSeen).bold())"))
+        .foregroundStyle(Look.link)
+      SeenBar(percent: seen.percent)
     }
-    if let seen = bulletin.seen {
-      VStack(alignment: .leading, spacing: 5) {
-        if seen.notSeen.isEmpty {
-          Text(seen.words)
-        } else {
-          Text("\(seen.words) · \(Text(seen.notSeen).bold())")
-        }
-        SeenBar(percent: seen.percent)
-      }
-      .fixedSize()
-    }
-    if !bulletin.reactions.isEmpty { Text(bulletin.reactions) }
-  }
-
-  @ViewBuilder private var work: some View {
-    if let work = bulletin.work {
-      HStack(alignment: .firstTextBaseline, spacing: Look.space1) {
-        Text(Labels.linkedTo).fixedSize()
-        TextLink(work.title, classId.today("/assignments", ["open": work.id.rawValue]))
-      }
-    }
-  }
-
-  @ViewBuilder private var change: some View {
-    let id = bulletin.id.rawValue
-    switch bulletin.state {
-    case .posted: TextLink(Labels.change, classId.today("/bulletins", ["seen": id])).fontWeight(.medium)
-    case .stalled: TextLink(Labels.delete, classId.today("/bulletins", ["open": id])).fontWeight(.medium)
-    case .waiting: EmptyView()
-    }
+    .fixedSize()
+    .accessibilityHidden(true)
+    .overlay { FoldButton(name: words, isOpen: isOpen) { model.toggleSeen(bulletin.id) } }
   }
 }
 
-/// The share who have seen it. The words over it say the same.
-private struct SeenBar: View {
-  let percent: Double
+/// ⋯ on a bulletin. Share opens the Mac's own share menu.
+private struct BulletinMenu: View {
+  let card: Rules.BulletinShown
+  let model: BulletinsModel
 
   var body: some View {
-    GeometryReader { room in
-      Look.link.frame(width: room.size.width * percent / 100)
+    Menu {
+      BulletinMenuLines(card: card, model: model)
+    } label: {
+      Image(systemName: "ellipsis")
     }
-    .frame(minWidth: 140)
-    .frame(height: 4)
-    .background(Look.dividerMedium)
-    .clipShape(.capsule)
-    .accessibilityHidden(true)
+    .menuStyle(.borderlessButton)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .help(Labels.more)
+    .accessibilityLabel(Labels.more)
+  }
+}
+
+/// The same lines from ⋯ and from a right-click.
+private struct BulletinMenuLines: View {
+  let card: Rules.BulletinShown
+  let model: BulletinsModel
+
+  var body: some View {
+    let (menu, bulletin) = (card.menu, card.bulletin)
+    if menu.canEdit { Button(Labels.edit) { model.edit(bulletin.id) } }
+    if !menu.share.isEmpty { ShareLink(item: menu.share) { Text(Labels.share) } }
+    if menu.canPin { Button(bulletin.isPinned ? Labels.unpin : Labels.pin) { model.pin(bulletin) } }
+    if menu.canDelete {
+      Divider()
+      Button(Labels.delete, role: .destructive) { model.deleting = card }
+    }
   }
 }

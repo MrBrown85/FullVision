@@ -41,6 +41,8 @@ interface Held {
   readonly kind: BulletinFileKind;
   readonly title: string;
   readonly pages: { blob: Blob; thumb?: Blob }[];
+  /** The Mac app's own names for them. */
+  readonly appsOwn?: readonly string[];
 }
 
 const held = new Map<string, Held>();
@@ -73,11 +75,16 @@ function pagesOf(answer: ReturnType<typeof fieldsOf>): Held['pages'] {
     .flatMap(({ blob, thumb }) => (blob instanceof Blob ? [{ blob, ...(thumb instanceof Blob && { thumb }) }] : []));
 }
 
-function hold(fileName: string, kind: BulletinFileKind, pages: Held['pages']): NewBulletinFile {
+function hold(
+  fileName: string,
+  kind: BulletinFileKind,
+  pages: Held['pages'],
+  appsOwn: readonly string[] = [],
+): NewBulletinFile {
   const name = nameOf(fileName, kind);
   made += 1;
   const key = `file-${made}`;
-  held.set(key, { kind, title: name, pages });
+  held.set(key, { kind, title: name, pages, appsOwn });
   return { key, kind, name, pages: pages.length };
 }
 
@@ -123,6 +130,7 @@ export function holdBulletinFile(
       blob: fromApp(page.picture, page.pictureBytes),
       thumb: fromApp(page.thumb, page.thumbBytes),
     })),
+    pages.flatMap(({ picture, thumb }) => [picture, thumb]),
   );
 }
 
@@ -131,7 +139,10 @@ export const heldFiles = (files: readonly NewBulletinFile[]): Held[] => files.fl
 
 /** Lets go of files taken out, or posted. */
 export const letGoOfFiles = (files: readonly NewBulletinFile[]): void => {
-  for (const { key } of files) held.delete(key);
+  for (const { key } of files) {
+    for (const name of held.get(key)?.appsOwn ?? []) URL.revokeObjectURL(`fullvision-file:${name}`);
+    held.delete(key);
+  }
 };
 
 /** The address of one page's picture, from 0. Null when it can't be shown. */

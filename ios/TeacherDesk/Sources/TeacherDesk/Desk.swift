@@ -40,6 +40,13 @@ public final class Desk {
   var commentOn: Door.StudentId?
   /// New Assessment is open, over whichever page.
   var making: NewAssessmentModel?
+  /// Add Observation is open over whichever page, from the Class menu.
+  var observing: Observing?
+  /// Goes up to give the box on Observations the keyboard.
+  var noteTurns = 0
+  /// What Observations and Bulletins are asked for as they open. Each page takes its own.
+  var noteAsked: NoteAsked?
+  var bulletinAsked: BulletinAsked?
   /// The assessment just made, until the Gradebook has shown its column.
   @ObservationIgnored var newest: Door.AssessmentId?
   /// Report a Problem is open.
@@ -190,6 +197,7 @@ public final class Desk {
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
+    (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
     finish = {}
     stopIconCount()
   }
@@ -207,6 +215,7 @@ public final class Desk {
   /// its page goes.
   public func quit() async {
     await finish()
+    try? await door.deleteForGood()
     try? await door.takeBackNow()
   }
 
