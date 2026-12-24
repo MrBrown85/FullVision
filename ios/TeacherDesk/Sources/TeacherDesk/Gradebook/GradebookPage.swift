@@ -277,6 +277,8 @@ private struct EmptyGradebook: View {
       Button(Labels.clearFilters) { model.clearFilters() }
     case .showAllStudents:
       Button(Labels.showAllStudents) { model.narrow(to: []) }
+    case .tryAgain:
+      Button(Rules.SharedLabels.tryAgain) { Task { await model.tryAgain() } }
     case nil:
       EmptyView()
     }

@@ -1,0 +1,20 @@
+.over {
+  position: fixed;
+  inset: 8px;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.over > * {
+  pointer-events: auto;
+}
+
+.words {
+  flex: 1;
+}
+
+.count {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}

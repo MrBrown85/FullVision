@@ -78,3 +78,16 @@
   margin-right: 3px;
   color: var(--priority);
 }
+
+.note {
+  display: block;
+  color: var(--score-2-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.ready {
+  color: var(--score-3-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}

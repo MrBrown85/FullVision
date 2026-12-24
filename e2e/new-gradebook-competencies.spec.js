@@ -224,7 +224,7 @@ test('a score has the menu it has in Scores (H16)', async ({ page }) => {
   await pick(cell, 'Undo Missing');
   await expect(cell).toHaveText('3');
   await pick(cell, 'Edit Score');
-  await expect(page.getByText('Type a level from 1 to 4.')).toBeVisible();
+  await expect(page.getByRole('grid').getByText('Type a level from 1 to 4.')).toBeVisible();
   await expect(grid(page)).toBeFocused();
   await page.keyboard.press('2');
   await expect(cell).toHaveText('2');

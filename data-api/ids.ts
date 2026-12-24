@@ -43,6 +43,9 @@ function idOf<K extends string>(value: unknown, what: K): Id<K> {
 }
 
 export const assessmentIdNow = (id: AssessmentId): AssessmentId => toAssessmentId(_resolveKnownId('assessment', id));
+export const categoryIdNow = (id: CategoryId): CategoryId => toCategoryId(_resolveKnownId('category', id));
+export const competencyIdNow = (id: CompetencyId): CompetencyId => toCompetencyId(_resolveKnownId('section', id));
+export const moduleIdNow = (id: ModuleId): ModuleId => toModuleId(_resolveKnownId('module', id));
 
 /** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));

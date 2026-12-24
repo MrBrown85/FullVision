@@ -1,5 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { useId, useLayoutEffect, useState } from 'react';
+import type { Line } from '../../../ui/Options.tsx';
+import { Dot, optionId, Options } from '../../../ui/Options.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { Token } from '../model/shorthand.ts';
@@ -7,8 +9,6 @@ import { tokenAt } from '../model/shorthand.ts';
 import type { Suggestion } from '../model/suggestions.ts';
 import { lineOf, suggestedFor } from '../model/suggestions.ts';
 import css from './NoteBox.module.css';
-import type { Line } from './Options.tsx';
-import { Dot, optionId, Options } from './Options.tsx';
 import { StarterLook } from './StarterLook.tsx';
 import type { Writing } from './useNote.ts';
 

@@ -74,3 +74,9 @@ export const STARTERS_PAGE = '/observations/starters';
 /** The tab to light at an address, or at one below it: none in Settings. */
 export const tabOf = (address: string): string | undefined =>
   LIGHTS.find(([start]) => address === start || address.startsWith(`${start}/`))?.[1];
+/** Reporting at a class, one of its two tabs and, on Write Comments, a student. Today's FullVision has the same address,
+    so its names for the tabs are kept. */
+export const reportingAt = (course: ClassId, tab: 'questionnaire' | 'progress', student?: StudentId): string =>
+  `${REPORTING_PAGE}?${new URLSearchParams({ course, tab, ...(student && { student }) }).toString()}`;
+
+export const REPORTING_PAGE = '/reports';

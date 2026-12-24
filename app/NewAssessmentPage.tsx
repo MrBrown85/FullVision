@@ -4,6 +4,7 @@ import type { ClassId, CompetencyId } from '../data-api/ids.ts';
 import { toCompetencyId } from '../data-api/ids.ts';
 import { fieldsOf } from '../data-api/check.ts';
 import { readClassProblem } from '../data-api/classes.ts';
+import { CLASS_NOT_READ } from '../data-api/notRead.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
 import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
@@ -68,7 +69,12 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
         {LABELS.notAllowed}
       </Failed>
     );
-  if (form.readiness === 'failed') return <Failed title={NOT_LOADED}>{readClassProblem(classId) || CHECK}</Failed>;
+  if (form.readiness === 'failed')
+    return (
+      <Failed title={NOT_LOADED}>
+        {readClassProblem(classId) === 'offline' ? CLASS_NOT_READ.offline.title : CHECK}
+      </Failed>
+    );
   return (
     <NewAssessment
       form={form}

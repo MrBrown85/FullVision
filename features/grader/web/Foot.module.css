@@ -8,6 +8,10 @@
   background: var(--surface);
 }
 
+.comment > div + div {
+  margin-top: var(--space-2);
+}
+
 .label {
   display: block;
   margin-bottom: var(--space-1);

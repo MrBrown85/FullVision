@@ -5,8 +5,7 @@ import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
 import { courseGradeMode, getActiveTerm, setActiveTerm } from '../shared/calc.ts';
-import { ClassCopies } from '../shared/class-copies.ts';
-import { _classStateText } from '../shared/class-state.ts';
+import { _classStateText, _classUnavailable } from '../shared/class-state.ts';
 import { _classBundleEnabled, _classFresh } from '../shared/data-class-bundle.ts';
 import { courseLoadFailed, isClassLoaded } from '../shared/data-class-loading.ts';
 import { isCourseArchived } from '../shared/data-course-list.ts';
@@ -16,7 +15,9 @@ import { _useSupabase } from '../shared/data-state.ts';
 import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { _isUuid } from '../shared/data-utilities.ts';
 import { COURSES } from '../shared/data.ts';
+import type { NotRead } from './notRead.ts';
 import { couldNotOpen, isLocked } from './open.ts';
+import { hasSavedCopy } from './readAgain.ts';
 import { isOffline } from './saving.ts';
 
 /** How the class shows a grade. */
@@ -49,8 +50,8 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
   };
 });
 
-/** Why the class could not be opened, which is not the same as empty. '' when it could. */
-export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
+/** Why the class could not be opened, which is not the same as empty. Null when it could. */
+export const readClassProblem = (classId: ClassId): NotRead | null => _classUnavailable[classId] ?? null;
 
 /** What is known of a class. A page shows what it has in every one of these, and only `here` and
  * `offline` may say there is none.
@@ -60,7 +61,7 @@ export const readClassProblem = (classId: ClassId): string => _classStateText(cl
  * offline: that copy, with no internet to check it. As today, the page shows it as it is, none included: the offline bar
  *   and the sync dot say the rest.
  * failed: the last load failed, or its check ended with no answer. `hasSavedCopy` says if there is anything to show.
- *   `trySavingAgain` asks again. */
+ *   `readClassAgain` asks again. */
 export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 
 /** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
@@ -86,9 +87,6 @@ function isChecked(classId: ClassId): boolean {
 }
 
 const isMadeHere = (classId: ClassId): boolean => !_isUuid(classId) || firstIdOf(classId) !== classId;
-
-/** Whether this device holds a copy of it. A failed load leaves an empty class in memory when there is none. */
-export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
 
 function stateOf(classId: ClassId): ClassState {
   // The server can't load a class it hasn't named yet, which says nothing of the class.

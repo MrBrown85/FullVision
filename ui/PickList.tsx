@@ -1,7 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import type { Group } from '../model/search.ts';
-import { found } from '../model/search.ts';
+import type { Group } from './search.ts';
+import { found } from './search.ts';
 import type { Line } from './Options.tsx';
 import { optionId, Options } from './Options.tsx';
 import css from './PickList.module.css';
@@ -9,7 +9,9 @@ import css from './PickList.module.css';
 /** Where a list opens, from the corner of what it is placed in. */
 export interface Spot {
   readonly left: number;
-  readonly top: number;
+  readonly top?: number;
+  /** In place of `top`, for one that opens up. */
+  readonly bottom?: number;
 }
 
 interface Props<L extends Line> {
@@ -19,6 +21,8 @@ interface Props<L extends Line> {
   readonly groups: readonly Group<L>[];
   /** "Search tags…". Without it there is no box to type in. */
   readonly search?: string | undefined;
+  /** Leaves out of what is typed, and of the lines, what makes no difference to finding one. Capitals, without this. */
+  readonly fold?: (text: string) => string;
   /** Said over the lines. */
   readonly note?: string | undefined;
   readonly foot?: ReactNode;
@@ -32,11 +36,14 @@ interface Props<L extends Line> {
   readonly onClose: (isByKey: boolean) => void;
 }
 
+const lower = (text: string): string => text.toLowerCase();
+
 /** What the keys do in a list: the arrows light a line, and Return or Space picks it. */
-function useLit<L extends Line>({ groups, isMany = false, onPick, onClose }: Props<L>, typed: string) {
+function useLit<L extends Line>(props: Props<L>, shown: readonly Group<L>[]) {
+  const { groups, isMany = false, onPick, onClose } = props;
   const chosen = groups.flatMap(({ lines }) => lines).findIndex(({ isChosen }) => isChosen);
   const [lit, setLit] = useState<number | null>(isMany || chosen < 0 ? null : chosen);
-  const lines = found(groups, typed).flatMap(group => group.lines);
+  const lines = shown.flatMap(group => group.lines);
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const isPick = event.key === 'Enter' || (event.key === ' ' && lit !== null);
@@ -75,18 +82,18 @@ function usePressOutside(onOutside: () => void) {
 
 /** A list to pick from, under the button that opened it. */
 export function PickList<L extends Line>(props: Props<L>) {
-  const { at, width, groups, search, note, foot } = props;
+  const { at, width, groups, search, fold = lower, note, foot } = props;
   const id = useId();
   const [typed, setTyped] = useState('');
-  const { lit, setLit, onKeyDown } = useLit(props, typed);
+  const shown = found(groups, typed, fold);
+  const { lit, setLit, onKeyDown } = useLit(props, shown);
   const list = usePressOutside(() => props.onClose(false));
   const box = useRef<HTMLInputElement>(null);
   const lines = useRef<HTMLDivElement>(null);
   useEffect(() => (box.current ?? lines.current)?.focus({ preventScroll: true }), []);
-  const shown = found(groups, typed);
   const left = `clamp(0px, ${at.left}px, max(0px, 100% - ${width}px))`;
   return (
-    <div ref={list} className={css['list']} data-menu={props.isMenu} style={{ left, top: at.top, width }}>
+    <div ref={list} className={css['list']} data-menu={props.isMenu} style={{ ...at, left, width }}>
       {search && (
         <input
           ref={box}

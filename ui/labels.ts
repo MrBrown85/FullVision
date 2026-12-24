@@ -20,6 +20,7 @@ export const LABELS = {
   show: 'Show',
   suggested: 'Suggested, not saved',
   tryAgain: 'Try Again',
+  tryingAgain: 'Trying Again…',
   undo: 'Undo',
   updated: 'FullVision Was Updated',
 } as const;

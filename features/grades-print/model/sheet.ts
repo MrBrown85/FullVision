@@ -51,7 +51,7 @@ export interface Sheet {
   readonly pages: readonly SheetPage[];
   /** "Key: M Missing · L Late", with only the marks on the sheet. */
   readonly key: string;
-  /** "27 students · 51 columns". */
+  /** "27 Students · 51 Columns". */
   readonly summary: string;
   readonly fileName: string;
 }

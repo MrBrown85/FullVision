@@ -9,6 +9,8 @@ const NARROW = '(max-width: 1024px)';
 
 /** The same, for a page inside the frame. */
 export const ListOpen = createContext(false);
+/** For a page with nobody to show: opens the list over it, where there is no room beside it. */
+export const ListOver = createContext(() => {});
 
 /** Whether the student list is open. A wide window keeps the teacher's choice. In a narrow one it starts closed, and
     closes again on Escape, a click on the page or another page opening. */
@@ -34,6 +36,7 @@ export function useRosterPanel() {
     isOpen: isNarrow ? isOver : isKeptOpen,
     isOver,
     toggle: () => (isNarrow ? setOpenOver(isOver ? null : page) : setRosterOpen(!isKeptOpen)),
+    openOver: () => isNarrow && setOpenOver(page),
     close: () => setOpenOver(null),
   };
 }
