@@ -181,6 +181,7 @@ test.describe('in Demo Mode', () => {
     browser,
   }) => {
     const pdf = await twoPages(browser);
+    await page.bringToFront(); // the PDF reader draws only on a page that is in front
     const [first] = await page.getByRole('rowheader').allTextContents();
     await choose(page, button(page, 'Choose Files…'), [
       { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: pdf },
