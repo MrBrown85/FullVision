@@ -10,9 +10,9 @@ old() { find "$FOLDER" -mindepth 1 -maxdepth 1 -mtime +0 "$@" -print0; }
 {
   old -type d -name "fullvision-tests-$UUID"
   old -type d -name "add-work-$UUID"
-  old -type f -name "$UUID.pdf"
-  # Any app may make a folder named by a UUID. The tests' have a store in them.
+  # Any app may make a folder named by a UUID. The tests' have a store in them, or a copy of the data layer. A PDF named by
+  # one is left: it can be a page a teacher printed.
   old -type d -name "$UUID" | while IFS= read -r -d '' one; do
-    if [ -f "$one/store.sqlite" ]; then printf '%s\0' "$one"; fi
+    if [ -f "$one/store.sqlite" ] || [ -f "$one/door-pack.js" ]; then printf '%s\0' "$one"; fi
   done
 } | xargs -0 rm -rf --
