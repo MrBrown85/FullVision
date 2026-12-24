@@ -63,9 +63,9 @@ extension AssignmentsModel {
   func addModule() { inTurn { [self] in made = (try? await desk.door.addModule(classId)) ?? nil } }
 
   /// Its name as it is now: an empty one puts the old one back.
-  func rename(_ id: Door.ModuleId, to typed: String) async -> String? {
+  func rename(_ id: Door.ModuleId, to typed: String) {
     made = nil
-    return try? await desk.door.renameModule(classId, id: id, typed: typed)
+    inTurn { [self] in try? await desk.door.renameModule(classId, id: id, typed: typed) }
   }
 
   func colour(_ id: Door.ModuleId, _ colour: String) {

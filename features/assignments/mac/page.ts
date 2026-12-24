@@ -86,7 +86,10 @@ export function readWorkPage(classId: ClassId, asked: WorkAsked): WorkPage {
   const list = readWorkList(classId, now);
   const cards = [...list.folders.flatMap(folder => folder.cards), ...list.loose];
   const leads = ({ id, isDraft }: (typeof cards)[number]): CardLeads => ({
-    menu: menuOf(classId, id, now, list.isNarrowed).map(group => group.map(lineOf)),
+    // Delete waits for what the Mac asks before it: left in, it would be a line that does nothing.
+    menu: menuOf(classId, id, now, list.isNarrowed)
+      .map(group => group.filter(({ does }) => does !== 'delete').map(lineOf))
+      .filter(group => group.length > 0),
     returns: isDraft || now.student ? null : readCardReturn(classId, id),
   });
   return {
