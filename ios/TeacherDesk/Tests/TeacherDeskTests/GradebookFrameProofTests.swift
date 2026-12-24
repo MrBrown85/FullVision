@@ -84,7 +84,7 @@ struct GradebookFrameProofTests {
     }
     #expect(try await level() != 1)
     let keeper = try await keepsTheKeyboard(when: changed, from: grid.window)
-    defer { withExtendedLifetime(keeper) {} }
+    defer { if let other = keeper as? NSWindow { TypingTurn.end(other) } }
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
