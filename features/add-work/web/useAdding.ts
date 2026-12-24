@@ -26,6 +26,7 @@ import { takeFiles } from '../model/taken.ts';
 import { forKept } from '../model/twoClasses.ts';
 import { noticed, studentsOn } from '../model/where.ts';
 import type { Dropped } from './drops.ts';
+import { useKept } from './useKept.ts';
 import { useNews } from './useNews.ts';
 import { usePage } from './usePage.ts';
 import { usePages } from './usePages.ts';
@@ -53,6 +54,7 @@ export function useAdding(first: WorkPlace, onScan: (file: File) => void) {
   });
   const page = usePage(places, adding, { ...reading, isLooking, className: two.reading });
   useUnsaved('add work', page.loses !== '' || run.isRunning);
+  useKept(places, adding, { setAdding, keep, isReady: !page.nobody });
   const giving = useGiving(places, reading.all > 0, change, add, onScan);
   /** The scan's pieces, each with its pages. */
   const takePieces = (pieces: readonly (Matched & { readonly pages: readonly WorkPage[] })[]) => {
