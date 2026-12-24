@@ -143,10 +143,11 @@ extension GraderInWindow {
     try await say(with: grader)
   }
 
-  /// Where Return is, or "Returned Nov 3" in its place, once the grade has gone.
+  /// Where Return is, or the menu that says Returned in its place once the grade has gone.
   var returning: NSRect? {
-    let (places, labels) = (spoken.places, Rules.GraderLabels.self)
-    return places[labels.returnOne] ?? places.first { $0.key.hasPrefix(labels.returned + " ") }?.value
+    if let place = spoken.places[Rules.GraderLabels.returnOne] { return place }
+    guard let menu = menuButton(with: Rules.GraderLabels.takeBack) else { return nil }
+    return menu.window?.convertToScreen(menu.convert(menu.bounds, to: nil))
   }
 
   /// The message by itself.
