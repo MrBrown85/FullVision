@@ -6,10 +6,11 @@
  */
 import './setup.js';
 import * as fc from 'fast-check';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { click, fire, key, mount, unmount } from './helpers/gradebook-dom.js';
 import { readColumns } from '../data-api/columns.ts';
 import { readCellShown } from '../data-api/grades.ts';
+import { _groupWrite } from '../data-api/layer.ts';
 import { hasScore, typeStatus } from '../data-api/typed.ts';
 import { canUndo, dropChange, lastChange, redoLast, undoLast } from '../data-api/undo.ts';
 import { boxDone, keyPressed } from '../features/gradebook/model/act.ts';
@@ -182,8 +183,6 @@ function seed(cid, { gradingSystem, pieces, config = {} }) {
         const { score, mod, note } = marks[s < together && !(isOwn && s === 1) ? 0 : s];
         const { status, day = '2026-10-01' } = marks[s];
         if (status) _cache.statuses[cid][sid + ':' + id] = status;
-        // Marked Missing or Excused, one of a pair or group keeps no copy of its grade.
-        if (['NS', 'EXC'].includes(status) && together > 1 && s < together) return [];
         const isLevel = scoreMode === 'proficiency';
         if (score === null || (isLevel && !score)) return [];
         const keys = rubricId ? ['C1', 'C2'] : tagIds.length ? tagIds : [UNLINKED_TAG_ID];
@@ -235,24 +234,148 @@ function findUndos() {
   GradebookStudentMenu.open = open;
 }
 const CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' };
-/** A status given in the Grader: today's has no Undo, so ⌘Z is held to what taking it off by hand does. */
+
+/* KNOWN FAULTS, for the owner to settle: how a student graded with others loses their own mark. Each lost mark is worked
+   out here and held to, so this is red the day the fault is fixed. Then it comes out, and the mark is what is expected.
+   1. Off: one who was marked alone and is Missing or Excused still has their mark when the work is given to a pair or group.
+      Once the status is off, _copyGroupGradeTo (shared/data-scoring.ts) writes the others' grade over it, or nothing when
+      they have none.
+   2. On: two marked one by one, then made a pair, have different grades. Missing or Excused takes the student's own grade
+      off as if it were the group's (_clearGroupCopy), and keeps no copy. */
+const lost = { off: 0, on: 0 };
+const rowsOf = (cid, sid, aid) => saved(cid).scores[STUDENTS.indexOf(sid)].filter(row => JSON.parse(row)[0] === aid);
+const butDay = rows => JSON.stringify(rows.map(row => JSON.parse(row).toSpliced(4, 1)));
+/** Each mark that a change of status can lose: whose it is, and whether they are Missing or Excused. */
+const marksAtRisk = cid =>
+  _cache.assessments[cid].flatMap(({ id: aid }) =>
+    STUDENTS.filter(sid => isLinkedGroupMember(cid, aid, sid)).flatMap(sid => {
+      const [isOut, had, from] = [
+        isGroupWithheld(cid, sid, aid),
+        rowsOf(cid, sid, aid),
+        _groupGradeHolder(cid, aid, sid),
+      ];
+      const isOwn = isOut || (from && rowsOf(cid, from, aid).length && butDay(rowsOf(cid, from, aid)) !== butDay(had));
+      return had.length && isOwn ? [{ sid, aid, isOut, had }] : [];
+    }),
+  );
+/** Holds each side to the marks these faults lose, and counts them. */
+function expectMarksLost(cid, atRisk) {
+  for (const { sid, aid, isOut, had } of atRisk) {
+    if (isGroupWithheld(cid, sid, aid) === isOut) continue;
+    const from = isOut && backToGroupGradeSource(cid, aid, sid);
+    const left = isOut ? (from ? rowsOf(cid, from, aid) : had) : [];
+    const isLost = butDay(left) !== butDay(had);
+    expect(rowsOf(cid, sid, aid), `KNOWN FAULT ${isOut ? 'off' : 'on'}: their own mark is lost`).toEqual(
+      isLost ? left : had,
+    );
+    if (isLost) lost[isOut ? 'off' : 'on'] += 1;
+  }
+}
+/** What an entry says, but for its day. One with neither a score nor a comment is none. */
+const entrySays = (cid, aid, e) =>
+  JSON.stringify(e && (isScoreEntered(pieceOf(cid, aid), e) || e.note) ? [e.score, e.mod || 0, e.note || ''] : null);
+/** ⌘Z on today's side, which has none, when `sid`'s status `code` came off a mark of their own: the status, each row the
+    change altered as it was, and nothing else. Made before the change; the answer is given what it left. */
+function backUnder(cid, sid, aid, code) {
+  const own = () => (getScores(cid)[sid] || []).filter(e => e.assessmentId === aid);
+  const at = (rows, tag) => rows.find(e => e.tagId === tag);
+  const says = (rows, tag) => entrySays(cid, aid, at(rows, tag));
+  const had = structuredClone(own());
+  return left => () => {
+    const [now, aside] = [structuredClone(own()), pieceOf(cid, aid).groupGradeAside];
+    Grader.setStatus(cid, sid, aid, code);
+    const isBack = tag => says(had, tag) === says(now, tag) || says(had, tag) !== says(left, tag);
+    const tags = [...new Set([...had, ...now].map(e => e.tagId))];
+    const rows = structuredClone(tags.flatMap(tag => at(isBack(tag) ? had : now, tag) ?? []));
+    const others = getScores(cid)[sid].filter(e => e.assessmentId !== aid);
+    _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: [...others, ...rows] }), []);
+    saveAssessments(
+      cid,
+      _cache.assessments[cid].map(a => (a.id === aid ? { ...a, groupGradeAside: aside } : a)),
+    );
+  };
+}
+/** The grades set aside on each piece, in full, and the group each is for. KNOWN DIFFERENCE: ⌘Z can file one under another
+    member, as today's does by hand, so it is not said who has it. Under two, or one who doesn't share the grade, it is. */
+const setAside = cid =>
+  _cache.assessments[cid].map(({ id, pairs = [], groups = [], groupGradeAside = {} }) => {
+    const sharing = [...pairs, ...groups].map(members => members.filter(sid => isLinkedGroupMember(cid, id, sid)));
+    return Object.entries(groupGradeAside).map(([sid, grade]) => {
+      const group = sharing.find(members => members.includes(sid)) ?? [];
+      const isOnly = group.filter(each => groupGradeAside[each]).length === 1;
+      return { of: isOnly ? group : 'under ' + sid, grade };
+    });
+  });
+/** All a class has saved: every student's scores, days, comments and statuses, who shares a grade, and what is set aside. */
+const whole = cid => ({
+  ...saved(cid),
+  shares: _cache.assessments[cid].map(a => [a.collaboration, a.pairs, a.groups]),
+  aside: setAside(cid),
+});
+const isWhole = (cid, was) => JSON.stringify(whole(cid)) === JSON.stringify(was);
+/** Puts a class back as it is now, all of it. */
+function wholeBack(cid) {
+  const [scores, statuses, pieces] = structuredClone([
+    getScores(cid),
+    getAssignmentStatuses(cid),
+    _cache.assessments[cid],
+  ]);
+  return () => {
+    saveAssignmentStatuses(cid, { ...statuses });
+    _groupWrite(cid, '', '', () => saveScores(cid, structuredClone(scores)), []);
+    saveAssessments(cid, structuredClone(pieces));
+  };
+}
+/** Taking a status back by hand copies the partner's mark, with its day. ⌘Z gives back the day `sid`'s own mark had, if
+    its score and comment are still what they were. Made before the change. */
+function daysBack(cid, sid, aid) {
+  const had = structuredClone((getScores(cid)[sid] || []).filter(e => e.assessmentId === aid));
+  const dayOf = e => {
+    const was = had.find(each => each.tagId === e.tagId);
+    return was && entrySays(cid, aid, was) === entrySays(cid, aid, e) ? was.date : e.date;
+  };
+  return () => {
+    const rows = (getScores(cid)[sid] || []).map(e => (e.assessmentId === aid ? { ...e, date: dayOf(e) } : e));
+    _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: rows }), []);
+  };
+}
+/** What the new rules' class is held to after ⌘Z of a status with nothing changed since: all it had before the status. */
+let untouched = null;
+/** A status given in the Grader. Today's has no Undo there. So ⌘Z with nothing changed since is held to the whole class as
+    it was. Only once something has changed is it held to a stand-in: taking the status off by hand, with the mark's own
+    day, or for one with a mark of their own under it, what they had. */
 function giveStatus(old, rebuilt, { sid, aid, line }) {
   const was = getAssignmentStatus(old, sid, aid);
   const now = was === CODES[line] ? null : CODES[line];
-  Grader.setStatus(old, sid, aid, now);
-  const [before, had] = [lastChange(rebuilt), saved(rebuilt)];
+  const atRisk = [old, rebuilt].map(cid => marksAtRisk(cid).filter(each => each.sid === sid && each.aid === aid));
+  const isUnder = atRisk[0].some(({ isOut }) => isOut) && !['NS', 'EXC'].includes(now);
+  const byHand = code => Grader.setStatus(old, sid, aid, code);
+  const [under, ownDays, asItWas] = [backUnder(old, sid, aid, was), daysBack(old, sid, aid), wholeBack(old)];
+  byHand(now);
+  const left = structuredClone(getScores(old)[sid].filter(e => e.assessmentId === aid));
+  const standIn = isUnder ? under(left) : () => (byHand(was), ownDays());
+  const [before, had] = [lastChange(rebuilt), whole(rebuilt)];
   typeStatus({ classId: rebuilt, studentId: sid, assessmentId: aid }, now && line);
-  if (lastChange(rebuilt) !== before) {
-    // At once, ⌘Z gives back exactly what was there, its day too, and Redo what it took back.
-    const left = saved(rebuilt);
-    undoLast(rebuilt);
-    expect(saved(rebuilt), 'undo of a status').toEqual(had);
-    redoLast(rebuilt);
-    expect(saved(rebuilt), 'redo of a status').toEqual(left);
+  [old, rebuilt].forEach((cid, i) => expectMarksLost(cid, atRisk[i]));
+  if (lastChange(rebuilt) === before) return;
+  // At once, ⌘Z gives back exactly what was there, and Redo what it took back.
+  const done = saved(rebuilt);
+  undoLast(rebuilt);
+  expect(whole(rebuilt), 'undo of a status').toEqual(had);
+  if (isUnder) {
+    standIn();
+    expect(saved(old), 'undo of a status, on today’s side').toEqual(saved(rebuilt));
+    byHand(now); // Redo takes the status off again, and the mark is lost again (fault 1)
   }
-  const change = lastChange(rebuilt);
-  const back = () => Grader.setStatus(old, sid, aid, was);
-  if (change !== before) oldUndos.push({ cid: old, statuses: [], still: () => canUndo(change), back });
+  redoLast(rebuilt);
+  expect(saved(rebuilt), 'redo of a status').toEqual(isUnder ? saved(old) : done);
+  const [change, after] = [lastChange(rebuilt), [old, rebuilt].map(whole)];
+  const back = () => {
+    if (isWhole(rebuilt, after[1])) untouched = had;
+    if (isWhole(old, after[0])) asItWas();
+    else standIn();
+  };
+  oldUndos.push({ cid: old, statuses: [], still: () => canUndo(change), back });
 }
 /** Today's page draws what was saved under it. */
 const redraw = () => ['detailed', 'scores'].forEach(show);
@@ -330,11 +453,13 @@ function byNewRules(does, { sid, aid, row, digit, text, key: pressed, line }, cl
 
 /** One step on both sides. Answers with what ⌘Z took back by the new rules. */
 function bothDo(does, where, old, rebuilt) {
+  untouched = null;
   if (does === 'elsewhere') [old, rebuilt].forEach(cid => giveElsewhere(cid, where));
   if (does === 'status') giveStatus(old, rebuilt, where);
   onOldPage(does, where);
   const taken = does === 'undo' && undoLast(rebuilt);
   byNewRules(does, where, rebuilt);
+  if (untouched) expect(whole(rebuilt), 'undo of a status, nothing changed since').toEqual(untouched);
   if (['elsewhere', 'status', 'undo'].includes(does)) redraw();
   return taken;
 }
@@ -381,8 +506,7 @@ function leaveUndosOut({ does, aid, line }, rebuilt, { undos, change, isIdle, is
 function leaveNewerRowsOut(undo) {
   if (!(undo?.tagIds?.length > 1)) return;
   const { cid, sid, aid, tagIds, prevEntries } = undo;
-  const says = e =>
-    JSON.stringify(e && (isScoreEntered(pieceOf(cid, aid), e) || e.note) ? [e.score, e.mod || 0, e.note || ''] : null);
+  const says = e => entrySays(cid, aid, e);
   const after = JSON.parse(undo.after);
   const isNewer = (tagId, i) => {
     const left = JSON.stringify(after[i] && after[i].slice(0, 3));
@@ -469,7 +593,9 @@ const same = fc.property(madeUp, made =>
       const at = { undos: oldUndos.length, change: lastChange(rebuilt) };
       const before = saved(rebuilt);
       if (does === 'undo' || does === 'row') leaveNewerRowsOut(oldUndos.at(-1));
+      const atRisk = [old, rebuilt].map(marksAtRisk);
       const isTaken = bothDo(does, where, old, rebuilt);
+      if (does !== 'status') [old, rebuilt].forEach((cid, i) => expectMarksLost(cid, atRisk[i]));
       expect(saved(rebuilt), does).toEqual(saved(old));
       const redone = isTaken && again && redoLast(rebuilt);
       if (redone) {
@@ -498,7 +624,9 @@ it(
   `leaves the same scores as today's page after ${RUNS} made-up runs of marking`,
   { timeout: 20000 + RUNS * 200 },
   async () => {
+    Object.assign(lost, { off: 0, on: 0 });
     await fc.assert(same, { numRuns: RUNS });
+    expect(Math.min(lost.off, lost.on)).toBeGreaterThan(0); // the runs met both known faults
   },
 );
 
@@ -583,6 +711,154 @@ it.each(['missing', 'excused'])('⌘Z still works once the partner is %s, and gi
 /* Missing on s0 in the Grader, then on s1, and ⌘Z: with everyone out, the pair's grade is set aside. */
 const [OUT, PARTNER_OUT] = [{ does: 'status', line: 'missing' }, { does: 'cell', sid: 's1', line: 'missing' }]; // prettier-ignore
 
+/* A student's own mark, lost when they are graded with others. On work marked for each alone, which is then given together.
+   Every line that says KNOWN FAULT is what the app does, not what it should: it goes red the day that is fixed. */
+const NONE = { ...TWO, score: null };
+const alone = (...scores) => work({ marks: [0, 1, 2, 3].map(i => ({ ...TWO, score: scores[i] ?? null })) });
+const giveTogether = (cid, ...who) =>
+  saveAssessments(
+    cid,
+    _cache.assessments[cid].map(a => ({
+      ...a,
+      ...(who.length > 2 ? { collaboration: 'group', groups: [who] } : { collaboration: 'pair', pairs: [who] }),
+    })),
+  );
+const scoresOf = cid => STUDENTS.slice(0, 3).map(sid => rowsOf(cid, sid, 'a0').map(row => JSON.parse(row)[2]));
+const S0 = rebuilt => ({ classId: rebuilt, studentId: 's0', assessmentId: 'a0' });
+
+describe.each([['excused'], ['missing']])('A mark of their own, under %s, on work given together since', status => {
+  it.each([
+    ['a pair, and the partner has no grade', [3], ['s0', 's1'], [[], [], []]],
+    ['a pair, and the partner has a 4', [3, 4], ['s0', 's1'], [[4, 4], [4, 4], []]],
+    ['a group of three, and the others have no grade', [3], STUDENTS.slice(0, 3), [[], [], []]],
+    [
+      'a group of three, and the others have a 4',
+      [3, 4, 4],
+      STUDENTS.slice(0, 3),
+      [
+        [4, 4],
+        [4, 4],
+        [4, 4],
+      ],
+    ],
+  ])('in %s', (_, scores, who, gone) => {
+    inBoth({ gradingSystem: 'proficiency', pieces: [alone(...scores)] }, (old, rebuilt) => {
+      Grader.setStatus(old, 's0', 'a0', CODES[status]);
+      typeStatus(S0(rebuilt), status);
+      [old, rebuilt].forEach(cid => giveTogether(cid, ...who));
+      const had = saved(rebuilt);
+      expect(scoresOf(rebuilt)[0]).toEqual([3, 3]);
+      Grader.setStatus(old, 's0', 'a0', null);
+      typeStatus(S0(rebuilt), null);
+      expect([old, rebuilt].map(scoresOf), 'KNOWN FAULT off: their own 3 is lost').toEqual([gone, gone]);
+      undoLast(rebuilt);
+      expect(saved(rebuilt), 'undo gives back the 3 and the status').toEqual(had);
+      redoLast(rebuilt);
+      expect(scoresOf(rebuilt), 'KNOWN FAULT off: Redo loses it again').toEqual(gone);
+      undoLast(rebuilt);
+      expect(saved(rebuilt)).toEqual(had);
+    });
+  });
+
+  it('with everyone out, comes back whole by ⌘Z, and the grade set aside stays', () => {
+    inBoth({ gradingSystem: 'proficiency', pieces: [alone(3, 4, 4)] }, (_, rebuilt) => {
+      typeStatus(S0(rebuilt), status);
+      giveTogether(rebuilt, 's0', 's1', 's2');
+      for (const sid of ['s1', 's2']) typeStatus({ ...S0(rebuilt), studentId: sid }, status);
+      const read = () => [saved(rebuilt), pieceOf(rebuilt, 'a0').groupGradeAside];
+      const had = structuredClone(read());
+      expect([scoresOf(rebuilt), Object.keys(had[1])]).toEqual([[[3, 3], [], []], ['s2']]);
+      typeStatus(S0(rebuilt), null);
+      expect(scoresOf(rebuilt)).toEqual([[3, 3], [], []]); // nobody's grade to write over it
+      undoLast(rebuilt);
+      expect(read()).toEqual(had);
+    });
+  });
+
+  it('is not put back by ⌘Z over a grade the pair was given since', () => {
+    inBoth({ gradingSystem: 'proficiency', pieces: [alone(3, 4)] }, (_, rebuilt) => {
+      typeStatus(S0(rebuilt), status);
+      giveTogether(rebuilt, 's0', 's1');
+      typeStatus(S0(rebuilt), null);
+      giveElsewhere(rebuilt, { ...FIRST, sid: 's1', level: 1 });
+      const now = saved(rebuilt);
+      expect(undoLast(rebuilt)).toBe(null);
+      expect(saved(rebuilt)).toEqual(now);
+    });
+  });
+
+  it('is lost when the status goes on, for partners marked apart before they were a pair', () => {
+    inBoth({ gradingSystem: 'proficiency', pieces: [alone(3, 4)] }, (old, rebuilt) => {
+      [old, rebuilt].forEach(cid => giveTogether(cid, 's0', 's1'));
+      const had = saved(rebuilt);
+      Grader.setStatus(old, 's0', 'a0', CODES[status]);
+      typeStatus(S0(rebuilt), status);
+      const gone = [[], [4, 4], []];
+      expect([old, rebuilt].map(scoresOf), 'KNOWN FAULT on: their own 3 is lost').toEqual([gone, gone]);
+      undoLast(rebuilt);
+      expect(saved(rebuilt), 'undo gives it back').toEqual(had);
+      Grader.setStatus(old, 's0', 'a0', null);
+      expect(scoresOf(old), 'KNOWN FAULT on: off by hand gives the partner’s').toEqual([[4, 4], [4, 4], []]);
+    });
+  });
+
+  it('is lost after Back to Group Grade under it, for one graded separately', () => {
+    inBoth({ gradingSystem: 'proficiency', pieces: [pair()] }, (old, rebuilt) => {
+      for (const cid of [old, rebuilt]) {
+        Grader.gradeSeparately(cid, 'a0', 's0');
+        for (const row of [0, 1]) giveElsewhere(cid, { ...FIRST, row, level: 3 });
+        Grader.setStatus(cid, 's0', 'a0', CODES[status]);
+        Grader.backToGroupGrade(cid, 'a0', 's0');
+      }
+      const had = saved(rebuilt);
+      expect(scoresOf(rebuilt)).toEqual([
+        [3, 3],
+        [2, 2],
+        [2, 2],
+      ]);
+      Grader.setStatus(old, 's0', 'a0', null);
+      typeStatus(S0(rebuilt), null);
+      const gone = [
+        [2, 2],
+        [2, 2],
+        [2, 2],
+      ];
+      expect([old, rebuilt].map(scoresOf), 'KNOWN FAULT off: their own 3 is lost').toEqual([gone, gone]);
+      undoLast(rebuilt);
+      expect(saved(rebuilt), 'undo gives it back').toEqual(had);
+    });
+  });
+});
+
+it.each([['points'], ['rubric'], ['complete']])('A mark of their own under Excused is lost on %s work too', kind => {
+  const marks = [{ ...TWO, score: 3 }, NONE, NONE, NONE];
+  inBoth({ gradingSystem: 'proficiency', pieces: [work({ kind, marks })] }, (_, rebuilt) => {
+    typeStatus(S0(rebuilt), 'excused');
+    giveTogether(rebuilt, 's0', 's1');
+    const had = saved(rebuilt);
+    expect(had.scores[0]).toHaveLength(2);
+    typeStatus(S0(rebuilt), null);
+    expect(saved(rebuilt).scores[0], 'KNOWN FAULT off').toEqual([]);
+    undoLast(rebuilt);
+    expect(saved(rebuilt)).toEqual(had);
+  });
+});
+
+it('⌘Z gives back a mark under Excused though the pair’s grade is set aside, found by the made-up runs', () => {
+  const marks = [{ ...TWO, score: 1 }, { ...TWO, score: 1, status: 'EXC' }, NONE, NONE];
+  inBoth(
+    { gradingSystem: 'proficiency', pieces: [work({ tagIds: [], date: '', together: 2, marks })] },
+    (old, rebuilt) => {
+      bothDo('cell', { ...FIRST, line: 'excused' }, old, rebuilt);
+      const had = saved(rebuilt);
+      bothDo('status', { ...FIRST, sid: 's1', line: 'late' }, old, rebuilt);
+      bothDo('undo', FIRST, old, rebuilt);
+      expect([old, rebuilt].map(saved)).toEqual([had, had]);
+      expect(scoresOf(rebuilt)).toEqual([[], [1], []]);
+    },
+  );
+});
+
 it('⌘Z of Missing gives back the day of the mark, though the partner’s same grade has another', () => {
   const marks = [{ ...TWO, score: 3, day: '2026-11-05' }, { ...TWO, score: 3 }, TWO, TWO];
   const before = work({ date: '2026-10-15', marks: [{ ...TWO, score: 1 }, TWO, TWO, TWO] });
@@ -599,6 +875,48 @@ it('⌘Z of Missing gives back the day of the mark, though the partner’s same 
     typeStatus({ classId: rebuilt, studentId: 's0', assessmentId: 'a0' }, 'missing');
     undoLast(rebuilt);
     expect(read()).toEqual(had);
+  });
+});
+
+/* A pair with the same 1, given on different days: s0's is under Missing, and s1's is dated November 5. */
+const twoDays = work({ tagIds: [], date: '', together: 2, marks: [{ ...TWO, score: 1, status: 'NS' }, { ...TWO, day: '2026-11-05' }, NONE, NONE] }); // prettier-ignore
+const daysOf = cid => getScores(cid).s1.map(({ score, date }) => [score, date]);
+
+it('⌘Z of Missing gives back the mark’s own day though the partner is back since, found by the made-up runs', () => {
+  const steps = [{ does: 'status', sid: 's1', line: 'missing' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
+  expect(afterBoth([twoDays], steps, daysOf)).toEqual(Array(2).fill([[1, '2026-11-05']]));
+});
+
+it('⌘Z of Missing leaves a score the partner was given since its newer day', () => {
+  const steps = [
+    { does: 'status', sid: 's1', line: 'missing' },
+    { does: 'cell', line: 'missing' },
+    { does: 'elsewhere', level: 3 },
+    { does: 'undo' },
+  ];
+  const found = afterBoth([twoDays], steps, cid => [daysOf(cid), getScores(cid).s0.map(({ score, date }) => [score, date])]); // prettier-ignore
+  expect(found[1]).toEqual(found[0]);
+  expect(found[1][0]).toEqual(found[1][1]); // the partner's 3, and its day
+  expect(found[1][0]).toEqual([[3, expect.not.stringMatching('2026-11-05')]]);
+});
+
+it('KNOWN DIFFERENCE: ⌘Z files the pair’s grade set aside under the other partner, as today’s does by hand', () => {
+  inBoth({ gradingSystem: 'proficiency', pieces: [pair()] }, (old, rebuilt) => {
+    for (const sid of ['s0', 's1']) {
+      Grader.setStatus(old, sid, 'a0', 'NS');
+      typeStatus({ ...S0(rebuilt), studentId: sid }, 'missing');
+    }
+    const under = () => [old, rebuilt].map(cid => Object.keys(pieceOf(cid, 'a0').groupGradeAside ?? {}));
+    const had = whole(rebuilt);
+    expect(under()).toEqual([['s1'], ['s1']]);
+    Grader.setStatus(old, 's0', 'a0', null);
+    typeStatus(S0(rebuilt), null);
+    expect(under()).toEqual([[], []]);
+    Grader.setStatus(old, 's0', 'a0', 'NS');
+    undoLast(rebuilt);
+    expect(under()).toEqual([['s0'], ['s0']]);
+    expect(whole(rebuilt), 'the same grade, for the same pair').toEqual(had);
+    expect(had.aside[0]).toMatchObject([{ of: ['s0', 's1'], grade: { entries: [{ score: 2 }, { score: 2 }] } }]);
   });
 });
 
