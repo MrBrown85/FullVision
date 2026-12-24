@@ -79,7 +79,7 @@ export type MapChange =
       readonly id: SubjectId;
       readonly to: { readonly name?: string; readonly colour?: string };
     }
-  /** Only one that holds nothing (`isSubjectEmpty`). */
+  /** Only one that holds nothing (`isSubjectEmpty`): any other is left, as deleting it there erases its scores. */
   | { readonly kind: 'drop subject'; readonly id: SubjectId }
   | { readonly kind: 'courses'; readonly courses: readonly string[] };
 
@@ -150,7 +150,7 @@ function withFolder(map: Map, name: string, colour: string): { readonly map: Map
 function withCourse(map: Map, course: NewCompetency['course']): { readonly map: Map; readonly subject: Fields } {
   const own = course
     ? map.subjects.find(({ id, name }) => id === course.key || plain(name) === plain(course.name))
-    : map.subjects[0];
+    : (map.subjects.find(({ id }) => map.sections.some(({ subject }) => subject === id)) ?? map.subjects[0]);
   if (own) return { map, subject: own };
   const at = map.subjects.length;
   const colour = course?.colour ?? readMapColours()[0];
@@ -327,6 +327,7 @@ export function saveMap(classId: ClassId, changes: readonly MapChange[]): boolea
   if (!may(classId, 'manage')) return false;
   const now = changes.map(change => named(classId, change));
   for (const change of now) {
+    if (change.kind === 'drop subject' && !isSubjectEmpty(classId, change.id)) return false;
     if (change.kind === 'put back') for (const id of change.ids) restoreCompetency(classId, id);
     if (change.kind === 'edit') keepLevelWords(classId, change.id, change.to);
   }
