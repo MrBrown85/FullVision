@@ -105,7 +105,7 @@ it(`names each grade that new terms change, on ${RUNS} made-up classes (X20)`, L
     // The new save leaves the same terms, and the same grades.
     const mine = `new-${cid}`;
     seedClass(mine, made);
-    expect(saveTerms(await planTerms(mine, terms, []))).toEqual({ saved: [mine], notSaved: [] });
+    expect(saveTerms(await planTerms(mine, terms, []))).toEqual({ saved: [mine], notSaved: [], askAgain: null });
     expect(getCourseConfig(mine)).toEqual(getCourseConfig(cid));
     expect(gradesShown(mine)).toEqual(gradesShown(cid));
     note(made, typed, moves);
@@ -135,7 +135,7 @@ it(`does as today for two or three classes in one save, on ${RUNS} made-up saves
     const before = mine.map(gradesShown);
     const plan = await planTerms(mine[0], terms, mine.slice(1));
     expect(mine.map(gradesShown), 'reading and asking change nothing').toEqual(before);
-    expect(saveTerms(plan)).toEqual({ saved: mine, notSaved: [] });
+    expect(saveTerms(plan)).toEqual({ saved: mine, notSaved: [], askAgain: null });
     await saveToday(todays[0], terms, todays.slice(1));
     expect(mine.map(getCourseConfig)).toEqual(todays.map(getCourseConfig));
     expect(mine.map(gradesShown)).toEqual(todays.map(gradesShown));
@@ -221,7 +221,7 @@ it('can’t tell, and saves nothing, while the class’s settings aren’t in me
   const settings = _cache.courseConfigs.bare;
   delete _cache.courseConfigs.bare;
   expect(movesOfTerms('bare', over)).toBeNull();
-  expect(saveTerms(plan)).toEqual({ saved: [], notSaved: [{ classId: 'bare', why: 'not loaded' }] });
+  expect(saveTerms(plan)).toEqual({ saved: [], notSaved: [{ classId: 'bare', why: 'not loaded' }], askAgain: null });
   expect(_cache.courseConfigs.bare).toBeUndefined();
   _cache.courseConfigs.bare = settings;
 });

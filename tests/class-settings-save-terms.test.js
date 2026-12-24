@@ -5,7 +5,7 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { movesOfTerms, planTerms, saveTerms } from '../data-api/saveTerms.ts';
-import { termsSavedSays } from '../features/class-settings/model/askTerms.ts';
+import { askTerms, termsSavedSays } from '../features/class-settings/model/askTerms.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
 import { _clearLoadError } from '../shared/data-class-loading.ts';
@@ -97,7 +97,7 @@ const patches = () =>
 const termsOf = id => getCourseConfig(id).reportingTerms;
 
 it('sends each class its terms and nothing else', async () => {
-  expect(await saveToAll()).toEqual({ saved: ALL, notSaved: [] });
+  expect(await saveToAll()).toEqual({ saved: ALL, notSaved: [], askAgain: null });
   for (const id of ALL) expect(termsOf(id)).toEqual(SENT);
   expect(patches().map(([id]) => id)).toEqual(ALL);
   for (const [, patch] of patches()) {
@@ -114,7 +114,7 @@ it.each([
   if (isNew) forget(TWO);
   const before = JSON.stringify(_cache.courseConfigs[TWO] ?? {});
   const answer = await saveToAll();
-  expect(answer).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'not loaded' }] });
+  expect(answer).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'not loaded' }], askAgain: null });
   expect(JSON.stringify(_cache.courseConfigs[TWO] ?? {})).toBe(before);
   expect(patches().map(([id]) => id)).toEqual([ONE, THREE]);
   expect(termsSavedSays(answer)).toEqual(['Saved in Math 8, Math 10.', `Not saved in Math 9. ${NOT_LOADED}`]);
@@ -133,7 +133,11 @@ it.each([
 ])('gives up on a class that never answers, and saves the rest: %s', async (_, isNew) => {
   bundle[TWO] = new Promise(() => {});
   if (isNew) forget(TWO);
-  expect(await saveToAll()).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'not loaded' }] });
+  expect(await saveToAll()).toEqual({
+    saved: [ONE, THREE],
+    notSaved: [{ classId: TWO, why: 'not loaded' }],
+    askAgain: null,
+  });
   expect(patches().map(([id]) => id)).toEqual([ONE, THREE]);
   expect(_autoUpdate.held.size).toBe(0);
 });
@@ -142,7 +146,7 @@ it('doesn’t save a class whose load fails, though it was checked before', asyn
   _classFresh[TWO] = true;
   vi.spyOn(window.v2Queue, 'ready').mockRejectedValue(new Error('no storage'));
   const answer = saveTerms(await planFor(TYPED, [TWO]));
-  expect(answer).toEqual({ saved: [ONE], notSaved: [{ classId: TWO, why: 'not loaded' }] });
+  expect(answer).toEqual({ saved: [ONE], notSaved: [{ classId: TWO, why: 'not loaded' }], askAgain: null });
   expect(termsOf(TWO)).toEqual(OLD);
 });
 
@@ -187,16 +191,34 @@ it('works the question out from the marks that came in the read', async () => {
   expect(moves.map(({ from, to }) => [from, to])).toContainEqual(['IE 40%', 'F 40%']);
 });
 
-it('doesn’t save a class where other grades would change now than the teacher was asked about', async () => {
+it('saves nothing and asks again when a mark arrives after the question, and saves them all on yes', async () => {
+  mark(ONE, 40);
   mark(TWO, 80);
   const plan = await planFor(ENDED, [TWO, THREE]);
-  expect(plan.classes[1].moves).toEqual([]);
+  expect(plan.classes.map(({ moves }) => moves.length > 0)).toEqual([true, false, false]);
   mark(TWO, 40);
-  const answer = saveTerms(plan);
-  expect(answer).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'changed' }] });
-  expect(termsOf(TWO)).toEqual(OLD);
-  const why = 'Other grades would change now than you were asked about, so its terms were left as they were.';
-  expect(termsSavedSays(answer)).toEqual(['Saved in Math 8, Math 10.', `Not saved in Math 9. ${why}`]);
+  const { askAgain, ...first } = saveTerms(plan);
+  expect(ALL.map(termsOf)).toEqual([OLD, OLD, OLD]);
+  expect(first).toEqual({ saved: [], notSaved: [] });
+  expect(askAgain.classes.map(({ moves }) => [...new Set(moves.map(({ name }) => name))])).toEqual([
+    ['Ana Ruiz'],
+    ['Ana Ruiz'],
+    [],
+  ]);
+  expect(askTerms(askAgain).words.slice(0, -1)).toEqual([
+    'Math 8: 1 student’s grade would change.',
+    'Math 9: 1 student’s grade would change.',
+  ]);
+  expect(saveTerms(askAgain)).toEqual({ saved: ALL, notSaved: [], askAgain: null });
+  expect(ALL.map(id => termsOf(id)[0].ends_on)).toEqual(ALL.map(() => '2026-12-01'));
+});
+
+it('saves without asking again when no grade would change any more', async () => {
+  mark(TWO, 40);
+  const plan = await planFor(ENDED, [TWO]);
+  expect(plan.classes[1].moves.length).toBeGreaterThan(0);
+  mark(TWO, 80);
+  expect(saveTerms(plan)).toEqual({ saved: [ONE, TWO], notSaved: [], askAgain: null });
 });
 
 it('doesn’t save a class that came in after the question was worked out', async () => {

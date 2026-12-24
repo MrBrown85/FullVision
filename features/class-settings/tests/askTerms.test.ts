@@ -21,7 +21,7 @@ it('saves nothing to a class that isn’t theirs, nor to the others asked for wi
     { classId: one, why: 'not allowed' },
     { classId: two, why: 'not tried' },
   ];
-  expect(saveTerms(plan)).toEqual({ saved: [], notSaved });
+  expect(saveTerms(plan)).toEqual({ saved: [], notSaved, askAgain: null });
 });
 
 it('asks nothing of no classes', () => {

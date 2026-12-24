@@ -8,7 +8,7 @@ import type { ClassId } from './ids.ts';
 import { ensureClassFresh, getTermRatings, initData, saveReportingTerms, tellData } from './layer.ts';
 import { keepUnsaved } from './saving.ts';
 import type { TermDates } from './termDates.ts';
-import { numberTerms } from './termDates.ts';
+import { numberTerms, termsError } from './termDates.ts';
 
 /** What was asked of the teacher before a save: whose grades each class said the terms would change. */
 export interface TermsPlan {
@@ -22,9 +22,8 @@ interface PlannedClass {
   readonly moves: readonly GradeMove[] | null;
 }
 
-/** not allowed: it isn't theirs to change. not loaded: it couldn't be read. changed: other grades would change now than the
-    teacher was asked about. not taken: the terms have a problem (`termsError`). not tried: the class itself wasn't saved. */
-export type TermsRefusal = 'not allowed' | 'not loaded' | 'changed' | 'not taken' | 'not tried';
+/** not allowed: it isn't theirs to change. not loaded: it couldn't be read. not taken: the terms have a problem (`termsError`). not tried: the class itself wasn't saved. */
+export type TermsRefusal = 'not allowed' | 'not loaded' | 'not taken' | 'not tried';
 interface NotSaved {
   readonly classId: ClassId;
   readonly why: TermsRefusal;
@@ -32,6 +31,8 @@ interface NotSaved {
 export interface TermsAnswer {
   readonly saved: readonly ClassId[];
   readonly notSaved: readonly NotSaved[];
+  /** Nothing was saved: grades changed since the question. Ask again with this. */
+  readonly askAgain: TermsPlan | null;
 }
 
 const rowsOf = (terms: readonly TermDates[]) =>
@@ -94,25 +95,33 @@ export async function planTerms(
   return { terms, classes: [classId, ...also].map(id => ({ classId: id, moves: movesOf(id) })) };
 }
 
-function saveOne({ classId, moves }: PlannedClass, terms: readonly TermDates[]): TermsRefusal | null {
+function refusalOf({ classId, moves }: PlannedClass, terms: readonly TermDates[]): TermsRefusal | null {
   if (!may(classId, 'manage')) return 'not allowed';
-  const now = moves && movesOfTerms(classId, terms);
-  if (!now) return 'not loaded';
-  if (JSON.stringify(now) !== JSON.stringify(moves)) return 'changed';
-  return saveReportingTerms(classId, rowsOf(terms)) ? 'not taken' : null;
+  if (!moves || !isHere(classId) || !hasSettings(classId)) return 'not loaded';
+  return termsError(numberTerms(terms)) ? 'not taken' : null;
 }
 
-/** Gives the terms to every class asked about, in one go. When the class itself can't be saved, no other is. After it, one
-    that can't be saved stops none of the others. */
+/** Whether grades would change now that the teacher wasn't asked about. */
+const isNews = (now: PlannedClass['moves'], asked: PlannedClass['moves']): boolean =>
+  Boolean(now?.length) && JSON.stringify(now) !== JSON.stringify(asked);
+
+/** Gives the terms to every class asked about, in one go: all are looked at before any is saved. When other grades would
+    change by now, none is, and `askAgain` has the plan to ask about. When the class itself can't be saved, no other is.
+    After it, one that can't be saved stops none of the others. */
 export function saveTerms({ terms, classes }: TermsPlan): TermsAnswer {
-  const saved: ClassId[] = [];
-  const notSaved: NotSaved[] = [];
-  for (const [at, planned] of classes.entries()) {
-    const why = at > 0 && !saved.length ? 'not tried' : saveOne(planned, terms);
-    if (why) notSaved.push({ classId: planned.classId, why });
-    else saved.push(planned.classId);
-  }
-  return { saved, notSaved };
+  const looked = classes.map((asked, at) => ({ ...asked, at, why: refusalOf(asked, terms) }));
+  const isStopped = Boolean(looked[0]?.why);
+  const notSaved = looked.flatMap(({ classId, at, why }) => {
+    if (at > 0 && isStopped) return { classId, why: 'not tried' as const };
+    return why ? { classId, why } : [];
+  });
+  if (isStopped) return { saved: [], notSaved, askAgain: null };
+  const saved = looked.flatMap(({ classId, why }) => (why ? [] : classId));
+  const now = looked.map(({ classId, why }) => ({ classId, moves: why ? null : movesOfTerms(classId, terms) }));
+  if (now.some(({ moves }, at) => isNews(moves, classes[at]?.moves ?? null)))
+    return { saved: [], notSaved: [], askAgain: { terms, classes: now } };
+  for (const id of saved) saveReportingTerms(id, rowsOf(terms));
+  return { saved, notSaved, askAgain: null };
 }
 
 /** How many of a report's questionnaires are saved. They stay with its number, whatever its dates. */
