@@ -5,7 +5,7 @@ import { toAssessmentId, toStudentId } from '../data-api/ids.ts';
 import { isLocked, openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { QuizView } from '../features/quizzes/model/card.ts';
-import { viewAt } from '../features/quizzes/model/card.ts';
+import { quizShowAt, viewAt } from '../features/quizzes/model/card.ts';
 import { QuizCard } from '../features/quizzes/web/QuizCard.tsx';
 import type { Place } from '../features/quizzes/web/useGrading.ts';
 import { NoClasses } from './NoClasses.tsx';
@@ -15,7 +15,7 @@ import { useTitle } from './useTitle.ts';
 
 /** One quiz's answers under the top bar. The address says the class, the quiz, and the way of grading with the student or
     question that is open, so a reload or Back returns to them, and a link can open any one. `changed` lists only the
-    students whose grade has changed. */
+    students whose grade has changed, and `show` those the Assignments page's Show means. */
 export function QuizzesPage() {
   const asked: Readonly<Record<string, unknown>> = useSearch({ strict: false });
   const classes = useDoor(readEveryClass);
@@ -35,7 +35,9 @@ export function QuizzesPage() {
       search: { course: classId, open: assessmentId, ...search },
       replace: true,
     }).catch(reportError);
-  const changed = asked['changed'] ? { changed: 1 } : {};
+  const show = quizShowAt(asked['show']);
+  // They go on through every press here, until Show All.
+  const listed = { ...(asked['changed'] ? { changed: 1 } : {}), ...(show && { show }) };
   return (
     <Shell isWaiting={isWaiting}>
       {!classId && <NoClasses />}
@@ -47,8 +49,9 @@ export function QuizzesPage() {
           assessmentId={assessmentId}
           place={placeOf(asked)}
           onlyChanged={Boolean(asked['changed'])}
-          onGo={place => go({ ...changed, ...place })}
-          onShowAll={() => go({ ...asked, changed: undefined })}
+          show={show}
+          onGo={place => go({ ...listed, ...place })}
+          onShowAll={() => go({ ...asked, changed: undefined, show: undefined })}
         />
       )}
     </Shell>

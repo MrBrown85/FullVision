@@ -6,7 +6,7 @@
 
 .head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
 }
 
@@ -23,6 +23,18 @@
   color: var(--text-2);
 }
 
+.overall {
+  display: grid;
+  flex: none;
+  gap: 3px;
+  justify-items: end;
+}
+
+.overall b {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
 .mark {
   padding: 3px 9px;
   border-radius: 6px;
@@ -32,8 +44,14 @@
   font-weight: 700;
 }
 
+.mark[data-to-grade] {
+  background: var(--active-light);
+  color: var(--link);
+}
+
 .draft {
   color: var(--text-2);
+  font-size: var(--text-xs);
 }
 
 .rubric {

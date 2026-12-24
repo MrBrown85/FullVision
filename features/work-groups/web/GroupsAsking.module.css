@@ -58,6 +58,10 @@
 
 .no {
   composes: change;
+}
+
+/* Stronger than the button it is made from, whichever comes first. */
+.group .no {
   color: var(--score-1-text);
 }
 
@@ -69,4 +73,18 @@
 .all {
   composes: main from '../../../ui/Button.module.css';
   gap: 6px;
+}
+
+/* The three answers stay on one line. */
+@media (max-width: 400px) {
+  .group {
+    gap: var(--space-2) var(--space-1);
+  }
+
+  .group .no,
+  .group .change,
+  .group .ok {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
 }

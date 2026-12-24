@@ -1,11 +1,12 @@
 // How a piece was scored, beside its card on the Work tab: its rubric, with the student's levels and the comments, or its
 // score. The teacher's own view, so a grade that isn't returned is there and says so.
+import { readAssessment } from '../../../data-api/assessments.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Marking, MarkingLevel } from '../../../data-api/marking.ts';
 import { readMarked, readMarking } from '../../../data-api/marking.ts';
 import { readMark } from '../../../data-api/marks.ts';
-import { readGivenOn } from '../../../data-api/studentHandIns.ts';
+import { isWaiting, readGivenOn } from '../../../data-api/studentHandIns.ts';
 import { readPieces } from '../../../data-api/studentPieces.ts';
 import { LABELS } from './labels.ts';
 import { shortDay } from './words.ts';
@@ -37,8 +38,11 @@ export interface RubricCard {
   readonly title: string;
   /** "Oct 4 · Late". */
   readonly about: string;
-  /** "3+", "65/80". '' for none. */
+  /** "To Grade", "3+", "65/80". '' for none. */
   readonly mark: string;
+  /** What the mark is of: "Overall", or "Score" for points. */
+  readonly markOf: string;
+  readonly isToGrade: boolean;
   readonly level: number;
   /** Under points: the percent. */
   readonly percent: string;
@@ -52,6 +56,13 @@ export interface RubricCard {
   readonly rows: readonly RubricCardRow[];
   readonly feedback: string;
 }
+
+const MARK_OF = {
+  levels: LABELS.overall,
+  points: LABELS.score,
+  complete: LABELS.mark,
+  dibels: LABELS.overall,
+} as const;
 
 function rowsOf(classId: ClassId, studentId: StudentId, id: AssessmentId, marking: Marking): readonly RubricCardRow[] {
   const { keys, ticked, comments } = readMarked(classId, studentId, id);
@@ -77,13 +88,16 @@ export const readRubricCard = kept((classId: ClassId, studentId: StudentId, id: 
   const piece = readPieces(classId, studentId).find(each => each.id === id);
   if (!handIn || !piece) return null;
   const isGraded = handIn.state !== 'toGrade' && handIn.mark !== '';
+  const isToGrade = isWaiting(classId, studentId, id);
   const marking = isGraded && piece.isScored ? readMarking(classId, id) : null;
   return {
     title: handIn.title,
     about: [shortDay(handIn.day), piece.status === 'late' && LABELS.late].filter(Boolean).join(' · '),
-    mark: handIn.mark,
+    mark: isToGrade ? LABELS.toGrade : handIn.mark,
+    markOf: MARK_OF[readAssessment(classId, id)?.scoring ?? 'levels'],
+    isToGrade,
     level: handIn.level,
-    percent: piece.points && piece.score,
+    percent: isGraded && piece.points ? piece.score : '',
     isDraft: handIn.isDraft,
     notGraded: isGraded ? '' : LABELS.notGradedYet,
     isSinglePoint: marking?.kind === 'singlePoint',

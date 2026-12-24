@@ -46,7 +46,9 @@ export function WallCard(
           {card.pages && <span className={css['pages']}>{card.pages}</span>}
         </span>
         <span className={css['foot']}>
-          <span className={css['name']}>{card.name}</span>
+          <span className={css['name']} title={card.name}>
+            {card.name}
+          </span>
           <Mark card={card} />
         </span>
       </button>

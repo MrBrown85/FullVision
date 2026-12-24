@@ -5,6 +5,7 @@ import type { Pick } from '../model/picks.ts';
 import { Band, Chips } from './Band.tsx';
 import { Compare } from './Compare.tsx';
 import { Lists } from './Lists.tsx';
+import { QuestionResults } from './QuestionResults.tsx';
 
 /** The results of work marked in levels or points: the class in figures, its chart, then the lists. */
 export function MarkedResults(props: {
@@ -28,6 +29,7 @@ export function MarkedResults(props: {
         <Compare assessment={props.assessment} />
       </Band>
       {props.children}
+      <QuestionResults />
       <Lists standing={standing} picked={props.picked} onClear={props.onClear} />
     </>
   );

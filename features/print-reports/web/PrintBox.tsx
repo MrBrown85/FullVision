@@ -139,7 +139,7 @@ function Settings(props: {
   const { from, who, setWho, setName, hasFailed } = printing;
   const rows = useRef<HTMLDivElement>(null);
   // The keyboard starts on Which Students.
-  useEffect(() => rows.current?.querySelector('button')?.focus(), []);
+  useEffect(() => rows.current?.querySelector('select')?.focus({ preventScroll: true }), []);
   const name = chosen(page.setup, 'header', 'name') === 'first' ? 'first' : 'preferred';
   return (
     <div className={css['settings']}>

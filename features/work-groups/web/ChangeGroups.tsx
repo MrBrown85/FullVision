@@ -63,11 +63,13 @@ function Changing(props: ChangeProps & { readonly work: TeamWork; readonly stude
       onClose={onClose}
     >
       <WorkLine classId={classId} assessmentId={assessmentId} />
-      <Notes notes={notesOf(work, draft, students)} />
-      <Columns
-        columns={columnsOf(work, draft, students, props.asked)}
-        onMove={(id, to) => setDraft(movedTo(draft, id, to))}
-      />
+      <div className={css['body']}>
+        <Notes notes={notesOf(work, draft, students)} />
+        <Columns
+          columns={columnsOf(work, draft, students, props.asked)}
+          onMove={(id, to) => setDraft(movedTo(draft, id, to))}
+        />
+      </div>
       <Foot>
         <button
           type="button"

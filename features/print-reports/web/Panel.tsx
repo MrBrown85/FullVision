@@ -91,6 +91,7 @@ function Scope({ page }: { readonly page: PrintReportsPage }) {
         <Segments
           label={LABELS.changesApplyTo}
           kind="toggles"
+          isSmall
           segments={whose}
           chosen={scope ? 'student' : 'class'}
           onChoose={id => page.setIsForStudent(id === 'student')}

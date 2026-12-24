@@ -79,11 +79,7 @@ function Member(props: {
         {name}
       </span>
       {sent && <span className={css['sent']}>{sent}</span>}
-      {!isHeld && (
-        <ActionMenu label={`Move ${name} To…`} actions={props.actions}>
-          ⋯
-        </ActionMenu>
-      )}
+      {!isHeld && <ActionMenu label={`Move ${name} To…`} actions={props.actions} />}
     </div>
   );
 }
