@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
 import css from './ActionMenu.module.css';
 import { Icon } from './Icon.tsx';
@@ -27,12 +27,22 @@ export function ActionMenu(props: {
   readonly isJoined?: boolean;
   /** For one at the bottom of its page. */
   readonly opensUp?: boolean;
+  /** Opened with the mouse too, the keyboard is on its first action. */
+  readonly startsOnFirst?: boolean;
   /** Words under the actions. */
   readonly foot?: string | undefined;
   readonly children?: ReactNode;
 }) {
+  const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    // Tab leaves the menu, so it shuts.
+    const leave = ({ key }: KeyboardEvent) => key === 'Tab' && setIsOpen(false);
+    document.addEventListener('keydown', leave, true);
+    return () => document.removeEventListener('keydown', leave, true);
+  }, [isOpen]);
   return (
-    <MenuTrigger>
+    <MenuTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button
         className={css[props.isJoined ? 'joined' : props.children ? 'button' : 'more'] ?? ''}
         aria-label={props.label}
@@ -40,30 +50,37 @@ export function ActionMenu(props: {
         {props.children ?? <Icon name="more" />}
       </Button>
       <Popover className={css['menu'] ?? ''} placement={props.opensUp ? 'top end' : 'bottom end'} offset={4}>
-        <Menu className={css['list'] ?? ''} aria-label={props.label}>
-          {props.actions.map(action =>
-            action.isOn === undefined ? (
-              <Fragment key={action.name}>
-                {action.startsGroup && <Separator className={css['parting'] ?? ''} />}
-                <Item {...action} />
-              </Fragment>
-            ) : (
-              <MenuSection
-                key={action.name}
-                aria-label={action.name}
-                selectionMode="multiple"
-                selectedKeys={action.isOn ? [action.name] : []}
-              >
-                <Item {...action} />
-              </MenuSection>
-            ),
-          )}
+        <Menu
+          className={css['list'] ?? ''}
+          aria-label={props.label}
+          {...(props.startsOnFirst && { autoFocus: 'first' })}
+        >
+          <Items actions={props.actions} />
         </Menu>
         {props.foot && <p className={css['foot']}>{props.foot}</p>}
       </Popover>
     </MenuTrigger>
   );
 }
+
+const Items = ({ actions }: { readonly actions: readonly Action[] }) =>
+  actions.map(action =>
+    action.isOn === undefined ? (
+      <Fragment key={action.name}>
+        {action.startsGroup && <Separator className={css['parting'] ?? ''} />}
+        <Item {...action} />
+      </Fragment>
+    ) : (
+      <MenuSection
+        key={action.name}
+        aria-label={action.name}
+        selectionMode="multiple"
+        selectedKeys={action.isOn ? [action.name] : []}
+      >
+        <Item {...action} />
+      </MenuSection>
+    ),
+  );
 
 function Item({ name, isDanger, isOn, note, icon, onChoose }: Action) {
   const isSwitch = isOn !== undefined;
