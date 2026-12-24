@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
 import { Nothing } from '../../../ui/Nothing.tsx';
@@ -28,6 +29,7 @@ interface Props {
   readonly comments: Comments;
   /** The printed copy on screen, in place of the reports as they are now. */
   readonly copy: Copy | null;
+  readonly onCloseCopy: () => void;
   /** On a narrow window the panel opens over the pages. */
   readonly isPanelOpen: boolean;
   readonly isHidden: boolean;
@@ -44,25 +46,9 @@ export function PrintReports(props: Props) {
   const [said, setSaid] = useState('');
   const tools = usePageTools(page, comments, pane, setSaid);
   const nextWithout = useNextWithout(page);
-  const writeThem = () => {
-    const first = nextWithout(null);
-    if (first) comments.edit(first, true);
-  };
   return (
     <div className={css['page']}>
-      {!props.isHidden && !props.copy && (
-        <div className={css['panel']} data-open={props.isPanelOpen || undefined}>
-          <Panel
-            page={page}
-            onFlash={tools.find}
-            onLight={tools.light}
-            onSay={setSaid}
-            onWriteThem={writeThem}
-            onChoose={tools.choose}
-            onWords={tools.editWords}
-          />
-        </div>
-      )}
+      {!props.isHidden && <Beside {...props} tools={tools} onSay={setSaid} first={nextWithout(null)} />}
       <Canvas {...props} pane={pane} tools={tools}>
         {shown && !props.copy && comments.editing && (
           <CommentEditor
@@ -82,6 +68,38 @@ export function PrintReports(props: Props) {
         {said}
       </p>
       {told && !tools.isInBox && <Told page={page} told={told} />}
+    </div>
+  );
+}
+
+/** The panel of parts, beside the pages. */
+function Beside(
+  props: Props & {
+    readonly tools: PageTools;
+    readonly onSay: (words: string) => void;
+    /** The first student with no comment. */
+    readonly first: StudentId | null;
+  },
+) {
+  const { page, comments, copy, tools, first } = props;
+  /** What it does on the page itself, it does on the reports as they are now: a copy can't be changed. */
+  const onNow =
+    <Asked extends readonly unknown[]>(act: (...asked: Asked) => void) =>
+    (...asked: Asked) => {
+      if (copy) flushSync(props.onCloseCopy);
+      act(...asked);
+    };
+  return (
+    <div className={css['panel']} data-open={props.isPanelOpen || undefined}>
+      <Panel
+        page={page}
+        onFlash={onNow(tools.find)}
+        onLight={tools.light}
+        onSay={props.onSay}
+        onWriteThem={onNow(() => first && comments.edit(first, true))}
+        onChoose={onNow(tools.choose)}
+        onWords={onNow(tools.editWords)}
+      />
     </div>
   );
 }

@@ -55,6 +55,8 @@ export interface PrintReportsPage extends SetupInUse, Undo {
   readonly show: (id: StudentId) => void;
   readonly previous: StudentId | null;
   readonly next: StudentId | null;
+  /** Whose report Previous (-1) or Next (1) opens, going only through these. */
+  readonly stepAmong: (ids: readonly StudentId[], by: 1 | -1) => StudentId | null;
   readonly paper: PaperSize;
   readonly setPaper: (paper: PaperSize) => void;
   readonly state: Layouts['state'];
@@ -128,6 +130,22 @@ function useShown(picked: readonly Student[]) {
   return { shown, setChosen, isChosen: chosen !== null };
 }
 
+/** Previous and Next, through the class list as it stands. `found`: whom its search has found, null for everyone. */
+function stepsFrom(
+  roster: readonly Student[],
+  shown: StudentId | null,
+  picks: Picks,
+  found: readonly StudentId[] | null,
+): Pick<PrintReportsPage, 'previous' | 'next' | 'stepAmong'> {
+  const listed = roster.map(({ id }) => id);
+  const step = (by: 1 | -1, among = found) => beside(listed, shown, picks, among, by);
+  return {
+    previous: step(-1),
+    next: step(1),
+    stepAmong: (ids, by) => step(by, found ? ids.filter(id => found.includes(id)) : ids),
+  };
+}
+
 /** Print Reports for one class. Another starts it afresh. */
 export function usePrintReports(classId: ClassId, { picks, pick, found }: Picking): PrintReportsPage {
   const undo = useUndo();
@@ -146,10 +164,6 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
   const first = !isChosen && now.isWhole && !picks ? longest([...filled.values()].map(({ fit }) => fit)) : null;
   if (first) setChosen(first);
 
-  const step = (by: 1 | -1) => {
-    const listed = roster.map(({ id }) => id);
-    return beside(listed, shown?.id ?? null, picks, found, by);
-  };
   return {
     ...undo,
     ...inUse,
@@ -167,8 +181,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
       setChosen(id);
       setView('one');
     },
-    previous: step(-1),
-    next: step(1),
+    ...stepsFrom(roster, shown?.id ?? null, picks, found),
     setPaper: next => keepPrinting(classId, { ...readKeptPrinting(classId), paper: next }),
     state: now.state,
     isWhole: now.isWhole,
