@@ -2,6 +2,7 @@
 // (shared/preview-page.ts), over a data layer given what the app's engine holds (data-api/previewMemory.ts). The app puts
 // the class's copies in localStorage before this runs.
 import { givePreview, holdPreview } from '../../data-api/previewMemory.ts';
+import { getReturnSettings } from '../../shared/data-draft-returned.ts';
 import { openPreviewAt, PreviewStudent } from '../../shared/preview-page.ts';
 
 const g = globalThis;
@@ -38,6 +39,30 @@ Object.assign(g, {
   loadQuizTries: (_, id) => held('loadQuizTries', id),
 });
 
+// A handout's Save and Print (shared/handout-out.ts) are the app's: a web view downloads nothing and prints nothing itself.
+const made = new Map();
+const makeUrl = URL.createObjectURL.bind(URL);
+URL.createObjectURL = blob => {
+  const url = makeUrl(blob);
+  made.set(url, blob);
+  return url;
+};
+const letGo = URL.revokeObjectURL.bind(URL);
+URL.revokeObjectURL = url => {
+  made.delete(url);
+  letGo(url);
+};
+const press = HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click = function () {
+  const blob = this.download && made.get(this.href);
+  if (!blob) return press.call(this);
+  const reader = new FileReader();
+  reader.onload = () => ask('save', [this.download, reader.result.split(',')[1]]);
+  reader.readAsDataURL(blob);
+};
+Object.defineProperty(navigator, 'canShare', { value: undefined });
+g.print = () => void ask('print', []).then(() => g.dispatchEvent(new Event('afterprint')));
+
 /** Opens it, at a piece of work when `work` names one. `tab` is 'bulletins', or 'learning' for My Learning as it would be
  * with Show Overall Grade on, or '' for their page's own start. ×, Escape and a click outside close it, which the app is
  * told. */
@@ -54,8 +79,9 @@ g.openPreviewHere = (memory, classId, studentId, work, tab) => {
   return true;
 };
 
-/** The class has changed: it is drawn again, as it is on the web. */
+/** The class has changed: it is drawn again, or closes when the Student Page has gone off, as on the web (data-api/preview.ts). */
 g.refreshPreviewHere = (memory, classId) => {
   givePreview(memory);
+  if (!getReturnSettings(classId).student_page) return PreviewStudent.close();
   PreviewStudent.refresh(classId);
 };

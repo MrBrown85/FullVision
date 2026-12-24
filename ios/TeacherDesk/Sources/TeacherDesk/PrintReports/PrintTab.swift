@@ -63,15 +63,14 @@ struct PrintTab: View {
       if let state = model.state { CanvasHead(state: state, model: model, isNarrow: isNarrow) }
       ZStack {
         CanvasShown(canvas: model.canvas)
-          .opacity(isEmpty ? 0 : 1)
-          .accessibilityHidden(isEmpty)
+          .opacity(isCovered ? 0 : 1)
+          .accessibilityHidden(isCovered)
         if model.hasFailed {
           NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) { Task { await model.open() } }
         } else if let state = model.state {
-          if model.copyId.isEmpty, let empty = state.empty {
-            NothingToShow(
-              title: empty.title, hint: empty.hint,
-              tryAgain: empty.canTryAgain ? { Task { try? await desk.door.trySavingAgain() } } : nil)
+          // Every other empty page says so itself, and a form's words can be changed over it.
+          if isCovered, let empty = state.empty {
+            NothingToShow(title: empty.title, hint: empty.hint) { Task { try? await desk.door.trySavingAgain() } }
           }
         } else {
           ProgressView()
@@ -81,7 +80,7 @@ struct PrintTab: View {
     }
   }
 
-  private var isEmpty: Bool { model.copyId.isEmpty && model.state?.empty != nil }
+  private var isCovered: Bool { model.copyId.isEmpty && model.state?.empty?.canTryAgain == true }
 }
 
 /// What stands in Reporting's bar on this tab: whose reports, which report, and Print.

@@ -113,7 +113,7 @@ extension StudentModel {
 
   // MARK: Saving
 
-  private static let typed = "student"
+  static let typed = "student"
 
   /// What is typed on the page and not saved is asked about before the page, the student or the app goes.
   func keepUnsaved(_ isUnsaved: Bool) {
@@ -123,7 +123,7 @@ extension StudentModel {
         guard let self, desk.placed != was, desk.unsaved.contains(Self.typed), case .student(let id) = was,
           page(of: id) != nil
         else { return }
-        desk.hold(at: was)
+        desk.hold(at: was, for: Self.typed)
       }
     }
   }

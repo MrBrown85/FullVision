@@ -42,6 +42,8 @@ public final class Desk {
   /// The page on screen, when it has a question of its own before the app quits.
   @ObservationIgnored weak var holding: (any HoldsQuitting)?
   var askingTyped: TypedQuestion?
+  /// Comments changed on Print Reports' pages and not saved, kept while another page or class is open.
+  @ObservationIgnored var reportDrafts: [ReportPlace: [Rules.CommentDraft]] = [:]
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?
   /// The last one closing.
@@ -230,7 +232,7 @@ public final class Desk {
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
     answerTyped(false)
-    unsaved = []
+    (unsaved, reportDrafts) = ([], [:])
     classSettings = SettingsKept()
     finish = {}
     stopIconCount()
@@ -260,7 +262,7 @@ public final class Desk {
 
   func openClass(_ id: Door.ClassId) async {
     guard id != classId, await mayLeaveWork() else { return }
-    if case .student = place, await !mayLoseTyped() { return }
+    if case .student = place, await !mayLoseTyped(StudentModel.typed) { return }
     switch place {
     case .student, .addWork, .quiz: place = .page(.dashboard)
     case .page, .classSettings, .starters: break

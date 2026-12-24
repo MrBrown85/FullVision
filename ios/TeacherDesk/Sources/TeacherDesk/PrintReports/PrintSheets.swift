@@ -163,6 +163,8 @@ struct ReportsPrintBox: View {
       await draw()
     }
     .onChange(of: box?.who) { page = 0 }
+    // Fewer pages, as Legal has: the last of them.
+    .onChange(of: box?.pages) { _, now in if let now, now > 0, page >= Int(now) { page = Int(now) - 1 } }
     .sheet(
       isPresented: Binding {
         model.drafts != nil

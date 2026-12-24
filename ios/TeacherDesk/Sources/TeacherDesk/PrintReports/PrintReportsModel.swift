@@ -71,17 +71,14 @@ final class PrintReportsModel {
   func open() async {
     hasFailed = false
     asked.hasOthers = (try? await rules.readHasOthers(classId)) ?? false
-    await canvas.open(asked)
+    await canvas.open(asked, typed: desk.drafts(of: classId))
     Task { try? await desk.door.loadCopies(classId) }
   }
 
-  /// Signing out or quitting asks first while a comment changed on the page isn't saved.
-  private func keepUnsaved(_ isUnsaved: Bool) {
-    desk.keepUnsaved("report-comment", isKept: isUnsaved)
-  }
-
   func close() {
-    if state?.hasUnsaved == true { keepUnsaved(false) }
+    // A check under way, with the page gone, opens no print window.
+    (isBoxOpen, isAskingStale, drafts) = (false, false, nil)
+    Task { [canvas] in await canvas.leave() }
     paper?.close()
     paper = nil
   }
@@ -90,7 +87,7 @@ final class PrintReportsModel {
     let was = state
     state = now
     if now.told != nil, now.told != was?.told { told = nil }
-    if now.hasUnsaved != (was?.hasUnsaved ?? false) { keepUnsaved(now.hasUnsaved) }
+    desk.keep(now.drafts, of: classId, report: now.report)
     if !now.elsewhere.isEmpty, now.elsewhere != was?.elsewhere { openElsewhere(now.elsewhere) }
   }
 
