@@ -93,6 +93,11 @@ function AddAt({ session, rows }: { readonly session: Session; readonly rows: re
           {LABELS.add}
         </button>
       </div>
+      {(isFull || text.length >= LONGEST_MOMENT) && (
+        <p role="status" className={css['limit']}>
+          {isFull ? LABELS.momentsFull : LABELS.momentLong}
+        </p>
+      )}
       {isRefused && (
         <p className={css['refused']} role="alert">
           {LABELS.timeRefused}

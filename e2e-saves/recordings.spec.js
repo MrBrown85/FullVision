@@ -8,17 +8,17 @@ const TALK = 'Recorded Talk';
 
 /** The student's two sendings of a talk in two parts of a minute, its second part done over, with the teacher's comments on
     the first. Only a student's own page can send one, so these are written straight in. */
-async function sentTwice(database, comments) {
+async function sentTwice(database, comments, title = TALK, first = 'Cleo') {
   const { rubric_id } = await database.only('assessment', { id: await database.work('Rubric Lab') });
   const made = await ask(`
     begin;
     with class as (select id from course where id = ${quoted(database.course)}),
       talk as (
         insert into assessment (course_id, title, rubric_id, date_assigned, takes_recording)
-        select id, ${quoted(TALK)}, ${quoted(rubric_id)}, current_date - 5, true from class returning id, course_id),
+        select id, ${quoted(title)}, ${quoted(rubric_id)}, current_date - 5, true from class returning id, course_id),
       sent as (
         insert into submission (course_id, assessment_id, enrollment_id, version, state, sent_by, sent_at, created_at)
-        select course_id, id, ${quoted(await database.student('Cleo'))}, n, 'sent', 'student', day, day
+        select course_id, id, ${quoted(await database.student(first))}, n, 'sent', 'student', day, day
           from talk, (values (1, now() - interval '3 days'), (2, now() - interval '1 day')) v(n, day)
         returning id, version, course_id, assessment_id, enrollment_id, sent_at),
       parts as (
@@ -48,6 +48,11 @@ async function sentTwice(database, comments) {
   return { v1, v2 };
 }
 
+const kept = async id => {
+  const rows = await ask(`select comments from recording_comments where submission_id = ${quoted(id)}`);
+  return JSON.parse(rows || '[]').map(({ at, text }) => [at, text]);
+};
+
 test('comments on a recording sent again', async ({ page, database }) => {
   const [early, late] = ['Slow down', 'Which source'].map(words => `${words}, ${Date.now().toString(36)}`);
   const said = [
@@ -55,10 +60,6 @@ test('comments on a recording sent again', async ({ page, database }) => {
     { id: 'c2', at: 70_000, crit: null, text: late },
   ];
   const { v1, v2 } = await sentTwice(database, said);
-  const kept = async id => {
-    const rows = await ask(`select comments from recording_comments where submission_id = ${quoted(id)}`);
-    return JSON.parse(rows || '[]').map(({ at, text }) => [at, text]);
-  };
   await page.reload();
   await openGrader(page, 'Cleo Dale', TALK);
   // Its part was done over: at that part's start.
@@ -74,4 +75,16 @@ test('comments on a recording sent again', async ({ page, database }) => {
     [5000, early],
     [70_000, late],
   ]);
+});
+
+test('at the most a recording holds, a comment changed since still saves', async ({ page, database }) => {
+  const full = Array.from({ length: 300 }, (_, i) => ({ id: `c${i}`, at: i * 100, crit: null, text: `Comment ${i}` }));
+  const { v2 } = await sentTwice(database, full, 'Long Talk', 'Dev');
+  await database.call('save_recording_comments', { p_submission_id: v2, p_comments: full });
+  await page.reload();
+  await openGrader(page, 'Dev Elm', 'Long Talk');
+  const long = `${Date.now().toString(36)} `.padEnd(2010, 'x');
+  await grader(page).getByRole('textbox', { name: 'Comment at 0:00' }).first().fill(long);
+  await expect.poll(async () => (await kept(v2))[0]?.[1]).toBe(long.slice(0, 2000));
+  expect(await kept(v2)).toHaveLength(300);
 });

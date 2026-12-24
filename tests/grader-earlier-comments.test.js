@@ -117,3 +117,17 @@ it('shows the first sending’s as they were made, to read only', async () => {
   comments.save();
   expect(sent).toEqual([]);
 });
+
+it('sends no 301st when a level is picked as it plays: the database refuses a list that long, and every change in it', async () => {
+  const { cell } = await open();
+  const recording = readRecording(cell.classId, 'e1', 'a1');
+  const moments = Array.from({ length: 300 }, (_, i) => ({ id: `c${i}`, at: i, rowId: null, text: 'One' }));
+  const store = makeStore({ moments, isPlaying: true });
+  const comments = makeComments({ cell, recording, isFirst: false, card: null }, store, () => 9000, false);
+  comments.mark('ideas');
+  comments.write('c0', 'Changed.');
+  comments.save();
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0][2]).toHaveLength(300);
+  expect(sent[0][2][0].text).toBe('Changed.');
+});

@@ -56,6 +56,7 @@ test('asks for another try, takes it back, and grades what comes: the student ke
     await box.getByLabel('What to Fix').fill('Never mind.');
     await leave();
     await expect(box).toHaveCount(0);
+    expect(await asked()).toEqual(before);
   }
   await page.evaluate(() => {
     const { Grader } = window;

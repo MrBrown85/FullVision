@@ -2,7 +2,7 @@ import type { MomentId, RowId } from '../../../../data-api/ids.ts';
 import { toMomentId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import type { Moment, Recording } from '../../../../data-api/recordings.ts';
-import { keepEarlier, readEarlier, readMoments, saveMoments } from '../../../../data-api/recordings.ts';
+import { keepEarlier, MOST_MOMENTS, readEarlier, readMoments, saveMoments } from '../../../../data-api/recordings.ts';
 import { levelMarked, momentAdded, momentGone, momentsKept, momentWritten, whereNow } from '../../model/moments.ts';
 import type { Opened, Store } from './store.ts';
 
@@ -53,7 +53,11 @@ export function makeComments(opened: Opened, store: Store, time: () => number, i
   let isOwed = isMoved;
   const change = (does: (moments: readonly Moment[]) => readonly Moment[]) => {
     if (opened.isFirst) return;
-    store.set({ moments: does(store.now().moments) });
+    const now = store.now().moments;
+    const next = does(now);
+    // One too many would have the whole list refused: a level picked as it plays leaves no mark then.
+    if (next.length > Math.max(MOST_MOMENTS, now.length)) return;
+    store.set({ moments: next });
     soon();
   };
   return {
