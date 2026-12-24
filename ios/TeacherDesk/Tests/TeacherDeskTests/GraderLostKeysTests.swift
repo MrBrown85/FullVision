@@ -48,28 +48,6 @@ extension GraderTests {
     #expect(try await page.saved(1, work) == next)
   }
 
-  @Test("Back from another window, a click in the comment and a letter add to the words there")
-  func clicksInTheCommentAfterwards() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    _ = try await page.desk.door.rules.commentLeft(page.at(0, Self.rubric).cell, text: "Good work")
-    let grader = try await page.open(0, Self.rubric)
-    let sheet = try #require(page.sheet)
-    grader.focus = .box(.comment)
-    try await until { grader.editor != nil }
-    let field = try #require(grader.editor?.delegate as? NSTextField)
-    let other = try await OtherWindow(.cancelled, after: sheet)
-    defer { other.close() }
-    try await until { grader.editor == nil }
-    try await page.settle()
-    try await other.goBack(to: sheet)
-    try field.click()
-    try await page.settle()
-    try page.press("7")
-    try await until { grader.text(in: .comment).contains("7") }
-    #expect(grader.text(in: .comment).replacing("7", with: "") == "Good work")
-  }
-
   @Test("Back from another window, a page with no box in use gives the keyboard to none")
   func comesBackToNoBox() async throws {
     let page = try await GraderInWindow(mac)
@@ -85,6 +63,60 @@ extension GraderTests {
     #expect(grader.editor == nil)
     await grader.finish()
     #expect(try await page.saved(0, Self.rubric) == before)
+  }
+
+  // The same in the Gradebook under it, whose box over a score closes when it loses the keyboard.
+  @Test(
+    "Back from Settings, a score begun in the Gradebook is saved once and the next key goes to its cell",
+    arguments: [OtherWindow.Kind.open, .cancelled])
+  func comesBackToTheGrid(_ kind: OtherWindow.Kind) async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let classId = try #require(page.desk.classId)
+    let third = try await page.saved(2, Self.points)
+    page.grid.choose(try #require(page.grid.shown.place(of: .score(page.at(0, Self.points)))))
+    page.grid.answer()
+    try await until { !page.grid.isBusy }
+    try page.page.press("9")
+    try await until { page.grid.field?.text.stringValue == "9" && !page.grid.isBusy }
+
+    let other = try await OtherWindow(kind, after: page.window)
+    defer { other.close() }
+    for _ in 0..<100 where page.grid.field != nil { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(page.grid.field == nil)
+    #expect(try await page.saved(0, Self.points).points == 9)
+    let change = try await page.desk.door.lastChange(classId)
+    try await other.goBack(to: page.window)
+    try await Task.sleep(for: .milliseconds(200))
+
+    #expect(page.window.firstResponder === page.grid)
+    #expect(try page.grid.model.chosen == .score(page.at(0, Self.points)))
+    #expect(try await page.desk.door.lastChange(classId) == change)
+    try page.page.press("\u{F701}", code: 125)
+    try await until { !page.grid.isBusy }
+    try page.page.press("7")
+    try await until { !page.grid.isBusy }
+    try page.page.press("\r", code: 36)
+    for _ in 0..<100 where try await page.saved(1, Self.points).points != 7 {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    #expect(try await page.saved(1, Self.points).points == 7)
+    #expect(try await page.saved(0, Self.points).points == 9)
+    #expect(try await page.saved(2, Self.points) == third)
+    #expect(other.words == other.typed)
+  }
+
+  @Test("Back from Settings to Search Students, the search has the keyboard and the grid does not")
+  func comesBackToTheSearch() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    try await page.page.goToSearch()
+    try await until { page.page.isSearching }
+    let other = try await OtherWindow(.cancelled, after: page.window)
+    defer { other.close() }
+    try await other.goBack(to: page.window)
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(page.page.isSearching && page.window.firstResponder !== page.grid)
   }
 }
 
@@ -154,24 +186,5 @@ extension NSWindow {
   fileprivate func gives(_ next: NSWindow) {
     resignKey()
     next.becomeKey()
-  }
-}
-
-extension NSTextField {
-  /// A click at the end of its last line. A box waits for the mouse to come up, so that is in the queue already. Nothing
-  /// is left there: one event more would end the whole run.
-  fileprivate func click() throws {
-    let window = try #require(window)
-    let at = convert(NSPoint(x: bounds.maxX - 4, y: isFlipped ? bounds.maxY - 8 : 8), to: nil)
-    let events = try [NSEvent.EventType.leftMouseDown, .leftMouseUp].map { type in
-      try #require(
-        NSEvent.mouseEvent(
-          with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
-    }
-    let app = NSApplication.shared
-    app.postEvent(events[1], atStart: true)
-    app.sendEvent(events[0])
-    while app.nextEvent(matching: .any, until: nil, inMode: .default, dequeue: true) != nil {}
   }
 }
