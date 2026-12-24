@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PageStudent, StudentChange } from '../../../data-api/pageStudents.ts';
+import type { PageStudent, SeenChange } from '../../../data-api/pageStudents.ts';
 import { PAGE_LABELS } from '../model/pageLabels.ts';
 import { changer } from './changer.ts';
 import parts from './Parts.module.css';
@@ -20,7 +20,7 @@ interface Props extends Pick<TabProps, 'of' | 'say'> {
 export function PickedBar(props: Props) {
   const { of, say, picked, mayChange, cards, making, onClear } = props;
   const change = changer(of.id, say);
-  const button = (name: string, full: string, to: StudentChange) => (
+  const button = (name: string, full: string, to: SeenChange) => (
     <button type="button" className={parts['outline']} aria-label={full} onClick={() => change(picked, to)}>
       {name}
     </button>

@@ -1,9 +1,9 @@
 // The Student Page tab in one answer, from the cards as the Mac holds them, and its cards and sticker sheets as they print.
-import type { StudentCard, CardAsk, MadeCard, UntilDays } from '../../../data-api/cards.ts';
+import type { PageCard, CardAsk, MadeCard, UntilDays } from '../../../data-api/cards.ts';
 import { cardAddress, readUntil } from '../../../data-api/cards.ts';
 import { readClassDetails } from '../../../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { PageStudent, StudentChange } from '../../../data-api/pageStudents.ts';
+import type { PageStudent, SeenChange } from '../../../data-api/pageStudents.ts';
 import { mayChangeStudents, readPageStudents } from '../../../data-api/pageStudents.ts';
 import type { PageSwitches } from '../../../data-api/pageSwitches.ts';
 import { readPageSwitches } from '../../../data-api/pageSwitches.ts';
@@ -32,7 +32,7 @@ import {
 } from '../model/cards.ts';
 import type { SettingsQuestion } from '../model/moves.ts';
 import { PAGE_LABELS } from '../model/pageLabels.ts';
-import type { Fact } from '../model/studentPage.ts';
+import type { PageFact } from '../model/studentPage.ts';
 import {
   askReturn,
   backFrom,
@@ -72,8 +72,8 @@ interface PagePanel {
   readonly lastOpened: string;
   readonly sees: string;
   readonly page: string;
-  readonly done: readonly Fact[];
-  readonly card: readonly Fact[];
+  readonly done: readonly PageFact[];
+  readonly card: readonly PageFact[];
 }
 interface StudentPageNow {
   readonly switches: PageSwitches;
@@ -104,7 +104,7 @@ interface StudentPageNow {
   readonly panel: PagePanel | null;
 }
 
-function panelOf(student: PageStudent, card: StudentCard | null, today: string): PagePanel {
+function panelOf(student: PageStudent, card: PageCard | null, today: string): PagePanel {
   const status = statusSaid(card, today).words;
   return {
     student,
@@ -120,7 +120,7 @@ function panelOf(student: PageStudent, card: StudentCard | null, today: string):
   };
 }
 
-const lineOf = (student: PageStudent, card: StudentCard | null, today: string, classShows: boolean): PageLine => ({
+const lineOf = (student: PageStudent, card: PageCard | null, today: string, classShows: boolean): PageLine => ({
   student,
   cardId: card?.id ?? '',
   card: cardSaid(card),
@@ -133,10 +133,10 @@ const lineOf = (student: PageStudent, card: StudentCard | null, today: string, c
 /** `named` is the cards the last press named, for saying what became of each. */
 export function readStudentPageTab(
   classId: ClassId,
-  cards: readonly StudentCard[] | null,
+  cards: readonly PageCard[] | null,
   filter: FilterId,
   opened: StudentId | null,
-  named: readonly StudentCard[],
+  named: readonly PageCard[],
 ): StudentPageNow {
   const [switches, students, until] = [readPageSwitches(classId), readPageStudents(classId), readUntil(classId)];
   const [list, mayChange, classShows] = [cards ?? [], mayChangeStudents(classId), switches.extras?.overall === true];
@@ -186,7 +186,7 @@ interface CardsPlan {
 }
 export function planCards(
   classId: ClassId,
-  cards: readonly StudentCard[],
+  cards: readonly PageCard[],
   press: CardsPress,
   ids: readonly StudentId[],
   isShown: boolean,
@@ -202,14 +202,14 @@ export function planCards(
 
 interface CardsMade {
   /** The list as it is after the press, before it is read again. */
-  readonly cards: readonly StudentCard[];
+  readonly cards: readonly PageCard[];
   readonly toHandOut: readonly CardFor[];
   /** Why none was made. */
   readonly problem: string;
 }
 export function afterMaking(
   classId: ClassId,
-  before: readonly StudentCard[],
+  before: readonly PageCard[],
   made: readonly MadeCard[],
   asks: number,
 ): CardsMade {
@@ -253,7 +253,7 @@ export function cardFaces(classId: ClassId, cards: readonly CardFor[], site: str
 
 interface SeenBack {
   readonly ids: readonly StudentId[];
-  readonly change: StudentChange;
+  readonly change: SeenChange;
 }
 interface SeenPlan {
   readonly ids: readonly StudentId[];
@@ -262,7 +262,7 @@ interface SeenPlan {
   readonly backs: readonly SeenBack[];
 }
 /** A change of what students see. Those already so are left out, and null is for none left. */
-export function planSeen(classId: ClassId, ids: readonly StudentId[], change: StudentChange): SeenPlan | null {
+export function planSeen(classId: ClassId, ids: readonly StudentId[], change: SeenChange): SeenPlan | null {
   const changed = changedBy(
     readPageStudents(classId).filter(({ id }) => ids.includes(id)),
     change,

@@ -130,10 +130,10 @@ export async function askForOptions(classId: ClassId): Promise<void> {
   noteChoice();
 }
 
-export type StudentChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
+export type SeenChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
 
 /** Shows at once. One the server refuses goes back, and only the sync dot says so. */
-export function changeStudents(classId: ClassId, ids: readonly StudentId[], change: StudentChange): void {
+export function changeStudents(classId: ClassId, ids: readonly StudentId[], change: SeenChange): void {
   if (!ids.length || !may(classId, 'manage')) return;
   const asked = 'grade' in change ? { show_overall_grade: change.grade } : { paused: change.isPaused };
   setStudentPageOptions(classId, [...ids], asked, crypto.randomUUID()).then(noteChoice, noteChoice);

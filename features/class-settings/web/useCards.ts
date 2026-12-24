@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentCard, CardAsk } from '../../../data-api/cards.ts';
+import type { PageCard, CardAsk } from '../../../data-api/cards.ts';
 import {
   makeCards,
   markPrinted,
@@ -27,13 +27,13 @@ interface Held {
 
 interface State {
   /** Null until they have been read. */
-  readonly cards: readonly StudentCard[] | null;
+  readonly cards: readonly PageCard[] | null;
   readonly doing: 'nothing' | 'reading' | 'making';
   readonly hasFailed: boolean;
   /** Why the last press made none. */
   readonly problem: string;
   /** The cards the last press named, for saying what became of each. */
-  readonly named: readonly StudentCard[];
+  readonly named: readonly PageCard[];
 }
 
 const START: State = { cards: null, doing: 'reading', hasFailed: false, problem: '', named: [] };
@@ -96,7 +96,7 @@ function useCardList(classId: ClassId) {
     const timer = setInterval(() => again(), STALE);
     return () => clearInterval(timer);
   }, []);
-  const patch = (change: (card: StudentCard) => StudentCard) => {
+  const patch = (change: (card: PageCard) => PageCard) => {
     moved();
     setState(was => ({ ...was, doing: 'nothing', cards: was.cards?.map(change) ?? null }));
   };
@@ -149,7 +149,7 @@ export function useCards(classId: ClassId) {
   const make = useMaking(classId, list, setHeld);
   const { state, patch } = list;
   const readAgain = () => void list.readAgain().catch(reportError);
-  const unlocked = (card: StudentCard): StudentCard => ({ ...card, locked: '', wrongTries: 0 });
+  const unlocked = (card: PageCard): PageCard => ({ ...card, locked: '', wrongTries: 0 });
   return {
     ...state,
     held,

@@ -18,7 +18,7 @@ import { inDemoMode } from '../shared/data-demo.ts';
 import { courseToday } from '../shared/data.ts';
 import { getReportingTerms } from '../shared/data-courses-terms.ts';
 
-export interface StudentCard {
+export interface PageCard {
   readonly id: string;
   readonly studentId: StudentId;
   /** 1 for a student's first, or null. */
@@ -37,7 +37,7 @@ export interface StudentCard {
 
 const LOCKS_AFTER = 5;
 
-function cardOf(row: unknown): StudentCard {
+function cardOf(row: unknown): PageCard {
   const card = fieldsOf(row);
   const tries = numberOf(card['wrong_tries']) ?? 0;
   return {
@@ -55,7 +55,7 @@ function cardOf(row: unknown): StudentCard {
 }
 
 /** The class's cards, from the server. Null when they couldn't be read. */
-export async function readCards(classId: ClassId): Promise<readonly StudentCard[] | null> {
+export async function readCards(classId: ClassId): Promise<readonly PageCard[] | null> {
   const { data } = fieldsOf(await listStudentCards(classId));
   return Array.isArray(data) ? data.map(cardOf) : null;
 }
