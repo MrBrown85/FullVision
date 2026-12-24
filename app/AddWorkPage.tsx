@@ -53,7 +53,7 @@ function ForAssessment(first: { readonly classId: ClassId; readonly assessmentId
     shouldBlockFn: async ({ current, next }) =>
       (next.pathname !== current.pathname || JSON.stringify(next.search) !== JSON.stringify(current.search)) &&
       !(await work.mayLeave()),
-    enableBeforeUnload: () => work.isHeld,
+    enableBeforeUnload: work.isHeld,
   });
   const leave = () => {
     if (router.history.canGoBack()) router.history.back();

@@ -52,7 +52,7 @@ export function useAdding(first: WorkPlace, onScan: (file: File) => void) {
     if (made.length) keep(new Map([[id, made]]));
   });
   const page = usePage(places, adding, { ...reading, isLooking, className: two.reading });
-  useUnsaved('add work', page.loses !== '' || run.isRunning || reading.all + reading.studentIds.length > 0);
+  useUnsaved('add work', page.loses !== '' || run.isRunning);
   const giving = useGiving(places, reading.all > 0, change, add, onScan);
   /** The scan's pieces, each with its pages. */
   const takePieces = (pieces: readonly (Matched & { readonly pages: readonly WorkPage[] })[]) => {
