@@ -176,10 +176,11 @@ final class ObservationsModel {
     flagged = (note.flagged, words)
   }
 
-  func unflag() async {
+  /// Who to take the flag off is known at the press: the message can go before anything else runs.
+  func unflag() {
     guard let students = flagged?.students else { return }
     flagged = nil
-    for student in students { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) }
+    Task { for student in students { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) } }
   }
 
   func forgetFlagged() { flagged = nil }

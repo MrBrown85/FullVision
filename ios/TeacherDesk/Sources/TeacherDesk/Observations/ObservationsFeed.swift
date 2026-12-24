@@ -43,7 +43,7 @@ struct ObservationsFeed: View {
     .reads(model.asked) { try await model.read() }
     .overlay(alignment: .bottom) {
       if let words = model.flagged?.words {
-        UndoMessage(words: words) { Task { await model.unflag() } }
+        UndoMessage(words: words) { model.unflag() }
           .task {
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { model.forgetFlagged() }

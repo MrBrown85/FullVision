@@ -17,12 +17,13 @@ struct ObservationsTests {
   init() throws { mac = try OneMac() }
 
   @Test func theFeedSaysWhatTheRulesGive() async throws {
-    let page = try await PageInWindow.demo(mac, at: Self.here)
+    let (page, model) = try alone(try await PageInWindow.demoDesk(mac))
     defer { page.close() }
     let feed = try await page.rules().feed
     let day = try #require(feed.days.first { $0.cards.count > 1 })
-    try await page.shows(feed.more)
+    try await soon { model.cards.count == 50 }
     // Read once: a window of fifty notes takes a while to read out.
+    try await page.shows(feed.more)
     let said = page.spoken.words
     func says(_ words: String) -> Bool { words.isEmpty || said.contains { $0.contains(words) } }
     for words in feed.days.flatMap({ [$0.name, $0.count] }) { #expect(says(words)) }
@@ -37,19 +38,24 @@ struct ObservationsTests {
 
   @Test func showMoreAddsFiftyAndTheKeyboardGoesToTheFirstOfThem() async throws {
     try serve((1...120).map { Note("Note \($0).", minute: 1000 - $0) })
-    let page = PageInWindow(try await mac.signedIn(), at: Self.here)
+    let (page, model) = try alone(try await mac.signedIn())
     defer { page.close() }
-    try await page.shows("Showing the newest 50 of 120.")
-    #expect(page.has("Note 50.") && !page.has("Note 51."))
+    // Waits on the model, and reads the window once for each answer.
+    func reads(_ count: Int, _ words: String, not others: String...) async throws {
+      try await soon { model.cards.count == count }
+      try await page.shows(words)
+      let said = page.spoken.words
+      #expect(said.contains { $0.contains("Note \(count).") })
+      for other in others { #expect(!said.contains { $0.contains(other) }) }
+    }
+    try await reads(50, "Showing the newest 50 of 120.", not: "Note 51.")
     try page.spoken.press(Labels.showMore)
-    try await page.shows("Showing the newest 100 of 120.")
-    #expect(page.has("Note 100.") && !page.has("Note 101."))
-    let first = try await page.rules(limit: 100).feed.days.flatMap(\.cards)[50]
+    try await reads(100, "Showing the newest 100 of 120.", not: "Note 101.")
+    let first = model.cards[50]
     #expect(first.text == "Note 51.")
-    try await until { page.keyboardOn == first.name }
+    try await soon { page.keyboardOn == first.name }
     try page.spoken.press(Labels.showMore)
-    try await page.shows("Note 120.")
-    #expect(!page.has("Showing the newest"))
+    try await reads(120, "Note 120.", not: "Showing the newest")
   }
 
   // Covered until pressed, and again on every way back to the page.
@@ -60,9 +66,11 @@ struct ObservationsTests {
     let (desk, first) = (page.desk, try #require(page.desk.classId))
     let name = try #require(try await page.rules().feed.days.first?.cards.first { $0.isCovered }).name
     let (show, hide) = ("\(Shared.show) Note About \(name)", "\(Shared.hide) Note About \(name)")
-    func isCovered() async throws {
-      try await page.shows(Shared.hidden)
-      #expect(!page.has("secret") && page.spoken.canPress(show) && !page.spoken.canPress(hide))
+    func isCovered(_ at: SourceLocation = #_sourceLocation) async throws {
+      try await page.shows(Shared.hidden, at)
+      #expect(!page.has("secret"), sourceLocation: at)
+      try await soon(at) { page.spoken.canPress(show) }
+      #expect(!page.has("secret") && !page.spoken.canPress(hide), sourceLocation: at)
     }
     func uncover() async throws {
       try page.spoken.press(show)
@@ -223,14 +231,18 @@ struct ObservationsTests {
   }
 
   @Test func addObservationOpensItsBoxAndTheNoteJoinsTheFeed() async throws {
-    let page = try await PageInWindow.demo(mac, at: Self.here)
+    // A small class, and its internet gone: what is added waits on this Mac, and shows.
+    try serve([Note("The one before.")])
+    let desk = try await mac.signedIn()
+    let page = PageInWindow(desk, at: Self.here)
     defer { page.close() }
-    try await page.shows(Labels.showMore)
+    try await page.shows("The one before.")
+    mac.goOffline()
     // The box opens on the note that waited, the one way a test has into it.
     let classId = try #require(page.desk.classId)
     let about = Rules.Subject(classId: classId, studentIds: [], workId: nil, canChange: true)
     let note = try #require(await Observing.open(about, page.desk))
-    let student = try #require(note.shown.everyone.first)
+    let student = try #require(note.shown.everyone.first { !$0.flagged })
     note.change { ($0.studentIds, $0.text, $0.note.type) = ([student.id], "Lent a hand.", .concern) }
     // The second press of a double opens no second one.
     try page.spoken.press(Labels.addObservation)
@@ -248,9 +260,26 @@ struct ObservationsTests {
     // It is a concern, so its words wait too.
     try await soon { page.spoken.canPress("\(Shared.show) Note About \(student.name)") }
     #expect(!page.has("Lent a hand."))
-    try await soon {
-      try await page.desk.door.readStudents(classId, order: .lastName).first { $0.id == student.id }?.flagged == false
-    }
+    try await soon { try await !isFlagged(student, desk) }
+  }
+
+  // Its ten seconds can end as the teacher presses.
+  @Test func undoIsKeptWhenItsMessageGoesAsItIsPressed() async throws {
+    try serve([])
+    let desk = try await mac.signedIn()
+    let (page, model) = try alone(desk)
+    defer { page.close() }
+    let about = Rules.Subject(classId: model.classId, studentIds: [], workId: nil, canChange: true)
+    let note = try #require(await Observing.open(about, desk))
+    let student = try #require(note.shown.everyone.first { !$0.flagged })
+    note.flag(student)
+    try await soon { note.isDone }
+    #expect(try await isFlagged(student, desk))
+    await model.added(note)
+    try await soon { page.spoken.canPress(Shared.undo) }
+    try page.spoken.press(Shared.undo)
+    model.forgetFlagged()
+    try await soon { try await !isFlagged(student, desk) }
   }
 
   @Test func theLinkOpensTodaysPageOnThisClass() async throws {
@@ -271,6 +300,17 @@ extension ObservationsTests {
       try await Task.sleep(for: .milliseconds(20))
     }
     Issue.record("It never came.", sourceLocation: at)
+  }
+
+  /// The page by itself, on a model the test holds: a wait asks the model, not a window full of notes.
+  private func alone(_ desk: Desk) throws -> (PageInWindow, ObservationsModel) {
+    let model = ObservationsModel(desk, try #require(desk.classId))
+    return (PageInWindow(desk, showing: ObservationsFeed(model: model)), model)
+  }
+
+  private func isFlagged(_ student: Door.Student, _ desk: Desk) async throws -> Bool {
+    let students = try await desk.door.readStudents(try #require(desk.classId), order: .lastName)
+    return try #require(students.first { $0.id == student.id }).flagged
   }
 
   private struct Note {
