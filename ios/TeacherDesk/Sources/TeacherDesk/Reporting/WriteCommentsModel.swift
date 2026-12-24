@@ -162,10 +162,11 @@ final class WriteCommentsModel {
   /// Does what was pressed once everything pressed before it is done, and tells what it did.
   @discardableResult
   func press(_ does: @escaping (Rules, Rules.CommentPlace) async throws -> Rules.PressSaid?) -> Task<Void, Never> {
-    let (before, place) = (pressed, place)
+    let (before, place, typing) = (pressed, place, visit.typing)
     pressed = Task {
       await before.value
-      await endTyping(isKept: true)
+      // Only what was being typed as it was pressed: what is begun since waits for this.
+      if let typing, visit.typing === typing { await endTyping(isKept: true) }
       guard let place else { return }
       if let said = try? await does(rules, place) { tell(said) }
     }
@@ -222,9 +223,11 @@ final class WriteCommentsModel {
 
   func beginTyping(_ text: String) {
     guard visit.typing == nil, let place else { return }
-    visit.typing = CommentTyping(place: place, text: text)
+    let typing = CommentTyping(place: place, text: text)
+    visit.typing = typing
     desk.finish = { [weak self] in await self?.leaveTyping() }
-    pressed = Task { [before = pressed] in
+    // After what was pressed before it. What ends the typing waits for this, so its words always have a comment to go to.
+    typing.begun = Task { [before = pressed] in
       await before.value
       try? await rules.typingBegun(place)
     }
@@ -237,6 +240,7 @@ final class WriteCommentsModel {
     typing.rest?.cancel()
     typing.rest = Task {
       try? await Task.sleep(for: .milliseconds(600))
+      await typing.begun.value
       guard !Task.isCancelled, visit.typing === typing else { return }
       try? await rules.commentTyped(typing.place, text: typing.text)
     }
@@ -248,6 +252,7 @@ final class WriteCommentsModel {
     visit.typing = nil
     typing.rest?.cancel()
     visit.caret = typing.caret
+    await typing.begun.value
     if let said = try? await rules.typingEnded(typing.place, text: typing.text, isKept: isKept) { tell(said) }
   }
 
@@ -256,6 +261,7 @@ final class WriteCommentsModel {
     guard let typing = visit.typing else { return }
     visit.typing = nil
     typing.rest?.cancel()
+    await typing.begun.value
     _ = try? await rules.typingEnded(typing.place, text: typing.text, isKept: true)
     try? await rules.commentSaidGone()
   }
@@ -311,6 +317,8 @@ final class CommentTyping {
   @ObservationIgnored var text: String
   @ObservationIgnored var caret = -1
   @ObservationIgnored var rest: Task<Void, Never>?
+  /// The engine has the comment as it was when typing began.
+  @ObservationIgnored var begun = Task {}
   /// The selected sentence is the teacher's own, and may go in My Bank: its place. Nil when none is.
   var own: Double?
 

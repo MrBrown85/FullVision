@@ -157,7 +157,9 @@ struct ReportingTests {
     let text = try #require(PDFDocument(url: file.url)?.string)
     let name = try await desk.door.readStudents(Self.sci8, order: .lastName).first { $0.id == student }?.name
     #expect(text.contains(try #require(name)))
-    #expect(text.contains(now.beside) && text.contains(now.big) == (style == "letter"))
+    #expect(
+      text.contains(now.beside) && text.contains(now.big) == (style == "letter"),
+      "\(now.big) \(now.beside): \(text.suffix(300))")
     #expect(!model.isBoxOpen && model.after?.copyId?.isEmpty == false)
     #expect(try await desk.door.rules.readCopiesOf(Self.sci8, report: model.report).count == 1)
   }
