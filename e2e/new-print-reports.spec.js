@@ -130,7 +130,8 @@ test('a grade not returned yet is left out, and is asked about before it is retu
   await pick(page, 'Liv Zhao');
   const wordsOn = async () => (await row.innerText()).split('\n').filter(word => word && word !== '−');
   const draft = await wordsOn();
-  expect(draft).toEqual(['Dec 17', 'Light Refraction Lab', 'Labs & Investigations']);
+  // Its day moves with the calendar, as all of Demo Mode's do.
+  expect(draft).toEqual([expect.any(String), 'Light Refraction Lab', 'Labs & Investigations']);
 
   await bar(page).click();
   await box(page)

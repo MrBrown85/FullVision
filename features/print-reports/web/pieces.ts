@@ -14,7 +14,7 @@ declare module 'react' {
 export interface Cut {
   readonly from: number;
   readonly to: number;
-  readonly turn?: number | undefined;
+  readonly turn?: number | null;
 }
 
 export const WHOLE: Cut = { from: 0, to: Infinity };
