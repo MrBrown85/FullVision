@@ -30,6 +30,11 @@ export const TogglesWithCounts: Story = {
     ],
   },
 };
+/** In less room than it takes. */
+export const OnTwoLines: Story = {
+  args: { ...TogglesWithCounts.args, wraps: true },
+  decorators: [Story => <div style={{ width: 200 }}>{Story()}</div>],
+};
 /** With none, the badge is hidden and keeps its room. */
 export const ACountOfNone: Story = {
   args: {
