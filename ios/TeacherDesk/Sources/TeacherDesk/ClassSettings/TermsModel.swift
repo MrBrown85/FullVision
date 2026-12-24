@@ -28,6 +28,12 @@ final class TermsModel {
     draft?.picked = ""
   }
 
+  /// The tab is left: a school picked and not used is forgotten.
+  func left() {
+    draft?.picked = ""
+    desk.classSettings.terms[classId]?.picked = ""
+  }
+
   private var rules: Rules { desk.door.rules }
   var asked: Asked { Asked(version: desk.version, draft: draft) }
 

@@ -99,7 +99,7 @@ private struct WithdrawnRecords: View {
           (try? await model.desk.door.withdrawnRecords(model.classId, studentId: student.id)) ?? nil
         isAsking = false
         guard let file else { return words = Labels.tryAgain }
-        await savePanel.save(file.name, Data(file.text.utf8))
+        if await savePanel.save(file.name, Data(file.text.utf8)) { words = Labels.downloaded }
       }
     }
     .disabled(isAsking)

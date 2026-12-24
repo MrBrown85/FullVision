@@ -61,6 +61,7 @@ final class StudentPageModel {
   private var door: Door { desk.door }
   private var rules: Rules { desk.door.rules }
   var asked: Asked { Asked(version: desk.version, cards: cards, filter: filter, opened: opened, named: named) }
+  var hasNamed: Bool { !named.isEmpty }
   var isBusy: Bool { doing != .nothing }
   /// Only those on the screen: a change never reaches a student the teacher can't see.
   var picked: [Door.StudentId] { (now?.lines ?? []).map(\.student.id).filter(ticked.contains) }

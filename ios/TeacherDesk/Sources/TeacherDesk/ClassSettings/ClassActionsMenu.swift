@@ -80,8 +80,8 @@ struct ClassActionsMenu: View {
   }
 
   private func duplicate(_ block: String) async {
-    isMaking = true
-    defer { isMaking = false }
+    (isMaking, desk.classSettings.isMaking) = (true, true)
+    defer { (isMaking, desk.classSettings.isMaking) = (false, false) }
     guard let made = try? await desk.door.duplicateClass(classId, block: block) else {
       return talk.say(Labels.notMade)
     }
