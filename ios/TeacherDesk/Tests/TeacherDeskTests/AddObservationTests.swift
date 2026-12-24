@@ -180,3 +180,5 @@ struct AddObservationTests {
     try await until { try await !isFlagged() }
   }
 }
+
+private let doesNotBuild = thisNameIsNowhere
