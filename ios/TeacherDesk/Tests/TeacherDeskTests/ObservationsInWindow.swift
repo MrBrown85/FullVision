@@ -5,38 +5,17 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The Observations page in a window, read and pressed as VoiceOver does.
-@MainActor
-final class ObservationsInWindow {
-  let desk: Desk
-  private(set) var spoken: SpokenWindow!
-  /// The addresses its links opened.
-  private(set) var opened: [String] = []
-  /// The page on screen.
-  private(set) var model: ObservationsModel?
+/// The Observations page in a window. The test's `held` has the model of the visit on screen.
+extension PageInWindow {
+  final class Held { var model: ObservationsModel? }
 
-  init(_ desk: Desk, look: NSAppearance.Name = .aqua, size: NSSize = NSSize(width: 1440, height: 900)) {
-    self.desk = desk
+  static func observations(_ desk: Desk, _ held: Held) -> PageInWindow {
     desk.place = .page(.observations)
-    let opens = OpenURLAction { [weak self] url in
-      self?.opened.append(url.absoluteString)
-      return .handled
-    }
-    let view = Place { [weak self] in self?.model = $0 }
-      .environment(desk).environment(\.openURL, opens).environment(\.controlActiveState, .key)
-    spoken = SpokenWindow(view, look: look)
-    spoken.window.setContentSize(size)
+    return PageInWindow(desk, showing: Spot { held.model = $0 })
   }
 
-  static func demo(_ mac: OneMac) async throws -> ObservationsInWindow {
-    let desk = try mac.desk()
-    await desk.open()
-    if desk.phase == .signIn { await desk.startDemo() }
-    return ObservationsInWindow(desk)
-  }
-
-  static func signedIn(_ mac: OneMac) async throws -> ObservationsInWindow {
-    ObservationsInWindow(try await mac.signedIn())
+  static func observations(_ mac: OneMac, _ held: Held) async throws -> PageInWindow {
+    observations(try await mac.signedIn(), held)
   }
 
   /// What the keyboard is on, by its name.
@@ -47,8 +26,6 @@ final class ObservationsInWindow {
     return part.perform(name)?.takeUnretainedValue() as? String
   }
 
-  func close() { spoken.close() }
-
   /// What the rules say of the open class now, with nothing uncovered.
   func rules(limit: Double = 50) async throws -> Rules.ObservationsPage {
     let none = Rules.NoteFilters(
@@ -56,16 +33,10 @@ final class ObservationsInWindow {
     return try await desk.door.rules.readObservations(
       try #require(desk.classId), asked: Rules.FeedAsked(limit: limit, uncovered: [], filters: none))
   }
-
-  func shows(_ words: String, _ at: SourceLocation = #_sourceLocation) async throws {
-    for _ in 0..<1000 where !has(words) { try await Task.sleep(for: .milliseconds(20)) }
-    #expect(has(words), "\(words) is not in \(spoken.words)", sourceLocation: at)
-  }
-  func has(_ words: String) -> Bool { spoken.words.contains { $0.contains(words) } }
 }
 
-/// Where the page goes in the frame, until Frame/DeskWindow.swift has its place.
-private struct Place: View {
+/// Where the page goes in the frame, until Observations/ObservationsPage.swift is filled in.
+private struct Spot: View {
   let opened: (ObservationsModel) -> Void
   @Environment(Desk.self) private var desk
 

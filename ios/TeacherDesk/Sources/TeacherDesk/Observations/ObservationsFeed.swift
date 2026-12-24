@@ -48,7 +48,6 @@ struct ObservationsFeed: View {
       if let before, model.cards.count > before { at = model.cards[before].key }
       before = nil
     }
-    .spoken(model.shown?.feed.empty.flatMap { $0.canTryAgain ? $0.title : nil })
   }
 
   private var bar: some View {
@@ -68,7 +67,8 @@ struct ObservationsFeed: View {
 
   @ViewBuilder private func notes(_ feed: Rules.Feed) -> some View {
     if let empty = feed.empty {
-      nothing(empty)
+      NothingToShow(
+        title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { Task { await model.tryAgain() } } : nil)
     } else if feed.days.isEmpty {
       ProgressView().frame(maxWidth: .infinity)
     }
@@ -98,18 +98,5 @@ struct ObservationsFeed: View {
       }
       .frame(maxWidth: .infinity)
     }
-  }
-
-  private func nothing(_ empty: Rules.EmptyFeed) -> some View {
-    VStack(spacing: Look.space1) {
-      Text(empty.title).font(.system(size: Look.textMd, weight: .semibold))
-      if !empty.hint.isEmpty { Text(empty.hint).font(.system(size: Look.textBase)).foregroundStyle(Look.text2) }
-      if empty.canTryAgain {
-        Button(Labels.tryAgain) { Task { await model.tryAgain() } }.padding(.top, Look.space3)
-      }
-    }
-    .multilineTextAlignment(.center)
-    .frame(maxWidth: .infinity)
-    .padding(.vertical, Look.space12)
   }
 }
