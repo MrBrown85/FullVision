@@ -16,6 +16,9 @@ struct DashboardTests {
 
   private static let unanswered = #"{"message":"Failed to fetch"}"#
 
+  private static let one = Rules.Filters(
+    categories: [], competencies: [], modules: [], students: [Door.StudentId(rawValue: "st1")], assessments: [])
+
   // C2: the class's grade with its word, and it opens the Gradebook. What VoiceOver says is the rules' own.
   @Test func theCardsSayWhatTheRulesGive() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.dashboard))
@@ -29,8 +32,10 @@ struct DashboardTests {
     }
     #expect(!says.average.word.isEmpty && work.spoken.hasSuffix("start grading"))
     #expect(page.has(Labels.elsewhere) && page.has(Labels.glance))
+    // All of the class, whatever an earlier press asked of the Gradebook that it never read.
+    page.desk.narrowing = (try #require(page.desk.classId), Self.one)
     try page.spoken.press(average)
-    #expect(page.desk.place == .page(.gradebook))
+    #expect(page.desk.place == .page(.gradebook) && page.desk.narrowing == nil)
   }
 
   // C13: only the students and the assessments that are marked so, each on a chip of its own.
@@ -84,6 +89,7 @@ struct DashboardTests {
     let says = try await page.rules()
     #expect(says.missingLate.students.isEmpty && says.toGrade == nil)
     try await page.shows("\(Labels.classAverage), \(says.average.value), \(says.average.notes[0].words)")
+    page.desk.narrowing = (try #require(page.desk.classId), Self.one)
     try page.spoken.press(says.missingLate.spoken)
     #expect(page.desk.place == .page(.gradebook) && page.desk.narrowing == nil)
     #expect(!page.has(Labels.toGrade))
@@ -192,13 +198,12 @@ struct DashboardTests {
     let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows(Labels.notLoaded)
-    let engine = page.desk.door.engine
-    // As it does by itself once the server has failed often enough.
+    let (engine, looks) = (page.desk.door.engine, try await page.counting("lookForWork"))
+    // As it does by itself once the server has failed often enough. The page looks, and that fails too.
     _ = try await engine.call("_enterDegradedMode(new Error('Server trouble'))")
-    try await until { try await !page.desk.door.canLook() && page.has(Labels.notLoaded) }
-    // The page has seen it, and what it asked then has been refused.
-    try await Task.sleep(for: .milliseconds(500))
-    #expect(!page.desk.isOffline && page.has(Labels.notLoaded))
+    try await until { try await looks() == 1 }
+    try await page.shows(Labels.notLoaded)
+    #expect(!page.desk.isOffline)
     mac.server.allow("list_course_submissions_since")
     _ = try await engine.call("void retrySupabaseRecovery()")
     try await page.shows("1 to grade, ")
@@ -216,6 +221,30 @@ extension DashboardTests {
     try await page.shows(says.problem)
     try await page.shows(says.problemText)
     #expect(!page.has(Labels.classAverage) && !page.has(Labels.noStudents))
+    let asked = try await page.counting("trySavingAgain")
+    mac.server.allow("get_class_bundle")
+    try page.spoken.press(Labels.tryAgain)
+    try await page.shows(Labels.classAverage)
+    #expect(try await asked() == 1 && !page.has(says.problem))
+  }
+
+  // A Grader that comes once the teacher is on another page or class stays shut, and leaves that page's box its own save.
+  @Test(arguments: [true, false]) func aGraderTooLateStaysShut(_ isOtherClass: Bool) async throws {
+    let desk = try await PageInWindow.demoDesk(mac, setUp: ClassResultsFollowUpTests.twoClasses)
+    let model = DashboardModel(desk, try #require(desk.classId))
+    await model.read()
+    let start = try #require(model.shown?.toGrade?.start)
+    if isOtherClass {
+      await desk.openClass(Door.ClassId(rawValue: "sci8b"))
+      try #require(desk.classId != model.classId && desk.place == .page(.dashboard))
+    } else {
+      desk.place = .page(.gradebook)
+    }
+    var saves = 0
+    desk.finish = { saves += 1 }
+    await model.openGrader(start)
+    await desk.finish()
+    #expect(model.grading == nil && saves == 1)
   }
 
   // While another class loads, nothing of the last one is on the page, nor anything said of the new one.
@@ -230,17 +259,18 @@ extension DashboardTests {
     for name in ["score_rows", "tag_rows"] { one.book[name] = [Any]() }
     one.serve(mac, others: [other])
     mac.server.hold("get_class_bundle")
+    // The app lets go of a page by itself after 3 seconds, and may then show the new class as this Mac last had it.
+    _ = try await page.desk.door.engine.call(
+      "(() => { const was = setTimeout; setTimeout = (run, ms, ...a) => (ms === 3000 ? 0 : was(run, ms, ...a)); })()")
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
     let opening = Task { await page.desk.openClass(next) }
     try await until { page.desk.classId == next && page.desk.isLocked }
-    // The app lets go of the page itself after 3 seconds, and may then show the new class as this Mac last had it.
-    var looks = 0
-    while looks < 20, page.desk.isLocked {
-      looks += 1
+    try await until { !page.has(old.average.value) }
+    for _ in 0..<20 {
       #expect(!page.has(old.average.value) && !page.has(Labels.classAverage) && !page.has(Labels.noStudents))
       try await Task.sleep(for: .milliseconds(20))
     }
-    #expect(looks > 1)
+    #expect(page.desk.isLocked)
     mac.server.letGo("get_class_bundle")
     await opening.value
     try await page.shows("No scores yet.")

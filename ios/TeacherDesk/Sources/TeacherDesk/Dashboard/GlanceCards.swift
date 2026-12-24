@@ -43,7 +43,7 @@ struct GlanceCards: View {
       title: Labels.classAverage, value: says.value, word: says.word, level: says.level, notes: says.notes,
       spoken: says.spoken
     ) {
-      model.desk.place = .page(.gradebook)
+      model.openGradebook()
     }
     .modifier(Paper(isPressable: true))
   }

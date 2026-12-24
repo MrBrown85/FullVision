@@ -37,14 +37,22 @@ final class DashboardModel {
     try? await desk.door.lookForWork(classId)
   }
 
+  /// Reads a class that didn't load.
+  func tryAgain() { Task { try? await desk.door.trySavingAgain() } }
+
+  /// The Gradebook, on all of the class. What an earlier press asked for may not have been read.
+  func openGradebook() {
+    desk.narrowing = nil
+    desk.place = .page(.gradebook)
+  }
+
   /// The Gradebook, on only the students and assessments that are Missing or Late: all of it when none are.
   func openMissing() {
-    if let card = shown?.missingLate, !card.students.isEmpty {
-      let filters = Rules.Filters(
-        categories: [], competencies: [], modules: [], students: card.students, assessments: card.assessments)
-      desk.narrowing = (classId, filters)
-    }
-    desk.place = .page(.gradebook)
+    openGradebook()
+    guard let card = shown?.missingLate, !card.students.isEmpty else { return }
+    let filters = Rules.Filters(
+      categories: [], competencies: [], modules: [], students: card.students, assessments: card.assessments)
+    desk.narrowing = (classId, filters)
   }
 
   /// The cards are there, not why they can't be.
@@ -63,7 +71,7 @@ final class DashboardModel {
   }
 
   /// The second click of a double can come before the Grader is up.
-  private func openGrader(_ start: Rules.GradingStart) async {
+  func openGrader(_ start: Rules.GradingStart) async {
     guard !isOpening, grading == nil, let first = start.studentIds.first else { return }
     isOpening = true
     defer { isOpening = false }
@@ -71,6 +79,8 @@ final class DashboardModel {
       classId: classId, assessmentId: start.assessmentId, studentId: first, order: start.studentIds, byGroup: false,
       opened: nil)
     guard let grader = await Grader.open(place, desk) else { return }
+    // The teacher may have gone on meanwhile, and the page they are on now has its own box to save.
+    guard desk.place == .page(.dashboard), desk.classId == classId else { return }
     (graded, grading) = (nil, grader)
     // Quitting and signing out save the box being typed in.
     desk.finish = { [weak grader] in await grader?.finish() }
