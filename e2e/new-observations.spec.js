@@ -339,6 +339,8 @@ test.describe('signed in', () => {
         if (!navigator.onLine) return { data: null, error: { message: 'Failed to fetch' } };
         const rows = JSON.parse(localStorage.getItem('older'));
         if (name !== 'get_observations') {
+          if (name === 'get_class_bundle' && localStorage.getItem('unchanged'))
+            return { data: { not_modified: true, version: params.p_if_version ?? 1 } };
           const answer = await rpc(name, params);
           // A class that comes again says how many notes it has, these with them.
           if (name === 'get_class_bundle' && answer.data?.observations)
@@ -401,6 +403,49 @@ test.describe('signed in', () => {
     expect(await asked(page)).toBe(0);
     await context.setOffline(false);
     await expect(card(page, 'Long ago')).toBeVisible({ timeout: 15_000 });
+    expect(await asked(page)).toBe(1);
+  });
+
+  /** Opens the page it is on again with no internet, and with an older note waiting at the server. */
+  async function reopenOffline(page, context) {
+    await olderIs(page, 'Long ago');
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await page.reload();
+  }
+
+  // The older notes can come back in two ways. The test before this one takes either; each of these two has one alone.
+  test('back online, asks for them itself when the class has not changed (E1 E6)', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+    await openLackingOlder(page);
+    await page.evaluate(() => localStorage.setItem('unchanged', 'yes')); // so the class brings no notes and no total
+    await reopenOffline(page, context);
+    await expect(card(page, 'From the server')).toBeVisible();
+    await context.setOffline(false);
+    await expect(card(page, 'Long ago')).toBeVisible({ timeout: 15_000 });
+    expect(await asked(page)).toBe(1);
+  });
+
+  test('back online, the class brings them when it comes again, with this page not open (E1 E6)', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+    await openLackingOlder(page);
+    await tab(page, 'Gradebook').click(); // which never asks for notes
+    await expect(page).toHaveURL(/gradebook/);
+    await reopenOffline(page, context);
+    await expect(tab(page, 'Gradebook')).toHaveAttribute('aria-current', 'page');
+    expect(await asked(page)).toBe(0);
+    await context.setOffline(false);
+    await expect.poll(() => asked(page), { timeout: 15_000 }).toBe(1);
+    await tab(page, 'Observations').click();
+    await expect(card(page, 'Long ago')).toBeVisible();
     expect(await asked(page)).toBe(1);
   });
 
