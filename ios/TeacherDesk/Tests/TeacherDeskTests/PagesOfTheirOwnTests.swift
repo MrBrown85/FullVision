@@ -31,13 +31,25 @@ struct PagesOfTheirOwnTests {
     return pages
   }
 
-  @Test func aRecordingHasOnePageToPlayIn() async throws {
+  // One student's recording and then another's, before the first is there to play.
+  @Test func recordingsHaveOnePageToPlayIn() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await page.open("sci8a5") { $0.recording?.parts.isEmpty == false }
+    var all: [Rules.GraderShown] = []
+    let grader = try await page.open("sci8a22") { $0.recording?.parts.isEmpty == false }
+    for _ in page.grid.shown.sheet.rows {
+      if grader.shown.work?.recording?.parts.isEmpty == false { all.append(grader.shown) }
+      guard all.count < 2, grader.shown.bar.next.studentId != nil else { break }
+      let was = grader.shown.cell
+      grader.step(\.next)
+      try await until { grader.shown.cell != was }
+    }
+    try #require(all.count == 2)
     let listening = Listening(page.desk)
+    var turn = 0
     let pages = try await seen {
-      await listening.follow(grader.shown)
+      turn += 1
+      await listening.follow(all[turn % 2])
     } _: {
       listening.sound
     }
