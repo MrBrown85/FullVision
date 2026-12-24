@@ -210,6 +210,20 @@ extension GradebookPictures {
     try take(try #require(page.sheet), "grader-message-\(kind)")
   }
 
+  /// The message at the bottom, on a long rubric scrolled down with the levels just cleared at the top.
+  @Test(.enabled(if: folder != nil))
+  func takesTheLowMessage() async throws {
+    let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.longRubric)
+    defer { page.close() }
+    let grader = try await page.open(0, GraderTests.rubric)
+    let card = try await page.chosen(3, with: grader)
+    try await page.scroll({ page.levels(3) }, to: .top)
+    grader.pick(try #require(card.levels.first { $0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
+    try await until { page.message != nil }
+    try await Task.sleep(for: .milliseconds(400))
+    try take(try #require(page.sheet), "grader-message-low")
+  }
+
   /// A rubric's own six levels, in the smallest window.
   @Test(.enabled(if: folder != nil)) func takesSixLevels() async throws {
     let page = try await GraderInWindow(try OneMac(), setUp: GraderTests.sixLevels, width: 800, height: 600)
