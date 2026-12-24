@@ -64,7 +64,10 @@ struct GradebookFrameProofTests {
   }
 
   // A6: a score still in its box is saved when the page is left, the class changes, or what is shown changes.
-  @Test(arguments: ["page", "class", "search", "show", "view"])
+  // The last two leave the page with a box that never had the keyboard.
+  @Test(arguments: [
+    "page", "class", "search", "show", "view", "page, without the keyboard", "page, another window typing",
+  ])
   func savesAScoreStillBeingTyped(when changed: String) async throws {
     let one = try OneClassChanged()
     if changed == "class" { one.serve(mac, others: [one.another(2, "Another Class")]) }
@@ -80,11 +83,14 @@ struct GradebookFrameProofTests {
       try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
     }
     #expect(try await level() != 1)
+    let keeper = try await keepsTheKeyboard(when: changed, from: grid.window)
+    defer { if let other = keeper as? NSWindow { TypingTurn.end(other) } }
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
+    #expect(keeper == nil || grid.field?.text.currentEditor() == nil)
     switch changed {
-    case "page": desk.place = .page(.dashboard)
+    case "page", "page, without the keyboard", "page, another window typing": desk.place = .page(.dashboard)
     case "class": await desk.openClass(try #require(desk.classes.map(\.id).first { $0 != classId }))
     case "search": try await page.write("a")
     case "show": try page.pressInBar(2)
@@ -282,4 +288,52 @@ struct GradebookFrameProofTests {
     let course = try #require(page.desk.classId).rawValue
     #expect(page.opened.map(\.absoluteString) == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
   }
+}
+
+extension GradebookFrameProofTests {
+  /// What keeps the keyboard from the box, for as long as it is held: a view that won't give it up, or another test's
+  /// window with its turn to type, which is how a test's box can go without it.
+  private func keepsTheKeyboard(when changed: String, from window: NSWindow?) async throws -> NSResponder? {
+    switch changed {
+    case "page, without the keyboard": return KeepsTheKeyboard(in: window)
+    case "page, another window typing":
+      let other = NSWindow()
+      try await TypingTurn.take(other)
+      return other
+    default: return nil
+    }
+  }
+
+  // A6: so is a score typed just as the page is left, before its box is up. Nothing here keeps the grid.
+  @Test func savesAScoreTypedAsThePageIsLeft() async throws {
+    let page = try await demo()
+    defer { page.close() }
+    let (desk, classId) = (page.desk, try #require(page.desk.classId))
+    try await until { page.sheet?.rows.isEmpty == false }
+    let sheet = try #require(page.sheet)
+    let column = try #require(
+      sheet.pieces.firstIndex { $0.assessment.scoring == .levels && !$0.assessment.onRubric })
+    let (student, work) = (sheet.rows[0].student.id, sheet.pieces[column].assessment.id)
+    func level() async throws -> Double {
+      try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
+    }
+    #expect(try await level() != 1)
+    page.grid?.choose(Rules.Place(row: 0, column: Double(column)))
+    // The key has its turn only once the page has gone.
+    page.grid?.model.inTurn { try? await until { page.grid == nil } }
+    page.grid?.send(GridKey(name: "1"))
+    desk.place = .page(.dashboard)
+    try await until { try await level() == 1 }
+  }
+}
+
+/// Has the keyboard, and won't give it up.
+private final class KeepsTheKeyboard: NSView {
+  convenience init(in window: NSWindow?) {
+    self.init(frame: .zero)
+    window?.contentView?.addSubview(self)
+    window?.makeFirstResponder(self)
+  }
+  override var acceptsFirstResponder: Bool { true }
+  override func resignFirstResponder() -> Bool { false }
 }
