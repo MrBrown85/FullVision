@@ -94,8 +94,8 @@ function moveLines(classId: ClassId, assessmentId: AssessmentId, isNarrowed: boo
   const all = readAssignments(classId);
   const modules = readModules(classId);
   const own = all.find(({ id }) => id === assessmentId);
-  const folderOf = (moduleId: string | null | undefined) =>
-    modules.find(({ id }) => id === moduleId)?.id ?? (UNGROUPED as string);
+  const folderOf = (moduleId: string | null | undefined): string =>
+    modules.find(({ id }) => id === moduleId)?.id ?? UNGROUPED;
   const beside = all.filter(({ moduleId }) => folderOf(moduleId) === folderOf(own?.moduleId));
   const at = beside.findIndex(({ id }) => id === assessmentId);
   const to = [...modules, { id: UNGROUPED, name: LABELS.ungrouped }].filter(({ id }) => id !== folderOf(own?.moduleId));

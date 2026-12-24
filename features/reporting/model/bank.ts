@@ -41,7 +41,7 @@ const OPENED_BY: Readonly<Partial<Record<BoxKey, PartId>>> = {
 };
 export const partOfBox = (box: BoxKey): PartId | null => OPENED_BY[box] ?? null;
 export const partOfStep = (step: string | null): PartId | null =>
-  PARTS.find(({ steps }) => (steps as readonly string[]).includes(step ?? ''))?.id ?? null;
+  PARTS.find(({ steps }) => steps.some(each => each === step))?.id ?? null;
 export const partName = (part: PartId): string => PARTS.find(({ id }) => id === part)?.name ?? '';
 
 export interface BankLine {
