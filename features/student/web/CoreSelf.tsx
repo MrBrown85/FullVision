@@ -158,10 +158,12 @@ function Words({ answers }: { readonly answers: CoreRow['answers'] }) {
 function Edit(props: { readonly row: CoreRow; readonly term: number | null; readonly onClose: () => void }) {
   const { row, term, onClose } = props;
   const { classId, studentId, shortName } = useWays();
-  const [said, setSaid] = useState(row.start);
+  // As it was when the box opened: a newer one may have come since.
+  const [was] = useState(row.start);
+  const [said, setSaid] = useState(was);
   const { step, words, goal } = said;
   const change = (more: Partial<typeof said>) => setSaid({ ...said, ...more });
-  const isChanged = step !== row.start.step || words !== row.start.words || goal !== row.start.goal;
+  const isChanged = step !== was.step || words !== was.words || goal !== was.goal;
   useUnsaved(`self-assessment ${row.id}`, isChanged);
   const save = (entered: typeof said | null) => {
     setSelfAssessment(classId, studentId, { term, core: row.id }, entered);

@@ -43,8 +43,13 @@ export interface GoalCard {
   readonly hasReflection: boolean;
 }
 
+/** set: those with a goal or a reflection. rest: those with none yet. */
+export type GoalList = 'set' | 'rest';
+
 export interface GoalsShown {
   readonly own: readonly OwnGoal[];
+  /** Every competency, in the class's order: those in `set` and in `rest`. */
+  readonly cards: readonly GoalCard[];
   /** Each competency with a goal or a reflection. */
   readonly set: readonly GoalCard[];
   readonly rest: readonly GoalCard[];
@@ -103,6 +108,7 @@ export const readGoalsShown = kept((classId: ClassId, studentId: StudentId): Goa
   const rest = cards.filter(card => !isSet(card));
   return {
     own: ownOf(classId, studentId),
+    cards,
     set: cards.filter(isSet),
     rest,
     restCount: `${counted(rest.length, 'competency', 'competencies')} with none yet`,
@@ -110,6 +116,16 @@ export const readGoalsShown = kept((classId: ClassId, studentId: StudentId): Goa
     reflected: cards.filter(({ hasReflection }) => hasReflection).length,
   };
 });
+
+/** The two lists, with each competency being written about left in the one it was in: a goal that comes from another
+ * device would move it to the other, and the words being typed would be lost. */
+export function listsOf(
+  { cards, set }: Pick<GoalsShown, 'cards' | 'set'>,
+  writing: ReadonlyMap<CompetencyId, GoalList>,
+): Pick<GoalsShown, 'set' | 'rest'> {
+  const isIn = (card: GoalCard) => (writing.get(card.id) ?? (set.includes(card) ? 'set' : 'rest')) === 'set';
+  return { set: cards.filter(isIn), rest: cards.filter(card => !isIn(card)) };
+}
 
 const goalNow = (classId: ClassId, studentId: StudentId, id: CompetencyId): Goal | null =>
   readGoals(classId, studentId).find(each => each.id === id)?.goal ?? null;
