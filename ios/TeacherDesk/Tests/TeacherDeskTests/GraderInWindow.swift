@@ -120,7 +120,19 @@ final class GraderInWindow {
     }
   }
 
-  private func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
+  /// Drags from here, a step at a time. The button stays down when `lets` is false.
+  func drag(from start: NSPoint, by steps: [NSSize], lets: Bool = true, isDown: Bool = false) throws {
+    let sheet = try #require(sheet)
+    var at = start
+    if !isDown { NSApplication.shared.sendEvent(try mouse(.leftMouseDown, at: at, 1, in: sheet)) }
+    for step in steps {
+      at = NSPoint(x: at.x + step.width, y: at.y + step.height)
+      NSApplication.shared.sendEvent(try mouse(.leftMouseDragged, at: at, 1, in: sheet))
+    }
+    if lets { NSApplication.shared.sendEvent(try mouse(.leftMouseUp, at: at, 1, in: sheet)) }
+  }
+
+  func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
     let box = try #require(spoken.places[name])
     return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
   }

@@ -304,7 +304,7 @@ extension Grader {
     } set: {
       self.grey = ""
       let now = place == self.place ? self.text(in: box) : was
-      self.type(box.takes($0, over: now), was: was, in: box, on: place)
+      self.type(self.fitted(box.takes($0, over: now), from: $0), was: was, in: box, on: place)
     }
   }
 }

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 extension String {
   /// These words, as a box that holds so many letters takes them: what is typed or pasted past that doesn't go in, and
@@ -17,6 +17,32 @@ extension String {
     }
     // Typed over a choice of words with no room for any: they stay.
     return added.isEmpty ? was : start + String(added) + end
+  }
+}
+
+extension NSTextView {
+  /// Takes out what didn't fit in the box, which SwiftUI leaves on screen: what the box holds hasn't changed.
+  func keepOnly(_ fitted: String) {
+    let (now, then) = (Array(string.utf16), Array(fitted.utf16))
+    guard now != then else { return }
+    let shared = min(now.count, then.count)
+    let head = (0..<shared).first { now[$0] != then[$0] } ?? shared
+    let tail = (0..<shared - head).first { now[now.count - 1 - $0] != then[then.count - 1 - $0] } ?? shared - head
+    let back = String(decoding: then[head..<(then.count - tail)], as: UTF16.self)
+    insertText(back, replacementRange: NSRange(location: head, length: now.count - tail - head))
+  }
+}
+
+extension Grader {
+  /// What a box takes of what is typed in it, which is then all it shows.
+  func fitted(_ words: String, from typed: String) -> String {
+    if words != typed, let box = keys?.window?.firstResponder as? NSTextView, let field = box.delegate {
+      DispatchQueue.main.async { [weak box] in
+        // Another box has the same editor once it has the keyboard.
+        if box?.delegate === field { box?.keepOnly(words) }
+      }
+    }
+    return words
   }
 }
 

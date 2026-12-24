@@ -152,7 +152,7 @@ struct MomentList: View {
 
   private func line(_ moment: Rules.MomentLine) -> some View {
     let name = grader.shown.cards.first { $0.rowId == moment.rowId }?.name ?? ""
-    return MomentRow(moment: moment, name: name, shown: shown, listening: grader.work.listening, writing: writing)
+    return MomentRow(moment: moment, name: name, shown: shown, grader: grader, writing: writing)
   }
 }
 
@@ -160,8 +160,10 @@ private struct MomentRow: View {
   let moment: Rules.MomentLine
   let name: String
   let shown: Rules.ListeningShown
-  let listening: Listening
+  let grader: Grader
   let writing: FocusState<Door.MomentId?>.Binding
+
+  private var listening: Listening { grader.work.listening }
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
@@ -179,7 +181,8 @@ private struct MomentRow: View {
         text: Binding {
           listening.text(of: moment)
         } set: {
-          listening.type($0.fitted(in: Int(shown.longest), over: listening.text(of: moment)), in: moment.id)
+          let words = $0.fitted(in: Int(shown.longest), over: listening.text(of: moment))
+          listening.type(grader.fitted(words, from: $0), in: moment.id)
         }, axis: .vertical
       )
       .textFieldStyle(.plain)

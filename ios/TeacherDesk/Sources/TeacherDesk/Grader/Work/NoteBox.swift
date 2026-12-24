@@ -69,6 +69,7 @@ struct NewNoteBox: View {
           .focused($isIn)
           .onSubmit(save)
           .onExitCommand(perform: drop)
+          .onChange(of: text) { was, now in text = now.fitted(in: Self.longest, over: was) }
           .accessibilityLabel(Labels.noteTool)
           .padding(Look.space2)
           .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
@@ -92,8 +93,8 @@ struct NewNoteBox: View {
     Binding {
       text
     } set: {
-      text = $0.fitted(in: Self.longest, over: text)
-      look.noteText = text
+      look.noteText = $0.fitted(in: Self.longest, over: text)
+      text = $0
     }
   }
 
