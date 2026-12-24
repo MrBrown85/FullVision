@@ -339,6 +339,7 @@ test.describe('signed in', () => {
         if (!navigator.onLine) return { data: null, error: { message: 'Failed to fetch' } };
         const rows = JSON.parse(localStorage.getItem('older'));
         if (name !== 'get_observations') {
+          // The real server says this only to a version it knows. Said here to any, so the class brings nothing.
           if (name === 'get_class_bundle' && localStorage.getItem('unchanged'))
             return { data: { not_modified: true, version: params.p_if_version ?? 1 } };
           const answer = await rpc(name, params);
