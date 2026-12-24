@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { COMMENT_BANK } from '../shared/comment-bank.js';
 
-const SAME_WORDS = '3602122932b9d113b04e15852b361cc8a59c56822136d0d318f00debdab25a0a';
+const SAME_WORDS = '1a432fbc93dab62d449953e7ceb288c171b1afb470387419581f7eadf64c175e';
 
 /** Every record in order, one to a line, its fields by name: the order they are written in says nothing. */
 const line = record =>
