@@ -9,7 +9,11 @@ import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { Said } from './Said.tsx';
-import { NoWork, StudentWork } from './StudentWork.tsx';
+import { EdgeHandle } from './pane/EdgeHandle.tsx';
+import { NoWork, StudentWork } from './pane/StudentWork.tsx';
+import { useEdge } from './pane/useEdge.ts';
+import type { Look } from './pane/useLook.ts';
+import { useLook } from './pane/useLook.ts';
 import { useGrader } from './useGrader.ts';
 import { useToldHere } from './ToldMessage.tsx';
 import { useKeys } from './useKeys.ts';
@@ -41,15 +45,35 @@ export function Grader(props: GraderProps) {
   );
 }
 
+/** Narrower than this, the work is over the rubric and there is no edge between them. */
+const STACKED = 900;
+/** The rubric over the work stands off the page's edge. */
+const OFF_EDGE = 8;
+const MARGIN = 24;
+
+/** The two halves of the page: whether the work has its own, and where the edge between them is. */
+function useHalves(shown: GraderShown, total: number) {
+  const { studentId, assessmentId, classId } = shown.cell;
+  const side = useSide(classId, `${studentId} ${assessmentId}`, shown.work);
+  const look = useLook();
+  const edge = useEdge(look, total);
+  const hasEdge = side.isBeside && total + MARGIN > STACKED;
+  const isOver = hasEdge && edge.at.place === 'over';
+  return {
+    ...side,
+    look,
+    edge: hasEdge ? edge : null,
+    over: hasEdge ? { isOn: isOver, onToggle: edge.toggleOver } : null,
+    room: { width: hasEdge && !isOver ? total - edge.width : total, covered: isOver ? edge.width + OFF_EDGE : 0 },
+  };
+}
+
 function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: Grading; shown: GraderShown }) {
   const card = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
-  const told = useToldHere();
-  const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
-  const { studentId, assessmentId, classId } = shown.cell;
-  const { isBeside, wasBeside, tryAgain, openWork } = useSide(classId, `${studentId} ${assessmentId}`, shown.work);
+  const { isBeside, wasBeside, tryAgain, openWork, look, edge, over, room } = useHalves(shown, useWidth(card));
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   // Whoever is open: a piece shows work for all of the class or for nobody.
   const isShort = !wasBeside && SHORT.includes(shown.kind);
@@ -58,30 +82,25 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
-  useStep(studentId, page, work);
+  useStep(shown.cell.studentId, page, work);
   return (
     <Modal
       ref={card}
       className={css['card'] ?? ''}
       data-with-work={isBeside ? '' : undefined}
       data-short={isShort || undefined}
+      data-over={over?.isOn || undefined}
+      data-dragging={edge?.isDragging || undefined}
+      data-glides={edge?.glides || undefined}
+      style={edge ? { '--rubric': `${edge.width}px` } : {}}
     >
       <Dialog ref={page} className={css['page'] ?? ''}>
-        <Bar grading={grading} shown={shown} hasWords={hasWords} onOpenWork={openWork} />
+        <Bar grading={grading} shown={shown} hasWords={hasWords} onOpenWork={openWork} over={over} />
         <div className={css['sides']}>
-          {isBeside && <WorkSide shown={shown} pictures={pictures} />}
+          {isBeside && <WorkSide grading={grading} shown={shown} look={look} {...room} />}
           <div className={css['grading']}>
-            <div ref={work} className={css['work']}>
-              <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
-            </div>
-            {/* Under the cards, so it moves none of them as it comes and goes. */}
-            {shown.workFailed && (
-              <div className={css['failed']}>
-                <Said words={shown.workFailed} onAgain={tryAgain} />
-              </div>
-            )}
-            <div ref={told} className={css['told']} />
-            <Foot grading={grading} shown={shown} isShort={isShort} />
+            {edge && <EdgeHandle edge={edge} view={look.view} />}
+            <GradingSide {...{ grading, shown, work, width, hasWords, isShort, tryAgain }} />
           </div>
         </div>
         {grading.question}
@@ -90,12 +109,47 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   );
 }
 
-const WorkSide = ({ shown, pictures }: { shown: GraderShown; pictures: ReturnType<typeof usePictures> }) =>
-  shown.work ? (
-    <StudentWork key={shown.workCell.studentId} cell={shown.workCell} work={shown.work} pictures={pictures} />
-  ) : (
-    <NoWork words={shown.noWork} />
+function GradingSide(props: {
+  readonly grading: Grading;
+  readonly shown: GraderShown;
+  readonly work: RefObject<HTMLDivElement | null>;
+  readonly width: number;
+  readonly hasWords: boolean;
+  readonly isShort: boolean;
+  readonly tryAgain: () => void;
+}) {
+  const { grading, shown, work, width, hasWords } = props;
+  const told = useToldHere();
+  return (
+    <>
+      <div ref={work} className={css['work']}>
+        <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+      </div>
+      {/* Under the cards, so it moves none of them as it comes and goes. */}
+      {shown.workFailed && (
+        <div className={css['failed']}>
+          <Said words={shown.workFailed} onAgain={props.tryAgain} />
+        </div>
+      )}
+      <div ref={told} className={css['told']} />
+      <Foot grading={grading} shown={shown} isShort={props.isShort} />
+    </>
   );
+}
+
+function WorkSide(props: {
+  readonly grading: Grading;
+  readonly shown: GraderShown;
+  readonly look: Look;
+  readonly width: number;
+  readonly covered: number;
+}) {
+  const { grading, shown, ...room } = props;
+  const pictures = usePictures(grading.place, shown);
+  if (!shown.work) return <NoWork words={shown.noWork} />;
+  const { workCell, work } = shown;
+  return <StudentWork key={workCell.studentId} cell={workCell} work={work} pictures={pictures} {...room} />;
+}
 
 /** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */
 function useStep(studentId: StudentId, page: RefObject<HTMLElement | null>, work: RefObject<HTMLElement | null>): void {

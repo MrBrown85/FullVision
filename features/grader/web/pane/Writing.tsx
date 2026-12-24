@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import type { HandInId } from '../../../data-api/ids.ts';
-import type { Cell } from '../../../data-api/marks.ts';
-import type { WritingBlock, WritingLine, WritingRun } from '../../../data-api/studentWork.ts';
-import { openWriting } from '../../../data-api/studentWork.ts';
-import { LABELS } from '../model/labels.ts';
-import { Said } from './Said.tsx';
+import type { HandInId } from '../../../../data-api/ids.ts';
+import type { Cell } from '../../../../data-api/marks.ts';
+import type { WritingBlock, WritingLine, WritingRun } from '../../../../data-api/studentWork.ts';
+import { openWriting } from '../../../../data-api/studentWork.ts';
+import { LABELS } from '../../model/labels.ts';
+import type { Room } from '../../model/view.ts';
+import { Said } from '../Said.tsx';
 import css from './Writing.module.css';
+
+/** The words' size at 100%, in pixels. */
+const READ_AT = 16;
 
 interface Opened {
   /** Whose it is: what comes for one hand-in is never drawn for another. */
@@ -35,13 +39,21 @@ function useWriting({ classId, assessmentId, studentId }: Cell, id: HandInId) {
   return { opened: opened?.id === id ? opened : null, again };
 }
 
-/** What a student typed, on a white sheet the width of a page. */
-export function Writing(props: { readonly cell: Cell; readonly id: HandInId; readonly by: string }) {
+/** What a student typed, on a white sheet the width of a page and at least as tall. Its words keep a size to read at, and
+    grow with the zoom. */
+export function Writing(props: {
+  readonly cell: Cell;
+  readonly id: HandInId;
+  readonly by: string;
+  readonly size: Room;
+  readonly zoom: number;
+}) {
+  const { width, height } = props.size;
   const { opened, again } = useWriting(props.cell, props.id);
   return (
-    <section className={css['whole']} aria-label={props.by || LABELS.writing}>
+    <section className={css['whole']} style={{ width }} data-sheet="writing" aria-label={props.by || LABELS.writing}>
       {props.by && <h3 className={css['by']}>{props.by}</h3>}
-      <div className={css['sheet']}>
+      <div className={css['sheet']} style={{ minHeight: height, fontSize: (READ_AT * props.zoom) / 100 }}>
         {!opened && <Said words={LABELS.writingOpening} />}
         {opened && !opened.blocks && <Said words={LABELS.writingFailed} onAgain={again} />}
         {opened?.blocks?.map((block, at) => (

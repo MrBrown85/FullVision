@@ -116,8 +116,41 @@
   --side: var(--space-3);
 
   flex: none;
-  width: min(clamp(560px, 42vw, 760px), 100% - 540px);
+  width: var(--rubric, 560px);
   border-left: 1px solid var(--divider-strong);
+}
+
+/* Over the work, which keeps its whole width under it: a card standing off the page's edge. */
+.card[data-over] .sides {
+  position: relative;
+}
+
+.card[data-over] .grading {
+  position: absolute;
+  inset: var(--space-2) var(--space-2) var(--space-2) auto;
+  z-index: 5;
+  border-left: 0;
+  border-radius: var(--radius-xl);
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--divider-strong),
+    var(--shadow-lg);
+}
+
+.card[data-over] .grading > footer {
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+}
+
+/* The edge follows the pointer one to one. */
+.card[data-dragging] {
+  user-select: none;
+  cursor: col-resize;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card[data-glides]:not([data-dragging]) .grading {
+    transition: width 180ms var(--ease-out);
+  }
 }
 
 /* The message is over the end of the work, beside Return and clear of the levels. */

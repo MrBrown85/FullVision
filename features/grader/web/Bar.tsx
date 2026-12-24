@@ -1,5 +1,6 @@
 import { Heading } from 'react-aria-components';
 import { setLevelWords } from '../../../data-api/grading.ts';
+import type { Action } from '../../../ui/ActionMenu.tsx';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { ChoiceMenu } from '../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
@@ -10,21 +11,31 @@ import css from './Bar.module.css';
 import type { Grading } from './useGrader.ts';
 import { WorkChips } from './WorkChips.tsx';
 
-/** Whose grade it is, on what, and Done. */
-export function Bar(props: {
+/** What ⋯ holds, each only where it works. */
+function actionsOf({ shown, hasWords, over }: BarProps): readonly Action[] {
+  return [
+    ...(shown.offersLevelWords
+      ? [{ name: LABELS.levelWords, isOn: hasWords, onChoose: () => setLevelWords(hasWords ? 'hide' : 'show') }]
+      : []),
+    ...(over ? [{ name: LABELS.rubricOver, isOn: over.isOn, onChoose: over.onToggle }] : []),
+  ];
+}
+
+interface BarProps {
   readonly grading: Grading;
   readonly shown: GraderShown;
   readonly hasWords: boolean;
   /** Where work is in and has no half of the page: the class's list came after the page opened. */
   readonly onOpenWork: (() => void) | undefined;
-}) {
-  const { bar, show, offersLevelWords } = props.shown;
+  /** Rubric Over the Work. Null with no work beside it, or one above the other. */
+  readonly over: { readonly isOn: boolean; readonly onToggle: () => void } | null;
+}
+
+/** Whose grade it is, on what, and Done. */
+export function Bar(props: BarProps) {
+  const { bar, show } = props.shown;
   const { goTo, close } = props.grading;
-  const levelWords = {
-    name: LABELS.levelWords,
-    isOn: props.hasWords,
-    onChoose: () => setLevelWords(props.hasWords ? 'hide' : 'show'),
-  };
+  const actions = actionsOf(props);
   return (
     <header className={css['bar']}>
       <div className={css['who']}>
@@ -49,8 +60,8 @@ export function Bar(props: {
       </div>
       <div className={css['end']}>
         {show && <Show grading={props.grading} show={show} />}
-        {offersLevelWords && (
-          <ActionMenu label={LABELS.more} actions={[levelWords]}>
+        {actions.length > 0 && (
+          <ActionMenu label={LABELS.more} actions={actions}>
             <Icon name="more" />
           </ActionMenu>
         )}
