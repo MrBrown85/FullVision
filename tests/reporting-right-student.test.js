@@ -221,3 +221,16 @@ it('a competency taken off Proficiency is still the one Next Steps and Progress 
   expect(of(after, 'steps')).toEqual(of(before, 'steps'));
   expect(of(after, 'steps').steps[0].name).toBe(name);
 });
+
+it('gives the student page no report comment, attendance, work habits or approval (AC3)', () => {
+  const page = () => {
+    noteChoice();
+    return JSON.stringify([StudentView.reply(CID, 'st1'), StudentView.fromCache(CID, 'st1', { learning: true })]);
+  };
+  const before = page();
+  expect(before.length).toBeGreaterThan(1000);
+  saveCommentChange(placeOf('st1'), { words: 'Ready to print.', approvedAt: '2026-12-01T18:00:00Z' });
+  saveAttendance(placeOf('st1'), 41, 17);
+  upsertTermRating(CID, 'st1', `term-${REPORT}`, { habits: { ready: 1, others: 1 }, reportingBasis: 'ie' });
+  expect(page()).toBe(before);
+});
