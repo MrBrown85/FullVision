@@ -23,7 +23,6 @@
   height: 12px;
   border-radius: 3px;
   background: var(--level);
-  forced-color-adjust: none; /* the colour is what it says, and High Contrast would take it away */
 }
 
 .gap {
@@ -46,5 +45,13 @@
   .key {
     gap: var(--space-1) var(--space-3);
     padding-top: var(--space-1);
+  }
+}
+
+/* No score has its level's colour here, so there is none to explain. */
+@media (forced-colors: active) {
+  .entry[data-mark^='level'],
+  .gap {
+    display: none;
   }
 }
