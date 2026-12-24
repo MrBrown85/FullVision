@@ -127,6 +127,7 @@ private struct GraderTop: View {
           .layoutPriority(1)
           .help(bar.name)
           .accessibilityAddTraits(.isHeader)
+        if let printed = bar.printed { PrintedStamp(printed: printed) }
         if !bar.count.isEmpty {
           Text(bar.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
         }
