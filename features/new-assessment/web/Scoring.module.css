@@ -19,8 +19,9 @@
   width: 96px;
 }
 
+/* As tall as the box beside it on one line, and close together on two. */
 .settings > p {
-  line-height: 40px;
+  padding-block: calc((40px - 1lh) / 2);
 }
 
 /* Level with the middle of the taller box beside it. */
