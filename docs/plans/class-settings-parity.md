@@ -96,6 +96,7 @@ Kept elsewhere: the account and Demo Mode in `settings-parity.md`; the button th
 | C18 | Escape or a click outside closes it. If anything changed, "Changes to Rowan not saved" offers Undo, which opens it again as it was                                                                                | `u/edit` (not a click outside)                               | ✓   |     |
 | C19 | Tab stays inside; the focus returns to Edit Student, even if the page was redrawn                                                                                                                                 | `u/edit` (not a redraw)                                      |     |     |
 | C20 | Controls are 44 px high                                                                                                                                                                                           | `e/edit-student-dialog`                                      |     |     |
+| C21 | In Add Student, resting on a designation or ELL says what it is, as in Edit Student                                                                                                                               | None found                                                   |     |     |
 
 ## The Student Table
 
@@ -299,6 +300,7 @@ Kept elsewhere: the account and Demo Mode in `settings-parity.md`; the button th
 | J20 | The panel closes with Class Settings or another class                                                                                                                                                                                          | `u/student-page-students` (Class Settings)          |     |     |
 | J21 | What a student has opened of their feedback shows nowhere, until Colin decides                                                                                                                                                                 | `u/student-page-students`                           |     |     |
 | J22 | The panel slides in from the right, or only fades under Reduce Motion. On an upright iPad its controls and the list's boxes are 44 px, and on an iPad mini it takes the full width                                                             | None found                                          |     |     |
+| J23 | Resting on each button over ticked students says what it does to what they see: "Their page is turned off until you resume it.", "They follow the class’s Show Overall Grade setting."                                                         | None found                                          |     |     |
 
 ## The First Class and New Class
 
@@ -337,6 +339,7 @@ Kept elsewhere: the account and Demo Mode in `settings-parity.md`; the button th
 | K31 | If a course has left the curriculum, Re-link names it and ticks the courses that replace it, or asks which this class teaches                                                                                                                                   | `u/curriculum` (not the asking)                                                                                                            | ✓   |     |
 | K32 | Ticking a course never moves Next. Your Class, and Back, Cancel, Next and Create Class at the foot, stay in view as a long step scrolls                                                                                                                         | `e/new-class-wizard` (Next, and Create Class)                                                                                              |     |     |
 | K33 | Two classes made from the same course each keep their own folders and competencies                                                                                                                                                                              | `u/curriculum`                                                                                                                             | ✓   |     |
+| K34 | Grades Show As and Calculation Method explain the one chosen in full, the method with a worked example                                                                                                                                                          | None found                                                                                                                                 |     |     |
 
 ## Reflect
 
@@ -731,6 +734,7 @@ Kept elsewhere: the account and Demo Mode in `settings-parity.md`; the button th
 | AA23 | The class's courses also decide what is offered elsewhere, such as DIBELS and the six-point writing guides                                                                                                                                                                                       | `u/dibels-offered`                       | ✓   |     |
 | AA24 | When only the linked courses changed, the foot reads "No competency changes. Apply saves the new curriculum link." and Apply Changes works                                                                                                                                                       | None found                               | ✓   |     |
 | AA25 | From a file the review says "In the File, Not in Your Class", "Use the File's Version", "Not in the file." and "Already Match the File"                                                                                                                                                          | None found                               | ✓   |     |
+| AA26 | Import / Export says what each does: the file’s five columns, and that changes are shown before anything is added. With no competencies the tab names the three ways to add them                                                                                                                 | None found                               |     |     |
 
 ## Keys, Touch, Narrow Windows and Demo Mode
 
