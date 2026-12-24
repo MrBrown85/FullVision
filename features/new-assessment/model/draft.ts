@@ -4,7 +4,7 @@ import type { WorkChoices, NewAssessment } from '../../../data-api/assessmentFie
 import { ALONE, FIRST_KIND } from '../../../data-api/assessmentFields.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
 import { readClass } from '../../../data-api/classes.ts';
-import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
+import type { ClassId, CompetencyId, RubricId } from '../../../data-api/ids.ts';
 import type { Rubric } from '../../../data-api/newAssessment.ts';
 import { newAssessmentId, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
@@ -47,6 +47,8 @@ export interface AssessmentDraft extends WorkChoices {
 
 /** What a link to the form already chose. Days as YYYY-MM-DD, '' for none. */
 export interface FormLink {
+  /** A rubric of the class's to start on: Use in New Assessment. */
+  readonly rubricId?: RubricId | null;
   readonly competencyIds: readonly CompetencyId[];
   readonly assigned: string;
   readonly due: string;
@@ -64,6 +66,7 @@ function weekAfter(day: string): string {
 export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
   const { scoring } = readFormStart(classId);
   const assigned = link.assigned || readToday(classId);
+  const { rubricId = null } = link;
   return {
     id: newAssessmentId(),
     title: '',
@@ -73,10 +76,10 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
     assigned,
     due: link.due || weekAfter(assigned),
     followed: assigned,
-    scoring: scoring ?? 'rubric',
-    isAsLast: scoring !== null,
+    scoring: rubricId ? 'rubric' : (scoring ?? 'rubric'),
+    isAsLast: scoring !== null && !rubricId,
     points: '100',
-    rubricId: null,
+    rubricId,
     competencyIds: readChoosable(classId).flatMap(({ id }) => (link.competencyIds.includes(id) ? id : [])),
     kind: FIRST_KIND,
     core: [],

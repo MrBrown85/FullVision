@@ -1,11 +1,13 @@
-// The teacher's other classes beside this one, where its work can be copied.
+// The teacher's other classes beside this one: its sections, where its work can be copied, and the copies already there.
 // The rules are today's (teacher/assessment-copy.ts), which has no home in shared/.
 import { kept } from './changes.ts';
 import { readClass } from './classes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
-import { toClassId } from './ids.ts';
+import type { AssessmentId, ClassId } from './ids.ts';
+import { toAssessmentId, toClassId } from './ids.ts';
 import './layer.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { COURSES } from '../shared/data.ts';
 
 export interface OtherClass {
@@ -15,6 +17,14 @@ export interface OtherClass {
   /** "Block A" */
   readonly shortName: string;
   readonly isSameCourse: boolean;
+}
+
+/** The same work in another class. */
+export interface CopyThere {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+  readonly name: string;
+  readonly shortName: string;
 }
 
 const plain = (name: string): string => name.toLowerCase().replaceAll(/\s+/g, ' ').trim();
@@ -67,3 +77,44 @@ export const readOtherClasses = kept((classId: ClassId): readonly OtherClass[] =
     })
     .sort((a, b) => Number(b.isSameCourse) - Number(a.isSameCourse) || a.name.localeCompare(b.name)),
 );
+
+/** This class and its other sections, for a switch between them. None when there are no others, or more than three. */
+export const readSections = kept((classId: ClassId): readonly Omit<OtherClass, 'isSameCourse'>[] => {
+  const others = readOtherClasses(classId).filter(each => each.isSameCourse);
+  const own = readClass(classId);
+  if (!own || !others.length || others.length > 3) return [];
+  return [
+    { id: classId, name: own.name, shortName: sectionName(own.name) },
+    ...others.map(({ id, name, shortName }) => ({ id, name, shortName })),
+  ];
+});
+
+/** By assessment, the copies of it in the classes this device has. */
+export const readCopiesThere = kept((classId: ClassId): Readonly<Record<AssessmentId, readonly CopyThere[]>> => {
+  const copies = new Map<unknown, CopyThere[]>();
+  for (const { id: other, name, shortName } of readOtherClasses(classId))
+    for (const row of listOf(getAssessments(other)).map(fieldsOf)) {
+      const group = row['copyGroup'];
+      if (!group) continue;
+      const copy = { classId: other, assessmentId: toAssessmentId(row['id']), name, shortName };
+      copies.set(group, [...(copies.get(group) ?? []), copy]);
+    }
+  return Object.fromEntries(
+    listOf(getAssessments(classId))
+      .map(fieldsOf)
+      .flatMap(row => {
+        const there = row['copyGroup'] ? copies.get(row['copyGroup']) : undefined;
+        return there ? [[textOf(row['id']), there]] : [];
+      }),
+  );
+});
+
+const lastAt = (classId: ClassId): string => `gb-add-from-${classId}`;
+
+/** The class work was last brought here from, on this device. Null for none, or one gone since. */
+export const readLastFrom = (classId: ClassId): ClassId | null =>
+  readOtherClasses(classId).find(({ id }) => id === _safeParseLS(lastAt(classId), null))?.id ?? null;
+
+export function keepLastFrom(classId: ClassId, from: ClassId): void {
+  _safeLSSet(lastAt(classId), JSON.stringify(from));
+}

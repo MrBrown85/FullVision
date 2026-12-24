@@ -1,0 +1,158 @@
+// Grading in a card on the rebuilt Assignments page, and what else a card and a folder save. Each test names the lines of
+// docs/plans/assignments-parity.md it holds. What a level or a status does is held by the Grader's own specs.
+import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
+
+const card = (page, title) => page.getByRole('article', { name: title, exact: true });
+const opener = (page, title) => card(page, title).getByRole('button', { name: title, exact: true });
+const message = page => page.getByRole('alert');
+const choose = async (page, title, ...lines) => {
+  await opener(page, title).hover(); // a closed card's buttons come up under the pointer
+  await card(page, title)
+    .getByRole('button', { name: `More for ${title}` })
+    .click();
+  for (const name of lines) await page.getByRole('menuitem', { name, exact: true }).click();
+};
+const nav = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+/** What this device holds of the class. */
+const held = (page, part) => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), `gb-${part}-sci8`);
+
+const QUIZ = 'Cell Structure Quiz';
+const RUBRIC = 'Cell Microscope Lab';
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+test.beforeEach(async ({ page }) => {
+  await openDemo(page);
+  await nav(page, 'Assignments').click();
+  await expect(page.getByRole('article').first()).toBeVisible();
+});
+
+test('points save as a box is left, a score past the limit doesn’t, and N marks Missing and goes on (G8 G10 G11 G13 G14)', async ({
+  page,
+}) => {
+  await opener(page, QUIZ).click();
+  const scores = card(page, QUIZ).getByRole('textbox', { name: /^Score for/ });
+  const [first, second] = [scores.nth(0), scores.nth(1)];
+  await first.fill('6.5');
+  await expect(card(page, QUIZ).getByText('65%', { exact: true })).toBeVisible();
+  await first.press('Enter');
+  await expect(second).toBeFocused();
+  await expect(first).toHaveValue('6.5');
+  await second.fill('155');
+  await second.press('Enter');
+  await expect(message(page)).toContainText('155 was not saved. This is out of 10');
+  const unmarked = await second.inputValue();
+  expect(unmarked).not.toBe('155');
+  await second.focus();
+  await second.press('n');
+  await expect(second).toBeDisabled();
+  await expect(card(page, QUIZ).getByText('2 Missing')).toBeVisible();
+  await page.reload();
+  await opener(page, QUIZ).click();
+  await expect(first).toHaveValue('6.5');
+  await expect(second).toBeDisabled();
+});
+
+test('a level saves by key and by click, the same one again clears it with Undo, and Fill Row has Undo (G21 G22 G24)', async ({
+  page,
+}) => {
+  await opener(page, RUBRIC).click();
+  const block = card(page, RUBRIC).locator('section').first();
+  const rows = block.locator('[data-row]');
+  const chosen = row => row.getByRole('button', { pressed: true }).filter({ hasText: /[A-Z][a-z]+ing|Proficient/ });
+  await rows.nth(0).focus();
+  await page.keyboard.press('2');
+  await expect(chosen(rows.nth(0))).toHaveText('Developing');
+  await expect(rows.nth(1)).toBeFocused();
+  await rows.nth(0).getByRole('button', { name: 'Developing', exact: true }).click();
+  await expect(chosen(rows.nth(0))).toHaveCount(0);
+  await message(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(chosen(rows.nth(0))).toHaveText('Developing');
+
+  await block.getByRole('button', { name: 'Set this student’s levels' }).click();
+  await page.getByRole('menuitem', { name: 'Emerging' }).click();
+  for (const row of await rows.all()) await expect(chosen(row)).toHaveText('Emerging');
+  await message(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(chosen(rows.nth(0))).toHaveText('Developing');
+});
+
+test('a block’s Return can be undone before it goes, and a card’s asks and names who (H5 H6 H12)', async ({ page }) => {
+  const LAB = 'Light Refraction Lab';
+  await opener(page, LAB).click();
+  const give = card(page, LAB)
+    .getByRole('button', { name: /^Return, / })
+    .first();
+  await give.click();
+  await expect(message(page)).toContainText('Returning to ');
+  await message(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(give).toBeEnabled();
+  const all = card(page, LAB).getByRole('button', { name: /^Return \d+ Graded/ });
+  const count = Number((await all.textContent()).match(/\d+/)[0]);
+  await all.click();
+  const box = page.getByRole('alertdialog');
+  await expect(box).toContainText(count === 1 ? 'Return 1 Grade' : `Return ${count} Grades Now?`);
+  await box.getByRole('button', { name: `Return ${count} Graded` }).click();
+  await expect(all).toHaveCount(0);
+  await expect(card(page, LAB).getByText('To Return')).toHaveCount(0);
+});
+
+test('Show keeps only its work, what is graded stays listed, and one student is every card’s (C13 C18 C20 G2 G3)', async ({
+  page,
+}) => {
+  const everything = await page.getByRole('article').count();
+  const show = page.getByRole('group', { name: 'Show', exact: true });
+  await show.getByRole('button', { name: /^To Grade/ }).click();
+  const waiting = await page.getByRole('article').count();
+  expect(waiting).toBeGreaterThan(0);
+  expect(waiting).toBeLessThan(everything);
+  await show.getByRole('button', { name: /^To Grade/ }).click();
+  await expect(page.getByRole('article')).toHaveCount(everything);
+
+  await page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').nth(2).click();
+  await expect(page.getByText(/^Grading: /)).toBeVisible();
+  await expect(opener(page, QUIZ)).toHaveAttribute('aria-expanded', 'true');
+  await expect(card(page, QUIZ).getByRole('textbox', { name: /^Score for/ })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Show All Students' }).click();
+  await expect(opener(page, QUIZ)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a Draft is assigned from its card, and unassigned again while nothing is on it (E16 M5)', async ({ page }) => {
+  const DRAFT = 'Data Patterns Quick Check';
+  const find = async () => (await held(page, 'assessments')).find(({ title }) => title === DRAFT);
+  expect((await find()).isDraft).toBe(true);
+  await opener(page, DRAFT).click();
+  await card(page, DRAFT)
+    .getByRole('button', { name: `Assign ${DRAFT}` })
+    .click();
+  await expect.poll(async () => (await find()).isDraft).toBeFalsy();
+  await choose(page, DRAFT, 'Unassign');
+  await expect.poll(async () => (await find()).isDraft).toBe(true);
+});
+
+test('a card moves by its grip and by its menu, and a module is made and named (F2 F5 F13 F15)', async ({ page }) => {
+  await page.getByRole('button', { name: '+ Add Module' }).click();
+  const name = page.getByRole('textbox', { name: 'Module name' }).last();
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Space');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await held(page, 'modules')).at(-1).name).toBe('Space');
+  await choose(page, QUIZ, 'Move To…', 'Space');
+  const space = (await held(page, 'modules')).at(-1).id;
+  await expect(page.locator(`[data-folder="${space}"]`).getByRole('article')).toHaveCount(1);
+
+  const [from, to] = ['Body Systems Quiz', 'Disease Research Poster'];
+  const grip = card(page, from).getByTitle('Drag to reorder');
+  await grip.scrollIntoViewIfNeeded();
+  const [a, b] = [await grip.boundingBox(), await card(page, to).boundingBox()];
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 80, b.y + b.height - 6, { steps: 8 });
+  await page.mouse.up();
+  const titles = page.locator('[data-folder]').first().getByRole('article');
+  await expect
+    .poll(async () => titles.evaluateAll(list => list.map(each => each.getAttribute('aria-label'))))
+    .toEqual(expect.arrayContaining([from, to]));
+  const order = await titles.evaluateAll(list => list.map(each => each.getAttribute('aria-label')));
+  expect(order.indexOf(from)).toBe(order.indexOf(to) + 1);
+});

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from '@tanstack/react-router';
+import { readAssignView } from '../data-api/assignView.ts';
 import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
@@ -17,7 +18,9 @@ export function Frame() {
   const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
   const page = useLocation({ select: ({ pathname }) => pathname });
-  const hasList = !WITHOUT_LIST.includes(page);
+  // The calendar and Bulk Edit want the room, and show nothing about students.
+  const isWide = useDoor(readAssignView) !== 'assess' && page === '/assignments';
+  const hasList = !WITHOUT_LIST.includes(page) && !isWide;
   // The Dashboard keeps the class that was open until the next has loaded, and so does the list beside it.
   const shownId = useShownClass(page === '/dashboard');
   const beside = hasList && (

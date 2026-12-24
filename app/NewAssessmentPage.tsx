@@ -5,6 +5,7 @@ import type { AssessmentId, ClassId } from '../data-api/ids.ts';
 import { assessmentIdNow, toAssessmentId, toCompetencyId } from '../data-api/ids.ts';
 import { fieldsOf } from '../data-api/check.ts';
 import { readClassProblem } from '../data-api/classes.ts';
+import { readRubrics } from '../data-api/newAssessment.ts';
 import { CLASS_NOT_READ } from '../data-api/notRead.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { NO_LINK } from '../features/new-assessment/model/draft.ts';
@@ -28,7 +29,7 @@ import { useTitle } from './useTitle.ts';
 /** A new assessment for the class the address names, or the open one, or with `edit` one of its own to change. It stays
     that class's while it is filled in. */
 export function NewAssessmentPage() {
-  const { course, edit, competencies, assigned, due } = useSearch({ from: `/frame${NEW_ASSESSMENT_PAGE}` });
+  const { course, edit, competencies, assigned, due, rubric } = useSearch({ from: `/frame${NEW_ASSESSMENT_PAGE}` });
   const answer = useClassFor(course);
   useTitle(edit ? 'FullVision — Edit Assessment' : 'FullVision — New Assessment');
   if (answer === 'opening') return <Opening />;
@@ -40,6 +41,7 @@ export function NewAssessmentPage() {
     );
   const { classId } = answer;
   const link = {
+    rubricId: readRubrics(classId).find(({ id }) => id === rubric)?.id ?? null,
     competencyIds: (competencies ?? '').split(',').filter(Boolean).map(toCompetencyId),
     assigned: assigned ?? '',
     due: due ?? '',

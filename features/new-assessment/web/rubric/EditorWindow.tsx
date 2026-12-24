@@ -29,6 +29,8 @@ interface Props {
   /** `canUndo`: it can be put back, with the scores it had. */
   readonly onSave: (rubric: WholeRubric, movesGrades: boolean, canUndo: boolean) => void;
   readonly onClose: () => void;
+  /** The Rubric Bank asks about grades itself, with its other questions. */
+  readonly isAskedLater?: boolean;
 }
 
 function useWindow(props: Props) {
@@ -44,7 +46,7 @@ function useWindow(props: Props) {
   const save = async (now: WholeRubric) => {
     const canUndo = canTakeBack(was, now, scored);
     const isMoved = movesPast(was, now, students);
-    if (isMoved && !(await ask(rubricMoves(was, students, canUndo)))) return;
+    if (isMoved && !props.isAskedLater && !(await ask(rubricMoves(was, students, canUndo)))) return;
     props.onSave(now, isMoved, canUndo);
   };
   return { rubric, setRubric, scored, box, leave: () => void close().catch(reportError), save };

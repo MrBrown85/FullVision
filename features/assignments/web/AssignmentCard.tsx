@@ -1,47 +1,185 @@
+import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
+import { askForSentWork } from '../../../data-api/classAssignments.ts';
+import { assignDrafts } from '../../../data-api/drafts.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
+import type { WorkCard } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
-import type { WorkCard } from '../model/list.ts';
+import { pressCard, pressCategory } from '../model/asked.ts';
+import { cardReturned, readCardReturn } from '../model/returning.ts';
 import css from './AssignmentCard.module.css';
 import { CardChip } from './CardChip.tsx';
+import { CardMenu } from './CardMenu.tsx';
+import { CardGrading } from './grading/CardGrading.tsx';
+import { usePage } from './pageContext.ts';
 
 /** One piece of work: what it is, when, and how its marking stands. Its title opens it. */
 export function AssignmentCard(props: {
   readonly card: WorkCard;
   /** h3 in a module's folder, h2 in a class with none. */
   readonly Title: 'h2' | 'h3';
-  /** This work in today's FullVision, where it is graded, edited and returned. */
-  readonly todayPage: string;
-  readonly onPress: () => void;
+  /** What it is dragged by. */
+  readonly grip: ReactNode;
+  /** A link opened it: its top is brought into view. */
+  readonly isAsked: boolean;
 }) {
   const { card, Title } = props;
+  const { classId, change } = usePage();
+  const whole = useRef<HTMLElement>(null);
+  const { isAsked } = props;
+  useEffect(() => {
+    if (isAsked) whole.current?.scrollIntoView({ block: 'start' });
+  }, [isAsked]);
+  const press = () => {
+    change(was => pressCard(was, card.id));
+    askForSentWork(classId).catch(reportError);
+  };
   return (
-    <article className={css['card']} data-draft={card.isDraft || undefined} aria-label={card.title}>
+    <article
+      ref={whole}
+      className={css['card']}
+      data-draft={card.isDraft || undefined}
+      data-open={card.isOpen || undefined}
+      aria-label={card.title}
+    >
       <header className={css['head']}>
+        {props.grip}
         <Title className={css['title']}>
-          <button type="button" className={css['toggle']} aria-expanded={card.isOpen} onClick={props.onPress}>
+          <button type="button" className={css['toggle']} aria-expanded={card.isOpen} onClick={press}>
             {card.title}
             <Icon name="chevron" />
           </button>
         </Title>
-        <div className={css['about']}>
-          {card.chips.map(chip => (
-            <CardChip key={chip.look + chip.name} chip={chip} onPress={props.onPress} />
-          ))}
-          {card.dates && <span className={css['dates']}>{card.dates}</span>}
-          {card.counts.map(chip => (
-            <CardChip key={chip.look} chip={chip} onPress={props.onPress} />
-          ))}
-        </div>
+        <About card={card} onPress={press} />
+        <Actions card={card} />
       </header>
-      {card.isOpen && (
-        <div className={css['body']}>
-          {card.body && <p className={css['words']}>{card.body}</p>}
-          {card.means && <p className={css['means']}>{card.means}</p>}
-          <a className={css['today']} href={props.todayPage}>
-            {LABELS.openInTodays}
-          </a>
-        </div>
-      )}
+      {card.isOpen && <Body card={card} />}
     </article>
+  );
+}
+
+/** The chips, the dates and the counts, in today's order. The category's pill filters the list to it. */
+function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: () => void }) {
+  const { asked, change, openClass } = usePage();
+  const { categoryId } = card;
+  return (
+    <div className={css['about']}>
+      {card.chips.map(chip => {
+        const isFilter = chip.look === 'category' && categoryId !== null;
+        return (
+          <CardChip
+            key={chip.look + chip.name}
+            chip={chip}
+            isOn={isFilter ? asked.categories.includes(categoryId) : null}
+            onPress={isFilter ? () => change(was => pressCategory(was, categoryId)) : onPress}
+          />
+        );
+      })}
+      {card.copies.map(copy => (
+        <button
+          key={copy.classId}
+          type="button"
+          className={css['copy']}
+          title={`Open this assessment in ${copy.name}`}
+          onClick={() => openClass(copy.classId, copy.assessmentId)}
+        >
+          ⇄ {LABELS.alsoIn} {copy.shortName}
+        </button>
+      ))}
+      {card.dates && <span className={css['dates']}>{card.dates}</span>}
+      {card.counts.map(chip => (
+        <CardChip key={chip.look} chip={chip} isOn={null} onPress={onPress} />
+      ))}
+    </div>
+  );
+}
+
+/** What there is to do with it. On a closed card they show when the pointer or the keyboard is there. */
+function Actions({ card }: { readonly card: WorkCard }) {
+  const { classId, asked, ways } = usePage();
+  return (
+    <div className={css['actions']}>
+      {card.isOpen && card.mayGradeWork && <GradeSubmissions card={card} />}
+      {!asked.student && !card.isDraft && <ReturnGraded card={card} />}
+      {card.asking && !card.isDraft && (
+        <a className={css['tinted']} href={ways.todayPage(card.id)}>
+          {card.asking}
+        </a>
+      )}
+      {card.isDraft && (
+        <button
+          type="button"
+          className={css['main']}
+          aria-label={`${LABELS.assign} ${card.title}`}
+          onClick={() => assignDrafts(classId, [card.id])}
+        >
+          {LABELS.assign}
+        </button>
+      )}
+      <CardMenu id={card.id} title={card.title} />
+    </div>
+  );
+}
+
+function GradeSubmissions({ card }: { readonly card: WorkCard }) {
+  const { openGrader } = usePage();
+  const [first] = card.toGrade;
+  return (
+    first && (
+      <button
+        type="button"
+        className={css['tinted']}
+        onClick={event => openGrader(card.id, card.toGrade, first, event.currentTarget)}
+      >
+        {LABELS.gradeSubmissions}
+        {card.listening && ` · ${card.listening}`}
+      </button>
+    )
+  );
+}
+
+/** Return N Graded, while the class holds drafts of it. It asks first, naming them. */
+function ReturnGraded({ card }: { readonly card: WorkCard }) {
+  const { classId, ask } = usePage();
+  const button = useRef<HTMLButtonElement>(null);
+  const waiting = useDoor(() => readCardReturn(classId, card.id));
+  if (!waiting) return null;
+  const give = async () => {
+    const next = button.current?.parentElement?.lastElementChild;
+    if (!(await ask(waiting.question))) return;
+    cardReturned(classId, card.id);
+    if (next instanceof HTMLElement) next.focus({ preventScroll: true }); // this one goes with the drafts
+  };
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={css['tinted']}
+      title={waiting.tip}
+      aria-label={`${waiting.label}, ${card.title}`}
+      onClick={() => void give().catch(reportError)}
+    >
+      <Icon name="send" />
+      {waiting.label}
+    </button>
+  );
+}
+
+function Body({ card }: { readonly card: WorkCard }) {
+  const { ways } = usePage();
+  return (
+    <>
+      <div className={css['body']}>
+        {card.body && <p className={css['words']}>{card.body}</p>}
+        {card.means && <p className={css['means']}>{card.means}</p>}
+        {card.isDraft && (
+          <a className={css['edit']} href={ways.editPage(card.id)}>
+            {LABELS.editAssessment}
+          </a>
+        )}
+      </div>
+      {!card.isDraft && <CardGrading assessmentId={card.id} students={card.students} />}
+    </>
   );
 }

@@ -23,6 +23,9 @@ export const LEAST_LEVELS = RubricScale.MIN;
 /** Of the four every class has: "Proficient". */
 export const levelName = (level: number): string => PROF_LABELS[level] ?? '';
 
+/** The four, in the class's own order. */
+export const levelOrder = (classId: ClassId): readonly number[] => levelOrderFor(classId);
+
 /** In the class's own order, Extending first unless it says otherwise. Single-Point has one, for Proficient. */
 export function levelsOf(classId: ClassId, rubric: WholeRubric): readonly RubricLevel[] {
   const order = levelOrderFor(classId);

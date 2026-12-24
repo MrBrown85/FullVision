@@ -39,6 +39,8 @@ export interface Target {
 export interface CopyPlan {
   readonly to: Target;
   readonly className: string;
+  /** What it is listed by, where several pieces go to one class: the piece's title. */
+  readonly heading?: string;
   /** The category of the same name there. */
   readonly categoryId: CategoryId | null;
   /** '' when the first has none. */
