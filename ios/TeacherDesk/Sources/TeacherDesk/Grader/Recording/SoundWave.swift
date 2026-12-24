@@ -86,7 +86,7 @@ private struct Shares: Layout {
 }
 
 /// Over a group's waveform: the part it is at, who is in it, and every part to choose from.
-struct PartTitle: View {
+struct SoundPartTitle: View {
   let list: [Rules.ListedPart]
   let listening: Listening
 

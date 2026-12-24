@@ -81,7 +81,7 @@ struct RecordingPane: View {
       .spoken(added.words)
     }
     if let list = card.list {
-      PartTitle(list: list, listening: listening)
+      SoundPartTitle(list: list, listening: listening)
     } else {
       PartStrip(card: card, listening: listening)
     }
