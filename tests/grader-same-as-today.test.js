@@ -1115,6 +1115,7 @@ describe('Return and Take Back', () => {
 
   it.each(['on_return', 'on_save'])(
     'keep the same, give each student the same and count the same after every press (%s)',
+    { timeout: 60000 }, // 5 s here, and 18 s or more on GitHub's machines
     async choice => {
       const [today, rebuild] = [await openWith(choice), await openWith(choice)];
       const then = [];
