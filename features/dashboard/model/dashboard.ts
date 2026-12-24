@@ -47,6 +47,8 @@ export interface Dashboard {
   readonly problem: string;
   /** More of why, in a sentence. '' when there is none. */
   readonly problemText: string;
+  /** With a problem: whether asking for the class again could help. `trySavingAgain` does. */
+  readonly canTryAgain: boolean;
   /** Known to have none, not only none so far. */
   readonly hasNoStudents: boolean;
   readonly average: AverageCard;
@@ -149,6 +151,7 @@ export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   return {
     problem: isEmpty || problemText ? unsureTitle : '',
     problemText,
+    canTryAgain: state === 'failed',
     hasNoStudents: isEmpty && !unsure,
     average: averageCard(door.readClassGrade(classId), unsure),
     toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure),

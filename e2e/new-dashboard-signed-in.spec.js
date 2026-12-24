@@ -83,14 +83,15 @@ test('shows a class from its saved copy at once, while the server says nothing (
   }
 });
 
-test('a class whose load throws says it didn’t load', async ({ page }) => {
+test('a class whose load is refused says it didn’t load, and comes once it is asked for again', async ({ page }) => {
   await server(page, workSeed(2), 0);
   await page.addInitScript(cid => {
     const courses = JSON.parse(localStorage.getItem('gb-courses'));
     localStorage.setItem('gb-courses', JSON.stringify({ ...courses, [cid]: { id: cid, name: 'Art 9' } }));
     const ask = window._supabase.rpc;
     window._supabase.rpc = (name, params) => {
-      if (name === 'get_class_bundle' && params.p_course_id === cid) throw new TypeError('Load failed');
+      if (name === 'get_class_bundle' && params.p_course_id === cid && !window.__isUp)
+        throw new TypeError('Load failed');
       return ask(name, params);
     };
   }, id(2));
@@ -99,6 +100,10 @@ test('a class whose load throws says it didn’t load', async ({ page }) => {
   await chosen(page).selectOption('Art 9');
   const title = page.locator('main').getByRole('heading', { level: 2 });
   await expect(title).toHaveText('This Class Didn’t Load');
+  await page.evaluate(() => (window.__isUp = true));
+  await page.locator('main').getByRole('button', { name: 'Try Again' }).click();
+  await expect(page.getByText('This Class Didn’t Load')).toHaveCount(0);
+  await expect(card(page, 'Missing and Late')).toContainText('Nothing is missing or late.');
 });
 
 test('Send Work turned on shows To Grade, never as work that didn’t load (C1 C9)', async ({ page }) => {
