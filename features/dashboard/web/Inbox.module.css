@@ -89,11 +89,9 @@
   font-weight: 600;
 }
 
-/* A title is cut, and then the last is left out: it wraps to a second line that is never shown. The count never is cut. */
 .chips {
   display: flex;
   flex: 1 1 0;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
   min-width: 0;
@@ -103,11 +101,9 @@
 
 .chips button {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
-  max-width: 250px;
   height: 36px;
   padding: 0 14px;
   border: 1.5px dashed var(--text-3);
@@ -116,6 +112,15 @@
   color: var(--text);
   font-size: var(--text-base);
   font-weight: 600;
+}
+
+.chips button[hidden] {
+  display: none;
+}
+
+/* About nine letters. */
+.chips button[data-short] span {
+  max-width: 78px;
 }
 
 .chips button:hover {

@@ -217,9 +217,9 @@ export function refreshBulletins(classId: ClassId): void {
 
 let leave = (): void => {};
 
-/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds, and when the teacher comes back to
- * the tab. Another class takes its place, and `leaveBulletins` ends it. */
-export function followBulletins(classId: ClassId): void {
+/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds or as often as the page says,
+ * and when the teacher comes back to the tab. Another class takes its place, and `leaveBulletins` ends it. */
+export function followBulletins(classId: ClassId, everyMs: number = BULLETIN_REFRESH_MS): void {
   leave();
   const ask = () => {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
@@ -228,7 +228,7 @@ export function followBulletins(classId: ClassId): void {
   Promise.resolve(loadStudentPageOptions(classId))
     .then(() => tellNews(classId))
     .catch(reportError); // who is paused
-  const timer = setInterval(ask, BULLETIN_REFRESH_MS);
+  const timer = setInterval(ask, everyMs);
   document.addEventListener('visibilitychange', ask);
   leave = () => {
     clearInterval(timer);

@@ -6,6 +6,7 @@ import type { WorkTarget } from '../model/inbox.ts';
 import { readTargets } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Targets.module.css';
+import { useEscape } from './useEscape.ts';
 
 /** The assessments work can be added to: press one, or drop files on it. A place to drop is dashed, and nothing else on
  * the page is. */
@@ -24,11 +25,7 @@ export function Targets(props: {
 }) {
   const { classId, over, isForFiles, said, onPick, onClose } = props;
   const targets = useDoor(() => readTargets(classId));
-  const list = useRef<HTMLUListElement>(null);
-  const isAsked = onClose !== null;
-  useEffect(() => {
-    if (isAsked) list.current?.querySelector<HTMLElement>('button, a')?.focus();
-  }, [isAsked]);
+  const list = useAsked(onClose);
   return (
     <div className={css['targets']}>
       <div className={css['head']}>
@@ -58,6 +55,17 @@ export function Targets(props: {
       </ul>
     </div>
   );
+}
+
+/** Asked for by Add Work, they take the keyboard, and Escape shuts them. */
+function useAsked(onClose: (() => void) | null) {
+  const list = useRef<HTMLUListElement>(null);
+  const isAsked = onClose !== null;
+  useEffect(() => {
+    if (isAsked) list.current?.querySelector<HTMLElement>('button, a')?.focus();
+  }, [isAsked]);
+  useEscape(onClose);
+  return list;
 }
 
 const Place = (props: {

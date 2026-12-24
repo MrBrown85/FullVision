@@ -6,17 +6,20 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { ToGradeView } from '../model/inbox.ts';
-import { cardsShown, readChips, readNextTaking } from '../model/inbox.ts';
+import { cardsShown, readChips } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
 import type { StacksFit } from '../model/rowFit.ts';
 import { questionLines } from '../model/rowFit.ts';
 import css from './Inbox.module.css';
+import type { Choosers } from './CaughtUp.tsx';
+import { CaughtUp } from './CaughtUp.tsx';
 import type { InboxActs } from './inboxActs.ts';
 import type { OnAnswer } from './Questions.tsx';
 import { QuestionLines } from './Questions.tsx';
 import { RollCall } from './RollCall.tsx';
 import { Stacks } from './Stacks.tsx';
 import { Targets } from './Targets.tsx';
+import { useChipsFit } from './useChipsFit.ts';
 import type { InboxState } from './useInbox.ts';
 
 export interface InboxProps {
@@ -31,11 +34,17 @@ export interface InboxProps {
   readonly isLine: boolean;
   readonly acts: InboxActs;
   readonly onAnswer: OnAnswer;
+  /** Bulletins is under the Inbox. Without it the Inbox at rest is the places to add work. */
+  readonly hasBulletins: boolean;
+  readonly choosers: Choosers;
 }
+
+/** Nothing waits and Bulletins isn't there to have the room: the places to add work are the tile itself. */
+const isAtRest = ({ view, hasBulletins }: InboxProps): boolean => view.isQuiet && !hasBulletins;
 
 /** The work waiting for the teacher: To Grade in stacks, or Roll Call for one assessment. */
 export function Inbox(props: InboxProps) {
-  const { view, state, isLine } = props;
+  const { state, isLine } = props;
   const title = useRef<HTMLButtonElement>(null);
   const close = () => {
     state.setAdding(false);
@@ -54,7 +63,7 @@ export function Inbox(props: InboxProps) {
       <Head {...props} addWork={title} />
       {!isLine && <Body {...props} onClose={close} />}
       {state.mode === 'rollcall' && state.over && state.cover && <Cover {...state.cover} />}
-      {state.mode === 'stacks' && state.over && view.stacks.length + view.piles.length + view.groups.length > 0 && (
+      {state.mode === 'stacks' && state.over && !state.isAdding && !isAtRest(props) && (
         <div className={css['over']}>
           <Places {...props} isForFiles />
         </div>
@@ -131,8 +140,10 @@ function Buttons(props: HeadProps) {
 /** Who to ask after, when nothing waits. Each opens Roll Call. */
 function Chips({ classId, onPick }: { readonly classId: ClassId; readonly onPick: (id: AssessmentId) => void }) {
   const chips = useDoor(() => readChips(classId));
+  const box = useRef<HTMLSpanElement>(null);
+  useChipsFit(box, chips.map(({ title, notIn }) => title + notIn).join('|'));
   return (
-    <span className={css['chips']}>
+    <span ref={box} className={css['chips']}>
       {chips.map(({ assessmentId, title, notIn }) => (
         <button
           key={assessmentId}
@@ -163,15 +174,14 @@ function Body(props: InboxProps & { readonly onClose: () => void }) {
         <RollCall classId={classId} across={across} acts={acts} />
       ) : hasCards && fit ? (
         <Stacks classId={classId} view={view} fit={fit} height={height - asked} open={state.open} acts={acts} />
+      ) : view.questions.length > 0 && !view.unsure ? (
+        <CaughtUp classId={classId} state={state} acts={acts} choosers={props.choosers} />
       ) : view.unsure ? (
         <p className={css['next']} role="status">
           {view.unsure}
         </p>
       ) : (
-        <>
-          {view.questions.length > 0 && <NextTaking classId={classId} acts={acts} />}
-          <Places {...props} onClose={null} isForFiles={state.over !== null} />
-        </>
+        isAtRest(props) && <Places {...props} onClose={null} isForFiles={false} />
       )}
     </div>
   );
@@ -189,17 +199,6 @@ function Places(props: InboxProps & { readonly isForFiles: boolean; readonly onC
       onPick={state.add}
       onClose={onClose}
     />
-  );
-}
-
-function NextTaking({ classId, acts }: { readonly classId: ClassId; readonly acts: InboxActs }) {
-  const next = useDoor(() => readNextTaking(classId));
-  return (
-    next && (
-      <p className={css['next']}>
-        {LABELS.nextTaking} {next.words} <a href={acts.ways.workWall(next.assessmentId)}>{LABELS.workWall}</a>
-      </p>
-    )
   );
 }
 

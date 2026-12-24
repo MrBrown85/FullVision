@@ -12,6 +12,7 @@ import type { PicksKept } from '../features/dashboard/web/usePicks.ts';
 import { usePicks } from '../features/dashboard/web/usePicks.ts';
 import { useTold } from '../features/grader/web/useTold.ts';
 import { handedFiles } from './handedFiles.ts';
+import { InboxChoosers } from './InboxChoosers.tsx';
 import { Opening } from './Opening.tsx';
 import { addWorkAt, NEW_ASSESSMENT_PAGE, quizAt, reportingAt, settingsAt, studentAt } from './pages.ts';
 import { useAskedOnce } from './useAskedOnce.ts';
@@ -26,6 +27,8 @@ export function DashboardPage() {
   const { isOpening } = useAskedOnce('/dashboard', useSearch({ from: '/frame/dashboard' }));
   const kept = usePicks();
   useTitle('FullVision — Dashboard');
+  // The page before this one may have been scrolled, in the same box.
+  useEffect(() => document.getElementById('main')?.scrollTo({ top: 0, behavior: 'instant' }), []);
   useLayoutEffect(() => {
     if (!isOpening) leaveArchived();
   }, [isOpening, classId]);
@@ -87,6 +90,7 @@ function useOpens(classId: ClassId) {
     if (question?.classId === classId) openAsked(question);
   }, [classId]);
   const opens: RowActs = {
+    choosers: InboxChoosers,
     onGrade,
     onQuiz: id => go(waysFrom(classId).quiz(id)),
     onAddWork: (assessment, files) => {

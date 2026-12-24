@@ -80,6 +80,7 @@ export const LABELS = {
   addWorkFor: 'Add Work For',
   anotherAssessment: 'Another Assessment',
   allCaughtUp: 'All Caught Up',
+  dropFiles: 'Drop the Scan, a Folder or Files',
   late: 'Late',
   newWork: 'New Work',
   onPaper: 'Handed In on Paper',
