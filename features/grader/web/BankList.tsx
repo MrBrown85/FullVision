@@ -23,6 +23,8 @@ export function BankList(props: {
   readonly levels: CommentBank['levels'];
   readonly at: Spot;
   readonly onPick: (text: string) => void;
+  /** Opens the rubric to change them. */
+  readonly onEdit?: () => void;
   /** `hasKeyboard`: it had the keyboard, which goes back to the comment. */
   readonly onClose: (hasKeyboard: boolean) => void;
 }) {
@@ -39,7 +41,35 @@ export function BankList(props: {
       window.removeEventListener('resize', moved);
     };
   }, []);
-  const groups = props.levels.map(({ name, picks }) => ({
+  const groups = linesOf(props.levels);
+  const { onEdit } = props;
+  const isEmpty = !groups.some(({ lines }) => lines.length);
+  return (
+    <div ref={over} className={css['over']} data-keys="question">
+      <PickList
+        label={LABELS.bank}
+        at={props.at}
+        width={520}
+        search={isEmpty ? undefined : LABELS.searchBank}
+        note={isEmpty ? LABELS.bankEmpty : undefined}
+        groups={groups}
+        foot={
+          onEdit && (
+            <button type="button" className={css['edit']} onClick={onEdit}>
+              {LABELS.editComments}
+            </button>
+          )
+        }
+        onPick={({ id }) => props.onPick(id)}
+        onClose={close}
+      />
+    </div>
+  );
+}
+
+/** Each level's comments, whole, with how many students have it. */
+const linesOf = (levels: CommentBank['levels']) =>
+  levels.map(({ name, picks }) => ({
     name: name || null,
     lines: picks.map(({ text, count }) => ({
       id: text,
@@ -52,19 +82,3 @@ export function BankList(props: {
       ),
     })),
   }));
-  const isEmpty = !groups.some(({ lines }) => lines.length);
-  return (
-    <div ref={over} className={css['over']} data-keys="question">
-      <PickList
-        label={LABELS.bank}
-        at={props.at}
-        width={520}
-        search={isEmpty ? undefined : LABELS.searchBank}
-        note={isEmpty ? LABELS.bankEmpty : undefined}
-        groups={groups}
-        onPick={({ id }) => props.onPick(id)}
-        onClose={close}
-      />
-    </div>
-  );
-}

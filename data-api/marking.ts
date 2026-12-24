@@ -1,8 +1,8 @@
 // What work marked with levels is marked on, in full: its rubric, or its competencies. And the box ticked under a level.
 import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from './ids.ts';
-import { toCheckId, toRowId } from './ids.ts';
+import type { AssessmentId, CheckId, ClassId, RowId, RubricId, StudentId } from './ids.ts';
+import { toCheckId, toRowId, toRubricId } from './ids.ts';
 import './layer.ts';
 import { levelOrderFor, normalizeScoreMod, PROF_CODES, UNLINKED_TAG_ID } from '../shared/constants.ts';
 import { getTagById } from '../shared/data-learning-map.ts';
@@ -125,6 +125,11 @@ export function rubricOf(classId: ClassId, assessmentId: AssessmentId) {
     overallComments: listOf(overallComments).map(textOf),
   };
 }
+
+/** The work's rubric, '' for none. */
+export const readRubricId = kept((classId: ClassId, assessmentId: AssessmentId): RubricId =>
+  toRubricId(rubricOf(classId, assessmentId).id),
+);
 
 type Rubric = ReturnType<typeof rubricOf>;
 

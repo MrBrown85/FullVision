@@ -142,7 +142,7 @@ test('Approve and Next saves the approval and goes on; a changed mark is shown, 
   expect((await saved(page, 'st1')).approvedAt ?? null).toBeNull();
 });
 
-test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4 N8 N16)', async ({ page }) => {
+test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4 N8 N16 N36)', async ({ page }) => {
   await start(page, { rating: { reportingBasis: 'ie' }, isLetter: true });
   await button(page, 'Generate Comment').click();
   await expect(rows(page).nth(0)).toContainText('IE Needs a Date');
@@ -154,6 +154,11 @@ test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4
   await expect(calendar).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(student(page)).toHaveText('Cece Adeyemi');
+  // Closed, it opens again at IE while a date is wanted.
+  await page.keyboard.press('Escape');
+  await expect(calendar).toHaveCount(0);
+  await page.getByRole('radio', { name: 'IE', exact: true }).click();
+  await expect(calendar).toBeVisible();
   const day = calendar.locator('button[aria-pressed]:enabled').first();
   const name = await day.getAttribute('aria-label');
   await day.click();
