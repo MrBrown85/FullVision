@@ -155,6 +155,15 @@ test('a Draft is assigned from its card, and unassigned again while nothing is o
   await expect.poll(async () => (await find()).isDraft).toBe(true);
 });
 
+test('a module’s name still being typed is saved when Back takes the page away (F2)', async ({ page }) => {
+  const name = page.getByRole('textbox', { name: 'Module name' }).first();
+  await name.fill('Living Things');
+  await page.goBack();
+  await expect(page.getByRole('article').first()).toBeHidden();
+  await nav(page, 'Assignments').click();
+  await expect(name).toHaveValue('Living Things');
+});
+
 test('a card moves by its grip and by its menu, and a module is made and named (F2 F5 F13 F15)', async ({ page }) => {
   await page.getByRole('button', { name: '+ Add Module' }).click();
   const name = page.getByRole('textbox', { name: 'Module name' }).last();

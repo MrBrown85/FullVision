@@ -1,6 +1,6 @@
 import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fieldsOf, textOf } from '../data-api/check.ts';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
@@ -39,12 +39,12 @@ function useGuard(): (mayLeave: MayLeave) => void {
   };
 }
 
-const Frame = ({ here, children }: { readonly here: string; readonly children: ReactNode }) => (
+const Frame = (props: { readonly here: string; readonly whose?: string | undefined; readonly children: ReactNode }) => (
   <div className={css['page']}>
     <div className={css['path']}>
-      <Breadcrumb dashboard="/dashboard" here={here} />
+      <Breadcrumb dashboard="/dashboard" here={props.here} whose={props.whose} />
     </div>
-    {children}
+    {props.children}
   </div>
 );
 
@@ -66,7 +66,9 @@ function useOpening(go: (classId: ClassId, tab: TabId) => void) {
 
 /** The class and tab the address names. */
 function usePlace() {
-  const asked: { readonly manage?: unknown; readonly class?: unknown } = useSearch({ strict: false });
+  const asked: { readonly manage?: unknown; readonly class?: unknown; readonly step?: unknown } = useSearch({
+    strict: false,
+  });
   const classes = useDoor(readEveryClass);
   const open = useDoor(openClassId);
   const navigate = useNavigate();
@@ -81,7 +83,12 @@ function usePlace() {
   useEffect(() => {
     if (newId) follow(newId);
   }, [newId]);
-  return { isNew: asked.manage === 'new', of, open, tab, go };
+  const step = Number(asked.step) === 2 ? (2 as const) : (1 as const);
+  const goToStep = (to: 1 | 2) =>
+    void navigate({ to: CLASS_SETTINGS_PAGE, search: { manage: 'new', ...(to === 2 && { step: to }) } }).catch(
+      reportError,
+    );
+  return { isNew: asked.manage === 'new', of, open, tab, go, step, goToStep };
 }
 
 /** Class Settings under the top bar, with the classes where the student list would be. The address says which class and
@@ -89,7 +96,8 @@ function usePlace() {
 export function ClassSettingsPage() {
   useTitle('FullVision — Class Settings');
   const isWaiting = useDoor(isLocked);
-  const { isNew, of, open, tab, go } = usePlace();
+  const { isNew, of, open, tab, go, step, goToStep } = usePlace();
+  const [isStep, setIsStep] = useState(false);
   const navigate = useNavigate();
   const onGuard = useGuard();
   const startNew = () => void navigate({ to: CLASS_SETTINGS_PAGE, search: { manage: 'new' } }).catch(reportError);
@@ -102,6 +110,8 @@ export function ClassSettingsPage() {
           <NewClassPage
             onChoose={classId => go(classId, 'details')}
             onMade={classId => void settle(classId).catch(reportError)}
+            step={step}
+            onStep={goToStep}
             onCancel={() => (open ? go(open, 'details') : leave())}
           />
         </Frame>
@@ -110,7 +120,7 @@ export function ClassSettingsPage() {
   return (
     <Shell isWaiting={isWaiting}>
       {of ? (
-        <Frame here="Class Settings">
+        <Frame here="Class Settings" whose={isStep ? of.name : undefined}>
           <ClassSettings
             of={of}
             tab={tab}
@@ -118,7 +128,11 @@ export function ClassSettingsPage() {
             onOpenGradebook={classId => void openGradebook(classId).catch(reportError)}
             onOpenStudent={(classId, id) => void openStudent(classId, id).catch(reportError)}
             onGuard={onGuard}
-            onGone={() => open && go(open, 'details')}
+            onStep={setIsStep}
+            onGone={() => {
+              const now = openClassId();
+              if (now) go(now, 'details');
+            }}
             onNew={startNew}
             todayAt={todayAt}
           />

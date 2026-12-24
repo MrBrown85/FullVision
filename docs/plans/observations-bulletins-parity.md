@@ -199,7 +199,7 @@ Already in both new apps: typing with `@` for a student, `#` for a tag, `!` for 
 | J4  | One with follow-ups asks first: "Delete this observation and its follow-up?" or "…and its 3 follow-ups?", then "Its follow-up is deleted with it." or "Its follow-ups are deleted with it." (review)         | `e/observation-follow-ups`, `u/observation-follow-ups`                                      | ✓   | ✓   |
 | J5  | Deleting one of several copies leaves the other students' notes, and they stop saying "with" that student (review)                                                                                           | None found                                                                                  | ✓   |     |
 | J6  | If the note reaches the server while Undo is showing, it is still deleted                                                                                                                                    | `u/observations-feed-speed`                                                                 |     |     |
-| J7  | An assessment put in Recently Deleted takes its linked observations with it, and brings them back (review)                                                                                                   | `u/pin-gradebook-writes` (that the server keeps them; not the page, nor bringing them back) |     |     |
+| J7  | An assessment put in Recently Deleted takes its linked observations with it, and brings them back (review)                                                                                                   | `u/pin-gradebook-writes` (that the server keeps them; not the page, nor bringing them back) | ✓   |     |
 
 ## My Sentence Starters
 
