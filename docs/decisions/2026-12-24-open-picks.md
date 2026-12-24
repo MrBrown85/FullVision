@@ -96,6 +96,16 @@ Not decided here, still Colin's alone: releases, grade math (`claude/check-stude
 50. **A half-written sentence box closes when the student changes** (B9). Today's stays open but emptied; the words go either way.
 51. **Students' answers are read at each visit to Reporting** (I26), so they are fresh. Today's reads them once.
 
+## Grader
+
+52. **Transcripts in the new web app (K4):** the same rule as item 10. Find how today's live site lets its transcript file run (its own header, or the edge function's policy), and do exactly that for the new site, nothing wider. If today's site has no way either, leave it and say so.
+53. **At a recording's limits (J29)** it says "This recording has 300 comments, the most it can hold." and "A comment can be 2,000 characters." (new words).
+54. **Unsubmit's question (B18)** may say "Ana's writing on Essay goes back to her as a draft, and she can send it again. Her grade and your comments stay." (new words), only once the builder has confirmed on the real throwaway database that the server does return it as a draft and keeps the grade and comments.
+55. **The transcript button greys and says one is already being made** (K8), as built.
+56. **Each single-point box has its own label** (L18), as built.
+57. **Work On and Went Beyond sit side by side** beside student work (L19), as built.
+58. **A unit with no name reads "Untitled Unit"**, not "Untitled Module", to match "No Unit" (pick 40). Replaces "Untitled Module" in the new apps.
+
 ## Left as they are
 
 29. **iPad, phone and touch lines** stay unbuilt (Colin's rule).

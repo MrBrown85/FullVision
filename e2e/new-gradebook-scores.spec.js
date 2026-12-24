@@ -70,6 +70,11 @@ test('a title slants, and says its date, its total, Pair or Group, and Needs a C
       work.find(each => each.title === 'Data Reading Quiz'),
       { categoryId: null, category_id: null, date: '2026-12-11' },
     );
+    // The Dashboard gives the sample class's pair work groups, so it is made pair work again here.
+    Object.assign(
+      work.find(each => each.title === 'Light Refraction Lab'),
+      { collaboration: 'pair', pairs: [['st16', 'st17']], groups: [] },
+    );
     localStorage.setItem('gb-assessments-sci8', JSON.stringify(work));
   });
   await expect(title(page, POINTS)).toContainText(/Dec 11(, 2026)? · Out of 10 · Needs a Category$/);
