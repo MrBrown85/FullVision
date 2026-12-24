@@ -75,8 +75,10 @@ function isChecked(classId: ClassId): boolean {
   if (isSupabaseDegraded()) return _classFresh[classId] === true;
   if (!_useSupabase || !_classBundleEnabled()) return true;
   // One made here has nothing on the server to check, until it is opened again.
-  return _classFresh[classId] ?? (!_isUuid(classId) || firstIdOf(classId) !== classId);
+  return _classFresh[classId] ?? isMadeHere(classId);
 }
+
+const isMadeHere = (classId: ClassId): boolean => !_isUuid(classId) || firstIdOf(classId) !== classId;
 
 /** Whether this device holds a copy of it. A failed load leaves an empty class in memory when there is none. */
 export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
@@ -119,6 +121,18 @@ export function readClassState(classId: ClassId): ClassState {
     check.then(noteChoice, noteChoice);
   }
   return state;
+}
+
+const BEST: readonly ClassState[] = ['here', 'unchecked', 'offline', 'failed', 'coming'];
+
+/** The same for what the server sends with any class, such as the teacher's starters, and whether a copy of that is on
+ * this device. A class made here that the server hasn't sent yet brought none of it, so the others answer for it. */
+export function readTeacherState(open: ClassId): { readonly state: ClassState; readonly hasCopy: boolean } {
+  const hasServer = _useSupabase || isSupabaseDegraded() === true;
+  const isSent = (id: ClassId) => !hasServer || _classFresh[id] === true || !isMadeHere(id);
+  const sent = Object.keys(COURSES).map(toClassId).filter(isSent);
+  const states = isSent(open) ? [] : sent.map(readClassState);
+  return { state: BEST.find(each => states.includes(each)) ?? readClassState(open), hasCopy: sent.some(hasSavedCopy) };
 }
 
 interface ClassChoice {

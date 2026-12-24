@@ -1,6 +1,6 @@
 /**
  * Whether a class has loaded (data-api/classes.ts, readClassState): a page may say "none" only once the server has said
- * so, and hears when it has. Observations and Class Settings' Details are asked too.
+ * so, and hears when it has. Observations, My Sentence Starters and Class Settings' Details are asked too.
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -17,6 +17,7 @@ globalThis.addEventListener = (type, listener) => type === 'online' && whenOnlin
 const { onChange } = await import('../data-api/changes.ts');
 const { readClassDetails, readEveryClass } = await import('../data-api/classDetails.ts');
 const { readClassState } = await import('../data-api/classes.ts');
+const { readStartersPage } = await import('../features/observations/model/myStarters.ts');
 const { trySavingAgain } = await import('../data-api/saving.ts');
 globalThis.addEventListener = addEventListener;
 
@@ -86,13 +87,14 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-it('never calls a slow answer none: not in Observations, nor in Class Settings', async () => {
+it('never calls a slow answer none: not in Observations, nor in My Sentence Starters or Class Settings', async () => {
   await openSaved([]);
   expect(readClassState(CID)).toBe('coming');
   expect(observations()).toBeUndefined();
   await vi.advanceTimersByTimeAsync(3100);
   expect(readClassState(CID)).toBe('unchecked');
   expect(observations()).toBe('Checking for updates…');
+  expect(readStartersPage(CID)).toMatchObject({ suggested: [], isChecking: true, isLost: false, canAdd: false });
   expect(readClassDetails(CID)).toMatchObject({ students: null, problem: null });
 });
 

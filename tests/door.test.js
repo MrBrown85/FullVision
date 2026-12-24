@@ -898,11 +898,12 @@ describe('observations and flags', () => {
       use_count: 4,
     },
   ];
-  let host, door, classId, studentId, blank;
+  let host, door, rules, classId, studentId, blank;
 
   beforeEach(async () => {
     host = serverWith({ ...syntheticClass(), observation_templates: STARTERS });
-    door = (await run({ host })).FullVisionDoor;
+    const ctx = await run({ host });
+    [door, rules] = [ctx.FullVisionDoor, ctx.FullVisionRules];
     classId = await door.openFullVision();
     studentId = door.readStudents(classId, 'lastName')[0].id;
     blank = {
@@ -1007,6 +1008,135 @@ describe('observations and flags', () => {
       expect.objectContaining({ p_course_id: classId, p_label: 'Leadership' }),
     ]);
     expect(sent('upsert_observation_template')).toHaveLength(1);
+  });
+
+  const mine = () => plain(rules.readStartersPage(classId));
+
+  it('lists the teacher’s starters in their own order, and moves, changes and deletes one', async () => {
+    const texts = () => mine().starters.map(s => s.text);
+    const [first, second] = STARTERS;
+    expect(mine().starters).toMatchObject([
+      { id: first.id, key: first.id, text: 'Asked for help', uses: 3 },
+      { id: second.id, key: second.id, text: 'Helped a classmate', uses: 4 },
+    ]);
+    expect(door.moveStarter(second.id, -1)).toBe(true);
+    expect(texts()).toEqual(['Helped a classmate', 'Asked for help']);
+    const starter = { text: ' Asked twice ', type: 'note', context: null, tagIds: ['respect'] };
+    expect(door.changeStarter(first.id, starter)).toBe(true);
+    expect(door.removeStarter(second.id)).toBe(true);
+    expect(texts()).toEqual(['Asked twice']);
+    await saved();
+    expect(sent('upsert_observation_template').at(-1)).toMatchObject({
+      p_id: first.id,
+      p_body: 'Asked twice',
+      p_default_sentiment: 'note',
+      p_default_dims: ['respect'],
+    });
+    expect(sent('delete_observation_template')).toEqual([expect.objectContaining({ p_id: second.id })]);
+
+    door.removeStarter(first.id);
+    expect(mine().suggested).toHaveLength(6);
+    expect(door.addSuggestedStarters()).toBe(true);
+    expect(texts()[0]).toBe('Strong collaboration with peers');
+  });
+
+  it('keeps a new starter’s row when the server names it, and changes it by the id it had', async () => {
+    host.answers.upsert_observation_template = body => body.p_id ?? 'f1000000-0000-4000-8000-000000000003';
+    const starter = { text: 'Kept trying', type: null, context: null, tagIds: [] };
+    const id = door.addStarter(starter);
+    const made = () => mine().starters.find(s => s.key === id);
+    expect(made().id).toBe(id);
+    await saved();
+    expect(made().id).not.toBe(id);
+    expect(door.changeStarter(id, { ...starter, text: 'Kept trying longer' })).toBe(true);
+    expect(door.moveStarter(id, -1)).toBe(true);
+    expect(made().text).toBe('Kept trying longer');
+    expect(mine().starters[1].key).toBe(id);
+    expect(door.removeStarter(id)).toBe(true);
+    expect(made()).toBe(undefined);
+  });
+
+  /** The class again, on a server that keeps the starters: in their order, then by when they were made, as the live one. */
+  async function openKept() {
+    const rows = STARTERS.map((row, at) => ({ ...row, display_order: at, at }));
+    const inOrder = () => [...rows].sort((a, b) => a.display_order - b.display_order || a.at - b.at);
+    const server = serverWith(syntheticClass());
+    const kept = { host: server, isDown: false, bodies: () => inOrder().map(({ body }) => body) };
+    Object.assign(server.answers, {
+      get_class_bundle: () => ({ ...syntheticClass(), observation_templates: inOrder() }),
+      upsert_observation_template: ({ p_id, p_body, p_display_order }) => {
+        const id = p_id ?? `f1000000-0000-4000-8000-00000000000${rows.length + 1}`;
+        const row = rows.find(each => each.id === id) ?? { id, use_count: 0, at: rows.length };
+        if (!rows.includes(row)) rows.push(row);
+        Object.assign(row, { body: p_body, display_order: p_display_order });
+        return id;
+      },
+    });
+    const { request } = server;
+    server.request = (json, done, file) => {
+      if (!kept.isDown || !/get_class_bundle$/.test(JSON.parse(json).path)) return request(json, done, file);
+      return setTimeout(() => done(500, '{"message":"down"}'), 0);
+    };
+    return kept;
+  }
+  const NEW = { text: 'Kept trying', type: null, context: null, tagIds: [] };
+
+  it('keeps a starter added while the list is lost, sends it once, and replaces none of the server’s', async () => {
+    const server = await openKept();
+    server.isDown = true;
+    const ctx = await run({ host: server.host });
+    const page = async () => plain(await ctx.FullVisionRules.readStartersPage(classId));
+    await ctx.FullVisionDoor.openFullVision();
+    await settle(50);
+    expect(await page()).toMatchObject({ starters: [], isLost: true, canAdd: false });
+    // Save as Starter in an observation box can still add one. The page goes on saying that the list is lost.
+    expect(ctx.FullVisionDoor.addStarter(NEW)).toEqual(expect.any(String));
+    await until(() => server.bodies().length === 3);
+    expect(await page()).toMatchObject({ starters: [{ text: NEW.text }], isLost: true, canAdd: false });
+
+    server.isDown = false;
+    ctx.FullVisionDoor.trySavingAgain();
+    await until(() => plain(ctx.FullVisionRules.readStartersPage(classId)).starters.length === 3);
+    expect(await page()).toMatchObject({ isLost: false, canAdd: true });
+    const saves = server.host.requests.filter(({ path }) => /_observation_template$/.test(path));
+    expect(saves.map(({ body }) => [body.p_id, body.p_body])).toEqual([[null, NEW.text]]);
+    // A known fault of today's data layer: it lands second, not last. The two others keep their order.
+    expect(server.bodies()).toEqual(['Asked for help', NEW.text, 'Helped a classmate']);
+  });
+
+  it('doesn’t take a class just made for word that there are none, when the list was lost', async () => {
+    const server = await openKept();
+    server.isDown = true;
+    server.host.answers.create_course = () => 'f2000000-0000-4000-8000-000000000001';
+    const ctx = await run({ host: server.host });
+    const door = ctx.FullVisionDoor;
+    await door.openFullVision();
+    await settle(50);
+    await door.openClass(ctx.createCourse({ name: 'Science 9' }).id);
+    const page = () => plain(ctx.FullVisionRules.readStartersPage(door.openClassId()));
+    const lost = { starters: [], suggested: [], isLost: true, canAdd: false };
+    expect(door.readClassState(door.openClassId())).toBe('here');
+    expect(page()).toMatchObject(lost);
+    await until(() => door.openClassId().startsWith('f2'));
+    expect(page()).toMatchObject(lost);
+
+    server.isDown = false;
+    door.trySavingAgain();
+    await until(() => page().starters.length === 2);
+    expect(page()).toMatchObject({ isLost: false, canAdd: true });
+  });
+
+  it('puts a new starter last when a later check of the list fails', async () => {
+    const server = await openKept();
+    const ctx = await run({ host: server.host });
+    await ctx.FullVisionDoor.openFullVision();
+    server.isDown = true;
+    ctx.FullVisionDoor.trySavingAgain();
+    await settle(100);
+    expect(plain(ctx.FullVisionRules.readStartersPage(classId))).toMatchObject({ isLost: false, canAdd: true });
+    ctx.FullVisionDoor.addStarter(NEW);
+    await until(() => server.bodies().length === 3);
+    expect(server.bodies()).toEqual(['Asked for help', 'Helped a classmate', NEW.text]);
   });
 
   it('flags a student and takes the flag off, and sends only a change', async () => {

@@ -37,9 +37,25 @@ async function outputFor(files, packages = {}) {
   }
 }
 
+/* What a page may not draw itself when ui/ has it. */
+const OWN_PARTS = [
+  ['a dialog', 'OwnDialog', '<dialog open />', 'Use Box from ui/'],
+  ['a box with a dialog role', 'OwnBox', '<div role="alertdialog" />', 'Use Box from ui/'],
+  ['a menu', 'OwnMenu', '<div role="menu" />', 'Use ActionMenu, ChoiceMenu or PointMenu from ui/'],
+  ['a list box', 'OwnSelect', '<select />', 'Use Picker from ui/'],
+  ['a password box', 'OwnPassword', '<input type="password" />', 'Use Field from ui/'],
+  ['a search box', 'OwnSearch', '<input type="search" />', 'Use SearchBox from ui/'],
+  ['a menu from React Aria', 'OwnAriaMenu', '<Menu />', 'Use ActionMenu, ChoiceMenu or PointMenu from ui/', 'Menu'],
+].map(([rule, name, drawn, says, taken]) => {
+  const at = `features/sample/web/${name}.tsx`;
+  const text = `${taken ? `import { ${taken} } from 'react-aria-components';\n` : ''}export const Planted = () => ${drawn};\n`;
+  return { rule: `${rule} of the page's own`, at, says, files: { [at]: text } };
+});
+const MISTAKES = [...PLANTS, ...OWN_PARTS];
+
 let clean, planted;
 beforeAll(async () => {
-  const all = Object.assign({}, SAMPLE, ...PLANTS.map(p => p.files));
+  const all = Object.assign({}, SAMPLE, ...MISTAKES.map(p => p.files));
   [clean, planted] = await Promise.all([outputFor(SAMPLE), outputFor(all, UNUSED_PACKAGE)]);
 }, 120000);
 
@@ -48,7 +64,7 @@ describe("the rebuild's code rules", () => {
     expect(clean).toBe('');
   });
 
-  it.each(PLANTS.map(p => [p.rule, p]))('catch %s', (_, { at, says }) => {
+  it.each(MISTAKES.map(p => [p.rule, p]))('catch %s', (_, { at, says }) => {
     const about = planted.split('\n').filter(l => l.includes(at));
     expect(about.join('\n')).toContain(says);
   });

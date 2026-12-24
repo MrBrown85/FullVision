@@ -4,7 +4,7 @@ import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Observations } from '../features/observations/web/Observations.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { todayAt } from './pages.ts';
+import { STARTERS_PAGE, todayAt } from './pages.ts';
 import { usePicking } from './usePicked.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -17,7 +17,7 @@ export function ObservationsPage() {
 }
 
 function ClassObservations({ classId }: { readonly classId: ClassId }) {
-  const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
+  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const [students, setStudents] = usePicking(classId);
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   /** A new note starts with the students picked in the class list. */
