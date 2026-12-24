@@ -162,9 +162,10 @@ function entriesBack(was: Member, changed: readonly string[]): readonly Entry[] 
     if (changed.includes(ROW + textOf(row))) {
       if (then) return [{ ...pick(then, name => !isWord(name)), ...(here ? pick(here, isWord) : carriedBy(then)) }];
     } else if (then || isScoredIn(was.cell, here)) {
-      // The same score has its day put back: Clear Score gives a comment's row a new one.
+      // The same score has its day put back, since Clear Score gives a comment's row a new one, and no second copy of the
+      // Overall Comment, which goes on every row.
       const isSameScore = then && scores[ROW + textOf(row)] === was.parts[ROW + textOf(row)];
-      return here ? [isSameScore ? { ...here, date: then['date'] } : here] : [];
+      return here ? [isSameScore ? { ...here, ...carriedBy(then), date: then['date'] } : here] : [];
     }
     // The student had nothing on it: Missing leaves a 0, which says nothing.
     return here && ROW_WORDS.some(word => here[word]) ? [blank(here)] : [];
@@ -245,11 +246,20 @@ export function isNewerBeside(cell: Cell, left: Held, changed: readonly string[]
   });
 }
 
+/** Whether a Missing or Excused student has a mark, comment or tick of their own under it, from before the work was given
+    to a group. Taken off, the group's grade goes over it. The 0 Missing leaves is no mark. */
+const hasOwnUnder = (was: Held, { cell, parts }: Member): boolean =>
+  !was.shares.includes(cell.studentId) &&
+  Object.entries(parts).some(
+    ([part, says]) => part.startsWith(ROW) || says === 'ticked' || (part === 'comment' && says !== ''),
+  );
+
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
     one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
     One the save split off stays graded separately: their grade is their own, and back in the group they would lose it.
     Missing or Excused, put on or taken off one who has the group's grade, is undone as by hand: the grade may be a newer
-    one by now, or set aside. A score that is still what it was has its own day put back. */
+    one by now, or set aside. A mark of their own that was under it is put back instead. A score that is still what it
+    was has its own day put back. */
 export function putBack(cell: Cell, was: Held, left: Held, changed: readonly string[]): void {
   const { classId, studentId, assessmentId } = cell;
   const before = cellEntries(classId, studentId, assessmentId);
@@ -257,7 +267,7 @@ export function putBack(cell: Cell, was: Held, left: Held, changed: readonly str
   const isCopy = was.copies.includes(studentId) !== left.copies.includes(studentId) && gradedWith(cell).length > 1;
   const status = partFor(studentId, 'status');
   const own = was.members.find(member => member.cell.studentId === studentId);
-  if (own && isCopy && parts.includes(status)) {
+  if (own && isCopy && !hasOwnUnder(was, own) && parts.includes(status)) {
     putStatusBack(cell, was.parts[status]);
     _groupWrite(classId, '', assessmentId, () => putMemberBack(own, []), arguments);
     return;
