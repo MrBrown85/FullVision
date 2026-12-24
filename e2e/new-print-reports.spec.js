@@ -118,6 +118,14 @@ test('a grade not returned yet is left out, and is asked about before it is retu
 }) => {
   test.slow();
   await open(page, ['header', 'assessments']);
+  // Demo Mode's two drafts have a note and no level: give each Proficient.
+  await page.evaluate(() => {
+    const scores = JSON.parse(localStorage.getItem('gb-scores-sci8'));
+    for (const score of Object.values(scores).flat())
+      if (score.assessmentId === 'sci8a21' && score.note && !score.score) score.score = 3;
+    localStorage.setItem('gb-scores-sci8', JSON.stringify(scores));
+  });
+  await visit(page);
   const row = part(page, 'assessments').getByText('Light Refraction Lab', { exact: true }).locator('..');
   await pick(page, 'Liv Zhao');
   const wordsOn = async () => (await row.innerText()).split('\n').filter(word => word && word !== '−');
@@ -141,9 +149,7 @@ test('a grade not returned yet is left out, and is asked about before it is retu
     .click();
   await question.getByRole('button', { name: 'Return Them, Then Print' }).click();
   await isPrinting(page);
-  expect((await paper(page)).join(' ')).toMatch(
-    /LightRefractionLabLabs&Investigations(Emerg|Develop|Proficient|Extend)/,
-  );
+  expect((await paper(page)).join(' ')).toMatch(/LightRefractionLabLabs&InvestigationsProficient/);
   await printed(page);
   // Maya's, which wasn't in this print, still waits.
   await pick(page, 'Maya Wilson');
