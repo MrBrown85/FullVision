@@ -29,7 +29,7 @@ export function Work(props: WorkProps) {
   return (
     <>
       <Head {...props} />
-      {shown.note && <p className={css['note']}>{shown.note}</p>}
+      {shown.note && <div className={css['quiz']}>{props.grading.quizLine(shown.cell)}</div>}
       {shown.revision && <RevisionCard revision={shown.revision} />}
       {shown.reflections.map(reflection => (
         <ReflectionCard key={reflection.id} reflection={reflection} answers={props.grading.answers} />

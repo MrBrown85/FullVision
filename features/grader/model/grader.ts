@@ -128,7 +128,8 @@ export interface GraderShown extends WorkShown {
   readonly heading: string;
   /** Why it can't be graded here, said in place of the grading. '' when it can. */
   readonly notHere: string;
-  /** Said over the grading: a quiz's answers are not on this page. '' for nothing. The screen asks
+  /** Over the grading of a quiz. The web has its line to the answers there, on the Quizzes page. The Mac, which has no such
+      page yet, says this: a quiz's answers are not on this page. '' for nothing. The screen asks
       lookForQuizzes as it opens, and again whenever the class's data has changed. */
   readonly note: string;
   /** None for a group. */
