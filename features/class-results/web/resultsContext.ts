@@ -10,6 +10,7 @@ export interface ResultsPage {
   readonly studentPage: (studentId: StudentId) => string;
   /** The quiz on this work, at a question. */
   readonly questionPage: (questionId: QuestionId) => string;
+  readonly openGradebook: (classId: ClassId) => void;
   /** The class's observations, in full. */
   readonly observationsPage: string;
   /** Opens Add Observation on these students, about this work. */

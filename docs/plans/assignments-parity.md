@@ -238,9 +238,9 @@ An open card says what its chips mean, on every device: a Core Competency's full
 | H17 | A member graded apart has a Return of their own **(review)**                                                                                                                  | `u/assign-block-return`                               | ✓   |     |
 | H18 | Points and Complete/Incomplete rows have no Return of their own. The card's button returns them                                                                               | `u/assign-block-return`                               |     |     |
 | H19 | Work sent back for revision brings no Return on the block **(review)**                                                                                                        | `u/assign-block-return`                               |     |     |
-| H20 | With one student picked, a row under each card says "Saved. Not returned yet." with Return, in one click **(review)**                                                         | `u/assignments-return`                                |     |     |
-| H21 | There, a changed grade says "Maya still sees the grade you returned Nov 3." **(review)**                                                                                      | `u/assignments-return`                                |     |     |
-| H22 | There, for a pair or group with a partner's draft waiting, Return asks first and names everyone **(review)**                                                                  | `u/assignments-return`                                |     |     |
+| H20 | With one student picked, a row under each card says "Saved. Not returned yet." with Return, in one click **(review)**                                                         | `u/assignments-return`                                | ✓   |     |
+| H21 | There, a changed grade says "Maya still sees the grade you returned Nov 3." **(review)**                                                                                      | `u/assignments-return`                                | ✓   |     |
+| H22 | There, for a pair or group with a partner's draft waiting, Return asks first and names everyone **(review)**                                                                  | `u/assignments-return`                                | ✓   |     |
 
 ## Bulk Edit
 
