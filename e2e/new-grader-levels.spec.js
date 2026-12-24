@@ -229,6 +229,12 @@ test('ticks set the highest level whose boxes are all ticked, and never move one
   await inquiry.getByText('Follows the safety steps').click();
   await expect(chosen).toHaveText('Extending');
   expect((await saved(page, HANNAH, CHECKLISTS)).scores[0]).toBe(4);
+  for (const box of await inquiry.getByRole('checkbox').all()) {
+    await box.setChecked(!(await box.isChecked()));
+    await expect(chosen).toHaveText('Extending');
+  }
+  expect((await saved(page, HANNAH, CHECKLISTS)).scores[0]).toBe(4);
+  await expect(grader(page)).not.toContainText('Suggested');
   await fold.click();
   await expect(inquiry.getByRole('checkbox')).toHaveCount(0);
 });
