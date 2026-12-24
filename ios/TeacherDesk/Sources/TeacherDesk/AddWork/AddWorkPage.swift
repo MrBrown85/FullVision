@@ -190,12 +190,13 @@ private struct AddWorkHead: View {
 
 /// The arrow at the top left, to the page underneath.
 struct WorkBack: View {
+  var words = Labels.back
   let press: () -> Void
 
   var body: some View {
     Button(action: press) { Image(systemName: "chevron.left").fontWeight(.semibold).frame(width: 20, height: 22) }
-      .help(Labels.back)
-      .accessibilityLabel(Labels.back)
+      .help(words)
+      .accessibilityLabel(words)
   }
 }
 
