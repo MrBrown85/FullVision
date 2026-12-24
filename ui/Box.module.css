@@ -69,3 +69,15 @@
     opacity: 0;
   }
 }
+
+/* High Contrast takes the fills and the shadow away. */
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+
+  .yes,
+  .danger {
+    border: 1px solid ButtonBorder;
+  }
+}

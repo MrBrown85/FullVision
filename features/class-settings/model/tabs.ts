@@ -11,5 +11,14 @@ export const TABS = [
 
 export type TabId = (typeof TABS)[number]['id'];
 
+export interface ClassTab {
+  readonly id: string;
+  readonly name: string;
+}
+
+export function classTabs(): readonly ClassTab[] {
+  return TABS;
+}
+
 /** The tab an address names. Details when it names none of them. */
 export const tabOf = (asked: unknown): TabId => TABS.find(({ id }) => id === asked)?.id ?? 'details';

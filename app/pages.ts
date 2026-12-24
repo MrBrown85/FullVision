@@ -29,6 +29,15 @@ export const QUIZZES_PAGE = '/quizzes';
 /** Reached from an assessment: `?class=<id>&assessment=<id>`. */
 export const ADD_WORK_PAGE = '/add-work';
 
+/** Each address that lights a tab, with the tab: its own, or the one another page is under. */
+const LIGHTS: readonly (readonly [address: string, tab: string])[] = [
+  ...PAGES.map(({ path }) => [path, path] as const),
+  [CLASS_SETTINGS_PAGE, '/dashboard'],
+  [STUDENT_PAGE, '/dashboard'],
+  [ADD_WORK_PAGE, '/assignments'],
+  [QUIZZES_PAGE, '/assignments'],
+];
+
 /** The pages that are not tabs. */
 export const OTHER_PAGES = [
   { path: SETTINGS_PAGE, name: 'Settings' },
@@ -53,3 +62,7 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   const query = new URLSearchParams(asks).toString();
   return TODAY + path + (query && `?${query}`);
 }
+
+/** The tab to light at an address, or at one below it: none in Settings. */
+export const tabOf = (address: string): string | undefined =>
+  LIGHTS.find(([start]) => address === start || address.startsWith(`${start}/`))?.[1];

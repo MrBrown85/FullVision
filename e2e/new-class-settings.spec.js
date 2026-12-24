@@ -196,7 +196,7 @@ test('a class picked before it is read says it is loading, with nothing to edit 
 test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
   await signIn(page, { unread: [ART] });
   await row(page, 'Art 9').click();
-  await expect(page.getByRole('alert').locator('p')).toHaveText('This class could not be loaded.');
+  await expect(page.getByRole('alert').locator('p')).toHaveText('This Class Didn’t Load');
   await expect(row(page, 'Art 9')).toContainText('Not Loaded');
   await expect(description(page)).toHaveCount(0);
   await page.evaluate(() => {
@@ -369,11 +369,14 @@ test.describe('in Demo Mode', () => {
     await expect(description(page)).toBeVisible();
   });
 
-  test('keeps a change on this device (A12, AB10)', async ({ page }) => {
+  test('keeps a change on this device, with nothing sent (A12, AB10)', async ({ page }) => {
+    const sent = [];
+    page.on('request', request => /^http(?!:..localhost)/.test(request.url()) && sent.push(request.url()));
     await description(page).fill('Room 204');
     await description(page).blur();
     await page.reload();
     await expect(description(page)).toHaveValue('Room 204');
+    expect(sent).toEqual([]);
   });
 
   for (const colorScheme of ['light', 'dark'])

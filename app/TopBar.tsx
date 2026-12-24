@@ -1,5 +1,6 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import type { Ref } from 'react';
+import { useEffect, useRef } from 'react';
 import { isDemo } from '../data-api/open.ts';
 import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
@@ -8,10 +9,11 @@ import { Icon } from '../ui/Icon.tsx';
 import { LABELS } from '../ui/labels.ts';
 import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
-import { PAGES, todayAt } from './pages.ts';
+import { PAGES, tabOf, todayAt } from './pages.ts';
 import css from './TopBar.module.css';
 import { useHelp } from './useHelp.tsx';
 import { useLeaving } from './useLeaving.ts';
+import { useSpoken } from './useSpoken.ts';
 
 export function TopBar(props: {
   /** Null on a page without the student list. */
@@ -39,13 +41,7 @@ export function TopBar(props: {
       )}
       {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
       {isTrial() && <NewVersion />}
-      <div className={css['tabs']}>
-        {PAGES.map(({ path, name }) => (
-          <Link key={path} to={path} className={css['tab']}>
-            {name}
-          </Link>
-        ))}
-      </div>
+      <PageTabs />
       <SyncDot onSignIn={leaving.signIn} />
       <button
         ref={props.helpButton}
@@ -61,6 +57,29 @@ export function TopBar(props: {
       <AccountMenu onSignOut={leaving.signOut} onResetDemo={leaving.resetDemo} />
       {leaving.box}
     </nav>
+  );
+}
+
+function PageTabs() {
+  const lit = useLocation({ select: ({ pathname }) => tabOf(pathname) });
+  const row = useRef<HTMLDivElement>(null);
+  // Where the tabs don't fit they scroll, and the lit one is kept in sight.
+  useEffect(() => {
+    if (!row.current) return undefined;
+    const show = () =>
+      row.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const watch = new ResizeObserver(show);
+    watch.observe(row.current);
+    return () => watch.disconnect();
+  }, [lit]);
+  return (
+    <div ref={row} className={css['tabs']}>
+      {PAGES.map(({ path, name }) => (
+        <Link key={path} to={path} className={css['tab']} aria-current={path === lit ? 'page' : undefined}>
+          {name}
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -87,18 +106,32 @@ function NewVersion() {
 /** Where the saves are. A click tries again when there is a problem, or goes to sign in when that is the
     problem. Nothing else ever says a save failed. */
 function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
-  const { state, words } = useDoor(readSaving);
+  const saving = useDoor(readSaving);
+  const { state, words } = saving;
+  const { spoken, ask } = useSpoken(saving);
+  const isProblem = state === 'problem';
   return (
-    <div className={css['sync']} role="status">
+    <div className={css['sync']}>
+      <p role="status" className={css['heard']}>
+        {spoken}
+      </p>
       <button
         type="button"
         className={css['syncButton']}
-        title={words}
-        aria-label={words}
-        disabled={state !== 'problem'}
-        onClick={() => (isSignedOut() ? onSignIn() : trySavingAgain())}
+        // Not `disabled`, which would drop the keyboard from it as it tries again.
+        aria-disabled={!isProblem}
+        tabIndex={isProblem ? 0 : -1}
+        onClick={() => {
+          if (!isProblem) return;
+          ask();
+          (isSignedOut() ? onSignIn : trySavingAgain)();
+        }}
       >
-        <span className={css['syncDot']} data-state={state} />
+        {/* The words are the button's name, and the title is inside it: on the button it would be read after them. */}
+        <span className={css['syncRoom']} title={words}>
+          <span className={css['syncDot']} data-state={state} />
+          <span className={css['heard']}>{words}</span>
+        </span>
       </button>
     </div>
   );

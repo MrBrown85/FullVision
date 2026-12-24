@@ -23,3 +23,10 @@
   font-size: var(--text-base);
   font-weight: 600;
 }
+
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .again {
+    border: 1px solid ButtonBorder;
+  }
+}

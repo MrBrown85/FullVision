@@ -16,6 +16,14 @@
   list-style: none;
 }
 
+/* High Contrast takes the fill and the shadow away. */
+@media (forced-colors: active) {
+  .card,
+  .cells {
+    border: 1px solid CanvasText;
+  }
+}
+
 .row {
   display: flex;
   align-items: center;

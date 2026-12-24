@@ -106,10 +106,24 @@
 
 .syncButton {
   display: block;
-  padding: 6px;
+  margin: -2px;
 }
 
-.syncButton:disabled {
+.syncRoom {
+  display: block;
+  padding: var(--space-2);
+}
+
+/* For a screen reader: the dot's colour shows it. */
+.heard {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.syncButton[aria-disabled='true'] {
   cursor: default;
 }
 
@@ -119,6 +133,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--score-3);
+  forced-color-adjust: none; /* its colour is all it says */
   transition: background 0.3s;
 }
 
@@ -206,10 +221,24 @@
   }
 }
 
-/* The tabs no longer fit in the middle: they sit between the two ends and scroll on their own. */
+/* The tabs no longer fit in the middle: they sit between the two ends, which close up so all six fit on an upright iPad,
+   and scroll on their own where they still don't. */
 @media (max-width: 880px) {
   .bar {
     gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
+  .tab {
+    padding-inline: 6px;
+  }
+
+  .account {
+    margin-left: 0;
+  }
+
+  .accountName {
+    display: none;
   }
 
   .tabs {
@@ -226,7 +255,7 @@
   }
 
   .sync {
-    margin-left: 0;
+    margin: 0;
   }
 }
 

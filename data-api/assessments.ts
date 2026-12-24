@@ -14,7 +14,7 @@ import {
   scoreTagIds,
   UNLINKED_TAG_ID,
 } from '../shared/constants.ts';
-import { getAssignedAssessments } from '../shared/data-assessments.ts';
+import { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 import { getSectionForTag } from '../shared/data-learning-map.ts';
 import { scoreKeyInfo } from '../shared/data-lookups.ts';
@@ -134,6 +134,9 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
 export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
   listOf(getAssignedAssessments(classId)).map(piece => toAssessment(classId, piece)),
 );
+
+/** How many there are, with the drafts `readAssessments` leaves out. */
+export const readAssessmentCount = kept((classId: ClassId): number => listOf(getAssessments(classId)).length);
 
 export const readAssessment = kept(
   (classId: ClassId, assessmentId: AssessmentId): Assessment | null =>

@@ -325,3 +325,10 @@
   gap: 6px var(--space-5);
   margin-top: 2px;
 }
+
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .submit {
+    border: 1px solid ButtonBorder;
+  }
+}

@@ -1,8 +1,10 @@
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { readEveryClass } from '../../../data-api/classDetails.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
+import { LABELS } from '../model/labels.ts';
 import { classBadge, classLine } from '../model/words.ts';
 import css from './ClassList.module.css';
 
@@ -25,31 +27,36 @@ export function ClassList(props: {
         <StudentPicture initials={classBadge(of)} colour={of.colour} />
         <span className={css['words']}>
           <span className={css['name']}>{of.name}</span>
-          <span className={css['line']}>{classLine(of)}</span>
+          <Line of={of} />
         </span>
       </button>
     </li>
   );
   return (
-    <aside className={css['side']} aria-label="Classes">
+    <aside className={css['side']} aria-label={LABELS.classes}>
       <header className={css['top']}>
-        <h2 className={css['title']}>Classes</h2>
+        <h2 className={css['title']}>{LABELS.classes}</h2>
         <a className={css['new']} href={props.todayAt('/dashboard', { manage: 'new' })}>
-          + New Class
+          {LABELS.newClass}
         </a>
       </header>
       <div className={css['lists']}>
         <ul>{classes.filter(each => !each.archived).map(row)}</ul>
         {archived.length > 0 && (
           <>
-            <h3 className={css['group']}>Archived</h3>
+            <h3 className={css['group']}>{LABELS.archived}</h3>
             <ul>{archived.map(row)}</ul>
           </>
         )}
       </div>
       <a className={css['restore']} href={props.todayAt('/dashboard', { manage: 'details' })}>
-        Restore from Backup
+        {LABELS.restore}
       </a>
     </aside>
   );
+}
+
+function Line({ of }: { readonly of: ClassDetails }) {
+  const state = useDoor(() => readClassState(of.id));
+  return <span className={css['line']}>{classLine(of, state)}</span>;
 }

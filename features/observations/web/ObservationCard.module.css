@@ -1,12 +1,11 @@
 .card {
+  composes: surface from '../../../ui/Card.module.css';
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);
   border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 /* A fixed width, so the names line up. */

@@ -20,7 +20,7 @@ test.afterEach(({ page }) => expect(page.failures).toEqual([]));
 test('opens Demo Mode with its class, and finds a student', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('status').getByRole('button')).toHaveAccessibleName('All changes saved');
+  await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
   await expect(rows(page).first()).toContainText('Cece Adeyemi');
   await page.getByLabel('Search students').fill('kaur');
   await expect(rows(page)).toHaveCount(1);

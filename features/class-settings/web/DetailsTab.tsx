@@ -4,14 +4,15 @@ import { saveClassDetail } from '../../../data-api/classDetails.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Field } from '../../../ui/Field.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { blockChosen, BLOCKS, LONGEST_BLOCK, otherBlock } from '../model/blocks.ts';
+import { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/blocks.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './DetailsTab.module.css';
 import type { TabProps } from './TabProps.ts';
 import { useSavedOnLeaving } from './useSavedOnLeaving.ts';
 
 const REFUSED: Readonly<Record<DetailRefusal, string>> = {
-  'blank name': 'A class needs a name.',
-  'not allowed': 'This class can’t be changed.',
+  'blank name': LABELS.needsName,
+  'not allowed': LABELS.cantChange,
 };
 
 function useDetail(of: ClassDetails, detail: TypedDetail, saved = of[detail]) {
@@ -29,41 +30,41 @@ export function DetailsTab({ of, today }: TabProps) {
   const description = useDetail(of, 'description');
   const lateWork = useDetail(of, 'lateWork');
   return (
-    <Card title="Class Details">
+    <Card title={LABELS.classDetails}>
       <div className={css['pairs']}>
-        <Field label="Class Name" {...name} />
+        <Field label={LABELS.className} {...name} />
         <Field
-          label="Grade Level"
-          placeholder="None"
+          label={LABELS.gradeLevel}
+          placeholder={LABELS.none}
           text={of.grade}
           isOptional
-          hint={<a href={today}>Change in Today’s FullVision</a>}
+          hint={<a href={today}>{LABELS.changeInToday}</a>}
         />
         {/* One press on a choice saves it. */}
         <div className={css['block']}>
-          Block
+          {LABELS.block}
           <Segments
-            label="Block"
+            label={LABELS.block}
             kind="toggles"
-            segments={BLOCKS}
+            segments={blockChoices()}
             chosen={blockChosen(of.block, otherOne.text)}
             onChoose={block => saveClassDetail(of.id, 'block', block)}
             isOff={!may(of.id, 'manage')}
           />
         </div>
         <Field
-          label="Other Block or Group"
-          placeholder="Other, e.g. Lunch club"
-          maxLength={LONGEST_BLOCK}
+          label={LABELS.otherBlock}
+          placeholder={LABELS.otherBlockExample}
+          maxLength={longestBlock()}
           isOptional
           {...otherOne}
         />
       </div>
-      <Field label="Description" placeholder="Optional course description…" lines={2} isOptional {...description} />
+      <Field label={LABELS.description} placeholder={LABELS.descriptionExample} lines={2} isOptional {...description} />
       <Field
-        label="Late Work Policy"
-        placeholder="e.g. Late assignments lose 10% per day, up to 3 days."
-        hint="Optional. Printed reports with a Score Distribution block show it."
+        label={LABELS.lateWork}
+        placeholder={LABELS.lateWorkExample}
+        hint={LABELS.lateWorkHint}
         lines={2}
         isOptional
         {...lateWork}

@@ -7,6 +7,7 @@ declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
 
 export type AssessmentId = Id<'assessment'>;
+export type BulletinId = Id<'bulletin'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
@@ -38,6 +39,7 @@ export const assessmentIdNow = (id: AssessmentId): AssessmentId => toAssessmentI
 /** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
+export const toBulletinId = (value: unknown): BulletinId => idOf(value, 'bulletin');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
 export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');

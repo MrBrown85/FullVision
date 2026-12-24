@@ -254,6 +254,10 @@ Already in both new apps: typing with `@` for a student, `#` for a tag, `!` for 
 | M10 | A server without bulletins says "Bulletins are not available yet." and shows no box                                                | `u/bulletins-data` (that nothing is offered)     |     |     |
 | M11 | With none: "Nothing posted yet. Write the first bulletin above."                                                                   | None found                                       |     |     |
 
+Bulletins: a failed load says "Bulletins Didn't Load" on the new page (Colin's title rule, Dec 23: "Comments Didn't Load"). Under it, "Try again in a moment." is not his: he has not been asked about it.
+
+Bulletins: with none, the new page's title is "Nothing Posted Yet"; today's page says "Nothing posted yet." It follows the project's Title Case rule for headings.
+
 ## The Header
 
 | #   | What it does                                                                                                                                                         | Today's proof                                 | Web | Mac |
