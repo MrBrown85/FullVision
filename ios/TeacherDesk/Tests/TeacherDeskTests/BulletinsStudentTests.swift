@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 
 @testable import TeacherDesk
 @testable import TeacherKit
@@ -28,7 +29,12 @@ struct BulletinsStudentTests {
     let row = try #require(roster.rows.firstIndex { $0.student.id == other.id })
     try await until { selected() == [row] }
     try page.spoken.press(Labels.viewAsStudent)
-    try await page.shows(other.name)
-    #expect(!page.has(first.name))
+    var shown = ""
+    try await until {
+      let web = page.spoken.front.contentView?.all(WKWebView.self).first
+      shown = (try? await web?.evaluateJavaScript("document.body.innerText")) as? String ?? ""
+      return shown.contains(other.firstName)
+    }
+    #expect(!shown.contains(first.firstName))
   }
 }

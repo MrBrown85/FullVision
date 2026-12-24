@@ -36,11 +36,11 @@ struct ExpiredSessionTests {
     defer { page.close() }
     let desk = page.desk
     let expired = try #require(desk.expired)
+    mac.server.allow("token")
     expired.password = "wrong"
     await expired.signIn(desk)
     try await page.shows("Invalid login credentials")
     #expect(desk.phase == .open && desk.expired != nil)
-    mac.server.allow("token")
     expired.password = StandInServer.password
     await expired.signIn(desk)
     #expect(desk.phase == .open && desk.place == place && desk.expired == nil && !desk.account.hasEnded)

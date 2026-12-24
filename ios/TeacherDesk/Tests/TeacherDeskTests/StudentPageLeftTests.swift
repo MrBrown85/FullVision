@@ -27,6 +27,13 @@ struct StudentPageLeftTests {
     return page
   }
 
+  /// The page's own switch, pressed. The tab over it has the same name.
+  private func flip(_ page: PageInWindow) throws {
+    let all = page.spoken.window.contentView?.all(NSSwitch.self) ?? []
+    let first = try #require(all.max { $0.convert($0.bounds, to: nil).maxY < $1.convert($1.bounds, to: nil).maxY })
+    first.performClick(nil)
+  }
+
   @Test("H10: the page is turned off only for a teacher still there when the drafts are counted")
   func leavingTheCountChangesNothing() async throws {
     var one = try OneClassChanged()
@@ -36,7 +43,7 @@ struct StudentPageLeftTests {
     let (desk, server) = (page.desk, mac.server)
     let here = desk.place
     server.hold("course_draft_count")
-    try page.spoken.press("Student Page")
+    try flip(page)
     try await until { server.count("course_draft_count") == 1 }
     desk.place = .page(.dashboard)
     try await until { !page.has(Labels.returnGrades) }
@@ -46,7 +53,7 @@ struct StudentPageLeftTests {
 
     desk.place = here
     try await page.shows(Labels.returnGrades)
-    try page.spoken.press("Student Page")
+    try flip(page)
     try await until { server.count("update_course") == 1 }
     let sent = try #require(server.requests.last { $0.name == "update_course" })
     #expect(String(bytes: sent.body, encoding: .utf8)?.contains(#""student_page_enabled":false"#) == true)
@@ -102,8 +109,10 @@ struct StudentPageLeftTests {
         },
       ])
     server.hold("teacher-cards")
+    try await until { page.spoken.canPress(make) }
     try page.spoken.press(make)
     try await until { server.count("teacher-cards") == 1 }
+    #expect(server.count("teacher-cards") == 1, "\(page.spoken.words)")
     if leaves {
       page.desk.place = .page(.dashboard)
       try await until { !page.has(make) }
