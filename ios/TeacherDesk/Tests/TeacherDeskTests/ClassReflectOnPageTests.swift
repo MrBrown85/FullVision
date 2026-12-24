@@ -123,8 +123,8 @@ struct ClassReflectOnPageTests {
     await model.settled()
     try await model.read()
     #expect(model.now?.courses.count == 2 && model.now?.pairings.first?.isOn == true)
-    let lines = try #require(model.now?.groups.flatMap(\.lines))
-    #expect(lines.allSatisfy(\.isOn) && model.draft?.method == .average && model.draft?.newer == 65)
+    let lines = (model.now?.groups ?? []).flatMap(\.lines)
+    #expect(lines.count > 1 && lines.allSatisfy(\.isOn) && model.draft?.method == .average && model.draft?.newer == 65)
     let out = lines[0]
     model.change { try await $0.setSkipped($1, keys: [out.key], isSkipped: true) }
     await model.settled()
