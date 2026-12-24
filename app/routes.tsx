@@ -24,12 +24,14 @@ import {
   QUIZZES_PAGE,
   SETTINGS_PAGE,
   SIGN_IN_PAGE,
+  STARTERS_PAGE,
   STUDENT_PAGE,
   todayAt,
 } from './pages.ts';
 import { QuizzesPage } from './QuizzesPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
+import { StartersPage } from './StartersPage.tsx';
 import { StudentPage } from './StudentPage.tsx';
 import { HelpKeeper } from './useHelp.tsx';
 
@@ -52,17 +54,22 @@ const classSettings = createRoute({
   component: ClassSettingsPage,
 });
 const quizzes = createRoute({ getParentRoute: () => root, path: QUIZZES_PAGE, component: QuizzesPage });
+// Outside the frame too: it has no student list.
+const starters = createRoute({ getParentRoute: () => root, path: STARTERS_PAGE, component: StartersPage });
 const addWork = createRoute({ getParentRoute: () => root, path: ADD_WORK_PAGE, component: AddWorkPage });
 
-/** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go to what isn't built here yet. */
+/** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go elsewhere: New Class isn't built
+    here yet. */
 function followManage({ search }: { readonly search: Readonly<Record<string, unknown>> }): void {
   const { manage, class: named, course } = search;
   if (!manage) return;
-  const today =
-    manage === 'new' ? todayAt('/dashboard', { manage }) : manage === 'starters' && todayAt('/observations/starters');
+  if (manage === 'new') {
+    // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
+    throw redirect({ href: todayAt('/dashboard', { manage }) });
+  }
   // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
-  throw today
-    ? redirect({ href: today })
+  throw manage === 'starters'
+    ? redirect({ to: STARTERS_PAGE })
     : redirect({ to: CLASS_SETTINGS_PAGE, search: { manage, class: named ?? course } });
 }
 
@@ -107,7 +114,16 @@ const newAssessment = createRoute({
 const framed = [dashboard, assignments, bulletins, observations, gradebook, student, reports, newAssessment];
 
 export const router = createRouter({
-  routeTree: root.addChildren([signIn, settings, classSettings, quizzes, addWork, home, frame.addChildren(framed)]),
+  routeTree: root.addChildren([
+    signIn,
+    settings,
+    classSettings,
+    quizzes,
+    addWork,
+    starters,
+    home,
+    frame.addChildren(framed),
+  ]),
   // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
   // passed on here to be reported (shared/sentry-init.js).
   defaultErrorComponent: () => (
