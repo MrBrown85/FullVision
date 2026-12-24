@@ -47,12 +47,12 @@ struct CardGrading: View {
       }
     } else {
       LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at)
-      if let one = open.one { OneReturnPart(one: one, id: card.id, model: model) }
     }
+    if let one = open.one { OneReturnPart(one: one, id: card.id, model: model) }
   }
 }
 
-/// "Saved. Not returned yet." with Return, under one student's points or Complete/Incomplete work.
+/// "Saved. Not returned yet." with Return, under each card while one student is picked.
 private struct OneReturnPart: View {
   let one: Rules.OneReturn
   let id: Door.AssessmentId
@@ -63,13 +63,7 @@ private struct OneReturnPart: View {
       if !one.mark.isEmpty { Chip(words: one.mark, ink: Look.demoPillText, fill: Look.demoPillBg) }
       Text(one.words)
       if !one.stillSees.isEmpty { Text(one.stillSees).foregroundStyle(Look.text2) }
-      if one.canReturn, let student = model.student {
-        Button(Labels.returnOne, systemImage: "paperplane") {
-          model.act { [classId = model.classId, id] in
-            try await $0.cardOneReturned(classId, assessmentId: id, studentId: student, isSure: $1)
-          }
-        }
-      }
+      if one.canReturn { Button(Labels.returnOne, systemImage: "paperplane") { model.returnOne(id) } }
     }
     .font(.system(size: Look.textSm))
   }

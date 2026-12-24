@@ -158,7 +158,7 @@ export interface OpenCard {
   /** Over the rows of the whole class: "12 Marked", "5 Unmarked" and the Average. None for some of it. */
   readonly tally: readonly WorkFigure[];
   readonly figures: readonly WorkFigure[];
-  /** Under one student's points or Complete/Incomplete work. */
+  /** Under each card while one student is picked. */
   readonly one: OneReturn | null;
   readonly benchmark: BenchmarkTable | null;
 }
@@ -275,12 +275,14 @@ export function readOpenCard(
         ? []
         : blocks.flatMap(({ studentId }) => {
             const block = readBlock(classId, assessmentId, studentId, isByCompetency ? 'yes' : '');
-            return block ? blockOf(classId, assessmentId, studentId, block) : [];
+            if (!block) return [];
+            // With one student picked, the row under the card has it.
+            return blockOf(classId, assessmentId, studentId, one ? { ...block, returns: null } : block);
           }),
     fills: isByCompetency ? [] : levels.map(({ key, name }) => ({ key, name })),
     checklistsOpen: !hidesChecklists(),
     ...(isLedger && isClass ? ledgerOf(classId, assessmentId, scoring === 'points') : { tally: [], figures: [] }),
-    one: one && isLedger ? readOneReturn(classId, assessmentId, one) : null,
+    one: one ? readOneReturn(classId, assessmentId, one) : null,
     benchmark: scoring === 'dibels' ? readBenchmarkTable(classId, assessmentId, students) : null,
   };
 }

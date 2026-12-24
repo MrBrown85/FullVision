@@ -78,7 +78,7 @@ struct AssignmentsPage: View {
       ResultsPanel(results: model.results, page: model).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
     .modifier(HearsUndo())
-    .onCommand(Selector(("undo:")), perform: model.lastDeleted == nil ? nil : { model.undoDelete() })
+    .onCommand(Selector(("undo:")), perform: model.hasUndo ? { model.undo() } : nil)
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(model)
     .onChange(of: view, initial: true) { desk.isListAway = view != .assess }

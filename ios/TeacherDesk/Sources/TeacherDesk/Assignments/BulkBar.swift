@@ -89,6 +89,7 @@ struct BulkBar: View {
             self.giving = nil
             if let day = $0 { model.change(nil, giving, to: day) }
           }
+          .id(giving)
         }
       }
       set(Labels.setFactor, table.factors, .factor)

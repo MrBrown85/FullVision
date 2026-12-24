@@ -107,7 +107,7 @@ export function cardBackToGroup(cell: Cell, isSure: boolean): WorkAnswer {
   });
 }
 
-/** Return, under one student's points or Complete/Incomplete work. */
+/** Return, under a card while one student is picked. */
 export function cardOneReturned(
   classId: ClassId,
   assessmentId: AssessmentId,
