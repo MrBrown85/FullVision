@@ -7,3 +7,5 @@ The Gradebook's fix (`docs/decisions/2026-12-23-return-stops-a-waiting-take-back
 3. **Return N Graded in To Return, on the phone.** Return on a student's card there is covered too: it runs the same code.
 
 The rule is the Gradebook's: a Return of that grade in the six seconds stops the Take Back, its message closes and the student keeps the grade; a Take Back waiting on another student goes on. Nothing else changes, and no words are new.
+
+**Left out, and still at fault in today's app:** the phone's Return and Next, and Return for Revision on the phone and the desktop. Asked about them, Colin said: "Not now. Keep working on the app build".

@@ -12,18 +12,19 @@ import { takeBackPressed } from '../teacher/take-back-ui.ts';
 
 const CID = 'back-return';
 const QUIZ = 'quiz';
-const state = sid => GradeState.stateOf(CID, sid, QUIZ);
+const LAB = 'lab';
+const state = (sid, aid = QUIZ) => GradeState.stateOf(CID, sid, aid);
 const toast = () => document.getElementById('undo-toast')?.textContent ?? '';
-const grade = (sid, points) => setPointsScore(CID, sid, QUIZ, points);
+const grade = (sid, points, aid = QUIZ) => setPointsScore(CID, sid, aid, points);
 
-function pressReturn() {
+function pressReturn(aid) {
   PageGradebook.render();
-  fire(document.querySelector(`.gb-grid-colhead[data-aid="${QUIZ}"] .gb-grid-colhead-label`), 'contextmenu');
+  fire(document.querySelector(`.gb-grid-colhead[data-aid="${aid}"] .gb-grid-colhead-label`), 'contextmenu');
   const items = [...document.querySelectorAll('.gb-ctx-menu .gb-ctx-item')];
   click(items.find(item => /^Return 1 Graded/.test(item.textContent.trim())));
 }
 
-const returnThenPrint = () => DraftsBeforePrint.returnAll(DraftsBeforePrint.find(CID, [QUIZ], ['s0', 's1']));
+const returnThenPrint = aid => DraftsBeforePrint.returnAll(DraftsBeforePrint.find(CID, [aid], ['s0', 's1']));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -31,7 +32,10 @@ beforeEach(() => {
     seedClass(CID, {
       students: ['s0', 's1'].map(id => ({ id, firstName: 'Kid', lastName: id })),
       learningMaps: { subjects: [], sections: [], _customized: true },
-      assessments: [{ id: QUIZ, title: 'Quiz', scoreMode: 'points', maxPoints: 10, tagIds: [], date: '2026-10-02' }],
+      assessments: [
+        { id: QUIZ, title: 'Quiz', scoreMode: 'points', maxPoints: 10, tagIds: [], date: '2026-10-02' },
+        { id: LAB, title: 'Lab', scoreMode: 'points', maxPoints: 10, tagIds: [], date: '2026-10-03' },
+      ],
       courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
     });
   mount(seed, { course: CID });
@@ -54,7 +58,7 @@ it.each([
   ['Return Them, Then Print', returnThenPrint],
 ])('%s: a grade changed and returned while its Take Back waits stays returned, and the message goes', (_, press) => {
   grade('s0', 9);
-  press();
+  press(QUIZ);
   expect(state('s0')).toBe(GradeState.RETURNED);
   vi.advanceTimersByTime(7000);
   expect(state('s0')).toBe(GradeState.RETURNED);
@@ -66,8 +70,19 @@ it.each([
   ['Return Them, Then Print', returnThenPrint],
 ])("%s: a Return of someone else's grade leaves the waiting Take Back to finish", (_, press) => {
   grade('s1', 6);
-  press();
+  press(QUIZ);
   expect(toast()).toContain('Taking back');
   vi.advanceTimersByTime(7000);
   expect([state('s0'), state('s1')]).toEqual([GradeState.DRAFT, GradeState.RETURNED]);
+});
+
+it.each([
+  ['Return in the gradebook', pressReturn],
+  ['Return Them, Then Print', returnThenPrint],
+])("%s: a Return of the student's other assessment leaves the waiting Take Back to finish", (_, press) => {
+  grade('s0', 6, LAB);
+  press(LAB);
+  expect(toast()).toContain('Taking back');
+  vi.advanceTimersByTime(7000);
+  expect([state('s0'), state('s0', LAB)]).toEqual([GradeState.DRAFT, GradeState.RETURNED]);
 });
