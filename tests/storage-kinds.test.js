@@ -2,6 +2,7 @@
    copies' one doorway (shared/class-copies.ts): no other file reads, writes, removes or looks through a copy's key.
    tests/helpers/storage-keys.js finds every use of localStorage in the app and works out its key. */
 import { describe, it, expect } from 'vitest';
+import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { CLASS_ONLY_HERE, COPIES, STORAGE_KINDS, storageRowOf } from '../shared/storage-kinds.ts';
 import { appFiles, storageUses } from './helpers/storage-keys.js';
@@ -111,8 +112,13 @@ describe('the table of what the app keeps in localStorage', () => {
   });
 
   it('has no row for a key the app no longer uses', () => {
+    // The new app keeps things of its own through its door (data-api/), such as a class half made in New Class.
+    const door = readdirSync(resolve(ROOT, 'data-api'))
+      .filter(name => name.endsWith('.ts'))
+      .map(name => readFileSync(resolve(ROOT, 'data-api', name), 'utf-8'));
     const source = FILES.filter(f => !/storage-kinds/.test(f.file))
       .map(f => f.source)
+      .concat(door)
       .join('\n');
     // comment-personal.js writes -demo and the colon apart from the key's start.
     const start = key => key.replace(/(-demo)?:?$/, '');
