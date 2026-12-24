@@ -167,6 +167,28 @@ it('counts each question’s results as today’s Class Results does, also with 
   }
 });
 
+it('names the same wrong answer on every look when two are picked equally: the first in the class’s order, as today', () => {
+  const [{ id: question, choices, key }] = model(PLANT).questions;
+  const [first, second] = choices.filter(({ id }) => !key.answer.includes(id));
+  const sent = model(PLANT).students.filter(({ row }) => row.tries.length);
+  const store = 'gb-quiz-tries-sci8';
+  const was = localStorage.getItem(store);
+  // Two pick the second wrong choice, then two the first. The rest are right.
+  const picks = new Map(sent.map(({ sid }, at) => [sid, at < 2 ? second.id : at < 4 ? first.id : key.answer[0]]));
+  const all = JSON.parse(was);
+  for (const [sid, { tries }] of Object.entries(all[PLANT]))
+    for (const { answers } of tries) answers.find(each => each.question_id === question).answer = [picks.get(sid)];
+  const backwards = { ...all, [PLANT]: Object.fromEntries(Object.entries(all[PLANT]).reverse()) };
+  for (const kept of [all, backwards]) {
+    localStorage.setItem(store, JSON.stringify(kept));
+    noteChoice();
+    expect(readQuestionResults(CID, PLANT)[0].mostWrong).toEqual({ words: second.text, count: 2 });
+    expect(ClassResultsQuiz.stats(model(PLANT))[0].top).toEqual({ text: second.text, count: 2 });
+  }
+  localStorage.setItem(store, was);
+  noteChoice();
+});
+
 describe('Confirm', () => {
   it('would write what today’s would, for each quiz', () => {
     for (const { id } of quizzes()) {
