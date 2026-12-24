@@ -5,8 +5,10 @@ import { TypedBox } from './TypedBox.tsx';
 
 /** On to the first box still empty, once this one has saved. */
 function toNextEmpty(box: HTMLInputElement): void {
-  const boxes = box.closest('section')?.querySelectorAll<HTMLInputElement>('[data-points] input[data-dashed]') ?? [];
-  const next = [...boxes].find(each => each !== box);
+  // On this question first, then on the page.
+  const next = [box.closest('section'), box.closest('[data-column]')]
+    .flatMap(place => [...(place?.querySelectorAll<HTMLInputElement>('[data-points] input[data-dashed]') ?? [])])
+    .find(each => each !== box);
   setTimeout(() => next?.focus());
 }
 

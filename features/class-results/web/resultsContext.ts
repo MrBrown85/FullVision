@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, QuestionId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 
 /** What every part of the panel needs to know, and can ask for. */
@@ -8,6 +8,8 @@ export interface ResultsPage {
   readonly assessmentId: AssessmentId;
   readonly students: ReadonlyMap<StudentId, Student>;
   readonly studentPage: (studentId: StudentId) => string;
+  /** The quiz on this work, at a question. */
+  readonly questionPage: (questionId: QuestionId) => string;
   /** The class's observations, in full. */
   readonly observationsPage: string;
   /** Opens Add Observation on these students, about this work. */
