@@ -82,8 +82,6 @@ public final class Desk {
   var commentOn: Door.StudentId?
   /// New Assessment is open, over whichever page.
   var making: NewAssessmentModel?
-  /// The form put by while the teacher adds categories in Class Settings. Leaving there opens it again.
-  var keptForm: NewAssessmentModel?
   /// Print Rubrics or Print Scores is open, over the Gradebook or Class Results.
   var printing: PrintWork?
   /// Add Observation is open over whichever page, from the Class menu.
@@ -245,7 +243,6 @@ public final class Desk {
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked, lastStudent, printing) = (nil, nil, nil, nil, nil)
-    keptForm = nil
     answerTyped(false)
     (unsaved, expired) = ([], nil)
     classSettings = SettingsKept()
