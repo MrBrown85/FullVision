@@ -160,7 +160,8 @@ function entriesBack(was: Member, changed: readonly string[]): readonly Entry[] 
   const back = rows.flatMap((row): readonly Entry[] => {
     const [then, here] = [onRow(before, row), onRow(now, row)];
     if (changed.includes(ROW + textOf(row))) {
-      if (then) return [{ ...pick(then, name => !isWord(name)), ...(here ? pick(here, isWord) : carriedBy(then)) }];
+      const onRowNow = here ? pick(here, name => ROW_WORDS.some(word => word === name)) : {};
+      if (then) return [{ ...pick(then, name => !isWord(name)), ...onRowNow, ...carriedBy(then) }];
     } else if (then || isScoredIn(was.cell, here)) {
       // The same score has its day put back, since Clear Score gives a comment's row a new one, and no second copy of the
       // Overall Comment, which goes on every row.

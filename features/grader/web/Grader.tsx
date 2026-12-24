@@ -28,7 +28,8 @@ import { useSide } from './useSide.ts';
 import { useWidth } from './useSize.ts';
 import { Work } from './Work.tsx';
 
-/** Graded in a box or two. With no work beside them the page is only as tall as they are. */
+/** Graded in a box or two. With no work beside them the page is only as tall as they are, which is the same for everyone
+    until some are in groups. */
 const SHORT: readonly GraderShown['kind'][] = ['points', 'complete', 'dibels'];
 
 /** The Grader, over the page: one student's grade on one piece of work, then the next student's. */
@@ -96,7 +97,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const { isBeside, wasBeside, tryAgain, openWork, look, tools, edge, over, room } = useHalves(shown, useWidth(card));
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   // Whoever is open: a piece shows work for all of the class or for nobody.
-  const isShort = !wasBeside && SHORT.includes(shown.kind);
+  const isShort = !wasBeside && !shown.hasGroups && SHORT.includes(shown.kind);
   useKeys(page, grading);
   useSecondPress();
   useLayoutEffect(() => {

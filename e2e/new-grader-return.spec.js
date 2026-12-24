@@ -554,7 +554,8 @@ test('⌘Z while a grade is on its way back leaves it returned (Q22)', async ({ 
 test('a group’s Take Back asks first, naming them (Q12 Q23)', async ({ page }) => {
   await (await cell(page, NOOR, GROUP)).click();
   await level(page, 'Research Quality', 'Proficient').click();
-  await fromMenu(page, 'Return');
+  // Its work is a recording, so Return says how many it goes to.
+  await fromMenu(page, 'Return 8');
   await fromMenu(page, 'Take Back');
   await expect(question(page)).toContainText(/Take Back \d Grades\?/);
   await expect(question(page)).toContainText('Noor');

@@ -937,6 +937,22 @@ it('KNOWN DIFFERENCE: ⌘Z files the pair’s grade set aside under the other pa
   });
 });
 
+it('⌘Z puts the comment under Missing back on the one row it was on, not on both', () => {
+  const own = { ...TWO, status: 'NS', note: 'Say more.' };
+  const piece = work({
+    tagIds: ['T1', 'T2'],
+    together: 2,
+    isOwn: true,
+    marks: [{ ...TWO, score: 1 }, own, NONE, NONE],
+  });
+  inBoth({ gradingSystem: 'proficiency', pieces: [piece] }, (_, rebuilt) => {
+    const had = saved(rebuilt);
+    typeStatus({ classId: rebuilt, studentId: 's1', assessmentId: 'a0' }, null);
+    undoLast(rebuilt);
+    expect(saved(rebuilt)).toEqual(had);
+  });
+});
+
 it('Redo of the same score typed again leaves a newer one, though typing it split the student off', () => {
   const marks = [{ ...TWO, score: 1 }, TWO, TWO, TWO];
   inBoth({ gradingSystem: 'proficiency', pieces: [work({ together: 2, isOwn: true, marks })] }, (_, rebuilt) => {

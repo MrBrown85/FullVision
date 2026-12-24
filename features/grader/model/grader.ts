@@ -130,6 +130,8 @@ export interface GraderShown extends WorkShown {
   readonly statuses: readonly StatusButton[];
   /** Missing or Excused: the grading is grey and takes nothing. The Overall Comment stays open. */
   readonly isLocked: boolean;
+  /** Some of the class is graded in pairs or groups, whose members are listed: theirs is a taller page than one student's. */
+  readonly hasGroups: boolean;
   /** For work marked with levels. */
   readonly cards: readonly GraderCard[];
   readonly checklistsOpen: boolean;
@@ -312,6 +314,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     note: door.hasQuiz(classId, assessmentId) ? LABELS.quizAnswers : '',
     statuses: statuses.map(each => ({ ...each, isOn: each.status === mark.status })),
     isLocked: mark.locked,
+    hasGroups: piece.together !== null,
     checklistsOpen: !door.hidesChecklists(),
     ...WIDTHS,
     startsOnScore: piece.scoring === 'points' && !mark.locked,
