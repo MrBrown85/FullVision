@@ -204,11 +204,7 @@ function More(props: Parameters<typeof Toolbar>[0]) {
     { name: LABELS.rubrics, onChoose: props.onRubrics },
     ...(isDeletedShown ? [{ name: LABELS.recentlyDeleted, onChoose: props.onDeleted }] : []),
   ];
-  return (
-    <ActionMenu label={LABELS.more} actions={actions}>
-      <Icon name="more" />
-    </ActionMenu>
-  );
+  return <ActionMenu label={LABELS.more} actions={actions} />;
 }
 
 /** + New Assessment, and ▾ for the other ways where there are any. */

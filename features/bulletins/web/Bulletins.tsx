@@ -72,7 +72,7 @@ function Feed(props: {
 }) {
   const { cards } = props;
   return props.feed.sections.map(({ name, isPinned, cards: shown }) => (
-    <DaySection key={name} name={name} icon={isPinned && <Icon name="pin" />}>
+    <DaySection key={name} name={name} hasLine icon={isPinned && <Icon name="pin" />}>
       {shown.map(card => {
         const { id, key } = card.bulletin;
         return (

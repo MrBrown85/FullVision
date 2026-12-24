@@ -6,13 +6,15 @@ import { kept } from '../../../data-api/changes.ts';
 import { readAssignments } from '../../../data-api/classAssignments.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import { hasStudentWork } from '../../../data-api/drafts.ts';
-import { hidesChecklists, readLevelWords } from '../../../data-api/grading.ts';
+import { hasQuiz, hidesChecklists, readLevelWords } from '../../../data-api/grading.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { Marking } from '../../../data-api/marking.ts';
 import { readMarking } from '../../../data-api/marking.ts';
 import { readPageSwitches } from '../../../data-api/pageSwitches.ts';
 import { readOtherClasses } from '../../../data-api/otherClasses.ts';
 import { readReturned } from '../../../data-api/returns.ts';
+import { readWorkOffer } from '../../../data-api/workAsked.ts';
+import { hasWorkWall } from '../../../data-api/workWall.ts';
 import type { WorkAsked } from './asked.ts';
 import { isCardOpen, UNGROUPED } from './asked.ts';
 import { LABELS } from './labels.ts';
@@ -23,6 +25,8 @@ export type MenuDoes =
   | 'results'
   | 'print'
   | 'viewAs'
+  | 'changeGroups'
+  | 'workWall'
   | 'addWork'
   | 'byCompetencies'
   | 'byRubric'
@@ -117,6 +121,14 @@ export function besideOf(classId: ClassId, assessmentId: AssessmentId, by: -1 | 
   return beside[beside.findIndex(({ id }) => id === assessmentId) + by]?.id ?? null;
 }
 
+/** A quiz is done alone. The wall is of everyone's work, so not while the cards are for one student. */
+const togetherLines = (classId: ClassId, assessmentId: AssessmentId, isOne: boolean): readonly MenuLine[] => [
+  ...(readWorkOffer(classId).hasOwnGroups && !hasQuiz(classId, assessmentId)
+    ? [line('changeGroups', LABELS.changeGroups)]
+    : []),
+  ...(!isOne && hasWorkWall(classId, assessmentId) ? [line('workWall', LABELS.workWall)] : []),
+];
+
 /** The lines, in the groups a thin line parts. */
 export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: WorkAsked, isNarrowed: boolean): Groups {
   const work = readAssignments(classId).find(({ id }) => id === assessmentId);
@@ -133,6 +145,7 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
       isDraft ? line('assign', LABELS.assign) : line('results', LABELS.classResults),
       line('print', printName(scoring)),
       ...(!isDraft && readPageSwitches(classId).isOn ? [line('viewAs', LABELS.viewAsStudent)] : []),
+      ...(isDraft ? [] : togetherLines(classId, assessmentId, isOne)),
       ...(!isDraft && !isOne && scoring !== 'dibels' ? [line('addWork', LABELS.addWork)] : []),
     ],
     rubricLines(marking, isByCompetency, !isSplit(classId, assessmentId)),

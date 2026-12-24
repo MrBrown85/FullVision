@@ -68,6 +68,13 @@
   padding: var(--space-2) var(--space-4);
 }
 
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+}
+
 .count {
   margin-left: auto;
   padding-left: var(--space-2);

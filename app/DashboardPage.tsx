@@ -60,8 +60,8 @@ const waysFrom = (course: ClassId): Ways => ({
   addStudents: `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'students', class: course })}`,
   writeComments: reportingAt(course, 'questionnaire'),
   assignments: '/assignments',
-  workWall: open => `/assignments?${new URLSearchParams({ course, open })}`,
-  groups: open => `/assignments?${new URLSearchParams({ course, open })}`,
+  workWall: open => `/assignments?${new URLSearchParams({ course, open, wall: '1' })}`,
+  groups: open => `/assignments?${new URLSearchParams({ course, open, groups: '1' })}`,
   quiz: open => quizAt(course, open),
   assignment: open => `/assignments?${new URLSearchParams({ course, open })}`,
   onCompetency: (section, students) =>

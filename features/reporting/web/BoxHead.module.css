@@ -1,0 +1,60 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: left;
+}
+
+.head:hover {
+  background: var(--overlay-hover);
+}
+
+.head:focus-visible {
+  outline-offset: -2px;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--part);
+  color: var(--on-fill);
+}
+
+.name {
+  flex: 1 0 auto;
+}
+
+/* A long title or skill is cut, so the box stays one line. */
+.fact {
+  min-width: 0;
+  max-width: 260px;
+  overflow: hidden;
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--control-fill);
+  transition: transform calc(200ms * var(--move, 1)) var(--motion-ease);
+}
+
+.head[aria-expanded='true'] .arrow {
+  transform: rotate(180deg);
+}

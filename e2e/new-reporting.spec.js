@@ -1,4 +1,4 @@
-// The rebuilt Reporting page (features/reporting/), Write Comments to read and copy. Each test names the lines of
+// The rebuilt Reporting page (features/reporting/), Write Comments: reading, writing and approving. Each test names the lines of
 // docs/plans/reporting-parity.md it holds. The words themselves are held to today's page by
 // tests/reporting-read-same-as-today.test.js.
 import AxeBuilder from '@axe-core/playwright';
@@ -15,6 +15,12 @@ const student = page => page.getByRole('heading', { level: 1 });
 const report = page => page.getByLabel('Report', { exact: true }).and(page.locator('select, button'));
 const tab = (page, name) => page.getByRole('tab', { name, exact: true });
 const copyButton = page => page.getByRole('button', { name: /^(Copy|Copied)$/ });
+const typing = page => page.getByRole('textbox', { name: 'Teacher comment. Click to type.' });
+const box = (page, name) => page.getByRole('region', { name, exact: true });
+const open = (page, name) =>
+  page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('button', { name }).click();
+const approve = page => page.getByRole('button', { name: 'Approve and Next ›' });
+const message = page => page.getByRole('alert');
 const asks = page => Object.fromEntries(new URL(page.url()).searchParams);
 
 const APPROVED = '2026-12-09T19:00:00Z';
@@ -79,7 +85,7 @@ test.describe('in Demo Mode', () => {
     await expect(report(page).locator('option:checked')).toHaveText(now);
   });
 
-  test('says where each comment stands, and how many are ready, with no grade (C2 C3 C4 D1 D2 D9)', async ({
+  test('says where each comment stands, and how many are ready, with no grade in the list (C2 C3 C4 D1 D2 D9)', async ({
     page,
   }) => {
     await openWith(page, {
@@ -99,7 +105,7 @@ test.describe('in Demo Mode', () => {
     await rows(page).nth(1).getByRole('link').click();
     await expect(main(page)).toContainText('Draft words.');
     await expect(main(page)).not.toContainText('Approved');
-    const words = await page.locator('body').innerText();
+    const words = await roster(page).innerText();
     expect(words).not.toMatch(/\d%|Emerging|Developing|Proficient|Extending/);
   });
 
@@ -124,7 +130,7 @@ test.describe('in Demo Mode', () => {
     const [one, two] = await reports(page);
     await expect(page.getByTitle(/^The report you are working on\. Each report keeps/)).toBeVisible();
     await pick(page, one);
-    await expect(main(page).getByText('First report.')).toHaveJSProperty('innerText', 'First report.\nIts end.');
+    await expect(typing(page)).toHaveJSProperty('innerText', 'First report.\nIts end.');
     await expect(main(page)).toContainText('22 characters');
     await expect(tab(page, 'This Report')).toHaveCount(0);
 
@@ -178,37 +184,9 @@ test.describe('in Demo Mode', () => {
     await expect(shownRow(page)).toBeInViewport();
     await page.keyboard.press('ArrowDown');
     await expect(tab(page, 'Print Reports')).toHaveAttribute('aria-selected', 'true');
-    const today = page.getByRole('link', { name: 'Open It in Today’s FullVision' });
-    await expect(today).toHaveAttribute('href', 'https://fullvision.ca/reports?course=sci8&tab=progress');
+    await expect(page.getByRole('button', { name: 'Print Reports' })).toBeVisible();
     // The list is the class's again, grades and all.
     await expect(roster(page)).not.toContainText('No Comment');
-  });
-
-  test('sends writing, approving and printing to today’s page, at the same student', async ({ page }) => {
-    await openWith(page, {});
-    const link = page.getByRole('link', { name: 'Write and Approve in Today’s FullVision' });
-    await expect(link).toHaveAttribute('href', `https://fullvision.ca/reports${new URL(page.url()).search}`);
-    await expect(page.getByRole('button', { name: /Generate|Approve|Print|Save/ })).toHaveCount(0);
-    await expect(page.getByRole('main').getByRole('textbox')).toHaveCount(0);
-  });
-
-  test('a draft with other pronouns than the student has now goes to today’s page, not to be copied (F19)', async ({
-    page,
-  }) => {
-    // The first student is she/her.
-    await openWith(page, { 0: { 1: { narrative: 'He asks good questions.' }, 2: { narrative: 'She does.' } } });
-    const [one, two] = await reports(page);
-    await pick(page, one);
-    await expect(main(page)).toContainText('pronouns may have changed');
-    await expect(main(page)).toContainText('He asks good questions.');
-    await expect(copyButton(page)).toHaveCount(0);
-    await expect(main(page).getByRole('link')).toHaveAttribute(
-      'href',
-      /^https:\/\/fullvision\.ca\/reports\?.*student=/,
-    );
-    await pick(page, two);
-    await expect(copyButton(page)).toBeVisible();
-    await expect(main(page)).not.toContainText('pronouns may');
   });
 
   test('a class of two courses keeps today’s page', async ({ page }) => {
@@ -237,7 +215,7 @@ test.describe('in Demo Mode', () => {
     await page.goto(NEW_APP + '/reports');
     await expect(page.getByText('No students', { exact: true })).toBeVisible();
     await expect(student(page)).toHaveText('Write Comments');
-    await expect(page.getByText(/Ready|Loading the Comment/)).toHaveCount(0);
+    await expect(page.getByText(/Ready|Loading this class/)).toHaveCount(0);
   });
 
   test('never opens another student in place of one who can’t be found', async ({ page }) => {
@@ -275,8 +253,10 @@ test.describe('in Demo Mode', () => {
     await openWith(page, { 0: { 1: { narrative: 'Words.', approvedAt: APPROVED }, 2: { narrative: 'More.' } } });
     await pick(page, (await reports(page))[1]);
     expect((await roster(page).boundingBox()).width).toBe(220);
-    const [list, card] = [await roster(page).boundingBox(), await main(page).boundingBox()];
-    expect(card.x - (list.x + list.width)).toBe(24);
+    // Stacked at this width, the comment under the boxes.
+    const [first, card] = [await box(page, 'Grade').boundingBox(), await main(page).boundingBox()];
+    expect(card.x).toBe(first.x);
+    expect(card.y).toBeGreaterThan(first.y);
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -357,7 +337,7 @@ test.describe('signed in', () => {
     await page.waitForFunction(() => window.__held.length > 0);
     await expect(page.getByText(/-sci8 in/)).toHaveCount(0);
     await expect(student(page)).toHaveText('Write Comments');
-    await expect(page.getByText('Loading the Comment')).toBeVisible();
+    await expect(page.getByText('Loading this class…')).toBeVisible();
     await expect(page.getByText('No comment yet')).toHaveCount(0);
     await expect(roster(page).getByText('No Comment')).toHaveCount(0);
     // Back before it lands, then its answer comes.
@@ -408,7 +388,7 @@ test.describe('signed in', () => {
     await page.waitForFunction(() => window.__answer);
     await expect(page.locator('body')).not.toHaveClass(/fv-checking-class/, { timeout: 10_000 });
     await pick(page, 'Report 3');
-    await expect(main(page)).toContainText('Loading the Comment');
+    await expect(page.getByText('Loading this class…')).toBeVisible();
     await expect(page.getByText(/No Comment|No comment yet|Ready/)).toHaveCount(0);
     await page.evaluate(() => window.__answer());
     await expect(main(page)).toContainText('No comment yet');

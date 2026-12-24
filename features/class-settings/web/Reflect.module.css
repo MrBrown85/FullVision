@@ -2,6 +2,13 @@
   composes: card from '../../../ui/Card.module.css';
 }
 
+/* Off, it is flat and grey: students don't see it. */
+.card[data-off] {
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  box-shadow: none;
+}
+
 .card[data-off] h3 {
   color: var(--text-2);
 }

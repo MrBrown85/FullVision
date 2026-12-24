@@ -46,10 +46,14 @@ export function Observations(props: {
   };
   /** Resting on Open Concerns: the cards it would hide fade (ObservationCard.module.css). */
   const [isPreviewing, setIsPreviewing] = useState(false);
-  return (
-    <Page ref={cards} title={LABELS.observations} isPreviewing={isPreviewing}>
+  const top = (
+    <>
       <OpenNote classId={classId} pressed={props.pressed} onEditStarters={props.onEditStarters} />
       <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
+    </>
+  );
+  return (
+    <Page ref={cards} title={LABELS.observations} isPreviewing={isPreviewing} top={top}>
       <Empty empty={feed.empty} />
       <Days days={feed.days} by={by} on={on} onToggle={toggle} isListOpen={lists.isOpen} revealed={revealed} />
       {feed.more && (

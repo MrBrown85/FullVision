@@ -68,6 +68,10 @@
   background: var(--surface);
 }
 
+.choose .button {
+  color: var(--link);
+}
+
 .said {
   color: var(--text-2);
   font-size: var(--text-xs);

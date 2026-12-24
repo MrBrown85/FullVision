@@ -82,6 +82,8 @@ function Lines(props: {
   readonly onChoose: (key: unknown) => void;
   readonly onClose?: () => void;
 }) {
+  // With an icon on some lines the others keep its room, so the words line up.
+  const hasIcons = props.groups.flat().some(({ icon }) => icon);
   const off = props.groups.flat().filter(line => line.off || line.count === 0);
   return (
     <Menu
@@ -95,7 +97,9 @@ function Lines(props: {
       {props.groups.map((group, index) => (
         <Fragment key={group[0]?.id}>
           {index > 0 && <Separator className={css['parting'] ?? ''} />}
-          {group.map(line => (line.lines ? listLine(line, line.lines, props.onChoose) : menuLine(line)))}
+          {group.map(line =>
+            line.lines ? listLine(line, hasIcons, line.lines, props.onChoose) : menuLine(line, hasIcons),
+          )}
         </Fragment>
       ))}
     </Menu>
@@ -103,7 +107,10 @@ function Lines(props: {
 }
 
 /** Not a component of its own, nor is the next: the menu reads its lines from what it is given. */
-const menuLine = ({ id, name, icon, count, hint, off, isStrong, isDanger, href, lines }: Line<string>) => (
+const menuLine = (
+  { id, name, icon, count, hint, off, isStrong, isDanger, href, lines }: Line<string>,
+  hasIcons: boolean,
+) => (
   <MenuItem
     key={id}
     id={id}
@@ -114,7 +121,7 @@ const menuLine = ({ id, name, icon, count, hint, off, isStrong, isDanger, href, 
     {...(href && { href })}
   >
     <span className={css['inside']} title={off}>
-      {icon && <Icon name={icon} />}
+      {hasIcons && <span className={css['icon']}>{icon && <Icon name={icon} />}</span>}
       {name}
       {count || hint ? <span className={css['count']}>{count || hint}</span> : null}
       {lines && (
@@ -126,9 +133,9 @@ const menuLine = ({ id, name, icon, count, hint, off, isStrong, isDanger, href, 
   </MenuItem>
 );
 
-const listLine = (line: Line<string>, lines: Groups<string>, onChoose: (key: unknown) => void) => (
+const listLine = (line: Line<string>, hasIcons: boolean, lines: Groups<string>, onChoose: (key: unknown) => void) => (
   <SubmenuTrigger key={line.id}>
-    {menuLine(line)}
+    {menuLine(line, hasIcons)}
     <Popover className={css['menu'] ?? ''} data-list offset={-3} crossOffset={-5} containerPadding={8}>
       <Lines label={line.name} groups={lines} onChoose={onChoose} />
     </Popover>

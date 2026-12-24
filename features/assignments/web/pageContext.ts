@@ -40,6 +40,10 @@ export interface PageShared {
   /** Asks, then deletes it. True when it was. */
   readonly deleteWork: (id: AssessmentId) => Promise<boolean>;
   readonly openPrint: (id: AssessmentId) => void;
+  /** The groups students made on the work, to answer. `next` has the keyboard once none is left, as the button goes. */
+  readonly showAsking: (id: AssessmentId, next: Element | null) => void;
+  readonly changeGroups: (id: AssessmentId) => void;
+  readonly openWall: (id: AssessmentId) => void;
   readonly openClass: (classId: ClassId, id: AssessmentId | null) => void;
 }
 

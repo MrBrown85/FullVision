@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { duplicateWork } from '../../../data-api/classCopies.ts';
 import { assignDrafts, unassign } from '../../../data-api/drafts.ts';
 import { hidesChecklists, readLevelWords, setLevelWords } from '../../../data-api/grading.ts';
@@ -52,7 +53,10 @@ const ICONS: Readonly<Partial<Record<MenuDoes, IconName>>> = {
   results: 'results',
   print: 'print',
   viewAs: 'observe',
+  changeGroups: 'people',
+  workWall: 'wall',
   edit: 'edit',
+  duplicate: 'copy',
   copy: 'copy',
   takeBack: 'undo',
   delete: 'trash',
@@ -84,7 +88,9 @@ function Lines(props: {
       isByKey
       onChoose={chosen => {
         const line = all.find(({ id }) => id === chosen);
-        props.onClose();
+        // The keyboard is back on ⋯ before a box opens, so it comes back there as the box closes.
+        flushSync(props.onClose);
+        props.opener.current?.focus({ preventScroll: true });
         if (line) choose(line);
       }}
       onClose={props.onClose}
@@ -126,6 +132,8 @@ function useChoose(id: AssessmentId, opener: { readonly current: HTMLElement | n
     results: () => opener.current && page.openResults(id, opener.current),
     print: () => page.openPrint(id),
     viewAs: () => void viewAs().catch(reportError),
+    changeGroups: () => page.changeGroups(id),
+    workWall: () => page.openWall(id),
     addWork: () => ways.go(ways.addWorkPage(id)),
     byCompetencies: () => change(was => pressByCompetency(openCard(was, id), id)),
     byRubric: () => change(was => pressByCompetency(was, id)),

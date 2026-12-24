@@ -11,7 +11,7 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 2px var(--space-3);
   margin: var(--space-2) 0 var(--space-3);
 }
@@ -37,7 +37,7 @@
 }
 
 .view {
-  composes: today from '../../../ui/FeedPage.module.css';
+  composes: tinted from '../../../ui/Button.module.css';
   margin-left: auto;
 }
 

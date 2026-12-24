@@ -115,9 +115,7 @@ function ModuleHead(props: {
             ...(isNarrowed ? [] : moves),
             { name: LABELS.deleteModule, isDanger: true, onChoose: () => void remove().catch(reportError) },
           ]}
-        >
-          <Icon name="more" />
-        </ActionMenu>
+        />
       </span>
     </>
   );
