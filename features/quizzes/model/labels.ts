@@ -19,6 +19,7 @@ export const LABELS = {
   answers: 'Answers',
   answersShown: 'Answers Shown to Everyone',
   assessedBy: 'Assessed By',
+  back: 'Back',
   backToKey: 'Back to the Key',
   backToQuestions: 'Back to Questions',
   best: 'Best',

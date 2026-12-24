@@ -243,6 +243,103 @@ test.describe('in Demo Mode', () => {
     await expect(who(page, 'Hannah')).toContainText('Not Sent');
   });
 
+  /** What is saved for one student on one quiz. */
+  const scoresOf = (page, id, first) =>
+    page.evaluate(
+      ([id, first]) => {
+        const read = name => JSON.parse(localStorage.getItem(`gb-${name}-sci8`));
+        const student = read('students').find(({ firstName }) => firstName === first);
+        const own = (read('scores')[student.id] ?? []).filter(({ assessmentId }) => assessmentId === id);
+        // Points are kept on each of its competencies.
+        return [...new Set(own.map(({ score }) => score))];
+      },
+      [id, first],
+    );
+
+  test('one who never sent it can be given a grade, however it is scored, and Confirm leaves it alone (N17)', async ({
+    page,
+  }) => {
+    const unsent = async id => {
+      await openQuiz(page, id);
+      const row = list(page)
+        .getByRole('button', { name: /Not Sent$/ })
+        .first();
+      const first = (await row.innerText()).split(' ')[0];
+      await row.click();
+      return first;
+    };
+    const plant = await unsent(PLANT);
+    const row = levels(page, 'Data Patterns');
+    await row.getByRole('button', { name: 'Proficient' }).click();
+    await expect.poll(() => scoresOf(page, PLANT, plant)).toEqual([3]);
+    await page.getByRole('button', { name: /^Confirm \d+ Students$/ }).click();
+    await answerYes(page, /^Confirm/);
+    await expect(said(page, /levels confirmed\./)).toBeVisible();
+    expect(await scoresOf(page, PLANT, plant)).toEqual([3]);
+    await page.getByRole('tab', { name: 'By Competency' }).click();
+    const inTable = page.getByRole('row', { name: new RegExp(`^${plant}`) });
+    await expect(inTable.getByRole('button', { name: 'Proficient' })).toBeVisible();
+
+    const points = await unsent('sci8-quiz-points-check');
+    const score = page.getByRole('textbox', { name: /^Score for/ });
+    await score.fill('9');
+    await score.press('Enter');
+    await expect.poll(() => scoresOf(page, 'sci8-quiz-points-check', points)).toEqual([9]);
+    await expect(who(page, points)).toContainText('9 / 13');
+
+    const journal = await unsent('sci8-quiz-journal-check');
+    await panel(page).getByRole('button', { name: 'Complete', exact: true }).click();
+    await expect(who(page, journal)).toContainText('Complete');
+    await page.reload();
+    await expect(who(page, journal)).toContainText('Complete');
+  });
+
+  test('Back, and Escape, go to the cell or the card it was opened from (M10)', async ({ page }) => {
+    const heading = page.getByRole('heading', { level: 1 });
+    const cell = page.getByRole('gridcell', { name: /^Hannah Berg, Explaining Plant Growth/ });
+    await page.goto(`${NEW_APP}/gradebook`);
+    await cell.click();
+    await expect(heading).toHaveText('Explaining Plant Growth');
+    await expect(list(page).locator('[aria-current]')).toContainText('Hannah');
+    await button(page, 'Back').click();
+    await expect(page).toHaveURL(/\/gradebook/);
+    await expect(cell).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('grid')).toBeFocused();
+
+    // On another student by then, and past the page's own steps. In a box, Escape only leaves the box.
+    await cell.click();
+    await page.getByRole('tab', { name: 'By Question' }).click();
+    await page.getByRole('tab', { name: 'By Student' }).click();
+    await who(page, 'Noor').click();
+    await button(page, 'Add a Comment for Question 1').click();
+    const comment = page.getByRole('textbox', { name: 'Comment for Noor on Question 1' });
+    await comment.fill('Say why.');
+    await page.keyboard.press('Escape');
+    await expect(comment).not.toBeFocused();
+    await expect(comment).toHaveValue('Say why.');
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/gradebook/);
+    const other = page.getByRole('gridcell', { name: /^Noor Al-Rashid, Explaining Plant Growth/ });
+    await expect(other).toHaveAttribute('aria-selected', 'true');
+
+    await page.goto(`${NEW_APP}/assignments?course=sci8`);
+    const card = page.getByRole('article', { name: 'Plant Growth Quick Check' });
+    await card.locator(`a[href*="${PLANT}"][href*="/quizzes"]`).click();
+    await expect(heading).toHaveText('Plant Growth Quick Check');
+    await button(page, 'Reopen for Cece').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(heading).toHaveText('Plant Growth Quick Check');
+    await button(page, 'Back').click();
+    await expect(card.getByRole('button', { name: 'Grade Submissions' })).toBeVisible();
+
+    // Nothing behind it: a link opened in a tab of its own.
+    const own = await page.context().newPage();
+    await own.goto(`${NEW_APP}/quizzes?course=sci8&open=${PLANT}`);
+    await button(own, 'Back').click();
+    await expect(own.getByRole('article', { name: 'Plant Growth Quick Check' })).toBeVisible();
+  });
+
   test('Excused hides a sent quiz’s answers, and Excused again brings them back (N14 N16)', async ({ page }) => {
     await openQuiz(page, PLANT);
     await who(page, 'Hannah').click();

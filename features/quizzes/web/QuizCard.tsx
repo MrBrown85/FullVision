@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { Quiz } from '../../../data-api/quizzes.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Icon } from '../../../ui/Icon.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { QuizShow, QuizView } from '../model/card.ts';
@@ -11,8 +13,10 @@ import { Bar } from './Bar.tsx';
 import { ByCompetency } from './ByCompetency.tsx';
 import { ByQuestion } from './ByQuestion.tsx';
 import { ByStudent } from './ByStudent.tsx';
+import links from './Links.module.css';
 import css from './QuizCard.module.css';
 import type { Place } from './useGrading.ts';
+import { useEscape } from './useEscape.ts';
 import { useGrading } from './useGrading.ts';
 import { useQuiz } from './useQuiz.ts';
 import { useShown } from './useShown.ts';
@@ -27,6 +31,8 @@ interface Props {
   readonly show: QuizShow | null;
   readonly onGo: (place: Place) => void;
   readonly onShowAll: () => void;
+  /** To where it was opened from. */
+  readonly onBack: () => void;
 }
 
 /** One quiz, graded a student, a question or a competency at a time. */
@@ -35,9 +41,17 @@ export function QuizCard(props: Props) {
   const title = useDoor(() => readAssessment(classId, assessmentId)?.title) ?? LABELS.quiz;
   const { quiz, came, tryAgain } = useQuiz(classId, assessmentId);
   const notice = came && noticeOf(came);
+  const page = useRef<HTMLDivElement>(null);
+  useEscape(page, props.onBack);
   return (
-    <div className={css['page']}>
+    <div ref={page} className={css['page']}>
       <header className={css['top']}>
+        <button type="button" className={links['button']} onClick={props.onBack}>
+          <span className={links['previous']}>
+            <Icon name="next" />
+          </span>
+          {LABELS.back}
+        </button>
         <h1 className={css['title']}>{title}</h1>
         {quiz && <p>{sentWords(quiz)}</p>}
       </header>
