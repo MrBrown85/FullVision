@@ -416,6 +416,7 @@ async function openFailed(page) {
 }
 const failure = page => page.getByRole('main').getByRole('alert').filter({ hasText: /load/i });
 const tryAgain = page => page.getByRole('main').getByRole('button', { name: 'Try Again' });
+const tryingAgain = page => page.getByRole('main').getByRole('button', { name: 'Trying Again…' });
 /** Presses Try Again from the keyboard, this many times. The server is slow: it answers when `answer` is called. */
 async function pressTryAgain(page, times = 1) {
   await page.evaluate(() => {
@@ -440,9 +441,14 @@ const ARRIVED = { students: [AVA], assessments: [quiz] };
 
 test('Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)', async ({ page }) => {
   await openFailed(page);
+  const middle = ({ x, y, width }) => [x + width / 2, y];
+  const before = middle(await tryAgain(page).boundingBox());
   await pressTryAgain(page, 2);
-  await expect(tryAgain(page)).toBeFocused();
-  await expect(tryAgain(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(tryingAgain(page)).toBeFocused();
+  await expect(tryingAgain(page)).toHaveAttribute('aria-disabled', 'true');
+  const [across, down] = middle(await tryingAgain(page).boundingBox());
+  expect(across).toBeCloseTo(before[0], 0);
+  expect(down).toBeCloseTo(before[1], 0);
   await answer(page, ARRIVED);
   await expect(names(page)).toHaveText([/^Ava/]);
   expect(await page.evaluate(() => window.asked)).toBe(1);

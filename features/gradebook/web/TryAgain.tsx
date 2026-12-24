@@ -20,7 +20,7 @@ export function TryAgain({ className, isTrying, onTry, onGone }: Props) {
   }, []);
   return (
     <button ref={button} type="button" className={className} aria-disabled={isTrying} onClick={onTry}>
-      {LABELS.tryAgain}
+      {isTrying ? LABELS.tryingAgain : LABELS.tryAgain}
     </button>
   );
 }

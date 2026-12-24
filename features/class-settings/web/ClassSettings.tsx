@@ -10,6 +10,7 @@ import { readClassAgain } from '../../../data-api/readAgain.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import { LABELS } from '../../../ui/labels.ts';
 import type { TabId } from '../model/tabs.ts';
 import { TABS, tabOf } from '../model/tabs.ts';
 import { classHeader, NOT_READ } from '../model/words.ts';
@@ -109,7 +110,7 @@ function NotRead({ of }: { readonly of: ClassDetails }) {
         aria-disabled={isTrying}
         onClick={() => void readAgain().catch(reportError)}
       >
-        {isTrying ? 'Trying Again…' : 'Try Again'}
+        {isTrying ? LABELS.tryingAgain : LABELS.tryAgain}
       </button>
     </div>
   );
