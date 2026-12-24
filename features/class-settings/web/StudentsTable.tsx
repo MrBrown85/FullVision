@@ -1,13 +1,13 @@
 import { useId, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
+import type { StudentDetail, StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { Refused, StudentBox, StudentChange } from '../model/students.ts';
-import { refusalSays, refusalsAfter, refusalsLeft, says, studentBoxes } from '../model/students.ts';
+import type { StudentBox } from '../model/students.ts';
+import { refusalSays, says, studentBoxes } from '../model/students.ts';
 import { DesignationChips } from './DesignationChips.tsx';
 import css from './StudentsTable.module.css';
 import { useSavedOnLeaving } from './useSavedOnLeaving.ts';
@@ -54,15 +54,25 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
   );
 }
 
+/** A change to a student that was refused. */
+interface Refused {
+  readonly what: StudentDetail | 'given';
+  readonly reason: StudentRefusal;
+  /** What was saved then. */
+  readonly over: string;
+}
+
 /** A student. When a change is refused, the row says so until it is saved or taken back, and typed words stay in their
     box. A blank first name's words go when its box is next entered. */
 function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
   const [refusals, setRefusals] = useState<readonly Refused[]>([]);
   const why = useId();
-  const refused = refusalsLeft(refusals, row);
-  if (refused !== refusals) setRefusals(refused);
-  const heard = (what: StudentChange, reason: StudentRefusal | null) => {
-    setRefusals(now => refusalsAfter(now, row, what, reason));
+  const savedOf = (what: Refused['what']) => (what === 'given' ? '' : row[what]);
+  // Another device's change to a box takes the place of what was typed in it.
+  const refused = refusals.filter(({ what, over }) => over === savedOf(what));
+  const heard = (what: Refused['what'], reason: StudentRefusal | null) => {
+    const others = refused.filter(each => each.what !== what && each.what !== 'given');
+    setRefusals(reason ? [...others, { what, reason, over: savedOf(what) }] : others);
     return reason;
   };
   const give = (code: string, has: boolean) => heard('given', setDesignation(classId, row.id, code, has));
