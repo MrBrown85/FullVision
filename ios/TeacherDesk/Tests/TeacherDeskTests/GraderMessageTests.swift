@@ -21,7 +21,7 @@ extension GraderTests {
     }
     #expect(boxes.count >= 2)
     for box in boxes { #expect(!box.intersects(message), "\(kind): \(box) \(message)") }
-    let button = page.spoken.places[Rules.GraderLabels.returnOne]
+    let button = page.returning
     #expect((button == nil) == (kind == "benchmark") && button?.intersects(message) != true)
   }
 
@@ -65,8 +65,11 @@ extension GraderTests {
     try await page.scroll(part, to: .middle)
     try await page.say(with: grader)
     let first = try #require(page.message)
-    try await page.scroll(part, to: .top)
-    #expect(page.message == first && page.typingBox?.intersects(first) == true)
+    // Under it, whichever end of the page it is at.
+    let isHigh = first.midY > (try #require(part())).midY
+    try await page.scroll(part, to: isHigh ? .top : .bottom)
+    #expect(page.message == first)
+    #expect(page.typingBox?.intersects(first) == true, "\(isHigh) \(String(describing: page.typingBox)) \(first)")
     try page.press("a")
     try await until { page.message != first }
     try await page.settle()
@@ -125,7 +128,7 @@ extension GraderInWindow {
   /// The message is over neither this, the Overall Comment nor Return.
   func expectClear(of part: () -> NSRect?, sourceLocation: SourceLocation = #_sourceLocation) throws {
     let (places, message) = (spoken.places, try #require(message))
-    for place in [part(), places[Rules.GraderLabels.overallComment], places[Rules.GraderLabels.returnOne]] {
+    for place in [part(), places[Rules.GraderLabels.overallComment], returning] {
       let place = try #require(place, sourceLocation: sourceLocation)
       #expect(!place.intersects(message), "\(place) \(message)", sourceLocation: sourceLocation)
     }
@@ -138,6 +141,12 @@ extension GraderInWindow {
       try await until { grader.focus == .box(.row(last.rowId, .comment)) && grader.editor != nil }
     }
     try await say(with: grader)
+  }
+
+  /// Where Return is, or "Returned Nov 3" in its place, once the grade has gone.
+  var returning: NSRect? {
+    let (places, labels) = (spoken.places, Rules.GraderLabels.self)
+    return places[labels.returnOne] ?? places.first { $0.key.hasPrefix(labels.returned + " ") }?.value
   }
 
   /// The message by itself.
