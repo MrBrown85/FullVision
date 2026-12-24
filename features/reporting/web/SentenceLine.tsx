@@ -10,6 +10,7 @@ import { beginDrag } from './drag.ts';
 import { OtherWays } from './OtherWays.tsx';
 import { OwnBox } from './OwnBox.tsx';
 import css from './SentenceLine.module.css';
+import { useTall } from './useTall.ts';
 import { useWriting } from './writing.ts';
 
 /** One sentence of the comment, in its box. `onClassLine` opens the class's line, which is changed for every student. */
@@ -131,11 +132,9 @@ function Settle({ line }: { readonly line: Line }) {
 function EditBox({ line, onDone }: { readonly line: Line; readonly onDone: () => void }) {
   const { desk } = useWriting();
   const [text, setText] = useState(line.text);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useTall(text);
   const isOver = useRef(false);
-  useEffect(() => {
-    input.current?.focus();
-  }, []);
+  useEffect(() => input.current?.focus(), [input]);
   const end = (isKept: boolean) => {
     if (isOver.current) return;
     isOver.current = true;
@@ -148,8 +147,9 @@ function EditBox({ line, onDone }: { readonly line: Line; readonly onDone: () =>
     end(event.key === 'Enter');
   };
   return (
-    <input
+    <textarea
       ref={input}
+      rows={1}
       className={css['edit']}
       aria-label={LABELS.editSentence}
       value={text}

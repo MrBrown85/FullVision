@@ -7,6 +7,7 @@ import { LABELS } from '../model/labels.ts';
 import { gapsIn } from '../model/lines.ts';
 import css from './CommentText.module.css';
 import { OwnFromSelection } from './OwnFromSelection.tsx';
+import { useTall } from './useTall.ts';
 import { useWriting } from './writing.ts';
 
 /** How long typing rests before it is saved, in milliseconds. */
@@ -122,18 +123,12 @@ function Typing(props: { readonly from: number; readonly onCaret: (at: number) =
 
 /** Opens with the cursor where the press was, and is as tall as its words. */
 function useTypingBox(from: number, text: string) {
-  const box = useRef<HTMLTextAreaElement>(null);
+  const box = useTall(text);
   useLayoutEffect(() => {
     const at = Math.min(from, box.current?.value.length ?? 0);
     box.current?.focus({ preventScroll: true });
     box.current?.setSelectionRange(at, at);
-  }, [from]);
-  useLayoutEffect(() => {
-    const typed = box.current;
-    if (!typed) return;
-    typed.style.height = 'auto';
-    typed.style.height = `${typed.scrollHeight}px`;
-  }, [text]);
+  }, [box, from]);
   return box;
 }
 

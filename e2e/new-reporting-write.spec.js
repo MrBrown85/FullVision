@@ -163,7 +163,7 @@ test('IE can’t be approved with no date, and the press goes to it (D3 M4 M5 N4
   await expect(student(page)).not.toHaveText('Cece Adeyemi');
 });
 
-test('a sentence moves by its handle and its keys, and ✕ has Undo (F9 F10 F11 F14)', async ({ page }) => {
+test('a sentence moves by its handle and its keys, and ✕ has Undo (F1 F8 F9 F10 F11 F14 F25)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // so each is where it will stay when it is dragged
   await start(page, { rating: { narrative: 'Ay one. Bee two. Sea three.' } });
   await open(page, 'Your Sentences');
@@ -176,13 +176,22 @@ test('a sentence moves by its handle and its keys, and ✕ has Undo (F9 F10 F11 
   await page.mouse.move(from.x + 8, to.y + 2, { steps: 6 });
   await page.mouse.up();
   await expect(comment(page)).toHaveText('Sea three. Bee two. Ay one.');
-  await button(page, 'Remove From Comment').first().click();
-  await expect(comment(page)).toHaveText('Bee two. Ay one.');
-  await message(page).getByRole('button', { name: 'Undo' }).click();
+  await button(page, 'Bee two.').click();
+  await page.keyboard.type(' Buzz');
+  await page.keyboard.press('Escape');
   await expect(comment(page)).toHaveText('Sea three. Bee two. Ay one.');
+  await button(page, 'Bee two.').click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('Bee buzzes');
+  await page.keyboard.press('Enter');
+  await expect(comment(page)).toHaveText('Sea three. Bee buzzes. Ay one.');
+  await button(page, 'Remove From Comment').first().click();
+  await expect(comment(page)).toHaveText('Bee buzzes. Ay one.');
+  await message(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(comment(page)).toHaveText('Sea three. Bee buzzes. Ay one.');
 });
 
-test('the Comment Bank puts a sentence in and takes it out, and My Bank keeps one of the teacher’s (L1 L2 L8 L18)', async ({
+test('the Comment Bank puts a sentence in and takes it out, and My Bank keeps one of the teacher’s (L1 L2 L8 L18 L25)', async ({
   page,
 }) => {
   await start(page, { rating: { narrative: 'She shares her ideas with care.' } });
@@ -202,6 +211,13 @@ test('the Comment Bank puts a sentence in and takes it out, and My Bank keeps on
   await expect(own).toContainText('[Name] shares [his/her/their] ideas with care.');
   await own.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(box(page, 'Your Sentences')).toContainText('In My Bank');
+  // One selected while typing can be kept too.
+  await comment(page).press('Enter');
+  await page.keyboard.type(' She asks why.');
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Shift+ArrowLeft');
+  await card(page).getByRole('button', { name: 'Add to My Bank' }).click();
+  await expect(own).toContainText('asks why.');
+  await expect(comment(page)).toContainText('She asks why.');
 });
 
 test('a private observation and a private answer are never offered, and its words wait for Show (I2 I9 I19)', async ({

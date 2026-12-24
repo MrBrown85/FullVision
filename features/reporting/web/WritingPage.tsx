@@ -51,14 +51,16 @@ export function WritingPage(props: Props) {
 type Sheet = 'sources' | 'review' | BankOpened;
 
 function Written(props: Props & { readonly desk: Desk; readonly place: CommentPlace }) {
-  const { page, shown, desk } = props;
+  const { page, shown } = props;
+  // Read again here, so what this draws as typing ends has the words just typed.
+  const desk = useDoor(() => readDesk(props.place)) ?? props.desk;
   const { message, ...telling } = useTelling();
   const [lit, light] = useState('');
   const [picked, setPicked] = useState<BoxKey | null>(null);
   const [tab, setTab] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [owning, setOwning] = useState<number | null>(null);
-  const doing = { ...useApproving(props, tab, setSheet), onSources: () => setSheet('sources') };
+  const doing = useDoing(props, tab, setSheet);
   const writing = {
     desk,
     sheet: sheetOf(desk),
@@ -71,7 +73,6 @@ function Written(props: Props & { readonly desk: Desk; readonly place: CommentPl
     addToBank: setOwning,
     studentName: shown.student.firstName || shown.student.name,
   };
-  const isBank = sheet !== null && typeof sheet === 'object';
   return (
     <WritingContext value={writing}>
       <Reporting
@@ -89,18 +90,22 @@ function Written(props: Props & { readonly desk: Desk; readonly place: CommentPl
               onTab={setTab}
               onBank={(part, gap) => setSheet({ part, gap })}
             />
-            {owning !== null && <OwnBox key={owning} at={owning} onClose={() => setOwning(null)} />}
+            <Keeping at={owning} onClose={() => setOwning(null)} />
           </div>
         </div>
-        <Sheets {...props} sheet={sheet} onClose={() => setSheet(null)}>
+        <Sheets {...props} desk={desk} sheet={sheet} onClose={() => setSheet(null)}>
           {message}
         </Sheets>
-        {!isBank && message}
       </Reporting>
     </WritingContext>
   );
 }
 
+/** A sentence of the comment for My Bank, by its place. It was selected as it was typed. */
+const Keeping = ({ at, onClose }: { readonly at: number | null; readonly onClose: () => void }) =>
+  at !== null && <OwnBox key={at} at={at} onClose={onClose} />;
+
+/** The sheet that is open, and the message, which is drawn in the Comment Bank while that is over the page. */
 function Sheets(
   props: Props & {
     readonly desk: Desk;
@@ -112,21 +117,27 @@ function Sheets(
   const { sheet, desk, classId, page, onClose } = props;
   const order = useDoor(() => readRoster(classId)).map(({ id }) => id);
   const report = page.reports.find(({ number }) => number === page.report)?.name ?? '';
-  if (sheet === null) return null;
-  if (sheet === 'sources') return <SourcesSheet desk={desk} report={report} onClose={onClose} />;
-  if (sheet === 'review') return <ReviewSheet of={{ classId, report: page.report }} order={order} onClose={onClose} />;
+  if (sheet !== null && typeof sheet === 'object') {
+    return (
+      <BankSheet opened={sheet} onClose={onClose}>
+        {props.children}
+      </BankSheet>
+    );
+  }
   return (
-    <BankSheet opened={sheet} onClose={onClose}>
+    <>
+      {sheet === 'sources' && <SourcesSheet desk={desk} report={report} onClose={onClose} />}
+      {sheet === 'review' && <ReviewSheet of={{ classId, report: page.report }} order={order} onClose={onClose} />}
       {props.children}
-    </BankSheet>
+    </>
   );
 }
 
-/** Approve and Next, by its button or ⌘ Return. With every comment approved it goes on to Print Reports. */
-function useApproving(
+/** What the bar does. Approve and Next is ⌘ Return too. With every comment approved it goes on to Print Reports. */
+function useDoing(
   props: Props & { readonly desk: Desk; readonly place: CommentPlace },
   tab: string,
-  open: (sheet: 'review') => void,
+  open: (sheet: 'review' | 'sources') => void,
 ) {
   const { page, desk, ways } = props;
   const offer = useReview(props, () => open('review'));
@@ -143,7 +154,7 @@ function useApproving(
     if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
     onApprove();
   });
-  return { isDone, onApprove, editStudent: ways.editStudent };
+  return { isDone, onApprove, onSources: () => open('sources'), editStudent: ways.editStudent };
 }
 
 /** Opens Suggested for Your Bank once every comment is approved: after the last, or on coming back to the class. */
