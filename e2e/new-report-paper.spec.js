@@ -22,8 +22,8 @@ test.beforeAll(() => {
 /** The reports' sheets on the page: how tall each part came out, and what is on each side. `css` is put on first. */
 async function fill(page, size, face, { css = '', reports = MADE_CLASS } = {}) {
   await page.setContent(web.html);
-  const arial = "article { font-family: Arial, 'Liberation Sans' !important; }";
-  await page.addStyleTag({ content: (face === 'Arial' ? arial : '') + css });
+  if (face === 'Arial') css += "article { font-family: Arial, 'Liberation Sans' !important; }";
+  if (css) await page.addStyleTag({ content: css });
   await page.evaluate(web.script);
   const [drawn, sides] = await page.evaluate(
     ([reports, size]) => {

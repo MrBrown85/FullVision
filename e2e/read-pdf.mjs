@@ -19,5 +19,5 @@ for (let at = 1; at <= pdf.numPages; at++) {
     fills: fnArray.flatMap((op, i) => (op === OPS.setFillRGBColor ? [String(argsArray[i][0])] : [])),
   });
 }
-process.stdout.write(JSON.stringify(pages));
-process.exit();
+// Leaving before a pipe has taken it all would cut it at 64 KB.
+process.stdout.write(JSON.stringify(pages), () => process.exit());
