@@ -175,7 +175,7 @@ struct AddWorkKeepingTests {
     let photo = try #require(mac.store.file(name)).data
 
     mac.goOffline(false)
-    let again = try mac.desk()
+    let again = try mac.restarted()
     await again.open()
     try await until { waiting == 0 }
     #expect(try uploads == names(1...1))
@@ -217,7 +217,7 @@ struct AddWorkKeepingTests {
   func refusedPagesStayUntilTheyAreTakenOff() async throws {
     _ = try await refusedOnceLeft()
     #expect(waiting == 2)
-    let desk = try mac.desk()
+    let desk = try mac.restarted()
     await desk.open()
     var model = try await open(desk)
     try await until { own(model)?.files.count == 1 }
