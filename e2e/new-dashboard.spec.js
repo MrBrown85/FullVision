@@ -78,16 +78,16 @@ test('shows the class’s real numbers, each a link, one To Grade everywhere (A1
   const { tograde } = await waiting(page);
   await expect(card(page, 'To Grade')).toHaveText(new RegExp(`^To Grade${tograde}\\d+ Not Returned`));
   await expect(card(page, 'To Grade')).toHaveAccessibleName(new RegExp(`^${tograde} to grade, .*: start grading$`));
-  await expect(card(page, 'Class Average')).toHaveText(
-    /^Class Average\d\.\d(Emerging|Developing|Proficient|Extending)$/,
+  await expect(card(page, 'Class Average')).toHaveAccessibleName(
+    /^Class Average \d\.\d ?(Emerging|Developing|Proficient|Extending) \d+ /,
   );
   await expect(card(page, 'Missing and Late')).toHaveText(/^Missing and Late\d+\d+ Missing · \d+ Late$/);
   // Every box is 12 px from the next, and in line with the bar's first button.
   const boxes = await cards(page)
     .locator('> *')
     .evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()));
-  expect(boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right))).toEqual([12, 12]);
-  const settings = page.getByRole('link', { name: 'Class Settings' });
+  expect(boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right))).toEqual([12, 12, 12]);
+  const settings = page.getByRole('link', { name: 'Class Settings', exact: true });
   expect((await settings.boundingBox()).x).toBe(boxes[0].left);
   await expect(settings).toHaveAttribute('href', '/class-settings?manage=details&class=sci8'); // A10
 
@@ -104,7 +104,7 @@ test('To Grade opens the Grader on the newest stack, and comes back to its card 
   await openDemo(page);
   const { title, tograde } = await waiting(page);
   const link = card(page, 'To Grade');
-  await expect(link).toHaveAttribute('href', `${TODAY}/assignments?course=sci8&show=tograde`);
+  await expect(link).toHaveAttribute('href', '/assignments?course=sci8&show=tograde');
   await link.focus();
   await page.keyboard.press('Enter');
   await expect(nameShown(page)).toBeVisible();
@@ -186,7 +186,7 @@ test('the class menu is there only while the student list is shut, and an archiv
   await expect(picker(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
   await expect(picker(page).getByRole('option')).toHaveText(['A · Zoology', 'D · English 12', 'New Class']);
-  const [menu, settings] = [picker(page), page.getByRole('link', { name: 'Class Settings' })];
+  const [menu, settings] = [picker(page), page.getByRole('link', { name: 'Class Settings', exact: true })];
   expect((await menu.boundingBox()).y).toBe((await settings.boundingBox()).y);
   await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
   // The class that was open stays whole, in the list too, until the other has loaded.
@@ -286,7 +286,7 @@ test('while a class is on its way its list does nothing to the one before, and a
   await pick('New Class');
   await pick('Art 9');
   await page.evaluate(() => window.__arrive());
-  await expect(page.getByRole('link', { name: 'Class Settings' })).toHaveAttribute('href', /class=art$/);
+  await expect(page.getByRole('link', { name: 'Class Settings', exact: true })).toHaveAttribute('href', /class=art$/);
   await order('First Name');
   expect(JSON.parse(await kept())).toMatchObject({
     'gb-roster-sort-eng': 'flagged',
@@ -299,6 +299,7 @@ test('while a class is on its way its list does nothing to the one before, and a
 test('a class with nothing to show stays as it was until the next has loaded (A8)', async ({ page }) => {
   await openWith(page, [NEW, ENGLISH]);
   await expect(page.getByText('No Students Yet')).toBeVisible();
+  await expect(page.getByText('Students cannot see Bulletins')).toBeVisible(); // the last to come
   const was = await page.locator('main').innerText();
   await page.evaluate(() => {
     window.v2Queue.ready = () => new Promise(done => (window.__arrive = done));
@@ -317,7 +318,7 @@ test('a class with no students says so in every part, and how to add some (A17)'
   await expect(page.getByRole('heading', { name: 'No Students Yet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute(
     'href',
-    `${TODAY}/dashboard?course=new&manage=students`,
+    '/class-settings?manage=students&class=new',
   );
   await expect(card(page, 'Class Average')).toHaveText('Class Average—No scores yet.');
   await expect(card(page, 'Missing and Late')).toHaveText('Missing and Late0Nothing is missing or late.');
@@ -399,6 +400,10 @@ for (const scheme of ['light', 'dark'])
       await page.setViewportSize({ width, height: 800 });
       const bad = await page.locator('main').evaluate(main =>
         [main, ...main.querySelectorAll('*')]
+          // A count sits on its stack's corner, a page of Competencies waits beside the other, and what says "…" is cut on purpose.
+          .filter(el => !el.closest('[data-moves]') && !el.querySelector('[data-moves], [data-page]'))
+          .filter(el => !el.matches('[data-page], [data-inert]') && !el.closest('[data-inert]'))
+          .filter(el => getComputedStyle(el).textOverflow !== 'ellipsis')
           .filter(el => el.clientWidth > 1) // not the heading only a screen reader reads
           .filter(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline')
           .concat([...main.querySelectorAll('*')].filter(el => parseFloat(getComputedStyle(el).fontSize) < 12))

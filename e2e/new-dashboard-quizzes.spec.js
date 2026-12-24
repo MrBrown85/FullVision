@@ -49,7 +49,7 @@ test('a quiz answer waiting on its own is asked for and counted, never All Caugh
 });
 
 const titles = page => cards(page).getByRole('link');
-const NO_TO_GRADE = [/^Class Average/, /^Missing and Late/];
+const NO_TO_GRADE = [/^Class Average/, /^Missing and Late/, /^Next Report/];
 
 test('with Send Work off a quiz answer waiting is counted, alone, and nothing shows before it', async ({ page }) => {
   // Work is in as well, from when Send Work was on.

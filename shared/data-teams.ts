@@ -98,3 +98,9 @@ export const TeamRequests: TeamRequestsApi & { refuse(code: string): Promise<nev
 })();
 
 window.TeamRequests = TeamRequests; // bridge until the classic files that read it import it
+
+/** The groups asking in a class, read again: a list the new app's door checks for itself (data-api/asking.ts). */
+export async function readTeamsAsking(cid: string): Promise<unknown> {
+  await TeamRequests.refresh(cid);
+  return TeamRequests.asking(cid);
+}
