@@ -117,7 +117,7 @@ extension StudentModel {
 
   func openSetting(_ inside: Rules.OpenCompetency) {
     let set = inside.byHand.set
-    visit.setting = LevelTyped(id: inside.id, was: set, level: set?.level, reason: set?.reason ?? "")
+    visit.setting = LevelTyped(id: inside.id, level: set?.level, reason: set?.reason ?? "")
   }
 
   func saveLevel() async {

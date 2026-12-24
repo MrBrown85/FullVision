@@ -58,20 +58,14 @@ final class StudentVisit {
   func toggle(row id: Door.CompetencyId) {
     if let at = open.firstIndex(of: id) { open.remove(at: at) } else { open.append(id) }
   }
-
-  /// Something typed in it isn't saved.
-  var isTyping: Bool { setting?.isChanged == true || !typing.isEmpty || selfTyped != nil }
 }
 
 /// A level being set by hand.
 struct LevelTyped {
   let id: Door.CompetencyId
-  let was: Door.SetByHand?
   var level: Int?
   var reason: String
   var problem: Rules.LevelProblem?
-
-  var isChanged: Bool { level != was?.level || reason != was?.reason ?? "" }
 }
 
 /// A goal or a reflection being written.
