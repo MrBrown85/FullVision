@@ -26,6 +26,8 @@ final class ReportCanvas: NSObject {
     let set = WKWebViewConfiguration()
     // Nothing of it stays on this Mac.
     set.websiteDataStore = .nonPersistent()
+    // The class is laid out while the pages are behind something, and no slower.
+    set.preferences.inactiveSchedulingPolicy = .none
     view = WKWebView(frame: .zero, configuration: set)
     super.init()
     // The page behind the sheets is the app's own.

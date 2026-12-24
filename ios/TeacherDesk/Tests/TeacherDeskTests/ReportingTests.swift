@@ -143,20 +143,20 @@ struct ReportingTests {
       model.close()
       window.close()
     }
-    let student = try #require(model.state?.shown)
-    let now = try await desk.door.rules.readOverviewTab(
-      Self.sci8, studentId: student, filter: .all, competency: "", isWhole: true
-    ).overview.now
     let file = PrintedFile()
     try await openBox(model, in: file.panel)
     #expect(model.state?.box?.who == "one")
+    let student = try #require(model.state?.box?.students.first)
+    let now = try await desk.door.rules.readOverviewTab(
+      Self.sci8, studentId: student, filter: .all, competency: "", isWhole: true
+    ).overview.now
     await model.printNow(in: PrintPanel { _, _ in false })
     #expect(model.isBoxOpen && model.after == nil)
     #expect(try await desk.door.rules.readCopiesOf(Self.sci8, report: model.report).isEmpty)
     await model.printNow(in: file.panel)
     let text = try #require(PDFDocument(url: file.url)?.string)
     let name = try await desk.door.readStudents(Self.sci8, order: .lastName).first { $0.id == student }?.name
-    #expect(text.contains(try #require(name)))
+    #expect(text.contains(try #require(name)), "\(text.prefix(200))")
     #expect(
       text.contains(now.beside) && text.contains(now.big) == (style == "letter"),
       "\(now.big) \(now.beside): \(text.suffix(300))")
