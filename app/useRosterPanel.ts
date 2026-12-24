@@ -15,7 +15,7 @@ export const ListOpen = createContext(false);
 export function useRosterPanel() {
   const isNarrow = useMedia(NARROW);
   const isKeptOpen = useDoor(readRosterOpen);
-  const page = useLocation({ select: location => location.pathname });
+  const page = useLocation({ select: ({ href }) => href });
   const [openOver, setOpenOver] = useState<string | null>(null);
   // Widened: the list stands beside the page again, and doesn't open by itself when the window is next narrow.
   if (!isNarrow && openOver !== null) setOpenOver(null);

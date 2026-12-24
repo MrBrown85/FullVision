@@ -10,7 +10,7 @@ import { useGradebook } from '../features/gradebook/web/useGradebook.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { STARTERS_PAGE, todayAt } from './pages.ts';
+import { STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -25,7 +25,7 @@ export function GradebookPage() {
 
 /** Where Class Results leads. */
 const waysFrom = (classId: ClassId): Ways => ({
-  studentPage: id => todayAt('/student', { id, course: classId }),
+  studentPage: id => studentAt(classId, id),
   editPage: edit => todayAt('/assignments', { course: classId, edit }),
   printPage: print => todayAt('/assignments', { course: classId, print }),
   observationsPage: '/observations',
@@ -68,6 +68,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
         classId={classId}
         page={page}
         todayAt={todayAt}
+        studentPage={id => studentAt(classId, id)}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         onGrade={grading.grade}
         offer={offer}

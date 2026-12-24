@@ -41,7 +41,7 @@ export interface Places {
   readonly shown: readonly string[];
 }
 
-export interface StudentTab {
+export interface StudentsTab {
   readonly shows: 'not loaded' | 'add students' | 'table';
   readonly canChange: boolean;
   readonly rows: readonly StudentRow[];
@@ -56,7 +56,7 @@ export interface StudentTab {
     so one being typed in stays under the cursor and in the search; a student who joins goes in where the order has
     them. Empty places, for a new search or order, puts them afresh. */
 export const readStudentTab = kept(
-  (classId: ClassId, order: StudentSort, all: readonly string[], shown: readonly string[], find: string): StudentTab =>
+  (classId: ClassId, order: StudentSort, all: readonly string[], shown: readonly string[], find: string): StudentsTab =>
     studentTab(readStudentRows(classId, order), find, { all, shown }, readClassState(classId), may(classId, 'manage')),
 );
 
@@ -66,7 +66,7 @@ export function studentTab(
   was: Places,
   state: ClassState,
   canChange: boolean,
-): StudentTab {
+): StudentsTab {
   const places = placed(students, find, was);
   // Only a class that has loaded is said to have none.
   const isEmpty = !students.length && (state === 'here' || state === 'offline');

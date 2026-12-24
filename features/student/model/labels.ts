@@ -1,0 +1,28 @@
+// A student's page, its fixed words. The web page and the Mac app both take them from here (Rules+Made.swift, `StudentLabels`).
+export const LABELS = {
+  student: 'Student',
+  notFound: 'Student not found',
+  notFoundWhy: 'This student may have been removed or the link is outdated.',
+  toDashboard: 'Back to Dashboard',
+  archived: 'This class is archived. Archived classes aren’t in the new FullVision yet.',
+  notBuilt: 'This tab isn’t in the new FullVision yet.',
+  openToday: 'Open It in Today’s FullVision',
+  checking: 'Checking for updates…',
+  /** After a tab's name, where its figure goes: "Work, Not Loaded". */
+  notLoaded: 'Not Loaded',
+  viewAsStudent: 'View as Student in Today’s FullVision',
+  editStudent: 'Edit Student in Today’s FullVision',
+  previous: 'Previous Student',
+  next: 'Next Student',
+  tabs: 'Student details',
+  birthday: 'Birthday',
+  number: 'Student number',
+  copy: 'copy',
+  copyNumber: 'Copy student number',
+  copied: 'Copied!',
+  iep: 'IEP',
+  modified: 'Modified',
+  work: 'Work',
+  more: 'More',
+  writeComments: 'Write Comments',
+} as const;

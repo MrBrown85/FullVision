@@ -36,6 +36,11 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   return openClassId();
 }
 
+const broken = new Set<ClassId>();
+
+/** Whether the last try to open it broke off. The data layer doesn't say so of the class itself. */
+export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
+
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
     screen. */
 export async function openClass(classId: ClassId): Promise<boolean> {
@@ -47,8 +52,12 @@ let arriving: symbol | null = null; // the last call to arrive, not its class: o
 async function arrive(classId: ClassId): Promise<boolean> {
   const call = Symbol();
   arriving = call;
+  broken.delete(classId);
   try {
     return await switchActiveCourse(classId);
+  } catch (failure) {
+    broken.add(classId);
+    throw failure;
   } finally {
     if (arriving === call) {
       arriving = null;

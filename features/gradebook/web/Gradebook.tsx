@@ -25,6 +25,7 @@ interface Props {
   /** Its rows and columns, which the page it is on reads too. */
   readonly page: ReturnType<typeof useGradebook>;
   readonly todayAt: TodayAt;
+  readonly studentPage: (studentId: StudentId) => string;
   readonly onObserve: OnObserve;
   readonly onGrade: OnGrade;
   /** What was just done, wherever on the page: it can be taken back. */
@@ -48,7 +49,6 @@ export function Gradebook(props: Props) {
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
-    studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
     workPage: (id: AssessmentId, opens: 'edit' | 'print') => todayAt('/assignments', { course: classId, [opens]: id }),
   };
   return (
