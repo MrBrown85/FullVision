@@ -31,6 +31,8 @@ export interface FormFor {
   readonly link: FormLink;
   /** The work to change. Null for a new one. */
   readonly edit: AssessmentId | null;
+  /** Opened to copy it to another class: it starts at Classes. */
+  readonly isToCopy?: boolean;
   /** Says what was saved while the form is open, over the page. */
   readonly say?: Asks['say'];
 }
@@ -63,6 +65,7 @@ export function useNewAssessment(about: FormFor) {
     classId,
     draft,
     editing,
+    isToCopy: about.isToCopy ?? false,
     gone: form.gone,
     ...useClassHere(classId, isTyped),
     box,

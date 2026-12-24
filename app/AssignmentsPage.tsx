@@ -17,16 +17,7 @@ import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import {
-  ADD_WORK_PAGE,
-  editAt,
-  NEW_ASSESSMENT_PAGE,
-  printAt,
-  quizAt,
-  STARTERS_PAGE,
-  studentAt,
-  todayAt,
-} from './pages.ts';
+import { ADD_WORK_PAGE, editAt, NEW_ASSESSMENT_PAGE, printAt, quizAt, STARTERS_PAGE, studentAt } from './pages.ts';
 import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
@@ -246,10 +237,9 @@ function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
     newPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId }).toString()}`,
     quizPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, quiz: '1' }).toString()}`,
     editPage: edit => editAt(classId, edit),
-    // Its form has the classes to copy it to.
-    copyPage: edit => editAt(classId, edit),
+    // Its form, at the classes to copy it to.
+    copyPage: edit => `${editAt(classId, edit)}&copy=1`,
     addWorkPage: assessment => `${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`,
-    todayPage: open => todayAt('/assignments', { course: classId, open }),
     go: href => (href.startsWith('/') ? go(href) : location.assign(href)),
   };
 }

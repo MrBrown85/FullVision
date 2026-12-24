@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { readClass } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { LinkedCopy } from '../../../data-api/linkedCopies.ts';
@@ -36,11 +36,15 @@ export function Classes({ form }: { readonly form: Form }) {
   const others = all.length ? classesFor(classId) : [];
   const here = useDoor(() => readClass(classId)?.name);
   const copies = useCopies(form);
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (form.isToCopy) startAt(chips.current);
+  }, [form.isToCopy]);
   if (!others.length) return null;
   const { ticked, isPerClass } = draft.classes;
   return (
     <div className={css['classes']}>
-      <div className={css['chips']} role="group" aria-labelledby={id}>
+      <div ref={chips} className={css['chips']} role="group" aria-labelledby={id}>
         <span id={id} className={css['label']}>
           {LABELS.classes}
         </span>
@@ -67,6 +71,12 @@ export function Classes({ form }: { readonly form: Form }) {
           .map(each => <DatesIn key={each.id} form={form} id={each.id} name={each.name} />)}
     </div>
   );
+}
+
+/** The keyboard on the first class that can be ticked, in the middle of the window. */
+function startAt(chips: HTMLElement | null): void {
+  chips?.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true });
+  chips?.scrollIntoView({ block: 'center' });
 }
 
 function Chip(props: {
