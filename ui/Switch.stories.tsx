@@ -1,16 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
 import { Switch } from './Switch.tsx';
 
-function Kept({ hint }: { readonly hint?: string }) {
-  const [isOn, setIsOn] = useState(true);
-  return <Switch label="With My Permission" hint={hint} isOn={isOn} onChange={setIsOn} />;
-}
-
-const meta = { component: Kept } satisfies Meta<typeof Kept>;
+const meta = {
+  component: Switch,
+  args: { label: 'Send Work', isOn: false, onChange: () => {} },
+} satisfies Meta<typeof Switch>;
 export default meta;
+type Story = StoryObj<typeof meta>;
 
-export const Plain: StoryObj<typeof meta> = {};
-export const WithAHint: StoryObj<typeof meta> = {
-  args: { hint: 'Students see it out of 24. You still grade it out of 6.' },
-};
+export const Off: Story = {};
+export const On: Story = { args: { isOn: true } };
+export const CantChange: Story = { args: { isOn: true, isOff: true } };

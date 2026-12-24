@@ -11,17 +11,21 @@ export function ChooseFiles(props: {
   readonly spoken?: string;
   readonly className: string | undefined;
   readonly isFolder?: boolean;
+  /** One PDF of the whole pile. */
+  readonly isScan?: boolean;
+  /** Something is held over it. */
+  readonly 'data-over'?: boolean;
   readonly onFiles: (files: readonly Dropped[]) => void;
 }) {
-  const { words, spoken = words, className = '', isFolder = false, onFiles } = props;
+  const { words, spoken = words, className = '', isFolder = false, isScan = false, onFiles } = props;
   return (
     <FileTrigger
-      allowsMultiple
+      allowsMultiple={!isScan}
       acceptDirectory={isFolder}
-      acceptedFileTypes={isFolder ? [] : TAKES}
+      acceptedFileTypes={isFolder ? [] : isScan ? ['application/pdf'] : TAKES}
       onSelect={files => onFiles(foundFrom([...(files ?? [])]))}
     >
-      <Button className={className} aria-label={spoken}>
+      <Button className={className} aria-label={spoken} data-choose data-over={props['data-over'] || undefined}>
         {words}
       </Button>
     </FileTrigger>

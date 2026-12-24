@@ -89,19 +89,26 @@ const boxTotal = ({ classId, studentId, assessmentId }: Cell): number =>
 const pointsNow = ({ classId, studentId, assessmentId }: Cell): number | null =>
   numberOf(getPointsScore(classId, studentId, assessmentId));
 
+const boxOf = (cell: Cell, points: number | null): ScoreBox => {
+  const total = boxTotal(cell);
+  const factored = factoredPoints(pieceOf(cell.classId, cell.assessmentId), points, total);
+  return {
+    text: points === null ? '' : formatPoints(points),
+    outOf: formatPoints(total),
+    percent: points === null ? '' : formatPointsPercent(points, total),
+    factored: factored ? `= ${formatPoints(factored.points)} / ${formatPoints(factored.outOf)}` : '',
+  };
+};
+
 export const readScoreBox = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): ScoreBox => {
     const cell = { classId, studentId, assessmentId };
-    const [points, total] = [pointsNow(cell), boxTotal(cell)];
-    const factored = factoredPoints(pieceOf(classId, assessmentId), points, total);
-    return {
-      text: points === null ? '' : formatPoints(points),
-      outOf: formatPoints(total),
-      percent: points === null ? '' : formatPointsPercent(points, total),
-      factored: factored ? `= ${formatPoints(factored.points)} / ${formatPoints(factored.outOf)}` : '',
-    };
+    return boxOf(cell, pointsNow(cell));
   },
 );
+
+/** The same for what is being typed, before it is saved. */
+export const scoreTyped = (cell: Cell, text: string): ScoreBox => boxOf(cell, parsePointsInput(text, boxTotal(cell)));
 
 /** What was typed in the Score box, as points. A typo, or points that can't be a score, is the score it had. */
 export interface PointsRead {

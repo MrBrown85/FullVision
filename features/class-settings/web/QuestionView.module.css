@@ -1,0 +1,103 @@
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--divider-subtle);
+  border-radius: var(--radius-sm);
+  list-style: none;
+}
+
+.view {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.heading {
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+
+.box {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+}
+
+.box[data-long] {
+  min-height: 64px;
+}
+
+.options {
+  display: grid;
+  gap: 6px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--border-2);
+  border-radius: 50%;
+}
+
+.mark[data-many] {
+  border-radius: 3px;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.step {
+  min-width: 32px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.grid {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.grid th,
+.grid td {
+  padding: 6px var(--space-2);
+  text-align: center;
+}
+
+.grid tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.grid td > span {
+  display: inline-block;
+}

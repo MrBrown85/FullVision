@@ -33,6 +33,13 @@ public final class Desk {
   var place = Place.page(.dashboard)
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
+  /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
+  @ObservationIgnored var workLink: WorkLink?
+  var workVisit = 0
+  /// Assignments shows its calendar or Bulk Edit, which take the student list's room.
+  var isListAway = false
+  /// What a save of the assessment form left to do in other classes, and what it says, over whichever page is open.
+  @ObservationIgnored lazy var saved = SavedWords(self)
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
   /// How the Student page's tabs are, for every student.

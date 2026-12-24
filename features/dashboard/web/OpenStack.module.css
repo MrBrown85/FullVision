@@ -1,0 +1,166 @@
+.spread {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.head a {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head a:hover {
+  text-decoration: underline;
+}
+
+/* Scrolls past the row's own edge, for a tile too short for a page. */
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Room for a focus ring on a page at either end. */
+.pages {
+  display: flex;
+  gap: 14px;
+  min-width: 136px;
+  margin: 0;
+  padding: 3px 3px var(--space-1);
+  overflow: auto hidden;
+  list-style: none;
+}
+
+.pages > li {
+  flex: none;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: max(calc(var(--sheet) * 0.767), 128px);
+  color: var(--text);
+  text-align: left;
+}
+
+.sheet {
+  position: relative;
+  overflow: hidden;
+  width: calc(var(--sheet) * 0.767);
+  height: var(--sheet);
+  border: 1px solid var(--divider-heavy);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.page:hover .sheet {
+  border-color: var(--text-3);
+}
+
+.count {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 7px;
+  border: 1px solid var(--divider-heavy);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.who,
+.when {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.when {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.when b {
+  color: var(--score-2-text);
+  font-weight: 600;
+}
+
+.notIn {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  width: 214px;
+  max-height: calc(var(--sheet) + 50px);
+  margin-left: 6px;
+  padding-left: 18px;
+  overflow-y: auto;
+  border-left: 1px solid var(--divider-strong);
+}
+
+.notIn h3 {
+  font-size: var(--text-base);
+}
+
+.notIn h3 button {
+  font-weight: 700;
+}
+
+.notIn h3 button:hover {
+  text-decoration: underline;
+}
+
+.notIn h3 span {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.name {
+  min-height: 30px;
+  padding: var(--space-1) 10px;
+  border: 1.5px dashed var(--text-3);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.name:hover,
+.name[aria-expanded='true'] {
+  background: var(--divider-subtle);
+}

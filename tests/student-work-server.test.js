@@ -25,6 +25,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
+import { readWorkIn } from '../data-api/addWork.ts';
+import { readUpload, sendPages } from '../data-api/sendWork.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
@@ -755,5 +757,78 @@ describe('Delete Work and Handed In on Paper', () => {
     expect(getStudentSubmission(CID, MATEO, CAUSES).on_paper).toBe(true);
     await quiet();
     expect(callsTo('mark_handed_in_paper').map(p => p.p_enrollment_ids)).toEqual([[MATEO]]);
+  });
+});
+
+// data-api/sendWork.ts, which the rebuilt Add Work for the Class sends through (Colin's calls, Dec 23 2026:
+// docs/plans/add-work-parity.md, "Faults in Today's Add Work").
+describe('the rebuilt Add Work', () => {
+  const to = studentId => ({ classId: CID, studentId, assessmentId: CAUSES });
+  const seen = studentId => readWorkIn(CID, studentId, CAUSES)?.seen;
+  const modes = () => callsTo('start_work_upload').map(p => p.p_mode);
+
+  it('says pages are in only once the server has answered, and no file’s name goes with them', async () => {
+    await openClass();
+    expect(await sendPages(to(MATEO), shrunk(2), 'new', '')).toMatchObject({ state: 'in' });
+    expect(window.PhotoQueue.pages().map(({ name }) => name)).toEqual(['page-1.jpg', 'page-2.jpg']);
+    await quiet();
+    expect(srv.submissions.at(-1)).toMatchObject({ enrollment_id: MATEO, assessment_id: CAUSES });
+  });
+
+  it('with no internet pages are on their way, and one refused later is not called added', async () => {
+    _WORK_START_WAIT_MS = 0;
+    await openClass();
+    setOnline(false);
+    const sent = await sendPages(to(MATEO), shrunk(1), 'new', '');
+    expect(sent.state).toBe('going');
+    expect(readUpload(to(MATEO), sent.upload, ['x']).state).toBe('going');
+    const theirs = globalThis.structuredClone(srv.submissions[0]);
+    fake.on('start_work_upload', () => {
+      srv.submissions.push({ ...theirs, id: newId(), enrollment_id: MATEO });
+      return { data: { result: 'already_sent' }, error: null };
+    });
+    setOnline(true);
+    await quiet();
+    await refreshStudentWork(CID, { force: true });
+    expect(readUpload(to(MATEO), sent.upload, ['x'])).toMatchObject({ state: 'refused', why: 'already_sent' });
+  });
+
+  it('replaces only the work the teacher saw, and nothing with no internet', async () => {
+    await openClass();
+    const first = seen(NOOR);
+    setOnline(false);
+    expect(await sendPages(to(NOOR), shrunk(1), 'replace', first)).toMatchObject({
+      state: 'refused',
+      why: 'not_saved',
+    });
+    setOnline(true);
+    srv.submissions = [sent(NOOR, CAUSES, 3)];
+    expect(await sendPages(to(NOOR), shrunk(1), 'replace', first)).toMatchObject({
+      state: 'refused',
+      why: 'already_sent',
+    });
+    await quiet();
+    expect(modes()).toEqual([]);
+    expect(await sendPages(to(NOOR), shrunk(1), 'replace', seen(NOOR))).toMatchObject({ state: 'in' });
+    expect(modes()).toEqual(['replace']);
+  });
+
+  it('never replaces a second time by itself: an upload the server let go comes back as new work', async () => {
+    await openClass();
+    fake.on('finish_work_upload', () => ({ data: { result: 'gone' }, error: null }));
+    await sendPages(to(NOOR), shrunk(1), 'replace', seen(NOOR));
+    fake.on('start_work_upload', () => ({ data: { result: 'already_sent' }, error: null }));
+    await quiet();
+    expect(modes()[0]).toBe('replace');
+    expect(modes().slice(1)).toContain('new');
+    expect(modes().slice(1)).not.toContain('replace');
+  });
+
+  it('gives up a Replace Them the server doesn’t answer, so it can’t go up later', async () => {
+    _WORK_START_WAIT_MS = 0;
+    await openClass();
+    fake.on('start_work_upload', () => new Promise(() => {}));
+    expect(await sendPages(to(NOOR), shrunk(1), 'replace', seen(NOOR))).toMatchObject({ why: 'not_saved' });
+    expect(store.count()).toBe(0);
   });
 });

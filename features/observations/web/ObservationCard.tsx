@@ -108,7 +108,7 @@ function Head({ card, on }: Pick<Props, 'card' | 'on'>) {
         aria-label={LABELS.deleteObservation}
         onClick={() => on.remove(card)}
       >
-        <Icon name="bin" />
+        <Icon name="trash" />
       </button>
     </header>
   );

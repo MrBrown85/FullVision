@@ -50,4 +50,24 @@ import '../s/send.css';
 import '../s/button-icons.css';
 import './preview-page.css';
 
-export { PreviewStudent } from '../teacher/preview-student.ts';
+import { PreviewStudent } from '../teacher/preview-student.ts';
+import { StudentPageView } from '../s/page-view.ts';
+import { StudentView } from './student-view.ts';
+
+export { PreviewStudent };
+
+/** Where the student's page would show a piece of work, by the page's own presses (teacher/view-as-student.ts): its card
+ * while it is to do, their feedback once it is returned. Work the student has none of leaves the page as it opens. */
+function startOn(cid: string, sid: string, aid: string): SvUi {
+  const start: SvUi = { tab: 'assignments' };
+  const built = StudentView.fromCache(cid, sid, {});
+  if (!built.ready) return start;
+  const piece = document.createElement('button');
+  piece.setAttribute('data-piece', aid);
+  const press = (what: string) => StudentPageView.press(start, built.view, what, piece);
+  return (press('pick') || press('feedback') || { ui: start }).ui;
+}
+
+/** Opens it at a piece of work, or with none at the Bulletins tab. */
+export const openPreviewAt = (cid: string, sid: string, opener: Element, aid: string | null): boolean =>
+  PreviewStudent.open(cid, sid, opener, undefined, { ui: aid ? startOn(cid, sid, aid) : { tab: 'bulletins' } });

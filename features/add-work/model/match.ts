@@ -1,12 +1,16 @@
-// Whose a file is, by its name, on the page of one assessment. Only a certain match is ever placed.
+// Whose a file is, by its name, on the page's one or two classes. Only a certain match is ever placed.
 import type { FileMatch } from '../../../data-api/addWork.ts';
-import { matchFileName, readReceivers } from '../../../data-api/addWork.ts';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import { matchFileName } from '../../../data-api/addWork.ts';
+import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
+import { studentsOn } from './where.ts';
 
-/** The match, among the students the page lists. */
-export function matchIn(classId: ClassId, assessmentId: AssessmentId, fileName: string): FileMatch {
-  const match = matchFileName(classId, fileName);
-  const listed = new Set(readReceivers(classId, assessmentId)?.map(({ studentId }) => studentId));
+/** The match, among the students the page lists. A name in both classes fits two. */
+export function matchIn(places: readonly WorkPlace[], fileName: string): FileMatch {
+  const match = matchFileName(
+    places.map(({ classId }) => classId),
+    fileName,
+  );
+  const listed = new Set(studentsOn(places).map(({ studentId }) => studentId));
   const studentIds = match.studentIds.filter(id => listed.has(id));
   if (match.kind === 'none' || studentIds.length) return { ...match, studentIds };
   return { ...match, kind: 'none', studentIds, doubt: 'not_listed' };

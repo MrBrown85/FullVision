@@ -21,6 +21,8 @@ interface Change extends Undone {
   readonly takeBack: () => () => boolean;
   /** Names what a menu can also take back by itself (forget). */
   readonly key?: string;
+  /** Not a change to scores: only its own message takes it back, never ⌘Z on a page of scores. */
+  readonly isApart?: true;
 }
 
 /** `at`: how many changes there had been, with this one. */
@@ -35,12 +37,14 @@ let undone: (Kept & { readonly again: () => boolean })[] = [];
 let count = 0;
 let begun = 0;
 
-/** Keeps a change to take back. Nothing taken back before it can be done again. */
-export function remember(change: Change): void {
-  undone = undone.filter(each => each.change.classId !== change.classId);
+/** Keeps a change to take back, and answers with its name. Nothing taken back before it can be done again. */
+export function remember(change: Change): ChangeId {
+  if (!change.isApart) undone = undone.filter(each => each.change.classId !== change.classId);
   count += 1;
-  done.push({ id: toChangeId(`change-${count}`), at: count, change });
+  const id = toChangeId(`change-${count}`);
+  done.push({ id, at: count, change });
   if (done.length > KEPT) done.shift();
+  return id;
 }
 
 /** For a page over another, which undoes only what was done in it: undoSince, redoSince and canUndoSince take the answer. */
@@ -68,13 +72,14 @@ function undoAt(at: number): Undone | null {
   if (!last || last.change.isHeld?.()) return null;
   done.splice(at, 1);
   if (!last.change.stands()) return null;
-  undone.push({ at: last.at, change: last.change, again: last.change.takeBack() });
+  const again = last.change.takeBack();
+  if (!last.change.isApart) undone.push({ at: last.at, change: last.change, again });
   return { cell: last.change.cell };
 }
 
 /** The place of this class's last change made after `since`, or -1. */
 const lastOf = (list: readonly Kept[], classId: ClassId, since = 0): number =>
-  list.map(({ at, change }) => change.classId === classId && at > since).lastIndexOf(true);
+  list.map(({ at, change }) => !change.isApart && change.classId === classId && at > since).lastIndexOf(true);
 
 /** The last change made in this class, to offer it back by name. Null when there is none. */
 export const lastChange = (classId: ClassId): ChangeId | null => done[lastOf(done, classId)]?.id ?? null;

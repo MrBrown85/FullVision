@@ -1,5 +1,5 @@
-// Work a teacher adds for many students at once: who it can be added for, what each has in, whose name a file has, and a
-// file made into pages. Nothing here saves or sends.
+// Work a teacher adds for many students at once: who it can be added for, what each has in, and whose name a file
+// has. Nothing here saves or sends: sendWork.ts does, with the pages workPages.ts makes.
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
@@ -12,6 +12,7 @@ import { groupGradingUnits } from '../shared/data-scoring.ts';
 import {
   _workOnServer,
   _workRead,
+  _workUploads,
   getStudentSubmission,
   refreshStudentWork,
   STUDENT_WORK_MAX_PAGES,
@@ -28,9 +29,13 @@ export const MOST_PAGES = STUDENT_WORK_MAX_PAGES;
 export interface WorkIn {
   readonly isOnPaper: boolean;
   readonly photos: number;
+  /** Of those, the ones the student handed in. */
+  readonly ownPhotos: number;
   readonly links: number;
   /** "Oct 30", '' when not known. */
   readonly day: string;
+  /** Differs once the work does: handed in again, or with more pages. '' while the teacher's own is still going up. */
+  readonly seen: string;
 }
 
 /** A student work can be added for. */
@@ -47,15 +52,24 @@ function dayOf(time: string): string {
   return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 }
 
-function workIn(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): WorkIn | null {
+const isGoingUp = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): boolean =>
+  Object.values(_workUploads()).some(
+    ({ cid, sid, aid }) => cid === classId && sid === studentId && aid === assessmentId,
+  );
+
+export function readWorkIn(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): WorkIn | null {
   const sent: unknown = getStudentSubmission(classId, studentId, assessmentId);
   if (!sent) return null;
   const work = fieldsOf(sent);
+  const [id, files, links] = [textOf(work['id']), listOf(work['files']).map(fieldsOf), listOf(work['links'])];
+  const isSettled = inDemoMode() || (_isUuid(id) && !isGoingUp(classId, studentId, assessmentId));
   return {
     isOnPaper: Boolean(work['on_paper']),
-    photos: listOf(work['files']).length,
-    links: listOf(work['links']).length,
+    photos: files.length,
+    ownPhotos: files.filter(file => file['added_by'] !== 'teacher').length,
+    links: links.length,
     day: dayOf(textOf(work['sent_at'] || work['created_at'])),
+    seen: isSettled ? JSON.stringify([id, work['version'], files.map(file => file['id']), links.length]) : '',
   };
 }
 
@@ -73,7 +87,12 @@ export const readReceivers = kept((classId: ClassId, assessmentId: AssessmentId)
   const together = new Set<string>(units?.flatMap(unit => unit.linked ?? []));
   return students
     .filter(({ id }) => !together.has(id))
-    .map(({ id, name, shortName }) => ({ studentId: id, name, shortName, work: workIn(classId, id, assessmentId) }));
+    .map(({ id, name, shortName }) => ({
+      studentId: id,
+      name,
+      shortName,
+      work: readWorkIn(classId, id, assessmentId),
+    }));
 });
 
 /** Whether what the class has in has come from the server. It comes after the class itself, and none of it is kept on the
@@ -133,10 +152,13 @@ function matchName(fileName: string, students: unknown[]): ReturnType<typeof Nam
   return { kind: 'close', sid: found.sid, why: 'date' };
 }
 
-/** Read against the whole class, so a student who isn't on the page is never taken for a classmate. The name goes
+/** Read against the whole of each class, so a student who isn't on the page is never taken for a classmate. The name goes
  * nowhere. */
-export function matchFileName(classId: ClassId, fileName: string): FileMatch {
-  const found = matchName(fileName, [...listOf(getStudents(classId))]);
+export function matchFileName(classIds: readonly ClassId[], fileName: string): FileMatch {
+  const found = matchName(
+    fileName,
+    classIds.flatMap(id => listOf(getStudents(id))),
+  );
   const studentIds = ('sids' in found ? found.sids : 'sid' in found ? [found.sid] : []).map(toStudentId);
   return {
     kind: found.kind,
@@ -154,29 +176,3 @@ export const compareFileNames = (a: string, b: string): number => NameMatch.comp
 
 /** Small letters with no accents, to find a name by. */
 export const plainName = (name: string): string => NameMatch.plain(name).toLowerCase();
-
-/** A file as pages of work. */
-export interface PagesMade {
-  readonly pages: number;
-  /** The first page, small. */
-  readonly picture: Blob | null;
-  /** Why it can't be used, '' when it can. */
-  readonly refusal: string;
-}
-
-const UNREADABLE = "That file couldn't be used. Try another photo.";
-
-/** The pages stay in this browser. */
-export async function makePages(file: File): Promise<PagesMade> {
-  try {
-    const { AddWorkFiles } = await import('../shared/add-work-files.ts');
-    const made = fieldsOf(await AddWorkFiles.prepare([file]));
-    const pages = listOf(made['pages']);
-    const refusal = textOf(made['said']) || (pages.length ? '' : UNREADABLE);
-    if (refusal) return { pages: 0, picture: null, refusal };
-    const picture = fieldsOf(pages[0])['thumb'];
-    return { pages: pages.length, picture: picture instanceof Blob ? picture : null, refusal };
-  } catch {
-    return { pages: 0, picture: null, refusal: UNREADABLE };
-  }
-}

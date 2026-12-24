@@ -7,7 +7,7 @@ struct AssignmentsActions: View {
 
   var body: some View {
     Divider()
-    Button("\(Rules.AssignmentsLabels.newAssessment)…") { desk.makeAssessment() }
+    Button("\(Rules.AssignmentsLabels.makeAssessment)…") { desk.makeAssessment() }
       .disabled(desk.phase != .open || desk.classId == nil || desk.isLocked)
   }
 }

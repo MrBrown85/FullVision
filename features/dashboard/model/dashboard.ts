@@ -2,13 +2,22 @@
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClassProblem, readClassState } from '../../../data-api/classes.ts';
 import { CLASS_NOT_READ } from '../../../data-api/notRead.ts';
-import type { ClassGrade, MissingLate } from '../../../data-api/glance.ts';
-import { readClassGrade, readMissingLate } from '../../../data-api/glance.ts';
+import type { ClassGrade, GradeChange, MissingLate } from '../../../data-api/glance.ts';
+import {
+  readClassGrade,
+  readGradeBands,
+  readGradeChange,
+  readMissingLate,
+  readNextReport,
+} from '../../../data-api/glance.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import { takesSentWork } from '../../../data-api/recentWork.ts';
 import type { GradingStart, WorkLoad, WorkSummary } from '../../../data-api/work.ts';
 import { readWorkLoad, readWorkSummary } from '../../../data-api/work.ts';
 import { LABELS } from './labels.ts';
+import type { NextReportCard } from './nextReport.ts';
+import { nextReportCard } from './nextReport.ts';
 
 /** One part of the line under a number: "4 Not Returned", or words alone. */
 export interface CardNote {
@@ -29,12 +38,26 @@ export interface AverageCard extends Card {
   readonly level: number;
   /** "Proficient", or '' in a Letter class. */
   readonly word: string;
+  /** Since the last report. Null when there is nothing to say. */
+  readonly change: GradeChange | null;
+  /** The levels, or letters, anyone has. */
+  readonly bands: readonly BandShown[];
+}
+
+/** The students at one level, or one letter. */
+export interface BandShown {
+  readonly level: number;
+  readonly name: string;
+  /** A to Z. */
+  readonly students: readonly string[];
 }
 
 interface ToGradeCard extends Card {
   /** The number is shown when `ready`, and when `partial` or `more` with words beside it: it may leave quiz answers out. */
   readonly load: WorkLoad;
   readonly start: GradingStart | null;
+  /** The class has an Inbox, which a press shows with nothing to grade. */
+  readonly hasInbox: boolean;
 }
 
 export interface MissingLateCard extends Card {
@@ -52,10 +75,12 @@ export interface Dashboard {
   readonly canTryAgain: boolean;
   /** Known to have none, not only none so far. */
   readonly hasNoStudents: boolean;
+  readonly hasStudents: boolean;
   readonly average: AverageCard;
   /** Null while the class takes no work. */
   readonly toGrade: ToGradeCard | null;
   readonly missingLate: MissingLateCard;
+  readonly nextReport: NextReportCard;
 }
 
 const say = (words: string): CardNote => ({ count: null, words, isOld: false });
@@ -74,9 +99,23 @@ const UNSURE: Readonly<Record<ClassState, string>> = {
 /** A card with nothing to show, in a class not known to have none. */
 const unsureCard = (unsure: string): Card => ({ value: '—', notes: [say(unsure)], spoken: '' });
 
-function averageCard({ text, level, word }: ClassGrade, unsure: string): AverageCard {
-  if (!text) return { ...unsureCard(unsure || 'No scores yet.'), level, word };
-  return { value: text, level, word, notes: [], spoken: '' };
+function averageCard({ text, level, word }: ClassGrade, unsure: string, more: AverageMore): AverageCard {
+  if (!text) return { ...unsureCard(unsure || 'No scores yet.'), level, word, change: null, bands: [] };
+  return { value: text, level, word, notes: [], spoken: '', ...more };
+}
+
+type AverageMore = Pick<AverageCard, 'change' | 'bands'>;
+
+function bandsShown(classId: ClassId, door: typeof DOOR): readonly BandShown[] {
+  const names = new Map(door.readStudents(classId, 'lastName').map(({ id, name }) => [id, name]));
+  return door
+    .readGradeBands(classId)
+    .filter(({ students }) => students.length)
+    .map(({ level, name, students }) => ({
+      level,
+      name,
+      students: students.map(id => names.get(id) ?? '').sort((a, b) => a.localeCompare(b)),
+    }));
 }
 
 /** A week is long enough to say so. */
@@ -102,17 +141,18 @@ function spoken(counts: string, notes: readonly CardNote[], does: string): strin
   return `${counts}, ${rest.toLowerCase()}: ${does}`;
 }
 
-function toGradeCard(work: WorkSummary, load: WorkLoad, unsure: string): ToGradeCard {
+function toGradeCard(work: WorkSummary, load: WorkLoad, unsure: string, hasInbox: boolean): ToGradeCard {
   const { toGrade, start } = work;
-  if (unsure && !toGrade && !work.notReturned && !work.questions) return { ...unsureCard(unsure), load, start };
+  if (unsure && !toGrade && !work.notReturned && !work.questions)
+    return { ...unsureCard(unsure), load, start, hasInbox };
   const isWhole = load !== 'partial' && load !== 'more';
   const notes = workNotes(work, isWhole);
   const says = spoken(
     `${toGrade} to grade${isWhole ? '' : ' so far'}`,
     notes,
-    start ? 'start grading' : 'open Assignments',
+    start ? 'start grading' : hasInbox ? 'go to the Inbox' : 'open Assignments',
   );
-  return { load, value: String(toGrade), notes, spoken: says, start };
+  return { load, value: String(toGrade), notes, spoken: says, start, hasInbox };
 }
 
 /** The number is on the line above, so one kind alone says only that it is all of them. */
@@ -137,9 +177,13 @@ const DOOR = {
   readClassState,
   readStudents,
   readClassGrade,
+  readGradeBands,
+  readGradeChange,
+  readNextReport,
   readWorkSummary,
   readWorkLoad,
   readMissingLate,
+  takesSentWork,
 };
 
 export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
@@ -149,14 +193,20 @@ export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   const told = CLASS_NOT_READ[door.readClassProblem(classId) ?? 'failed'];
   const problemText = door.readClassProblem(classId) ? told.hint || told.title : '';
   const unsureTitle = problemText || state === 'failed' ? LABELS.classFailedTitle : unsure;
-  const isEmpty = !door.readStudents(classId, 'lastName').length;
+  const count = door.readStudents(classId, 'lastName').length;
+  const isEmpty = !count;
   return {
     problem: isEmpty || problemText ? unsureTitle : '',
     problemText,
     canTryAgain: state === 'failed',
     hasNoStudents: isEmpty && !unsure,
-    average: averageCard(door.readClassGrade(classId), unsure),
-    toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure),
+    hasStudents: !isEmpty,
+    average: averageCard(door.readClassGrade(classId), unsure, {
+      change: door.readGradeChange(classId),
+      bands: bandsShown(classId, door),
+    }),
+    toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure, door.takesSentWork(classId)),
     missingLate: missingLateCard(door.readMissingLate(classId), unsure),
+    nextReport: nextReportCard(door.readNextReport(classId), count),
   };
 }

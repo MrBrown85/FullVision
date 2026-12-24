@@ -38,21 +38,18 @@ struct AssignmentsTests {
     #expect(tops.count == titles.count && tops == tops.sorted(by: >))
   }
 
-  @Test func aCardOpensOnItsWordsAndItsOwnLink() async throws {
+  @Test func aCardOpensOnItsWordsAndItsStudents() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
     let cards = try await page.workList().folders.filter(\.isOpen).flatMap(\.cards)
     let open = try await page.workList(open: cards.map(\.id)).folders.flatMap(\.cards)
     let card = try #require(open.first { !$0.isDraft && !$0.means.isEmpty })
     try await page.shows(card.title)
-    let tall = try #require(page.spoken.places[card.title]?.height)
-    #expect(!page.has(card.means) && !page.spoken.canPress(Labels.openInTodays))
+    #expect(!page.has(card.means))
     try await page.fold(card.title, open: true)
     try await page.shows(card.means)
-    #expect(page.spoken.places[card.title]?.height == tall)
-    try page.spoken.press(Labels.openInTodays)
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&open=\(card.id.rawValue)"])
+    let first = try #require(try await page.block(of: card).first)
+    try await page.shows("Overall comment, \(first.name)")
     try await page.fold(card.title, open: false)
     #expect(!page.has(card.means))
   }
@@ -149,10 +146,6 @@ struct AssignmentsTests {
     let (course, named) = (try #require(page.desk.classId).rawValue, "e2e00000-0000-4000-8000-000000000009")
     _ = try await page.desk.door.engine.call("_rekey('\(course)', 'assessment', '\(card.id.rawValue)', '\(named)')")
     try await until { try await page.workList().folders.flatMap(\.cards).contains { $0.id.rawValue == named } }
-    try await until {
-      try page.spoken.press(Labels.openInTodays)
-      return page.opened.last?.hasSuffix("open=\(named)") == true
-    }
     #expect(page.spoken.isOpen(card.title) == true)
     try await until { page.spoken.hasKeyboard.contains(card.title) }
     try await page.fold(card.title, open: false)
@@ -190,14 +183,14 @@ struct AssignmentsTests {
     defer { page.close() }
     try await page.shows("Assignments Didn’t Load")
     #expect(!page.has("No Assessments Yet"))
-    #expect(!page.spoken.canPress("+ \(Labels.newAssessment)"))
+    #expect(!page.spoken.canPress("+ \(Labels.makeAssessment)"))
     mac.server.allow("get_class_bundle")
     try page.spoken.press(Shared.tryAgain)
     try await page.shows("No Assessments Yet")
     let list = try await page.workList()
     #expect(page.has(try #require(list.empty).hint) && !page.spoken.canPress(Shared.tryAgain))
-    #expect(page.spoken.canPress("+ \(Labels.newQuiz)") == list.mayMakeQuiz)
-    try page.spoken.press("+ \(Labels.newAssessment)")
+    #expect(page.spoken.canPress("+ \(Labels.quiz)") == list.mayMakeQuiz)
+    try page.spoken.press("+ \(Labels.makeAssessment)")
     try await until { page.desk.making != nil }
     #expect(page.desk.making?.classId == page.desk.classId)
   }
@@ -228,7 +221,7 @@ struct AssignmentsTests {
     mac.goOffline()
     try await until { page.desk.isOffline }
     try await page.fold("Only in the Second", open: true)
-    #expect(page.spoken.canPress(Labels.openInTodays))
+    try await page.shows("Overall comment")
   }
 
   /// Prints how long the page's largest takes, 60 pieces for 30 students. It checks no speed, so it runs only when asked,
@@ -284,7 +277,20 @@ extension PageInWindow {
   /// What the rules say of the open class's work now, with these cards open.
   func workList(open: [Door.AssessmentId] = []) async throws -> Rules.WorkList {
     try await desk.door.rules.readWorkList(
-      try #require(desk.classId), asked: Rules.WorkAsked(open: open, isUngroupedShown: false))
+      try #require(desk.classId), asked: asking(open))
+  }
+
+  private func asking(_ open: [Door.AssessmentId]) -> Rules.WorkAsked {
+    var asked = Rules.WorkAsked.nothing
+    asked.open = open
+    return asked
+  }
+
+  /// A card's blocks now, as the rules give them.
+  func block(of card: Rules.WorkCard) async throws -> [Rules.WorkBlock] {
+    let open = try await desk.door.rules.readOpenCard(
+      try #require(desk.classId), assessmentId: card.id, asked: asking([card.id]), shown: nil)
+    return try #require(open).blocks
   }
 
   var search: NSTextField? {

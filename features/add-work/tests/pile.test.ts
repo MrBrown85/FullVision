@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'vitest';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { Pile } from '../model/pile.ts';
-import { fileMoved, fileOff, fileRead, fileReadFor, filesGiven, NO_FILES, studentNamed } from '../model/pile.ts';
+import { fileMoved, fileRead, fileReadFor, filesGiven, filesOff, NO_FILES, studentNamed } from '../model/pile.ts';
 import { ash, certain, file, maple, match } from './made.ts';
 
 vi.mock('../../../data-api/addWork.ts', () => ({ MOST_PAGES: 30 }));
@@ -57,7 +57,7 @@ it('moves a file after what the student has, and leaves it where there is no roo
 
 it('takes a file off, and what was said of that student with it', () => {
   const noted = fileReadFor(full, file('b'), maple);
-  expect(fileOff(noted, 'big')).toEqual(NO_FILES);
+  expect(filesOff(noted, ['big'])).toEqual(NO_FILES);
 });
 
 it('puts a file, or why it can’t be used, on the id the student has by the time it is read', () => {

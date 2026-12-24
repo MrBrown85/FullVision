@@ -155,6 +155,14 @@ export const readPicker = kept((open: ClassId): readonly ClassChoice[] =>
   }),
 );
 
+/** The teacher's other classes in use, in the class list's order, for giving them what this one has. 'none' for all of them. */
+export const readOtherClasses = kept((classId: ClassId | 'none'): readonly ClassChoice[] =>
+  Object.keys(COURSES)
+    .map(toClassId)
+    .filter(id => id !== classId && !isCourseArchived(id))
+    .map(id => ({ id, name: readClass(id)?.name ?? '' })),
+);
+
 export const readTerms = kept((classId: ClassId): readonly Term[] =>
   listOf(getReportingTerms(classId)).map(row => {
     const term = fieldsOf(row);

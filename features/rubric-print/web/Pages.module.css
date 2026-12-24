@@ -1,0 +1,24 @@
+/* The printed page itself, small: a letter page, 310px wide, or 330 on its side. */
+.page {
+  --scale: calc(310 / 96 / 8.5);
+
+  width: calc(8.5in * var(--scale));
+  height: calc(11in * var(--scale));
+  padding: calc(0.25in * var(--scale));
+  overflow: hidden;
+  background: Canvas;
+  box-shadow: var(--shadow-panel);
+  color-scheme: only light;
+}
+
+.page[data-paper='half'] {
+  --scale: calc(330 / 96 / 11);
+
+  width: calc(11in * var(--scale));
+  height: calc(8.5in * var(--scale));
+}
+
+.page > * {
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+}

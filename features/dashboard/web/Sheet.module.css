@@ -1,0 +1,109 @@
+.page,
+.lines,
+.paper,
+.recording,
+.quiz {
+  position: absolute;
+  inset: 0;
+}
+
+.page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.lines {
+  background: repeating-linear-gradient(to bottom, transparent 0 17px, var(--divider-heavy) 17px 18px);
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.paper b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.recording {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: var(--message);
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--on-fill);
+}
+
+.play::after {
+  margin-left: 3px;
+  border: 7px solid transparent;
+  border-right-width: 0;
+  border-left: 11px solid var(--message);
+  content: '';
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+}
+
+.wave > span {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--link-inverse);
+}
+
+.quiz {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3);
+}
+
+.quiz > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+}
+
+.quiz > [data-is='right'] {
+  color: var(--score-3-text);
+}
+
+.quiz > [data-is='wrong'] {
+  color: var(--score-1-text);
+}
+
+.quiz svg {
+  flex: none;
+}
+
+.quiz i {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+}

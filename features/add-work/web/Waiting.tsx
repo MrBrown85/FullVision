@@ -9,6 +9,7 @@ import { drag } from './drops.ts';
 import { FindStudent } from './FindStudent.tsx';
 import { Picture } from './Picture.tsx';
 import { TakeOff } from './TakeOff.tsx';
+import type { PagesOf } from './usePages.ts';
 import css from './Waiting.module.css';
 
 interface Props {
@@ -16,13 +17,14 @@ interface Props {
   readonly count: string;
   readonly hint: string;
   readonly students: readonly StudentChoice[];
-  readonly pictures: ReadonlyMap<string, Blob>;
+  readonly pages: PagesOf;
+  readonly onSee: (fileId: string) => void;
   readonly onPlace: (fileId: string, studentId: StudentId) => void;
   readonly onTakeOff: (fileId: string) => void;
 }
 
 /** The files no student could be found for with certainty, and those that can't be used. */
-export function Waiting({ files, count, hint, students, pictures, onPlace, onTakeOff }: Props) {
+export function Waiting({ files, count, hint, students, pages, onSee, onPlace, onTakeOff }: Props) {
   const [finding, setFinding] = useState<string | null>(null);
   const part = useRef<HTMLElement>(null);
   /** Does it, then the keyboard goes to the same place in the list. */
@@ -56,7 +58,8 @@ export function Waiting({ files, count, hint, students, pictures, onPlace, onTak
           <Item
             key={file.id}
             file={file}
-            picture={pictures.get(file.id)}
+            picture={pages.get(file.id)?.[0]?.thumb}
+            onSee={() => onSee(file.id)}
             students={students}
             isFinding={finding === file.id}
             onFind={() => setFinding(file.id)}
@@ -73,6 +76,7 @@ export function Waiting({ files, count, hint, students, pictures, onPlace, onTak
 function Item(props: {
   readonly file: WaitingFile;
   readonly picture: Blob | undefined;
+  readonly onSee: () => void;
   readonly students: readonly StudentChoice[];
   readonly isFinding: boolean;
   readonly onFind: () => void;
@@ -91,19 +95,25 @@ function Item(props: {
         onDragStart={event => drag(event, id, false)}
       >
         {!isRefused && (
-          <span className={css['picture']}>
+          <button
+            type="button"
+            className={css['picture']}
+            aria-label={`${LABELS.seeFull}: ${name}`}
+            title={LABELS.seeFull}
+            onClick={props.onSee}
+          >
             <Picture of={props.picture} />
-          </span>
+          </button>
         )}
         <div className={css['body']}>
           <p className={css['file']} title={name}>
             <b>{name}</b>
             {pages && ` · ${pages}`}
           </p>
-          <p className={css['why']}>{file.why}</p>
+          {file.why && <p className={css['why']}>{file.why}</p>}
           {file.note && <p className={css['note']}>{file.note}</p>}
           {isFinding ? (
-            <FindStudent students={props.students} onChoose={onPlace} onClose={props.onClose} />
+            <FindStudent students={props.students} onChoose={onPlace} onClose={props.onClose} onSee={props.onSee} />
           ) : (
             <Acts file={file} onFind={props.onFind} onPlace={onPlace} onDismiss={onTakeOff} />
           )}

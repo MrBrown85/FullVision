@@ -1,0 +1,150 @@
+.review {
+  composes: card from '../../../ui/Card.module.css';
+  flex-basis: 100%;
+  font-size: var(--text-base);
+}
+
+.columns {
+  display: grid;
+  grid-auto-columns: minmax(170px, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--divider-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.column[data-out] {
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+.column > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.column > .note {
+  white-space: normal;
+}
+
+.tag {
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--active-light);
+  color: var(--link);
+  font-weight: 600;
+  font-size: var(--text-xs);
+}
+
+.tag[data-guess] {
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+.trouble {
+  display: grid;
+  grid-template-columns: 60px 160px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.trouble label {
+  display: grid;
+  gap: 2px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.list th,
+.list td {
+  padding: 6px var(--space-2);
+  border-bottom: 1px solid var(--divider-subtle);
+  text-align: left;
+}
+
+.list thead th {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.groups > div {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.group h3 {
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  padding: 6px 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.change s,
+.change small {
+  color: var(--text-2);
+}
+
+.done {
+  composes: card from '../../../ui/Card.module.css';
+  position: relative;
+  flex-basis: 100%;
+  padding-right: 60px;
+}
+
+.done h2,
+.review h2 {
+  font-weight: 600;
+  font-size: var(--text-lg);
+  outline: none;
+}
+
+.close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+@media (max-width: 760px) {
+  .trouble {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

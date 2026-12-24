@@ -91,7 +91,7 @@ function Buttons(props: {
     <Foot>
       {!props.isNew && (
         <button type="button" className={css['delete']} onClick={props.onDelete}>
-          <Icon name="bin" />
+          <Icon name="trash" />
           {LABELS.delete}
         </button>
       )}

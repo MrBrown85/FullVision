@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { letGoOfPictures } from '../../../data-api/bulletinFiles.ts';
 import { refreshBulletins } from '../../../data-api/bulletins.ts';
+import { openPreview } from '../../../data-api/preview.ts';
+import { readStudents } from '../../../data-api/students.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { DaySection } from '../../../ui/DaySection.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
@@ -20,8 +22,6 @@ export interface Ways {
   /** Class Settings, at Student Page. */
   readonly settings: string;
   readonly assessment: (id: AssessmentId) => string;
-  /** This page in today's FullVision, which can show the class as a student sees it. */
-  readonly today: string;
 }
 
 /** What the class has been told, the pinned first, then the newest, under the box to tell it more. `asks`: what a link
@@ -48,7 +48,7 @@ export function Bulletins(props: {
   return (
     <div className={css['page']}>
       <div ref={column} className={css['column']}>
-        <Head page={page} ways={ways} />
+        <Head classId={classId} page={page} ways={ways} />
         {state !== 'missing' && (
           <>
             <Composer classId={classId} ref={composer} onRefused={cards.tell} />
@@ -94,15 +94,25 @@ function Feed(props: {
   ));
 }
 
-function Head({ page, ways }: { readonly page: BulletinsPage; readonly ways: Ways }) {
+function Head(props: { readonly classId: ClassId; readonly page: BulletinsPage; readonly ways: Ways }) {
+  const { classId, page, ways } = props;
+  /** As the first student. */
+  const viewAs = async (opener: HTMLElement) => {
+    const student = readStudents(classId, 'lastName')[0]?.id;
+    if (student) await openPreview(classId, student, opener, 'bulletins');
+  };
   return (
     <header className={css['head']}>
       <h1 className={css['title']}>{LABELS.bulletins}</h1>
       {page.state === 'here' && <WhoCanRead page={page} settings={ways.settings} />}
       {page.mayViewAsStudent && (
-        <a className={css['view']} href={ways.today}>
+        <button
+          type="button"
+          className={css['view']}
+          onClick={event => void viewAs(event.currentTarget).catch(reportError)}
+        >
           {LABELS.viewAsStudent}
-        </a>
+        </button>
       )}
     </header>
   );
