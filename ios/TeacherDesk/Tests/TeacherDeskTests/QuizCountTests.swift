@@ -28,7 +28,7 @@ struct QuizCountTests {
     #expect(page.sheet?.rows.isEmpty != false)
     mac.server.letGo("get_class_bundle")
     await opening.value
-    try await until { page.sheet?.waiting == "1" }
+    try await until { page.sheet?.waiting == 1 }
     let reads = mac.server.count("list_quiz_tries")
     #expect(reads == 1)
 
@@ -39,14 +39,14 @@ struct QuizCountTests {
     #expect(mac.server.count("list_quiz_tries") == reads)  // read less than two minutes ago
     _ = try await desk.door.engine.call("(now => void (Date.now = () => now() + 130000))(Date.now)")
     try await one.level(2, desk)
-    try await until { page.sheet?.waiting == "2" }
+    try await until { page.sheet?.waiting == 2 }
     #expect(mac.server.count("list_quiz_tries") == reads + 1)
   }
 }
 
 extension Rules.Sheet {
   /// The count on To Grade.
-  fileprivate var waiting: String? { shows.first { $0.id == .toGrade }?.count }
+  fileprivate var waiting: Double? { shows.first { $0.id == .toGrade }?.count }
 }
 
 /// Two classes of five students whose one piece of work is a quiz, with nothing scored. One student has sent it.
