@@ -39,6 +39,9 @@ struct ClassSettingsPage: View {
       OfflineLine()
       if let details = model.details {
         VStack(alignment: .leading, spacing: Look.space3) {
+          if let left = desk.leftForm {
+            Button(left.form.formName, systemImage: "chevron.left") { desk.place = left.over }.buttonStyle(.link)
+          }
           top(details)
           if details.students != nil {
             tabs
@@ -72,6 +75,7 @@ struct ClassSettingsPage: View {
       }
     }
     .onDisappear {
+      desk.bringBackForm()
       Task {
         await model.boxes.finish()
         await students.boxes.finish()

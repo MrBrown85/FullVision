@@ -70,6 +70,8 @@ public final class Desk {
   var commentOn: Door.StudentId?
   /// New Assessment is open, over whichever page.
   var making: NewAssessmentModel?
+  /// The form left for a moment, to add grading categories in Class Settings, and the page it was over.
+  var leftForm: (form: NewAssessmentModel, over: Place)?
   /// Add Observation is open over whichever page, from the Class menu.
   var observing: Observing?
   /// Goes up to give the box on Observations the keyboard.
@@ -226,7 +228,7 @@ public final class Desk {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
-    (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
+    (making, leftForm, newest, commentOn, isPrintingReports) = (nil, nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
     answerTyped(false)
