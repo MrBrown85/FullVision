@@ -62,11 +62,17 @@ it('a mark on work sent back for another try brings no Return, so it isn’t giv
 });
 
 it('a mark given right after a delete is stored, though the device was too full to store the delete (N31)', () => {
-  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-    throw new DOMException('full', 'QuotaExceededError');
+  // As today's e2e/guard-keeps-mark.spec.js has it: the shorter list of work is stored, and the marks are not.
+  // oxlint-disable-next-line no-restricted-globals -- the device's storage is what is full
+  const device = localStorage;
+  const keep = device.setItem.bind(device);
+  const full = vi.spyOn(device, 'setItem').mockImplementation((key, value) => {
+    if (key.startsWith('gb-scores-')) throw new DOMException('full', 'QuotaExceededError');
+    keep(key, value);
   });
   for (const id of BIG) deleteWork(classId, toAssessmentId(id));
   full.mockRestore();
+  expect(stored('s2', 'big')).toHaveLength(1); // the stored copy still has the deleted work's marks
   setPoints({ classId, assessmentId: toAssessmentId('next'), studentId: toStudentId('s1') }, 9);
   expect(stored('s1', 'next')).toMatchObject([{ score: 9 }]);
 });

@@ -59,7 +59,10 @@ test('a criterion taken off here stays in the other class with its scores, unles
   const other = await page.evaluate(() => {
     const read = key => JSON.parse(localStorage.getItem(key) ?? 'null');
     const keep = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-    const there = Object.keys(read('gb-courses')).find(id => id !== 'sci8');
+    const there = 'sci8b';
+    const courses = read('gb-courses');
+    keep('gb-courses', { ...courses, [there]: { ...courses.sci8, id: there, block: 'B' } });
+    for (const part of ['students', 'learningmap']) keep(`gb-${part}-${there}`, read(`gb-${part}-sci8`));
     const rubrics = read('gb-rubrics-sci8').map(each =>
       each.name.startsWith('Lab Inv') ? { ...each, copyGroup: 'lab' } : each,
     );
