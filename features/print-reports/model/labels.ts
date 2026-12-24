@@ -9,6 +9,8 @@ export const LABELS = {
   group: 'Group',
   competency: 'Competency',
   now: 'Now',
+  change: 'Change',
+  pieces: 'Pieces of Work',
   /** The competencies' part, and a Proficiency class's grade for a category. */
   proficiency: 'Proficiency',
   /** The competencies' first row. */
@@ -17,4 +19,10 @@ export const LABELS = {
   /** Missing Work with nothing in it, before the day. */
   none: 'None',
   legend: 'BC Proficiency Scale',
+  attendance: 'Attendance',
+  nextSteps: 'Next Steps',
+  teacherComment: 'Teacher Comment',
+  selfAssessment: 'Core Competency Self-Assessment',
+  workHabits: 'Work Habits',
+  studentPage: 'Your Student Page',
 } as const;

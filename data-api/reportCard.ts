@@ -39,6 +39,8 @@ import { getStudents } from '../shared/data-roster.ts';
 import { printedStudentName } from '../shared/data-utilities.ts';
 import { ReportScores } from '../shared/report-scores.ts';
 import { headerOf } from './printGrades.ts';
+import type { CompetencyBefore, Earlier, Standings } from './reportStandings.ts';
+import { rankedWork, standingsOf } from './reportStandings.ts';
 
 interface ReportHeader {
   /** '' unless the class's terms are that school's own. */
@@ -49,6 +51,9 @@ interface ReportHeader {
   readonly teacher: string;
   readonly preferredName: string;
   readonly firstName: string;
+  /** Without the last name, for a line said to or of the student: "Ava". */
+  readonly calledPreferred: string;
+  readonly calledFirst: string;
   readonly studentNumber: string;
   /** The report's own term. Null in a class with none. */
   readonly term: Term | null;
@@ -56,7 +61,7 @@ interface ReportHeader {
 }
 
 /** A level as the class prints it. */
-interface ReportLevel {
+interface ReportLevel extends Earlier {
   readonly name: string;
   /** "Proficient", "Proficient · 80%" or "80%". '' with no evidence. A Letter class's Proficiency Word is not here: today
    * it is rounded outside calc.ts (teacher/report-blocks.ts, _profWord). */
@@ -67,8 +72,10 @@ interface ReportLevel {
   readonly sortsBy: number | null;
 }
 
-export interface ReportCompetency extends ReportLevel {
+export interface ReportCompetency extends ReportLevel, Pick<CompetencyBefore, 'marks' | 'bestFirst' | 'area'> {
   readonly id: CompetencyId;
+  /** Its first I Can statement, '' for none. */
+  readonly iCan: string;
 }
 
 export interface ReportFolder extends ReportLevel {
@@ -88,8 +95,6 @@ interface ReportCategory {
 
 export type ReportWorkStatus = 'missing' | 'excused';
 
-/** Its mark on each competency is not here: the highest of a competency's standards is worked out outside calc.ts today
- * (teacher/grade-report.ts, _entries), so a report can't be organized by competency yet. */
 export interface ReportWork {
   readonly id: AssessmentId;
   readonly title: string;
@@ -116,6 +121,12 @@ export interface ReportCard {
   readonly courseGrade: string;
   /** The competencies table's own Overall: its competencies together in a Proficiency class, the course grade in any other. */
   readonly overall: string;
+  readonly overallBefore: Earlier;
+  /** What the earlier level is from: "Report 1", or "Start of Term". */
+  readonly beforeTitle: string;
+  /** The work with a level, in the order Strongest Now names it, and the order Next Focus does. */
+  readonly bestFirst: readonly AssessmentId[];
+  readonly lowestFirst: readonly AssessmentId[];
   /** Only those with work so far, in the class's order. */
   readonly categories: readonly ReportCategory[];
   /** Only folders with something in them. */
@@ -164,32 +175,47 @@ function reportHeader(classId: ClassId, student: Fields, report: string): Report
     ...headerOf(classId),
     preferredName: printedStudentName(student),
     firstName: printedStudentName(student, 'first'),
+    calledPreferred: textOf(student['preferred'] || student['firstName']),
+    calledFirst: textOf(student['firstName'] || student['preferred']),
     studentNumber: textOf(student['studentNumber']),
     term: readTerms(classId).find(({ number }) => number === Number(report)) ?? null,
     hasStudentPage: getReturnSettings(classId).student_page,
   };
 }
 
-function competenciesOf(classId: ClassId, studentId: StudentId): Pick<ReportCard, 'folders' | 'loose'> {
+function competenciesOf(
+  classId: ClassId,
+  studentId: StudentId,
+  standings: Standings,
+): Pick<ReportCard, 'folders' | 'loose'> {
   const isLetter = courseGradeMode(classId) === 'letter';
-  const levelOf = (name: unknown, level: number): ReportLevel => ({
+  const levelOf = (name: unknown, level: number) => ({
     name: textOf(name),
     now: textOf(studentLevelText(classId, level, '')),
     word: isLetter || !(level > 0) ? '' : textOf(levelWord(classId, level)),
     sortsBy: level > 0 ? (isLetter ? level : roundLevel(level)) : null,
   });
   const competencyOf = (row: unknown): ReportCompetency => {
-    const { id, name, tags } = fieldsOf(row);
+    const section = fieldsOf(row);
+    const { id, name, tags } = section;
     const label = textOf(fieldsOf(listOf(tags)[0])['label']);
-    return { id: toCompetencyId(id), ...levelOf(label || name, getSectionProficiency(classId, studentId, textOf(id))) };
+    const [iCan] = listOf(tags).flatMap(tag => listOf(fieldsOf(tag)['i_can_statements']));
+    return {
+      id: toCompetencyId(id),
+      ...levelOf(label || name, getSectionProficiency(classId, studentId, textOf(id))),
+      ...standings.of(section),
+      iCan: textOf(iCan).trim(),
+    };
   };
   const { groups, ungrouped } = fieldsOf(getGroupedSections(classId));
   const folders = listOf(groups).map(row => {
     const { group, sections } = fieldsOf(row);
     const { id, name } = fieldsOf(group);
+    const level = getGroupProficiency(classId, studentId, textOf(id));
     return {
       id: toFolderId(id),
-      ...levelOf(name, getGroupProficiency(classId, studentId, textOf(id))),
+      ...levelOf(name, level),
+      ...standings.together(listOf(sections).map(fieldsOf), level),
       countsAsOne: folderCountsAsOne(classId, textOf(id)),
       competencies: listOf(sections).map(competencyOf),
     };
@@ -234,25 +260,23 @@ function markOf(classId: ClassId, studentId: StudentId, piece: Fields, cell: Fie
 }
 
 function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Fields[], today: string) {
-  const work = pieces
-    .filter(piece => !isDibelsScored(piece))
-    .map((piece): ReportWork => {
-      const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
-      const category = categoryOf(piece);
-      const status = cell['kind'] === 'status' ? (cell['status'] === 'EXC' ? 'excused' : 'missing') : null;
-      const isUnmarked = cell['kind'] === 'none' || (cell['kind'] === 'level' && !((numberOf(cell['value']) ?? 0) > 0));
-      return {
-        id: toAssessmentId(piece['id']),
-        title: textOf(piece['title']),
-        day: textOf(_assessmentDate(piece)),
-        categoryId: category ? toCategoryId(category) : null,
-        isThisTerm: assessmentInTermWindow(classId, piece),
-        isAssessed: !isUnmarked,
-        status,
-        isLate: cell['late'] === true,
-        ...(isUnmarked ? NO_MARK : markOf(classId, studentId, piece, cell)),
-      };
-    });
+  const work = pieces.map((piece): ReportWork => {
+    const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
+    const category = categoryOf(piece);
+    const status = cell['kind'] === 'status' ? (cell['status'] === 'EXC' ? 'excused' : 'missing') : null;
+    const isUnmarked = cell['kind'] === 'none' || (cell['kind'] === 'level' && !((numberOf(cell['value']) ?? 0) > 0));
+    return {
+      id: toAssessmentId(piece['id']),
+      title: textOf(piece['title']),
+      day: textOf(_assessmentDate(piece)),
+      categoryId: category ? toCategoryId(category) : null,
+      isThisTerm: assessmentInTermWindow(classId, piece),
+      isAssessed: !isUnmarked,
+      status,
+      isLate: cell['late'] === true,
+      ...(isUnmarked ? NO_MARK : markOf(classId, studentId, piece, cell)),
+    };
+  });
   return work
     .filter(({ isAssessed, day }) => isAssessed || day <= today)
     .sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title));
@@ -265,14 +289,20 @@ function cardOf(classId: ClassId, studentId: StudentId, report: string, today: s
   const gradingStyle = courseGradeMode(classId);
   const courseGrade = textOf(studentGradeText(classId, studentId, `term-${report}`).text);
   const isWords = gradingStyle === 'proficiency';
+  const standings = standingsOf(classId, studentId);
+  const work = pieces.filter(piece => !isDibelsScored(piece));
   return {
     gradingStyle,
     header: reportHeader(classId, studentOf(classId, studentId) ?? {}, report),
     courseGrade,
     overall: isWords ? textOf(studentLevelText(classId, getOverallProficiency(classId, studentId), '')) : courseGrade,
+    overallBefore: standings.overall,
+    beforeTitle: standings.beforeTitle,
+    bestFirst: rankedWork(classId, studentId, work, 'best'),
+    lowestFirst: rankedWork(classId, studentId, work, 'lowest'),
     categories: categoriesOf(classId, studentId, pieces),
-    ...competenciesOf(classId, studentId),
-    work: workOf(classId, studentId, pieces, today),
+    ...competenciesOf(classId, studentId, standings),
+    work: workOf(classId, studentId, work, today),
     today,
   };
 }
