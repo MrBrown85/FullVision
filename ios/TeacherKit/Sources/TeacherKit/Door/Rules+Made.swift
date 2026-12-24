@@ -841,17 +841,6 @@ extension Rules {
     public let leaves: Bool
   }
 
-  public struct StudentFact: Decodable, Hashable, Sendable {
-    public let kind: StudentFactKind
-    public let text: String
-  }
-
-  public enum StudentFactKind: String, Codable, CaseIterable, Sendable {
-    case pronouns
-    case number
-    case birthday
-  }
-
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -888,14 +877,12 @@ extension Rules {
   public struct StudentPageShown: Decodable, Hashable, Sendable {
     public let student: Student
     public let tags: [StudentTag]
-    public let facts: [StudentFact]
     public let figures: StudentFigures
     public let tabs: [StudentTab]
     public let tab: StudentTabId
     public let before: Student?
     public let after: Student?
     public let comments: String
-    public let todayPage: String
   }
 
   public enum StudentPageState: String, Codable, CaseIterable, Sendable {

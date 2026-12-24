@@ -69,6 +69,10 @@
   font-size: var(--text-sm);
 }
 
+.facts:empty {
+  display: none;
+}
+
 .facts > * + *::before {
   content: '·';
   margin: 0 6px;
@@ -90,15 +94,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
-}
-
-/* Heard, not seen. */
-.heard {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
 }
 
 /* A level takes its own colour, and a tint of it behind. */

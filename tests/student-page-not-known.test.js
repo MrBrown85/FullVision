@@ -75,6 +75,24 @@ it('says they aren’t loaded when the server refuses, then what came once it an
   expect(says()[1]).toEqual(['1 to Answer', 'todo']);
 });
 
+it('says none of them when FullVision started with no server to ask (D7 D12)', async () => {
+  answers = { [WORK]: sent(), [FEEDBACK]: feedback([]), [ANSWERS]: REFUSED, [QUESTIONNAIRES]: REFUSED };
+  await openClass(server.fake);
+  const was = _useSupabase;
+  try {
+    _useSupabase = false; // as _enterDegradedMode leaves it (shared/data-landing.ts)
+    delete _workRead[CID]; // the class was opened here with a server, which read it
+    stop = watchForSent(CID);
+    await settle();
+    // Work and questions are off, as the class's switches come from the server.
+    const figures = readStudentFigures(CID, ENR);
+    expect([figures.sent.work, figures.goals]).toEqual(['reading', null]);
+    expect(tabsOf(figures, true).find(({ id }) => id === 'profile').figure).toBe('');
+  } finally {
+    _useSupabase = was;
+  }
+});
+
 it('says none once the server has said so, and of goals only once someone’s answers have come (D7 D12)', async () => {
   answers = { [WORK]: sent(), [FEEDBACK]: feedback([]), [ANSWERS]: REFUSED };
   answers[QUESTIONNAIRES] = { data: [questionnaire], error: null };

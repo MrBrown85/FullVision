@@ -47,9 +47,8 @@ function OfClass(props: {
   const observation = props.link.get('ob') ?? '';
   const [hadWork, setHadWork] = useState(false);
   const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
-  const { classId, state, notice, today, shown } = useDoor(() =>
-    readStudentPage(props.classNamed, props.studentId, link),
-  );
+  const page = useDoor(() => readStudentPage(props.classNamed, props.studentId, link));
+  const { classId, state, today, shown } = page;
   if (shown?.figures.work && !hadWork) setHadWork(true);
   useOpened(classId, state !== 'notFound' && state !== 'archived', shown !== null);
   useTitle(`FullVision — ${shown?.student.name ?? LABELS.student}`);
@@ -68,12 +67,10 @@ function OfClass(props: {
   const { id } = shown.student;
   return (
     <Student
-      classId={classId}
+      page={page}
       shown={shown}
-      notice={notice}
       dashboard="/dashboard"
-      commentsPage={todayAt(shown.comments)}
-      todayPage={todayAt(shown.todayPage)}
+      todayAt={todayAt}
       onTab={tab => go(studentAt(classId, id, tab), true)}
       onStudent={next => go(studentAt(classId, next, shown.tab), false)}
     >

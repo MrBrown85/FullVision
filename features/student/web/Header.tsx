@@ -1,7 +1,7 @@
+import { VisuallyHidden } from 'react-aria-components';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { useCopied } from '../../../ui/useCopied.ts';
-import type { StudentFact, StudentTag } from '../model/header.ts';
 import { LABELS } from '../model/labels.ts';
 import type { StudentPageShown } from '../model/page.ts';
 import css from './Header.module.css';
@@ -9,7 +9,7 @@ import { Owed } from './Owed.tsx';
 
 /** Who the student is, the work they owe, their grade, and Write Comments. */
 export function Header(props: { readonly shown: StudentPageShown; readonly commentsPage: string }) {
-  const { student, tags, facts, figures } = props.shown;
+  const { student, tags, figures } = props.shown;
   const { level, letter } = figures;
   return (
     <header className={css['header']}>
@@ -19,16 +19,16 @@ export function Header(props: { readonly shown: StudentPageShown; readonly comme
           <div className={css['names']}>
             <h1 className={css['name']}>{student.name}</h1>
             {tags.map(tag => (
-              <Tag key={tag.kind + tag.code} says={tag} />
+              <span key={tag.kind + tag.code} className={css['tag']} data-kind={tag.kind} title={tag.tip || undefined}>
+                {tag.code && <b>{tag.code}</b>} {tag.words}
+              </span>
             ))}
           </div>
-          {facts.length > 0 && (
-            <div className={css['facts']}>
-              {facts.map(fact => (
-                <Fact key={fact.kind + fact.text} says={fact} />
-              ))}
-            </div>
-          )}
+          <div className={css['facts']}>
+            {student.pronouns && <span>{student.pronouns}</span>}
+            {student.number && <StudentNumber number={student.number} />}
+            {figures.birthday && <span title={LABELS.birthday}>{figures.birthday}</span>}
+          </div>
         </div>
       </div>
       <div className={css['figures']}>
@@ -53,17 +53,6 @@ export function Header(props: { readonly shown: StudentPageShown; readonly comme
   );
 }
 
-const Tag = ({ says }: { readonly says: StudentTag }) => (
-  <span className={css['tag']} data-kind={says.kind} title={says.tip || undefined}>
-    {says.code && <b>{says.code}</b>} {says.words}
-  </span>
-);
-
-function Fact({ says: { kind, text } }: { readonly says: StudentFact }) {
-  if (kind === 'number') return <StudentNumber number={text} />;
-  return <span title={kind === 'birthday' ? LABELS.birthday : undefined}>{text}</span>;
-}
-
 /** A click copies it, and says so for a moment. */
 function StudentNumber({ number }: { readonly number: string }) {
   const [isCopied, copy] = useCopied(number);
@@ -78,9 +67,7 @@ function StudentNumber({ number }: { readonly number: string }) {
       >
         {isCopied ? LABELS.copied : number}
       </button>
-      <span role="status" className={css['heard']}>
-        {isCopied && LABELS.copied}
-      </span>
+      <VisuallyHidden role="status">{isCopied && LABELS.copied}</VisuallyHidden>
     </>
   );
 }

@@ -6,8 +6,8 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
   _fbRead,
+  _isUuid,
   _safeLSSet,
-  _workOnServer,
   _workRead,
   courseGradeMode,
   formatDate,
@@ -137,11 +137,13 @@ function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] 
   return { pieces: pieces.length, toGrade: toGrade.length };
 }
 
+/** Demo Mode, and a class the server hasn't named, have all there is. FullVision started with no server does not. */
+const hasAll = (classId: ClassId): boolean => inDemoMode() || !_isUuid(classId);
+
 /** The data layer files answers the server refused as no answers (shared/student-voice.ts and questionnaires.ts, `load`).
  * One answer from anyone in the class shows that they did come. */
 const canTellNone = (classId: ClassId): boolean =>
-  inDemoMode() ||
-  !_workOnServer(classId) ||
+  hasAll(classId) ||
   Questionnaires.list(classId).some(
     asked => Object.keys(StudentVoice.responses(classId, textOf(fieldsOf(asked)['id']))).length > 0,
   );
@@ -166,10 +168,9 @@ type SentPart = keyof SentLoads;
 const loads = new Map<string, SentLoad>();
 const hasAnswered = (reads: unknown, classId: ClassId) => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
 
-/** Demo Mode, and a class the server hasn't named, have all there is. */
 const HAS_COME: Readonly<Record<SentPart, (classId: ClassId) => boolean>> = {
-  work: classId => !_workOnServer(classId) || hasAnswered(_workRead, classId),
-  feedback: classId => inDemoMode() || hasAnswered(_fbRead, classId),
+  work: classId => hasAll(classId) || hasAnswered(_workRead, classId),
+  feedback: classId => hasAll(classId) || hasAnswered(_fbRead, classId),
   answers: classId => StudentVoice.loaded(classId),
 };
 
