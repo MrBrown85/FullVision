@@ -1,7 +1,7 @@
 /**
  * The new Dashboard's cards (data-api/work.ts, data-api/glance.ts, features/dashboard/model) against today's top bar
  * (teacher/dash-overview.ts, dash-insights.ts) on Demo Mode's class: every number, grade and word the same, in all three
- * grading styles; and on classes fast-check makes up (FC_RUNS sets how many). It goes when the old page does.
+ * grading styles; and on classes fast-check makes up (tests/helpers/dashboard-classes.js; FC_RUNS sets how many). It goes when the old page does.
  */
 import { runInThisContext } from 'node:vm';
 import './setup.js';
@@ -10,7 +10,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { parseHTML } from 'linkedom';
 import { appSource } from './helpers/app-source.js';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { CHANGES, make, madeUp, REACHED } from './helpers/dashboard-classes.js';
 import { noteChoice } from '../data-api/changes.ts';
+import { showYear } from '../data-api/classes.ts';
 import { readWaiting } from '../data-api/waiting.ts';
 import { readWorkSummary } from '../data-api/work.ts';
 import { readDashboard } from '../features/dashboard/model/dashboard.ts';
@@ -50,32 +52,37 @@ function sendAt(when, isOn = true) {
 }
 
 /** Today's cards, as they are drawn. */
-function todays() {
-  const students = getStudents(CID);
-  const levels = students.map(({ id }) => getOverallProficiency(CID, id)).filter(level => level > 0);
+function todays(cid = CID) {
+  setActiveTerm(cid, null); // as the page does before it draws
+
+  const students = getStudents(cid);
+  const levels = students.map(({ id }) => getOverallProficiency(cid, id)).filter(level => level > 0);
   const classAvg = levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : 0;
-  const missing = DashInsights.missingItems(CID, students);
-  const html = DashOverview.glanceHtml({ cid: CID, allStudents: students, classAvg, missing });
+  const missing = DashInsights.missingItems(cid, students);
+  const html = DashOverview.glanceHtml({ cid: cid, allStudents: students, classAvg, missing });
   const { document } = parseHTML(`<main>${html}</main>`);
   const card = name => {
     const el = document.querySelector('.dash-glance-' + name);
     if (!el) return null;
     const word = el.querySelector('.dash-glance-word');
     const value = el.querySelector('.dash-glance-value').textContent;
+    const line = el.querySelector('.dash-glance-sub')?.textContent ?? '';
+    // It says so under a real grade too, in a Both class whose only marks are Missing. The new page doesn't.
+    const isWrong = name === 'avg' && !value.startsWith('—') && line;
+    if (isWrong) expect([line, levels, COURSES[cid].gradingSystem]).toEqual(['No scores yet.', [], 'both']);
     return {
       value: value.slice(0, value.length - (word?.textContent.length ?? 0)),
       word: word && [word.textContent, Number(/--score-(\d)/.exec(word.getAttribute('style'))[1])],
-      // It says so under a real grade too, in a Both class whose only marks are Missing. This one doesn't.
-      line: value.startsWith('—') || name !== 'avg' ? (el.querySelector('.dash-glance-sub')?.textContent ?? '') : '',
+      line: isWrong ? '' : line,
       isOld: !!el.querySelector('.dash-glance-old'),
     };
   };
   return [card('avg'), card('tograde'), card('missing')];
 }
 
-function rebuilt() {
-  noteChoice();
-  const { average, toGrade, missingLate } = readDashboard(CID);
+function rebuilt(cid = CID) {
+  showYear(cid);
+  const { average, toGrade, missingLate } = readDashboard(cid);
   const card = says =>
     says && {
       value: says.value,
@@ -87,6 +94,7 @@ function rebuilt() {
 }
 
 const same = () => {
+  noteChoice();
   const now = rebuilt();
   expect(now).toEqual(todays());
   return now;
@@ -172,110 +180,78 @@ it('counts the days work has waited by the class’s days, not UTC’s (C8)', ()
   expect(readWorkSummary(CID).oldestDays).toBe(7);
 });
 
-/* What a class may hold: two or three students, one of them withdrawn; a category that counts for nothing; a level set by
-   the teacher over the marks; a draft, and a pair; and work sent in on pieces that are there and on one that was
-   deleted. */
-const cell = fc.record({
-  score: fc.option(fc.integer({ min: 1, max: 4 }), { freq: 1 }),
-  mod: fc.constantFrom(-1, 0, 1),
-  status: fc.constantFrom(null, null, null, 'NS', 'EXC', 'LATE'),
-  hasNewComment: fc.constantFrom(false, false, false, true), // not returned yet
-  // Days and minutes before late morning today, and whether the teacher added it.
-  sent: fc.option(fc.record({ days: fc.nat(20), minutes: fc.nat(2), isAdded: fc.boolean(), isDated: fc.boolean() })),
-});
-const madeUp = fc.record({
-  gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
-  weights: fc.constantFrom([0, 100], [50, 50], [0, 0]),
-  cells: fc.array(fc.array(cell, { minLength: 4, maxLength: 4 }), { minLength: 1, maxLength: 3 }),
-  hasWithdrawn: fc.boolean(),
-  override: fc.option(fc.integer({ min: 1, max: 4 })),
-  hasDraft: fc.boolean(),
-  hasPair: fc.boolean(),
-});
-const PIECES = ['p0', 'p1', 'p2', 'gone'];
+const RUNS = Number(process.env.FC_RUNS) || 150;
+const reached = new Set();
+let classes = 0;
 
-function make({ gradingSystem, weights, cells, hasWithdrawn, override, hasDraft, hasPair }) {
-  startOver();
-  updateCourse(CID, { gradingSystem });
-  const { id: tagId, sectionId = getSections(CID)[0].id } = getAllTags(CID)[0];
-  const each = find => cells.flatMap((row, s) => row.flatMap((one, i) => find(one, `s${s}`, PIECES[i], i)));
-  _cache.students[CID] = cells.map((_, s) => ({ id: `s${s}`, firstName: 'Student', lastName: `N${s}` }));
-  _cache.categories[CID] = weights.map((weight, i) => ({
-    id: `c${i}`,
-    name: `Category ${i}`,
-    weight,
-    displayOrder: i,
-  }));
-  _cache.assessments[CID] = PIECES.slice(0, 3).map((id, i) => ({
-    ...{ id, title: `Work ${2 - i}`, date: '2026-10-01', scoreMode: 'proficiency' },
-    ...{ tagIds: [tagId], categoryId: `c${i % 2}`, isDraft: hasDraft && i === 2 },
-    ...(hasPair && i === 1 && cells.length > 1 ? { collaboration: 'pair', pairs: [['s0', 's1']] } : {}),
-  }));
-  _cache.statuses[CID] = Object.fromEntries(
-    each(({ status }, sid, aid) => (status && aid !== 'gone' ? [[`${sid}:${aid}`, status]] : [])),
-  );
-  _cache.scores[CID] = Object.fromEntries(
-    cells.map((row, s) => [
-      `s${s}`,
-      row.flatMap(({ score, mod }, i) =>
-        score && i < 3
-          ? [{ assessmentId: PIECES[i], tagId, score, mod: normalizeScoreMod(score, mod), date: '2026-10-01' }]
-          : [],
-      ),
-    ]),
-  );
-  saveOverrides(CID, override ? { s0: { [sectionId]: { level: override, reason: 'Seen in class.' } } } : {});
-  const noon = Date.parse(courseToday(CID) + 'T18:00:00Z');
-  const submissions = each(({ sent }, enrollment_id, assessment_id, i) => {
-    if (!sent) return [];
-    const at = new Date(noon - sent.days * 86400000 - sent.minutes * 60000).toISOString();
-    const by = sent.isAdded ? 'teacher' : 'student';
-    const times = sent.isDated ? { sent_at: at } : { created_at: at };
-    return [
-      {
-        id: `${enrollment_id}-${i}`,
-        enrollment_id,
-        assessment_id,
-        version: 1,
-        state: 'sent',
-        sent_by: by,
-        files: [],
-        ...times,
-      },
-    ];
-  });
-  const assessments = PIECES.map(id => ({ id, students_send: 'photos' }));
-  saveDemoStudentWork(CID, { course: { send_work: true }, assessments, submissions });
-  each(({ hasNewComment }, sid, aid) => {
-    if (hasNewComment && aid !== 'gone') Grader.setOverallComment(CID, sid, aid, 'Seen.');
-    return [];
-  });
-  if (hasWithdrawn && cells.length > 1) withdrawStudent(CID, 's1');
+/** Both pages' cards, whichever is read first, and where grading starts. */
+function compare(cid, isNewFirst) {
+  const reads = [rebuilt, todays].map(read => () => read(cid));
+  const inTerm = read => {
+    setActiveTerm(cid, 1); // left in view by a report
+    return read();
+  };
+  const [now, before] = isNewFirst ? reads.map(inTerm) : reads.reverse().map(inTerm).reverse();
+  expect(now).toEqual(before);
+  const [first] = before[1] ? DashInboxQueue.order(cid) : [];
+  const start = first ? { assessmentId: first.aid, studentIds: first.studentIds } : null;
+  expect(readWorkSummary(cid)?.start ?? null).toEqual(start);
+  return [now, start];
 }
 
-it('says what today’s cards say of any class, and starts grading where they do (C2 C8 C10 C11 C12)', async () => {
-  let withWork = 0;
-  const numRuns = Number(process.env.FC_RUNS) || 300;
-  await fc.assert(
-    fc.asyncProperty(madeUp, async made => {
-      make(made);
+const isSameClass = fc.asyncProperty(
+  madeUp,
+  fc.boolean(),
+  fc.constantFrom(...Object.keys(CHANGES)),
+  async (made, isNewFirst, change) => {
+    const cid = 'made' + classes++; // a new class each time: nothing kept from the last one
+    make(cid, made);
+    setActiveCourse(cid);
+    const { work } = GraderQuiz;
+    const waiting = made.hasQuiz ? { s0: true } : {};
+    const quiz = { waiting, assessing: {}, sids: Object.keys(waiting), sent: 1, toAssess: 0, at: '', from: '' };
+    const asQuiz = vi
+      .spyOn(GraderQuiz, 'work')
+      .mockImplementation((c, aid) => (made.hasQuiz && c === cid && aid === 'p2' ? quiz : work(c, aid)));
+    try {
       await null; // what today's page has read is dropped at the end of a turn
-      same();
-      const [first] = DashInboxQueue.order(CID);
-      withWork += Number(Boolean(first));
-      expect(readWorkSummary(CID).start).toEqual(
-        first ? { assessmentId: first.aid, studentIds: first.studentIds } : null,
-      );
-    }),
-    { numRuns },
-  );
-  // It compares nothing in a class with no work to grade.
-  expect(withWork).toBeGreaterThan(numRuns / 2);
-}, 60_000);
+      const before = compare(cid, isNewFirst);
+      for (const [name, isIn] of Object.entries(REACHED)) if (isIn(made, cid, before[0])) reached.add(name);
+      if (!made.cells.length) return;
+      CHANGES[change](cid);
+      await null;
+      if (JSON.stringify(compare(cid, isNewFirst)) !== JSON.stringify(before)) reached.add('after a change: ' + change);
+    } finally {
+      asQuiz.mockRestore();
+    }
+  },
+);
+const WANTED = [...Object.keys(REACHED), ...Object.keys(CHANGES).map(name => 'after a change: ' + name)];
+const unreached = () => WANTED.filter(name => !reached.has(name));
+
+it(
+  'says what today’s cards say of any class, and starts grading where they do (C2 C8 C10 C11 C12)',
+  { timeout: 60_000 + RUNS * 400 },
+  async () => {
+    await fc.assert(isSameClass, { numRuns: RUNS });
+    // Chance can leave a rare case out: more classes, until every one has been made.
+    for (let more = 0; more < 10 && unreached().length; more++) await fc.assert(isSameClass, { numRuns: 100 });
+    expect(unreached()).toEqual([]);
+  },
+);
+
+const EMPTY = {
+  gradingSystem: 'proficiency',
+  calcMethod: 'average',
+  courses: 'one',
+  terms: 'none',
+  pieces: [],
+  takesWork: true,
+};
 
 /** Three pieces' worth of work to grade: `sent` is who sent what, and when. */
 function sendIn(pieces, sent) {
-  make({ gradingSystem: 'proficiency', weights: [50, 50], cells: [[], [], []], hasWithdrawn: false, override: null });
+  make(CID, { ...EMPTY, cells: ['s0', 's1', 's2'].map(() => []) });
   _cache.assessments[CID] = pieces.map(piece => ({
     date: '2026-10-01',
     scoreMode: 'proficiency',
@@ -315,7 +291,13 @@ it('says Groups only when all of it is group work, and counts work sent in again
   Grader.returnGrades(CID, 'essay', ['s2']);
   const asks = { what_to_fix: 'Add a reason.', revise_by: '2027-06-01', criterion_ids: [] };
   expect((await Grader.returnForRevision(CID, 's2', 'essay', asks, 'ask')).result).toBe('made');
-  sendStudentRevision(CID, 's2', 'essay', [{ path: 'a.jpg', thumb_path: 'a-thumb.jpg' }], 'Done.', 's2');
+  // A minute on, as no student can send it in the moment it was returned: that would count as the one returned.
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60000 });
+  try {
+    sendStudentRevision(CID, 's2', 'essay', [{ path: 'a.jpg', thumb_path: 'a-thumb.jpg' }], 'Done.', 's2');
+  } finally {
+    vi.useRealTimers();
+  }
   await null;
   noteChoice();
   expect(readWorkSummary(CID)).toMatchObject({ toGrade: 2, groups: 1, revised: 1 });

@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { readPicker } from '../../../data-api/classes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { openClass } from '../../../data-api/open.ts';
+import { trySavingAgain } from '../../../data-api/saving.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { GradingStart } from '../../../data-api/work.ts';
 import { lookForWork } from '../../../data-api/work.ts';
 import { ClassPicker } from '../../../ui/ClassPicker.tsx';
 import hidden from '../../../ui/Hidden.module.css';
+import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { LABELS } from '../model/labels.ts';
 import { Card, CardText } from './Card.tsx';
 import css from './Dashboard.module.css';
@@ -41,7 +43,17 @@ export function Dashboard(props: Props) {
       <h1 className={hidden['heard']}>{LABELS.dashboard}</h1>
       <Toolbar {...props} />
       <div className={css['parts']}>
-        {page.problem ? <Box title={page.problem} text={page.problemText} /> : <Cards {...props} page={page} />}
+        {page.problem ? (
+          <Box title={page.problem} text={page.problemText}>
+            {page.canTryAgain && (
+              <button type="button" className={css['main']} onClick={trySavingAgain}>
+                {SHARED.tryAgain}
+              </button>
+            )}
+          </Box>
+        ) : (
+          <Cards {...props} page={page} />
+        )}
         {page.hasNoStudents && (
           <Box title={LABELS.noStudents} text={LABELS.howToAdd}>
             <a className={css['main']} href={ways.addStudents}>

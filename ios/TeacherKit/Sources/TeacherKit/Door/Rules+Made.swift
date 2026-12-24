@@ -286,6 +286,7 @@ extension Rules {
   public struct Dashboard: Decodable, Hashable, Sendable {
     public let problem: String
     public let problemText: String
+    public let canTryAgain: Bool
     public let hasNoStudents: Bool
     public let average: AverageCard
     public let toGrade: ToGradeCard?

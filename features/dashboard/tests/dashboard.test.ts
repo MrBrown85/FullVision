@@ -136,8 +136,10 @@ it.each([
   expect(lines({ state, ...some })).toEqual(['3.1 ', '2 0 Not Returned', '1 All Late']);
 });
 
-it('gives why a class could not be opened under the title', () => {
+it('gives why a class could not be opened under the title, and whether asking again could help', () => {
   const problem = 'This class needs a connection to open the first time after the update.';
   const says = { problem: 'This Class Didn’t Load', problemText: problem, hasNoStudents: false };
-  expect(page({ state: 'failed', problem })).toMatchObject(says);
+  expect(page({ state: 'failed', problem })).toMatchObject({ ...says, canTryAgain: true });
+  for (const state of ['coming', 'unchecked', 'here', 'offline'] as const)
+    expect(page({ state }).canTryAgain).toBe(false);
 });

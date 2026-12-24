@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
-import { openClass } from '../data-api/open.ts';
+import { isSwitching, openClass } from '../data-api/open.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -41,11 +41,11 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   none: 'None',
 };
 
-/** The class, its students and the grade beside each. While the class just `picked` is on its way the students are still
-    `classId`'s: only the picker, which names the new one, can be used. */
+/** The class, its students and the grade beside each. While any class is on its way only the picker, which names the
+    one just `picked`, can be used: the students may still be the class before's. */
 export function Sidebar({ classId, picked }: { readonly classId: ClassId; readonly picked: ClassId }) {
   const classes = useDoor(() => readPicker(picked));
-  const isLeft = picked !== classId;
+  const isWaiting = useDoor(isSwitching) || picked !== classId;
   const students = useDoor(() => readRoster(classId));
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
@@ -65,12 +65,12 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
           text={typed}
           onType={setTyped}
         />
-        <div className={css['choices']} inert={isLeft}>
+        <div className={css['choices']} inert={isWaiting}>
           <OrderMenu classId={classId} />
           <ShowMenu classId={classId} />
         </div>
       </div>
-      <ul className={css['list']} inert={isLeft}>
+      <ul className={css['list']} inert={isWaiting}>
         {found.map(student => (
           <StudentRow key={student.id} classId={classId} student={student} />
         ))}
