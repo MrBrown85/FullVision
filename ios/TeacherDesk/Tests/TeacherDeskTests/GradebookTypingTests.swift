@@ -99,7 +99,8 @@ struct GradebookTypingTests {
     _ = try await engine.call("(FullVisionRules.boxDone = kept, 0)")
     model.endBox("9", isTyped: true, key: "Enter", shift: false)
     try await until { try await page.score(0, column) != was }
-    #expect(model.boxPlace == Rules.Place(row: 1, column: Double(column)))
+    // The next box opens once the score is in.
+    try await until { model.boxPlace == Rules.Place(row: 1, column: Double(column)) }
   }
 
   @Test func savesALevelAtOnceInCompetenciesAndTakesChangesBack() async throws {
