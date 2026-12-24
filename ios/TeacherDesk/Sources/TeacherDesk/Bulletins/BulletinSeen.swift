@@ -60,9 +60,12 @@ struct BulletinSeen: View {
     await say()
   }
 
-  /// Those who have seen it since are no longer picked.
+  /// Those who have seen it since are no longer picked. A name pressed while this was asked is asked with again: the
+  /// answer is without it, and would have the button remind everyone.
   private func say() async {
-    guard let who, let now = try? await model.desk.door.rules.seenShown(who, picked: picked) else { return }
+    let asked = picked
+    guard let who, let now = try? await model.desk.door.rules.seenShown(who, picked: asked) else { return }
+    guard picked == asked else { return await say() }
     (said, picked) = (now, now.picked)
   }
 
