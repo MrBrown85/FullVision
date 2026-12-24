@@ -60,6 +60,35 @@ const layers = {
   },
 };
 
+const isShared = spec => /^\.\.\/shared\//.test(spec);
+const starts = spec => spec === './layer.ts';
+/** `import type`, and `import { type A }` with nothing else in it, load nothing. */
+const isTypes = n =>
+  n.importKind === 'type' ||
+  n.exportKind === 'type' ||
+  (n.specifiers?.length > 0 && n.specifiers.every(s => (s.importKind ?? s.exportKind) === 'type'));
+
+/** shared/'s files need an order, which only data-api/layer.ts knows: one loaded ahead of it can start with half of what
+    it uses missing. */
+const startLayer = {
+  create(context) {
+    const { top } = placeOf(context.filename, rootOf(context));
+    if (top !== 'data-api' || /(^|[\\/])layer\.ts$/.test(context.filename)) return {};
+    return {
+      Program({ body }) {
+        const loads = body.filter(n => n.source && !isTypes(n));
+        const first = loads.findIndex(n => isShared(n.source.value));
+        const layer = loads.findIndex(n => starts(n.source.value));
+        if (first >= 0 && (layer < 0 || layer > first))
+          context.report({
+            node: loads[first],
+            message: "Put import './layer.ts'; above this: it starts shared/ in the order its files need.",
+          });
+      },
+    };
+  },
+};
+
 const GLOBAL_NAMES = new Set(['window', 'globalThis', 'self']);
 const isGlobal = n => n && n.type === 'Identifier' && GLOBAL_NAMES.has(n.name);
 /** The bare object at the start of window.a.b, through casts: (window as X).a is still window. */
@@ -227,6 +256,7 @@ export default {
   meta: { name: 'house' },
   rules: {
     layers,
+    'start-layer': startLayer,
     'no-global': noGlobal,
     'named-ids': namedIds,
     'no-raw-html': noRawHtml,

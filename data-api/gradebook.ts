@@ -1,7 +1,8 @@
 // How the teacher keeps their Gradebook, saved with their account and so the same on every device.
 import { numberOf } from './check.ts';
 import type { ClassId } from './ids.ts';
-import { getViewPref, saveViewPref } from './layer.ts';
+import './layer.ts';
+import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 
 /** On until they turn it off. */
 export const readNewestFirst = (): boolean => getViewPref('gb_newestFirst') !== '0';

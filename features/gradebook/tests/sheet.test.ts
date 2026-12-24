@@ -32,6 +32,7 @@ const OVERALL = { [zed.id]: 2.1, [young.id]: 3.6, [xu.id]: 3.0 };
 function door(more: Partial<Reads> = {}): Reads {
   return {
     readClassProblem: () => '',
+    readClassState: () => 'here',
     readTermShown: () => null,
     showTerm: () => undefined,
     readStudents: () => [zed, young, xu],

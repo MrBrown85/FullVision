@@ -5,16 +5,13 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import {
-  displayNameFirst,
-  getStudents,
-  Grader,
-  GraderWork,
-  GradeState,
-  QuizPiece,
-  takeBackIds,
-  takeBackReturn,
-} from './layer.ts';
+import './layer.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
+import { displayNameFirst } from '../shared/data-utilities.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { Grader, GraderWork } from '../shared/grader.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
 import { draftsAmong, holdsGrades } from './waiting.ts';
 
 /** The grades a Return gives. */
