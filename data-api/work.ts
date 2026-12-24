@@ -46,7 +46,7 @@ const hasPage = (classId: ClassId): boolean => Boolean(getReturnSettings(classId
 /** Took no work when it was looked at, and whether it had a Student Page: without one nothing was read. */
 const tookNone = new Map<ClassId, boolean>();
 const isTurnedOn = (classId: ClassId): boolean =>
-  tookNone.has(classId) && GraderWork.workOnInClass(classId);
+  tookNone.has(classId) && (GraderWork.workOnInClass(classId) || (!tookNone.get(classId) && hasPage(classId)));
 /** Took no work, and its quiz answers didn't all come. Until they have, it says so. */
 const owed = new Set<ClassId>();
 

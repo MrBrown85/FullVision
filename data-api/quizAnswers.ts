@@ -45,7 +45,8 @@ function readSeen(classId: ClassId): Readonly<Record<string, unknown>> {
   return { ...kept, ...Object.fromEntries(own.filter(([id, [, at]]) => !(Number(listOf(kept[id])[1]) > at))) };
 }
 function setSeen(classId: ClassId, id: AssessmentId, isQuiz: 0 | 1): void {
-  _safeLSSet(seenKey(classId), JSON.stringify({ ...readSeen(classId), [id]: [isQuiz, Date.now()] }));
+  answers.set(classId, { ...answers.get(classId), [id]: [isQuiz, Date.now()] });
+  _safeLSSet(seenKey(classId), JSON.stringify(readSeen(classId)));
 }
 
 const byNewest = (a: Assessment, b: Assessment): number => b.assigned.localeCompare(a.assigned);
