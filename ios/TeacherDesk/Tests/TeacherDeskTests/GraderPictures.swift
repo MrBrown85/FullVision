@@ -90,6 +90,10 @@ extension GradebookPictures {
     sheet.beKey()
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([sheet, page.window]), "window-grader-1440-\(name)")
+    try #require(grid?.model.grading).close()
+    try await until { page.window.attachedSheet == nil && grid?.model.grading == nil }
+    try await Task.sleep(for: .seconds(2))
+    try write(try onScreen([page.window]), "window-gradebook-1440-\(name)")
   }
 
   /// The test's own windows, the front one first. What is on the screen besides is not looked at.
