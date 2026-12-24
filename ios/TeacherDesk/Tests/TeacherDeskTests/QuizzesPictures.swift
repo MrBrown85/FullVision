@@ -16,7 +16,7 @@ extension GradebookPictures {
     let asked = Rules.RowAsked(
       windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
     let inbox = try #require(try await desk.door.rules.readMiddleRow(classId, asked: asked).inbox)
-    let id = try #require(inbox.view.stacks.first { $0.isQuiz }).assessmentId
+    let id = try #require(inbox.view.stacks.first { $0.title == "Plant Growth Quick Check" }).assessmentId
     let tone = look == .aqua ? "light" : "dark"
     for (view, width) in [
       (Rules.QuizView.student, 1440.0), (.question, 1440), (.competency, 1440),

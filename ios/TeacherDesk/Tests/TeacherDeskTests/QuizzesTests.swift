@@ -13,13 +13,13 @@ struct QuizzesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  /// The sample class's quiz with answers to grade.
+  /// The sample class's quiz by competencies, with written answers.
   private func open(_ desk: Desk) async throws -> QuizModel {
     let classId = try #require(desk.classId)
     let asked = Rules.RowAsked(
       windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
     let inbox = try #require(try await desk.door.rules.readMiddleRow(classId, asked: asked).inbox)
-    let quiz = try #require(inbox.view.stacks.first { $0.isQuiz })
+    let quiz = try #require(inbox.view.stacks.first { $0.title == "Plant Growth Quick Check" })
     let model = QuizModel(desk, QuizLink(classId: classId, id: quiz.assessmentId))
     model.tryAgain()
     try await until { model.page != nil && model.hasAsked }
