@@ -1,7 +1,7 @@
 /** How scripts/proof.mjs reads a run and judges the tests a fix is for. On Dec 23 2026 two tests of five failed on the
     broken code, and the script called that a proof. */
 import { describe, expect, it } from 'vitest';
-import { judge, readReport } from '../scripts/proof.mjs';
+import { judge, readBuilds, readReport } from '../scripts/proof.mjs';
 
 const test = (name, how = 'passed') => ({ name, how });
 
@@ -98,5 +98,33 @@ describe('a run’s report', () => {
       { name: 'opens', how: 'passed', at: undefined, why: '' },
       { name: 'offline > says so', how: 'failed', at: 'e2e/a.spec.js:45', why: 'Error: no' },
     ]);
+  });
+});
+
+describe('a Swift build’s answer', () => {
+  const builds = { app: 'mac', code: '0', errors: '' };
+  const broken = {
+    app: 'teachers',
+    code: '1',
+    errors: "/Users/runner/work/r/r/ios/TeacherApp/Work.swift:4:7: error: cannot find 'x' in scope\n",
+  };
+
+  it('is 0 when every app asked for builds', () => {
+    expect(readBuilds(['mac'], [builds], [])).toEqual({ code: 0, lines: ['mac builds with its tests'] });
+  });
+
+  it('is 1 with the error and its line when one does not, whatever the others did', () => {
+    const { code, lines } = readBuilds(
+      ['mac', 'teachers', 'students'],
+      [builds, broken],
+      ['students stopped at: npm ci'],
+    );
+    expect(code).toBe(1);
+    expect(lines).toContain("  ios/TeacherApp/Work.swift:4:7: error: cannot find 'x' in scope");
+  });
+
+  it('is 2 when an app gave no answer', () => {
+    expect(readBuilds(['mac', 'teachers'], [builds], ['teachers stopped at: Fetch the packages']).code).toBe(2);
+    expect(readBuilds(['mac'], [], []).code).toBe(2);
   });
 });

@@ -171,7 +171,9 @@ jobs:
           cat build.txt
           echo "$code" > code.txt
           # A missing symbol's name is on the lines after its error.
-          { LC_ALL=C grep 'error:' build.txt | sort -u; LC_ALL=C grep -A 6 'Undefined symbols' build.txt; } > errors.txt || true
+          LC_ALL=C grep 'error:' build.txt | sort -u | cut -c1-300 | sed -n 1,20p > errors.txt || true
+          LC_ALL=C grep -A 6 'Undefined symbols' build.txt | cut -c1-300 | sed -n 1,20p >> errors.txt || true
+          [ "$code" = 0 ] || [ -s errors.txt ] || tail -20 build.txt > errors.txt
           [ "$code" = 0 ] || echo '::warning::It does not build. The run is green all the same: scripts/proof.mjs gives the result.'
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
