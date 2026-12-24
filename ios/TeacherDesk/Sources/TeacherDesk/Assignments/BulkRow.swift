@@ -14,12 +14,15 @@ struct BulkRow: View {
   @State private var height: CGFloat = 0
   @State private var isGiving = false
 
+  /// Every box of a row is this tall, so that they line up.
+  private static let line: CGFloat = 24
+
   private var name: String { row.title.isEmpty ? "Untitled" : row.title }
   private var landing: Landing.How? { model.page.landing.flatMap { $0.on == .card(row.id) ? $0.how : nil } }
 
   var body: some View {
     HStack(alignment: .top, spacing: 0) {
-      handle.frame(width: BulkWidths.handle, alignment: .leading)
+      handle.frame(width: BulkWidths.handle, height: Self.line, alignment: .leading)
       Toggle(
         "Select \(name)",
         isOn: Binding {
@@ -29,13 +32,16 @@ struct BulkRow: View {
         }
       )
       .toggleStyle(.checkbox).labelsHidden()
-      .frame(width: BulkWidths.tick, alignment: .leading)
+      .frame(width: BulkWidths.tick, height: Self.line, alignment: .leading)
       ForEach(table.columns) { column in
-        cell(column.id).padding(.trailing, Look.space2).frame(width: widths.of(column.id), alignment: .leading)
+        cell(column.id).frame(minHeight: Self.line).padding(.trailing, Look.space2).frame(
+          width: widths.of(column.id), alignment: .leading)
       }
       Button(Labels.open) { model.page.desk.editAssessment(row.id) }
         .buttonStyle(.plain).foregroundStyle(Look.link)
+        .frame(height: Self.line)
         .accessibilityLabel("\(Labels.open) \(name)")
+      Spacer(minLength: 0)
     }
     .controlSize(.small)
     .font(.system(size: Look.textSm))
@@ -124,7 +130,7 @@ struct BulkRow: View {
 
   private func under(_ words: String, isWarning: Bool = false, @ViewBuilder _ box: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      box()
+      box().frame(minHeight: Self.line)
       if !words.isEmpty {
         Text(words).font(.system(size: Look.text2xs)).foregroundStyle(isWarning ? Look.danger : Look.text2)
           .lineLimit(1).help(words)

@@ -92,15 +92,15 @@ struct BankPane: View {
     HStack(spacing: Look.space3) {
       Text(Labels.classSoFar).bold()
       if rubric.showsStats {
-        Text(rubric.soFar)
+        Text(rubric.soFar).fixedSize()
         if !rubric.works.isEmpty {
           Picker(Labels.counted, selection: Bindable(model).only) {
             Text(Labels.allAssessments).tag(Door.AssessmentId?.none)
             ForEach(rubric.works) { Text($0.title).tag(Optional($0.id)) }
           }
-          .labelsHidden().fixedSize()
+          .labelsHidden().frame(maxWidth: 200)
         }
-        Text(Labels.onlyYou).foregroundStyle(Look.text2)
+        Text(Labels.onlyYou).lineLimit(2).foregroundStyle(Look.text2)
       }
       Spacer(minLength: 0)
       Toggle(
@@ -111,7 +111,7 @@ struct BankPane: View {
           Task { try? await model.desk.door.setShowsStats(isOn) }
         }
       )
-      .toggleStyle(.switch).controlSize(.mini)
+      .toggleStyle(.switch).controlSize(.mini).fixedSize()
     }
   }
 

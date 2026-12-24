@@ -76,15 +76,16 @@ private struct EditorLevel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
+      FormText(label: Labels.levelName, saved: head.name, prompt: head.called, most: 40) {
+        act(.level(.levelName, head.key, $0))
+      }
+      .labelsHidden()
+      .textFieldStyle(.plain)
+      .bold()
+      .focused(focus, equals: .level(head.key))
       HStack(spacing: Look.space1) {
-        FormText(label: Labels.levelName, saved: head.name, prompt: head.called, most: 40) {
-          act(.level(.levelName, head.key, $0))
-        }
-        .labelsHidden()
-        .textFieldStyle(.plain)
-        .bold()
-        .focused(focus, equals: .level(head.key))
         Text("\(Int(head.key))")
+        Spacer(minLength: 0)
         menu
       }
       if !head.countsAs.isEmpty { Text(head.countsAs).font(.system(size: Look.textXs)) }

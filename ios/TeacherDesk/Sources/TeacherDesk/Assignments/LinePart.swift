@@ -13,6 +13,7 @@ struct LinePart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  @Environment(\.isNarrowPage) private var isNarrow
   /// The checklist is not as the teacher has them by default.
   @State private var isFlipped = false
   @State private var isNoting = false
@@ -22,8 +23,12 @@ struct LinePart: View {
   private var isListOpen: Bool { !line.checklist.isEmpty && open.checklistsOpen != isFlipped }
 
   var body: some View {
-    HStack(alignment: .top, spacing: Look.space3) {
-      side.frame(width: 190, alignment: .leading)
+    let row =
+      isNarrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space1))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space3))
+    row {
+      side.frame(width: isNarrow ? nil : 190, alignment: .leading)
       VStack(alignment: .leading, spacing: Look.space1) {
         levels
         if line.showsWords { columns { Text($0.words).foregroundStyle($0.isChosen ? Look.text : Look.text2) } }
