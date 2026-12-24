@@ -2,6 +2,7 @@
 // its keys. Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid');
 const titles = page => page.getByRole('columnheader');
@@ -45,7 +46,7 @@ for (const view of ['Scores', 'Competencies'])
     page,
   }) => {
     await show(page, view);
-    await cellAt(page, 0, 0).click();
+    await chooseCell(cellAt(page, 0, 0));
     for (let i = 0; i < 23; i++) await page.keyboard.press('ArrowDown');
     // Clear of the foot of the grid, so the next row is in view too.
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
@@ -220,7 +221,7 @@ test('a Scores column is as wide as its title, whatever its marks and grading st
   await page.setViewportSize({ width: 3200, height: 1500 });
   // The longest a points cell gets, and late.
   const at = (await titles(page).allInnerTexts()).findIndex(words => /Out of 80/.test(words));
-  await cellAt(page, 0, at).click();
+  await chooseCell(cellAt(page, 0, at));
   await page.keyboard.type('80.5');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
@@ -307,7 +308,7 @@ test('a score writes only to what it changes, and a scroll leaves what is drawn 
   const drawn = () => page.evaluate(() => [...window.__drawn]);
   const at = (await titles(page).allInnerTexts()).findIndex(words => /Out of 80/.test(words));
   const cell = cellAt(page, 3, at);
-  await cell.click();
+  await chooseCell(cell);
   await watch();
   await page.keyboard.type('12');
   await page.keyboard.press('Enter');
@@ -361,7 +362,7 @@ test('a score renders its own row, the next one, and no other row or cell (C15)'
   const rendered = () => page.evaluate(() => [...window.__rendered].sort());
   await expect.poll(async () => (await rendered()).length).toBeGreaterThan(100);
   const at = (await titles(page).allInnerTexts()).findIndex(words => /Out of 80/.test(words));
-  await cellAt(page, 3, at).click();
+  await chooseCell(cellAt(page, 3, at));
   await page.keyboard.type('12');
   await page.evaluate(() => window.__rendered.clear());
   await page.keyboard.press('Enter');
@@ -406,8 +407,8 @@ test('a scroll that draws new rows and columns asks for no part’s size (C15)',
 });
 
 test('Escape puts away the words beside a cell, then lets the cell go (K7, K2 in part)', async ({ page }) => {
-  await cellAt(page, 0, 0).click();
-  await page.keyboard.press('Enter');
+  await chooseCell(cellAt(page, 0, 0));
+  await page.keyboard.press('7');
   const words = grid(page).getByRole('status');
   await expect(words).toBeVisible();
   await page.keyboard.press('Escape');
@@ -438,8 +439,7 @@ test('the click that closes a menu does nothing else (K6)', async ({ page }) => 
       await expect(other).toHaveAttribute('aria-selected', 'false');
       await expect(page.getByRole('checkbox')).toHaveCount(0);
     }
-  await page.mouse.click(score.x + 5, score.y + 5);
-  await expect(other).toHaveAttribute('aria-selected', 'true');
+  await chooseCell(other);
   await page.mouse.click(button.x + 5, button.y + 5);
   await expect(page.getByRole('checkbox').first()).toBeVisible();
 });
@@ -478,7 +478,7 @@ test('menus and tips stay inside the window, and Escape closes a tip (K7)', asyn
   for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowRight');
   for (const way of ['ArrowDown', 'ArrowUp']) {
     for (let i = 0; i < 30; i++) await page.keyboard.press(way);
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('7');
     await isInside(words);
     await closes(words);
   }
@@ -511,7 +511,7 @@ test('in dark, each level’s number is 4.5:1 or more on its tile in Competencie
   await show(page, 'Competencies');
   for (const [row, level] of ['1', '2', '3', '4'].entries()) {
     const cell = cellAt(page, row, 4);
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.press(level);
     await expect(cell).toHaveText(level);
     const [ratio] = await contrast(cell.getByText(level, { exact: true }));

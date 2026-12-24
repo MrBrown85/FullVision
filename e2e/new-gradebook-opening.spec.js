@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const cell = (page, who, work) => page.getByRole('gridcell', { name: `${who}, ${work}:` });
@@ -204,7 +205,7 @@ test('a click on a filter, another class or another page saves the score being t
   await openWith(page, TWINS);
   const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
   const type = async digit => {
-    await score.click();
+    await chooseCell(score);
     await page.keyboard.press(digit);
     await expect(score.getByRole('spinbutton')).toHaveValue(digit);
   };
@@ -232,7 +233,7 @@ test('a click on a filter, another class or another page saves the score being t
 
 /** Types in a cell and leaves its box open. */
 async function typeInto(score, keys) {
-  await score.click();
+  await chooseCell(score);
   await score.page().keyboard.type(keys);
   await expect(score.getByRole('spinbutton')).toBeFocused();
 }
@@ -357,6 +358,38 @@ test('says what a class is missing, and how to add it (A8)', async ({ page }) =>
   await expect(page.getByRole('grid')).toHaveCount(0);
 });
 
+test('a class not on this device is loading until the server answers, not empty (A8)', async ({ page }) => {
+  const [first, next] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000001${n}`);
+  await mockAuth(page);
+  await page.addInitScript(
+    ({ courses, open, late }) => {
+      const { rpc } = window._supabase;
+      const answers = new Promise(resolve => (window.answerNow = resolve));
+      window._supabase.rpc = async (name, asks) => {
+        if (name === 'get_class_bundle' && asks.p_course_id === late) await answers;
+        return rpc(name, asks);
+      };
+      localStorage.setItem('gb-courses', JSON.stringify(courses));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: open }));
+    },
+    {
+      courses: { [first]: { id: first, name: 'First Class' }, [next]: { id: next, name: 'Next Class' } },
+      open: first,
+      late: next,
+    },
+  );
+  await page.goto(NEW_APP + '/gradebook');
+  const isEmpty = page.getByText('This class has no students or assessments yet.');
+  await expect(isEmpty).toBeVisible();
+  await classes(page).selectOption('Next Class');
+  await expect(page.getByText('Loading this class…')).toBeVisible();
+  await expect(isEmpty).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Add Students' })).toHaveCount(0);
+  await page.evaluate(() => window.answerNow());
+  await expect(isEmpty).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute('href', new RegExp(`course=${next}`));
+});
+
 test('a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)', async ({
   page,
   context,
@@ -398,7 +431,7 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
         .map(({ params }) => [params.p_enrollment_id, params.p_value]),
     );
   const type = async (who, digit) => {
-    await cell(page, who, 'Quiz').click();
+    await chooseCell(cell(page, who, 'Quiz'));
     await page.keyboard.press(digit);
     await page.keyboard.press('Tab');
     await expect(cell(page, who, 'Quiz')).toHaveText(digit);

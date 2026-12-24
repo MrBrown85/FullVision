@@ -9,6 +9,7 @@ import type { Results } from './gridContext.ts';
 import { pointOf, under } from './menuPoint.ts';
 import { titleUnder } from './Titles.tsx';
 import type { GridSheet } from './useChosen.ts';
+import type { useGridKeys } from './useGridKeys.ts';
 import type { useOffer } from './useOffer.ts';
 
 interface Opened {
@@ -26,7 +27,7 @@ export function useTitleMenu(
   offer: ReturnType<typeof useOffer>,
   ask: Ask,
   results: Results,
-  typeDown: (column: number) => void,
+  { typeDown, press }: Pick<ReturnType<typeof useGridKeys>, 'typeDown' | 'press'>,
 ) {
   const { classId, students, columns } = sheet;
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -55,6 +56,7 @@ export function useTitleMenu(
     if (!opened || !work) return;
     const { opens, told, question } = titleChose(work, action);
     if (opens === 'results') showResults(opened.assessment);
+    if (opens === 'grade') press({ row: 0, column: opened.column });
     if (told) offer.give(told);
     if (!question) return;
     ask(question)

@@ -129,7 +129,7 @@ struct LeavingTests {
     let given = page.page.cell(maya, lab)
     page.grid.menus.cellChose(.takeBack, try page.score(Rules.Place(row: Double(maya), column: Double(lab))))
     try await page.settle()
-    try await page.click(0, test)
+    try await page.choose(0, test)
     try await page.press("7")
     await page.desk.quit()
     await page.desk.door.engine.stop()

@@ -7,18 +7,14 @@ import type { Scoring } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
-import {
-  getAssignmentStatus,
-  getCompletionMark,
-  getPointsScore,
-  getScoreComment,
-  getSaveProblem,
-  getScores,
-  Grader,
-  isScoreLocked,
-  pointsPossibleFor,
-  refusedPointsText,
-} from './layer.ts';
+import './layer.ts';
+import { pointsPossibleFor } from '../shared/calc.ts';
+import { getScoreComment } from '../shared/data-report-notes.ts';
+import { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
+import { getScores } from '../shared/data-shape-upgrades.ts';
+import { getSaveProblem } from '../shared/data-sync-status.ts';
+import { Grader } from '../shared/grader.ts';
+import { refusedPointsText } from '../shared/points-typed.ts';
 import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 
@@ -53,6 +49,14 @@ export interface Mark {
 /** Why nothing was saved. no room: this device is full, so the mark may be lost when FullVision closes. */
 type Refusal = 'not allowed' | 'not found' | 'locked' | 'wrong kind of mark' | 'not a possible mark' | 'no room';
 export type Saved = { readonly saved: true } | { readonly saved: false; readonly why: Refusal };
+
+/** What to say when a mark wasn't saved. A device with no room left shows on the sync dot alone. */
+export function refusedWords(answer: Saved): string {
+  if (answer.saved || answer.why === 'no room') return '';
+  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
+  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
+  return 'Not saved.';
+}
 
 const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
 const STATUSES = ['missing', 'excused', 'late'] as const;

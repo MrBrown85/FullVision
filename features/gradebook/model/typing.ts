@@ -1,18 +1,22 @@
 // Typing a score straight into a cell of the Scores view.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
-import type { Saved } from '../../../data-api/marks.ts';
 import { hasStatus } from './cellWords.ts';
+
+export { refusedWords } from '../../../data-api/marks.ts';
 
 /** A digit opens the cell's box with it, or the cell says what to do. */
 export type Typed = { readonly opensWith: string } | { readonly tip: string };
 
 export const LEVEL_WORDS = 'Type a level from 1 to 4.';
 
-// Until the grader is built here: where to mark what a cell can't take.
-const COMPLETE_WORDS = 'Mark this Complete or Incomplete in Competencies.';
-export const BENCHMARK_WORDS = 'Enter these scores in today’s FullVision.';
-export const RUBRIC_WORDS = 'Scored on the rubric. Open it in today’s FullVision.';
+const COMPLETE_WORDS = 'Complete or Incomplete work is marked in the grader. Press Return to open it.';
+export const BENCHMARK_WORDS = 'Press Return to enter the scores.';
+export const RUBRIC_WORDS = 'Scored on the rubric. Press Return to open it.';
+
+/** Work no box in Scores takes, whatever is on it: it is marked in the Grader. */
+export const isForGrader = ({ scoring, onRubric }: Assessment): boolean =>
+  scoring === 'complete' || scoring === 'dibels' || onRubric;
 
 export const statusWords = ({ kind }: CellShown): string => (kind === 'missing' ? 'Marked Missing' : 'Excused');
 
@@ -51,17 +55,5 @@ export function scoreTyped(text: string, isTyped: boolean, scoring: 'points' | '
   const level = LEVELS.find(each => each === number);
   return level ? { scoring, level } : null;
 }
-
-/** What to say when a typed score wasn't saved. A device with no room left shows on the sync dot alone. */
-export function refusedWords(answer: Saved): string {
-  if (answer.saved || answer.why === 'no room') return '';
-  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
-  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
-  return 'Not saved.';
-}
-
-/** Return's words on a score until the grader is built here. */
-export const NO_GRADER =
-  'The grader isn’t in the new FullVision yet. Type a score here, or grade in today’s FullVision.';
 
 export const clearedWords = (studentName: string): string => `Score cleared for ${studentName}`;

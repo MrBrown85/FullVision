@@ -40,6 +40,24 @@ struct DoorTests {
     #expect(answer.why == .notFound)
   }
 
+  /// Swift leaves out what is nil, and the door asks `rowId !== null`: a cell with no row of its own looked unscored.
+  @Test func aNilIsHandedOverAsNullAndAShapeThatIsNotThereIsLeftOut() async throws {
+    let door = try await Pack.open(Pack.freshStore(), host: nil)
+    let classId = try #require(try await door.openDemo())
+    let student = try #require(try await door.readRoster(classId).first)
+    let piece = try #require(try await door.readAssessments(classId).first { !$0.onRubric && $0.scoring == .levels })
+    let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
+    #expect(try await door.typeLevel(cell, level: 3).saved)
+    let whole = Door.RowCell(classId: classId, studentId: student.id, assessmentId: piece.id, rowId: nil)
+    #expect(try await door.hasScore(whole))
+
+    // Which shape a change is: `'change' in undoes`.
+    _ = try await door.engine.call("FullVisionRules = { has: (name, given) => name in given }, 0")
+    let taking = Rules.Undoes(change: nil, takingBack: cell)
+    #expect(try await !door.rules.ask("has", "change", taking))
+    #expect(try await door.rules.ask("has", "takingBack", taking))
+  }
+
   @Test func theDataLayersReportsReachTheApp() async throws {
     let (words, tell) = AsyncStream.makeStream(of: String.self)
     let engine = Engine(

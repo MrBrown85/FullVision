@@ -1,25 +1,25 @@
+// A class's assessments and its categories, as every screen lists them: read only.
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
+import './layer.ts';
+import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
 import {
-  assessmentNeedsCategory,
   categoryTintByIndex,
-  cssColor,
   formatFactor,
-  formatShortDate,
-  getAssessmentWeight,
-  getAssignedAssessments,
-  getCategories,
-  getRubricById,
-  getSectionForTag,
   isCompletionScored,
   isDibelsScored,
   isPointsScored,
-  pieceTotal,
-  scoreKeyInfo,
   scoreTagIds,
-} from './layer.ts';
+  UNLINKED_TAG_ID,
+} from '../shared/constants.ts';
+import { getAssignedAssessments } from '../shared/data-assessments.ts';
+import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
+import { getSectionForTag } from '../shared/data-learning-map.ts';
+import { scoreKeyInfo } from '../shared/data-lookups.ts';
+import { getRubricById } from '../shared/data-rubrics.ts';
+import { cssColor, formatShortDate } from '../shared/data-utilities.ts';
 
 /** levels: 1 to 4 on each row. points: out of a total. complete: Complete or Incomplete. dibels: a reading benchmark. */
 export type Scoring = 'levels' | 'points' | 'complete' | 'dibels';
@@ -88,11 +88,11 @@ function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
 function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): readonly Row[] {
   const rubric = piece['rubricId'] ? fieldsOf(getRubricById(classId, textOf(piece['rubricId']))) : {};
   const criteria = listOf(rubric['criteria']);
-  const ids: readonly unknown[] = criteria.length ? criteria.map(c => fieldsOf(c)['id']) : scoreTagIds(piece, classId);
-  return ids.map(id => {
-    const row = toRowId(id);
-    return { id: row, name: textOf(fieldsOf(scoreKeyInfo(classId, piece, row))['label']) };
-  });
+  const nameOf = (id: unknown) => textOf(fieldsOf(scoreKeyInfo(classId, piece, textOf(id)))['label']);
+  // Work whose rubric is gone can still list a competency the class no longer has.
+  const linked = () => listOf(scoreTagIds(piece, classId)).filter(id => scoreKeyInfo(classId, piece, textOf(id)));
+  const ids = criteria.length ? criteria.map(c => fieldsOf(c)['id']) : linked();
+  return (ids.length ? ids : [UNLINKED_TAG_ID]).map(id => ({ id: toRowId(id), name: nameOf(id) }));
 }
 
 function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {

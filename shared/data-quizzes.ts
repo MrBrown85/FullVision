@@ -686,6 +686,17 @@ export function _quizListen() {
   });
 }
 
+/* What save_quiz and list_quiz both answer, kept whole: the form's next save deletes what is missing here. */
+function _quizReplyOf(data: AnyMap | null) {
+  if (!data || !Array.isArray(data.questions)) return null;
+  return {
+    ...data,
+    quiz: _plainObject(data.quiz) ? data.quiz : null,
+    archived: Array.isArray(data.archived) ? data.archived : [],
+    passages: Array.isArray(data.passages) ? data.passages : [],
+  } as QuizReply;
+}
+
 export function _quizLanded(id: string, params: { p_assessment_id?: string } | null, answer: unknown) {
   var found = _quizUnsentFind(id);
   var aid = params && params.p_assessment_id;
@@ -698,13 +709,8 @@ export function _quizLanded(id: string, params: { p_assessment_id?: string } | n
     });
     _quizUnsentSave(found.cid, kept);
   }
-  var data = _rpcObject(answer);
-  if (aid && data && Array.isArray(data.questions)) {
-    var reply = {
-      quiz: _plainObject(data.quiz) ? data.quiz : null,
-      questions: data.questions,
-      archived: data.archived || [],
-    };
+  const reply = _quizReplyOf(_rpcObject(answer));
+  if (aid && reply) {
     _quizHeld[aid] = reply;
     // Kept exactly as answered: never read into a Date.
     _quizAnswered[aid] = reply.quiz ? reply.quiz.updated_at || null : null;
@@ -785,14 +791,8 @@ export function loadQuiz(cid: string, aid: string): Promise<QuizReply | null> {
         if (!res.error.handledSessionExpired) console.warn('list_quiz failed:', res.error);
         return null;
       }
-      var data = _rpcObject(res && res.data);
-      if (!data || !Array.isArray(data.questions)) return null;
-      var reply = {
-        quiz: _plainObject(data.quiz) ? data.quiz : null,
-        questions: data.questions,
-        archived: Array.isArray(data.archived) ? data.archived : [],
-        passages: Array.isArray(data.passages) ? data.passages : [],
-      } as QuizReply;
+      const reply = _quizReplyOf(_rpcObject(res && res.data));
+      if (!reply) return null;
       _quizHeld[aid] = QuizPiece.keepDropped(cid, aid, reply);
       if (id !== aid) _quizHeld[id] = reply;
       return JSON.parse(JSON.stringify(reply));

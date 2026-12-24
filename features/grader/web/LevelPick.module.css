@@ -1,0 +1,101 @@
+.bar {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--seg-track);
+}
+
+.level {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.level[data-level] {
+  background: var(--level);
+  box-shadow: var(--shadow-sm);
+  color: var(--on-mark);
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Its short name is drawn over the whole one, which stays to be measured (useSize.ts). */
+.name {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.name[data-short] {
+  overflow: visible;
+  visibility: hidden;
+}
+
+.name[data-short]::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-content: center;
+  visibility: visible;
+  content: attr(data-name);
+}
+
+.level:not([data-level]) > .pick:hover {
+  background: var(--overlay-hover);
+}
+
+.signs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: var(--space-1);
+}
+
+.sign {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sign:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* On: the bar's two colours change places. */
+.sign[aria-pressed='true'] {
+  background: var(--on-mark);
+  color: var(--level);
+}
+
+.sign[aria-disabled='true'] {
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.level :focus-visible {
+  outline-offset: 0;
+}
+
+.pick[aria-disabled='true'] {
+  cursor: default;
+}

@@ -136,8 +136,9 @@ struct GradebookEdgesProofTests {
     #expect(try await page.saved(0, column).points == 4)
     #expect(try await page.saved(2, column).points == 5)
     // Escape ends it: from here Tab goes across again.
-    try await page.press("Escape", "Enter", "Tab")
+    try await page.press("Escape", "Tab")
     #expect(page.model.place?.row == 3 && page.model.place?.column == Double(column + 1))
+    #expect(page.model.isTypingDown == false && page.model.grading == nil)
     // The last student's Return ends it too.
     try await doubleClick()
     for _ in 0..<(2 * last + 2) where page.model.place?.row != Double(last) { try await page.press("Enter") }

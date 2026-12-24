@@ -3,12 +3,20 @@
 # It leaves the app at ios/build/mac/Build/Products/Debug/FullVision.app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# One run at a time on a Mac. Every screen test takes its turn on the one main thread, and two runs side by side (a pull
+# request's and main's nightly, twice on Dec 23 2026) starved each other until tests gave up waiting, different ones
+# each time. A second run waits here for the first to end.
+if [ -z "${FV_MAC_TESTS_TURN:-}" ] && command -v lockf >/dev/null; then
+  FV_MAC_TESTS_TURN=1 exec lockf -k -t 1500 /tmp/fullvision-mac-tests.lock bash ios/test-mac.sh "$@"
+fi
 # Swift's test library is Xcode's: the Command Line Tools alone do not have it.
 case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *Xcode*) ;;
   *) [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ;;
 esac
 node scripts/build-door-pack.mjs --out ios/build/door-pack
+# The Swift that asks the pack, which is never committed.
+node scripts/door-swift.mjs
 # The one class the tests' server knows (TeacherKitTests/OneClass.swift).
 node --input-type=module - <<'JS'
 import { writeFileSync } from 'node:fs';
@@ -48,13 +56,16 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests' &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
 # The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
 # the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
 tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
+# The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
+# letter it typed landed in a box another suite had opened (Dec 23 2026).
+tested TeacherDesk --filter GraderTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests
