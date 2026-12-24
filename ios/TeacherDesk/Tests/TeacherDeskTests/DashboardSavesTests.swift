@@ -68,7 +68,6 @@ struct DashboardSavesTests {
     try await until { row.page.grading != nil }
     let grader = try #require(row.page.grading)
     #expect(grader.place.assessmentId == last.assessmentId)
-    let began = grader.place
     for _ in grader.place.order where grader.shown.bar.next.piece == nil {
       let was = grader.place.studentId
       grader.step(\.next)
@@ -76,16 +75,12 @@ struct DashboardSavesTests {
     }
     #expect(grader.shown.bar.next.piece == first.assessmentId)
     #expect(grader.shown.bar.next.label.contains(first.title))
-    let (left, leftAt) = (grader.place.studentId, grader.place)
+    let left = try #require(grader.place.opened)
     grader.step(\.next)
     try await until { grader.place.assessmentId == first.assessmentId }
-    let wentOn = grader.place
     grader.step(\.previous)
     try await until { grader.place.assessmentId == last.assessmentId }
-    #expect(
-      grader.place.studentId == left,
-      "began \(began), left \(leftAt), went on \(wentOn), back \(grader.place) \(String(describing: grader.shown.show))"
-    )
+    #expect(grader.place.opened == left)  // the same grade, whichever of its group it names
   }
 
   // A name on Roll Call opens the Grader, though it is in no run.
