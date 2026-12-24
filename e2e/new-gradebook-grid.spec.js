@@ -443,7 +443,7 @@ test('a scroll that draws new rows and columns asks for no part’s size (C15)',
 test('Escape puts away the words beside a cell, then lets the cell go (K7, K2 in part)', async ({ page }) => {
   await chooseCell(cellAt(page, 0, 0));
   await page.keyboard.press('7');
-  const words = grid(page).getByRole('status');
+  const words = tip(page);
   await expect(words).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(words).toHaveCount(0);
@@ -597,7 +597,7 @@ test('a refused score is told to a screen reader, and told again the next time (
   const quiz = page.getByRole('columnheader').getByRole('button', { name: /^Data Reading Quiz/ });
   const cell = cellAt(page, 1, await quiz.getAttribute('data-title'));
   const refuse = async () => {
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.type('99');
     await page.keyboard.press('Enter');
   };
