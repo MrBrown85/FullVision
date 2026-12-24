@@ -34,6 +34,7 @@ import { useMessages } from './useMessages.ts';
 import { forWork, usePrintRubrics } from './usePrintRubrics.tsx';
 import { usePicking } from './usePicked.tsx';
 import { ListOpen } from './useRosterPanel.ts';
+import { useQuizFirst } from './useQuizFirst.ts';
 import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
 import { useWorkWall } from './useWorkWall.tsx';
@@ -184,7 +185,7 @@ function useResults(classId: ClassId, ways: Ways, openGrader: OpenGrader, tell: 
 function useLeads(classId: ClassId, linked: Linked) {
   const navigate = useNavigate();
   const { offer, telling } = useMessages(classId);
-  const grading = useGrading(classId, telling);
+  const grading = useQuizFirst(classId, useGrading(classId, telling));
   const go = (href: string) => void navigate({ href }).catch(reportError);
   const ways = waysFrom(classId, go);
   const printing = usePrintRubrics(classId, linked.print && forWork(linked.print), words => offer.tell(words));
@@ -209,7 +210,7 @@ function useLeads(classId: ClassId, linked: Linked) {
     </>
   );
   const quizLine: Leads['quizLine'] = id => (
-    <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, onlyChanged)} />
+    <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, { onlyChanged })} />
   );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   const { openResults } = results;

@@ -22,7 +22,7 @@ import {
   step,
 } from './new-grader.js';
 
-const PLANT = 'Reading a Plant Trial';
+const PLATES = 'Plate Boundaries Explainer';
 const note = async (page, who, work = RUBRIC) => (await saved(page, who, work)).note;
 
 test.beforeEach(({ page }) => openDemo(page));
@@ -141,9 +141,9 @@ test('one status at a time, and Missing or Excused takes no level by key or clic
   expect((await saved(page, CECE, RUBRIC)).status).toBeNull();
   await page.keyboard.press('Escape');
   // Nothing on it at all: each criterion takes a 0.
-  await openGrader(page, 'Mateo Cruz', PLANT);
+  await openGrader(page, 'Mateo Cruz', PLATES);
   await status(page, 'Missing').click();
-  const { scores, status: is } = await saved(page, 'Mateo Cruz', PLANT);
+  const { scores, status: is } = await saved(page, 'Mateo Cruz', PLATES);
   expect(is).toBe('NS');
   expect(scores.length).toBeGreaterThan(0);
   expect(scores.every(each => each === 0)).toBe(true);

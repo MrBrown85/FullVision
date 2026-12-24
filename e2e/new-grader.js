@@ -93,13 +93,15 @@ export const saved = (page, who, work) =>
     [who, work],
   );
 
-/** Chooses a cell with the keyboard on it, for a test that types there: a click opens the Grader, and Escape closes it. */
+/** Chooses a cell with the keyboard on it, for a test that types there. By its menu: a click opens the Grader, or on a
+    quiz the quiz's own page. */
 export async function chooseCell(cell) {
   const page = cell.page();
-  await cell.click();
-  await expect(grader(page)).toBeVisible();
+  const menu = page.getByRole('menu', { name: /^Score for / });
+  await cell.click({ button: 'right' });
+  await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(grader(page)).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
   await expect(cell).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('grid')).toBeFocused();
 }

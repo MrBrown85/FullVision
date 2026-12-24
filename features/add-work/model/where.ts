@@ -5,6 +5,7 @@ import { readClass } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
+import { readStudents } from '../../../data-api/students.ts';
 import { picked, pickOf } from './choices.ts';
 import type { Pile, PileFile } from './pile.ts';
 import { forIdOf } from './pile.ts';
@@ -33,6 +34,13 @@ export function studentsOn(places: readonly WorkPlace[]): readonly PageStudent[]
     return (readReceivers(place.classId, place.assessmentId) ?? []).map(each => ({ ...each, ...place, className }));
   });
 }
+
+/** How many are left out because they are graded with a group. */
+export const inGroups = (places: readonly WorkPlace[]): number =>
+  places.flatMap(({ classId, assessmentId }) => {
+    const taken = new Set((readReceivers(classId, assessmentId) ?? []).map(({ studentId }) => studentId));
+    return readStudents(classId, 'lastName').filter(({ id }) => !taken.has(id));
+  }).length;
 
 /** The student and assessment a placed file goes to: the one it is For, or their class's own. */
 const cellOf = ({ classId, assessmentId, studentId }: PageStudent, file: PileFile): Cell => ({
