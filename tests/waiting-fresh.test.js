@@ -228,3 +228,23 @@ it('answers as the rules do after each change, here and on another device', asyn
   });
   expect([theirs['a draft again'][0], theirs['grades no longer held'][0]]).toEqual([true, false]);
 });
+
+it('gives an evening’s work and an evening’s question the class’s own day, not the next one', () => {
+  const evening = '2026-11-03T04:30:00Z'; // 8:30 pm on November 2 in BC
+  setCourseSendWork(cid, { send_work: true });
+  let sent;
+  onAnotherDevice('gb-student-work-', kept => {
+    sent = kept.submissions.find(s => s.state === 'sent' && !s.on_paper && pieces.includes(s.assessment_id));
+    sent.sent_at = evening;
+  });
+  const { enrollment_id: sid, assessment_id: aid } = sent;
+  onAnotherDevice('gb-student-feedback-', kept => {
+    const asked = { id: 'late', assessment_id: aid, enrollment_id: sid, sent_at: evening };
+    kept.reflections[aid] = {
+      ...kept.reflections[aid],
+      [sid]: { ...asked, makes_sense: 'not_sure', question: 'Why?' },
+    };
+  });
+  const { cameIn, asked } = readCellWaiting(cid, sid, aid);
+  expect([cameIn.day, asked]).toEqual(['Nov 2', 'Nov 2']);
+});
