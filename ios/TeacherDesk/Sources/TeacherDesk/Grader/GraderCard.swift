@@ -138,7 +138,7 @@ private struct Folds: View {
 
 /// The levels in one bar, the chosen one in its own colour with − and + beside its name. The columns never change width,
 /// so picking a level moves nothing.
-private struct LevelPicker: View {
+struct LevelPicker: View {
   let card: Rules.GraderCard
   let grader: Grader
 
