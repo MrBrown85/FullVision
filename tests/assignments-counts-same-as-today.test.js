@@ -308,9 +308,13 @@ const same = fc.asyncProperty(madeUpClass, async made => {
 const WANTED = [...Object.keys(REACHED), ...Object.keys(CHANGES).map(name => 'after a change: ' + name)];
 const unreached = () => WANTED.filter(name => !reached.has(name));
 
-it(`counts what today's page does on ${RUNS} made-up classes (D14 D16)`, { timeout: 60000 + RUNS * 800 }, async () => {
-  await fc.assert(same, { numRuns: RUNS });
-  // Chance can leave a rare case out: more classes, until every one has been made.
-  for (let more = 0; more < 10 && unreached().length; more++) await fc.assert(same, { numRuns: 100 });
-  expect(unreached()).toEqual([]);
-});
+it(
+  `counts what today's page does on ${RUNS} made-up classes (D14 D16)`,
+  { timeout: 60000 + (RUNS + 1000) * 300 },
+  async () => {
+    await fc.assert(same, { numRuns: RUNS });
+    // Chance can leave a rare case out: more classes, until every one has been made.
+    for (let more = 0; more < 10 && unreached().length; more++) await fc.assert(same, { numRuns: 100 });
+    expect(unreached()).toEqual([]);
+  },
+);
