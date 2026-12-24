@@ -45,7 +45,7 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
     one just `picked`, can be used: the students may still be the class before's. */
 export function Sidebar({ classId, picked }: { readonly classId: ClassId; readonly picked: ClassId }) {
   const classes = useDoor(() => readPicker(picked));
-  const isWaiting = picked !== classId;
+  const isWaiting = useDoor(isSwitching) || picked !== classId;
   const students = useDoor(() => readRoster(classId));
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();

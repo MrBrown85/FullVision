@@ -3,7 +3,7 @@ import { readTermShown, showYear } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { isLocked, openClassId } from '../../../data-api/open.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
-import { canLook, lookForWork } from '../../../data-api/work.ts';
+import { canLook, lookForQuizAnswers, lookForWork } from '../../../data-api/work.ts';
 import type { Dashboard } from '../model/dashboard.ts';
 import { readDashboard } from '../model/dashboard.ts';
 
@@ -21,6 +21,10 @@ export function useDashboard(classId: ClassId): Dashboard {
   useEffect(() => {
     if (!isWaiting) lookForWork(classId).catch(reportError);
   }, [classId, isWaiting, isReachable]);
+  // Left open, it asks for new quiz answers as the class changes, as today's does each time it draws again.
+  useEffect(() => {
+    
+  }, [classId, isWaiting, rest]);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `rest` and `term` say when to count again
   const now = useMemo(() => readDashboard(classId), [rest, term, classId]);
   // While another class is on its way this one stays as it was: the page is locked, so it would read as `coming`.

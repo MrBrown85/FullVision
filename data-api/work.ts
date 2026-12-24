@@ -59,6 +59,18 @@ async function readParts(classId: ClassId): Promise<WorkLoad> {
   return hasQuizzes === true ? 'ready' : 'partial';
 }
 
+/** When a class's quiz answers were last read all at once, which GraderQuiz's own pace doesn't count. */
+const quizzesReadAt = new Map<ClassId, number>();
+/** How often GraderQuiz reads a quiz again (shared/grader-quiz.ts). */
+const QUIZ_EVERY_MS = 120_000;
+
+/** Asks for later quiz answers, for a page left open: once all the work has come, and at GraderQuiz's pace, however often
+ * it is called. Sent work needs no asking, as it is read again with the class. */
+export function lookForQuizAnswers(classId: ClassId): void {
+  if (readWorkLoad(classId) !== 'ready') return;
+  if (Date.now() - (quizzesReadAt.get(classId) ?? 0) >= QUIZ_EVERY_MS) GraderQuiz.load(classId, noteChoice);
+}
+
 async function look(classId: ClassId): Promise<void> {
   if (readWorkLoad(classId) === 'ready') {
     // Later answers, and a quiz added on another device.
@@ -68,6 +80,7 @@ async function look(classId: ClassId): Promise<void> {
     loads.set(classId, 'reading');
     noteChoice();
     loads.set(classId, await readParts(classId));
+    quizzesReadAt.set(classId, Date.now());
   }
   noteChoice();
 }

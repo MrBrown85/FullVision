@@ -151,7 +151,7 @@ export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   return {
     problem: isEmpty || problemText ? unsureTitle : '',
     problemText,
-    canTryAgain: false,
+    canTryAgain: state === 'failed',
     hasNoStudents: isEmpty && !unsure,
     average: averageCard(door.readClassGrade(classId), unsure),
     toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure),
