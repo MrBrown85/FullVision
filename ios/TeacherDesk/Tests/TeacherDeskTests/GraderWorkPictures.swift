@@ -61,7 +61,8 @@ extension GradebookPictures {
     look.pick(.note)
     look.press(on: first, at: Door.PagePoint(x: 0.3, y: 0.35))
     try await until { look.note != nil }
-    #expect(look.keepNote("Say why the cell wall matters here."))
+    look.noteText = "Say why the cell wall matters here."
+    #expect(look.saveNote())
     look.press(on: first, at: Door.PagePoint(x: 0.7, y: 0.45))
     try await Task.sleep(for: .seconds(1))
     try take(sheet, "grader-work-marks-\(name)")
