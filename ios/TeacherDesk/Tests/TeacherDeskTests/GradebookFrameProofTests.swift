@@ -64,8 +64,10 @@ struct GradebookFrameProofTests {
   }
 
   // A6: a score still in its box is saved when the page is left, the class changes, or what is shown changes.
-  // The last leaves the page with the keyboard somewhere that won't give it up, so the box never had it.
-  @Test(arguments: ["page", "class", "search", "show", "view", "page, without the keyboard"])
+  // The last two leave the page with a box that never had the keyboard.
+  @Test(arguments: [
+    "page", "class", "search", "show", "view", "page, without the keyboard", "page, another window typing",
+  ])
   func savesAScoreStillBeingTyped(when changed: String) async throws {
     let one = try OneClassChanged()
     if changed == "class" { one.serve(mac, others: [one.another(2, "Another Class")]) }
@@ -81,13 +83,14 @@ struct GradebookFrameProofTests {
       try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
     }
     #expect(try await level() != 1)
-    let keeper = changed == "page, without the keyboard" ? KeepsTheKeyboard(in: grid.window) : nil
+    let keeper = try await keepsTheKeyboard(when: changed, from: grid.window)
+    defer { withExtendedLifetime(keeper) {} }
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
-    #expect(keeper == nil || grid.window?.firstResponder === keeper)
+    #expect(keeper == nil || grid.field?.text.currentEditor() == nil)
     switch changed {
-    case "page", "page, without the keyboard": desk.place = .page(.dashboard)
+    case "page", "page, without the keyboard", "page, another window typing": desk.place = .page(.dashboard)
     case "class": await desk.openClass(try #require(desk.classes.map(\.id).first { $0 != classId }))
     case "search": try await page.write("a")
     case "show": try page.pressInBar(2)
@@ -288,6 +291,19 @@ struct GradebookFrameProofTests {
 }
 
 extension GradebookFrameProofTests {
+  /// What keeps the keyboard from the box, for as long as it is held: a view that won't give it up, or another test's
+  /// window with its turn to type, which is how a test's box can go without it.
+  private func keepsTheKeyboard(when changed: String, from window: NSWindow?) async throws -> NSResponder? {
+    switch changed {
+    case "page, without the keyboard": return KeepsTheKeyboard(in: window)
+    case "page, another window typing":
+      let other = NSWindow()
+      try await TypingTurn.take(other)
+      return other
+    default: return nil
+    }
+  }
+
   // A6: so is a score typed just as the page is left, before its box is up. Nothing here keeps the grid.
   @Test func savesAScoreTypedAsThePageIsLeft() async throws {
     let page = try await demo()
