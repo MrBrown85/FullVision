@@ -2,14 +2,14 @@ import { expect, it, vi } from 'vitest';
 import { noteChoice } from '../../../data-api/changes.ts';
 import { toAssessmentId, toClassId, toStudentId } from '../../../data-api/ids.ts';
 import { readMark } from '../../../data-api/marks.ts';
-import { readHandIns } from '../../../data-api/studentHandIns.ts';
+import { readGivenOn } from '../../../data-api/studentHandIns.ts';
 import { readPieces } from '../../../data-api/studentPieces.ts';
 import { readRubricCard } from '../model/rubricCard.ts';
 import { pieceCalled } from './made.ts';
 
 vi.mock(import('../../../data-api/marks.ts'), async load => ({ ...(await load()), readMark: vi.fn() }));
 vi.mock(import('../../../data-api/marking.ts'), async load => ({ ...(await load()), readMarking: () => null }));
-vi.mock(import('../../../data-api/studentHandIns.ts'), async load => ({ ...(await load()), readHandIns: vi.fn() }));
+vi.mock(import('../../../data-api/studentHandIns.ts'), async load => ({ ...(await load()), readGivenOn: vi.fn() }));
 vi.mock(import('../../../data-api/studentPieces.ts'), async load => ({ ...(await load()), readPieces: vi.fn() }));
 
 it('says a grade kept back is a draft, and says nothing of work still to grade (S11 S12)', () => {
@@ -20,7 +20,7 @@ it('says a grade kept back is a draft, and says nothing of work still to grade (
   const card = (state: 'toGrade' | 'toReturn') => {
     const sent = { pages: [], writing: [], links: [], isOnPaper: false, title: 'a', at: '', day: '' };
     const given = { mark: '9/10', level: 4, isDraft: true, competencyIds: [], categoryId: null };
-    vi.mocked(readHandIns).mockReturnValue([{ ...sent, ...given, assessmentId: id, state }]);
+    vi.mocked(readGivenOn).mockReturnValue({ ...sent, ...given, assessmentId: id, state });
     noteChoice();
     return readRubricCard(toClassId('eng'), toStudentId('ana'), id);
   };

@@ -11,8 +11,10 @@ import {
   pinBulletin,
   postBulletin,
   readEditable,
+  remindOf,
   removeBulletin,
 } from '../data-api/bulletinPosts.ts';
+import { whoHasSeen } from '../data-api/bulletinSeen.ts';
 import { readBulletins as read } from '../data-api/bulletins.ts';
 import { noteChoice } from '../data-api/changes.ts';
 import {
@@ -126,4 +128,23 @@ it('an edit made an announcement is unpinned; pinned again, a reminder has no la
   const edit = { ...blank(), editing: id };
   expect(boxShown(cid, edit)).toMatchObject({ canPost: false, problem: 'That bulletin is no longer there.' });
   expect(await changeBulletin(cid, id, was, none)).toMatchObject({ isDone: false });
+});
+
+it('names who has not seen it and who has, and Remind reaches only those picked (X2 X6)', async () => {
+  saveStudents(cid, [
+    { id: 'ana', firstName: 'Ana', lastName: 'Ruiz' },
+    { id: 'ben', firstName: 'Ben', lastName: 'Lee' },
+  ]);
+  const { id } = await posted();
+  const store = _bltDemoLoad(cid);
+  store.seen[id] = ['ana'];
+  _bltDemoSave(cid, store);
+  const { seen, notSeen } = await whoHasSeen(cid, id);
+  expect([seen, notSeen].map(some => some.map(({ name }) => name))).toEqual([['Ana Ruiz'], ['Ben Lee']]);
+  // Demo Mode marks the bulletin as shown again only when it goes to everyone.
+  const again = () => _bltDemoLoad(cid).bulletins.find(each => each.id === id).shown_again_at ?? null;
+  await remindOf(cid, id, ['ben']);
+  expect(again()).toBeNull();
+  await remindOf(cid, id, []);
+  expect(again()).not.toBeNull();
 });

@@ -1,0 +1,51 @@
+.parts {
+  overflow-x: auto;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.bar > :first-child {
+  flex: 1 1 220px;
+}
+
+.write {
+  align-self: flex-start;
+  margin-right: var(--space-3);
+  color: var(--link);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.write:hover {
+  text-decoration: underline;
+}
+
+.list {
+  flex: none;
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: auto;
+}
+
+.list > p,
+.nothing {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  font-size: var(--text-base);
+}
+
+/* Its lower edge drags. */
+.edge {
+  flex: none;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(var(--border), var(--border)) center / 44px 4px no-repeat;
+  cursor: ns-resize;
+  touch-action: none;
+}

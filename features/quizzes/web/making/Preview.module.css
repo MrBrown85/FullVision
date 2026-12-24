@@ -1,7 +1,7 @@
 .preview {
   display: grid;
   gap: var(--space-5);
-  max-width: 640px;
+  width: min(100%, 640px);
   margin: 0 auto;
   list-style: none;
 }

@@ -114,8 +114,6 @@ export function PassageMenu({ maker, making, passage }: Made & { readonly passag
           onChoose: () => update(now => passageRemoved(closed(now, on, assessmentId), id)),
         },
       ]}
-    >
-      <Icon name="more" />
-    </ActionMenu>
+    />
   );
 }

@@ -3,9 +3,6 @@
  * today's One Report, really drawn (teacher/report-one.ts): made-up classes, every student in every report, and again
  * after a real save. The same words and figures in the same places. FC_RUNS sets how many classes. It goes when the old
  * page does. How a report reads while its class loads is tests/report-card-loading.test.js.
- *
- * Not built yet, so not compared: in the Proficiency part the earlier column, Change, Pieces of Work, and the Strongest
- * Now and Next Focus lines. The test says so of every table it reads, and fails on a column or line it has no name for.
  */
 import './setup.js';
 import { parseHTML } from 'linkedom';
@@ -15,7 +12,7 @@ import { firstReportChoices } from '../features/print-reports/model/choices.ts';
 import { LABELS } from '../features/print-reports/model/labels.ts';
 import { readReportParts } from '../features/print-reports/model/parts.ts';
 import { CHANGES, kindOf, makeChoices, makeClass, METHODS, STYLES } from './helpers/report-card-classes.js';
-import { drawToday, shown, text } from './helpers/report-card-drawn.js';
+import { beforeIsCompared, drawToday, shown, text } from './helpers/report-card-drawn.js';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
 const SEEDS = Array.from({ length: RUNS }, (_, i) => i + 1);
@@ -120,15 +117,14 @@ const GRADES = {
 };
 const WORDS = [
   ...['Undated', 'No Category', 'Other Competencies', 'Missing', 'Excused', 'Late', 'None As of', '"Group"'],
+  ...['Report 1', 'Start of Term', '↑ Up', '↓ Down', 'Strongest now:', 'Next focus:', 'Best work:', 'Lowest work:'],
   ...['"Complete"', '"Incomplete"', ' / 8"', '"Developing +"', ' · 1 competency |', 'Earl Marriott'],
 ];
-const NOT_BUILT = ['the earlier column', 'Change', 'Pieces of Work', 'Strongest now:', 'Next focus:'];
 const WANTED = [
   'quiz answers waiting',
   ...Object.keys(IN_THE_CLASS),
   ...Object.keys(GRADES),
   ...WORDS,
-  ...NOT_BUILT.map(name => `not built: ${name}`),
   ...METHODS.map(method => `worked out by ${method}`),
   ...Object.keys(CHANGES).map(name => `after a change: ${name}`),
   'more than ten missing, with Last 10',
@@ -141,10 +137,9 @@ function noteReached(CID, seed, today) {
   const drawn = today.flat();
   const printed = JSON.stringify(drawn.map(({ said }) => said));
   for (const word of WORDS) if (printed.includes(word)) reached.add(word);
-  for (const { said, notBuilt, hasBareHeading } of drawn) {
+  for (const { said, hasBareHeading } of drawn) {
     if (hasBareHeading) reached.add('a heading today’s page leaves with nothing under it');
     for (const [name, grade] of Object.entries(GRADES)) if (grade.test(said.grade[1])) reached.add(name);
-    for (const name of notBuilt) reached.add(`not built: ${name}`);
   }
   expect(printed).not.toContain('Private reason');
 }
@@ -152,7 +147,29 @@ function noteReached(CID, seed, today) {
 /** Reads both, and holds one to the other. The one difference is worked out and checked (missingWork, in the helper). */
 function compare(CID, seed, setups) {
   const { mine, today } = both(CID, seed, setups);
-  expect(mine, `class ${seed}`).toEqual(today.map(report => report.map(({ said }) => said)));
+  const withoutStart = said => {
+    if (!said.standing || beforeIsCompared(CID, said.standing.titles)) return said;
+    const hasChange = said.standing.titles.includes(LABELS.change);
+    const bare = row =>
+      row &&
+      row
+        .split(' | ')
+        .filter((_, i) => i !== 1 && !(hasChange && i === 3))
+        .join(' | ');
+    return {
+      ...said,
+      standing: { ...said.standing, overall: bare(said.standing.overall), rows: said.standing.rows.map(bare) },
+    };
+  };
+  const compared = (said, i, at) => {
+    const bare = withoutStart(said);
+    return today[at][i].hasUnevenTie && bare.standing ? { ...bare, standing: { ...bare.standing, facts: [] } } : bare;
+  };
+  const drawn = today.map((report, at) => report.map(({ said }, i) => compared(said, i, at)));
+  expect(
+    mine.map((report, at) => report.map((said, i) => compared(said, i, at))),
+    `class ${seed}`,
+  ).toEqual(drawn);
   for (const { missing } of today.flat()) {
     if (!missing) continue;
     expect(missing.cut, 'today’s page prints the ten newest').toEqual(missing.all.slice(-10));

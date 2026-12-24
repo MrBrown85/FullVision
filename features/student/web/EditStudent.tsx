@@ -69,7 +69,7 @@ function Form(
   return (
     <Box
       title={LABELS.editStudent}
-      wide={720}
+      wide={860}
       head={<span className={css['who']}>{props.name}</span>}
       onClose={() => props.onPutAway(typed, props.isBack || typed !== start)}
     >
@@ -185,7 +185,7 @@ const Codes = (props: {
           aria-pressed={props.given.includes(code)}
           onClick={() => props.onToggle(code)}
         >
-          <b>{code}</b> {name}
+          <b>{code}</b> <span>{name}</span>
         </button>
       ))}
     </div>

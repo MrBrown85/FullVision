@@ -159,16 +159,7 @@
 }
 
 .more {
-  display: grid;
-  place-items: center;
-  width: var(--control-h);
-  height: var(--control-h);
-  border-radius: var(--radius-sm);
-}
-
-.more:hover,
-.more[aria-expanded='true'] {
-  background: var(--control-fill);
+  composes: more from '../../../ui/Button.module.css';
 }
 
 .body {

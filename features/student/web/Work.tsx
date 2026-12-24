@@ -76,7 +76,13 @@ const Tools = ({ tab, view }: { readonly tab: WorkTab; readonly view: WorkView }
     <span className={css['label']} aria-hidden>
       {LABELS.show}
     </span>
-    <ShowChips chips={tab.shows} chosen={tab.picks.show} onChoose={show => view.pick({ show })} />
+    <Segments
+      label={LABELS.show}
+      kind="toggles"
+      segments={tab.shows.map(({ id, name, count }) => ({ id, name: `${name} ${count}` }))}
+      chosen={tab.picks.show}
+      onChoose={show => view.pick({ show })}
+    />
     {tab.categories.length > 0 && (
       <Picker
         label={LABELS.category}

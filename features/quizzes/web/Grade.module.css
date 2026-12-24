@@ -42,6 +42,12 @@
   background: var(--active);
 }
 
+/* Down to the question it waits for. */
+.assess {
+  composes: tinted from '../../../ui/Button.module.css';
+  gap: var(--space-1);
+}
+
 .update {
   composes: button from './Links.module.css';
   justify-self: start;

@@ -76,9 +76,7 @@ function SheetOf(props: Props & { readonly piece: PieceShown; readonly sheet: Sh
           <Icon name="revise" />
         </button>
         <span className={css['menu']}>
-          <ActionMenu label={`Page ${no}: See Full Size or Move`} actions={movesOf(props)}>
-            <Icon name="more" />
-          </ActionMenu>
+          <ActionMenu label={`Page ${no}: See Full Size or Move`} actions={movesOf(props)} />
         </span>
       </div>
       {sheet.isUpsideDown && <span className={css['upside']}>{LABELS.upsideDown}</span>}

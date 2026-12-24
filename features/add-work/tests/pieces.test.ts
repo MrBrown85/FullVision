@@ -55,6 +55,8 @@ it('takes a sticker once all the piece’s pages are read, and never over a type
 it('names nobody by a sticker that is on two pieces, replaced, another class’s, or doubted by a later page (N5 N6 N7)', () => {
   expect(who(SCAN, stickers({ 1: maple, 3: maple }))).toEqual([null, null, null]);
   expect(who(SCAN, stickers({ 1: 'other' }))).toEqual([null, null, null]);
+  const gone = piecesOf(SCAN, [river, ash], stickers({ 1: maple }));
+  expect([gone[0]?.studentId, gone[0]?.sticker?.why]).toEqual([null, 'left the class']);
   const retired = codes.map(code => ({ ...code, isRetired: true }));
   expect(who(SCAN, stickers({ 1: maple }, { codes: retired }))).toEqual([null, null, null]);
   const cutWrong = piecesOf(SCAN, IDS, stickers({ 1: maple, 2: ash }));

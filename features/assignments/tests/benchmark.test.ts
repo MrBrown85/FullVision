@@ -2,6 +2,8 @@ import { beforeAll, expect, it } from 'vitest';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
 import { setStatus } from '../../../data-api/marks.ts';
+import type { WindowKey } from '../../../data-api/readings.ts';
+import { pickWindow, readReadings } from '../../../data-api/readings.ts';
 import { numberLeft, readBenchmarkCard } from '../model/benchmark.ts';
 import { openMade } from './made.ts';
 
@@ -21,4 +23,17 @@ it('counts who is tested and at each level, a Missing student among the class bu
   const card = readBenchmarkCard(classId, read, students);
   expect(card?.tested).toBe('2 of 4 tested');
   expect(card?.tallies[0]?.counts[0]).toEqual({ level: 4, name: 'Above', count: 2 });
+});
+
+it('keeps a student’s other numbers when one is typed, each in its own window (W6 W7)', () => {
+  const cell = { classId, assessmentId: toAssessmentId('read'), studentId: toStudentId('s4') };
+  numberLeft(cell, 'boy', 'orfWrc', '120');
+  numberLeft(cell, 'boy', 'mazeCorrect', '18');
+  numberLeft(cell, 'eoy', 'orfWrc', '150');
+  const numbersIn = (window: WindowKey) => {
+    pickWindow(cell.assessmentId, window);
+    return readReadings(classId, cell.studentId, cell.assessmentId).numbers;
+  };
+  expect(numbersIn('boy')).toMatchObject({ orfWrc: '120', mazeCorrect: '18' });
+  expect(numbersIn('eoy')).toMatchObject({ orfWrc: '150', mazeCorrect: '' });
 });

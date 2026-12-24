@@ -34,6 +34,33 @@ test('a new competency is named, moved by key, and stays after a reload (AA1, Z1
   await expect(codes.nth(5)).toHaveAccessibleName('Move competency: Lab Safety');
 });
 
+test('wording and an I Can statement still being typed are saved when Back, or a link, takes the page away (AB2)', async ({
+  page,
+}) => {
+  const open = async () => {
+    await row(page, /^QP4/).click();
+    await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
+  };
+  // As Back does: the page goes with the cursor still in the box.
+  const leave = async () => {
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Assignments', exact: true })
+      .evaluate(link => link.click());
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await page.goto(`${NEW_APP}/class-settings?manage=competencies`);
+    await open();
+  };
+  await open();
+  await page.getByRole('button', { name: 'Edit Wording' }).click();
+  await page.getByLabel('Curricular Competency', { exact: true }).fill('Ask better questions');
+  await leave();
+  await expect(page.locator('main')).toContainText('Ask better questions');
+  await page.getByLabel('Add an I Can statement').fill('I can ask why');
+  await leave();
+  await expect(page.locator('input[value="I can ask why"]')).toBeVisible();
+});
+
 test('Remove says whose grade changes, and Re-link puts it back (AA2, AA4, AA14, AA19, AA20)', async ({ page }) => {
   await page.getByRole('button', { name: 'More actions for Hypotheses' }).click();
   await page.getByRole('menuitem', { name: 'Remove from Class…' }).click();

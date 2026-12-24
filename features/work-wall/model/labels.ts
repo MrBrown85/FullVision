@@ -1,0 +1,21 @@
+// The words of the Work Wall, as today's (shared/work-wall.ts).
+export const LABELS = {
+  workWall: 'Work Wall',
+  back: 'Back to Assignments',
+  sort: 'Sort',
+  show: 'Show',
+  all: 'All',
+  toGrade: 'To Grade',
+  notIn: 'Not In',
+  criterion: 'Criterion',
+  competency: 'Competency',
+  wholePiece: 'Whole Piece',
+  addWork: 'Add Work',
+  gradeInOrder: 'Grade in This Order',
+  noneMatch: 'No students match this filter.',
+  noLevelYet: 'No Level Yet',
+  onPaper: 'Handed in on paper',
+  noWork: 'No work sent',
+  aLink: 'A link',
+  draftTip: 'Draft: graded, not returned',
+} as const;

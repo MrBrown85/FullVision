@@ -16,6 +16,7 @@ const DRAWINGS = {
     line: 1.5,
     shape: <path d="M1.5 2.5h13v3h-13z M2.5 5.5v8h11v-8M6.5 8.5h3" />,
   },
+  arrowDown: { size: 14, on: 16, line: 1.8, shape: <path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" /> },
   camera: {
     size: 11,
     on: 24,
@@ -231,6 +232,8 @@ const DRAWINGS = {
     line: 0,
     shape: <path fill="currentColor" d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" />,
   },
+  play: { size: 14, on: 24, line: 2, shape: <path d="M7 4l13 8-13 8z" fill="currentColor" /> },
+  plus: { size: 14, on: 24, line: 2.4, shape: <path d="M12 5v14M5 12h14" /> },
   print: {
     size: 14,
     on: 16,
@@ -312,6 +315,19 @@ const DRAWINGS = {
     on: 24,
     line: 1.8,
     shape: <path d="M12 15V4M7 9l5-5 5 5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
+  },
+  wall: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <rect x="1.5" y="2" width="5.5" height="5.5" rx="1" />
+        <rect x="9" y="2" width="5.5" height="5.5" rx="1" />
+        <rect x="1.5" y="9" width="5.5" height="5" rx="1" />
+        <rect x="9" y="9" width="5.5" height="5" rx="1" />
+      </>
+    ),
   },
   warning: {
     size: 12,

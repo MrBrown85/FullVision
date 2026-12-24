@@ -1,0 +1,28 @@
+.write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.text {
+  border: 0;
+  outline: none;
+  flex: 1 1 220px;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--active-fill);
+  font-size: var(--text-md);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.add {
+  composes: main from '../../../ui/Button.module.css';
+}
