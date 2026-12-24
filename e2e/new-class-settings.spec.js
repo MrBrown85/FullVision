@@ -431,7 +431,23 @@ test('a reflection that can’t be saved stays as it was typed (M20)', async ({ 
   await expect(
     page.getByText('Could not save this reflection. Check the connection and try again.', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Exit Reflection');
+  for (const [box, typed] of [
+    ['Title', 'Exit Reflection'],
+    ['Question 1', 'What helped?'],
+    ['Option 1', 'Labs'],
+    ['Option 2', 'Notes'],
+  ])
+    await expect(page.getByRole('textbox', { name: box, exact: true })).toHaveValue(typed);
+  // And as it is kept on this device, for the next time the tab opens.
+  await page.reload();
+  const kept = await page.evaluate(
+    cid => JSON.parse(JSON.parse(localStorage.getItem(`gb-reflection-draft-${cid}`))),
+    SCIENCE,
+  );
+  expect(kept).toMatchObject({
+    title: 'Exit Reflection',
+    cards: [{ words: 'What helped?', choices: ['Labs', 'Notes'] }],
+  });
 });
 
 const menu = async (page, item) => {
