@@ -11,7 +11,7 @@ interface Step {
 /** How many ⌘Z goes back through. */
 const KEPT = 50;
 
-export interface Told {
+interface Told {
   readonly key: number;
   readonly words: string;
   readonly undo: () => void;

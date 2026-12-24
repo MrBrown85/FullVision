@@ -271,7 +271,7 @@ export function readStudentReport(
   };
 }
 
-export const kindOf = ({ gradingStyle, header }: ReportCard): ClassKind => ({
+const kindOf = ({ gradingStyle, header }: ReportCard): ClassKind => ({
   gradingStyle,
   hasStudentPage: header.hasStudentPage,
 });

@@ -7,7 +7,7 @@ import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { ReportIssues } from '../shared/report-copies.ts';
 
-export type CopyPaper = 'letter' | 'legal';
+type CopyPaper = 'letter' | 'legal';
 
 export interface CopyListed {
   readonly id: string;
@@ -15,7 +15,7 @@ export interface CopyListed {
   readonly name: string;
 }
 
-export interface PrintedPages {
+interface PrintedPages {
   readonly studentId: StudentId;
   /** '' for a copy that came from the account, which keeps no names. */
   readonly name: string;

@@ -1,7 +1,7 @@
 // A comment saved by the editor FullVision once had is HTML. This reads it into paragraphs of plain and styled words, and
 // nothing else in it can get through: no tag, address or script is ever kept.
 
-export interface Words {
+interface Words {
   readonly text: string;
   readonly isBold: boolean;
   readonly isItalic: boolean;

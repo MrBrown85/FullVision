@@ -5,13 +5,15 @@ import type { Copy } from '../../../data-api/reportCopies.ts';
 import { loadCopies, openCopy, readCopies } from '../../../data-api/reportCopies.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { RawHtml } from '../../../ui/RawHtml.tsx';
+import { WIDTH } from '../model/sides.ts';
+import { SPACE } from '../model/zoom.ts';
 import css from './PrintedCopy.module.css';
 import { ruleOldCopy } from './copyPages.ts';
 
 /** How a copy's pages stand beside each other. Its own styles, or today's, draw what is on them. */
 const LAYOUT = `
   :host { display: block; }
-  [data-own-looks], .sheet-student { display: flex; flex-wrap: wrap; gap: 22px; width: max-content; max-width: 100%; }
+  [data-own-looks], .sheet-student { display: flex; flex-wrap: wrap; gap: 22px; }
   .sheet-student-head, .sheet-label { display: none; }
   @media print {
     [data-own-looks], .sheet-student { display: block; width: auto; }
@@ -53,11 +55,18 @@ export function useCopies(classId: ClassId, report: number, onOpen: (copy: Copy)
 }
 
 /** A copy on the screen, as it went home: nothing on it can be changed. `student` alone, or everyone in it. */
-export function CopyShown(props: { readonly copy: Copy; readonly student: StudentId | null; readonly scale: number }) {
-  const { copy, student, scale } = props;
+export function CopyShown(props: {
+  readonly copy: Copy;
+  readonly student: StudentId | null;
+  readonly scale: number;
+  /** How many sides stand in a row. */
+  readonly across: number;
+}) {
+  const { copy, student, scale, across } = props;
+  const width = student ? across * WIDTH + (across - 1) * SPACE.across : undefined;
   const one = copy.students.find(({ studentId }) => studentId === student) ?? copy.students[0];
   return (
-    <div className={css['shown']} style={{ zoom: scale || 1 }} data-copy>
+    <div className={css['shown']} style={{ zoom: scale || 1, width }} data-copy>
       {(student ? (one ? [one] : []) : copy.students).map(({ studentId, html }) => (
         <Pages key={studentId} copy={copy} html={html} />
       ))}

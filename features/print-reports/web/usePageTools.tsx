@@ -24,6 +24,8 @@ export interface PageTools {
   readonly onPage: OnPage | null;
   /** The menus and boxes it opens. */
   readonly boxes: ReactNode;
+  /** Choose Assessments is open, and says for itself what was changed. */
+  readonly isInBox: boolean;
   /** The first time words are typed over from the panel. */
   readonly hasTip: boolean;
   readonly closeTip: () => void;
@@ -67,6 +69,7 @@ export function usePageTools(
         {words.inBox && <WordsBox page={page} of={words.inBox} wording={wording} onClose={words.close} />}
       </>
     ),
+    isInBox: isChoosing,
     hasTip: words.hasTip && onPage !== null,
     closeTip: words.closeTip,
     choose: () => setIsChoosing(true),
@@ -98,7 +101,7 @@ function useWordsFromPanel(page: PrintReportsPage, soon: Soon) {
       if (!of) return;
       if (!page.shown) return setInBox(of);
       page.setView('one');
-      soon({ find: `[data-words-at^="${of}|"]:not([data-words-at="${of}|intro"])` });
+      soon({ find: `[data-words-at="${of}|statement.0"], [data-words-at="${of}|fields.0"]` });
       if (readDevice('fv-one-words-tip') === '1') return;
       keepOnDevice('fv-one-words-tip', '1');
       setHasTip(true);

@@ -12,6 +12,7 @@ import type { WorkToChoose } from '../model/rows.ts';
 import { leaveOff, workToChoose } from '../model/rows.ts';
 import { rowsOff, setRowsOff } from '../model/setup.ts';
 import css from './ChooseWork.module.css';
+import { Told } from './Told.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
 /** Choose Assessments: which pieces the list and the feedback cards leave out. No grade changes with it. */
@@ -58,6 +59,7 @@ export function ChooseWork(props: {
           {LABELS.done}
         </button>
       </Foot>
+      {page.told && <Told page={page} told={page.told} />}
     </Box>
   );
 }

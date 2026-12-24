@@ -115,7 +115,7 @@ function Names(props: {
   const { classId, comments } = props;
   const list = useRef<HTMLUListElement>(null);
   const printing = usePrintList(classId);
-  const shown = comments ? comments.shown : (printing?.shown ?? props.shown.id);
+  const shown = comments ? comments.shown : props.shown.id;
   // On Write Comments the arrow keys move through the list from anywhere on the page. The name keeps the keyboard if the
   // list had it.
   const followed = comments?.shown;
@@ -134,6 +134,7 @@ function Names(props: {
           student={student}
           href={comments?.at(student.id) ?? studentAt(classId, student.id, props.shown.tab)}
           isShown={student.id === shown}
+          isBeside={student.id === printing?.shown}
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
           {!comments && <Badges classId={classId} of={student.id} sheets={printing?.badges.get(student.id)} />}
@@ -191,6 +192,8 @@ function StudentRow(props: {
   readonly student: Student;
   readonly href: string;
   readonly isShown: boolean;
+  /** Their report is the one on screen, with several picked. */
+  readonly isBeside: boolean;
   /** What stands under the name. */
   readonly note: string;
   /** What stands beside it. */
@@ -209,7 +212,8 @@ function StudentRow(props: {
       <a
         className={css['row']}
         href={props.href}
-        aria-current={props.isShown ? 'page' : picked?.includes(student.id) || undefined}
+        aria-current={props.isShown ? 'page' : props.isBeside || picked?.includes(student.id) || undefined}
+        data-beside={props.isBeside || undefined}
         onClick={pick}
       >
         <StudentPicture initials={student.initials} colour={student.colour} />

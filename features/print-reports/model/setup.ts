@@ -16,7 +16,7 @@ type For = StudentId | null;
 const NO_CHANGES: StudentChanges = { on: [], off: [], removed: {}, removedIds: {} };
 const RESPONSE = 'parent-response';
 
-export const isOffered = (key: PartKey, kind: ClassKind): boolean => PARTS[key].isOffered?.(kind) ?? true;
+const isOffered = (key: PartKey, kind: ClassKind): boolean => PARTS[key].isOffered?.(kind) ?? true;
 export const nameOf = (key: PartKey, kind: ClassKind): string => PARTS[key].nameIn?.(kind) ?? PARTS[key].name;
 
 /** The response stands at the foot of the last side, unless it goes after the part above it. */

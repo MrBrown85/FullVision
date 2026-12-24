@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
 import { Nothing } from '../../../ui/Nothing.tsx';
-import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import hidden from '../../../ui/Hidden.module.css';
 import { fitLine } from '../model/fit.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
@@ -20,6 +19,7 @@ import type { PageTools } from './usePageTools.tsx';
 import { usePageTools } from './usePageTools.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
 import { CopyShown } from './PrintedCopy.tsx';
+import { Told } from './Told.tsx';
 import { useZoom } from './useZoom.ts';
 
 interface Props {
@@ -79,7 +79,7 @@ export function PrintReports(props: Props) {
       <p className={hidden['heard']} role="status">
         {said}
       </p>
-      {told && <UndoMessage key={told.key} words={told.words} onUndo={told.undo} onGone={page.forget} />}
+      {told && !tools.isInBox && <Told page={page} told={told} />}
     </div>
   );
 }
@@ -97,14 +97,12 @@ function Canvas(
   const { view, shown } = page;
   const one = shown && page.filled.get(shown.id);
   const zoom = useZoom(pane, view, copy?.paper ?? page.paper, one?.sides.length ?? 2);
-  const nameOf = (id: StudentId) => page.students.find(each => each.id === id)?.name ?? '';
-  const fits = [...page.filled.values()].map(({ fit }) => fit);
   return (
     <div className={css['canvas']}>
       <CanvasHead
         page={page}
-        line={fitLine(fits, page.students.length, view === 'one' ? shown : null, nameOf)}
-        copyPaper={copy ? WORDS[copy.paper === 'legal' ? 'loadLegal' : 'loadLetter'] : ''}
+        line={lineOf(page)}
+        copyPaper={paperOf(copy)}
         {...zoom}
         onView={next => comments.before(() => page.setView(next))}
         onStep={props.onStep}
@@ -113,7 +111,7 @@ function Canvas(
       />
       <Pane at={pane}>
         {copy ? (
-          <CopyShown copy={copy} student={view === 'one' ? (shown?.id ?? null) : null} scale={zoom.scale} />
+          <CopyShown copy={copy} student={view === 'one' ? (shown?.id ?? null) : null} {...zoom} />
         ) : !page.picked.length || !page.filled.size || !page.hasGrades ? (
           <NoPages page={page} />
         ) : view === 'all' ? (
@@ -133,6 +131,14 @@ function Canvas(
     </div>
   );
 }
+
+const paperOf = (copy: Copy | null) => (copy ? (copy.paper === 'legal' ? WORDS.loadLegal : WORDS.loadLetter) : '');
+
+const lineOf = ({ students, filled, view, shown }: PrintReportsPage) => {
+  const nameOf = (id: StudentId) => students.find(each => each.id === id)?.name ?? '';
+  const fits = [...filled.values()].map(({ fit }) => fit);
+  return fitLine(fits, students.length, view === 'one' ? shown : null, nameOf);
+};
 
 const goNext = ({ editing, edit }: Comments, next: StudentId | null) =>
   editing?.isFromWrite && next ? () => edit(next, true) : null;

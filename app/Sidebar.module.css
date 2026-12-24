@@ -60,6 +60,11 @@
   font-weight: 600;
 }
 
+/* Whose report is on screen, among several picked or everyone. */
+.row[data-beside] {
+  box-shadow: inset 3px 0 var(--active);
+}
+
 .row:focus-visible {
   outline-offset: -1px;
 }

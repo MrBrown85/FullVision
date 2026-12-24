@@ -35,7 +35,7 @@ const inWords = (names: readonly string[]): string =>
   names.length > 2 ? `${names.slice(0, -1).join(', ')}, and ${names.at(-1) ?? ''}` : names.join(' and ');
 
 /** Two pieces at most, that print the one mark. */
-export function namedWork(card: ReportCard, ids: readonly AssessmentId[], end: 'best' | 'lowest') {
+function namedWork(card: ReportCard, ids: readonly AssessmentId[], end: 'best' | 'lowest') {
   const ordered = (end === 'best' ? card.bestFirst : card.lowestFirst).flatMap(id =>
     ids.includes(id) ? (card.work.find(piece => piece.id === id) ?? []) : [],
   );

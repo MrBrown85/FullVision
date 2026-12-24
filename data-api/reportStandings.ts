@@ -59,7 +59,7 @@ interface AreaEarlier {
 
 /** A competency's own mark on one piece. All '' when its standards disagree on the piece: which of them stands is worked
  * out outside calc.ts today (teacher/grade-report.ts, _entries), so none is given. */
-export interface CompetencyMark {
+interface CompetencyMark {
   readonly id: AssessmentId;
   readonly score: string;
   readonly outOf: string;

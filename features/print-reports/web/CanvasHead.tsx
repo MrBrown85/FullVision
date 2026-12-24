@@ -35,7 +35,7 @@ export function CanvasHead(props: {
   const { page, line, copyPaper } = props;
   return (
     <div className={css['head']}>
-      {page.view === 'one' && !copyPaper && (
+      {page.view === 'one' && (
         <span className={css['steps']}>
           <StepButtons page={page} onStep={props.onStep} />
         </span>

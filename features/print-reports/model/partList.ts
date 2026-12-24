@@ -286,11 +286,7 @@ const isPartKey = (key: string): key is PartKey => Object.hasOwn(PARTS, key);
 export const partKey = (key: string): PartKey | null => (isPartKey(key) ? key : null);
 export const PART_ORDER: readonly PartKey[] = Object.keys(PARTS).filter(isPartKey);
 
-export const WORDED: readonly WordedKey[] = [
-  'student-reflection-learning',
-  'student-reflection-habits',
-  'parent-response',
-];
+const WORDED: readonly WordedKey[] = ['student-reflection-learning', 'student-reflection-habits', 'parent-response'];
 export const wordedKey = (key: PartKey): WordedKey | null => WORDED.find(each => each === key) ?? null;
 
 /** The cards after the report. */

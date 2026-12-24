@@ -60,7 +60,7 @@ export interface SavedSetup extends LeftOff {
 }
 
 /** What a class saved before reports were one list of parts, as it is: features/print-reports/model/oldSetup.ts reads it. */
-export interface OldSetup {
+interface OldSetup {
   /** The Quick Report's choices. */
   readonly quick: Fields | null;
   /** A form built block by block, if the class prints it. */
