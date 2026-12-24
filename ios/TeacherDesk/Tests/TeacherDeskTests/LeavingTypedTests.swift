@@ -6,7 +6,7 @@ import Testing
 
 private typealias Labels = Rules.StudentLabels
 
-/// A goal half typed is asked about before the page, the student or the app goes.
+/// What is half typed on the Student page is asked about before the page, the student or the app goes.
 @MainActor
 struct LeavingTypedTests {
   @Test func wordsHalfTypedAreAskedAboutHoweverTheyWouldBeLost() async throws {
@@ -14,13 +14,15 @@ struct LeavingTypedTests {
     defer { page.close() }
     let desk = page.desk
     let here = Place.student(try await page.studentShown().student.id)
-    try await page.open(studentTab: "Learner Profile")
-    var goal: String?
+    try await page.open(studentTab: "Competencies")
+    var row: String?
     try await until {
-      goal = page.spoken.words.first { $0.hasPrefix("\(Labels.newGoal): ") }
-      return goal != nil
+      row = page.spoken.words.first { $0.contains(" scores") && $0.contains(", ") }
+      return row != nil
     }
-    try page.spoken.press(try #require(goal))
+    try page.spoken.press(try #require(row))
+    try await page.shows(Labels.overrideProficiency)
+    try page.spoken.press(Labels.overrideProficiency)
     let window = page.spoken.window
     var box: NSTextField?
     try await until {
@@ -55,5 +57,27 @@ struct LeavingTypedTests {
     try await until { desk.place == .page(.dashboard) }
     try await until { try await desk.door.hasUnsaved() == false }
     #expect(!desk.asksToQuit)
+  }
+
+  /// Each box on the page counts once it differs from what it opened with.
+  @Test func eachBoxCountsOnceItIsChanged() async throws {
+    let desk = try await PageInWindow.demoDesk(try OneMac())
+    let id = Door.CompetencyId(rawValue: "one")
+    let start = Door.SelfSaid(step: 2, words: "", goal: "")
+    func visit(_ open: (StudentVisit) -> Void) -> StudentVisit {
+      let visit = StudentVisit(desk, Door.ClassId(rawValue: "sci8"))
+      open(visit)
+      #expect(!visit.isUnsaved)
+      return visit
+    }
+    let goal = visit { $0.typing[.goal(id)] = WordsTyped(text: "Read more") }
+    goal.typing[.goal(id)]?.text = "Read"
+    let reflection = visit { $0.typing[.reflection(id)] = WordsTyped(text: "", confidence: 1) }
+    reflection.typing[.reflection(id)]?.confidence = 3
+    let level = visit { $0.setting = LevelTyped(id: id, level: 2, reason: "Talked it through") }
+    level.setting?.level = 3
+    let own = visit { $0.selfTyped = SelfTyped(core: "c", start: start, said: start) }
+    own.selfTyped?.said.goal = "Listen"
+    #expect([goal, reflection, level, own].allSatisfy(\.isUnsaved))
   }
 }

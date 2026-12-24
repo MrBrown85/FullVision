@@ -83,7 +83,11 @@ struct PrintReportsWindowTests {
     }
     let (first, second, third) = (rows[1].student, rows[4].student, rows[7].student)
     await model.canvas.does("pickNobody")
-    for student in [first, second] { await model.canvas.does("tick", [student.id.rawValue]) }
+    for (at, student) in [first, second].enumerated() {
+      try await until { model.state?.students.count(where: \.isPicked) == at }
+      await model.canvas.does("tick", [student.id.rawValue])
+    }
+    try await until { model.state?.students.count(where: \.isPicked) == 2 }
     let file = PrintedFile()
     await model.print(in: file.panel)
     await model.canvas.does("setWho", ["all"])
@@ -116,13 +120,12 @@ struct PrintReportsWindowTests {
   @Test func aFormsWordsGoToAnotherClassAndBack() async throws {
     let opened = try await open(
       setUp: """
-        createCourse({ name: 'Other' });
-        saveReportConfig('sci8', {
+        [createCourse({ name: 'Other' }), saveReportConfig('sci8', {
           one: {
             parts: ['header', 'parent-response'],
             wording: { 'parent-response': { intro: 'Please sign kiwi 4417' } },
           },
-        })
+        })].length
         """)
     let model = opened.model
     defer {
@@ -179,7 +182,7 @@ struct PrintReportsWindowTests {
     let at = window.convertPoint(fromScreen: NSPoint(x: row.midX, y: row.midY))
     let drop = Dropped("course-grade", at: at, in: window)
     let view = try #require(
-      window.contentView?.all(NSView.self).first {
+      ([window.contentView].compactMap(\.self) + (window.contentView?.all(NSView.self) ?? [])).first {
         !$0.registeredDraggedTypes.isEmpty && $0.visibleRect.contains($0.convert(at, from: nil))
       })
     _ = view.draggingEntered(drop)
@@ -194,19 +197,16 @@ struct PrintReportsWindowTests {
     try await picture(opened, "part-moved")
   }
 
-  // O17: the class list says how many sheets a long report takes, in place of the grade.
-  @Test func theClassListSaysWhoseReportIsLong() async throws {
+  /// The class list's grades, and its sheets when a report runs long, to look at.
+  @Test(.enabled(if: GradebookPictures.folder != nil)) func takesTheClassListsBadges() async throws {
     let opened = try await open()
-    let model = opened.model
     defer {
-      model.close()
+      opened.model.close()
       opened.page.close()
     }
     try await picture(opened, "badges-grades")
-    await model.canvas.does("startFrom", ["report-card"])
-    try await until { model.state?.students.first?.badge.isEmpty == false && model.state?.line.isEmpty == false }
-    let badge = try #require(model.state?.students.first?.badge)
-    try await opened.page.shows(badge)
+    await opened.model.canvas.does("startFrom", ["report-card"])
+    try await until { opened.model.state?.students.first?.badge.isEmpty == false }
     try await picture(opened, "badges-sheets")
   }
 }

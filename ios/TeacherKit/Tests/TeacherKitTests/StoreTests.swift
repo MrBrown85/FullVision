@@ -53,6 +53,7 @@ struct StoreTests {
     for index in 0..<50 { store?.remove("class\(index)") }
     let photo = try #require(store?.put(Data(String(repeating: name, count: 1000).utf8), type: "image/jpeg"))
     #expect(store?.keep(#"[{"meta":{"id":"1","student":"\#(name)"},"photo":"\#(photo)"}]"#) == "")
+    #expect(store?.keep(copy: "report", String(repeating: name, count: 1000)) == true)
     #expect(try isInTheFiles())
 
     store?.wipe()
