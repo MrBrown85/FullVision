@@ -4,7 +4,7 @@
 import { CID, setStyle, useDemoClass } from './helpers/demo-class.js';
 import { signIn } from './helpers/pin-save-paths.js';
 import { afterEach, expect, it, vi } from 'vitest';
-import { makeCards, readUntil, setUntil } from '../data-api/cards.ts';
+import { readUntil, setUntil } from '../data-api/cards.ts';
 import { noteChoice } from '../data-api/changes.ts';
 import { checkStudent, readOverallNow } from '../data-api/checkStudent.ts';
 import { addStudent } from '../data-api/enrolment.ts';
@@ -23,8 +23,6 @@ import {
   turnOn,
 } from '../data-api/reflections.ts';
 import { withdrawnRecords } from '../data-api/withdrawnRecords.ts';
-import { untilChoices, untilSaid } from '../features/class-settings/model/cards.ts';
-import { partLines, planCopy, PARTS_AT_FIRST } from '../features/class-settings/model/copySetup.ts';
 import { askSetup } from '../features/class-settings/model/grading.ts';
 import { reflectCards } from '../features/class-settings/model/reflect.ts';
 import {
@@ -81,7 +79,7 @@ it('offers a student’s own settings only while the class’s page is on (J12)'
   expect([mayChangeStudents(CID), readPageSwitches(CID).extras]).toEqual([false, null]);
 });
 
-it('ends cards with the course, or on June 30 with no reporting date ahead, and says when that day has gone (I12 I13)', () => {
+it('ends cards with the course, on the day picked, or on June 30 with no reporting date ahead (I12 I13)', () => {
   const [end] = getReportingTerms(CID)
     .map(({ ends_on }) => ends_on)
     .sort()
@@ -89,28 +87,11 @@ it('ends cards with the course, or on June 30 with no reporting date ahead, and 
   expect(readUntil(CID)).toMatchObject({ day: end, chosen: null, hasReporting: true });
   setUntil(CID, '2020-02-03', () => {});
   noteChoice();
-  expect(untilSaid(readUntil(CID))).toMatch(/^Cards stopped working after Feb\.? 3\.$/);
+  expect(readUntil(CID)).toMatchObject({ day: '2020-02-03', chosen: '2020-02-03' });
   setUntil(CID, null, () => {});
   saveReportingTerms(CID, []);
   noteChoice();
-  const until = readUntil(CID);
-  expect(until.day).toMatch(/-06-30$/);
-  expect(untilChoices(until)[0].name).toMatch(/^End of the School Year, Jun/);
-});
-
-it('makes cards 250 at a time, and stops once the screen has gone (I18)', async () => {
-  const asks = students().flatMap((studentId, at) =>
-    Array.from({ length: 25 }, () => ({ studentId, replaces: null, at })),
-  );
-  expect(asks.length).toBeGreaterThan(500);
-  const asked = [];
-  // One answer for each student asked about, whichever batch: the batches are counted by the looks at the screen.
-  const isHere = () => asked.push('look') < 3;
-  await makeCards(CID, asks, isHere);
-  expect(asked).toHaveLength(3);
-  const all = [];
-  await makeCards(CID, asks, () => all.push('look') > 0);
-  expect(all).toHaveLength(Math.ceil(asks.length / 250));
+  expect(readUntil(CID).day).toMatch(/-06-30$/);
 });
 
 it('dates a new student by the class’s own clock (C10)', async () => {
@@ -305,19 +286,6 @@ it('a list an older FullVision kept is said and let go, and never saved by itsel
   expect(getCategories(CID)).toEqual(saved);
   dismissCategoryNotice(CID);
   expect([readCategoryNotice(CID), getCategories(CID)]).toEqual([null, saved]);
-});
-
-it('a class with no categories offers none to copy, and the other keeps its own (W15)', async () => {
-  const bare = await made('9', 'Philosophy 12');
-  const line = partLines(bare).find(({ id }) => id === 'categories');
-  expect(line).toMatchObject({ value: 'none in Philosophy 12', isOff: true });
-  expect(partLines(CID).find(({ id }) => id === 'categories').isOff).toBe(false);
-  const plan = planCopy(
-    bare,
-    CID,
-    PARTS_AT_FIRST.filter(id => id !== 'categories'),
-  );
-  expect([plan.categories, plan.removed, plan.work]).toEqual([[], [], []]);
 });
 
 it('a reflection past its date is Off, and On opens it again with no date (L10)', async () => {

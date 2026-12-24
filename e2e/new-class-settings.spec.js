@@ -426,12 +426,28 @@ test('a reflection that can’t be saved stays as it was typed (M20)', async ({ 
   await page.getByRole('textbox', { name: 'Option 1', exact: true }).fill('Labs');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Notes');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Quizzes');
   await answers(page, 'upsert_questionnaire', 'no');
   await page.getByRole('button', { name: 'Save, Keep Off' }).click();
   await expect(
     page.getByText('Could not save this reflection. Check the connection and try again.', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Exit Reflection');
+  const isAllThere = async () => {
+    for (const [box, typed] of [
+      ['Title', 'Exit Reflection'],
+      ['Question 1', 'What helped?'],
+      ['Option 1', 'Labs'],
+      ['Option 2', 'Notes'],
+      ['Option 3', 'Quizzes'],
+    ])
+      await expect(page.getByRole('textbox', { name: box, exact: true })).toHaveValue(typed);
+  };
+  await isAllThere();
+  // And from what this device kept.
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit question 1', exact: true }).click();
+  await isAllThere();
 });
 
 const menu = async (page, item) => {
