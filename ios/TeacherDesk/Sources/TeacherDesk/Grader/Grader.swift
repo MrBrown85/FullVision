@@ -302,7 +302,10 @@ final class Grader: Identifiable {
       if let refused = (try? await rules.tooLong(text)) ?? nil { return tell(refused) }
       resting?.cancel()
       typed = Typed(box: box, place: place, text: text, was: text)
-      await save(text, in: box, on: place)
+      do { try await save(text, in: box, on: place) } catch {
+        typed?.was = ""  // still in its box, to go again
+        return
+      }
       await load(self.place)
       if typed?.text == text { typed = nil }
     }

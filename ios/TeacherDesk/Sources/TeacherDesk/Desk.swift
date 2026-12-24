@@ -15,6 +15,8 @@ public final class Desk {
   private(set) var classId: Door.ClassId?
   private(set) var classes: [Door.ClassChoice] = []
   private(set) var saving: Door.Saving?
+  /// The saves that failed before they were queued, by name, until the same goes through or the dot is pressed.
+  private var lost: Set<String> = []
   /// There is no internet.
   private(set) var isOffline = false
   /// The server takes nothing more from this copy of the app: changes wait on this Mac for a newer one.
@@ -116,6 +118,8 @@ public final class Desk {
   @ObservationIgnored var lastTeacher: String?
   /// The reads of what the data layer holds, to tell one that comes back out of date.
   @ObservationIgnored private var reads = ReadOrder()
+  /// The class picked, until it is ready to show. The one before it stays on screen.
+  @ObservationIgnored private var picked: Door.ClassId?
 
   /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
   /// `resources` holds door-pack.js and print-page.html, which the app's build makes (scripts/build-door-pack.mjs).
@@ -126,11 +130,11 @@ public final class Desk {
   ) {
     BoxKeeper.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-    let (failures, lost) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    let (saves, hear) = AsyncStream.makeStream(of: (call: String, isKept: Bool).self)
     makeEngine = { store in
       Engine(
         store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() },
-        failed: CrashReports.engineError, notSaved: { lost.yield() })
+        failed: CrashReports.engineError, saved: { hear.yield(($0, $1)) })
     }
     self.account = account
     self.resources = resources
@@ -143,7 +147,7 @@ public final class Desk {
       for await _ in changes { await self?.changed() }
     }
     Task { [weak self] in
-      for await _ in failures { self?.saved.sayNotSaved() }
+      for await save in saves { self?.heard(of: save.call, isKept: save.isKept) }
     }
     let first = Task { [weak self] in
       for await online in connection {
@@ -227,8 +231,24 @@ public final class Desk {
     if error as? Engine.Failure != .stopped { phase = .failed }
   }
 
+  func heard(of save: String, isKept: Bool) {
+    if isKept { if lost.contains(save) { lost.remove(save) } } else { lost.insert(save) }
+  }
+
+  /// What the sync dot shows: where the saves are, and one that never reached the queue, which the data layer can't know.
+  var dot: Door.Saving? {
+    guard let saving, saving.state != .problem, !lost.isEmpty else { return saving }
+    return Door.Saving(state: .problem, words: "Some changes couldn’t be saved")
+  }
+
+  func trySavingAgain() {
+    lost = []
+    Task { try? await door.trySavingAgain() }
+  }
+
   /// Nothing of a class stays on screen.
   func empty() {
+    (lost, picked) = ([], nil)
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
@@ -267,12 +287,15 @@ public final class Desk {
   func openClass(_ id: Door.ClassId) async {
     guard id != classId, await mayLeaveWork() else { return }
     if case .student = place, await !mayLoseTyped() { return }
+    picked = id
+    _ = try? await door.openClass(id)
+    guard picked == id else { return }  // Another was picked since, and shows when it is ready.
     switch place {
     case .student, .addWork, .quiz: place = .page(.dashboard)
     case .page, .classSettings, .starters: break
     }
     commentOn = nil
-    _ = try? await door.openClass(id)
+    picked = nil
     await changed()
   }
 
@@ -295,7 +318,7 @@ public final class Desk {
     let locked = try? await door.isLocked()
     let name = try? await door.readTeacherName()
     guard reads.take(read) else { return }
-    if classId != now { classId = now }
+    if classId != now, picked == nil { classId = now }
     if let choices, classes != choices { classes = choices }
     if let state, saving != state { saving = state }
     if let offline, isOffline != offline { isOffline = offline }

@@ -79,10 +79,12 @@ extension Asked {
 
   private func answer(_ call: String, _ asked: [any Encodable]) async throws -> String? {
     do {
-      return try await engine.call(Self.script(call, asked))
+      let answer = try await engine.call(Self.script(call, asked))
+      if Self.saves.contains(call) { engine.saved(call, true) }
+      return answer
     } catch Engine.Failure.script(let words) {
       if let fault = Self.fault(words) { engine.failed("\(Self.name).\(call): \(fault)") }
-      if Self.saves.contains(call) { engine.notSaved() }
+      if Self.saves.contains(call) { engine.saved(call, false) }
       throw Engine.Failure.script(words)
     }
   }

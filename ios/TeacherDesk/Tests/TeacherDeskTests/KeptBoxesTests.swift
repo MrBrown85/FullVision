@@ -32,10 +32,13 @@ struct KeptBoxesTests {
     await model.finish()
     #expect(model.boxes.text(in: box, saved: "") == "7")
     #expect(try await desk.door.readMark(cell).points == was)
+    // The dot says so until it goes through (Colin, Dec 24 2026).
+    try await until { desk.dot?.state == .problem }
     try await mends("cardScoreLeft", desk)
     model.boxes.leave(box)
     await model.finish()
     #expect(try await desk.door.readMark(cell).points == 7 && !model.boxes.isTyped(box))
+    try await until { desk.dot?.state != .problem }
   }
 
   @Test func inTheGrader() async throws {

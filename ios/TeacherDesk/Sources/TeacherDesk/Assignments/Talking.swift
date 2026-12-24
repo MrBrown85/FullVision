@@ -28,7 +28,7 @@ final class Talking {
       }
       if let ask = step.ask { asked = Asked(talk: talk, ask: ask) }
       if let end = step.end {
-        if end == "failed" { desk.saved.sayNotSaved() }
+        desk.heard(of: "a talk", isKept: end != "failed")
         return end
       }
     }
