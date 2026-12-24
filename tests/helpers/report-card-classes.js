@@ -228,6 +228,9 @@ export function makeChoices(seed, CID) {
     withNoEvidence: yes(0.5),
     overall: yes(0.8),
     percent: yes(0.7),
+    change: yes(0.8),
+    pieces: yes(0.8),
+    lines: yes(0.8),
     leftOff: some(sections, 0.15).map(({ id }) => id),
     foldersLeftOff: some(competencyGroups, 0.15).map(({ id }) => id),
   };
@@ -237,6 +240,7 @@ export function makeChoices(seed, CID) {
   ];
   const assessments = {
     organize: pick(['list', 'category', 'month']),
+    perCompetency: 5,
     order: pick(['oldest', 'newest']),
     range,
     notYetAssessed: yes(0.7),
@@ -276,6 +280,9 @@ export function makeChoices(seed, CID) {
       noEvidence: competencies.withNoEvidence ? 'show' : 'hide',
       overall: competencies.overall,
       score: competencies.percent,
+      change: competencies.change,
+      assessed: competencies.pieces,
+      facts: competencies.lines,
       word: false,
     },
     assessments: {

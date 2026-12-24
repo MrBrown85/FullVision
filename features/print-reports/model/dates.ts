@@ -17,3 +17,6 @@ export function termDays(starts: string, ends: string): string {
   const first = starts.slice(0, 4) === ends.slice(0, 4) ? monthDay(starts) : fullDay(starts);
   return `${first} – ${fullDay(ends)}`;
 }
+
+/** "Friday, December 4". */
+export const weekdayOf = (day: string): string => said(day, { weekday: 'long', month: 'long', day: 'numeric' });

@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { StudentComment } from '../../../data-api/reportComments.ts';
-import { cardOf as cardFor, noteOf, readyOf } from '../model/comments.ts';
-import { NO_COMMENT } from '../model/empty.ts';
+import { cardOf, noteOf, readyOf } from '../model/comments.ts';
 
 const REPORTS = [
   { number: 1, name: 'Nov Report Card' },
@@ -18,22 +17,22 @@ const made = (own: Partial<StudentComment> = {}): StudentComment => ({
   earlier: [],
   ...own,
 });
-const LOADING = { title: 'Loading', hint: '', canTryAgain: false };
-const cardOf = (comment: StudentComment, reports: typeof REPORTS, tab: string) =>
-  cardFor(comment, reports, tab, LOADING);
 const approved = { isApproved: true, approvedOn: 'Dec 9' };
 
 it('says No Comment, else Needs Approval, else nothing, and marks an approved one (D2 D9)', () => {
-  expect(noteOf(made())).toEqual({ words: 'Needs Approval', isReady: false });
-  expect(noteOf(made(approved))).toEqual({ words: '', isReady: true });
-  expect(noteOf(made({ isWritten: false, text: '' }))).toEqual({ words: 'No Comment', isReady: false });
+  expect(noteOf(made())).toEqual({ words: 'Needs Approval', isReady: false, hasChanged: false });
+  expect(noteOf(made(approved))).toEqual({ words: '', isReady: true, hasChanged: false });
+  expect(noteOf(made({ isWritten: false, text: '' }))).toEqual({
+    words: 'No Comment',
+    isReady: false,
+    hasChanged: false,
+  });
 });
 
 it('never says No Comment of one that may not have loaded', () => {
   const unknown = made({ isWritten: null, text: null, isApproved: null, earlier: null });
-  expect(noteOf(unknown)).toEqual({ words: '', isReady: false });
-  expect(cardOf(unknown, REPORTS, '')).toMatchObject({ empty: LOADING, tabs: [], approved: '', copies: '' });
-  expect(cardOf(made({ isWritten: false, text: '' }), REPORTS, '').empty).toBe(NO_COMMENT);
+  expect(noteOf(unknown)).toEqual({ words: '', isReady: false, hasChanged: false });
+  expect(cardOf(unknown, REPORTS, '')).toMatchObject({ tabs: [], approved: '' });
 });
 
 it('counts the approved ones, and says so when that is all of them (C2 C3)', () => {
@@ -41,7 +40,7 @@ it('counts the approved ones, and says so when that is all of them (C2 C3)', () 
   expect(readyOf([made(approved), made(approved)])).toMatchObject({ isAll: true, words: 'All 2 Ready' });
 });
 
-it('has a tab for each earlier report with a comment, read only and not to be copied (K26)', () => {
+it('has a tab for each earlier report with a comment, read only (K26)', () => {
   const comment = made({
     ...approved,
     earlier: [2, 1].map(report => ({ report, text: `Said in ${report}`, isApproved: false })),
@@ -49,27 +48,16 @@ it('has a tab for each earlier report with a comment, read only and not to be co
   const own = cardOf(comment, REPORTS, '');
   // Report 2 has been taken out of the class since.
   expect(own.tabs.map(({ name }) => name)).toEqual(['This Report', 'Report 2', 'Nov Report Card']);
-  expect(own).toMatchObject({ approved: 'Approved Dec 9', earlier: '', copies: 'Ana works well.' });
+  expect(own).toMatchObject({ approved: 'Approved Dec 9', earlier: '', paragraphs: [] });
   const first = cardOf(comment, REPORTS, '1');
   expect(first).toMatchObject({ earlier: 'Nov Report Card · read only', paragraphs: ['Said in 1'] });
-  expect(first).toMatchObject({ approved: '', copies: '', chosen: '1' });
+  expect(first).toMatchObject({ approved: '', chosen: '1' });
   expect(cardOf(comment, REPORTS, '5')).toEqual(own);
   expect(cardOf(made(), REPORTS, '').tabs).toEqual([]);
 });
 
-it('counts characters, and keeps its paragraphs (K23)', () => {
-  expect(cardOf(made({ text: 'x'.repeat(1032) }), REPORTS, '').count).toBe('1,032 characters');
-  expect(cardOf(made({ text: 'x' }), REPORTS, '').count).toBe('1 character');
-  expect(cardOf(made({ text: 'One.\n\n \nTwo.\nThree.' }), REPORTS, '').paragraphs).toEqual(['One.', 'Two.\nThree.']);
-});
-
-it('shows a draft with old pronouns, and offers no copy of it (F19)', () => {
-  const old = made({ mayHaveOldPronouns: true, earlier: [{ report: 1, text: 'Before.', isApproved: true }] });
-  expect(cardOf(old, REPORTS, '')).toMatchObject({
-    mayHaveOldPronouns: true,
-    copies: '',
-    empty: null,
-    paragraphs: ['Ana works well.'],
-  });
-  expect(cardOf(old, REPORTS, '1').mayHaveOldPronouns).toBe(false);
+it('says the reason to look first, and marks an approved one with a sentence out of date (D2 D9)', () => {
+  expect(noteOf(made(), 'Same as Ben').words).toBe('Same as Ben');
+  expect(noteOf(made(approved), 'Sentence Out of Date')).toMatchObject({ isReady: true, hasChanged: true });
+  expect(noteOf(made(), 'Sentence Out of Date').hasChanged).toBe(false);
 });

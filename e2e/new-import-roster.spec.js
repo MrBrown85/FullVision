@@ -252,6 +252,48 @@ test('in a class with students, only what is ticked changes, and an undo spares 
   expect(await page.evaluate(() => window.getStudents('sci8').length)).toBe(count + 1);
 });
 
+test('a withdrawn student is offered Re-enrol, and the same name with a different number is asked about (G15)', async ({
+  page,
+}) => {
+  await open(page);
+  const { gone, asked, scores, month, count } = await page.evaluate(() => {
+    const all = window.getStudents('sci8');
+    const [first, second] = all;
+    const kept = JSON.stringify(window.getScores('sci8')[first.id]);
+    window.withdrawStudent('sci8', first.id);
+    const now = new Date().toLocaleDateString('en-CA', { month: 'long' });
+    return { gone: first, asked: second, scores: kept, month: now, count: all.length };
+  });
+  await button(page, 'Import Roster').click();
+  const row = (number, { firstName, lastName }) => `${number},${firstName},${lastName}\n`;
+  await choose(
+    page,
+    'october.csv',
+    `Student Number,First Name,Last Name\n${row(gone.studentNumber, gone)}${row('990009', asked)}`,
+  );
+  await expect(tab(page)).toContainText(`Withdrawn in ${month}`);
+  await expect(button(page, 'Save Changes')).toBeDisabled();
+  await tab(page)
+    .getByRole('checkbox', { name: `Re-enrol ${gone.firstName} ${gone.lastName}` })
+    .check();
+  await expect(tab(page)).toContainText('Re-enrol 1. Row 3 is left out until you choose.');
+  await button(page, 'New Student').click();
+  await expect(tab(page)).toContainText('Add 1, re-enrol 1.');
+  await button(page, 'Same Student').click();
+  await expect(tab(page)).toContainText('Re-enrol 1, update 1.');
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+  await button(page, 'Save Changes').click();
+  await expect(tab(page)).toContainText('1 re-enrolled, 1 updated.');
+  const now = await page.evaluate(
+    id => ({ all: window.getStudents('sci8'), kept: JSON.stringify(window.getScores('sci8')[id]) }),
+    gone.id,
+  );
+  expect(now.all.length).toBe(count);
+  expect(now.kept).toBe(scores);
+  expect(now.all.find(({ id }) => id === asked.id).studentNumber).toBe('990009');
+});
+
 test('fits at every width and in the wide font, and has no accessibility fault', async ({ page }) => {
   await open(page, true);
   const check = async what => {

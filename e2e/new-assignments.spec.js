@@ -20,8 +20,8 @@ const folderButton = (page, name) =>
     .first();
 const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 const classes = page => page.getByLabel('Select course');
-/** A day as a card writes it: "Oct 10, 2026". Demo Mode's days follow today's. */
-const DAY = '[A-Z][a-z]{2} \\d{1,2}, \\d{4}';
+/** A day as a card writes it: "Oct 10", with the year in another school year. Demo Mode's days follow today's. */
+const DAY = '[A-Z][a-z]{2} \\d{1,2}(, \\d{4})?';
 
 test.describe('in Demo Mode', () => {
   test.beforeEach(async ({ page }) => {
@@ -229,8 +229,9 @@ test('a class’s page never shows another class’s work, and a class with none
   ]);
   // A class with no modules has no folders: its cards are headings of the page itself.
   await expect(cards(page).getByRole('heading', { level: 2 })).toHaveText(['Tide Pools', 'Rock Cycle']);
-  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(now);
-  await expect(card(page, 'Tide Pools')).toContainText(new RegExp(`Competencies${day}$`));
+  // Today's work has no year; work of another school year has.
+  const short = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(now);
+  await expect(card(page, 'Tide Pools')).toContainText(new RegExp(`Competencies${short}$`));
   await expect(card(page, 'Rock Cycle')).toContainText('Mar 5, 2020 → Mar 9, 2020');
   await opener(page, 'Tide Pools').click();
 
