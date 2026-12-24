@@ -36,8 +36,13 @@ struct QuizKeysTests {
       if try await mark(each) == nil { unmarked = each }
     }
     let at = try #require(unmarked)
-    let before = page.places.keys.first { $0.hasPrefix(picks[at - 1].name) }
-    try page.press(try #require(before))
+    // A name is one button with its figure.
+    var before = ""
+    try await until {
+      before = page.words.first { $0.hasPrefix(picks[at - 1].name) && page.canPress($0) } ?? ""
+      return !before.isEmpty
+    }
+    try page.press(before)
     try await Task.sleep(for: .milliseconds(300))
     try page.key("\u{F701}", 125)
     try await Task.sleep(for: .milliseconds(300))
@@ -45,7 +50,7 @@ struct QuizKeysTests {
     try await until { try await mark(at) == true }
 
     // N12: pressed again, it comes off.
-    try page.press(try #require(before))
+    try page.press(before)
     try await Task.sleep(for: .milliseconds(300))
     try page.key("\u{F701}", 125)
     try await until { page.canPress("Complete") }
@@ -62,7 +67,13 @@ struct QuizKeysTests {
     let form = try #require(desk.making)
     let maker = form.quiz
     let page = SpokenWindow(NewAssessmentSheet(model: form).environment(desk))
-    defer { page.close() }
+    defer {
+      TypingTurn.end(page.window)
+      page.close()
+    }
+    // Tall enough for every question to be drawn.
+    page.window.setContentSize(NSSize(width: 860, height: 2000))
+    try await TypingTurn.take(page.window)
     try await until { maker.shown?.question != nil }
     for count in 2...4 {
       maker.list(.add, "true_false")
@@ -77,6 +88,7 @@ struct QuizKeysTests {
     try await Task.sleep(for: .milliseconds(300))
     try page.key("\r", 36)
     try await until { maker.shown?.open == rows[2] }
+    try #require(maker.shown?.open == rows[2], "The keyboard was on \(page.window.firstResponder.debugDescription)")
 
     maker.list(.done)
     try await until { maker.shown?.open.isEmpty == true }

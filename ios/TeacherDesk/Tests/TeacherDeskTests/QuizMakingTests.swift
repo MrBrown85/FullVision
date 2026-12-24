@@ -41,6 +41,8 @@ struct QuizMakingTests {
       }
       return form.isDone
     }
+    let wrong = form.quiz.shown.map { [$0.problem] + $0.rows.map(\.problem) } ?? []
+    #expect(form.isDone, "It wasn't saved: \([form.shown.problem, form.shown.stopWords] + wrong)")
     return asked
   }
 
