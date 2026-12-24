@@ -19,7 +19,8 @@ struct AddWorkTests {
   }
 
   /// Add Work on a piece of the sample class that has students with nothing in and one with photos of their own.
-  private func opened() async throws -> (desk: Desk, model: AddWorkModel) {
+  private func opened() async throws -> (desk: Desk, model: AddWorkModel) { try await Self.opened(mac) }
+  static func opened(_ mac: OneMac) async throws -> (desk: Desk, model: AddWorkModel) {
     let desk = try await PageInWindow.demoDesk(mac)
     let classId = try #require(desk.classId)
     desk.place = .page(.assignments)
@@ -30,7 +31,7 @@ struct AddWorkTests {
     return (desk, try #require(desk.work))
   }
 
-  private func page(_ words: String) -> CGImage? {
+  private static func page(_ words: String) -> CGImage? {
     let size = CGSize(width: 612, height: 792)
     let context = CGContext(
       data: nil, width: 612, height: 792, bitsPerComponent: 8, bytesPerRow: 0,
@@ -49,7 +50,8 @@ struct AddWorkTests {
     return context?.makeImage()
   }
 
-  private func file(_ name: String, _ pages: [String]) throws -> URL {
+  private func file(_ name: String, _ pages: [String]) throws -> URL { try Self.file(name, pages, in: folder) }
+  static func file(_ name: String, _ pages: [String], in folder: URL) throws -> URL {
     let url = folder.appending(path: name)
     let images = try pages.map { try #require(page($0)) }
     if name.hasSuffix(".pdf") {
