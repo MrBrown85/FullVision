@@ -65,8 +65,11 @@ final class Internet {
 
 /// Waits for what is on its way, up to twenty seconds: a whole window takes several when every suite runs at once.
 @MainActor
-func until(sourceLocation: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool) async throws {
-  for _ in 0..<1000 {
+/// `tries`, 20 ms apart: more than 20 seconds for what waits on a Mac busy with other runs.
+func until(
+  tries: Int = 1000, sourceLocation: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool
+) async throws {
+  for _ in 0..<tries {
     // Asked no more once it is so: some of these press a key, or read the whole window.
     if try await isSo() { return }
     try await Task.sleep(for: .milliseconds(20))

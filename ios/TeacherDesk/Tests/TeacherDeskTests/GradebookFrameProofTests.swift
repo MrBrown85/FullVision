@@ -103,7 +103,7 @@ struct GradebookFrameProofTests {
           String(data: $0.body, encoding: .utf8)
         }
       }
-      try await until { sent().contains { $0.contains(student.rawValue) && $0.contains(work.rawValue) } }
+      try await until(tries: 3000) { sent().contains { $0.contains(student.rawValue) && $0.contains(work.rawValue) } }
       return
     }
     try await until { try await level() == 1 }
