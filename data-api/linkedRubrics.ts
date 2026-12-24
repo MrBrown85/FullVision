@@ -99,7 +99,7 @@ export function duplicateRubric(classId: ClassId, rubricId: RubricId): RubricId 
 }
 
 /** A row taken off here that students are scored on there. It goes only if the teacher says so. */
-export interface LinkedRemoval {
+interface LinkedRemoval {
   readonly rowId: RowId;
   readonly name: string;
   readonly students: number;

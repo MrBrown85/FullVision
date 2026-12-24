@@ -12,7 +12,7 @@ import { LateWork as Rules } from '../shared/late-work.ts';
 import type { LateWork } from './workDates.ts';
 import { moveDates, storedDates } from './workDates.ts';
 
-export interface LateChoice {
+interface LateChoice {
   readonly id: LateWork;
   /** "Until End of Term" */
   readonly name: string;
@@ -62,7 +62,7 @@ export const readLateWork = kept((classId: ClassId): Readonly<Record<AssessmentI
 });
 
 /** Whether `day` can be the last day for work due on `due`: a whole date, and not before it. */
-export const canBeUntil = (day: string, due: string): boolean => Rules.validUntil(day, due);
+const canBeUntil = (day: string, due: string): boolean => Rules.validUntil(day, due);
 
 /** Sets it on each piece it can apply to, and leaves the rest. Answers with how many, and the way back. */
 export function setLateWork(

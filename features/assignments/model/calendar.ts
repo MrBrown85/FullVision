@@ -75,7 +75,7 @@ export function closeOf(
   return late === 'term' ? (dayOf(termEndOf(classId, isoOf(d))) ?? Infinity) : Infinity;
 }
 
-export function pieceFrom(
+function pieceFrom(
   classId: ClassId,
   { id, title, isDraft, moduleId }: Pick<Assignment, 'id' | 'title' | 'isDraft' | 'moduleId'>,
   dates: WorkDates,

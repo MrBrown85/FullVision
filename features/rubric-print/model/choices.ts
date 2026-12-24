@@ -6,16 +6,8 @@ import type { NameOnSheet } from '../../../data-api/rubricSheets.ts';
 import { LABELS } from './labels.ts';
 
 export type SheetSize = 'full' | 'half' | 'quarter';
-export type Who = 'unprinted' | 'changed' | 'scored' | 'all' | 'pick';
-export const PARTS = [
-  'description',
-  'overall',
-  'feedback',
-  'criterionComments',
-  'codes',
-  'checks',
-  'nextSteps',
-] as const;
+type Who = 'unprinted' | 'changed' | 'scored' | 'all' | 'pick';
+const PARTS = ['description', 'overall', 'feedback', 'criterionComments', 'codes', 'checks', 'nextSteps'] as const;
 export type Part = (typeof PARTS)[number];
 
 export interface RubricChoices {

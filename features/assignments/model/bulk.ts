@@ -24,7 +24,7 @@ import type { WorkAsked } from './asked.ts';
 import { matching } from './list.ts';
 
 export type BulkSort = 'title' | 'module' | 'category' | 'assigned' | 'due' | 'factor';
-export type BulkScoring = 'rubric' | 'competencies' | 'points' | 'complete' | 'dibels';
+type BulkScoring = 'rubric' | 'competencies' | 'points' | 'complete' | 'dibels';
 
 /** What the teacher has asked of the list. It is let go when the class changes or the page opens again. */
 export interface BulkAsked {
@@ -79,7 +79,7 @@ export interface BulkRow {
   readonly late: LateShown | null;
 }
 
-export interface BulkChoice<Id> {
+interface BulkChoice<Id> {
   readonly id: Id;
   readonly name: string;
 }
@@ -102,7 +102,7 @@ export interface BulkList {
   readonly isAllTicked: boolean;
 }
 
-export const SCORINGS: readonly BulkChoice<BulkScoring>[] = [
+const SCORINGS: readonly BulkChoice<BulkScoring>[] = [
   { id: 'rubric', name: 'Rubric' },
   { id: 'competencies', name: 'Competencies' },
   { id: 'points', name: 'Points' },
@@ -156,7 +156,7 @@ function isShown(row: BulkRow, asked: BulkAsked, terms: readonly Term[]): boolea
 }
 
 /** Rows with nothing there go last, whichever way it runs. Ties keep the class's order. */
-export function sorted(rows: readonly BulkRow[], asked: BulkAsked, names: ReadonlyMap<string, string>) {
+function sorted(rows: readonly BulkRow[], asked: BulkAsked, names: ReadonlyMap<string, string>) {
   const { sort, isDown } = asked;
   if (!sort) return rows;
   const valueOf = (row: BulkRow): string | number => {

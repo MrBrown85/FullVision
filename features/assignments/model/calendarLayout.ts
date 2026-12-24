@@ -158,7 +158,7 @@ export const lanesOf = (pieces: readonly CalendarPiece[], start: number): Lanes 
   );
 
 /** A stretch of a bar in one week. */
-export interface BarPart {
+interface BarPart {
   /** due: assigned to due. late: striped. fade: its first late day, fading out. last: the day it ends, alone. */
   readonly kind: 'due' | 'late' | 'fade' | 'last';
   readonly from: number;

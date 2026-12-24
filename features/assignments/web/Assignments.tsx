@@ -11,7 +11,7 @@ import type { CheckPlans } from '../model/bringIn.ts';
 import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Told } from '../model/told.ts';
-import { done, said } from '../model/told.ts';
+import { done, refused } from '../model/told.ts';
 import css from './Assignments.module.css';
 import { BringIn } from './BringIn.tsx';
 import { BulkEdit } from './bulk/BulkEdit.tsx';
@@ -62,7 +62,8 @@ export function Assignments(props: Props) {
       else leads.print(id, (words, change) => told.tell(done(words, change)));
     },
   };
-  const rubrics = () => leads.openRubrics(({ words, change }) => told.tell(change ? done(words, change) : said(words)));
+  const rubrics = () =>
+    leads.openRubrics(({ words, change }) => told.tell(change ? done(words, change) : refused(words)));
   return (
     <PageContext value={shared}>
       <Views {...props} page={page} onOver={setOver} onRubrics={rubrics} />
@@ -73,7 +74,7 @@ export function Assignments(props: Props) {
           onAdd={picked => {
             setOver(null);
             bringIn(classId, picked, leads.check)
-              .then(words => told.tell(said(words)))
+              .then(words => told.tell(refused(words)))
               .catch(reportError);
           }}
           onClose={() => setOver(null)}
