@@ -3,23 +3,20 @@
 import { kept, keptForStudent, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import './layer.ts';
 import {
-  _safeLSSet,
   assessmentCellValue,
   assessmentCourseWorth,
-  factoredPoints,
-  formatFactor,
-  formatPoints,
   formatPointsPercent,
-  getPointsScore,
-  getViewPref,
-  GraderQuiz,
-  parsePointsInput,
   pieceTotal,
   pointsPossibleFor,
-  PROF_LABELS,
-  refusedPointsText,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { factoredPoints, formatFactor, formatPoints, parsePointsInput, PROF_LABELS } from '../shared/constants.ts';
+import { _safeLSSet } from '../shared/data-local-copies.ts';
+import { getPointsScore } from '../shared/data-scoring.ts';
+import { getViewPref } from '../shared/data-term-ratings.ts';
+import { GraderQuiz } from '../shared/grader-quiz.ts';
+import { refusedPointsText } from '../shared/points-typed.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 

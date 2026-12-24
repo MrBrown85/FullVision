@@ -4,19 +4,13 @@
 // (data-api/quizLoads.ts), which answers the same: false when any of them didn't come.
 import type { AssessmentId, ClassId } from './ids.ts';
 import { readAssessments } from './assessments.ts';
-import {
-  _isUuid,
-  _quizOnServer,
-  _quizProbe,
-  _safeLSSet,
-  _safeParseLS,
-  getAssessmentStudentWork,
-  getQuizTries,
-  GraderQuiz,
-  loadQuiz,
-  loadQuizTries,
-  probeQuizzes,
-} from './layer.ts';
+import './layer.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
+import { getQuizTries, loadQuizTries } from '../shared/data-quiz-tries.ts';
+import { _quizOnServer, _quizProbe, loadQuiz, probeQuizzes } from '../shared/data-quizzes.ts';
+import { getAssessmentStudentWork } from '../shared/data-student-work.ts';
+import { _isUuid } from '../shared/data-utilities.ts';
+import { GraderQuiz } from '../shared/grader-quiz.ts';
 import { fieldsOf, listOf } from './check.ts';
 
 /** How many are asked for at once, as GraderQuiz does. */

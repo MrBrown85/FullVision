@@ -1,7 +1,8 @@
 // Report a Problem: a report to whoever looks after FullVision. It is sent as every save is, so one written with no
 // internet waits on this device and goes later, and the sync dot shows it until then.
 import { fieldsOf } from './check.ts';
-import { submitSupportReport } from './layer.ts';
+import './layer.ts';
+import { submitSupportReport } from '../shared/data-server-calls.ts';
 
 export interface Report {
   /** The name of the page the teacher was on. */
