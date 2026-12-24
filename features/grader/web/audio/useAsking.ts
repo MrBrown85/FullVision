@@ -16,9 +16,9 @@ export function useAsking(session: Session, rows: readonly Row[]) {
     /** Null while nothing is asked. */
     at,
     newest,
-    ask: () => {
+    /** Here, or at another moment of it. */
+    ask: (time = session.time()) => {
       if (session.isFirst) return;
-      const time = session.time();
       if (at !== null) setAt(null);
       else if (rows.length) setAt(time);
       else add(time, null);

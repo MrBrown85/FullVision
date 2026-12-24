@@ -9,6 +9,8 @@ const SAID = [
   'noGrade',
   'rowsUnknown',
   'marksSaid',
+  'makingOther',
+  'noWords',
   'yourComment',
   'timeRefused',
   'wantFileWhy',
@@ -49,7 +51,7 @@ it('writes every label in Title Case, and what it says in plain sentences', () =
       .filter(
         word =>
           /^[a-z]/.test(word) &&
-          !['a', 'and', 'in', 'on', 'at', 'with', 'from', 'it', 'as', 'by', 'for', 'the', 'to'].includes(word),
+          !['a', 'and', 'in', 'on', 'at', 'with', 'from', 'it', 'of', 'as', 'by', 'for', 'the', 'to'].includes(word),
       );
     expect(lower.length > 0, name).toBe(isSaid);
   }

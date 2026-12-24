@@ -10,6 +10,7 @@ import { Again, PartTitle, Strip, WhoSpoke } from './PartsOf.tsx';
 import { KeysBox, RecordingBar } from './RecordingBar.tsx';
 import css from './RecordingPane.module.css';
 import type { Session } from './session.ts';
+import { Transcript } from './Transcript.tsx';
 import type { Row } from './Transport.tsx';
 import { Transport } from './Transport.tsx';
 import { useAsking } from './useAsking.ts';
@@ -34,7 +35,7 @@ export function RecordingPane(props: RecordingPaneProps) {
   const { card } = session;
   const pane = useRef<HTMLElement>(null);
   const asking = useAsking(session, rows);
-  const keys = useListeningKeys(pane, session, asking.ask);
+  const keys = useListeningKeys(pane, session, () => asking.ask());
   const nameOf = (rowId: RowId | null) => rows.find(row => row.rowId === rowId)?.name ?? '';
   const about = { session, nameOf, newest: asking.newest };
   const room: CSSProperties = { '--covered': `${covered}px`, '--in-view': `${width - covered}px` };
@@ -93,7 +94,7 @@ function Played(
           total={card.total}
           rows={rows}
           asking={asking.at}
-          onAsk={asking.ask}
+          onAsk={() => asking.ask()}
           onPick={asking.pick}
           onClose={asking.stop}
         />
@@ -103,6 +104,7 @@ function Played(
           </p>
         )}
         <MomentList session={session} nameOf={nameOf} newest={newest} title={LABELS.onRecording} />
+        <Transcript session={session} card={card} onComment={asking.ask} />
       </div>
       {card.list && <WhoSpoke session={session} card={card} />}
     </>

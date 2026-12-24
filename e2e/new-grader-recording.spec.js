@@ -1,7 +1,9 @@
 // A recording in the new Grader: played, commented on at a moment, and sent as a link. Demo Mode's short samples.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
-import { card, grader, level, openGradebook, openGrader } from './new-grader.js';
+import { card, grader, level, nameShown, openGradebook, openGrader, step } from './new-grader.js';
 
 const [PRIYA, LIAM, PIECE] = ['Priya Kaur', 'Liam Chen', 'Plate Tectonics Presentation'];
 const [ANALYSIS, PRESENT] = ['Critical Analysis', 'Presentation'];
@@ -89,4 +91,50 @@ test('a link opens in a tab of its own, and takes a comment at a time typed in (
   await side(page).getByRole('textbox', { name: 'At', exact: true }).fill('2:14');
   await press(page, 'Add').click();
   await expect.poll(() => kept(page, 'Chen')).toEqual([[134_000, 'Louder here.']]);
+});
+
+/** In place of the worker that writes the words out: the model isn't in a test. */
+const WORDS = `self.onmessage = async ({ data: { type, id } }) => {
+  if (type === 'prepare') self.postMessage({ type: 'ready' });
+  await new Promise(done => setTimeout(done, 700));
+  if (type === 'segment') self.postMessage({ type: 'chunks', id, chunks: [
+    { s: 0, e: 3, text: 'Plates move slowly.' },
+    { s: 4, e: 7, text: 'They meet at boundaries.' },
+  ] });
+};`;
+
+test('a transcript made here is kept for the student it was begun for, for the teacher alone, and takes a comment (K2 K3 K7 K9 K12)', async ({
+  page,
+}) => {
+  const model = readFileSync(resolve(__dirname, '../scripts/transcribe-model.json'), 'utf8');
+  await page.route('**/shared/transcribe-worker.js', to => to.fulfill({ contentType: 'text/javascript', body: WORDS }));
+  await page.route('**/models/transcribe/**', to => to.fulfill({ contentType: 'application/json', body: model }));
+  await open(page, PRIYA);
+  await press(page, 'Transcript').click();
+  await press(page, 'Make a Transcript Here').click();
+  await expect(side(page).getByRole('progressbar', { name: 'Transcript Progress' })).toBeVisible();
+  await step(page, 'Next').click();
+  await expect(nameShown(page)).not.toHaveText(PRIYA);
+  const made = () =>
+    page.evaluate(() => {
+      const { items } = JSON.parse(localStorage.getItem('gb-student-recordings-sci8'));
+      const mine = items.filter(each => each.transcript);
+      return mine.map(({ aid, sid, transcript, rec }) => [aid, sid, transcript.by, rec.transcript]);
+    });
+  await expect.poll(made).toEqual([['sci8a5', 'st9', 'teacher', null]]);
+  await step(page, 'Previous').click();
+  await expect(side(page)).toContainText('Made on Your Computer · Not Checked by the Students');
+  await expect(side(page)).toContainText('You Only');
+
+  const comment = press(page, 'Comment on These Words');
+  await expect(comment).toBeDisabled();
+  await side(page)
+    .getByRole('button', { name: /They meet at boundaries/ })
+    .first()
+    .click();
+  await press(page, 'Pause').click();
+  await comment.click();
+  await page.getByRole('option', { name: 'No Criterion' }).click();
+  await page.keyboard.type('Which three?');
+  await expect.poll(() => kept(page, 'Kaur')).toContainEqual([4000, 'Which three?']);
 });
