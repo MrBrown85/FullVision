@@ -44,16 +44,23 @@ const LIGHTER = [
   "TypeChips .type[aria-pressed='true'][data-type='strength']",
 ];
 
-const found = { darker: [], lighter: [] };
+const found = { darker: [], lighter: [], palerLines: [] };
 for (const folder of ['app', 'features', 'ui'])
-  for (const name of readdirSync(resolve(ROOT, folder), { recursive: true }).filter(each => each.endsWith('.css')))
-    postcss.parse(readFileSync(resolve(ROOT, folder, name), 'utf8')).walkDecls('color', ({ parent, value }) => {
+  for (const name of readdirSync(resolve(ROOT, folder), { recursive: true }).filter(each => each.endsWith('.css'))) {
+    const css = postcss.parse(readFileSync(resolve(ROOT, folder, name), 'utf8'));
+    css.walkDecls('color', ({ parent, value }) => {
       const place = `${name.split('/').at(-1).split('.')[0]} ${parent.selector.replace(/\s+/g, ' ')}`;
       if (/var\(--(level|(mark|score)-[1-4])\)/.test(value)) found.lighter.push(place);
       // A link and a Done mark take a level's darker colour too, and are no grade.
       if (value === 'var(--level-words)' || (/var\(--mark-[1-4]-words\)/.test(value) && place.includes('data-level')))
         found.darker.push(place);
     });
+    css.walkDecls(/^border/, ({ parent, value }) => {
+      if (parent.selector.includes('draft') && /var\(--(level|mark-[1-4])\)/.test(value))
+        found.palerLines.push(`${name} ${parent.selector}`);
+    });
+  }
 
 it('the darker colour is on these', () => expect(found.darker.sort()).toEqual(DARKER.sort()));
 it('the lighter colour is on these, and no more', () => expect(found.lighter.sort()).toEqual(LIGHTER.sort()));
+it('a draft’s dashed line is in its words’ colour', () => expect(found.palerLines).toEqual([]));
