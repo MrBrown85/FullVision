@@ -20,6 +20,15 @@
 }
 
 @media (max-width: 600px) {
+  /* Beside the count, in the room that is left (Bar.module.css). A tap gives all of it. */
+  .chip {
+    grid-row: 2;
+    grid-column: 3;
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
   .late {
     display: none;
   }

@@ -154,6 +154,43 @@ for (const [work, width, height, font] of [
     }
   });
 
+for (const work of [CHECKLISTS, RUBRIC])
+  test(`a pick that makes a returned grade a Draft moves no criterion, on ${work}, at any width`, async ({ page }) => {
+    await openGrader(page, HANNAH, work);
+    const cards = () =>
+      grader(page)
+        .locator('h3')
+        .evaluateAll(all => all.map(each => each.getBoundingClientRect().toJSON()));
+    const row = work === RUBRIC ? FIRST : INQUIRY;
+    for (const [width, height] of [
+      [400, 720],
+      [800, 600],
+      [1024, 768],
+      [1440, 900],
+    ])
+      for (const isAtEnd of [false, true]) {
+        await page.setViewportSize({ width, height });
+        await grader(page)
+          .locator('h3')
+          .nth(isAtEnd ? -1 : 0)
+          .evaluate(each => each.scrollIntoView({ block: isAtEnd ? 'end' : 'start', behavior: 'instant' }));
+        await expect(foot(page)).not.toContainText('Not returned yet.');
+        const before = await cards();
+        // By a press that scrolls nothing.
+        await level(page, row, 'Emerging').dispatchEvent('click');
+        await expect(foot(page)).toContainText('Saved. Not returned yet.');
+        expect(await cards(), `${width} by ${height}, ${isAtEnd ? 'last' : 'first'}`).toEqual(before);
+        await returnNext(page).click();
+        await expect(nameShown(page)).not.toHaveText(HANNAH);
+        await step(page, 'Previous').click();
+        await level(page, row, 'Developing').click();
+        await returnNext(page).click();
+        await expect(nameShown(page)).not.toHaveText(HANNAH);
+        await step(page, 'Previous').click();
+        await expect(nameShown(page)).toHaveText(HANNAH);
+      }
+  });
+
 for (const [width, height] of [
   [400, 720],
   [800, 600],
@@ -222,36 +259,81 @@ test('beside the name is where the student comes among those ‹ and › go thro
   await expect(count).toHaveText(before);
 });
 
+/** The last two have long names and work in on paper, the longest chip a student alone has. A link may be in from the
+    rest, so they have none. */
+const withPaper = page =>
+  page.evaluate(() => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    const work = JSON.parse(localStorage.getItem('gb-student-work-sci8'));
+    work.assessments.find(each => each.id === 'sci8a4').takes_link = true;
+    const one = work.submissions.find(each => each.assessment_id === 'sci8a4');
+    for (const student of students.filter(({ lastName }) => ['Wong', 'Zhao'].includes(lastName))) {
+      Object.assign(student, { firstName: 'Jaswinder-Alexander', preferred: '' });
+      work.submissions.push({ ...one, id: `demo-sub-${student.id}-paper`, enrollment_id: student.id, on_paper: true });
+    }
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+    localStorage.setItem('gb-student-work-sci8', JSON.stringify(work));
+  });
+
 for (const font of FONTS)
-  test(`on a phone the name has its own line, and the arrows and Done never move, ${font} font`, async ({ page }) => {
+  test(`on a phone the name has its own line, and ‹, › and Done never move or go under anything, ${font} font`, async ({
+    page,
+  }) => {
+    await withPaper(page);
     await openLong(page);
     await (await cell(page, 'Cece Adeyemi', CHECKLISTS)).click();
     await page.setViewportSize({ width: 400, height: 720 });
     await useFont(page, font);
     const bar = grader(page).locator('header');
-    const still = [step(page, 'Previous'), step(page, 'Next'), bar.getByRole('button', { name: 'Done' })];
+    const [back, next] = [step(page, 'Previous'), step(page, 'Next')];
+    const still = [back, next, bar.getByRole('button', { name: 'Done' })];
+    const chip = bar.getByRole('button', { name: /^(Handed In|Not In)/ });
     const edges = part => part.evaluate(each => each.getBoundingClientRect().toJSON());
+    /** At its middle, and near each edge and corner. */
+    const isOnTop = part =>
+      part.evaluate(each => {
+        const { left, top, width, height } = each.getBoundingClientRect();
+        const across = [left + 4, left + width / 2, left + width - 4];
+        const down = [top + 4, top + height / 2, top + height - 4];
+        return across.every(x => down.every(y => each.contains(document.elementFromPoint(x, y))));
+      });
     const at = await Promise.all(still.map(edges));
     const { x, y, height } = await edges(nameShown(page));
-    const { height: tall } = await edges(bar);
     const cut = [];
-    const chips = new Set();
-    for (let n = 1; n <= 8; n++) {
+    const chips = [];
+    for (let n = 1; n <= 27; n++) {
       const count = bar.getByText(`${n} of 27`, { exact: true });
       await expect(count).toBeVisible();
       expect(await Promise.all(still.map(edges)), `student ${n}`).toEqual(at);
       expect(await edges(nameShown(page)), `student ${n}`).toMatchObject({ x, y, height });
       expect((await edges(count)).y).toBeGreaterThanOrEqual(y + height);
-      if (await nameShown(page).evaluate(each => each.scrollWidth > each.clientWidth))
-        cut.push(await nameShown(page).innerText());
-      chips.add(await bar.getByRole('button').evaluateAll(all => all.length));
-      await step(page, 'Next').click();
+      expect(await Promise.all(still.map(isOnTop)), `student ${n}`).toEqual([true, true, true]);
+      const isCut = await nameShown(page).evaluate(each => each.scrollWidth > each.clientWidth);
+      if (isCut) cut.push(await nameShown(page).innerText());
+      chips.push((await chip.count()) ? await chip.getAttribute('aria-label') : '');
+      // Low on it, which is beside the chip.
+      if (n < 27) await next.click({ position: { x: 6, y: height + 6 } });
     }
-    expect(tall).toBeLessThanOrEqual(49);
-    // With a chip beside the count, and without one.
-    expect(chips.size).toBe(2);
-    // Only the long name gives way, and on its own line.
-    if (font === 'page') expect(cut).toEqual(['Hannah-Alexandrina Berg']);
+    expect((await edges(bar)).height).toBeLessThanOrEqual(49);
+    expect(chips.slice(-2)).toEqual(['Handed In on Paper', 'Handed In on Paper']);
+    expect(chips).toContain('');
+    // Only the long names give way, and on their own line.
+    if (font === 'page')
+      expect(cut).toEqual([
+        'Hannah-Alexandrina Berg',
+        'Jaswinder-Alexander Gill',
+        'Jaswinder-Alexander Wong',
+        'Jaswinder-Alexander Zhao',
+      ]);
+
+    // The least room of all: To Return in Show too.
+    await level(page, INQUIRY, 'Emerging').click();
+    await show(page).click();
+    await page.getByRole('menuitemradio', { name: /^To Return/ }).click();
+    await expect(show(page)).toHaveText(/^To Return/);
+    await expect(chip).toBeVisible();
+    expect(await Promise.all(still.map(isOnTop))).toEqual([true, true, true]);
+    expect((await edges(chip)).right).toBeLessThanOrEqual((await edges(next)).left);
   });
 
 for (const [width, font] of SIZES)
