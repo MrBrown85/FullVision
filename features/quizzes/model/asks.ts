@@ -1,5 +1,7 @@
 // What the card asks before it changes more than one student's marks, or what can't be taken back.
 import type { LastConfirm, QuizPlan, QuizUpdated } from '../../../data-api/quizConfirm.ts';
+import type { ToReturn } from '../../../data-api/returns.ts';
+import { returnWords } from '../../../data-api/returns.ts';
 import type { QuizQuestion, QuizRow } from '../../../data-api/quizQuestions.ts';
 import type { QuizScoring, QuizStudent } from '../../../data-api/quizzes.ts';
 import { plural } from './card.ts';
@@ -65,6 +67,12 @@ export function confirmedWords(last: LastConfirm, scoring: QuizScoring): string 
   const { deed, count } = last;
   if (deed === 'marks') return updatedWords({ students: count, returned: 0, hasMoved: false }, scoring);
   return `${plural(count, unitOf(scoring).toLowerCase())} ${deed}.`;
+}
+
+/** Return 3 Graded: the drafts waiting on this quiz, named, and who is left out with an answer still to assess. */
+export function returnAsk({ students, who, leftOut }: ToReturn): Ask {
+  const { label, question } = returnWords(students.length);
+  return { title: question, message: [who, leftOut].filter(Boolean).join(' '), yes: label };
 }
 
 /** On one student: the button for theirs, where Use It beside a level isn't enough. '' for none. */

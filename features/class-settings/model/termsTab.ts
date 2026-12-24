@@ -88,17 +88,17 @@ const STARTS: readonly StartChoice[] = [
   { id: 'blank', name: LABELS.blank },
 ];
 
-/** "Report 1–4 on the Reports page match these terms." Or what the data layer won't take. */
+/** "Report 1–4 on the Reporting page match these terms." Or what the data layer won't take. */
 export function reportsSaid(terms: readonly TermDates[]): string {
   const numbered = numberTerms(terms);
   const problem = termsError(numbered);
   if (problem) return problem;
   const [first, last] = [numbered[0]?.number, numbered.at(-1)?.number];
   if (first === undefined || last === undefined) return LABELS.noTerms;
-  if (numbered.length === 1) return `Report ${first} on the Reports page matches these terms.`;
+  if (numbered.length === 1) return `Report ${first} on the Reporting page matches these terms.`;
   const isRun = last - first === numbered.length - 1;
   const numbers = isRun ? `${first}–${last}` : numbered.map(({ number }) => number).join(', ');
-  return `Report ${numbers} on the Reports page match these terms.`;
+  return `Report ${numbers} on the Reporting page match these terms.`;
 }
 
 /** A report's questionnaires stay with its number: hidden when no term has it, and under other dates when they move. */
