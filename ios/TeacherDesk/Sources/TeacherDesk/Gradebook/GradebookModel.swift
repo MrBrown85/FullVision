@@ -59,6 +59,8 @@ final class GradebookModel {
 
   /// Saves the score still being typed: the rows and columns are about to change under its box.
   @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
+  /// Whether a key pressed in the grid is still being answered, or waits its turn.
+  @ObservationIgnored var isAnswering: @MainActor () -> Bool = { false }
 
   @ObservationIgnored private var read: Read?
   @ObservationIgnored private var isTrying = false
@@ -101,9 +103,17 @@ final class GradebookModel {
   var view: Rules.View {
     get { choices?.view ?? .scores }
     set {
-      choose(view: newValue)
-      chosen = nil
+      // Changing it lets go of the cell. Keys still being answered were pressed on that cell, so they are saved first.
+      guard isAnswering() else { return turn(to: newValue) }
+      Task {
+        await finish()
+        turn(to: newValue)
+      }
     }
+  }
+  private func turn(to view: Rules.View) {
+    choose(view: view)
+    chosen = nil
   }
   var search: String {
     get { choices?.search ?? "" }
