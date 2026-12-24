@@ -28,7 +28,9 @@ struct StudentPage: View {
         notice(nil, Labels.archived) {
           Link(Labels.openToday, destination: StudentLinks.page(model.classId, studentId))
         }
-      case .failed: notice(Labels.failed, Labels.failedWhy) {}
+      case .failed:
+        NothingToShow(title: Labels.failed, hint: Labels.failedWhy) { Task { try? await desk.door.trySavingAgain() } }
+          .frame(maxHeight: .infinity)
       case .coming, .closed: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .found, nil:
         StudentBar(model: model, shown: page?.shown)
@@ -50,13 +52,13 @@ struct StudentPage: View {
         }
       }
     }
+    .reads(asked) {
+      try await model.read(asked)
+      if !Task.isCancelled { await model.look() }
+    }
     .foregroundStyle(Look.text)
     .navigationTitle("FullVision — \(page?.shown?.student.name ?? Labels.student)")
     .focusedSceneValue(model)
-    .task(id: asked) {
-      await model.read(asked)
-      if !Task.isCancelled { await model.look() }
-    }
   }
 
   private func notice(_ title: String?, _ words: String, @ViewBuilder _ way: () -> some View) -> some View {

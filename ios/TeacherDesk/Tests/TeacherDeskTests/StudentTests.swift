@@ -128,19 +128,19 @@ struct StudentTests {
     let all = try await PageInWindow.students(desk)
     let model = StudentModel(desk, PageInWindow.studentClass)
     desk.place = .student(all[0].id)
-    await model.read(.init(student: all[0].id, tab: "", version: 0))
+    try await model.read(.init(student: all[0].id, tab: "", version: 0))
     #expect(model.shown?.student.id == all[0].id)
     desk.place = .student(all[1].id)
     #expect(model.shown == nil && model.page(of: all[1].id) == nil)
     // An answer for a student the teacher has left is dropped.
-    await model.read(.init(student: all[0].id, tab: "", version: 0))
+    try await model.read(.init(student: all[0].id, tab: "", version: 0))
     #expect(model.shown == nil)
-    await model.read(.init(student: all[1].id, tab: "", version: 0))
+    try await model.read(.init(student: all[1].id, tab: "", version: 0))
     #expect(model.shown?.student.id == all[1].id)
   }
 
-  // A student made a moment ago stays, on the same tab, when the server names them; the student list keeps its pick.
-  @Test func aNewStudentsPageFollowsTheirId() async throws {
+  // A student made a moment ago is followed to the id the server gives them, and the tab is kept.
+  @Test func aNewStudentsIdIsFollowedAndTheirTabKept() async throws {
     let page = try await PageInWindow.student(
       mac, setUp: "saveStudents('sci8', [...getStudents('sci8'), { ...getStudents('sci8')[0], id: 'stnew1' }])")
     defer { page.close() }
@@ -169,29 +169,8 @@ struct StudentTests {
     try await desk.door.showTerm(PageInWindow.studentClass, term: 1)
     try #require(try await PageInWindow.studentSays(desk, of: id).figures != year)
     let model = StudentModel(desk, PageInWindow.studentClass)
-    await model.read(.init(student: id, tab: "", version: 0))
+    try await model.read(.init(student: id, tab: "", version: 0))
     #expect(model.shown?.figures == year)
-  }
-
-  // Another class is open: this one opens, once. An archived one says so and opens today's.
-  @Test(arguments: [false, true]) func theClassOpensUnlessItIsArchived(_ isArchived: Bool) async throws {
-    let desk = try await PageInWindow.demoDesk(
-      mac,
-      setUp: """
-        saveCourses({ ...COURSES, sci8b: { ...COURSES.sci8, id: 'sci8b', name: 'Block B', archived: \(isArchived) } }),
-        saveStudents('sci8b', getStudents('sci8')), saveAssessments('sci8b', getAssessments('sci8'))
-        """)
-    let id = try await PageInWindow.students(desk)[0].id
-    desk.place = .student(id)
-    let other = Door.ClassId(rawValue: "sci8b")
-    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: other, studentId: id))
-    defer { page.close() }
-    try await page.shows(isArchived ? Labels.archived : Labels.writeComments)
-    #expect(try await desk.door.openClassId() == (isArchived ? PageInWindow.studentClass : other))
-    if isArchived {
-      try page.spoken.press(Labels.openToday)
-      #expect(page.opened == ["https://fullvision.ca/student?id=\(id.rawValue)&course=sci8b"])
-    }
   }
 
   // A5 B1 B3 C10: what opens in today's FullVision, the way back, and a student who isn't in the class.

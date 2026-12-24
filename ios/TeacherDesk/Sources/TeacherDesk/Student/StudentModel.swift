@@ -20,6 +20,8 @@ final class StudentModel {
   private var answeredFor: Door.StudentId?
   @ObservationIgnored private var hadWork = false
   @ObservationIgnored private var isYear = false
+  @ObservationIgnored private var hasBeenOpen = false
+  @ObservationIgnored private var opening: Task<Void, any Error>?
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
@@ -31,29 +33,40 @@ final class StudentModel {
     if case .student(let id) = desk.place { page(of: id)?.shown } else { nil }
   }
 
-  func read(_ asked: Asked) async {
+  func read(_ asked: Asked) async throws {
     let link = Rules.StudentPageLink(tab: asked.tab, observation: "", hadWork: hadWork)
-    func ask() async -> Rules.StudentPageRead? {
-      try? await desk.door.rules.readStudentPage(classId, studentId: asked.student, link: link)
+    func ask() async throws -> Rules.StudentPageRead {
+      try await desk.door.rules.readStudentPage(classId, studentId: asked.student, link: link)
     }
-    var now = await ask()
+    var now = try await ask()
+    if now.state != .closed { hasBeenOpen = true }
     // Only as the page opens: a class picked while it is up is on its way to its own page.
-    if answer == nil, now?.state == .closed {
-      _ = try? await desk.door.openClass(classId)
-      now = await ask()
+    if !hasBeenOpen {
+      try await open()
+      now = try await ask()
     }
     // Before it is drawn, so no term's figures show first.
-    if !isYear, now?.shown != nil {
-      try? await desk.door.showYear(classId)
+    if !isYear, now.shown != nil {
+      try await desk.door.showYear(classId)
       isYear = true
-      now = await ask()
+      now = try await ask()
     }
-    guard let now, !Task.isCancelled, desk.place == .student(asked.student) else { return }
+    guard !Task.isCancelled, desk.place == .student(asked.student) else { return }
     if now.shown?.figures.work != nil { hadWork = true }
     let id = now.shown?.student.id ?? asked.student
     (answer, answeredFor) = (now, id)
     // One made a moment ago, by the id the server has given them: the student list follows.
     if id != asked.student { desk.place = .student(id) }
+  }
+
+  /// Once, whichever reads wait on it. One that failed is asked for again by the next read.
+  private func open() async throws {
+    let one = opening ?? Task { _ = try await desk.door.openClass(classId) }
+    opening = one
+    do { try await one.value } catch {
+      if opening == one { opening = nil }
+      throw error
+    }
   }
 
   /// Asks the server for what students sent since.

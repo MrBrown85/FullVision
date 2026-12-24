@@ -66,10 +66,11 @@ final class SpokenWindow {
     return menu
   }
 
+  /// A tab is a radio button to VoiceOver.
   private func button(_ name: String) -> NSObject? {
     parts(of: front).first {
       let names = [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityTitle")]
-      return ["AXButton", "AXLink"].contains(Self.asked($0, "accessibilityRole") as? String)
+      return ["AXButton", "AXLink", "AXRadioButton"].contains(Self.asked($0, "accessibilityRole") as? String)
         && names.contains { $0 as? String == name }
     }
   }

@@ -1,0 +1,119 @@
+import Foundation
+import TeacherKitTesting
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.StudentLabels
+
+/// The Student page while its class opens, and when it can't.
+@MainActor
+struct StudentOpeningTests {
+  private let mac: OneMac
+  init() throws { mac = try OneMac() }
+
+  // Another class is open: this one opens, once. An archived one says so and opens today's.
+  @Test(arguments: [false, true]) func theClassOpensUnlessItIsArchived(_ isArchived: Bool) async throws {
+    let (desk, id) = try await beforeAnotherClass(isArchived)
+    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: other, studentId: id))
+    defer { page.close() }
+    try await page.shows(isArchived ? Labels.archived : Labels.writeComments)
+    #expect(try await desk.door.openClassId() == (isArchived ? PageInWindow.studentClass : other))
+    if isArchived {
+      try page.spoken.press(Labels.openToday)
+      #expect(page.opened == ["https://fullvision.ca/student?id=\(id.rawValue)&course=sci8b"])
+    }
+  }
+
+  // One that can't be opened, or read, says so and can be tried again.
+  @Test func aClassThatCannotBeOpenedOrReadCanBeTriedAgain() async throws {
+    let (desk, id) = try await beforeAnotherClass()
+    let engine = desk.door.engine
+    _ = try await engine.call(
+      "void (window.opens = switchActiveCourse, switchActiveCourse = () => Promise.reject(new Error('No room.')))")
+    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: other, studentId: id))
+    defer { page.close() }
+    try await page.shows(Labels.failed)
+    #expect(page.has(Labels.failedWhy) && !page.has(Labels.notFound))
+    _ = try await engine.call("void (switchActiveCourse = opens)")
+    try page.spoken.press(Shared.tryAgain)
+    try await page.shows(Labels.writeComments)
+    #expect(!page.has(Labels.failed))
+    _ = try await engine.call(
+      """
+      void (window.reads = FullVisionRules.readStudentPage,
+        FullVisionRules.readStudentPage = () => { throw new Error('No room.'); }, setActiveTerm('sci8b', null))
+      """)
+    try await page.shows(Labels.failed)
+    _ = try await engine.call("void (FullVisionRules.readStudentPage = reads)")
+    try page.spoken.press(Shared.tryAgain)
+    try await page.shows(Labels.writeComments)
+  }
+
+  // Another class picked before this one arrived is on its way to its own page: no failure, and this one isn't asked for
+  // again.
+  @Test func anOpeningThatLosesToAnotherPickGivesWay() async throws {
+    let (desk, id) = try await beforeAnotherClass()
+    _ = try await desk.door.engine.call(
+      "void (window.asks = 0, switchActiveCourse = () => { asks += 1; return Promise.resolve(false); })")
+    let model = StudentModel(desk, other)
+    for version in 0..<2 { try await model.read(.init(student: id, tab: "", version: version)) }
+    #expect(model.page(of: id)?.state == .closed)
+    #expect(try await desk.door.engine.value(Int.self, "asks") == 1)
+  }
+
+  // The server refuses the class: that is what the page says, not that the student isn't in it.
+  @Test func aClassThatDidNotLoadCanBeTriedAgain() async throws {
+    let one = try OneClassChanged()
+    one.serve(mac)
+    mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
+    let page = PageInWindow(try await mac.signedIn(), at: .student(try first(of: one)))
+    defer { page.close() }
+    try await page.shows(Labels.failed)
+    #expect(!page.has(Labels.notFound))
+    mac.server.allow("get_class_bundle")
+    try page.spoken.press(Shared.tryAgain)
+    try await page.shows(Labels.writeComments)
+    #expect(!page.has(Labels.failed) && page.studentTabs.count >= 5)
+  }
+
+  @Test func aClassOnItsWaySaysNothingOfItYet() async throws {
+    let one = try OneClassChanged()
+    let next = one.another(2, "Science 9")
+    one.serve(mac, others: [next])
+    let (desk, id) = (try await mac.signedIn(), try first(of: one))
+    desk.place = .student(id)
+    let loads = mac.server.count("get_class_bundle")
+    mac.server.hold("get_class_bundle")
+    let nextId = Door.ClassId(rawValue: try #require(next["id"] as? String))
+    let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: nextId, studentId: id))
+    defer { page.close() }
+    try await until { mac.server.count("get_class_bundle") > loads }
+    for _ in 0..<10 {
+      #expect(![Labels.notFound, Labels.failed, Labels.writeComments].contains(where: page.has))
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    mac.server.letGo("get_class_bundle")
+    try await page.shows(Labels.writeComments)
+  }
+
+  private let other = Door.ClassId(rawValue: "sci8b")
+
+  /// Demo Mode's class is open, and `other` has the same students. The first of them is picked.
+  private func beforeAnotherClass(_ isArchived: Bool = false) async throws -> (Desk, Door.StudentId) {
+    let desk = try await PageInWindow.demoDesk(
+      mac,
+      setUp: """
+        saveCourses({ ...COURSES, sci8b: { ...COURSES.sci8, id: 'sci8b', name: 'Block B', archived: \(isArchived) } }),
+        saveStudents('sci8b', getStudents('sci8')), saveAssessments('sci8b', getAssessments('sci8'))
+        """)
+    let id = try await PageInWindow.students(desk)[0].id
+    desk.place = .student(id)
+    return (desk, id)
+  }
+
+  private func first(of one: OneClassChanged) throws -> Door.StudentId {
+    Door.StudentId(rawValue: try #require(one.list("students").first?["id"] as? String))
+  }
+}
