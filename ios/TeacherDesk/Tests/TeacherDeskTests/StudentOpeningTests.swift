@@ -166,6 +166,6 @@ struct StudentOpeningTests {
   }
 
   private func first(of one: OneClassChanged) throws -> Door.StudentId {
-    Door.StudentId(rawValue: try #require(one.list("students").first?["id"] as? String))
+    Door.StudentId(rawValue: try #require(one.list("students").first?["enrollment_id"] as? String))
   }
 }
