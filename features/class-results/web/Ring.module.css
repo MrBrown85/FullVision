@@ -15,24 +15,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
   pointer-events: none;
 }
 
 .middle > b {
   font-size: 26px;
-  line-height: 1;
 }
 
 .middle[data-level] > b {
   color: var(--level);
 }
 
-/* Two words go one over the other, clear of the ring. */
 .middle > span {
-  width: min-content;
   color: var(--text-2);
   font-size: var(--text-xs);
-  line-height: 1.15;
-  text-align: center;
 }

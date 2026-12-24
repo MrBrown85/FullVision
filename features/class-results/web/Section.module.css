@@ -89,10 +89,3 @@
     gap: 22px;
   }
 }
-
-/* How much is filled is only its colour, so it keeps it when the system takes a page's colours away. */
-@media (forced-colors: active) {
-  .track {
-    forced-color-adjust: none;
-  }
-}

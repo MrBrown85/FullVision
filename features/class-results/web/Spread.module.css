@@ -123,11 +123,3 @@
   font-size: 11px;
   transform: translateX(-50%);
 }
-
-/* A bar or a dot is only its colour, so it keeps it when the system takes a page's colours away. */
-@media (forced-colors: active) {
-  .stack > i,
-  .dot {
-    forced-color-adjust: none;
-  }
-}
