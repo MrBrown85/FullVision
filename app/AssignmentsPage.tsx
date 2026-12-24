@@ -208,11 +208,12 @@ function useLeads(classId: ClassId, linked: Linked) {
 }
 
 /** Where Class Results leads. */
-const resultWays = (classId: ClassId, { editPage }: Ways) => ({
+const resultWays = (classId: ClassId, { editPage, go }: Ways) => ({
   studentPage: (id: StudentId) => studentAt(classId, id),
   editPage,
   printPage: (print: AssessmentId) => printAt(classId, print),
   observationsPage: '/observations',
+  openGradebook: (course: ClassId) => go(`/gradebook?${new URLSearchParams({ course }).toString()}`),
   questionPage: (quiz: AssessmentId, question: QuestionId) => quizAt(classId, quiz, { question }),
 });
 
