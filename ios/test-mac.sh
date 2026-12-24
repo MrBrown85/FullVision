@@ -54,13 +54,17 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests' &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
 # The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
 # the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
 tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
+# The Grader's by themselves. The one that types in the comment lost its letters twice beside the other suites (Dec 23
+# 2026) and never without them: most likely a box in another test's window took the keyboard, which takes it out of the
+# Grader's.
+tested TeacherDesk --filter GraderTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests
