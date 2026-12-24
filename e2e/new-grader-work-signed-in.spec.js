@@ -6,9 +6,6 @@ import { grader, grid, openGrader, status, step } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
 import { ALICE, server, workSeed } from './work-stand-in.js';
 
-// The wide font is a style the page's own rules would refuse.
-test.use({ bypassCSP: true });
-
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 const pictures = page => side(page).getByRole('img');
 
@@ -251,37 +248,42 @@ test('the chip opens nothing where nothing is in, or where the work already has 
   await expect(chipOf(page, /^Added by you/)).not.toHaveAttribute('aria-expanded');
 });
 
-test('on a phone the chip that opens work covers nothing beside it, and nothing covers it', async ({ page }) => {
-  await open(page, { answers: listComesLate });
-  await openGrader(page, 'Alice Anderson', 'Piece 1');
-  await page.evaluate(() => window.__come());
-  const bar = grader(page).locator('header');
-  const chip = chipOf(page, /^Added by you/);
-  await expect(chip).toHaveAttribute('aria-expanded', 'false');
-  const buttons = [chip, step(page, 'Previous'), step(page, 'Next'), bar.getByRole('button', { name: 'Done' })];
-  /** At its middle and near each end. */
-  const isOnTop = part =>
-    part.evaluate(each => {
-      const { left, top, width, height } = each.getBoundingClientRect();
-      return [left + 4, left + width / 2, left + width - 4].map(x =>
-        each.contains(document.elementFromPoint(x, top + height / 2)),
-      );
-    });
-  const all = [true, true, true];
-  for (const width of [400, 320])
-    for (const font of FONTS) {
-      await page.setViewportSize({ width, height: 720 });
-      await useFont(page, font);
-      const at = `${width} ${font}`;
-      expect(await Promise.all(buttons.map(isOnTop)), at).toEqual([all, all, all, all]);
-      expect(await isOnTop(bar.getByText('1 of 2', { exact: true })), at).toEqual(all);
-      // Its arrow is whole, however little room the words have.
-      const [inside, arrow] = [await chip.boundingBox(), await chip.locator('svg').boundingBox()];
-      expect(arrow.width, at).toBe(10);
-      expect(arrow.x + arrow.width, at).toBeLessThanOrEqual(inside.x + inside.width);
-    }
-  await chip.click();
-  await expect(pictures(page)).toHaveCount(1);
+test.describe('in the wide font too', () => {
+  // It is a style the page's own rules would refuse. The other tests keep those rules.
+  test.use({ bypassCSP: true });
+
+  test('on a phone the chip that opens work covers nothing beside it, and nothing covers it', async ({ page }) => {
+    await open(page, { answers: listComesLate });
+    await openGrader(page, 'Alice Anderson', 'Piece 1');
+    await page.evaluate(() => window.__come());
+    const bar = grader(page).locator('header');
+    const chip = chipOf(page, /^Added by you/);
+    await expect(chip).toHaveAttribute('aria-expanded', 'false');
+    const buttons = [chip, step(page, 'Previous'), step(page, 'Next'), bar.getByRole('button', { name: 'Done' })];
+    /** At its middle and near each end. */
+    const isOnTop = part =>
+      part.evaluate(each => {
+        const { left, top, width, height } = each.getBoundingClientRect();
+        return [left + 4, left + width / 2, left + width - 4].map(x =>
+          each.contains(document.elementFromPoint(x, top + height / 2)),
+        );
+      });
+    const all = [true, true, true];
+    for (const width of [400, 320])
+      for (const font of FONTS) {
+        await page.setViewportSize({ width, height: 720 });
+        await useFont(page, font);
+        const at = `${width} ${font}`;
+        expect(await Promise.all(buttons.map(isOnTop)), at).toEqual([all, all, all, all]);
+        expect(await isOnTop(bar.getByText('1 of 2', { exact: true })), at).toEqual(all);
+        // Its arrow is whole, however little room the words have.
+        const [inside, arrow] = [await chip.boundingBox(), await chip.locator('svg').boundingBox()];
+        expect(arrow.width, at).toBe(10);
+        expect(arrow.x + arrow.width, at).toBeLessThanOrEqual(inside.x + inside.width);
+      }
+    await chip.click();
+    await expect(pictures(page)).toHaveCount(1);
+  });
 });
 
 test('at 600 px the chip that says what came in stays, and Late goes (B23)', async ({ page }) => {

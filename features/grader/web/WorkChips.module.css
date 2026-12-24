@@ -43,6 +43,7 @@
   .chip {
     grid-row: 2;
     grid-column: 3;
+    overflow: hidden;
     max-width: 100%;
   }
 
