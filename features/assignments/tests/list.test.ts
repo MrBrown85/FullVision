@@ -160,6 +160,23 @@ it('says a class with none has none, with what to do next (D26)', () => {
   expect(listOf(listed(works), NOTHING_ASKED).empty).toBeNull();
 });
 
+it('calls a chip with a tip by its name and its tip, and by its full name where it has one (D22)', () => {
+  const crt = { code: 'CRT', name: 'Critical & Reflective Thinking', colour: '', words: '' };
+  const { chips, counts } = cardOf(
+    madeWork('Quiz', {
+      scoring: 'points',
+      points: '10',
+      coreCompetencies: [crt],
+      counts: { missing: 0, toGrade: 1, toReturn: 0, returned: 0 },
+    }),
+  );
+  expect([...chips.slice(1), ...counts].map(({ spoken }) => spoken)).toEqual([
+    '10 Points: Scored in points.',
+    'CRT, Critical & Reflective Thinking: Core Competency',
+    '', // no tip: it is read as its own words
+  ]);
+});
+
 it('offers a quiz only to a class whose students have their page to take it on (D26)', () => {
   expect(listOf(listed([]), NOTHING_ASKED).mayMakeQuiz).toBe(true);
   expect(listOf(listed([], { studentsHavePage: false }), NOTHING_ASKED).mayMakeQuiz).toBe(false);

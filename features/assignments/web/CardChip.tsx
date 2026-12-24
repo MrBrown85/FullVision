@@ -34,7 +34,7 @@ function TipChip(props: {
   readonly looks: { readonly className: string; readonly style: CSSProperties };
   readonly says: ReactNode;
 }) {
-  const { name, about, tip } = props.chip;
+  const { about, tip, spoken } = props.chip;
   const on = useRef<HTMLButtonElement>(null);
   const [isTold, setTold] = useState(false);
   const [show, hide] = [() => setTold(true), () => setTold(false)];
@@ -47,7 +47,7 @@ function TipChip(props: {
       type="button"
       ref={on}
       {...props.looks}
-      aria-label={`${about === name ? name : `${name}, ${about}`}: ${tip}`}
+      aria-label={spoken}
       onPointerEnter={show}
       onPointerLeave={hide}
       onFocus={show}

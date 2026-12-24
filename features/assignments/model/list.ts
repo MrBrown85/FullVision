@@ -57,6 +57,8 @@ export interface WorkChip {
   /** The tip's first line, where it is not the chip's own name. */
   readonly about: string;
   readonly tip: string;
+  /** What one with a tip is called to a screen reader: its name, what that is where it says more, and the tip. */
+  readonly spoken: string;
   /** Its own colours, '' for its look's. */
   readonly fill: string;
   readonly words: string;
@@ -132,6 +134,7 @@ const chip = (look: WorkChip['look'], name: string, tip = '', more: Partial<Work
   name,
   about: name,
   tip,
+  spoken: tip && `${[name, more.about].filter(Boolean).join(', ')}: ${tip}`,
   fill: '',
   words: '',
   edge: '',

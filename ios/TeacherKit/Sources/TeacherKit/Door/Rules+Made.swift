@@ -1028,14 +1028,16 @@ extension Rules {
     public var name: String
     public var about: String
     public var tip: String
+    public var spoken: String
     public var fill: String
     public var words: String
     public var edge: String
-    public init(look: Look, name: String, about: String, tip: String, fill: String, words: String, edge: String) {
+    public init(look: Look, name: String, about: String, tip: String, spoken: String, fill: String, words: String, edge: String) {
       self.look = look
       self.name = name
       self.about = about
       self.tip = tip
+      self.spoken = spoken
       self.fill = fill
       self.words = words
       self.edge = edge
