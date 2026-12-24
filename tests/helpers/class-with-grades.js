@@ -1,0 +1,150 @@
+/**
+ * Classes fast-check makes up, for the tests that hold a new page to today's grades: every grading style, scoring and
+ * calculation, groups, drafts, work Missing, Excused and Late, own totals, levels set by hand, categories worth nothing,
+ * two courses, withdrawn students and terms. `seedClass` puts one in memory under a class id not used before.
+ */
+import * as fc from 'fast-check';
+
+const MOST = 6;
+const TAGS = ['T1', 'T2', 'T3'];
+const each = arbitrary => fc.array(arbitrary, { minLength: MOST, maxLength: MOST });
+
+const mark = fc.record({
+  level: fc.option(fc.integer({ min: 1, max: 4 })),
+  mod: fc.constantFrom(-1, 0, 1),
+  ownTotal: fc.constantFrom(null, null, 16), // of the piece's 20
+  part: fc.option(fc.double({ min: 0, max: 1, noNaN: true })),
+  status: fc.constantFrom(null, null, null, 'NS', 'EXC', 'LATE'),
+});
+const piece = fc.record({
+  kind: fc.constantFrom('proficiency', 'proficiency', 'points', 'points', 'complete', 'rubric'),
+  isPair: fc.boolean(),
+  tagIds: fc.subarray(TAGS),
+  isDraft: fc.constantFrom(false, false, false, true),
+  category: fc.nat(2), // 0 is worth nothing, 2 is none
+  date: fc.constantFrom('', '2026-10-01', '2026-12-01', '2027-03-01'),
+  marks: each(mark),
+});
+
+/** Term dates: under way ends long after today; over ended before it. */
+export const TERMS = {
+  none: [],
+  'under way': [
+    ['Term 1', '2026-09-08', '2026-11-15'],
+    ['Term 2', '2026-11-16', '2099-06-30'],
+  ],
+  over: [
+    ['Term 1', '2026-09-08', '2026-10-15'],
+    ['Term 2', '2026-10-16', '2026-11-30'],
+  ],
+};
+export const termsOf = rows =>
+  rows.map(([label, starts_on, ends_on], i) => ({ ordinal: i + 1, label, starts_on, ends_on }));
+
+export const madeUpClass = fc.record({
+  gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
+  gradeLevel: fc.constantFrom('', '8', '9', '10', '11-12'),
+  roundPercent: fc.constantFrom(undefined, undefined, true, false),
+  calcMethod: fc.constantFrom('average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'),
+  size: fc.constantFrom(0, 1, MOST, MOST, MOST),
+  withdrawn: fc.boolean(),
+  overrides: each(fc.constantFrom(null, null, null, 1, 3)),
+  bases: each(fc.constantFrom(null, null, null, 'ie')),
+  courses: fc.constantFrom('one', 'two', 'two, equally'),
+  folder: fc.constantFrom('none', 'as one', 'apart'),
+  terms: fc.constantFrom(...Object.keys(TERMS)),
+  termInView: fc.constantFrom(null, null, 1, 2),
+  pieces: fc.array(piece, { maxLength: 6 }),
+});
+
+/** A student's scores on one piece, on each thing it is scored by. A pair shares the first one's level. */
+export function scoresOn({ kind, tagIds, isPair, date, marks }, i, s) {
+  const { level, mod, part, ownTotal } = marks[isPair && s === 1 ? 0 : s];
+  const isLevel = kind === 'proficiency' || kind === 'rubric';
+  const points = part === null ? null : Math.round(part * (ownTotal ?? 20) * 4) / 4;
+  const score = isLevel ? level : kind === 'points' ? points : part === null ? null : Number(part >= 0.5);
+  if (score === null) return [];
+  const keys = kind === 'rubric' ? TAGS.map(id => 'C' + id) : tagIds.length ? tagIds : [UNLINKED_TAG_ID];
+  return keys.map(tagId => ({
+    assessmentId: 'a' + i,
+    tagId,
+    score,
+    mod: isLevel ? normalizeScoreMod(score, mod) : 0,
+    ...(kind === 'points' && ownTotal && { outOf: ownTotal }),
+    date: date || '2026-10-01',
+    type: 'summative',
+    note: '',
+  }));
+}
+
+function seedSettings(cid, made) {
+  const { gradingSystem, gradeLevel, calcMethod, courses, folder, terms, roundPercent } = made;
+  COURSES[cid] = { id: cid, name: 'Science', gradingSystem, gradeLevel, calcMethod };
+  _cache.learningMaps[cid] = {
+    _customized: true,
+    subjects: [
+      { id: 'SCI', name: 'Science' },
+      { id: 'SOC', name: 'Socials' },
+    ],
+    competencyGroups: [{ id: 'g1', name: 'Folder', sortOrder: 0 }],
+    sections: TAGS.map((id, i) => ({
+      id: 'sec' + id,
+      subject: i && courses !== 'one' ? 'SOC' : 'SCI',
+      name: 'Group ' + id,
+      tags: [{ id, code: id, label: id }],
+      ...(i < 2 && folder !== 'none' && { groupId: 'g1' }),
+    })),
+  };
+  _cache.categories[cid] = [0, 60].map((weight, i) => ({ id: 'c' + i, name: 'Cat ' + i, weight, displayOrder: i }));
+  _cache.courseConfigs[cid] = {
+    calcMethod,
+    coursesCountEqually: courses === 'two, equally',
+    foldersCountAsOne: folder === 'as one',
+    reportingTerms: termsOf(TERMS[terms]),
+    ...(roundPercent !== undefined && { roundPercent }),
+  };
+  const criteria = TAGS.map((id, i) => ({ id: 'C' + id, name: id, competencyId: id, tagIds: [id], displayOrder: i }));
+  _cache.rubrics[cid] = [{ id: 'R1', name: 'Lab', criteria }];
+}
+
+export function seedClass(cid, made) {
+  seedSettings(cid, made);
+  const ids = Array.from({ length: made.size }, (_, i) => 's' + i);
+  _cache.students[cid] = ids.map((id, i) => ({ id, firstName: 'Ana ' + i, lastName: 'O’Brien', designations: [] }));
+  _cache.assessments[cid] = made.pieces.map(({ kind, tagIds, isDraft, isPair, category, date }, i) => ({
+    id: 'a' + i,
+    title: 'Work ' + i,
+    date,
+    scoreMode: kind === 'rubric' ? 'proficiency' : kind,
+    maxPoints: kind === 'complete' ? 1 : 20,
+    tagIds: kind === 'rubric' ? TAGS : tagIds,
+    ...(kind === 'rubric' && { rubricId: 'R1' }),
+    ...(isPair && { collaboration: 'pair', pairs: [['s0', 's1']] }),
+    isDraft,
+    categoryId: category < 2 ? 'c' + category : null,
+  }));
+  for (const kind of ['statuses', 'scores', 'overrides', 'termRatings']) _cache[kind][cid] = {};
+  ids.forEach((id, s) => {
+    made.pieces.forEach(({ marks }, i) => {
+      if (marks[s].status) _cache.statuses[cid][`${id}:a${i}`] = marks[s].status;
+    });
+    _cache.scores[cid][id] = made.pieces.flatMap((each, i) => scoresOn(each, i, s));
+    if (made.overrides[s]) _cache.overrides[cid][id] = { secT1: { level: made.overrides[s], reason: 'Seen' } };
+    if (made.bases[s]) _cache.termRatings[cid][id] = { 'term-1': { reportingBasis: made.bases[s] } };
+  });
+  setActiveTerm(cid, made.termInView);
+  clearProfCache();
+  if (made.withdrawn && made.size > 2) withdrawStudent(cid, 's2');
+}
+
+/** Every grade as the page shows it, for the year so far and on each report: { 'term student': text }. */
+export function gradesShown(cid) {
+  const terms = [null, ...getReportingTerms(cid).map(term => term.ordinal)];
+  const all = {};
+  for (const term of terms)
+    readAsOfTerm(cid, term, () => {
+      for (const { id } of getStudents(cid))
+        all[`${term} ${id}`] = studentGradeSummary(cid, id, viewedReportTerm(cid)).text;
+    });
+  return all;
+}

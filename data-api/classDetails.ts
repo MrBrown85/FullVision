@@ -3,6 +3,8 @@ import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
 import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
+import type { GradeMove } from './gradeMoves.ts';
+import { gradeMoves } from './gradeMoves.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
@@ -92,8 +94,9 @@ export async function readClassAgain(classId: ClassId): Promise<void> {
   tellData('data');
 }
 
-/** What the teacher types about a class. Its grade level is not here: it can change how a percent rounds. */
-export type TypedDetail = 'name' | 'block' | 'description' | 'lateWork';
+/** What the teacher types about a class. A new grade level can move grades: `movesOfGradeLevel` says whose, and is asked
+    first. */
+export type TypedDetail = 'name' | 'grade' | 'block' | 'description' | 'lateWork';
 export type DetailRefusal = 'not allowed' | 'blank name';
 
 /** Null when it is saved, trimmed. Everything but the name can be emptied. */
@@ -102,7 +105,12 @@ export function saveClassDetail(classId: ClassId, detail: TypedDetail, typed: st
   const text = typed.trim();
   if (detail === 'name' && !text) return 'blank name';
   if (detail === 'block') updateCourse(classId, { block: normalizeCourseBlock(text) });
+  else if (detail === 'grade') updateCourse(classId, { gradeLevel: text });
   else if (detail === 'lateWork') updateCourse(classId, { lateWorkPolicy: text || null });
   else updateCourse(classId, { [detail]: text });
   return null;
 }
+
+/** Whose grades would change with this grade level: Show the % As follows it until a teacher sets it. */
+export const movesOfGradeLevel = (classId: ClassId, typed: string): readonly GradeMove[] =>
+  gradeMoves(classId, { course: { gradeLevel: typed.trim() } });

@@ -135,6 +135,9 @@ import '../shared/rubric-scale.ts';
 /** Loaded when a teacher asks for the file (allMyData.ts), so no page carries it. */
 export const loadAllMyData = () => import('../shared/all-my-data.ts');
 
+/** The same, for a class's backup file (backup.ts). */
+export const loadBackupRules = () => import('../shared/backup-restore.ts');
+
 export {
   assessmentCellValue,
   courseGradeMode,
@@ -143,6 +146,7 @@ export {
   pointsPossibleFor,
   setActiveTerm,
 } from '../shared/calc.ts';
+export { _swapProfCaches, readAsOfTerm } from '../shared/calc.ts';
 export { getActiveTerm, studentGradeSummary, studentRosterBadges, viewedReportTerm } from '../shared/calc.ts';
 export {
   classColumnAverage,
@@ -221,16 +225,25 @@ export {
 } from '../shared/constants.ts';
 export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
-export { getTermRatings } from '../shared/data-term-ratings.ts';
+export { getReportConfig, getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
-export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
+export { assessmentNeedsCategory, categoryCalcMode, getCategories, saveCategories } from '../shared/data-categories.ts';
 export {
+  _clearCourseLocalState,
   courseBlockLabel,
   courseDisplayName,
+  createCourse,
   getPickerCourses,
   getGradingScale,
   getReportingTerms,
+  normalizeTermOrdinals,
+  REPORTING_TERMS_MAX,
+  reportingTermsError,
+  saveReportingTerms,
+  semesterTwoStart,
+  termsInSpan,
+  termSpanOf,
   normalizeCourseBlock,
   sortCoursesByBlock,
   switchActiveCourse,
@@ -239,7 +252,7 @@ export {
 export { _classBundleEnabled, _classFresh, _pageLocks, ensureClassFresh } from '../shared/data-class-bundle.ts';
 export { _refreshState } from '../shared/data-server-changes.ts';
 export { _useSupabase } from '../shared/data-state.ts';
-export { submitSupportReport } from '../shared/data-server-calls.ts';
+export { _writesEnabled, submitSupportReport } from '../shared/data-server-calls.ts';
 export { hearData, tellData } from '../shared/data-heard.ts';
 export {
   inDemoMode,
@@ -248,7 +261,15 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
-export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
+export {
+  getGroupedSections,
+  getLearningMap,
+  getSectionForTag,
+  getSections,
+  getTagById,
+  saveLearningMap,
+  withFreshLearningMapIds,
+} from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
   _olderObservationsLoading,
@@ -257,6 +278,7 @@ export {
   getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
+  getQuickObs,
   resolveTag,
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
@@ -267,21 +289,31 @@ export { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText, _classUnavailable } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
+export { getCourseConfig, saveCourseConfig } from '../shared/data-config-settings.ts';
+export { getOverrides } from '../shared/data-overrides.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
-export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
+export { getRubricById, getRubricCheckIds, getRubricChecks, getRubrics } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents, saveStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
+  getAssignmentStatuses,
   getCompletionMark,
   getPointsScore,
   isGradedSeparately,
   isLinkedGroupMember,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
-export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';
+export {
+  getFlags,
+  getGoals,
+  getModules,
+  getNotes,
+  getReflections,
+  toggleFlag,
+} from '../shared/data-student-records.ts';
 export { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
 export { _classRevisions } from '../shared/data-revisions.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
@@ -298,11 +330,12 @@ export {
   formatShortDate,
   fullName,
   initials,
+  uid,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
-export { _resolveKnownId } from '../shared/data-pending-ids.ts';
+export { _resolveKnownId, hasPendingLocalCid } from '../shared/data-pending-ids.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';
@@ -315,7 +348,13 @@ export { GraderQuiz } from '../shared/grader-quiz.ts';
 export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
-export { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
+export {
+  REPORTING_TERM_PRESETS,
+  reportingTermPreset,
+  reportingTermReportNames,
+  reportingTermSchoolGroups,
+  reportingTermsSchoolMatch,
+} from '../shared/reporting-term-presets.ts';
 export { session } from '../shared/session-calls.ts';
 export {
   ACCOUNT_OPEN_FAILED,
