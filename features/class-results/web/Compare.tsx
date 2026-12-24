@@ -4,7 +4,6 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import type { WorkCopy } from '../../../data-api/copies.ts';
 import { findCopies } from '../../../data-api/copies.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import { openClass } from '../../../data-api/open.ts';
 import type { TrendPoint } from '../../../data-api/results.ts';
 import { readClassFigure, readTrend } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -63,6 +62,7 @@ function OtherClasses({ copies }: { readonly copies: readonly WorkCopy[] }) {
 }
 
 function ClassLine({ classId, assessmentId, className, isThis }: WorkCopy & { readonly isThis?: boolean }) {
+  const { openGradebook } = useResults();
   const { text, fill } = useDoor(() => readClassFigure(classId, assessmentId));
   if (!text) return null;
   return (
@@ -70,7 +70,7 @@ function ClassLine({ classId, assessmentId, className, isThis }: WorkCopy & { re
       {isThis ? (
         <b className={css['name']}>{className}</b>
       ) : (
-        <button type="button" className={css['name']} onClick={() => void openClass(classId).catch(reportError)}>
+        <button type="button" className={css['name']} onClick={() => openGradebook(classId)}>
           {className}
         </button>
       )}

@@ -28,18 +28,19 @@ export function LineMenu(props: {
   readonly name: string;
   readonly tip: string;
   readonly menu: Lines;
+  readonly isOpen: boolean;
+  readonly onOpen: (isOpen: boolean) => void;
 }) {
-  const { kind, name, menu } = props;
+  const { kind, name, menu, onOpen } = props;
   const isUsed = menu.choices.some(each => each.isUsed);
-  const [isOpen, setIsOpen] = useState(false);
   return (
-    <DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+    <DialogTrigger isOpen={props.isOpen} onOpenChange={onOpen}>
       <span title={props.tip}>
         <Button className={css['open'] ?? ''}>{`${isUsed ? '' : '+ '}${name} ▾`}</Button>
       </span>
       <Popover className={css['menu'] ?? ''} placement="bottom end" offset={4} maxHeight={440}>
         <Dialog aria-label={name} className={css['inside'] ?? ''}>
-          <Choices kind={kind} name={name} menu={menu} onPicked={() => setIsOpen(false)} />
+          <Choices kind={kind} name={name} menu={menu} onPicked={() => onOpen(false)} />
         </Dialog>
       </Popover>
     </DialogTrigger>

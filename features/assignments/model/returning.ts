@@ -94,7 +94,9 @@ export const readOneReturn = kept(
   },
 );
 
+/** At once. A block's Return still waiting goes too. */
 export function oneReturned(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): void {
+  returnNow();
   returnGrades(classId, assessmentId, [studentId]);
 }
 

@@ -276,6 +276,7 @@ public final class Desk {
   /// its page goes.
   public func quit() async {
     await finish()
+    try? await door.sendHeld()
     try? await door.deleteForGood()
     try? await door.takeBackNow()
   }

@@ -3,8 +3,9 @@ import type { Facts } from '../../../data-api/commentEngine.ts';
 import { loadCommentEngine } from '../../../data-api/commentEngine.ts';
 import { readSavedComment } from '../../../data-api/commentSaved.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
-import { generate } from '../model/act.ts';
-import { pickForStudent, saveForClass, supportMenu } from '../model/classLines.ts';
+import { generate, removeSentence } from '../model/act.ts';
+import { putFromBank, readBank } from '../model/bank.ts';
+import { pickForStudent, putSupport, saveForClass, supportMenu } from '../model/classLines.ts';
 import type { Desk } from '../model/desk.ts';
 import { readDesk } from '../model/desk.ts';
 import { madeFacts, PLACE } from './made.ts';
@@ -28,7 +29,7 @@ vi.mock(import('../../../data-api/classLines.ts'), async load => ({
     return true;
   }),
   pickLine: vi.fn((_class: string, _kind: string, _student: string, _report: number, pick: string) => {
-    moveFacts(lines({ support: [REVISE], pick }));
+    moveFacts(lines({ closing: 'Come by.', support: [REVISE], pick }));
     return true;
   }),
 }));
@@ -63,4 +64,23 @@ it('promises only help the teacher ticked, and a line picked for one goes in at 
   expect(readSavedComment(PLACE).words).toContain(REVISE.text);
   pickForStudent(desk(), 'support', 'none');
   expect(readSavedComment(PLACE).words).not.toContain(REVISE.text);
+});
+
+it('Use puts the closing sentence, or the support line, back in a comment it was taken out of (L41 L42)', () => {
+  generate(desk());
+  pickForStudent(desk(), 'support', 'mine');
+  for (const step of ['support', 'closer'])
+    removeSentence(
+      desk(),
+      desk().rows.findIndex(row => row.step === step),
+    );
+  expect(readSavedComment(PLACE).words).not.toMatch(/Come by|revise/i);
+  putSupport(desk(), 'mine', REVISE.text);
+  expect(readSavedComment(PLACE).words).toContain(REVISE.text);
+  const closing = () => readBank(desk(), { part: 'closing', isAll: false, search: '' }, '').cases[0]?.lines[0];
+  const line = closing();
+  if (!line) throw new Error('The bank has no closing sentence.');
+  putFromBank(desk(), line, null);
+  expect(readSavedComment(PLACE).words).toMatch(/Come by\.$/);
+  expect(closing()?.isIn).toBe(true);
 });

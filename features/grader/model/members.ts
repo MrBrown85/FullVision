@@ -11,7 +11,7 @@ import type { RowsApart } from '../../../data-api/rowsApart.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { CardComment, GraderCard } from './cards.ts';
+import type { CardChecklist, CardComment, GraderCard } from './cards.ts';
 import { cardOf } from './cards.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
@@ -116,6 +116,19 @@ function lineOf(at: RowAt, row: MarkingRow, student: Student, isEach: boolean, d
   };
 }
 
+/** The line of whoever's pages show, or the first. Null for a row with no lines. */
+export const lineShown = (lines: readonly MemberLine[]): MemberLine | null =>
+  lines.find(({ isShown }) => isShown) ?? lines[0] ?? null;
+
+/** The Checklist button on a row nobody shares. Graded for each student, it counts the ticks it opens: those of whoever's
+    pages show. With everyone apart, it opens each one's, and counts none. */
+function checklistOver({ name }: MarkingRow, checklist: CardChecklist | null, line: MemberLine | null) {
+  if (!checklist) return null;
+  const theirs = line?.card.checklist;
+  if (!theirs) return { text: LABELS.checklist, spoken: `Checklist for ${name}, each student’s` };
+  return { ...theirs, spoken: `Checklist for ${name}, ${line.name}, ${Number(theirs.text) || 0} ticked` };
+}
+
 /** One row's card, with whose it is. Everything on it but the lines is the group's. */
 export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCard {
   const { cell, unit, rows, marking, students } = at;
@@ -126,8 +139,10 @@ export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCa
   const own = students.filter(({ id }) => unit.members.includes(id) && (isEach || isApart(rows, id, row.id)));
   const withGroup = students.filter(({ id }) => unit.members.includes(id) && !isEach && !isApart(rows, id, row.id));
   const card = cardOf(row, marking, door.readMark(from), marked, unit.group);
+  const lines = own.map(student => lineOf(at, row, student, isEach, door));
   return {
     ...card,
+    checklist: savesFor ? card.checklist : checklistOver(row, card.checklist, isEach ? lineShown(lines) : null),
     // With nobody's on it, the row itself has no level.
     levels: savesFor ? card.levels : card.levels.map(level => ({ ...level, isChosen: false })),
     isNotScored: savesFor !== null && card.isNotScored,
@@ -138,7 +153,7 @@ export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCa
       label: savesFor && savesFor !== unit.studentId ? unit.group : '',
       allApart: isEach || savesFor ? '' : `Everyone in ${unit.group} is graded separately on this row.`,
       linesName: `${row.name}, ${isEach ? LABELS.gradedIndividually : LABELS.gradedSeparately}`,
-      lines: own.map(student => lineOf(at, row, student, isEach, door)),
+      lines,
       offers: withGroup.map(({ id, name }) => ({ studentId: id, label: `Grade ${name} Separately on ${row.name}` })),
     },
   };

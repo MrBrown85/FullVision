@@ -15,7 +15,7 @@ let CID; // each test's own: what is asked for is counted by class
 let made = 100;
 const TEACHER = 'teacher-1';
 
-let asked, server, queued, fake, was, isDown, isTyping;
+let asked, server, queued, fake, was, isDown, isHeld;
 
 /** The server's class. The mark reached it at version 8. */
 const bundle = version => ({
@@ -54,7 +54,7 @@ const until = isSo => vi.waitFor(() => expect(isSo()).toBe(true), { timeout: 15_
 
 beforeEach(() => {
   CID = idOf((made += 1));
-  isDown = isTyping = false;
+  [isDown, isHeld] = [false, null];
   [asked, server, queued, fake] = [[], 7, 1, createFakeIndexedDB()];
   globalThis.indexedDB = fake.indexedDB;
   localStorage.clear();
@@ -64,12 +64,13 @@ beforeEach(() => {
     teacher: _teacherId,
   };
   globalThis.getSupabase = () => ({
-    rpc(name, { p_if_version: version } = {}) {
-      if (name !== 'get_class_bundle') return Promise.resolve({ data: null, error: null });
+    async rpc(name, { p_course_id: id, p_if_version: version } = {}) {
+      if (name !== 'get_class_bundle') return { data: null, error: null };
+      if (id !== CID) return { data: { not_modified: true }, error: null }; // the last test's class, still asking
       asked.push(version ?? null);
-      if (isTyping) queued = 1;
-      if (isDown) return Promise.resolve({ data: null, error: { message: 'out of order', status: 500 } });
-      return Promise.resolve({ error: null, data: version === server ? { not_modified: true } : bundle(server) });
+      if (isDown) return { data: null, error: { message: 'out of order', status: 500 } };
+      if (isHeld && version == null) await isHeld();
+      return { error: null, data: version === server ? { not_modified: true } : bundle(server) };
     },
   });
   globalThis.__FV_CLASS_BUNDLE = true;
@@ -137,20 +138,44 @@ it('asks once for a class whose download fails, however many saves follow', { ti
 it('does not ask again after every save on a device with no room for a copy', { timeout: 40_000 }, async () => {
   fake.failCommits('QuotaExceededError');
   await initData(CID);
+  queued = 0;
+  tellData('saving');
+  await until(() => downloads() === 2 && _classVersion[CID] === server);
   for (let i = 0; i < 8; i++) await save();
   expect(names()).toBe(false);
   expect(downloads()).toBe(2);
 });
 
 it('stops asking when each download ends as the teacher is saving again', { timeout: 40_000 }, async () => {
-  isTyping = true;
-  await initData(CID);
-  for (let i = 0; i < 8; i++) await save();
-  expect(names()).toBe(false);
-  expect(downloads()).toBe(4); // the first, and three more
+  // The test ends each download, so how many there are is never a matter of time.
+  let land = null;
+  isHeld = () => new Promise(done => (land = done));
+  /** The saves have gone, and the class is asked for. The teacher saves again, and only then does it land. */
+  const landsWhileSaving = async count => {
+    queued = 0;
+    tellData('saving');
+    await until(() => downloads() === count && land !== null);
+    queued = 1;
+    land();
+    land = null;
+    await until(() => _classVersion[CID] === server);
+    expect(names()).toBe(false);
+  };
+  const opened = initData(CID);
+  await landsWhileSaving(1);
+  await opened;
+  for (const count of [2, 3, 4]) await landsWhileSaving(count);
+  // The first, and three more: that was the last.
+  isHeld = null;
+  await save();
+  expect([downloads(), names()]).toEqual([4, false]);
   // The next whole download, whoever asks, keeps it.
-  [isTyping, queued] = [false, 0];
-  delete _classVersion[CID];
-  await initData(CID);
-  await until(names);
+  await vi.waitFor(
+    async () => {
+      delete _classVersion[CID];
+      await initData(CID); // one may be on its way already, which only asks for what is new
+      expect(names()).toBe(true);
+    },
+    { timeout: 15_000 },
+  );
 });

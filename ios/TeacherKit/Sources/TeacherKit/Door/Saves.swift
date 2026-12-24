@@ -1,6 +1,6 @@
 /// The calls that save something of the teacher's: a mark, a comment, a class's settings, work returned. The others read,
 /// look for news, remember how a page looks, or hold what is still being made. One of these that fails never reached the
-/// queue of changes to send, so the sync dot can't know of it (Engine.saved). A new call that saves goes here.
+/// queue of changes to send, so the sync dot can't know of it (Engine.notSaved). A new call that saves goes here.
 enum Saves {
   static let door: Set<String> = [
     "addMadeFiles", "addModule", "addObservation", "addQuestion", "addStarter", "addStudent", "addSuggestedStarters",
@@ -12,7 +12,7 @@ enum Saves {
     "redoSince", "reenrol", "remindOf", "removeBulletin", "removeStarter", "renameModule", "restoreAccount",
     "restoreDeleted", "restoreRubric", "returnGrades", "returnNow", "saveClassDetail", "saveFollowUp",
     "saveGradingStyle", "saveLevelOrder", "saveLevelWords", "savePercent", "saveSetup", "saveStudentDetail",
-    "saveTerms", "savedOnPages", "setArchived", "setCheckIn", "setCloses", "setDesignation", "setExtra",
+    "saveTerms", "savedOnPages", "sendHeld", "setArchived", "setCheckIn", "setCloses", "setDesignation", "setExtra",
     "setFamilyWords", "setFlagged", "setLevelWords", "setQuestionCores", "setQuestionWords", "setStatus", "stackWork",
     "stopCardsOn", "takeBack", "takeBackNow", "takeBackRevision", "turnOff", "undoChange", "undoDelete", "undoLast",
     "undoScale", "undoSince", "unlockAllCards", "unlockOneCard", "unsubmit", "withdraw",

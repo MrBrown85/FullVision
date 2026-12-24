@@ -22,7 +22,13 @@ export function LevelPick(props: {
     <div role="group" aria-label={barLabel} className={css['bar']} onPointerDown={again.onPointerDown}>
       {levels.map(({ key, name, short, number, level, isChosen, spoken, tip }) => (
         // One place to press, though − and + come up in it: a double press on it is never two different buttons.
-        <div key={key} className={css['level']} data-level={isChosen ? level : undefined} data-one-press>
+        <div
+          key={key}
+          className={css['level']}
+          data-level={isChosen ? level : undefined}
+          data-was={card.was?.outlined === key || undefined}
+          data-one-press
+        >
           <button
             type="button"
             className={css['pick']}
@@ -41,17 +47,22 @@ export function LevelPick(props: {
               {name}
             </span>
           </button>
-          {isChosen && signs && (
-            <span role="group" aria-label={signs.label} className={css['signs']}>
-              <Sign {...signs.minus} words={LABELS.lower} onPress={press(key, -1)} />
-              <Sign {...signs.plus} words={LABELS.higher} onPress={press(key, 1)} />
-            </span>
-          )}
+          {isChosen && signs && <Signs signs={signs} onPress={sign => press(key, sign)} />}
         </div>
       ))}
     </div>
   );
 }
+
+const Signs = (props: {
+  readonly signs: NonNullable<GraderCard['signs']>;
+  readonly onPress: (sign: -1 | 1) => (event: MouseEvent) => void;
+}) => (
+  <span role="group" aria-label={props.signs.label} className={css['signs']}>
+    <Sign {...props.signs.minus} words={LABELS.lower} onPress={props.onPress(-1)} />
+    <Sign {...props.signs.plus} words={LABELS.higher} onPress={props.onPress(1)} />
+  </span>
+);
 
 const Sign = (props: {
   readonly label: string;

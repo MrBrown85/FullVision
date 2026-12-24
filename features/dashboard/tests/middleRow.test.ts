@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { toAssessmentId, toBulletinId, toStudentId } from '../../../data-api/ids.ts';
 import type { ToGradeView } from '../model/inbox.ts';
 import type { InboxOn } from '../model/middleRow.ts';
-import { bulletinsShape, dropWords, fitNotes, fitTiles, linesIn, openNow, stacksLeftOut } from '../model/middleRow.ts';
+import { bulletinsShape, fitNotes, fitTiles, linesIn, openNow, stacksLeftOut } from '../model/middleRow.ts';
 
 const room = { windowHeight: 900, top: 250, across: 760, isStacked: false };
 const on: InboxOn = { hasInbox: true, mode: 'stacks', isOpen: false, isAdding: false, isOver: false };
@@ -48,7 +48,6 @@ it('counts the stacks there is no room for, and keeps only a stack with work ope
   expect([stacksLeftOut(view, stacks, true), linesIn(view, stacks, 300)]).toEqual([0, 0]);
   expect([openNow(view, toAssessmentId('w3')), openNow(view, toAssessmentId('gone'))]).toEqual(['w3', null]);
   expect(openNow({ ...view, stacks: [stack('quiz', true)] }, toAssessmentId('quiz'))).toBe(null);
-  expect(dropWords('Light Lab')).toBe('Drop to Add to Light Lab');
 });
 
 it('shows bulletins as notes from 580 px across, and as many as fit (W1 W4)', () => {

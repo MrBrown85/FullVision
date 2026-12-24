@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { dropOwn } from '../../../data-api/ownSentences.ts';
 import { Icon } from '../../../ui/Icon.tsx';
-import type { BankCase, BankSentenceShown, BankView } from '../model/bank.ts';
 import { putTip, takeOutTip, usedInClass } from '../model/composed.ts';
+import type { BankCase, BankSentenceShown, BankView, BankPart } from '../model/bank.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './BankCases.module.css';
 import { Chip } from './Chip.tsx';
 import { useWriting } from './writing.ts';
+
+/** Whether each case is open, by its part and its id. */
+export type Turned = Readonly<Record<string, boolean>>;
 
 interface Doing {
   readonly onUse: (line: BankSentenceShown) => void;
@@ -17,13 +20,16 @@ interface Doing {
     match. `kept`: one of the teacher's just kept, whose case opens on it. */
 export function BankCases(
   props: Doing & {
+    readonly part: BankPart;
     readonly view: BankView;
     readonly isSearch: boolean;
     readonly kept: string;
+    /** The cases opened or closed by hand, and how one is. */
+    readonly turned: Turned;
+    readonly onTurn: (key: string, isOpen: boolean) => void;
   },
 ) {
-  const { view, isSearch, kept } = props;
-  const [turned, setTurned] = useState<Readonly<Record<string, boolean>>>({});
+  const { part, view, isSearch, kept, turned } = props;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (kept) list.current?.querySelector<HTMLElement>(`[data-sentence="${CSS.escape(kept)}"] button`)?.focus();
@@ -32,18 +38,10 @@ export function BankCases(
     <div ref={list}>
       {view.cases.map(each => {
         // A search opens and closes apart, so the cases are as they were once it is cleared.
-        const key = `${isSearch ? 'search:' : ''}${each.id}`;
+        const key = `${isSearch ? 'search:' : ''}${part}:${each.id}`;
         const holdsKept = kept !== '' && each.lines.some(({ id }) => id === kept);
         const isOpen = turned[key] ?? (isSearch || each.isOwn || holdsKept);
-        return (
-          <Case
-            key={each.id}
-            {...props}
-            of={each}
-            isOpen={isOpen}
-            onTurn={() => setTurned({ ...turned, [key]: !isOpen })}
-          />
-        );
+        return <Case key={each.id} {...props} of={each} isOpen={isOpen} onTurn={() => props.onTurn(key, !isOpen)} />;
       })}
     </div>
   );

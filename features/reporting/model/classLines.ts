@@ -175,5 +175,24 @@ export function sayLine(desk: Desk, kind: ClassLineKind): readonly Row[] {
   return isThere ? rows : insertAt(rows, placeFor(rows, 'class'), classRow(LINE_STEPS[kind], line));
 }
 
+/** Use, in the Comment Bank, on the class's closing sentence. `gap`: how many sentences come before it, null for its usual
+    place. */
+export function putClosing(desk: Desk, text: string, gap: number | null): string {
+  const { rows } = desk;
+  const row = classRow('closer', text);
+  const at = rows.findIndex(({ step }) => step === 'closer');
+  const next = rows.map((each, i) => (i === at ? row : each));
+  commit(desk, at < 0 ? insertAt(rows, gap ?? placeFor(rows, 'class'), row) : next);
+  return row.id;
+}
+
+/** Use, in the Comment Bank, on a support line: it is picked for this student, and goes back in a comment it was taken
+    out of. */
+export function putSupport(desk: Desk, line: string, text: string): void {
+  pickForStudent(desk, 'support', line);
+  const now = readDesk(desk.place);
+  if (now && !now.rows.some(({ step }) => step === 'support')) commit(now, withSupport(now, text));
+}
+
 export const hasLine = ({ rows }: Desk, kind: ClassLineKind): boolean =>
   rows.some(row => boxOf(row) === 'class' && row.step === LINE_STEPS[kind]);

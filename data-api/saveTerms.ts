@@ -33,6 +33,8 @@ export type TermsRefusal = 'not allowed' | 'not loaded' | 'not taken' | 'not tri
 interface NotSaved {
   readonly classId: ClassId;
   readonly why: TermsRefusal;
+  /** What is wrong with the terms, when they were not taken: "Term 1 and Term 2 overlap." */
+  readonly problem?: string;
 }
 export interface TermsAnswer {
   readonly saved: readonly ClassId[];
@@ -120,6 +122,7 @@ export function saveTerms(plan: TermsPlan): TermsAnswer {
   const isStopped = Boolean(looked[0]?.why);
   const notSaved = looked.flatMap(({ classId, at, why }) => {
     if (at > 0 && isStopped) return { classId, why: 'not tried' as const };
+    if (why === 'not taken') return { classId, why, problem: termsError(numberTerms(terms)) ?? '' };
     return why ? { classId, why } : [];
   });
   if (isStopped) return { saved: [], notSaved, askAgain: null };
