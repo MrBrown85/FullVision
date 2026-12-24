@@ -9,9 +9,10 @@ import { Breadcrumb } from '../../../ui/Breadcrumb.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { LABELS } from '../model/labels.ts';
 import type { StudentPageRead, StudentPageShown } from '../model/page.ts';
-import type { StudentTabId } from '../model/tabs.ts';
 import { Header } from './Header.tsx';
+import { Said } from './Said.tsx';
 import css from './Student.module.css';
+import { useWays } from './ways.ts';
 
 interface Shown {
   readonly page: StudentPageRead;
@@ -19,7 +20,6 @@ interface Shown {
   readonly dashboard: string;
   /** Where today's FullVision has a page. */
   readonly todayAt: (path: string) => string;
-  readonly onTab: (tab: StudentTabId) => void;
   readonly onStudent: (studentId: StudentId) => void;
   /** The open tab's part. */
   readonly children: ReactNode;
@@ -27,7 +27,8 @@ interface Shown {
 
 /** One student: who they are, how they are doing, and a tab for each part of their record. */
 export function Student(props: Shown) {
-  const { onTab, onStudent } = props;
+  const { onStudent } = props;
+  const { showTab } = useWays();
   const { classId, notice, today } = props.page;
   const { student, figures, tabs, tab, before, after } = props.shown;
   useEffect(() => watchForSent(classId), [classId, student.id, tab]);
@@ -35,7 +36,7 @@ export function Student(props: Shown) {
     const id = tabs.find(each => each.id === chosen)?.id;
     if (!id || id === tab) return;
     keepLastTab(id);
-    onTab(id);
+    showTab(id);
   };
   return (
     <div className={css['page']}>
@@ -63,7 +64,7 @@ export function Student(props: Shown) {
             ))}
           </TabList>
           <TabPanel id={tab} className={css['panel'] ?? ''}>
-            {props.children}
+            <Said>{props.children}</Said>
           </TabPanel>
         </Tabs>
       </div>

@@ -8,12 +8,16 @@ import { trySavingAgain } from '../data-api/saving.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { LABELS } from '../features/student/model/labels.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
+import type { StudentPageRead, StudentPageShown } from '../features/student/model/page.ts';
 import { Student } from '../features/student/web/Student.tsx';
+import { TabPart } from '../features/student/web/TabPart.tsx';
+import { WaysContext } from '../features/student/web/ways.ts';
 import { LABELS as SHARED } from '../ui/labels.ts';
 import { Failed } from './Failed.tsx';
 import { Notice } from './NotBuilt.tsx';
 import { Opening } from './Opening.tsx';
 import { studentAt, todayAt } from './pages.ts';
+import { useStudentWays } from './useStudentWays.tsx';
 import { useTitle } from './useTitle.ts';
 
 /** The student the address names. A link to one in another class opens that class first. */
@@ -42,8 +46,6 @@ function OfClass(props: {
   readonly studentId: StudentId;
   readonly link: URLSearchParams;
 }) {
-  const navigate = useNavigate();
-  const go = (href: string, replace: boolean) => void navigate({ href, replace }).catch(reportError);
   const observation = props.link.get('ob') ?? '';
   const [hadWork, setHadWork] = useState(false);
   const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
@@ -64,18 +66,30 @@ function OfClass(props: {
     );
   }
   if (!shown) return <Opening />;
-  const { id } = shown.student;
+  return <Found page={page} shown={shown} />;
+}
+
+/** The page itself, and what opens over it. */
+function Found({ page, shown }: { readonly page: StudentPageRead; readonly shown: StudentPageShown }) {
+  const navigate = useNavigate();
+  const { classId, notice, today } = page;
+  const { ways, boxes } = useStudentWays(classId, shown.student, notice === null);
+  const go = (href: string) => void navigate({ href }).catch(reportError);
   return (
-    <Student
-      page={page}
-      shown={shown}
-      dashboard="/dashboard"
-      todayAt={todayAt}
-      onTab={tab => go(studentAt(classId, id, tab), true)}
-      onStudent={next => go(studentAt(classId, next, shown.tab), false)}
-    >
-      <Notice text={LABELS.notBuilt} way={LABELS.openToday} href={todayAt(today)} />
-    </Student>
+    <WaysContext value={ways}>
+      <Student
+        page={page}
+        shown={shown}
+        dashboard="/dashboard"
+        todayAt={todayAt}
+        onStudent={next => go(studentAt(classId, next, shown.tab))}
+      >
+        <TabPart tab={shown.tab}>
+          <Notice text={LABELS.notBuilt} way={LABELS.openToday} href={todayAt(today)} />
+        </TabPart>
+      </Student>
+      {boxes}
+    </WaysContext>
   );
 }
 
