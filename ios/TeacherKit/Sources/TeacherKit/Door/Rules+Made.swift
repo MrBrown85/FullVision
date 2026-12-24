@@ -1109,6 +1109,7 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
+    public static let checking = "Checking for updates…"
   }
 
   public enum ReportLabels {
