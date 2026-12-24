@@ -329,6 +329,7 @@ describe('what the screen has meanwhile', () => {
 
   it('what comes is held as today’s own loaders hold it', async () => {
     quizzes[QUIZ].data.passages = [{ id: U(81), text: 'Read this' }];
+    quizzes[QUIZ].data.pictures = [{ id: U(82) }]; // one this page doesn’t read: the form's next save deletes what isn’t held
     await loadQuizAnswers(CID, QUIZ);
     const held = structuredClone([_quizHeld[QUIZ], _qtHeld[QUIZ]]);
     await QuizData.load(CID, QUIZ);

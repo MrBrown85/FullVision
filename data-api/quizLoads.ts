@@ -157,7 +157,8 @@ async function load(classId: ClassId, id: AssessmentId, isOver: () => boolean): 
   if (why) return why;
   if (inDemoMode()) return getQuiz(classId, id)?.quiz ? 'here' : 'no quiz'; // it keeps them on this device
   const before = heldNow(id);
-  const { quiz = null, questions, archived = [], passages = [] } = (await fromServer('list_quiz', id)) ?? {};
+  const reply = (await fromServer('list_quiz', id)) ?? {};
+  const { quiz = null, questions, archived = [], passages = [] } = reply;
   if (!Array.isArray(questions)) return 'failed';
   // What Confirm wrote comes with the answers, as in loadQuizTries.
   const [answers] = quiz
@@ -168,7 +169,8 @@ async function load(classId: ClassId, id: AssessmentId, isOver: () => boolean): 
   if (gone) return gone;
   if (heldNow(id) !== before) return load(classId, id, isOver); // changed here meanwhile, so this may be from before that
   noteSeen(classId, id, Boolean(quiz));
-  put(classId, id, { quiz, questions, archived, passages }, { students: answers['students'] });
+  // Whole: the form's next save deletes what is missing from it.
+  put(classId, id, { ...reply, quiz, archived, passages }, { students: answers['students'] });
   if (quiz) AppBadgeTeacher.soon(); // the count on the app's icon has these in it
   return quiz ? 'here' : 'no quiz';
 }
