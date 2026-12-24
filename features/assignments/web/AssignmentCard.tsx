@@ -97,11 +97,16 @@ function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: (
 
 /** What there is to do with it. On a closed card they show when the pointer or the keyboard is there. */
 function Actions({ card }: { readonly card: WorkCard }) {
-  const { classId, asked } = usePage();
+  const { classId, asked, ways } = usePage();
   return (
     <div className={css['actions']}>
       {card.isOpen && card.mayGradeWork && <GradeSubmissions card={card} />}
       {!asked.student && !card.isDraft && <ReturnGraded card={card} />}
+      {card.asking && !card.isDraft && (
+        <a className={css['tinted']} href={ways.todayPage(card.id)}>
+          {card.asking}
+        </a>
+      )}
       {card.isDraft && (
         <button
           type="button"
@@ -128,6 +133,7 @@ function GradeSubmissions({ card }: { readonly card: WorkCard }) {
         onClick={event => openGrader(card.id, card.toGrade, first, event.currentTarget)}
       >
         {LABELS.gradeSubmissions}
+        {card.listening && ` · ${card.listening}`}
       </button>
     )
   );

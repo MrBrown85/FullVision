@@ -11,6 +11,8 @@ import { readToday } from '../../../data-api/classObservations.ts';
 import type { Module } from '../../../data-api/competencies.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import type { AssessmentId, CategoryId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { readGroupsAsking } from '../../../data-api/groupsAsking.ts';
+import { readListening } from '../../../data-api/recordings.ts';
 import type { CopyThere } from '../../../data-api/otherClasses.ts';
 import { readCopiesThere } from '../../../data-api/otherClasses.ts';
 import { classTakesWork, readShowLists } from '../../../data-api/showLists.ts';
@@ -38,6 +40,10 @@ export interface WorkListed {
   /** Over the students on the page: everyone, or the one picked. */
   readonly lists: Lists;
   readonly copies: Readonly<Record<AssessmentId, readonly CopyThere[]>>;
+  /** Minutes of recordings to grade, for work that takes one. */
+  readonly listening: Readonly<Record<string, number>>;
+  /** Groups waiting for an OK. */
+  readonly asking: Readonly<Record<string, number>>;
 }
 
 export interface WorkFolder {
@@ -155,6 +161,8 @@ const cardFor = (listed: WorkListed, asked: WorkAsked, show: WorkShow) => (work:
     lists: listed.lists[work.id] ?? null,
     isOneStudent: asked.student !== null,
     copies: listed.copies[work.id] ?? [],
+    minutes: listed.listening[work.id] ?? null,
+    asking: listed.asking[work.id] ?? 0,
     students: studentsShown(work.id, listed.lists, show, asked),
   });
 
@@ -222,6 +230,8 @@ export function readListed(classId: ClassId, student: StudentId | null): WorkLis
     takesWork: classTakesWork(classId),
     lists: readShowLists(classId, studentsOn(classId, student)),
     copies: readCopiesThere(classId),
+    listening: readListening(classId),
+    asking: readGroupsAsking(classId),
   };
 }
 

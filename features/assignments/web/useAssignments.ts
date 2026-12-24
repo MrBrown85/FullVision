@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { askForSentWork, keepFolderClosed } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { lookForAsking } from '../../../data-api/groupsAsking.ts';
 import { isLocked } from '../../../data-api/open.ts';
 import { isOffline } from '../../../data-api/saving.ts';
 import { classTakesWork } from '../../../data-api/showLists.ts';
@@ -35,6 +36,9 @@ export function useAssignments(classId: ClassId, asks: Asks, student: StudentId 
   useEffect(() => {
     if (!isWaiting && !isAway) askForSentWork(classId).catch(reportError);
   }, [classId, isWaiting, isAway, rest]);
+  useEffect(() => {
+    if (!isWaiting && !isAway) lookForAsking(classId).catch(reportError);
+  }, [classId, isWaiting, isAway]);
   const list = useDoor(() => readWorkList(classId, asked));
   const takesWork = useDoor(() => classTakesWork(classId));
   // What Show has listed stays until it changes, so a card graded never leaves mid-task.

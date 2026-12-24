@@ -21,6 +21,8 @@ const listed = (assignments: readonly Assignment[], more: Partial<WorkListed> = 
   takesWork: false,
   lists: {},
   copies: {},
+  listening: {},
+  asking: {},
   ...more,
 });
 const cardOf = (work: Assignment, more: Partial<WorkListed> = {}, asked: WorkAsked = NOTHING_ASKED) => {

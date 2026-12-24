@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { Block } from '../../../../data-api/blocks.ts';
 import type { AssessmentId, StudentId } from '../../../../data-api/ids.ts';
+import { readPrintMark } from '../../../../data-api/rubricPrints.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
 import { Icon } from '../../../../ui/Icon.tsx';
 import type { BlockShown, CardGrading } from '../../model/grading.ts';
@@ -36,6 +37,7 @@ export function BlockOf(props: {
       <header className={css['head']}>
         <h4 className={css['name']}>{shown.name}</h4>
         <Mark shown={shown} />
+        {!shown.isGroup && <Printed assessmentId={assessmentId} studentId={studentId} />}
         {!shown.isGroup && <StatusSwitch cell={cell} status={shown.status} label={LABELS.status} />}
         <SeparateNote cell={cell} shown={shown} group={block.separateFrom} />
         <WorkIcon assessmentId={assessmentId} studentId={studentId} shown={shown} order={props.order} />
@@ -70,6 +72,18 @@ export const Mark = ({ shown }: { readonly shown: BlockShown }) =>
       {shown.mark}
     </span>
   );
+
+/** Its rubric was printed, and whether it has changed since. */
+function Printed(props: { readonly assessmentId: AssessmentId; readonly studentId: StudentId }) {
+  const { classId } = usePage();
+  const mark = useDoor(() => readPrintMark(classId, props.assessmentId, props.studentId));
+  if (mark?.stands !== 'printed' && mark?.stands !== 'changed') return null;
+  return (
+    <span className={css['mark']} data-draft={mark.stands === 'changed' || undefined}>
+      <Icon name="print" /> {mark.stands === 'printed' ? `Printed ${mark.day}` : LABELS.changedSince}
+    </span>
+  );
+}
 
 /** Most rows are one line. One graded for each member, or with a member apart, has its name over its lines. */
 function RowOf(props: { readonly assessmentId: AssessmentId; readonly row: Row; readonly byCompetency: boolean }) {

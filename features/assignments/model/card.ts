@@ -64,6 +64,10 @@ export interface WorkCard {
   readonly mayGradeWork: boolean;
   /** Whose. */
   readonly toGrade: readonly StudentId[];
+  /** "24 Min" of recordings still to listen to. '' for none. */
+  readonly listening: string;
+  /** "3 Groups Asking". '' for none. */
+  readonly asking: string;
   /** The choices of Show's that would keep it on the page, to dim it while the pointer rests on another. */
   readonly fits: readonly WorkShow[];
 }
@@ -79,6 +83,10 @@ export interface CardMakes {
   readonly isOneStudent: boolean;
   readonly copies: readonly CopyThere[];
   readonly students: readonly StudentId[] | null;
+  /** Minutes of recordings to grade. Null for work that takes none. */
+  readonly minutes: number | null;
+  /** How many groups wait for an OK. */
+  readonly asking: number;
 }
 
 const chip = (look: WorkChip['look'], name: string, tip = '', more: Partial<WorkChip> = {}): WorkChip => ({
@@ -131,6 +139,7 @@ function chipsOf(work: Assignment, makes: CardMakes): readonly WorkChip[] {
       chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words, means: `${code}:\u00a0${name}` }),
     ),
     ...(work.together ? [chip('blue', work.together === 'pair' ? 'Pair' : 'Group')] : []),
+    ...(makes.minutes === null ? [] : [chip('blue', LABELS.recordings)]),
     ...seenChip(work, makes),
   ];
 }
@@ -186,6 +195,8 @@ export function toCard(work: Assignment, makes: CardMakes): WorkCard {
     students: makes.students,
     mayGradeWork: !isOneStudent && (lists?.toGradeCount ?? 0) > 0,
     toGrade: lists?.toGrade ?? [],
+    listening: makes.minutes ? `${makes.minutes} Min` : '',
+    asking: makes.asking ? `${plural(makes.asking, 'Group', 'Groups')} Asking` : '',
     fits: SHOWS.filter(show => (lists?.[show].length ?? 0) > 0),
   };
 }

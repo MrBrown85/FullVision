@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { duplicateWork } from '../../../data-api/classCopies.ts';
 import { assignDrafts, unassign } from '../../../data-api/drafts.ts';
 import { hidesChecklists, readLevelWords, setLevelWords } from '../../../data-api/grading.ts';
 import type { AssessmentId } from '../../../data-api/ids.ts';
@@ -114,6 +115,10 @@ function useChoose(id: AssessmentId, opener: { readonly current: HTMLElement | n
     levelWords: () => setLevelWords(readLevelWords() === 'show' ? 'hide' : 'show'),
     everyone: at => void everyone(Number(at)).catch(reportError),
     edit: () => ways.go(ways.editPage(id)),
+    duplicate: () => {
+      const copy = duplicateWork(classId, id);
+      if (copy) change(was => openCard(was, copy));
+    },
     copy: () => ways.go(ways.copyPage(id)),
     moveUp: () => move(-1),
     moveDown: () => move(1),

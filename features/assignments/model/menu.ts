@@ -28,6 +28,7 @@ export type MenuDoes =
   | 'levelWords'
   | 'everyone'
   | 'edit'
+  | 'duplicate'
   | 'copy'
   | 'moveUp'
   | 'moveDown'
@@ -140,6 +141,7 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
       : [],
     [
       line('edit', LABELS.editAssessment),
+      line('duplicate', LABELS.duplicate),
       ...(readOtherClasses(classId).length ? [line('copy', LABELS.copyToClass)] : []),
       ...moveLines(classId, assessmentId, isNarrowed),
       ...(isDraft ? [] : [line('unassign', LABELS.unassign, off)]),

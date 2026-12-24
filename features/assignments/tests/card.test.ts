@@ -13,6 +13,8 @@ it('counts one student’s own work with one picked, but Missing for the whole c
     isOneStudent: true,
     lists: { submitted: [a], toGrade: [a], toGradeCount: 1, toReturn: [], notIn: [] },
     copies: [],
+    minutes: null,
+    asking: 0,
     students: null,
   });
   expect(card.counts.map(({ name }) => name)).toEqual(['2 Missing', '1 To Grade']);

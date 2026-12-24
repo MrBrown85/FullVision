@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readAssignView, setAssignView } from '../../../data-api/assignView.ts';
 import { readAssignments } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -109,6 +109,7 @@ function Views(
   const { classId, asks, student, onOver, page } = props;
   const { list } = page;
   const view = useView(asks);
+  const scroller = useShowScroll(page.asked.show, view);
   const [preview, setPreview] = useState<WorkShow | null>(null);
   return (
     <div className={css['page']}>
@@ -125,13 +126,28 @@ function Views(
         onAddFrom={() => onOver({ what: 'bringIn' })}
       />
       {student && <Grading classId={classId} student={student} />}
-      <div className={css['scroll']} data-scrolls>
+      <div ref={scroller} className={css['scroll']} data-scrolls>
         {view === 'bulk' && <BulkEdit />}
         {view === 'calendar' && <Calendar />}
         {view === 'assess' && <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />}
       </div>
     </div>
   );
+}
+
+/** A choice of Show's starts at the top of the list. All puts back the place it was left at. */
+function useShowScroll(show: WorkShow, view: string) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const last = useRef<WorkShow>(show);
+  const place = useRef(0);
+  useLayoutEffect(() => {
+    const [box, was] = [scroller.current, last.current];
+    if (!box || was === show || view !== 'assess') return;
+    last.current = show;
+    if (was === 'all') place.current = box.scrollTop;
+    box.scrollTop = show === 'all' ? place.current : 0;
+  }, [show, view]);
+  return scroller;
 }
 
 /** The view this device was left on. A link to one of Show's choices opens the cards, whichever that was. */

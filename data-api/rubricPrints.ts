@@ -1,7 +1,7 @@
 // Which students' rubrics have been printed, and which have changed since. A print keeps a fingerprint of what the sheet
 // showed. It is made exactly as today's app makes it (teacher/rubric-print.ts), so both agree on every device.
 import { may } from './access.ts';
-import { noteChoice } from './changes.ts';
+import { kept, noteChoice } from './changes.ts';
 import { listOf, textOf } from './check.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
@@ -10,7 +10,7 @@ import { getReturnSettings } from '../shared/data-draft-returned.ts';
 import { getRubricPrint, setRubricPrints } from '../shared/data-rubrics.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import type { SheetStudent } from './printable.ts';
-import { readSheetStudents } from './printable.ts';
+import { canPrint, readSheetStudents } from './printable.ts';
 import { asHandout, readWorked } from './rubricSheets.ts';
 import { returnGrades } from './returns.ts';
 import { remember } from './undo.ts';
@@ -83,6 +83,20 @@ export const readPrints = asHandout((classId: ClassId, assessmentId: AssessmentI
     ...student,
     ...standOf(classId, assessmentId, student.id),
   })),
+);
+
+/** Where one student's print stands, for the mark beside their name. Only one that was printed is worked out. Null for
+    none, and while the class's returned grades haven't loaded. */
+export const readPrintMark = kept(
+  (
+    classId: ClassId,
+    assessmentId: AssessmentId,
+    studentId: StudentId,
+  ): Pick<PrintedStudent, 'stands' | 'day'> | null => {
+    if (!getRubricPrint(classId, studentId, assessmentId) || !canPrint(classId)) return null;
+    const { stands, day } = standOf(classId, assessmentId, studentId);
+    return { stands, day };
+  },
 );
 
 type Prints = Parameters<typeof setRubricPrints>[2];

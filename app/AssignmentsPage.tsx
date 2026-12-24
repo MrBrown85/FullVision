@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { use, useEffect, useRef } from 'react';
 import { textOf } from '../data-api/check.ts';
 import { classIdNow } from '../data-api/classes.ts';
@@ -37,6 +37,7 @@ const SHOWS: Readonly<Record<string, WorkShow>> = {
 /** The Assignments of the open class. Another class, or another link, starts it afresh. */
 export function AssignmentsPage() {
   const asked: Readonly<Record<string, unknown>> = useSearch({ strict: false });
+  const edit = textOf(asked['edit']);
   const classId = useDoor(openClassId);
   useTitle('FullVision — Assignments');
   // The calendar keeps its month from class to class, until the page is left.
@@ -49,6 +50,8 @@ export function AssignmentsPage() {
     const named = classIdNow(toClassId(course));
     if (named !== openClassId()) openClass(named).catch(reportError);
   }, [course]);
+  // A link to the work's form, as today's pages write it.
+  if (edit) return <Navigate to={NEW_ASSESSMENT_PAGE} search={{ edit, ...(course && { course }) }} replace />;
   return (
     classId && (
       <ClassAssignments
