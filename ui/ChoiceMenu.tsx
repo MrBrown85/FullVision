@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover } from 'react-aria-components';
+import { Button, Header, Menu, MenuItem, MenuSection, MenuTrigger, Popover } from 'react-aria-components';
 import css from './ChoiceMenu.module.css';
 
 interface ActionUnder {
   readonly name: string;
   readonly tip: string;
   readonly onChoose: () => void;
+}
+
+/** People to go to, under a heading. The one here has a dot. */
+interface Names {
+  readonly title: string;
+  readonly names: readonly { readonly id: string; readonly name: string; readonly isHere: boolean }[];
+  readonly onChoose: (id: string) => void;
 }
 
 interface Props<Id extends string> {
@@ -22,6 +29,7 @@ interface Props<Id extends string> {
   readonly isBoxed?: boolean;
   /** Blue, for something to do and not a way of looking. */
   readonly isLink?: boolean;
+  readonly names?: Names | null;
   /** A thing to do with them, under a line. */
   readonly action?: ActionUnder | null;
   readonly children: ReactNode;
@@ -60,6 +68,7 @@ export function ChoiceMenu<Id extends string>(props: Props<Id>) {
               {count !== undefined && <span className={css['count']}>{count}</span>}
             </MenuItem>
           ))}
+          {props.names && namesUnder(props.names)}
           {props.action && lineUnder(props.action)}
         </Menu>
       </Popover>
@@ -73,5 +82,23 @@ const lineUnder = ({ name, tip, onChoose }: ActionUnder) => (
     <MenuItem className={css['choice'] ?? ''} textValue={name} onAction={onChoose}>
       <span title={tip}>{name}</span>
     </MenuItem>
+  </MenuSection>
+);
+
+const namesUnder = ({ title, names, onChoose }: Names) => (
+  <MenuSection className={css['under'] ?? ''} aria-label={title} selectionMode="none">
+    <Header className={css['head'] ?? ''}>{title}</Header>
+    {names.map(({ id, name, isHere }) => (
+      <MenuItem
+        key={id}
+        id={`name ${id}`}
+        className={css['name'] ?? ''}
+        textValue={name}
+        data-here={isHere || undefined}
+        onAction={() => onChoose(id)}
+      >
+        {name}
+      </MenuItem>
+    ))}
   </MenuSection>
 );

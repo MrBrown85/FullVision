@@ -8,6 +8,12 @@ struct GraderCard: View {
   let focus: FocusState<Grader.Focus?>.Binding
 
   private var shown: Rules.GraderShown { grader.shown }
+  /// Whose mark is on it: the grade that is open, or on a row it isn't read from, another's still with the group.
+  private var cell: Door.Cell {
+    card.own?.savesFor.map { grader.cell(of: $0) } ?? shown.cell
+  }
+  /// The row has levels of its own, and not only a line for each student.
+  private var isGroups: Bool { card.own.map { $0.savesFor != nil } ?? true }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
@@ -18,14 +24,27 @@ struct GraderCard: View {
         }
         Text(card.words).font(.system(size: Look.textBase)).foregroundStyle(Look.text2)
       }
+      if let own = card.own {
+        ForEach([own.label, own.allApart].filter { !$0.isEmpty }, id: \.self) { For(words: $0) }
+      }
+      if isGroups {
+        LevelPicker(card: card, cell: cell, grader: grader)
+          .keptClear(grader.pressed.flatMap { $0.cell == cell && $0.row == card.rowId ? $0 : nil })
+          .disabled(shown.isLocked)
+      }
+      if let own = card.own, !own.lines.isEmpty {
+        MemberLines(own: own, rowId: card.rowId, grader: grader, focus: focus)
+      }
+      if let was = card.was { Was(was: was) }
       Group {
-        LevelPicker(card: card, grader: grader)
-          .keptClear(grader.pressed.flatMap { $0.cell == shown.cell && $0.row == card.rowId ? $0 : nil })
-        if shown.levelWords != .never { words }
-        if card.checklist != nil, grader.isOpen(card) { checks }
-        RowComments(card: card, grader: grader, focus: focus)
+        if grader.hasLevelWords, isGroups { words }
+        if isGroups, card.checklist != nil, grader.isOpen(card) {
+          Checks(card: card, cell: cell, grader: grader, focus: focus)
+        }
+        if isGroups { RowComments(card: card, grader: grader, focus: focus) }
       }
       .disabled(shown.isLocked)
+      if let own = card.own { TheirOwn(card: card, own: own, grader: grader, focus: focus) }
     }
     // The keyboard stays on it while it is locked, but 1 to 4 pick nothing.
     .modifier(OnCard(isIn: focus.wrappedValue == .card(card.rowId) && !shown.isLocked))
@@ -45,6 +64,7 @@ struct GraderCard: View {
       Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
       ForEach(card.codes, id: \.self) { Chip(words: $0) }
       Spacer(minLength: 0)
+      MomentChip(listening: grader.work.listening, rowId: card.rowId)
       if card.isNotScored {
         Text(Rules.GraderLabels.notScored).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       }
@@ -57,9 +77,16 @@ struct GraderCard: View {
       if card.isCommentClosed, let comment = card.comments.first {
         Folds(
           icon: "text.bubble", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
-          isMarked: !grader.text(in: .row(card.rowId, .comment)).isEmpty
+          isMarked: hasComment
         ) { grader.comment(on: card) }
         .disabled(shown.isLocked)
+      }
+      if let offers = card.own?.offers, !offers.isEmpty {
+        MoreMenu(name: card.name) {
+          ForEach(offers, id: \.studentId) { offer in
+            Button(offer.label) { grader.separate(offer.studentId, on: card.rowId) }
+          }
+        }
       }
     }
     .frame(minHeight: 24)
@@ -67,7 +94,7 @@ struct GraderCard: View {
 
   /// The chosen level's are darker, and no bolder: heavier words would wrap anew and move what is under them.
   private var words: some View {
-    columns { level in
+    UnderLevels(levels: card.levels) { level in
       Text(level.words)
         .font(.system(size: Look.textSm))
         .foregroundStyle(level.isChosen ? Look.text : Look.text2)
@@ -79,36 +106,96 @@ struct GraderCard: View {
     .accessibilityHidden(true)
   }
 
-  private var checks: some View {
-    columns { level in
-      VStack(alignment: .leading, spacing: Look.space2) {
-        ForEach(level.checks) { check in
-          Toggle(
-            check.words,
-            isOn: Binding {
-              check.isTicked
-            } set: { [cell = shown.cell] _ in
-              grader.tick(check, on: card.rowId, for: cell)
-            }
-          )
-          .toggleStyle(.checkbox)
-          .focused(focus, equals: .check(check.id))
-        }
-      }
-      .font(.system(size: Look.textSm))
-      .tint(Look.level(level.level))
-    }
-    .padding(.top, Look.space1)
+  private var hasComment: Bool {
+    if isGroups { return !grader.text(in: .row(card.rowId, .comment)).isEmpty }
+    return card.own?.lines.contains { $0.card.hasWords } == true
   }
+}
 
-  /// Something under each level of the bar, as wide as it.
-  private func columns(@ViewBuilder _ under: @escaping (Rules.CardLevel) -> some View) -> some View {
+extension Rules.GraderCard {
+  var hasWords: Bool { comments.contains { !$0.text.isEmpty } }
+}
+
+/// Whose what is under it is.
+struct For: View {
+  let words: String
+
+  var body: some View {
+    Text(words).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(Look.text2)
+  }
+}
+
+/// What it was on the first try.
+private struct Was: View {
+  let was: Rules.CardWas
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(was.words)
+      if was.isToPick { Text(Rules.GraderLabels.pickNew).foregroundStyle(Look.noticeText) }
+    }
+    .font(.system(size: Look.textSm))
+    .foregroundStyle(Look.text2)
+  }
+}
+
+/// Something under each level of the bar, as wide as it.
+private struct UnderLevels<Under: View>: View {
+  let levels: [Rules.CardLevel]
+  @ViewBuilder let under: (Rules.CardLevel) -> Under
+
+  var body: some View {
     HStack(alignment: .top, spacing: 2) {
-      ForEach(card.levels, id: \.key) { level in
+      ForEach(levels, id: \.key) { level in
         under(level).padding(.horizontal, Look.space2).frame(maxWidth: .infinity, alignment: .topLeading)
       }
     }
     .padding(.horizontal, 2)
+  }
+}
+
+/// The boxes to tick, under the level each is for. On a narrow rubric they are rows, and a level with none is left out.
+struct Checks: View {
+  let card: Rules.GraderCard
+  let cell: Door.Cell
+  let grader: Grader
+  let focus: FocusState<Grader.Focus?>.Binding
+
+  var body: some View {
+    Group {
+      if grader.width < grader.shown.checklistWidth {
+        VStack(alignment: .leading, spacing: Look.space3) {
+          ForEach(card.levels.filter { !$0.checks.isEmpty }, id: \.key) { level in
+            VStack(alignment: .leading, spacing: Look.space1) {
+              Text(level.name).fontWeight(.semibold)
+              boxes(level)
+            }
+          }
+        }
+      } else {
+        UnderLevels(levels: card.levels, under: boxes)
+      }
+    }
+    .font(.system(size: Look.textSm))
+    .padding(.top, Look.space1)
+  }
+
+  private func boxes(_ level: Rules.CardLevel) -> some View {
+    VStack(alignment: .leading, spacing: Look.space2) {
+      ForEach(level.checks) { check in
+        Toggle(
+          check.words,
+          isOn: Binding {
+            check.isTicked
+          } set: { [cell] _ in
+            grader.tick(check, on: card.rowId, for: cell)
+          }
+        )
+        .toggleStyle(.checkbox)
+        .focused(focus, equals: .check(check.id))
+      }
+    }
+    .tint(Look.level(level.level))
   }
 }
 
@@ -134,108 +221,5 @@ private struct Folds: View {
     .background(isLit ? Look.btnTint : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
     .accessibilityHidden(true)
     .overlay { FoldButton(name: name, isOpen: isOpen, press: press) }
-  }
-}
-
-/// The levels in one bar, the chosen one in its own colour with − and + beside its name. The columns never change width,
-/// so picking a level moves nothing.
-struct LevelPicker: View {
-  let card: Rules.GraderCard
-  let grader: Grader
-
-  private static let signs: CGFloat = 64
-
-  var body: some View {
-    let cell = grader.shown.cell
-    return HStack(spacing: 2) {
-      ForEach(card.levels, id: \.key) { level in
-        Button {
-          grader.pick(level.key, on: card.rowId, for: cell)
-        } label: {
-          segment(level)
-        }
-        .buttonStyle(OnLockedCard())
-        .help(level.tip)
-        .accessibilityLabel(level.spoken)
-        .accessibilityAddTraits(level.isChosen ? .isSelected : [])
-        .overlay(alignment: .trailing) {
-          if level.isChosen, let signs = card.signs {
-            SignButtons(signs: signs, level: level, card: card, grader: grader)
-          }
-        }
-      }
-    }
-    .padding(2)
-    .background(Look.segTrack, in: .rect(cornerRadius: 10))
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(card.barLabel)
-  }
-
-  /// The chosen level's name turns short by itself, where it doesn't fit beside − and +. The others turn short together,
-  /// once one of theirs doesn't fit, and so do all of a rubric's own levels, which are numbered.
-  private func segment(_ level: Rules.CardLevel) -> some View {
-    let alike = card.levels.filter { $0.isChosen == level.isChosen || !level.number.isEmpty }
-    let short = level.short.isEmpty ? level.number : level.short
-    return ViewThatFits(in: .horizontal) {
-      ZStack {
-        ForEach(alike, id: \.key) { name(whole($0), $0).hidden() }
-        name(whole(level), level)
-      }
-      if !short.isEmpty { name(short, level) }
-    }
-    .padding(.horizontal, Look.space1)
-    .frame(maxWidth: .infinity, minHeight: 34)
-    .background { if level.isChosen { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.level(level.level)) } }
-    .contentShape(.rect)
-  }
-
-  private func whole(_ level: Rules.CardLevel) -> String {
-    [level.number, level.name].filter { !$0.isEmpty }.joined(separator: " ")
-  }
-
-  private func name(_ words: String, _ level: Rules.CardLevel) -> some View {
-    Text(words)
-      .font(.system(size: Look.textBase, weight: level.isChosen ? .bold : .medium))
-      .foregroundStyle(level.isChosen ? Look.onMark : Look.text)
-      .lineLimit(1)
-      .padding(.trailing, level.isChosen && card.signs != nil ? Self.signs : 0)
-  }
-}
-
-/// − and + on the chosen level.
-private struct SignButtons: View {
-  let signs: Rules.CardSigns
-  let level: Rules.CardLevel
-  let card: Rules.GraderCard
-  let grader: Grader
-
-  var body: some View {
-    HStack(spacing: 2) {
-      button(signs.minus, Rules.GraderLabels.lower, -1)
-      button(signs.plus, Rules.GraderLabels.higher, 1)
-    }
-    .padding(.trailing, Look.space1)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(signs.label)
-  }
-
-  private func button(_ sign: Rules.CardSign, _ mark: String, _ way: Int) -> some View {
-    let cell = grader.shown.cell
-    return Button {
-      grader.pick(sign: way, on: card.rowId, for: cell)
-    } label: {
-      Text(mark)
-        .font(.system(size: Look.textLg, weight: .bold))
-        .foregroundStyle(sign.isOn ? Look.level(level.level) : Look.onMark)
-        .frame(width: 26, height: 26)
-        .background { if sign.isOn { RoundedRectangle(cornerRadius: 6).fill(Look.onMark) } }
-        .contentShape(.rect)
-        .opacity(sign.isOff ? 0.4 : 1)
-    }
-    .buttonStyle(.plain)
-    .disabled(sign.isOff)
-    .help(sign.label)
-    .accessibilityLabel(sign.label)
-    .accessibilityAddTraits(sign.isOn ? .isSelected : [])
   }
 }

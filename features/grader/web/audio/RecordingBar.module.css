@@ -1,0 +1,84 @@
+.bar {
+  composes: bar from '../pane/WorkBar.module.css';
+}
+
+.track {
+  composes: track from '../pane/WorkBar.module.css';
+}
+
+.track > button {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.track > [aria-pressed='true'] {
+  background: var(--seg-thumb);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.switch::after {
+  width: 32px;
+  height: 20px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 10px 50%, var(--on-fill) 8px, transparent 8.5px) var(--text-3);
+  content: '';
+}
+
+.switch[aria-checked='true']::after {
+  background: radial-gradient(circle at 22px 50%, var(--on-fill) 8px, transparent 8.5px) var(--active-fill);
+}
+
+.keys {
+  composes: round from '../pane/WorkBar.module.css';
+  font-weight: 700;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.list span {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  min-width: 112px;
+}
+
+.list kbd {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--divider-strong);
+  border-radius: var(--radius-xs);
+  background: var(--divider-subtle);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 20px;
+}
+
+@media (max-width: 600px) {
+  .bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

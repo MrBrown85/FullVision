@@ -13,9 +13,10 @@ import {
 } from '../shared/data-curriculum-index.ts';
 
 let crosswalk: Fields = {};
-let state: 'not asked' | 'coming' | 'here' | 'failed' = 'not asked';
+export type CurriculumState = 'not asked' | 'coming' | 'here' | 'failed';
+let state: CurriculumState = 'not asked';
 
-export const readCurriculumState = (): typeof state => state;
+export const readCurriculumState = (): CurriculumState => state;
 
 /** What an older class's competencies became. Without it they are matched by their words and codes alone. */
 async function loadCrosswalk(): Promise<void> {

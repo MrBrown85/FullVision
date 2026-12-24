@@ -147,6 +147,8 @@ struct DashboardTests {
     #expect(!page.spoken.canPress(Labels.tryAgain))
     mac.server.letGo("list_course_submissions_since")
     try await page.shows(Labels.notLoaded)
+    // The Inbox says it too, and may say it before the card has its button.
+    try await until { page.spoken.canPress(Labels.tryAgain) }
     #expect(!page.has("caught up"))
     mac.server.allow("list_course_submissions_since")
     mac.server.hold("list_course_submissions_since")
@@ -202,9 +204,23 @@ struct DashboardTests {
     try await page.shows(Labels.notLoaded)
     let (engine, looks) = (page.desk.door.engine, try await page.counting("lookForWork"))
     // As it does by itself once the server has failed often enough. The page looks, and that fails too.
-    // Counted from there: a look begun before it would end the wait before the page has heard.
-    _ = try await engine.call("_enterDegradedMode(new Error('Server trouble')), (ended.lookForWork = 0)")
-    try await until { try await looks() >= 1 }
+    // Counted from when the page hears of it. One that never heard would look again only a minute later.
+    _ = try await engine.call(
+      """
+      (() => {
+        const was = FullVisionDoor.canLook;
+        FullVisionDoor.canLook = () => {
+          const can = was();
+          if (!can && !globalThis.heard) [globalThis.heard, ended.lookForWork] = [true, 0];
+          return can;
+        };
+        _enterDegradedMode(new Error('Server trouble'));
+      })()
+      """)
+    try await until {
+      guard try await engine.value(Bool.self, "globalThis.heard === true") == true else { return false }
+      return try await looks() >= 1
+    }
     try await page.shows(Labels.notLoaded)
     #expect(!page.desk.isOffline)
     mac.server.allow("list_course_submissions_since")

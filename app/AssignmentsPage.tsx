@@ -124,12 +124,13 @@ const rowsOf = (classId: ClassId, ids: readonly StudentId[]) =>
   ids.flatMap(id => readStudents(classId, 'lastName').filter(student => student.id === id));
 
 const graderFor =
-  (classId: ClassId, grading: ReturnType<typeof useGrading>): OpenGrader =>
+  (classId: ClassId, grading: ReturnType<typeof useGrading>, byGroup: boolean): OpenGrader =>
   (assessmentId, students, first, opener) =>
     grading.grade({
       assessmentId,
       students: rowsOf(classId, students),
       row: students.indexOf(first),
+      byGroup,
       from: opener.getBoundingClientRect(),
       onClosed: () => opener.focus({ preventScroll: true }),
     });
@@ -188,9 +189,10 @@ function useLeads(classId: ClassId, linked: Linked) {
   const go = (href: string) => void navigate({ href }).catch(reportError);
   const ways = waysFrom(classId, go);
   const printing = usePrintRubrics(classId, linked.print && forWork(linked.print), words => offer.tell(words));
-  const openGrader = graderFor(classId, grading);
+  // Assignments goes group by group. Class Results, beside it, keeps to the class's order.
+  const openGrader = graderFor(classId, grading, true);
   const { boxes, ...whole } = useWholeWork(classId, linked, openGrader, ways);
-  const results = useResults(classId, ways, openGrader, words => offer.tell(words));
+  const results = useResults(classId, ways, graderFor(classId, grading, false), words => offer.tell(words));
   const openOther: Leads['openClass'] = (other, id) => {
     const asks = id ? `?${new URLSearchParams({ open: id }).toString()}` : '';
     openClass(other)

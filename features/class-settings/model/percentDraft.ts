@@ -15,6 +15,7 @@ import {
   readCategoryNotice,
   readPercentSetup,
 } from '../../../data-api/percentSetup.ts';
+import { isSame } from '../../../data-api/same.ts';
 import { movedOf } from './scale.ts';
 
 export interface PercentDraft extends PercentSetup {
@@ -32,8 +33,7 @@ export function editPercent(classId: ClassId): PercentDraft {
   return { ...saved, categories, saved, moves: [] };
 }
 
-const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
-const areCategoriesChanged = ({ categories, saved }: PercentDraft): boolean => !same(categories, saved.categories);
+const areCategoriesChanged = ({ categories, saved }: PercentDraft): boolean => !isSame(categories, saved.categories);
 const isScaleChanged = ({ scale, saved }: PercentDraft): boolean => movedOf(saved.scale, scale).length > 0;
 
 /** What Save sends: only what changed. */
@@ -74,6 +74,9 @@ export const changeCategory = (
   ...draft,
   categories: draft.categories.map(each => (each.id === id ? { ...each, ...to } : each)),
 });
+
+/** Emptied, it counts as 0. */
+export const weightTyped = (typed: string): number => Math.max(0, Number.parseFloat(typed) || 0);
 
 /** Dragged, or moved by a key, to a new place. */
 export function placeCategory(draft: PercentDraft, id: CategoryId, at: number): PercentDraft {
@@ -119,13 +122,10 @@ export const dropCategory = (draft: PercentDraft, id: CategoryId): PercentDraft 
   categories: draft.categories.filter(each => each.id !== id),
 });
 
+export type Deleting = 'gone' | 'move' | 'ask' | 'wait';
 /** What the × of a category does. gone: at once. move: its work needs another first. ask: it is the only one. wait: the
     others aren't saved yet, so its work can't go to them. */
-export function deletingCategory(
-  classId: ClassId,
-  draft: PercentDraft,
-  id: CategoryId,
-): 'gone' | 'move' | 'ask' | 'wait' {
+export function deletingCategory(classId: ClassId, draft: PercentDraft, id: CategoryId): Deleting {
   if (!workIn(classId, draft, id).length) return 'gone';
   if (savedOthers(draft, id).length) return 'move';
   return draft.categories.length > 1 ? 'wait' : 'ask';
@@ -139,18 +139,20 @@ export const setScale = (draft: PercentDraft, scale: Scale): PercentDraft => ({ 
 export const setWhole = (draft: PercentDraft, isWhole: boolean): PercentDraft => ({ ...draft, isWhole });
 
 /** What was typed over settings another device changed first. */
-export interface Typed {
+export interface TypedOver {
   readonly scale: readonly string[];
   readonly categories: readonly WeightedCategory[];
 }
 
+export interface Rebased {
+  readonly draft: PercentDraft;
+  readonly lost: TypedOver | null;
+}
+
 /** The draft over the settings as they are now. What was typed over a part that changed is let go, and said. */
-export function rebasePercent(
-  draft: PercentDraft,
-  now: PercentSetup,
-): { readonly draft: PercentDraft; readonly lost: Typed | null } {
+export function rebasePercent(draft: PercentDraft, now: PercentSetup): Rebased {
   const isScaleNew = movedOf(draft.saved.scale, now.scale).length > 0;
-  const areCategoriesNew = !same(draft.saved.categories, now.categories);
+  const areCategoriesNew = !isSame(draft.saved.categories, now.categories);
   const lost = {
     scale: isScaleNew ? movedOf(draft.saved.scale, draft.scale).map(({ line }) => line) : [],
     categories: areCategoriesNew && areCategoriesChanged(draft) ? draft.categories : [],

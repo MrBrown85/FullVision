@@ -7,21 +7,35 @@ private typealias Labels = Rules.ClassSettingsLabels
 struct ClassStudentsTab: View {
   @Bindable var model: ClassStudentsModel
   let today: URL
-  @State private var list = ClassListFile()
+  @State private var list: ClassListFile
   @FocusState private var focus: ClassStudentsModel.Box?
   @FocusState private var isSearching: Bool
+
+  init(model: ClassStudentsModel, today: URL) {
+    (self.model, self.today) = (model, today)
+    _list = State(initialValue: ClassListFile(model.desk, model.classId))
+  }
 
   var body: some View {
     Group {
       switch model.shown?.shows {
       case nil: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .notLoaded: NothingToShow(title: Labels.failed, tryAgain: model.tryAgain).frame(maxHeight: .infinity)
-      case .addStudents: ScrollView { ImportFirst(list: list, today: today).padding(.bottom, Look.space5) }
+      case .addStudents:
+        ScrollView {
+          VStack(alignment: .leading, spacing: Look.space3) {
+            if model.isAdding { AddStudentForm(model: model) { model.isAdding = false } }
+            ImportFirst(list: list, type: { model.isAdding = true }, done: { model.imported = $0 })
+            WithdrawnPart(model: model, today: today)
+          }
+          .padding(.bottom, Look.space5)
+        }
       case .table: table
       }
     }
     .reads(model.asked) { try await model.read() }
-    .modifier(ChoosesClassList(list: list, rules: model.desk.door.rules))
+    .modifier(ChoosesClassList(list: list))
+    .modifier(WithdrawsStudents(model: model))
     .onChange(of: focus) { left, now in
       if let left { model.boxes.leave(left) }
       if let now { model.entered(now) }
@@ -43,11 +57,18 @@ struct ClassStudentsTab: View {
         Spacer(minLength: 0)
         if model.shown?.canChange == true {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
-          Link(Labels.addStudent, destination: today).buttonStyle(.borderedProminent)
+          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.borderedProminent)
         }
       }
-      if list.isOpen || list.read != nil { ImportAgain(list: list, today: today) }
-      if let shown = model.shown { StudentsTable(model: model, shown: shown, focus: $focus) }
+      if model.isAdding { AddStudentForm(model: model) { model.isAdding = false } }
+      if let done = model.imported { ImportDonePanel(model: model, done: done) }
+      if list.isOpen || list.read != nil { ImportAgain(list: list) { model.imported = $0 } }
+      if let shown = model.shown, list.review == nil {
+        StudentsTable(model: model, shown: shown, focus: $focus)
+        ScrollView { WithdrawnPart(model: model, today: today) }
+          .frame(maxHeight: model.withdrawn.isEmpty ? 0 : 170)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
   }
 }
@@ -60,6 +81,7 @@ private struct StudentsTable: View {
 
   fileprivate static let given: CGFloat = 220
   fileprivate static let ell: CGFloat = 48
+  fileprivate static let more: CGFloat = 60
   fileprivate static let gap: CGFloat = 8
 
   fileprivate static func width(_ detail: Door.StudentDetail) -> CGFloat {
@@ -74,7 +96,7 @@ private struct StudentsTable: View {
 
   private var least: CGFloat {
     let boxes = model.columns.map { Self.width($0.id) + Self.gap }.reduce(0, +)
-    return boxes + Self.given + Self.gap + Self.ell + 2 * Look.space3
+    return boxes + Self.given + 2 * Self.gap + Self.ell + Self.more + 2 * Look.space3
   }
 
   var body: some View {
@@ -83,7 +105,7 @@ private struct StudentsTable: View {
       ScrollView([.horizontal, .vertical]) {
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
           Section {
-            ForEach(shown.rows, id: \.key) { row in
+            ForEach(model.rows, id: \.key) { row in
               StudentLine(model: model, row: row, canChange: shown.canChange, focus: focus)
               Divider()
             }
@@ -129,6 +151,7 @@ private struct StudentsTable: View {
       }
       Text(Labels.designations).frame(minWidth: Self.given, maxWidth: .infinity, alignment: .leading)
       Text(Labels.ell).frame(width: Self.ell)
+      Color.clear.frame(width: Self.more, height: 1)
     }
     .font(.system(size: Look.textSm, weight: .semibold))
     .foregroundStyle(Look.text2)
@@ -161,6 +184,23 @@ private struct StudentLine: View {
         .labelsHidden()
         .accessibilityLabel("\(Labels.englishLearner), \(row.fullName)")
         .frame(width: StudentsTable.ell)
+        HStack(spacing: Look.space1) {
+          if model.isNew(row) {
+            Text(Rules.ClassSettingsImportLabels.isNew)
+              .font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.link)
+          }
+          Menu {
+            Button(Labels.openStudentPage) { model.open(row) }
+            Button(Labels.withdraw) { model.askToWithdraw(row) }
+          } label: {
+            Image(systemName: "ellipsis")
+          }
+          .menuStyle(.borderlessButton)
+          .menuIndicator(.hidden)
+          .fixedSize()
+          .accessibilityLabel("\(Labels.moreFor) \(row.fullName)")
+        }
+        .frame(width: StudentsTable.more, alignment: .trailing)
       }
       if let words = model.says[row.key], !words.isEmpty {
         Text(words).font(.callout).foregroundStyle(Look.danger).spoken(words)
@@ -235,5 +275,34 @@ private struct StudentLine: View {
       .fixedSize()
       .accessibilityLabel("\(Labels.addDesignation), \(row.fullName)")
     }
+  }
+}
+
+/// Asks before a student is withdrawn, and offers Undo after.
+private struct WithdrawsStudents: ViewModifier {
+  let model: ClassStudentsModel
+
+  func body(content: Content) -> some View {
+    let isAsking = Binding {
+      model.leaving != nil
+    } set: {
+      if !$0 { model.leaving = nil }
+    }
+    content
+      .alert(model.leaving?.asks.title ?? "", isPresented: isAsking, presenting: model.leaving) { leaving in
+        Button(leaving.asks.yes) { model.withdraw(leaving.row) }
+        Button(Labels.cancel, role: .cancel) {}
+      } message: {
+        Text($0.asks.words.joined(separator: "\n"))
+      }
+      .overlay(alignment: .bottom) {
+        if let left = model.left {
+          UndoMessage(words: left.says) { model.reenrol(left.id) }
+            .task(id: left.id) {
+              try? await Task.sleep(for: .seconds(10))
+              if !Task.isCancelled { model.forgetLeft() }
+            }
+        }
+      }
   }
 }

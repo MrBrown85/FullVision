@@ -90,7 +90,7 @@ function Where(props: {
 }) {
   const { work, plan, onChange } = props;
   const id = useId();
-  const none = { id: 'none' as const, name: LABELS.leaveUncategorized };
+  const none = { id: 'none', name: LABELS.leaveUncategorized };
   return (
     <div className={parts['row']}>
       <label htmlFor={id}>{work.says}</label>

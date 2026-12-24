@@ -2,7 +2,11 @@
 import type { CheckId, RowId } from '../../../data-api/ids.ts';
 import type { Marked, Marking, MarkingLevel, MarkingRow, RowComment } from '../../../data-api/marking.ts';
 import type { Mark } from '../../../data-api/marks.ts';
+import type { Revision } from '../../../data-api/revisions.ts';
 import { LABELS } from './labels.ts';
+import type { RowOwn } from './members.ts';
+import type { CardWas } from './revision.ts';
+import { wasOn } from './revision.ts';
 
 interface CardCheck {
   readonly id: CheckId;
@@ -49,7 +53,7 @@ interface CardChecklist {
 }
 
 /** A box for a comment on the row. It saves when it is left (rowCommentLeft). */
-interface CardComment {
+export interface CardComment {
   readonly which: RowComment;
   readonly label: string;
   readonly spoken: string;
@@ -84,6 +88,12 @@ export interface GraderCard {
       or under a competency's levels. */
   readonly isCommentClosed: boolean;
   readonly ownLine: CardOwnLine | null;
+  /** What it was on the first try, while a second is in. */
+  readonly was: CardWas | null;
+  /** Comments a row takes none of now, that one student of a group still holds there. */
+  readonly heldComments: readonly CardComment[];
+  /** Whose the row is, on group work graded two ways. Null everywhere else. */
+  readonly own: RowOwn | null;
 }
 
 const SIGN_WORDS = { '-1': ' −', 0: '', 1: ' +' } as const;
@@ -142,8 +152,17 @@ function commentsOf(row: MarkingRow, marking: Marking, marked: Marked): readonly
   return [box('comment', LABELS.comment, spoken, comment, `Add a comment on ${row.name}`)];
 }
 
+/** What a rubric's row holds, in words, whether or not its own cards have a box for it. */
+function heldOn(row: MarkingRow, marking: Marking, marked: Marked): readonly CardComment[] {
+  const says = marked.comments[row.id];
+  if (!says || marking.kind === 'singlePoint' || marking.kind === 'competencies') return [];
+  const held = (which: 'comment' | 'wentBeyond', label: string) =>
+    says[which] ? [{ which, label, spoken: label, placeholder: '', text: says[which] }] : [];
+  return [...held('comment', LABELS.comment), ...held('wentBeyond', LABELS.wentBeyond)];
+}
+
 /** `firstName`: whose mark is on the page. */
-function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked, firstName: string): GraderCard {
+export function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked, firstName: string): GraderCard {
   const chosen = marking.levels.find(({ key }) => key === marked.keys[row.id]);
   const levels = marking.levels.map(at => levelOn(at, row, marking, at === chosen, mark, marked));
   const isSingle = marking.kind === 'singlePoint';
@@ -162,11 +181,20 @@ function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked, f
     comments: commentsOf(row, marking, marked),
     isCommentClosed: !hasSide,
     ownLine: own ? { label: `${firstName} Only:`, text: own } : null,
+    was: null,
+    heldComments: heldOn(row, marking, marked),
+    own: null,
   };
 }
 
-export const cardsOf = (marking: Marking, mark: Mark, marked: Marked, firstName: string): readonly GraderCard[] =>
-  marking.rows.map(row => cardOf(row, marking, mark, marked, firstName));
+export const cardsOf = (
+  marking: Marking,
+  mark: Mark,
+  marked: Marked,
+  firstName: string,
+  revision: Revision | null = null,
+): readonly GraderCard[] =>
+  marking.rows.map(row => ({ ...cardOf(row, marking, mark, marked, firstName), was: wasOn(revision, row.id) }));
 
 /** Only a Standard rubric on the four levels shows its words under them: an Advanced one has boxes there. */
 export const hasLevelWords = ({ kind, hasOwnLevels, rows }: Marking): boolean =>

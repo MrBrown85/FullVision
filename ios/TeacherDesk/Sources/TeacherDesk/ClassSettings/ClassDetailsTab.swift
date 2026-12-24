@@ -13,13 +13,7 @@ struct ClassDetailsTab: View {
     Form {
       Section(Labels.classDetails) {
         box(Labels.className, .name)
-        LabeledContent(Labels.gradeLevel) {
-          HStack(spacing: Look.space3) {
-            Text(details.grade.isEmpty ? Labels.none : details.grade)
-            Link(Labels.changeInToday, destination: Today.classSettings(details.id, tab: "details"))
-              .foregroundStyle(Look.link)
-          }
-        }
+        box(Labels.gradeLevel, .grade, example: Labels.gradeLevelExample)
         Picker(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
           .pickerStyle(.segmented)
         box(Labels.otherBlock, .block, example: Labels.otherBlockExample)
@@ -32,6 +26,7 @@ struct ClassDetailsTab: View {
     .frame(maxWidth: 760)
     .disabled(!model.mayChange)
     .onChange(of: focus) { left, _ in if let left { model.boxes.leave(left) } }
+    .modifier(AsksAboutGrades(model: model))
     .onChange(of: model.boxes.refused) { if let box = model.boxes.refused { focus = box } }
   }
 
@@ -68,5 +63,24 @@ struct ClassDetailsTab: View {
       }
     }
     .spoken(problem.isEmpty ? nil : problem)
+  }
+}
+
+/// A new grade level can change how a % rounds, and so a grade: it is saved only on yes (model/details.ts, askGradeLevel).
+private struct AsksAboutGrades: ViewModifier {
+  let model: ClassSettingsModel
+
+  func body(content: Content) -> some View {
+    let isAsking = Binding {
+      model.askingGrade != nil
+    } set: {
+      if !$0 { model.askingGrade = nil }
+    }
+    content.alert(model.askingGrade?.asks.title ?? "", isPresented: isAsking, presenting: model.askingGrade) { asking in
+      Button(asking.asks.yes) { model.changeGrade(to: asking.typed) }
+      Button(Labels.cancel, role: .cancel) {}
+    } message: {
+      Text($0.asks.words.joined(separator: "\n"))
+    }
   }
 }

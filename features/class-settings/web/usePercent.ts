@@ -4,22 +4,17 @@ import { readPercentSetup, savePercent, undoScale } from '../../../data-api/perc
 import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
 import type { Ask } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { PercentDraft, Typed } from '../model/percentDraft.ts';
+import type { PercentDraft, TypedOver } from '../model/percentDraft.ts';
 import { canSavePercent, changeOf, editPercent, isPercentChanged, rebasePercent } from '../model/percentDraft.ts';
-import { askPercent } from '../model/percentWords.ts';
+import { askDiscard, askPercent } from '../model/percentWords.ts';
 import type { TabProps } from './TabProps.ts';
 
 /** Leaving with changes asks first. */
 function useGuard(isChanged: boolean, ask: Ask, onGuard: TabProps['onGuard']): void {
-  const mayLeave = useEffectEvent(() =>
-    ask({
-      title: LABELS.discardTitle,
-      message: LABELS.discardWords,
-      yes: LABELS.discard,
-      no: LABELS.keepEditing,
-      isDanger: true,
-    }),
-  );
+  const mayLeave = useEffectEvent(() => {
+    const question = askDiscard();
+    return ask({ ...question, message: question.words.join('\n'), no: LABELS.keepEditing, isDanger: true });
+  });
   const guard = useEffectEvent(onGuard);
   useEffect(() => {
     if (!isChanged) return undefined;
@@ -33,7 +28,7 @@ export function usePercent({ of, ask, say, onGuard }: Pick<TabProps, 'of' | 'ask
   const classId: ClassId = of.id;
   const saved = useDoor(() => readPercentSetup(classId));
   const [draft, setDraft] = useState<PercentDraft | null>(null);
-  const [lost, setLost] = useState<Typed | null>(null);
+  const [lost, setLost] = useState<TypedOver | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   // Another device's change is never written over: what was typed is listed beside it instead.
   if (draft && !isSaving && draft.saved !== saved) {

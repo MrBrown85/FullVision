@@ -18,29 +18,29 @@ struct GraderSheet: View {
 
   private static let top = "top"
 
+  /// Wide enough for the work beside the grading, once any has shown.
+  private var width: CGFloat {
+    grader.work.wasBeside ? max(room.width - 24, 704) : min(960, max(room.width - 48, 704))
+  }
+
   var body: some View {
     let shown = grader.shown
     VStack(spacing: 0) {
       GraderTop(grader: grader)
       Divider()
-      HStack(spacing: 0) {
-        if grader.work.isBeside {
-          StudentWorkPane(shown: shown, work: grader.work).frame(maxWidth: .infinity)
-          Divider()
-        }
+      GraderHalves(grader: grader, total: width, focus: $focus) {
         VStack(spacing: 0) {
           grading.overlayPreferenceValue(KeptClear.self) {
-            GraderMessage(grader: grader, clear: $0, covered: covered)
+            if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
           }
           Divider()
           GraderFoot(grader: grader, focus: $focus, covers: $covered)
         }
-        .frame(maxWidth: .infinity)
       }
     }
     .focusEffectDisabled(false)
     // As tall as the page for every student, so Return & Next is always in the same place.
-    .frame(width: min(grader.work.wasBeside ? 1600 : 960, max(room.width - 48, 704)), height: room.height - 16)
+    .frame(width: width, height: room.height - 16)
     .foregroundStyle(Look.text)
     .background(Look.surface)
     .background(GraderKeys(grader: grader))
@@ -53,11 +53,30 @@ struct GraderSheet: View {
     .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
-    .modifier(AsksFirst(asked: Bindable(grader).asked))
+    .modifier(AsksFirst(asked: asked))
+    .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
+    .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
     .spoken(grader.told?.words)
     .spoken(shown.bar.name)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(shown.bar.title)
+  }
+
+  /// All Caught Up asks its own question, over itself.
+  private var asked: Binding<MenuQuestion?> {
+    Binding {
+      grader.caughtUp == nil ? grader.asked : nil
+    } set: {
+      grader.asked = $0
+    }
+  }
+
+  private var isCaughtUp: Binding<Bool> {
+    Binding {
+      grader.caughtUp != nil
+    } set: {
+      if !$0 { grader.caughtUp = nil }
+    }
   }
 
   private var grading: some View {
@@ -69,7 +88,13 @@ struct GraderSheet: View {
       .contentMargins(.bottom, covered, for: .scrollContent)
       .onChange(of: grader.shown.cell) { scroll.scrollTo(Self.top, anchor: .top) }
       .onChange(of: focus) {
-        if case .card(let row) = focus { withAnimation(.easeOut(duration: Look.motionFast)) { scroll.scrollTo(row) } }
+        withAnimation(.easeOut(duration: Look.motionFast)) {
+          switch focus {
+          case .card(let row): scroll.scrollTo(row)
+          case .line: scroll.scrollTo(focus)
+          default: break
+          }
+        }
       }
     }
     .background(Look.bg)
@@ -91,6 +116,10 @@ private struct GraderTop: View {
           step(bar.next, "chevron.right", \.next)
         }
         .fixedSize()
+        // In a run, › on the last student says what comes next, or Finish.
+        if bar.next.piece != nil || bar.next.isFinish {
+          Button(bar.next.isFinish ? bar.next.label : "\(bar.next.label) →") { grader.step(\.next) }.fixedSize()
+        }
         Text(bar.name)
           .font(.system(size: Look.textXl, weight: .semibold))
           .lineLimit(1)
@@ -100,27 +129,22 @@ private struct GraderTop: View {
         if !bar.count.isEmpty {
           Text(bar.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
         }
-        if let work = grader.shown.work { WorkChips(says: work, work: grader.work) }
-        if bar.needsCategory {
-          // Whole or not at all, as on the web: the name comes first in a narrow window.
-          ViewThatFits(in: .horizontal) {
-            Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg)
-              .help(Labels.needsCategoryTip)
-            Color.clear.frame(width: 0, height: 0)
-          }
-        }
+        if let work = grader.shown.work { WorkChips(says: work, grader: grader) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       VStack(spacing: 0) {
         Text(bar.title).font(.system(size: Look.textMd, weight: .semibold)).help(bar.title)
-        if !bar.countsAs.isEmpty {
+        if bar.needsCategory {
+          // Under the title it is about, where the name at the left leaves it room.
+          Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg).help(Labels.needsCategoryTip)
+        } else if !bar.countsAs.isEmpty {
           Text(bar.countsAs).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
         }
       }
       .lineLimit(1)
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
-        if grader.shown.offersLevelWords || grader.shown.print != nil { more }
+        if hasMore { more }
         Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
       }
       .frame(maxWidth: .infinity, alignment: .trailing)
@@ -136,7 +160,12 @@ private struct GraderTop: View {
     Button(step.label, systemImage: icon) { grader.step(way) }
       .labelStyle(.iconOnly)
       .help(step.label)
-      .disabled(step.studentId == nil)
+      .disabled(step.studentId == nil && !step.isFinish)
+  }
+
+  private var hasMore: Bool {
+    let shown = grader.shown
+    return shown.offersLevelWords || shown.print != nil || shown.unsubmit != nil || grader.work.isBeside
   }
 
   private var more: some View {
@@ -145,15 +174,30 @@ private struct GraderTop: View {
         Toggle(
           Labels.levelWords,
           isOn: Binding {
-            grader.shown.levelWords != .never
+            grader.hasLevelWords
           } set: {
             grader.showLevelWords($0)
+          })
+      }
+      if grader.work.isBeside {
+        Toggle(
+          Labels.rubricOver,
+          isOn: Binding {
+            grader.work.edge.isOver
+          } set: { _ in
+            grader.work.edge.swapPlace()
           })
       }
       if let print = grader.shown.print {
         Link(
           print.label, destination: Today.at(print.page, print.asks.map(URLQueryItem.init).sorted { $0.name < $1.name })
         )
+      }
+      if let asks = grader.shown.unsubmit {
+        Divider()
+        Button(Labels.unsubmit, systemImage: "trash", role: .destructive) { [cell = grader.shown.workCell] in
+          grader.unsubmit(cell, asks)
+        }
       }
     } label: {
       Text(Image(systemName: "ellipsis"))
@@ -206,7 +250,7 @@ private struct GraderFoot: View {
       }
       HStack(spacing: Look.space2) {
         if let grade = grader.shown.grade {
-          figure(Labels.grade, grade.words, colour(grade))
+          figure(Labels.grade, grade.words, grade.colour)
         }
         ForEach(grader.shown.benchmark?.foot ?? [], id: \.label) { each in
           figure(each.label, each.text, each.level == 0 ? Look.text2 : Look.level(each.level))
@@ -229,10 +273,12 @@ private struct GraderFoot: View {
     .font(.system(size: Look.textMd))
     .accessibilityElement(children: .combine)
   }
+}
 
-  private func colour(_ grade: Rules.GraderGrade) -> Color {
-    switch grade.tone {
-    case .level: Look.level(grade.level)
+extension Rules.GraderGrade {
+  var colour: Color {
+    switch tone {
+    case .level: Look.level(level)
     case .ink: Look.text
     case .muted: Look.text2
     }

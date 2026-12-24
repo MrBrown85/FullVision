@@ -12,7 +12,7 @@ extension Grader {
     }
   }
 
-  private func change(_ work: @escaping @MainActor () async -> Void) {
+  func change(_ work: @escaping @MainActor () async -> Void) {
     changing += 1
     inTurn { [self] in
       defer { changing -= 1 }
@@ -21,13 +21,20 @@ extension Grader {
   }
 
   private func press(on row: Door.RowId, for cell: Door.Cell) {
-    focus = .card(row)
+    let isLine = card(row)?.own?.lines.contains { $0.studentId == cell.studentId } == true
+    focus = isLine ? .line(row, cell.studentId) : .card(row)
     pressed = Pressed(row: row, cell: cell, times: (pressed?.times ?? 0) + 1)
   }
 
   func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
     press(on: row, for: cell)
-    act(cell) { try await $0.levelPicked($1, rowId: row, key: level) }
+    // A level given while a recording plays marks that moment on the criterion.
+    let isGiven = card(row)?.levels.contains { $0.key == level && $0.isChosen } == false
+    act(cell) { [work] in
+      let told = try await $0.levelPicked($1, rowId: row, key: level)
+      if isGiven, told == nil { await work.listening.hears(levelOn: row) }
+      return told
+    }
   }
 
   func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
@@ -64,13 +71,59 @@ extension Grader {
     }
   }
 
+  /// Goes to a student named on the page: a member graded separately, one whose work waits, or one with the same photo.
+  func go(to student: Door.StudentId) {
+    leave()
+    inStep { [self] in await open(on: student) }
+  }
+
+  /// Another member's own work, or the first try's, beside the same grade.
+  func showWork(of student: Door.StudentId) { change(place: \.studentId, to: student) }
+  func showWork(isFirst: Bool) { change(place: \.isFirst, to: isFirst) }
+
+  private func change<Part: Sendable>(
+    place part: WritableKeyPath<Rules.GraderPlace, Part> & Sendable, to now: Part
+  ) {
+    leave()
+    inTurn { [self] in
+      var next = place
+      next[keyPath: part] = now
+      await load(next)
+    }
+  }
+
   /// Goes to the student before or after, once the box is saved.
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
     countsTwice = true
     leave()
-    inStep { [self] in
-      guard let student = shown.bar[keyPath: way].studentId else { return }
+    inStep { [self] in await go(shown.bar[keyPath: way]) }
+  }
+
+  /// In a run through the Inbox it goes on into the next piece, or back into the one before, and ends in All Caught Up.
+  private func go(_ step: Rules.GraderStep) async {
+    if step.isFinish {
+      caughtUp = try? await rules.caughtUp(place)
+    } else if let piece = step.piece {
+      for way in [1, -1] {
+        guard let beside = (try? await rules.pieceBeside(place, way: way)) ?? nil, beside.assessmentId == piece else {
+          continue
+        }
+        // Mark Up is away on another piece, and its work is seen afresh.
+        work.beginPiece()
+        return await load(beside)
+      }
+    } else if let student = step.studentId {
       await open(on: student)
+    }
+  }
+
+  /// Return N Graded there: every grade waiting on the run's pieces, the whole class's. Then the Grader closes.
+  func returnRun() {
+    guard let question = caughtUp?.question else { return close() }
+    asked = MenuQuestion(grader: question) { [self] in
+      try? await rules.runReturned(place)
+      caughtUp = nil
+      close()
     }
   }
 
@@ -89,24 +142,56 @@ extension Grader {
     }
   }
 
+  /// Unsubmit asks first, and then puts back the work it asked about.
+  func unsubmit(_ cell: Door.Cell, _ asks: Door.UnsubmitAsk) {
+    let words = MenuQuestion.Words(
+      title: asks.title, message: asks.message, yes: Rules.GraderLabels.unsubmit, isDanger: asks.isDanger,
+      no: Rules.GraderLabels.keepIt)
+    asked = MenuQuestion(question: words) { [self] in
+      try? await desk.door.unsubmit(cell)
+      await read()
+    }
+  }
+
   // MARK: Return
 
   /// Return, Return & Next, Return N Graded or Take Back, for the page it was pressed on. Some ask first.
   func give(_ action: Rules.ReturnAction, on page: Rules.GraderPlace) {
     leave()
     inStep { [self] in
+      if action == .revise || action == .takeBackRevision { return await revise(action, on: page) }
       guard let done = try? await rules.returnChose(page, action: action) else { return }
       guard let question = done.question else { return await gave(done) }
-      asked = MenuQuestion(question: question) { [self] in
+      asked = MenuQuestion(grader: question) { [self] in
         inStep { [self] in if let done = try? await rules.returnAgreed(page, action: action) { await gave(done) } }
       }
+    }
+  }
+
+  /// Ask for the File: Return for Revision with What to Fix filled in, to change.
+  func revise(asking whatToFix: String) {
+    leave()
+    inStep { [self] in await revise(.revise, on: place, asking: whatToFix) }
+  }
+
+  /// Return for Revision asks what to fix first. Its Take Back goes at once.
+  private func revise(
+    _ action: Rules.ReturnAction, on page: Rules.GraderPlace, asking whatToFix: String = ""
+  ) async {
+    guard let cell = (try? await rules.cellNow(page)) ?? nil else { return }
+    if action == .revise {
+      revising = Revising(cell: cell, whatToFix: whatToFix, choices: (try? await rules.reviseChoices(cell)) ?? [])
+    } else {
+      let said = (try? await desk.door.takeBackRevision(cell)) ?? ""
+      tell((try? await rules.told(said)) ?? nil)
+      await load(place)
     }
   }
 
   private func gave(_ done: Rules.GraderReturned) async {
     tell(done.told)
     if isInComment { focus = .page }
-    if let next = done.opens { await open(on: next) } else { await load(place) }
+    if let next = done.opens { await go(next) } else { await load(place) }
   }
 
   func close() {

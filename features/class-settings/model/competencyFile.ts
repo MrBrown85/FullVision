@@ -8,7 +8,8 @@ const HEAD = ['Code', 'Title', 'Curricular Competency', 'I Can Statements', 'Fol
 const cell = (text: string): string => `"${text.replaceAll('"', '""')}"`;
 
 /** The mark at its start tells Excel how accents are kept. */
-export function competencyFile(className: string, { competencies, folders }: ClassMap): BackupFile {
+export function competencyFile(className: string, map: ClassMap): BackupFile {
+  const { competencies, folders } = map;
   const rows = competencies.map(({ code, name, words, iCan, folder }) => [
     code,
     name,

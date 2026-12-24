@@ -264,11 +264,10 @@ test('levels with no work to show fill the window', async ({ page }) => {
   expect(tall).toBe(window);
 });
 
-/** For `openGradebook`: on POINTS, which counts twice, and on COMPLETE, Noor and Mateo are a group. Hannah's name is long everywhere. */
-function withLongAndGroup() {
+/** For `openGradebook`: POINTS and COMPLETE count twice, and Hannah's name is long everywhere. */
+function withLong() {
   const read = key => JSON.parse(localStorage.getItem(key));
   const students = read('gb-students-sci8');
-  const idOf = last => students.find(each => each.lastName === last).id;
   Object.assign(
     students.find(each => each.lastName === 'Berg'),
     { firstName: 'Hannah-Alexandrina', preferred: '' },
@@ -276,11 +275,21 @@ function withLongAndGroup() {
   localStorage.setItem('gb-students-sci8', JSON.stringify(students));
   const works = read('gb-assessments-sci8');
   for (const title of ['Data Reading Quiz', 'Periodic Table Scavenger Hunt'])
+    works.find(each => each.title === title).weight = 2;
+  works.find(each => each.title === 'Scientific Method Quiz').scoreMode = 'dibels';
+  localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+}
+/** For `openGradebook`: Noor and Mateo are a group on both. */
+function withGroup() {
+  const read = key => JSON.parse(localStorage.getItem(key));
+  const students = read('gb-students-sci8');
+  const idOf = last => students.find(each => each.lastName === last).id;
+  const works = read('gb-assessments-sci8');
+  for (const title of ['Data Reading Quiz', 'Periodic Table Scavenger Hunt'])
     Object.assign(
       works.find(each => each.title === title),
-      { weight: 2, collaboration: 'group', groups: [[idOf('Al-Rashid'), idOf('Cruz')]] },
+      { collaboration: 'group', groups: [[idOf('Al-Rashid'), idOf('Cruz')]] },
     );
-  works.find(each => each.title === 'Scientific Method Quiz').scoreMode = 'dibels';
   localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
 }
 const LONG = 'Hannah-Alexandrina Berg';
@@ -296,6 +305,23 @@ const GRADES = {
     grader(page).getByRole('group', { name: 'Mark' }).getByRole('button', { pressed: !score }).first().click(),
 };
 
+for (const work of Object.keys(GRADES))
+  test(`with some in groups, whose members are listed, the page fills the window for everyone, on ${work}`, async ({
+    page,
+  }) => {
+    await openGradebook(page, withGroup);
+    await openGrader(page, CECE, work);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const placed = async () => [(await heights(page)).page, (await foot(page).boundingBox()).y];
+    const at = await placed();
+    expect(at[0]).toBe(876);
+    await step(page, 'Next').click();
+    await expect(nameShown(page)).toHaveText('Group 1');
+    await expect(status(page, 'Late')).toHaveCount(0);
+    await expect(grader(page).getByText('Students in This Group')).toBeVisible();
+    expect(await placed()).toEqual(at);
+  });
+
 for (const [width, font] of SIZES) {
   for (const [work, grade] of Object.entries(GRADES))
     test(`the page and its Return stay where they are from student to student, on ${work}, ${width} wide, ${font} font`, async ({
@@ -303,7 +329,7 @@ for (const [width, font] of SIZES) {
     }) => {
       // The message comes to rest at once.
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await openGradebook(page, withLongAndGroup);
+      await openGradebook(page, withLong);
       await openGrader(page, CECE, work);
       await page.setViewportSize({ width, height: 900 });
       await useFont(page, font);
@@ -315,11 +341,7 @@ for (const [width, font] of SIZES) {
           .last()
           .evaluate(each => [each.getBoundingClientRect().right, each.getBoundingClientRect().bottom]);
       const waits = () => expect(foot(page)).toContainText('Saved. Not returned yet.');
-      // From a group it is only "Next".
-      const next = () =>
-        grader(page)
-          .getByRole('button', { name: /^Next( Student)?$/ })
-          .click();
+      const next = () => step(page, 'Next').click();
 
       // Scored, with a long comment.
       await grade(page, '7.5');
@@ -332,10 +354,9 @@ for (const [width, font] of SIZES) {
       await status(page, 'Missing').click();
       await expect(foot(page)).toContainText('Missing');
       expect(await height()).toBe(tall);
-      // A group, with no comment and no statuses.
+      // The next student, with no long comment.
       await next();
-      await expect(nameShown(page)).toHaveText('Group 1');
-      await expect(status(page, 'Late')).toHaveCount(0);
+      await expect(nameShown(page)).toHaveText(NOOR);
       await grade(page, '9');
       await waits();
       expect(await height()).toBe(tall);
@@ -390,7 +411,7 @@ for (const [width, font] of SIZES) {
       expect(await height()).toBe(tall);
       expect(await returns()).toEqual(at);
       const more = name => foot(page).getByRole('button', { name }).click();
-      await more(/^Return$/);
+      await more('More Ways to Return');
       await page.getByRole('menuitem', { name: 'Return', exact: true }).click();
       await more(/^Returned/);
       expect(await height()).toBe(tall);
@@ -401,7 +422,7 @@ for (const [width, font] of SIZES) {
     });
 
   test(`a benchmark’s page stays as tall from student to student, ${width} wide, ${font} font`, async ({ page }) => {
-    await openGradebook(page, withLongAndGroup);
+    await openGradebook(page, withLong);
     await openGrader(page, LONG, BENCHMARK);
     await page.setViewportSize({ width, height: 1100 });
     await useFont(page, font);

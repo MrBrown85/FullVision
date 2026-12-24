@@ -1,0 +1,76 @@
+.card {
+  composes: card from './RevisionCard.module.css';
+  align-items: flex-start;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  width: 100%;
+}
+
+.title {
+  composes: title from './RevisionCard.module.css';
+}
+
+.by {
+  composes: by from './RevisionCard.module.css';
+}
+
+.words {
+  composes: words from './RevisionCard.module.css';
+}
+
+.sense {
+  padding: 2px var(--space-2);
+  border-radius: 9px;
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.sense[data-unsure] {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+.label {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--text-base);
+  font-weight: 400;
+  resize: vertical;
+}
+
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.other {
+  composes: tinted from '../../../ui/Button.module.css';
+}
+
+.card > p[role='status']:empty {
+  display: none;
+}
