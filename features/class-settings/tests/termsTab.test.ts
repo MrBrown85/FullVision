@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { toClassId } from '../../../data-api/ids.ts';
 import type { TermDates } from '../../../data-api/termDates.ts';
 import { startTerms } from '../model/termsDraft.ts';
-import { alsoSaved, readTermsTab, reportsSaid } from '../model/termsTab.ts';
+import { readTermsTab, reportsSaid } from '../model/termsTab.ts';
 
 const term = (number: number, starts: string, ends: string): TermDates => ({
   number,
@@ -22,11 +22,6 @@ it('says which reports the terms are (X2, X8, X17, X19)', () => {
   );
   expect(reportsSaid([fourth, third])).toBe('Report 3–4 on the Reports page match these terms.');
   expect(reportsSaid([third, { ...fourth, starts: '' }])).toBe('Every term needs a start date and an end date.');
-});
-
-it('gives no other class an empty set of terms (X16)', () => {
-  const draft = { ...startTerms({ saved: [], today: '2026-10-20' }), also: [toClassId('c2')] };
-  expect(alsoSaved(toClassId('c1'), draft)).toEqual([]);
 });
 
 it('has no tab for a class that isn’t theirs', () => {

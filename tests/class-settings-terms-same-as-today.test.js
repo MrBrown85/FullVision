@@ -8,7 +8,7 @@ import * as fc from 'fast-check';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as draftRules from '../features/class-settings/model/termsDraft.ts';
-import { readTermsFrom, readTermsTab } from '../features/class-settings/model/termsTab.ts';
+import { alsoSaved, readTermsFrom, readTermsTab } from '../features/class-settings/model/termsTab.ts';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
 const OTHERS = ['c2', 'c3', 'c4', 'c5'];
@@ -317,3 +317,11 @@ it(
     expect(unreached()).toEqual([]);
   },
 );
+
+it('gives another class these terms, but never an empty set of them (X16)', () => {
+  seed('alsoTo', typedTerms, {});
+  const draft = draftRules.pressAlso(draftRules.startTerms(readTermsFrom('alsoTo')), 'c2');
+  expect(alsoSaved('alsoTo', draft)).toEqual(['c2']);
+  const none = draftRules.removeTerm(draftRules.removeTerm(draft, 0), 0);
+  expect(alsoSaved('alsoTo', none)).toEqual([]);
+});
