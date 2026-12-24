@@ -26,6 +26,8 @@ struct StrayTests {
   /// Looked for on the internet, this address gives another error.
   @Test func aRequestOnTheMacsOwnConnectionIsRefused() async {
     #expect(Stray.isStopped)
-    await #expect(throws: URLError(.notConnectedToInternet)) { try await URLSession.shared.data(from: Stray.proof) }
+    var code: URLError.Code?
+    do { _ = try await URLSession.shared.data(from: Stray.proof) } catch { code = (error as? URLError)?.code }
+    #expect(code == .notConnectedToInternet)
   }
 }
