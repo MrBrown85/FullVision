@@ -13,6 +13,7 @@ import type { GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import { openOn } from '../model/queue.ts';
+import { useReturning } from './useReturning.ts';
 import type { UndoOne } from './useTold.ts';
 import { useTyped } from './useTyped.ts';
 
@@ -23,6 +24,20 @@ function useShown(place: GraderPlace): GraderShown | null {
   const version = useDoor(dataVersion);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` says when to read again
   return useMemo(() => readGrader(place), [version, place]);
+}
+
+/** Says whose cell it comes back to, and closes once its assessment, its student or its group is gone. */
+function useEnds(shown: GraderShown | null, onStudent: GraderProps['onStudent'], close: () => void): void {
+  const endsOn = shown?.endsOn;
+  const tellWho = useEffectEvent(onStudent);
+  useEffect(() => {
+    if (endsOn) tellWho(endsOn);
+  }, [endsOn]);
+  const isGone = shown === null;
+  const closeGone = useEffectEvent(close);
+  useEffect(() => {
+    if (isGone) closeGone();
+  }, [isGone]);
 }
 
 export interface GraderProps {
@@ -47,11 +62,16 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   const typed = useTyped(tell);
   useEffect(() => lookForQuizzes(opened.classId), [opened.classId]);
 
-  const goTo = (to: StudentId | null) => {
+  // Show has run out, and stays on All when another grade waits.
+  const show = shown?.show?.on;
+  if (show && place.show && show !== place.show) setPlace({ ...place, show });
+
+  const open = (to: StudentId, who = place.show) => setPlace(openOn(who ? { ...place, show: who } : place, to));
+  const goTo = (to: StudentId | null, who = place.show) => {
     typed.leave();
-    if (!to) return;
-    setPlace(openOn(place, to));
+    if (to) open(to, who);
   };
+  const { question, onReturn } = useReturning({ place, leave: typed.leave, open, tell });
   const close = () => {
     typed.leave();
     onClose();
@@ -71,18 +91,8 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   useImperativeHandle(ref, () => change => showUndone(undoChange(change)));
   const undo = () => showUndone(undoSince(opened.classId, since));
   const redo = () => showUndone(redoSince(opened.classId, since));
-  const endsOn = shown?.endsOn;
-  const tellWho = useEffectEvent(onStudent);
-  useEffect(() => {
-    if (endsOn) tellWho(endsOn);
-  }, [endsOn]);
-  // Its assessment, its student or its group is gone.
-  const isGone = shown === null;
-  const closeGone = useEffectEvent(close);
-  useEffect(() => {
-    if (isGone) closeGone();
-  }, [isGone]);
-  return { shown, typed, saveTo, tell, goTo, close, undo, redo };
+  useEnds(shown, onStudent, close);
+  return { shown, typed, question, saveTo, tell, goTo, onReturn, close, undo, redo };
 }
 
 export type Grading = ReturnType<typeof useGrader>;

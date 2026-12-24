@@ -14,8 +14,7 @@ import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
 import { changedIn, entriesOf, type Held, holdNow, isAs, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
-import { isSame } from './same.ts';
-import { canGoOn, dropChange, lastChange, remember } from './undo.ts';
+import { canGoOn, canUndo, dropChange, lastChange, remember } from './undo.ts';
 
 /** A cell, and the row of the work it shows where it shows only one: a competency, or a rubric's criterion. */
 export interface RowCell extends Cell {
@@ -66,23 +65,35 @@ const isNeverHeld = () => false;
 export const typeStatus = (cell: Cell, status: Status | null): Saved =>
   remembered(cell, () => setStatus(cell, status), null, isNeverHeld);
 
-/** The comment last saved: what its cell held before it was begun, and as that save left it. */
-let typing: { readonly change: ChangeId; readonly cell: Cell; readonly was: Held; readonly left: Held } | null = null;
+/** The comment last saved: what its cell held before it was begun, and as that save left it. `box`: which comment. */
+let typing: { readonly change: ChangeId; readonly box: string; readonly was: Held; readonly left: Held } | null = null;
 
-/** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between,
-    and the Grader has not been opened between. */
-export function typeComment(cell: Cell, comment: string): Saved {
+/** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between, and
+    the Grader has not been opened, nor the grade returned, between. */
+function typeWords({ rowId, ...cell }: RowCell, which: string, write: () => Saved, isHeld: () => boolean): Saved {
+  const box = [cell.classId, cell.studentId, cell.assessmentId, rowId ?? '', which].join('|');
   const last = lastChange(cell.classId);
-  const isOn = last !== null && typing?.change === last && canGoOn(last) && isSame(typing.cell, cell);
+  const isOn = last !== null && typing?.change === last && typing.box === box && canGoOn(last) && canUndo(last);
   const begun =
     isOn && typing && !changedIn(typing.left, holdNow(cell, typing.was.students)).length ? typing.was : null;
   const was = begun ?? holdNow(cell);
-  const saved = remembered(cell, () => setComment(cell, comment), null, isNeverHeld, was);
+  const saved = remembered(cell, write, rowId, isHeld, was);
   if (!saved.saved) return saved;
   const change = lastChange(cell.classId); // still `last` when the comment is back to what it was
   if (begun && last) dropChange(last);
-  typing = change && change !== last ? { change, cell, was, left: holdNow(cell, was.students) } : null;
+  typing = change && change !== last ? { change, box, was, left: holdNow(cell, was.students) } : null;
   return saved;
+}
+
+/** The Overall Comment. */
+export const typeComment = (cell: Cell, comment: string): Saved =>
+  typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment), isNeverHeld);
+
+/** A comment on one row. Missing and Excused work takes none. */
+export function typeRowComment(cell: Cell, rowId: RowId, which: string, write: () => Saved): Saved {
+  const isHeld = () => readMark(cell).locked;
+  if (!refusal(cell) && isHeld()) return { saved: false, why: 'locked' };
+  return typeWords({ ...cell, rowId }, which, write, isHeld);
 }
 
 /** Gives a level to some of the work's rows. It is dated the day of the work. On work with no date it is dated `undated`,

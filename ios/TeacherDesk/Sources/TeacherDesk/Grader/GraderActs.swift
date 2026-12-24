@@ -20,13 +20,18 @@ extension Grader {
     }
   }
 
-  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
+  private func press(on row: Door.RowId, for cell: Door.Cell) {
     focus = .card(row)
+    pressed = Pressed(row: row, cell: cell, times: (pressed?.times ?? 0) + 1)
+  }
+
+  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
+    press(on: row, for: cell)
     act(cell) { try await $0.levelPicked($1, rowId: row, key: level) }
   }
 
   func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
-    focus = .card(row)
+    press(on: row, for: cell)
     act(cell) { try await $0.plusMinusPicked($1, rowId: row, sign: sign) }
   }
 
@@ -61,13 +66,47 @@ extension Grader {
 
   /// Goes to the student before or after, once the box is saved.
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
+    countsTwice = true
     leave()
-    stepping += 1
-    inTurn { [self] in
-      defer { stepping -= 1 }
+    inStep { [self] in
       guard let student = shown.bar[keyPath: way].studentId else { return }
       await open(on: student)
     }
+  }
+
+  /// Show: ‹ and › go through these from now on. A student who isn't one of them gives way to the first who is.
+  func go(through choice: Rules.WhoChoice) {
+    leave()
+    inStep { [self] in await open(on: choice.opens, show: choice.show) }
+  }
+
+  /// What may bring another student: the keys wait for it.
+  private func inStep(_ work: @escaping @MainActor () async -> Void) {
+    stepping += 1
+    inTurn { [self] in
+      defer { stepping -= 1 }
+      await work()
+    }
+  }
+
+  // MARK: Return
+
+  /// Return, Return & Next, Return N Graded or Take Back, for the page it was pressed on. Some ask first.
+  func give(_ action: Rules.ReturnAction, on page: Rules.GraderPlace) {
+    leave()
+    inStep { [self] in
+      guard let done = try? await rules.returnChose(page, action: action) else { return }
+      guard let question = done.question else { return await gave(done) }
+      asked = MenuQuestion(question: question) { [self] in
+        inStep { [self] in if let done = try? await rules.returnAgreed(page, action: action) { await gave(done) } }
+      }
+    }
+  }
+
+  private func gave(_ done: Rules.GraderReturned) async {
+    tell(done.told)
+    if isInComment { focus = .page }
+    if let next = done.opens { await open(on: next) } else { await load(place) }
   }
 
   func close() {
@@ -77,12 +116,12 @@ extension Grader {
 
   // MARK: Undo
 
-  var canUndo: Bool { hasUndo || changing > 0 || typed != nil || focus == .box(.comment) }
+  var canUndo: Bool { hasUndo || changing > 0 || typed != nil || isInComment }
 
   /// Takes back the last change made here, and shows whose it was. Or does again what the last Undo took back. A box
   /// being typed in has its own, and the comment's always.
   func undo(again isRedo: Bool = false) {
-    if isTyped || focus == .box(.comment), let box = editor?.undoManager { return isRedo ? box.redo() : box.undo() }
+    if isTyped || isInComment, let box = editor?.undoManager { return isRedo ? box.redo() : box.undo() }
     change { [self] in
       let (door, classId) = (desk.door, place.classId)
       await show(

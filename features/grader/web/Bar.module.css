@@ -106,6 +106,16 @@
   font-size: var(--text-base);
 }
 
+/* A Return waits: only one button is blue. */
+.end > .done[data-grey] {
+  background: var(--control-fill);
+  color: var(--text);
+}
+
+.end > .done[data-grey]:hover {
+  background: var(--control-fill-hover);
+}
+
 @media (max-width: 900px) {
   .bar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -126,6 +136,20 @@
 }
 
 @media (max-width: 600px) {
+  .bar,
+  .who,
+  .end {
+    gap: var(--space-1);
+  }
+
+  .bar {
+    padding: 0 var(--space-2);
+  }
+
+  .end > .done {
+    padding: 0 var(--space-3);
+  }
+
   .needs {
     display: none;
   }

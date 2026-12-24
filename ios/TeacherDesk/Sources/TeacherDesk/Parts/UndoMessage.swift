@@ -7,6 +7,9 @@ struct UndoMessage: View {
   /// Nil when there is nothing to take back: a list was copied, or a file is being made.
   let undo: (() -> Void)?
 
+  /// Room left under it.
+  static let under: CGFloat = 24
+
   var body: some View {
     HStack(spacing: 12) {
       Text(words)
@@ -26,7 +29,7 @@ struct UndoMessage: View {
     .padding(.vertical, 10)
     .background(Look.message, in: .rect(cornerRadius: Look.radius))
     .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
-    .padding(.bottom, 24)
+    .padding(.bottom, Self.under)
     .transition(.offset(y: 12).combined(with: .opacity))
     .accessibilityElement(children: .contain)
   }

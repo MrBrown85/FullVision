@@ -3,7 +3,8 @@
 import { readPoints } from '../../../data-api/grading.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import type { ChangeId, CheckId, RowId, StudentId } from '../../../data-api/ids.ts';
-import { giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
+import type { RowComment } from '../../../data-api/marking.ts';
+import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
 import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, refusedWords } from '../../../data-api/marks.ts';
 import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
@@ -17,6 +18,7 @@ import type { GraderPlace, QueueReads } from './queue.ts';
 import { openUnit } from './queue.ts';
 
 const DOOR = {
+  giveRowComment,
   giveRowLevel,
   lastChange,
   readGradeUnits,
@@ -97,7 +99,10 @@ export function statusPicked(cell: Cell, status: Status, door: GraderActs = DOOR
 }
 
 /** Who a message is about: it can be read after the page has moved on. */
-function calledOf({ classId, studentId, assessmentId }: Cell, door: GraderActs): string {
+export function calledOf(
+  { classId, studentId, assessmentId }: Cell,
+  door: Pick<GraderActs, 'readGradeUnits' | 'readStudents'>,
+): string {
   const unit = door.readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId));
   const student = door.readStudents(classId, 'lastName').find(({ id }) => id === studentId);
   return unit?.group || (student?.shortName ?? '');
@@ -123,6 +128,20 @@ export const numberLeft = (
 export function commentLeft(cell: Cell, text: string, door: GraderActs = DOOR): GraderTold | null {
   const comment = text.trim();
   return comment === door.readMark(cell).comment ? null : refusedOf(door.typeComment(cell, comment));
+}
+
+/** Saves a comment on a criterion or a competency, when it is left. Emptied, it is taken off. */
+export function rowCommentLeft(
+  cell: Cell,
+  rowId: RowId,
+  which: RowComment,
+  text: string,
+  door: GraderActs = DOOR,
+): GraderTold | null {
+  const { classId, studentId, assessmentId } = cell;
+  const comment = text.trim();
+  const saved = door.readMarked(classId, studentId, assessmentId).comments[rowId]?.[which] ?? '';
+  return comment === saved ? null : refusedOf(door.giveRowComment(cell, rowId, which, comment));
 }
 
 /** Whose mark a box left is saved to: the grade the page is on by then, so a group's words go to those still in it. Null

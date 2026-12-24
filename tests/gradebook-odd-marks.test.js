@@ -549,6 +549,22 @@ it('⌘Z takes back one competency’s level though another on the work has chan
   });
 });
 
+it.each([
+  { does: 'key', key: '0' },
+  { does: 'cell', line: 'clear' },
+])('⌘Z leaves a comment on the one row it was on (%o)', step => {
+  const said = work({ kind: 'points', maxPoints: 10, marks: [{ ...TWO, note: 'Say more.' }, TWO, TWO, TWO] });
+  const read = cid =>
+    getScores(cid)
+      .s0.map(({ tagId, score, note }) => [tagId, score, note])
+      .sort();
+  const whole = [
+    ['T1', 2, 'Say more.'],
+    ['T2', 2, ''],
+  ];
+  expect(afterBoth([said], [step, { does: 'undo' }], read)).toEqual([whole, whole]);
+});
+
 /* Pairs: s0 and s1 share the grade. */
 const pair = (...statuses) =>
   work({ together: 2, marks: [0, 1, 2, 3].map(i => ({ ...TWO, status: statuses[i] ?? null })) });

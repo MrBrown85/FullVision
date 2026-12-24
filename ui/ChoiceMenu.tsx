@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover } from 'react-aria-components';
 import css from './ChoiceMenu.module.css';
+
+interface ActionUnder {
+  readonly name: string;
+  readonly tip: string;
+  readonly onChoose: () => void;
+}
 
 /** A small text button that opens a menu of choices, the chosen one ticked. */
 export function ChoiceMenu<Id extends string>(props: {
   /** What a screen reader calls the button and its menu, with the choice in it: "Sort: Last Name". */
   readonly label: string;
-  readonly choices: readonly { readonly id: Id; readonly name: string }[];
+  /** `count`: how many it shows. With none, it is grey. */
+  readonly choices: readonly { readonly id: Id; readonly name: string; readonly count?: number }[];
   readonly chosen: Id;
   readonly onChoose: (id: Id) => void;
   readonly placement: 'bottom start' | 'bottom end';
@@ -14,12 +21,11 @@ export function ChoiceMenu<Id extends string>(props: {
   readonly isLarge?: boolean;
   /** Blue, for something to do and not a way of looking. */
   readonly isLink?: boolean;
+  /** A thing to do with them, under a line. */
+  readonly action?: ActionUnder | null;
   readonly children: ReactNode;
 }) {
-  const choose = (key: unknown) => {
-    const choice = props.choices.find(c => c.id === key);
-    if (choice) props.onChoose(choice.id);
-  };
+  const choose = (key: unknown) => props.choices.filter(({ id }) => id === key).forEach(({ id }) => props.onChoose(id));
   return (
     <MenuTrigger>
       <Button
@@ -37,15 +43,27 @@ export function ChoiceMenu<Id extends string>(props: {
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[props.chosen]}
+          disabledKeys={props.choices.filter(({ count }) => count === 0).map(({ id }) => id)}
           onAction={choose}
         >
-          {props.choices.map(({ id, name }) => (
-            <MenuItem key={id} id={id} className={css['choice'] ?? ''}>
+          {props.choices.map(({ id, name, count }) => (
+            <MenuItem key={id} id={id} textValue={name} className={css['choice'] ?? ''}>
               {name}
+              {count !== undefined && <span className={css['count']}>{count}</span>}
             </MenuItem>
           ))}
+          {props.action && lineUnder(props.action)}
         </Menu>
       </Popover>
     </MenuTrigger>
   );
 }
+
+/** Not a component of its own: the menu reads its lines from what it is given. */
+const lineUnder = ({ name, tip, onChoose }: ActionUnder) => (
+  <MenuSection className={css['under'] ?? ''} aria-label={name} selectionMode="none">
+    <MenuItem className={css['choice'] ?? ''} textValue={name} onAction={onChoose}>
+      <span title={tip}>{name}</span>
+    </MenuItem>
+  </MenuSection>
+);

@@ -23,6 +23,11 @@
     transform var(--duration-micro) var(--ease-out);
 }
 
+/* A ▾ is joined to it (ActionMenu's isJoined). */
+.main[data-joined] {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
 .main:hover:where(:not(:disabled)) {
   background: var(--btn-hover-blue);
 }

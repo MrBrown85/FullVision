@@ -63,7 +63,11 @@
   gap: var(--space-3);
 }
 
-.checklist {
+.top > .name {
+  flex: 1;
+}
+
+.toggle {
   display: flex;
   flex: none;
   align-items: center;
@@ -77,13 +81,55 @@
   font-weight: 600;
 }
 
-.checklist:hover {
+.toggle:hover:where(:not(:disabled)) {
   background: var(--control-fill-hover);
 }
 
-.checklist[aria-expanded='true'] {
+.toggle[aria-expanded='true'],
+.toggle[data-marked] {
   background: var(--btn-tint);
   color: var(--btn-tint-text);
+}
+
+/* Work On at the left and Went Beyond at the right, as on paper. */
+.comments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.comments:empty {
+  display: none;
+}
+
+.comment {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.said,
+.own {
+  grid-column: 1 / -1;
+  padding: 0 var(--space-3);
+  border-left: 3px solid var(--link);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: pre-line;
+}
+
+.said:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.own {
+  border-color: var(--divider-strong);
 }
 
 .checks {
@@ -140,7 +186,10 @@
 }
 
 .pick {
+  display: flex;
   flex: 2 1 480px;
+  flex-direction: column;
+  gap: var(--space-3);
   min-width: 0;
 }
 

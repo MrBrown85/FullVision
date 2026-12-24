@@ -4,7 +4,17 @@ import TeacherKit
 
 extension Grader {
   /// Does what a key does here (model/keys.ts). False when it does nothing: it goes on to where the keyboard is.
-  func press(_ key: GridKey, hasModifier: Bool = false) async -> Bool {
+  func press(_ key: GridKey, held: NSEvent.ModifierFlags = []) async -> Bool {
+    // The question over the page has the keyboard.
+    if asked != nil { return true }
+    let hasCommand = !held.isDisjoint(with: [.command, .control]) && !held.contains(.option)
+    let returns = try? await rules.isReturnKey(
+      key.name, focus: ruled, hasCommand: hasCommand, isHeld: key.isHeld, hasDraft: shown.bar.isDoneGrey)
+    if returns == true {
+      give(.returnNext, on: place)
+      return true
+    }
+    let hasModifier = !held.isDisjoint(with: [.command, .control, .option])
     let (cell, card) = (shown.cell, shown.cards.first { focus == .card($0.rowId) })
     let does = try? await rules.graderKeyDoes(
       key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier, isHeld: key.isHeld)
@@ -31,7 +41,7 @@ extension Grader {
     case .card: .card
     case .check: .check
     case .box(.score): .score
-    case .box(.comment): .comment
+    case .box(.comment), .box(.row): .comment
     case .box(.number): .number
     case .page, nil: .page
     }
@@ -84,8 +94,10 @@ struct GraderKeys: NSViewRepresentable {
     private var isAsking = false
     private var held: Date?
     private var watching: Any?
-    /// Nothing has been clicked here yet.
-    private var isOpening = true
+    /// Where the first click of a double one was.
+    private weak var firstClicked: NSWindow?
+    /// The mouse went down on a press that counts for nothing.
+    private var isSecond = false
 
     init(_ grader: Grader) {
       self.grader = grader
@@ -113,8 +125,21 @@ struct GraderKeys: NSViewRepresentable {
     }
 
     func stop() {
-      if let watching { NSEvent.removeMonitor(watching) }
-      watching = nil
+      guard let watching else { return }
+      NSEvent.removeMonitor(watching)
+      self.watching = nil
+      Self.refuseSecondClick()
+    }
+
+    /// The first click of a double one closed the Grader. The second counts for nothing on the page behind it.
+    private static func refuseSecondClick() {
+      var watching: Any?
+      watching = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { event in
+        if event.clickCount > 1 { return nil }
+        if let last = watching { NSEvent.removeMonitor(last) }
+        watching = nil
+        return event
+      }
     }
 
     /// Another student is on screen. Undo in a box must not bring back what was typed for the one before.
@@ -137,15 +162,24 @@ struct GraderKeys: NSViewRepresentable {
 
     private var isReady: Bool {
       let isBox = if case .box = grader.focus { true } else { false }
-      return !isAsking && grader.stepping == 0 && drawn == grader.shown.cell && (editor != nil || !isBox)
+      return !isAsking && grader.stepping == 0 && drawn == grader.shown.cell && (editor != nil) == isBox
     }
 
-    /// A double click on a score opens the Grader with its first press. The second lands on whatever is now under it, so
-    /// it counts for nothing.
-    private func isSecondClick(_ event: NSEvent) -> Bool {
-      guard event.window === window else { return false }
-      let isSecond = isOpening && event.clickCount == 2
-      isOpening = isSecond && event.type == .leftMouseDown
+    /// The second press of a double click counts for nothing but on ‹ and ›, which stay where they are, and in a box,
+    /// where it picks a word. Anything else can have changed under the mouse with the first: a menu, a question or the
+    /// Undo has closed over a level, a level has its + there, the page has scrolled or is the next student's.
+    func isSecondClick(_ event: NSEvent) -> Bool {
+      guard let on = event.window else { return false }
+      if event.type == .leftMouseDown {
+        if event.clickCount == 1 {
+          firstClicked = on
+          let hit = on.contentView?.superview?.hitTest(event.locationInWindow)
+          grader.countsTwice = hit is NSText || hit is NSTextField
+        }
+        // Settings keeps its own double clicks.
+        let isHere = on === window || on.sheetParent === window
+        isSecond = event.clickCount > 1 && (isHere ? !grader.countsTwice : on !== firstClicked)
+      }
       return isSecond
     }
 
@@ -173,8 +207,11 @@ struct GraderKeys: NSViewRepresentable {
       grader.early = []
       guard !waiting.isEmpty, !isAsking, window != nil else { return }
       guard isReady else {
-        // A box that can't take the keyboard doesn't hold it for ever.
-        if let held, held.timeIntervalSinceNow < -5 { grader.focus = .page }
+        // A box that can't take the keyboard, or won't let it go, doesn't hold it for ever.
+        if let held, held.timeIntervalSinceNow < -5 {
+          grader.focus = .page
+          window?.makeFirstResponder(nil)
+        }
         held = held ?? .now
         Self.cancelPreviousPerformRequests(withTarget: self)
         return perform(#selector(again), with: nil, afterDelay: 0.01)
@@ -190,12 +227,6 @@ struct GraderKeys: NSViewRepresentable {
 
     @objc private func again() { next() }
 
-    /// Tab selects all of the box it goes to. In the comment the next letter would then take the place of every word.
-    private func startAtTheEnd() {
-      guard let editor, (editor.delegate as? NSTextField)?.maximumNumberOfLines != 1 else { return }
-      editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
-    }
-
     private func give(_ waiting: Waiting) async {
       switch waiting {
       case .undo(let isRedo): grader.undo(again: isRedo)
@@ -207,13 +238,15 @@ struct GraderKeys: NSViewRepresentable {
       case .key(let event):
         // Of those held with ⌘, ⌃ or ⌥, the page has a use for Return alone.
         let key = GridKey(event) ?? (event.isReturn ? GridKey(name: "Enter", isHeld: event.isARepeat) : nil)
-        let hasModifier = !event.modifierFlags.isDisjoint(with: [.command, .control, .option])
-        if let key, await grader.press(key, hasModifier: hasModifier) { return }
-        if event.isReturn, grader.focus == .box(.comment) {
-          editor?.insertNewlineIgnoringFieldEditor(nil)
+        if let key, await grader.press(key, held: event.modifierFlags) { return }
+        if event.isReturn, grader.isInComment {
+          // ⌘Return with nothing to return yet adds no line.
+          if event.modifierFlags.isDisjoint(with: [.command, .control]) {
+            editor?.insertNewlineIgnoringFieldEditor(nil)
+          }
         } else {
           window?.sendEvent(event)
-          if event.keyCode == 48 { startAtTheEnd() }
+          if event.keyCode == 48 { grader.startAtTheEnd() }
         }
       }
     }

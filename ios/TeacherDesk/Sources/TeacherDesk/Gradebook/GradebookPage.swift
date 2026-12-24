@@ -39,22 +39,7 @@ struct GradebookPage: View {
       }
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
-    .alert(
-      model.asked?.question.title ?? "",
-      isPresented: Binding {
-        model.asked != nil
-      } set: { isAsking in
-        if !isAsking { model.asked = nil }
-      },
-      presenting: model.asked
-    ) { asked in
-      Button(asked.question.yes, role: asked.question.isDanger ? .destructive : nil) {
-        Task { await asked.yes() }
-      }
-      Button(Shared.cancel, role: .cancel) {}
-    } message: { asked in
-      Text(asked.question.message)
-    }
+    .modifier(AsksFirst(asked: Bindable(model).asked))
     .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }

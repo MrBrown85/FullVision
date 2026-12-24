@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { undoKey } from '../../../ui/undoKey.ts';
 import { levelPicked, plusMinusPicked } from '../model/act.ts';
 import type { GraderFocus } from '../model/keys.ts';
-import { graderKeyDoes } from '../model/keys.ts';
+import { graderKeyDoes, isReturnKey } from '../model/keys.ts';
 import type { Grading } from './useGrader.ts';
 
 /** What `data-keys` on a part can say, for what the keys do in it. */
@@ -15,6 +15,13 @@ function focusOf(target: Element, page: HTMLElement): GraderFocus {
   if (target !== document.body && !page.contains(target)) return 'question';
   const part = target.closest<HTMLElement>('[data-keys]')?.dataset['keys'];
   return PARTS.find(each => each === part) ?? 'page';
+}
+
+/** What a key press means here. `asked`: it is Undo's or Redo's. */
+function meaningOf(event: KeyboardEvent, asked: ReturnType<typeof undoKey>, focus: GraderFocus, isTyped: boolean) {
+  const hasModifier = event.metaKey || event.ctrlKey || event.altKey;
+  const hasShift = asked ? asked === 'redo' : event.shiftKey;
+  return graderKeyDoes(asked ? 'z' : event.key, focus, isTyped, hasShift, hasModifier, event.repeat);
 }
 
 function goToCard(card: HTMLElement | undefined): void {
@@ -38,7 +45,7 @@ function useLastCard(): RefObject<HTMLElement | null> {
 
 /** What the keys do. What each means is the page rules' (model/keys.ts). */
 export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): void {
-  const { shown, typed, tell, goTo, close, undo, redo } = grading;
+  const { shown, typed, tell, goTo, onReturn, close, undo, redo } = grading;
   const lastCard = useLastCard();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event;
@@ -47,15 +54,13 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
     if (asked) event.stopPropagation();
     if (!page.current || !shown || !(target instanceof Element)) return;
     const focus = focusOf(target, page.current);
-    const hasModifier = event.metaKey || event.ctrlKey || event.altKey;
-    const { does, level, sign } = graderKeyDoes(
-      asked ? 'z' : event.key,
-      focus,
-      typed.isTyped,
-      asked ? asked === 'redo' : event.shiftKey,
-      hasModifier,
-      event.repeat,
-    );
+    const hasCommand = (event.metaKey || event.ctrlKey) && !event.altKey;
+    if (isReturnKey(event.key, focus, hasCommand, event.repeat, shown.bar.isDoneGrey)) {
+      event.preventDefault();
+      onReturn('returnNext');
+      return;
+    }
+    const { does, level, sign } = meaningOf(event, asked, focus, typed.isTyped);
     if (does !== 'nothing') event.preventDefault();
     if (does === 'nothing' || does === 'taken') return;
     const cards = [...page.current.querySelectorAll<HTMLElement>('[data-keys="card"]')];

@@ -154,6 +154,8 @@ struct Drawn: Equatable {
   private let dots: [[SIMD4<Int>]]
   /// Light or dark, as the part was drawn: a house colour is looked up the same way.
   private let appearance: NSAppearance
+  /// How many pixels there are to a point.
+  private let scale: Int
 
   nonisolated static func == (one: Drawn, other: Drawn) -> Bool { one.dots == other.dots }
 
@@ -167,6 +169,7 @@ struct Drawn: Equatable {
     let screen = try #require(blank?.retagging(with: .sRGB))
     screen.size = box.size
     part.cacheDisplay(in: box, to: screen)
+    scale = max(1, Int((CGFloat(screen.pixelsWide) / box.width).rounded()))
     let made = try #require(screen.converting(to: .sRGB, renderingIntent: .relativeColorimetric))
     dots = (0..<made.pixelsHigh).map { y in
       (0..<made.pixelsWide).map { x in
@@ -206,6 +209,14 @@ struct Drawn: Equatable {
       guard let own = hue(NSColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)) else { return false }
       return !hues.contains { min(abs($0 - own), 1 - abs($0 - own)) < 0.04 }
     }
+  }
+
+  /// How wide the words are, in points: from the first ink to the last. Its left edge is clear of them.
+  var inkWidth: CGFloat {
+    let rows = dots.dropFirst(dots.count / 4).dropLast(dots.count / 4)
+    guard let paper = rows.first?.dropFirst(2 * scale).first else { return 0 }
+    let inked = (rows.first?.indices ?? 0..<0).filter { x in rows.contains { !Self.isNear($0[x], paper, 60) } }
+    return CGFloat((inked.last ?? 0) - (inked.first ?? 0)) / CGFloat(scale)
   }
 
   /// How many lines of words there are: runs of rows with ink on them, inside the cell's own lines.

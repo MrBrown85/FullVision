@@ -13,7 +13,7 @@ extension GradebookModel {
       guard let rows = shown?.sheet.rows else { return }
       let place = Rules.GraderPlace(
         classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
-        order: rows.map(\.student.id), byGroup: false, opened: nil)
+        order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all)
       let grader = await Grader.open(place, desk)
       grader?.early = early ?? []
       grading = grader
@@ -50,7 +50,12 @@ extension GradebookModel {
       let cell = Door.Cell(classId: place.classId, studentId: grader.shown.endsOn, assessmentId: place.assessmentId)
       let at = ScoreAt(cell: cell, rowId: gradedFrom.rowId)
       if gradedFrom.isChosen, shown?.place(of: .score(at)) != nil { go(to: .score(at)) }
-      if let told = grader.told, told.change == nil { say(told.words, at: at, isRefusal: true) }
+      guard let told = grader.told else { return }
+      if let change = told.change {
+        tell(Rules.Told(words: told.words, undoes: Rules.Undoes(change: change, takingBack: nil)))
+      } else {
+        say(told.words, at: at, isRefusal: true)
+      }
     }
   }
 }

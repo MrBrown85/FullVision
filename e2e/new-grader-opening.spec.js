@@ -5,6 +5,7 @@ import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   CECE,
+  COMPETENCIES,
   HANNAH,
   NOOR,
   POINTS,
@@ -12,6 +13,7 @@ import {
   card,
   cell,
   chooseCell,
+  comment,
   foot,
   grader,
   grid,
@@ -29,7 +31,7 @@ test.beforeEach(async ({ page }) => {
   await openGradebook(page);
 });
 
-test('a click opens it and changes nothing; Done comes back to the cell of the student it ended on (A1, A9, A16, E10)', async ({
+test('a click opens it and changes nothing; Done comes back to the cell of the student it ended on (A1, A9, A16, E10, T19 in part)', async ({
   page,
 }) => {
   const before = await saved(page, NOOR, RUBRIC);
@@ -73,7 +75,7 @@ test('a level is saved for the student it was picked on, and steps go in the ord
   expect((await saved(page, NOOR, RUBRIC)).scores).toEqual([2, 4, 4]);
 });
 
-test('Back, a reload and a press beside it close it, and stay on the Gradebook (A13)', async ({ page }) => {
+test('Back, a reload and a press beside it close it, and stay on the Gradebook (A10 A13)', async ({ page }) => {
   await openGrader(page, NOOR, RUBRIC);
   await page.goBack();
   await expect(grader(page)).toHaveCount(0);
@@ -89,6 +91,37 @@ test('Back, a reload and a press beside it close it, and stay on the Gradebook (
   await page.mouse.click(10, 700);
   await expect(grader(page)).toHaveCount(0);
   await expect(grid(page)).toBeVisible();
+  // Another cell is behind it: a press there only closes this one.
+  await openGrader(page, NOOR, RUBRIC);
+  const { x, y } = await (await cell(page, HANNAH, COMPETENCIES)).boundingBox();
+  await page.mouse.click(x + 5, y + 5);
+  await expect(grader(page)).toHaveCount(0);
+  await openGrader(page, HANNAH, RUBRIC);
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+});
+
+test('it closes when its student goes in another tab (A17)', async ({ page }) => {
+  await openGrader(page, NOOR, RUBRIC);
+  await page.evaluate(() => {
+    const key = 'gb-students-sci8';
+    const stay = JSON.parse(localStorage.getItem(key)).filter(each => each.firstName !== 'Noor');
+    localStorage.setItem(key, JSON.stringify(stay));
+    new BroadcastChannel('td-data-sync').postMessage({ type: 'data-changed', cid: 'sci8', field: 'students' });
+  });
+  await expect(grader(page)).toHaveCount(0);
+  await expect(grid(page)).toBeVisible();
+});
+
+test('nothing leaves the device in Demo Mode (A19)', async ({ page }) => {
+  await openGrader(page, NOOR, RUBRIC);
+  const sent = [];
+  page.on('request', request => sent.push(request.url()));
+  await level(page, 'Variable Identification', 'Emerging').click();
+  await comment(page).fill('Check the units');
+  await foot(page).getByRole('button', { name: 'Return & Next' }).click();
+  await expect(nameShown(page)).toHaveText(HANNAH);
+  expect(await saved(page, NOOR, RUBRIC)).toMatchObject({ scores: [1, 4, 4], note: 'Check the units' });
+  expect(sent).toEqual([]);
 });
 
 /** Keeps each animation the page starts, and holds it where it began. */

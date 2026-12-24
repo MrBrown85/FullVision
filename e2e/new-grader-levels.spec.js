@@ -11,6 +11,7 @@ import {
   RUBRIC,
   SINGLE_POINT,
   card,
+  comment,
   foot,
   grader,
   level,
@@ -90,6 +91,17 @@ test('a level is picked, takes a − or +, and a second click clears it, with Un
   await expect(told).toHaveCount(0);
 });
 
+test('Undo goes once its score has changed again, and leaves that one alone (U4)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, RUBRIC);
+  const undo = page.getByRole('alert').getByRole('button', { name: 'Undo' });
+  await level(page, FIRST, 'Developing').click();
+  await expect(undo).toBeVisible();
+  await page.keyboard.press('1');
+  await expect(undo).toHaveCount(0);
+  expect((await saved(page, HANNAH, RUBRIC)).scores).toEqual([1, 2, 2]);
+});
+
 for (const [work, criterion] of [
   [RUBRIC, FIRST],
   [COMPETENCIES, 'Data Recording'],
@@ -97,6 +109,12 @@ for (const [work, criterion] of [
   test(`picking and pointing at a level moves nothing else on ${work} (L32)`, async ({ page }) => {
     await openGradebook(page);
     await openGrader(page, HANNAH, work);
+    // Changed, a returned grade is a Draft, and says so in room the foot already had.
+    const returned = await places(page);
+    await comment(page).fill('Drafted');
+    await comment(page).blur();
+    await expect(foot(page)).toContainText('Draft');
+    expect(await places(page)).toEqual(expect.arrayContaining(returned));
     for (const font of FONTS) {
       await useFont(page, font);
       const before = await places(page);
@@ -117,6 +135,10 @@ test('each level’s words show under it when there is room, and Level Words in 
   const more = grader(page).getByRole('button', { name: 'More' });
   const line = page.getByRole('menuitemcheckbox', { name: 'Level Words' });
   await expect(words(page)).toBeVisible();
+  // The chosen level's are darker.
+  const colour = await words(page).evaluate(each => getComputedStyle(each).color);
+  await level(page, FIRST, 'Proficient').click();
+  await expect(words(page)).not.toHaveCSS('color', colour);
   await expect(level(page, FIRST, 'Proficient')).toHaveAttribute('title', /^Proficient: Correctly identifies/);
   await page.setViewportSize({ width: 560, height: 900 });
   await expect(words(page)).toHaveCount(0);
@@ -130,6 +152,12 @@ test('each level’s words show under it when there is room, and Level Words in 
   await page.setViewportSize({ width: 1440, height: 900 });
   await more.click();
   await line.click();
+  await expect(words(page)).toHaveCount(0);
+  // Kept on this device, under the name the Assignments page reads (teacher/rubric-words.ts).
+  expect(await page.evaluate(() => localStorage.getItem('rsg-words'))).toBe('hide');
+  await openGradebook(page);
+  await openGrader(page, HANNAH, RUBRIC);
+  await expect(card(page, FIRST)).toBeVisible();
   await expect(words(page)).toHaveCount(0);
 });
 
@@ -204,6 +232,20 @@ test('a rubric’s own six levels are numbered, say what they count as, and take
   expect([scores[0], signs[0]]).toEqual([3, 1]);
 });
 
+test('the words show on a rubric 560 px wide, and not on one a pixel narrower (L33)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, RUBRIC);
+  const wide = async () => (await card(page, FIRST).boundingBox()).width;
+  await page.setViewportSize({ width: 700, height: 900 });
+  const around = 700 - (await wide());
+  await page.setViewportSize({ width: 560 + around, height: 900 });
+  await expect.poll(wide).toBe(560);
+  await expect(words(page)).toBeVisible();
+  await page.setViewportSize({ width: 559 + around, height: 900 });
+  await expect(words(page)).toHaveCount(0);
+  expect(await wide()).toBe(559);
+});
+
 test('a competency and a single-point standard say Not Scored until a level is picked (L1 L21 L23, L18 in part)', async ({
   page,
 }) => {
@@ -211,6 +253,8 @@ test('a competency and a single-point standard say Not Scored until a level is p
   await openGrader(page, HANNAH, COMPETENCIES);
   await expect(grader(page).getByRole('heading', { name: 'Competencies' })).toBeVisible();
   const recording = card(page, 'Data Recording');
+  await expect(recording.getByLabel('Comment on Data Recording')).toBeEditable();
+  await expect(recording).toContainText('Comment (Optional)');
   await expect(recording).toContainText('PC3');
   await expect(recording).toContainText('Observe, measure, and record data');
   const none = recording.getByText('Not Scored');
@@ -250,6 +294,25 @@ test('level names shorten together before one is cut, and boxes become rows on a
         .map(each => each.textContent),
     );
     expect(cut, `${width} ${font}`).toEqual([]);
+    // The chosen level's name, short or whole, keeps clear of its − and +, and of its left edge.
+    for (const name of ['Emerging', 'Proficient', 'Extending', 'Developing']) {
+      const pick = level(page, 'Scientific Inquiry', name);
+      if ((await pick.getAttribute('aria-pressed')) === 'false') await pick.click();
+      const room = await pick.evaluate(button => {
+        const name = button.querySelector('[data-name]');
+        const { left, width } = name.getBoundingClientRect();
+        const probe = name.cloneNode();
+        probe.textContent = name.hasAttribute('data-short') ? name.dataset.name : name.textContent;
+        probe.style.cssText = 'position:absolute;width:max-content;overflow:visible';
+        probe.removeAttribute('data-short');
+        button.append(probe);
+        const half = probe.offsetWidth / 2;
+        probe.remove();
+        const signs = button.nextElementSibling.getBoundingClientRect();
+        return [left + width / 2 - half - button.getBoundingClientRect().left, signs.left - left - width / 2 - half];
+      });
+      expect.soft(Math.min(...room), `${name} ${width} ${font} ${room}`).toBeGreaterThanOrEqual(0);
+    }
   }
   const boxes = await card(page, 'Scientific Inquiry').getByRole('checkbox').all();
   const lefts = await Promise.all(boxes.map(async each => Math.round((await each.boundingBox()).x)));

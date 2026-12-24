@@ -18,7 +18,7 @@ interface Typed {
 }
 
 /** What a box is given to draw. */
-interface BoxProps {
+export interface BoxProps {
   readonly value: string;
   readonly onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   readonly onBlur: () => void;

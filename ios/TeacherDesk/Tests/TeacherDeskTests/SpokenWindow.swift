@@ -105,6 +105,13 @@ final class SpokenWindow {
     return Dictionary(named) { first, _ in first }
   }
 
+  /// Every place with this name, from the top of the screen down.
+  func places(of name: String) -> [NSRect] {
+    parts(of: front).filter { Self.asked($0, "accessibilityLabel") as? String == name }
+      .compactMap { ($0.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue }
+      .sorted { $0.maxY > $1.maxY }
+  }
+
   func parts(of one: NSObject) -> [NSObject] {
     let inside = Self.asked(one, "accessibilityChildren") as? [NSObject] ?? []
     return [one] + inside.flatMap(parts)

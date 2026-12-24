@@ -19,7 +19,12 @@ export interface GraderPlace {
   readonly byGroup: boolean;
   /** The grade the page is on, which openOn fills. Null in what a page first asks for. */
   readonly opened: GradeUnit | null;
+  /** What Show is on. Left out, it is All. */
+  readonly show?: WhoShown;
 }
+
+/** Whose grades ‹ and › go through: everyone's, those waiting to be returned, or those returned. */
+export type WhoShown = 'toReturn' | 'returned' | 'all';
 
 /** One of ‹ and ›. */
 export interface GraderStep {
@@ -51,12 +56,16 @@ export function openOn(place: GraderPlace, studentId: StudentId, door: QueueRead
 export const endsOn = ({ studentId, order }: GraderPlace, { studentId: shown, members }: GradeUnit): StudentId =>
   [studentId, ...order].find(id => members.includes(id) && (!order.length || order.includes(id))) ?? shown;
 
-function unitsInOrder(
-  { classId, assessmentId, order, byGroup, opened }: GraderPlace,
-  door: QueueReads,
-): readonly GradeUnit[] {
+/** The students the page gave, those still in the class. */
+export function studentsOf({ classId, order }: GraderPlace, door: QueueReads = DOOR): readonly StudentId[] {
   const everyone = door.readStudents(classId, 'lastName').map(({ id }) => id);
-  const students = order.length ? order.filter(id => everyone.includes(id)) : everyone;
+  return order.length ? order.filter(id => everyone.includes(id)) : everyone;
+}
+
+/** The grades to go through, in order. */
+export function unitsInOrder(place: GraderPlace, door: QueueReads = DOOR): readonly GradeUnit[] {
+  const { classId, assessmentId, order, byGroup, opened } = place;
+  const students = studentsOf(place, door);
   const units = door.readGradeUnits(classId, assessmentId) ?? students.map(alone);
   // The grade on the page keeps its place when a member leaves.
   const placeOf = (unit: GradeUnit) => {
@@ -67,13 +76,20 @@ function unitsInOrder(
   return byGroup || !order.length ? listed : [...listed].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
-export function stepsFrom(place: GraderPlace, door: QueueReads = DOOR): readonly [GraderStep, GraderStep] {
+/** ‹ and ›. Each passes over the grades that aren't `isListed`. */
+export function stepsFrom(
+  place: GraderPlace,
+  door: QueueReads = DOOR,
+  isListed: (unit: GradeUnit) => boolean = () => true,
+): readonly [GraderStep, GraderStep] {
   const units = unitsInOrder(place, door);
   const open = openUnit(place, door);
   const at = units.findIndex(({ studentId }) => studentId === open?.studentId);
-  const step = (label: string, to: number) => ({ label, studentId: (at < 0 ? null : units[to]?.studentId) ?? null });
+  const before = units.slice(0, Math.max(at, 0)).filter(isListed).at(-1);
+  const after = at < 0 ? undefined : units.slice(at + 1).find(isListed);
+  const step = (label: string, to: GradeUnit | undefined) => ({ label, studentId: to?.studentId ?? null });
   return [
-    step(open?.group ? LABELS.previous : LABELS.previousStudent, at - 1),
-    step(open?.group ? LABELS.next : LABELS.nextStudent, at + 1),
+    step(open?.group ? LABELS.previous : LABELS.previousStudent, before),
+    step(open?.group ? LABELS.next : LABELS.nextStudent, after),
   ];
 }
