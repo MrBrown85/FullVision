@@ -95,13 +95,15 @@ type Page = React.RefObject<HTMLElement | null>;
 function useFormKeys(page: Page, save: (isMore: boolean) => void, leave: () => void): void {
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
-      const isInside = event.target instanceof Node && page.current?.contains(event.target);
+      // On the page itself, what had the keyboard has gone.
+      const isOn = event.target === document.body;
+      const isInside = isOn || (event.target instanceof Node && page.current?.contains(event.target));
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && isInside) {
         event.preventDefault();
         save(event.shiftKey);
       }
-      if (event.key === 'Escape' && (isInside || event.target === document.body)) leave();
+      if (event.key === 'Escape' && isInside) leave();
     };
     document.addEventListener('keydown', press);
     return () => document.removeEventListener('keydown', press);

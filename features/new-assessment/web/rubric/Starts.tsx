@@ -19,6 +19,8 @@ export function Starts(props: {
   readonly open: StartId | null;
   /** What the open one shows. */
   readonly panel: string;
+  /** What is wrong, by its id. */
+  readonly 'aria-describedby': string | undefined;
   readonly onPress: (id: StartId) => void;
 }) {
   const { starts, open } = props;
@@ -40,6 +42,7 @@ export function Starts(props: {
           role="tab"
           id={`${props.panel}-${id}`}
           className={css['start']}
+          aria-describedby={props['aria-describedby']}
           aria-selected={open === id}
           aria-controls={open === id ? props.panel : undefined}
           tabIndex={id === (open ?? 'blank') ? 0 : -1}

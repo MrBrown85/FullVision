@@ -9,7 +9,7 @@ import type { Ask } from '../../../ui/useQuestion.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { AssessmentDraft, FormLink, Stop } from '../model/draft.ts';
 import { discardQuestion, isFilledIn, stopOf } from '../model/draft.ts';
-import type { SavedWork } from '../model/afterSave.ts';
+import type { Asks, SavedWork } from '../model/afterSave.ts';
 import { savedWork } from '../model/afterSave.ts';
 import type { AssessmentForm } from '../model/form.ts';
 import { another, openEdit, openForm, stopOfForm, withDraft, withNews } from '../model/form.ts';
@@ -31,6 +31,8 @@ export interface FormFor {
   readonly link: FormLink;
   /** The work to change. Null for a new one. */
   readonly edit: AssessmentId | null;
+  /** Says what was saved while the form is open, over the page. */
+  readonly say?: Asks['say'];
 }
 
 const opening = ({ classId, link, edit }: FormFor): AssessmentForm =>
@@ -70,6 +72,7 @@ export function useNewAssessment(about: FormFor) {
     /** Asks before what was typed is lost, wherever the teacher is going. */
     mayLeave: async () => !isTyped || ask({ ...discardQuestion(draft, editing !== null), ...DISCARD }),
     problemAt: stops.problemAt,
+    say: about.say ?? (() => {}),
     change,
     ...askedChanges(form, ask, change),
     startFrom: (from: ClassId, id: AssessmentId) => startFrom(change, form, from, id),
@@ -137,7 +140,12 @@ function useClassHere(classId: ClassId, isTyped: boolean) {
 function useStops(form: AssessmentForm) {
   const [stopped, setStopped] = useState<Stop | null>(null);
   useEffect(() => {
-    if (stopped) document.querySelector<HTMLElement>('[aria-invalid=true], [data-wrong] > button')?.focus();
+    if (stopped)
+      document
+        .querySelector<HTMLElement>(
+          '[aria-invalid=true], [data-wrong] > button, [data-wrong] [role=tab]:not(:disabled)',
+        )
+        ?.focus();
   }, [stopped]);
   return {
     stop: setStopped,

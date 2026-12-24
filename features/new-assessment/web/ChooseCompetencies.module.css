@@ -3,7 +3,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.count + * {
+.count ~ :last-child {
   width: 240px;
 }
 

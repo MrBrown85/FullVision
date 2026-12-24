@@ -1,16 +1,17 @@
 // What each part of the form is and how often it is used, shown when the pointer rests on it.
 import { readChoosable } from '../../../data-api/choosable.ts';
 import { readClass } from '../../../data-api/classes.ts';
-import type { UseSoFar } from '../../../data-api/competencyUse.ts';
+import type { CompetencyMore, UseSoFar } from '../../../data-api/competencyUse.ts';
 import { readCompetencyMore, readCoreMore } from '../../../data-api/competencyUse.ts';
 import type { AssessmentId, ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import { CORE } from '../../../data-api/newAssessment.ts';
 import type { RubricUse, WholeRubric } from '../../../data-api/wholeRubric.ts';
 import { factorName } from '../../../data-api/categoryShare.ts';
+import type { ChoosingFolder } from './choosing.ts';
 import type { AssessmentForm } from './form.ts';
 import { countOf } from './labels.ts';
 
-export interface TipRow {
+interface TipRow {
   readonly name: string;
   readonly value: string;
 }
@@ -50,20 +51,14 @@ export function competencyTip(classId: ClassId, id: CompetencyId, but: readonly 
   };
 }
 
-export function folderTip(
-  classId: ClassId,
-  folder: { readonly name: string; readonly competencies: readonly { readonly id: CompetencyId }[] },
-  but: readonly AssessmentId[],
-): TipWords {
-  const more = readCompetencyMore(classId, but);
+export function folderTip({ name, competencies }: ChoosingFolder, more: readonly CompetencyMore[]): TipWords {
   return {
     ...NONE,
-    title: `${folder.name} · ${countOf(folder.competencies.length, 'competency', 'competencies')}`,
-    rows: folder.competencies.map(({ id }) => {
-      const one = named(classId, id);
-      const count = more.find(each => each.id === id)?.use.count ?? 0;
-      return { name: one ? `${one.code} ${one.name}` : '', value: countOf(count, 'assessment') };
-    }),
+    title: `${name} · ${countOf(competencies.length, 'competency', 'competencies')}`,
+    rows: competencies.map(({ id, code, name: short }) => ({
+      name: `${code} ${short}`,
+      value: countOf(more.find(each => each.id === id)?.use.count ?? 0, 'assessment'),
+    })),
     foot: 'How many assessments have scored each one so far this year.',
   };
 }

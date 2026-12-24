@@ -43,7 +43,7 @@ export const readEachRows = kept((classId: ClassId, id: AssessmentId): EachRows 
   };
 });
 
-export type HeldMark = 'mark' | 'comment' | 'Went Beyond note' | 'checkboxes';
+type HeldMark = 'mark' | 'comment' | 'Went Beyond note' | 'checkboxes';
 
 /** What a row going back to the group would do. */
 export interface BackToGroup {

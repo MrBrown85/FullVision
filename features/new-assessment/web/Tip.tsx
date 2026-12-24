@@ -52,6 +52,7 @@ export function Tip(props: {
       {words && (
         <HoverCard
           look="tip"
+          className={css['tip']}
           on={() => around.current?.querySelector<HTMLElement>(':scope > *') ?? null}
           place={place}
           isGoneOnScroll

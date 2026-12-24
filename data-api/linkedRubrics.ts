@@ -12,11 +12,11 @@ import './layer.ts';
 import { matchTags, plain } from './matching.ts';
 import { readOtherClasses } from './otherClasses.ts';
 import { clonedTo, lookInClass } from './rubricElsewhere.ts';
-import { movesGrades, readScoredOn } from './rubricMoves.ts';
+import { movesGrades } from './rubricMoves.ts';
 import { saveRubricBehind } from './rubricSave.ts';
 import { isSame } from './same.ts';
 import type { RubricRow, WholeRubric } from './wholeRubric.ts';
-import { freeName, newBoxId, newRowId, readRowsScored, readWholeRubric } from './wholeRubric.ts';
+import { freeName, newBoxId, newRowId, readRowsScored, readStudentsScored, readWholeRubric } from './wholeRubric.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { listRubricCopies } from '../shared/data-rpc-wrappers.ts';
 import { getRubrics } from '../shared/data-rubrics.ts';
@@ -298,7 +298,7 @@ function changeThere(
     ...added.map(each => each.says),
   ];
   if (!says.length && !removals.length) return null;
-  const moved = movesGrades(there, next) ? readScoredOn(copy.classId, copy.rubricId) : 0;
+  const moved = movesGrades(there, next) ? readStudentsScored(copy.classId, copy.rubricId) : 0;
   return {
     copy,
     says,

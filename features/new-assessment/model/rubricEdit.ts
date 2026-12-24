@@ -3,7 +3,9 @@ import type { CheckId, LinkedTagId, RowId } from '../../../data-api/ids.ts';
 import { toRowId } from '../../../data-api/ids.ts';
 import type { RubricRow, RubricStyle, WholeRubric } from '../../../data-api/wholeRubric.ts';
 import { MOST_COMMENTS, newBoxId, newRowId, newRubricId } from '../../../data-api/wholeRubric.ts';
+import { isSame } from '../../../data-api/same.ts';
 import { countOf, LABELS } from './labels.ts';
+import { MOVES_GRADES } from './questions.ts';
 
 export const STYLES: readonly { readonly id: RubricStyle; readonly name: string }[] = [
   { id: 'standard', name: 'Standard' },
@@ -204,6 +206,31 @@ export function pointsNote(was: WholeRubric, now: WholeRubric, scored: Readonly<
   if (!changed.length) return '';
   return `Top value changed for ${changed.join(', ')}. Past scores keep their level, but overall grades on assessments using this rubric will change.`;
 }
+
+/** What of a rubric decides a grade: not its words, its boxes or its comments. */
+const inGrades = ({ levels, tagIds, rows, style }: WholeRubric) => [
+  levels?.map(({ k, level, mod }) => [k, level, mod]) ?? null,
+  tagIds,
+  style === 'single_point',
+  rows.map(row => [row.id, row.weight, row.points, row.tagIds]),
+];
+
+/** Whether past grades may move: a scored rubric whose weights, points, levels, rows or competencies changed. */
+export const movesPast = (was: WholeRubric, now: WholeRubric, students: number): boolean =>
+  students > 0 && !isSame(inGrades(was), inGrades(now));
+
+/** A row taken off takes its scores with it, which was asked about, and which no Undo brings back. */
+export const canTakeBack = (was: WholeRubric, now: WholeRubric, scored: Readonly<Record<string, number>>): boolean =>
+  was.rows.every(({ id }) => !scored[id] || now.rows.some(row => row.id === id));
+
+/** Before a change to it that moves past grades is saved. */
+export const rubricMoves = (was: WholeRubric, students: number, isUndoable: boolean) => ({
+  title: 'Change How This Counts?',
+  message: `“${was.name}” has scores for ${countOf(students, 'student')}. ${isUndoable ? MOVES_GRADES : 'This changes students’ grades.'}`,
+  yes: 'Save Changes',
+});
+
+export const rubricChanged = ({ name }: WholeRubric): string => `Changed how “${name}” counts.`;
 
 /** Before what was written is lost. */
 export const discardRubric = ({ name }: WholeRubric) => ({

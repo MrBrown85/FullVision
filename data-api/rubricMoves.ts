@@ -1,21 +1,6 @@
-// Whether a change to a rubric moves grades already given, and for how many students.
-import { kept } from './changes.ts';
-import { textOf } from './check.ts';
-import type { ClassId, RubricId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { entriesOf, roster } from './rubricSheets.ts';
+// Whether a change to a rubric moves grades already given.
 import { isSame } from './same.ts';
 import type { RubricRow, WholeRubric } from './wholeRubric.ts';
-import { readRubricUses } from './wholeRubric.ts';
-
-/** How many students have a level on it, on any assessment that uses it. */
-export const readScoredOn = kept((classId: ClassId, rubricId: RubricId): number => {
-  const uses = readRubricUses(classId, rubricId).map(({ id }) => id);
-  return roster(classId).filter(({ id }) =>
-    uses.some(use => entriesOf(classId, toStudentId(id), use).some(({ score }) => Number(textOf(score)) > 0)),
-  ).length;
-});
 
 const worth = ({ tagIds, weight, points }: RubricRow) => ({ tagIds: [...tagIds].sort(), weight, points });
 

@@ -43,7 +43,7 @@ export function chosenRubric(classId: ClassId, { made, rubricId }: Choice): Whol
   return rubricId && readWholeRubric(classId, rubricId);
 }
 
-export function scoredBy(classId: ClassId, rubric: WholeRubric): readonly CompetencyId[] | null {
+function scoredBy(classId: ClassId, rubric: WholeRubric): readonly CompetencyId[] | null {
   const tags = tagsScored(rubric);
   if (!tags.length) return null;
   return readChoosable(classId).flatMap(({ id, storedAs }) => (tags.includes(storedAs) ? id : []));

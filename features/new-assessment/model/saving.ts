@@ -12,7 +12,8 @@ import { saveHandouts } from '../../../data-api/handouts.ts';
 import type { AssessmentId, ChangeId, ClassId } from '../../../data-api/ids.ts';
 import { moveScoresTo, saveRubric, saveRubricBehind } from '../../../data-api/rubricSave.ts';
 import type { WholeRubric } from '../../../data-api/wholeRubric.ts';
-import { saveWorkAsked } from '../../../data-api/workAsked.ts';
+import { isSame } from '../../../data-api/same.ts';
+import { readWorkAsked, saveWorkAsked } from '../../../data-api/workAsked.ts';
 import type { AssessmentDraft, Stop } from './draft.ts';
 import { stopOf, workOf } from './draft.ts';
 import { eachQuestion, eachSettings, eachTicks, eachWords, hasEach } from './each.ts';
@@ -133,7 +134,9 @@ export async function formSaved(form: AssessmentForm, as: SaveAs, more: AlsoNew 
     if (refused) return stopped(refused);
   }
   const rows = setEachRows(classId, id, settings);
-  saveWorkAsked(classId, id, draft.work, draft.together.way, {
+  // Untouched, it stays as it is now: it may have come since the form opened.
+  const work = editing && isSame(draft.work, first.work) ? readWorkAsked(classId, id) : draft.work;
+  saveWorkAsked(classId, id, work, draft.together.way, {
     way: editing && first.together.way,
     due: editing ? first.due : '',
   });

@@ -4,12 +4,18 @@ import { may } from '../../../data-api/access.ts';
 import type { ChangeId, ClassId, RowId } from '../../../data-api/ids.ts';
 import type { LinkedRubricChange } from '../../../data-api/linkedRubrics.ts';
 import { makeRubricChange } from '../../../data-api/linkedRubrics.ts';
-import { movesGrades, readScoredOn } from '../../../data-api/rubricMoves.ts';
+import { movesGrades } from '../../../data-api/rubricMoves.ts';
 import { copyRubric, saveRubricBehind } from '../../../data-api/rubricSave.ts';
 import { isSame } from '../../../data-api/same.ts';
 import { remember } from '../../../data-api/undo.ts';
 import type { WholeRubric } from '../../../data-api/wholeRubric.ts';
-import { freeName, readRowsScored, readRubricUses, readWholeRubric } from '../../../data-api/wholeRubric.ts';
+import {
+  freeName,
+  readRowsScored,
+  readRubricUses,
+  readStudentsScored,
+  readWholeRubric,
+} from '../../../data-api/wholeRubric.ts';
 import { counted, listed } from './labels.ts';
 
 /** What the page says of it, with the way back where there is one. */
@@ -26,7 +32,7 @@ export interface RubricQuestion {
 
 /** Before the levels of a scored rubric change. The answer can also be a copy, for new work. */
 export function askLevels(classId: ClassId, was: WholeRubric, now: WholeRubric): RubricQuestion | null {
-  const students = isSame(was.levels, now.levels) ? 0 : readScoredOn(classId, was.id);
+  const students = isSame(was.levels, now.levels) ? 0 : readStudentsScored(classId, was.id);
   if (!students) return null;
   const who = `${counted(students, 'student')} ${students === 1 ? 'is' : 'are'}`;
   return {
@@ -38,14 +44,14 @@ export function askLevels(classId: ClassId, was: WholeRubric, now: WholeRubric):
 
 /** Before a change that moves grades already given. Null for none. */
 export function askGrades(classId: ClassId, was: WholeRubric, now: WholeRubric): RubricQuestion | null {
-  const students = movesGrades(was, now) ? readScoredOn(classId, was.id) : 0;
+  const students = movesGrades(was, now) ? readStudentsScored(classId, was.id) : 0;
   if (!students) return null;
   const work = counted(readRubricUses(classId, was.id).length, 'assessment');
   const canUndo = dropsScores(classId, was, now) ? '' : ' You can undo it.';
   return {
-    title: 'Save This Rubric?',
-    message: `This changes the grades of ${counted(students, 'student')} on ${work}.${canUndo}`,
-    yes: 'Save Rubric',
+    title: 'Change How This Counts?',
+    message: `“${was.name}” has scores for ${counted(students, 'student')} on ${work}. This changes students’ grades.${canUndo}`,
+    yes: 'Save Changes',
   };
 }
 
@@ -75,7 +81,7 @@ export function rubricSaved(classId: ClassId, now: WholeRubric): RubricTold | nu
       };
     },
   });
-  return { words: `Saved “${now.name}”. ${counted(readScoredOn(classId, was.id), 'student')} regraded.`, change };
+  return { words: `Changed how “${now.name}” counts.`, change };
 }
 
 /** Leaves the scored one as it was, and saves what was written as another. */

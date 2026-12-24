@@ -20,7 +20,7 @@ it('asks before a weight that moves grades, with how many students’, and undoe
   const was = rubricIn(classId);
   expect(askGrades(classId, was, { ...was, name: 'Lab' })).toBeNull();
   expect(askGrades(classId, was, heavier(was))?.message).toBe(
-    'This changes the grades of 3 students on 2 assessments. You can undo it.',
+    '“Lab Report” has scores for 3 students on 2 assessments. This changes students’ grades. You can undo it.',
   );
   const told = rubricSaved(classId, heavier(was));
   expect(rubricIn(classId).rows[0]?.weight).toBe(2);

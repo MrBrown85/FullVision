@@ -3,7 +3,7 @@ import type { Handout, LinkProblem } from '../../../data-api/handouts.ts';
 import { linkFrom } from '../../../data-api/handouts.ts';
 import { countOf, LABELS } from './labels.ts';
 
-export interface LinkTyped {
+interface LinkTyped {
   readonly address: string;
   readonly name: string;
 }

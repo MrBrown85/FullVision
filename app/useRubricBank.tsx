@@ -12,6 +12,8 @@ import { usePrintRubrics } from './usePrintRubrics.tsx';
 
 type Tell = (told: RubricTold) => void;
 
+const BankEditor: BankLeads['Editor'] = props => <EditorWindow {...props} isAskedLater />;
+
 /** The Rubric Bank over the Assignments page, with its editor and its print box. */
 export function useRubricBank(
   classId: ClassId,
@@ -20,7 +22,7 @@ export function useRubricBank(
   const [told, setTold] = useState<{ readonly tell: Tell } | null>(null);
   const [printed, setPrinted] = useState<{ readonly from: ClassId; readonly rubricId: RubricId } | null>(null);
   const bank: BankLeads = {
-    Editor: EditorWindow,
+    Editor: BankEditor,
     print: (from, rubricId) => setPrinted({ from, rubricId }),
     openWork: leads.openWork,
     useInNew: rubric =>

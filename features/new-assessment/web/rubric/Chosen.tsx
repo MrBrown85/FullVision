@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CopiedFrom } from '../../../../data-api/rubricSave.ts';
-import { copyRubric, saveRubricBehind } from '../../../../data-api/rubricSave.ts';
+import { copyRubric, saveRubricBehind, undoRubric } from '../../../../data-api/rubricSave.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
 import type { WholeRubric } from '../../../../data-api/wholeRubric.ts';
 import { readRubricUses } from '../../../../data-api/wholeRubric.ts';
@@ -11,6 +11,7 @@ import { LABELS } from '../../model/labels.ts';
 import { copyName, editQuestion, rubricMeta } from '../../model/rubricChosen.ts';
 import { Tip } from '../Tip.tsx';
 import type { Form } from '../useNewAssessment.tsx';
+import { rubricChanged } from '../../model/rubricEdit.ts';
 import { rubricTip } from '../../model/tips.ts';
 import css from './Chosen.module.css';
 import { EachRow } from './EachRow.tsx';
@@ -82,9 +83,11 @@ function Edit(props: Props & { readonly others: number; readonly onClose: () => 
   const { form, rubric, others, onUse, onClose } = props;
   const { classId, draft, editing } = form;
   const [opened, setOpened] = useState<Opened | null>(others ? null : { rubric, from: null });
-  const save = (saved: WholeRubric) => {
+  const save = (saved: WholeRubric, movesGrades: boolean, canUndo: boolean) => {
     if (opened?.from) onUse({ made: { rubric: saved, from: opened.from, keepsEach: true }, id: saved.id });
     else saveRubricBehind(classId, saved);
+    if (!opened?.from && movesGrades)
+      form.say({ words: rubricChanged(saved), undo: canUndo ? undoRubric(classId, rubric) : null });
     onClose();
   };
   if (!opened)

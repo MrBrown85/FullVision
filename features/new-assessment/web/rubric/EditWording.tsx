@@ -21,18 +21,12 @@ export function EditWording(props: {
       readOwnWords(classId, storedAs).map(({ level, own, bank }) => ({ tagId: storedAs, level, text: own, own, bank })),
     ),
   );
-  const isChanged = lines.some(({ text, own }) => text !== own);
   const answer = (isSaved: boolean) => {
     if (isSaved) saveOwnWords(classId, lines);
     onClose();
   };
   return (
-    <Box
-      wide={720}
-      title={LABELS.editWording}
-      keepsClicks={isChanged} // a click beside it doesn't lose what was typed
-      onClose={onClose}
-    >
+    <Box wide={720} title={LABELS.editWording} onClose={onClose}>
       <p className={css['about']}>{LABELS.aboutOwn}</p>
       {competencies.map(({ storedAs, code, name }) => (
         <fieldset key={storedAs} className={css['set']}>

@@ -8,6 +8,8 @@ export function Box(props: {
   readonly role?: 'dialog' | 'alertdialog';
   /** Only a button answers it: not Escape, not a click beside it. */
   readonly mustAnswer?: boolean;
+  /** Escape doesn't close it. A click beside it may. */
+  readonly keepsOnEscape?: boolean;
   /** A click beside it doesn't close it, and what was done in it is safe. */
   readonly keepsClicks?: boolean;
   /** How wide it is, for a box with work in it. It is as tall as it needs, then scrolls. */
@@ -23,7 +25,7 @@ export function Box(props: {
       className={css['behind'] ?? ''}
       isOpen
       isDismissable={!mustAnswer && !keepsClicks}
-      isKeyboardDismissDisabled={mustAnswer}
+      isKeyboardDismissDisabled={mustAnswer || props.keepsOnEscape === true}
       onOpenChange={props.onClose}
     >
       <Modal className={css[wide ? 'wide' : 'box'] ?? ''} {...(wide && { style: { maxWidth: wide } })}>

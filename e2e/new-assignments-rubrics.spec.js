@@ -28,9 +28,11 @@ test('finds a rubric by the keyboard, asks before a weight that moves grades, an
     .first()
     .fill('2');
   await editor.getByRole('button', { name: 'Save Rubric' }).click();
-  const ask = page.getByRole('alertdialog', { name: 'Save This Rubric?' });
-  await expect(ask).toContainText(/This changes the grades of \d+ students on 8 assessments\. You can undo it\./);
-  await ask.getByRole('button', { name: 'Save Rubric' }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Change How This Counts?' });
+  await expect(ask).toContainText(
+    /has scores for \d+ students on 8 assessments\. This changes students’ grades\. You can undo it\./,
+  );
+  await ask.getByRole('button', { name: 'Save Changes' }).click();
   await expect(editor).toBeHidden();
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.getByRole('button', { name: 'More', exact: true }).click();

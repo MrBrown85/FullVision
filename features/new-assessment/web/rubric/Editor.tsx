@@ -10,7 +10,7 @@ import { LABELS } from '../../model/labels.ts';
 import { STYLES, tidied, withNewRow, withRow, withStyle } from '../../model/rubricEdit.ts';
 import css from './Editor.module.css';
 import type { Editing, OpenPart } from './editing.ts';
-import { EditingContext } from './editing.ts';
+import { EditingContext, opensUp } from './editing.ts';
 import { EditorGrid } from './EditorGrid.tsx';
 import { RubricCard } from './RubricCard.tsx';
 import { RubricTags, TagPicker } from './RubricTags.tsx';
@@ -114,7 +114,9 @@ function Foot({ editing }: { readonly editing: Editing }) {
             type="button"
             className={css['link']}
             aria-expanded={isNew}
-            onClick={() => setOpen(isNew ? null : { what: 'tags', id: 'new' })}
+            onClick={({ currentTarget }) =>
+              setOpen(isNew ? null : { what: 'tags', id: 'new', isUp: opensUp(currentTarget) })
+            }
           >
             {LABELS.fromCompetency}
           </button>
