@@ -30,7 +30,7 @@ function actionsOf({ grading, shown, hasWords, over }: BarProps): readonly Actio
       name: LABELS.unsubmit,
       icon: <Drawn name="trash" />,
       isDanger: true,
-      onChoose: () => grading.onUnsubmit(shown.workCell, unsubmit),
+      onChoose: () => grading.onUnsubmit(shown.workCell),
     },
   ];
   return lines.filter(line => line !== null);

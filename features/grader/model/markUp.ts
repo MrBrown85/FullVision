@@ -117,7 +117,7 @@ export interface NewNote {
 }
 
 /** The page's marks once a note is saved, or left half typed: by Done, Back, another student, another tool, or a Return. Left
-    twice it is there once, as last typed. Null for no words, which keep nothing. Cancel and Escape don't ask. */
+    twice it is there once, as last typed. Null for no words, which keep nothing. Cancel doesn't ask. */
 export function noteLeft(marks: Marks, { id, at }: NewNote, typed: string): Marks | null {
   const note = noteAt(id, at, typed);
   return note && [...without(marks, [id]), note];
