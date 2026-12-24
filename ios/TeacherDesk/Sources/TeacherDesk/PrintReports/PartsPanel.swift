@@ -4,14 +4,23 @@ import UniformTypeIdentifiers
 
 private typealias Labels = Rules.PrintReportsLabels
 
+/// How the panel's sections and choices were left, until FullVision is closed.
+@MainActor @Observable
+final class PanelFolds {
+  var folded: Set<String> = [Rules.PrintReportsLabels.addPart]
+  /// Parts whose choices are open.
+  var opened: Set<Rules.PartKey> = []
+}
+
 /// The parts of the report: which are on, in what order, and what is chosen in each
 /// (features/print-reports/web/Panel.tsx).
 struct PartsPanel: View {
   let panel: Rules.PanelShown
   let model: PrintReportsModel
-  @State private var folded: Set<String> = [Labels.addPart]
-  /// Parts whose choices are open.
-  @State private var opened: Set<Rules.PartKey> = []
+  /// The part whose handle has the keyboard.
+  @FocusState private var onPart: Rules.PartKey?
+
+  private var folds: PanelFolds { model.desk.panelFolds }
 
   var body: some View {
     ScrollView {
@@ -73,9 +82,9 @@ struct PartsPanel: View {
   @ViewBuilder private func section(
     _ name: String, _ aside: String, @ViewBuilder _ inside: () -> some View
   ) -> some View {
-    let isFolded = folded.contains(name)
+    let isFolded = folds.folded.contains(name)
     Button {
-      if isFolded { folded.remove(name) } else { folded.insert(name) }
+      if isFolded { folds.folded.remove(name) } else { folds.folded.insert(name) }
     } label: {
       HStack(spacing: Look.space2) {
         Image(systemName: "chevron.right").rotationEffect(.degrees(isFolded ? 0 : 90)).imageScale(.small)
@@ -94,17 +103,24 @@ struct PartsPanel: View {
   private var onTheReport: some View {
     VStack(spacing: 2) {
       ForEach(panel.on, id: \.key) { part in
-        PartRow(part: part, isOn: true, isOpen: isOpen(part.key), model: model)
+        PartRow(part: part, isOn: true, isOpen: isOpen(part.key), model: model, onPart: $onPart) { goOn(after: part) }
           .modifier(MovedPart(part: part, model: model))
       }
     }
   }
 
+  /// A part switched off leaves the keyboard on the next, or on the one before the last.
+  private func goOn(after part: Rules.PartShown) {
+    let movable = panel.on.filter(\.canMove).map(\.key)
+    guard let at = movable.firstIndex(of: part.key), movable.count > 1 else { return }
+    onPart = movable[at + 1 < movable.count ? at + 1 : at - 1]
+  }
+
   private func isOpen(_ key: Rules.PartKey) -> Binding<Bool> {
     Binding {
-      opened.contains(key)
+      folds.opened.contains(key)
     } set: {
-      if $0 { opened.insert(key) } else { opened.remove(key) }
+      if $0 { folds.opened.insert(key) } else { folds.opened.remove(key) }
     }
   }
 
@@ -124,7 +140,9 @@ struct PartsPanel: View {
     if panel.off.isEmpty { Text(PrintWords.allOn).foregroundStyle(Look.text2) }
     ForEach(panel.off, id: \.group) { group in
       PartTitle(group.group, size: Look.textSm, level: .h3).foregroundStyle(Look.text2)
-      ForEach(group.parts, id: \.key) { PartRow(part: $0, isOn: false, isOpen: .constant(false), model: model) }
+      ForEach(group.parts, id: \.key) {
+        PartRow(part: $0, isOn: false, isOpen: .constant(false), model: model, onPart: $onPart)
+      }
     }
   }
 }
@@ -162,6 +180,9 @@ private struct PartRow: View {
   let isOn: Bool
   @Binding var isOpen: Bool
   let model: PrintReportsModel
+  let onPart: FocusState<Rules.PartKey?>.Binding
+  /// It is being switched off.
+  var goes: () -> Void = {}
 
   private var key: String { part.key.rawValue }
   private var opens: Bool { !part.options.isEmpty || part.lines != nil || part.canChoose || !part.editWords.isEmpty }
@@ -189,7 +210,12 @@ private struct PartRow: View {
           Circle().fill(Look.active).frame(width: 8, height: 8).help(part.changedFor)
             .accessibilityLabel(part.changedFor)
         }
-        if part.canTurn { OnOff(name: part.name, isOn: isOn) { model.does("turnPart", key, "\($0)") } }
+        if part.canTurn {
+          OnOff(name: part.name, isOn: isOn) { isTurnedOn in
+            if !isTurnedOn { goes() }
+            model.does("turnPart", key, "\(isTurnedOn)")
+          }
+        }
       }
       if isOn, opens, isOpen { PartOptions(part: part, model: model).padding(.leading, 26) }
     }
@@ -206,6 +232,7 @@ private struct PartRow: View {
         .pointerStyle(.grabIdle)
         .draggable(key)
         .focusable()
+        .focused(onPart, equals: part.key)
         .onKeyPress(.upArrow) { step("-1") }
         .onKeyPress(.downArrow) { step("1") }
         .help(PrintWords.dragTip)

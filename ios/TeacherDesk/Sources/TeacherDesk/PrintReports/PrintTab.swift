@@ -30,11 +30,11 @@ struct PrintTab: View {
         PrintTools(model: model, reports: reports, report: report, isNarrow: isNarrow) { print() }
       }
       HStack(spacing: 0) {
-        if !model.isHidden, !isNarrow || model.isPanelOpen, let state = model.state {
-          PartsPanel(panel: state.panel, model: model).frame(width: 300)
-          Divider()
+        if !isNarrow { panel }
+        // On a narrow window it opens over the pages.
+        canvas.overlay(alignment: .leading) {
+          if isNarrow, model.isPanelOpen { panel.shadow(radius: 12).onExitCommand { model.isPanelOpen = false } }
         }
-        canvas
       }
     }
     .onGeometryChange(for: Bool.self) {
@@ -54,6 +54,13 @@ struct PrintTab: View {
     .focusedSceneValue(model)
     .onCommand(Selector(("undo:"))) { model.does("undoLast") }
     .spoken(model.state?.said)
+  }
+
+  @ViewBuilder private var panel: some View {
+    if !model.isHidden, let state = model.state {
+      PartsPanel(panel: state.panel, model: model).frame(width: 300)
+      Divider()
+    }
   }
 
   private func print() { Task { await model.print(in: printPanel) } }
@@ -90,8 +97,25 @@ private struct PrintTools: View {
   let report: Double
   let isNarrow: Bool
   let print: () -> Void
+  @FocusState private var isOnParts: Bool
 
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space2) {
+        chosen
+        Spacer(minLength: 0)
+        buttons
+      }
+      VStack(alignment: .leading, spacing: Look.space2) {
+        HStack(spacing: Look.space2) { chosen }
+        HStack(spacing: Look.space2) { buttons }
+      }
+    }
+    // Escape has closed the panel.
+    .onChange(of: model.isPanelOpen) { _, isOpen in if !isOpen { isOnParts = true } }
+  }
+
+  @ViewBuilder private var chosen: some View {
     if isNarrow, let state = model.state, state.view == .one { StepButtons(state: state, model: model) }
     if let state = model.state { StudentPicker(state: state, model: model) }
     ReportPicker(desk: model.desk, classId: model.classId, reports: reports, report: report)
@@ -110,7 +134,9 @@ private struct PrintTools: View {
       .labelsHidden()
       .fixedSize()
     }
-    Spacer(minLength: 0)
+  }
+
+  @ViewBuilder private var buttons: some View {
     if isNarrow {
       Toggle(
         Labels.parts,
@@ -121,6 +147,7 @@ private struct PrintTools: View {
         }
       )
       .toggleStyle(.button)
+      .focused($isOnParts)
     }
     Button(model.copyId.isEmpty ? Labels.printReports : Labels.printCopy, action: print)
       .buttonStyle(.borderedProminent)

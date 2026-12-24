@@ -67,6 +67,8 @@ public final class Desk {
   var isAskingReset = false
   /// How the Student page's tabs are, for every student.
   let studentChoices = StudentChoices()
+  /// How Print Reports' panel was left.
+  let panelFolds = PanelFolds()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
   var isPrintingReports = false
   var commentOn: Door.StudentId?

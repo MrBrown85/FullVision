@@ -114,7 +114,13 @@ final class PrintReportsModel {
     Task { await canvas.ask(asked) }
   }
 
-  func does(_ name: String, _ asked: String...) { Task { await canvas.does(name, asked) } }
+  func does(_ name: String, _ asked: String...) {
+    Task {
+      await canvas.does(name, asked)
+      // What opens a box to type in on the pages gives them the keyboard.
+      if ["editWords", "writeThem"].contains(name) { canvas.view.window?.makeFirstResponder(canvas.view) }
+    }
+  }
 
   /// A part let go on another goes just above it. Moved down onto the last, it goes last. False when it can't go there.
   func move(_ key: String, onto other: Rules.PartKey) -> Bool {
@@ -211,7 +217,7 @@ final class PrintReportsModel {
       let pages = try? JSONDecoder().decode(PagesToPrint.self, from: Data(text.utf8)),
       let copy = (try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])?["copy"],
       let kept = try? JSONSerialization.data(withJSONObject: copy),
-      await send(pages.copy.students.map(\.html).joined(), on: pages.copy.paper, named: pages.name, in: panel)
+      await send(pages.copy.students.map(\.html), on: pages.copy.paper, named: pages.name, in: panel)
     else { return }
     let id = try? await rules.copyKept(String(bytes: kept, encoding: .utf8) ?? "")
     if state?.box?.who == "changed" { await canvas.does("keepPicked") }
@@ -220,16 +226,31 @@ final class PrintReportsModel {
   }
 
   private func printCopy(in panel: PrintPanel) async {
-    guard let pages = await canvas.does("copyPages"), !pages.isEmpty else { return }
+    guard let text = await canvas.does("copyPages"),
+      let pages = try? JSONDecoder().decode([String].self, from: Data(text.utf8)), !pages.isEmpty
+    else { return }
     let name = "\(Rules.PrintReportsLabels.printReports) – \(copies.first { $0.id == copyId }?.name ?? "")"
-    if await send(pages, on: copyPaper, named: name, in: panel) { after = After(copyId: nil) }
+    if await send(pages, on: copyPaper, named: name, isCopy: true, in: panel) { after = After(copyId: nil) }
   }
 
-  private func send(_ pages: String, on size: Rules.PaperSize, named name: String, in panel: PrintPanel) async -> Bool {
+  /// `isCopy`: the pages wear their own styles, kept from the page and from each other's in a shadow each, as on screen. A
+  /// copy today's app printed has only those.
+  private func send(
+    _ pages: [String], on size: Rules.PaperSize, named name: String, isCopy: Bool = false, in panel: PrintPanel
+  ) async -> Bool {
     guard let window = NSApp.keyWindow ?? NSApp.mainWindow ?? canvas.view.window else { return false }
     if paper == nil { paper = await ReportPaper.open(desk.resources) }
     guard let paper else { return false }
-    do { try await paper.run("document.body.innerHTML = html", ["html": pages]) } catch { return false }
+    let put =
+      isCopy
+      ? """
+      document.body.replaceChildren(...pages.map(html => {
+        const at = document.createElement('div');
+        at.attachShadow({ mode: 'open' }).innerHTML = html;
+        return at;
+      }));
+      """ : "document.body.innerHTML = pages.join('')"
+    do { try await paper.run(put, ["pages": pages]) } catch { return false }
     return await paper.print(on: size, named: name, in: panel, over: window)
   }
 
