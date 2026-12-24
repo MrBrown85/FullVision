@@ -22,12 +22,16 @@ struct ObservationsTests {
     let feed = try await page.rules().feed
     let day = try #require(feed.days.first { $0.cards.count > 1 })
     try await page.shows(feed.more)
-    for words in feed.days.flatMap({ [$0.name, $0.count] }) { #expect(page.has(words)) }
+    // Read once: a window of fifty notes takes a while to read out.
+    let said = page.spoken.words
+    func says(_ words: String) -> Bool { words.isEmpty || said.contains { $0.contains(words) } }
+    for words in feed.days.flatMap({ [$0.name, $0.count] }) { #expect(says(words)) }
     for card in day.cards {
       let about = [card.name, card.others, card.time, card.context, card.work, card.competency, card.quoted]
-      for words in about + card.tags.map(\.name) + [card.text] { #expect(words.isEmpty || page.has(words)) }
+      for words in about + card.tags.map(\.name) + [card.text] { #expect(says(words)) }
     }
-    for type in ["Strength", "Growth", "Concern"] { #expect(page.has(type)) }
+    // The sample class's concerns are all older than its newest fifty: the private note's test has one.
+    for type in ["Strength", "Growth", "Note"] { #expect(said.contains(type)) }
     #expect(feed.days.flatMap(\.cards).count == 50)
   }
 
@@ -66,7 +70,7 @@ struct ObservationsTests {
       #expect(!page.has(Shared.hidden))
     }
     try await isCovered()
-    #expect(page.has("Said aloud."))
+    #expect(page.has("Said aloud.") && page.spoken.words.contains("Concern"))
     try await uncover()
     try page.spoken.press(hide)
     try await isCovered()
@@ -232,19 +236,19 @@ struct ObservationsTests {
     try page.spoken.press(Labels.addObservation)
     try page.spoken.press(Labels.addObservation)
     let window = page.spoken.window
-    try await until { (window.attachedSheet?.firstResponder as? NoteText)?.string == "Lent a hand." }
+    try await soon { (window.attachedSheet?.firstResponder as? NoteText)?.string == "Lent a hand." }
     try page.spoken.press(Labels.add)
     let flag = "\(Labels.flag) \(student.shortName)"
-    try await until { page.spoken.canPress(flag) }
+    try await soon { page.spoken.canPress(flag) }
     try page.spoken.press(flag)
-    try await until { window.attachedSheet == nil }
+    try await soon { window.attachedSheet == nil }
     try await page.shows(try await page.desk.door.rules.flaggedWords([student]))
     try page.spoken.press(Shared.undo)
     #expect(try await page.rules().feed.days.first?.cards.first?.name == student.name)
     // It is a concern, so its words wait too.
-    try await until { page.spoken.canPress("\(Shared.show) Note About \(student.name)") }
+    try await soon { page.spoken.canPress("\(Shared.show) Note About \(student.name)") }
     #expect(!page.has("Lent a hand."))
-    try await until {
+    try await soon {
       try await page.desk.door.readStudents(classId, order: .lastName).first { $0.id == student.id }?.flagged == false
     }
   }
@@ -260,6 +264,15 @@ struct ObservationsTests {
 }
 
 extension ObservationsTests {
+  /// `until`, saying which line ran out of time.
+  private func soon(_ at: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool) async throws {
+    for _ in 0..<1000 {
+      if try await isSo() { return }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    Issue.record("It never came.", sourceLocation: at)
+  }
+
   private struct Note {
     let text: String
     let type: String
