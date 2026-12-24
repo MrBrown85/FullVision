@@ -289,7 +289,7 @@ export {
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';
-export { COURSES, courseToday } from '../shared/data.ts';
+export { COURSES, courseDayOf, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { _resolveKnownId } from '../shared/data-pending-ids.ts';
