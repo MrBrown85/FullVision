@@ -21,6 +21,7 @@ import { RubricScale } from '../shared/rubric-scale.ts';
 import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setLevel } from './marks.ts';
 import { readAssessment } from './assessments.ts';
+import { gradedWith } from './groups.ts';
 import { pieceOf } from './piece.ts';
 import { isOwnRow } from './rowsApart.ts';
 import { typeRowComment, undoably } from './typed.ts';
@@ -272,6 +273,9 @@ export const giveRowLevel = (cell: Cell, rowId: RowId, level: Level | null): Sav
 /** Which of a row's comments. */
 export type RowComment = 'comment' | 'wentBeyond' | 'own';
 
+const hasOwn = ({ classId, studentId, assessmentId }: Cell, rowId: RowId): boolean =>
+  Boolean(readMarked(classId, studentId, assessmentId).comments[rowId]?.own);
+
 /** Saves a comment on a row, or with '' takes it off. The row's level stays as it is. */
 export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comment: string): Saved {
   const { classId, studentId, assessmentId } = cell;
@@ -279,7 +283,9 @@ export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comm
   const isRow = marking?.takesComments && marking.rows.some(({ id }) => id === rowId);
   // One of a group can hold any of them on a row, from before it was their own.
   const isHeld = marking?.kind === 'singlePoint' && which === 'wentBeyond';
-  const mayHold = isHeld || (marking?.kind !== 'competencies' && isOwnRow(cell, rowId));
+  // On a group's row, a line for one student alone. Someone who has one can always change it.
+  const isAlone = which === 'own' && (gradedWith(cell).length > 1 || hasOwn(cell, rowId));
+  const mayHold = isHeld || (marking?.kind !== 'competencies' && (isAlone || isOwnRow(cell, rowId)));
   const isThere = isRow && (which === 'comment' || mayHold);
   const onRow = marking?.kind === 'competencies' ? Grader.setCompetencyComment : Grader.setCriterionComment;
   const give = { comment: onRow, wentBeyond: Grader.setWentBeyond, own: Grader.setCriterionOwn }[which];

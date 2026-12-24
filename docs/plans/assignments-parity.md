@@ -215,6 +215,8 @@ An open card says what its chips mean, on every device: a Core Competency's full
 | G39 | Scores, comments and statuses are the same after a reload                                                                                                                                             | `e/pin-assignments-grading-reload`                                                | ✓   |     |
 | G40 | On an iPad a row's name, mark and status share a line, with the comment below                                                                                                                         | `e/ipad-portrait` (that it fits)                                                  |     |     |
 | G41 | On rubric work, a competency on the work that the rubric doesn't score has a row under "Competencies Not in the Rubric", with a level of its own. A group's goes to every member **(review)**         | `e/assignments-group-rows` (that it shows)                                        | ✓   |     |
+| G42 | A criterion's comment counts its characters, "150 / 500", and turns amber past 140: what fits on a quarter sheet                                                                                      | `e/criterion-comment`                                                             |     |     |
+| G43 | Under a group's comment, Line for One Student gives any member a line of their own, "Hannah Only:", on their sheet and page alone. The group's comment never replaces it **(review)**                 | `e/criterion-comment`                                                             | ✓   |     |
 
 ## Returning From a Card
 
