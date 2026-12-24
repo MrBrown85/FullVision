@@ -32,14 +32,19 @@ struct CommentCard: View {
     .spoken(model.isCopied ? Labels.copied : nil)
   }
 
+  /// Generate was pressed, with nothing to draft from.
+  private var isNothing: Bool { model.visit.isAsked && !writing.noMarks.isEmpty }
+
   @ViewBuilder private var generate: some View {
     let isAgain = !writing.words.isEmpty
-    let press = { _ = model.press { rules, place in try await rules.commentGenerated(place) } }
+    let press = {
+      model.visit.isAsked = true
+      _ = model.press { rules, place in try await rules.commentGenerated(place) }
+    }
     if isAgain {
-      Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip).disabled(!writing.canGenerate)
+      Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip)
     } else {
       Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.borderedProminent)
-        .disabled(!writing.canGenerate)
     }
   }
 
@@ -85,7 +90,7 @@ struct CommentCard: View {
         Button(Labels.showBoth) { model.sheet = .both }.help(writing.alikeTip)
       }
     }
-    if !writing.noMarks.isEmpty {
+    if isNothing {
       Text(writing.noMarks)
         .font(.system(size: Look.textSm))
         .fixedSize(horizontal: false, vertical: true)
@@ -115,7 +120,7 @@ struct CommentCard: View {
       } label: {
         VStack(spacing: 6) {
           Text(Labels.noComment).font(.system(size: Look.textMd, weight: .bold))
-          Text(Labels.noCommentHint).font(.system(size: Look.textSm)).multilineTextAlignment(.center)
+          if !isNothing { Text(Labels.noCommentHint).font(.system(size: Look.textSm)).multilineTextAlignment(.center) }
         }
         .padding(22)
         .frame(maxWidth: .infinity)

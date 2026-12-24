@@ -1,11 +1,13 @@
 // The student list beside Write Comments, for the Mac (app/useCommentRoster.ts), and what the page loads as it opens.
+import { readToday } from '../../../data-api/classObservations.ts';
+import { shortDay } from '../../../data-api/classAssignments.ts';
 import { loadCommentEngine } from '../../../data-api/commentEngine.ts';
 import { loadAttendance } from '../../../data-api/commentSaved.ts';
 import { loadAnswers } from '../../../data-api/commentVoice.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { loadOwn } from '../../../data-api/ownSentences.ts';
 import { readComments, readReportShown } from '../../../data-api/reportComments.ts';
-import { readReportRoster } from '../../../data-api/reportRoster.ts';
+import { readReportEnd, readReportRoster } from '../../../data-api/reportRoster.ts';
 import { noteOf } from '../model/comments.ts';
 import { isLookDue, lookOf, workOutLook } from '../model/look.ts';
 import { besideOf } from '../model/page.ts';
@@ -56,4 +58,21 @@ export function studentBeside(
 /** What only this page needs. It is drawn again as each comes in. */
 export async function loadWriting(classId: ClassId): Promise<void> {
   await Promise.all([loadCommentEngine(), loadOwn(), loadAnswers(classId), loadAttendance(classId)]);
+}
+
+interface GradesUntil {
+  /** "Grades to Nov 12" */
+  readonly words: string;
+  readonly tip: string;
+}
+
+/** Beside Reporting the grades stop at the report's last day, and the list says so (app/Sidebar.tsx, GradesTo). */
+export function readGradesUntil(classId: ClassId, report: number): GradesUntil | null {
+  const term = readReportEnd(classId, report);
+  if (!term) return null;
+  const end = shortDay(term.ends, readToday(classId));
+  return {
+    words: `Grades to ${end}`,
+    tip: `The grades are the year to date as of ${term.name || 'the report'}’s end: all work dated on or before ${end}, and undated work.`,
+  };
 }

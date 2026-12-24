@@ -13,32 +13,34 @@ struct ClassLineRow: View {
   var body: some View {
     Look.dividerSubtle.frame(height: 1)
     HStack(spacing: 10) {
-      FactName(name: fact.name, quote: isEditing ? "" : fact.quote)
-      if !isEditing {
+      FactName(name: fact.name, quote: isTyping ? "" : fact.quote)
+      if !isTyping {
         if line.canSay {
           TintedButton(Labels.sayThis) { model.does { try await $0.lineSaid($1, kind: line.kind) } }
         }
         if !line.change.isEmpty { Button(line.change) { isEditing = true }.controlSize(.small) }
       }
       if let menu = line.menu {
-        ClassLineMenu(kind: line.kind == .support ? .support : .language, menu: menu, model: model)
+        ClassLineMenu(kind: line.kind == .support ? .support : .language, menu: menu, model: model, isOpen: $isEditing)
       }
     }
     .padding(.vertical, 3)
     .frame(minHeight: 34)
-    if isEditing, !line.change.isEmpty {
+    if isTyping {
+      if !line.shared.isEmpty {
+        Text("\(Text(Labels.sharedStep).bold()) \(line.shared) \(Text(line.sharedBy).foregroundStyle(Look.text2))")
+          .font(.system(size: Look.textSm))
+      }
       LineEditor(label: line.label, text: fact.quote) { text in
         model.does { try await $0.lineSaved($1, isLate: line.kind == .late, text: text) }
       } close: {
         isEditing = false
       }
-      if !line.shared.isEmpty {
-        Text("\(Text(Labels.sharedStep).bold()) \(line.shared) \(Text(line.sharedBy).foregroundStyle(Look.text2))")
-          .font(.system(size: Look.textSm))
-          .padding(.bottom, Look.space2)
-      }
     }
   }
+
+  /// Its box is open. A support line or language goal has its menu open instead, and keeps its words in view.
+  private var isTyping: Bool { isEditing && !line.change.isEmpty }
 }
 
 /// A line of the class's, to type. Return saves it, and Escape closes it as it was.
@@ -77,7 +79,7 @@ private struct ClassLineMenu: View {
   let kind: Door.LineKind
   let menu: Rules.LineMenuDrawn
   let model: WriteCommentsModel
-  @State private var isOpen = false
+  @Binding var isOpen: Bool
   @State private var isWriting = false
 
   var body: some View {

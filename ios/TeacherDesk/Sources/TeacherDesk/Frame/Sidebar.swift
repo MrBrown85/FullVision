@@ -120,6 +120,9 @@ struct Sidebar: View {
       if let observations, desk.place == .page(.observations), observations.overdue > 0 {
         OverdueOnly(model: observations)
       }
+      if desk.place == .page(.reporting), let report = printing?.report ?? comments?.page?.report {
+        GradesUntil(classId: classId, report: report)
+      }
       if let comments, let notes, !notes.isEmpty { LookSwitch(model: comments, all: notes.count) }
     }
     .padding(.horizontal, Look.space4)

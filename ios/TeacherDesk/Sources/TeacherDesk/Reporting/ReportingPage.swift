@@ -44,6 +44,8 @@ struct ReportingPage: View {
     .focusedSceneValue(model)
     // Another visit opens on now's report again.
     .onDisappear {
+      // It opens on Write Comments again, unless something opens Print Reports.
+      if desk.place != .page(.reporting) { desk.isPrintingReports = false }
       Task {
         await model.leaveTyping()
         try? await desk.door.showReport(classId, report: nil)
@@ -199,7 +201,7 @@ private struct CommentsOver: ViewModifier {
     case .sources: SourcesSheet(model: model, place: place)
     case .both: BothSheet(model: model, place: place)
     case .review: ReviewSheet(model: model, report: place.report)
-    case .bank(let part, let gap): BankSheet(model: model, place: place, part: part, gap: gap)
+    case .bank(let part, let gap, let step): BankSheet(model: model, place: place, part: part, gap: gap, step: step)
     }
   }
 }

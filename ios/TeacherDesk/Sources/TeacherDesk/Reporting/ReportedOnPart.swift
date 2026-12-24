@@ -157,7 +157,7 @@ struct RequiredPartRow: View {
   @ViewBuilder private var writeIt: some View {
     if isWriting {
       WriteBox(addName: Labels.addHere) {
-        Button(Labels.browse) { model.openBank(on: part.bankPart) }
+        Button(Labels.browse) { model.openBank(on: part.bankPart, for: part.step) }
       } add: { text in
         model.press { try await $0.sentenceWritten($1, box: box, typed: text, step: part.step) }
       } close: {

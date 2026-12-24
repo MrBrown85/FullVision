@@ -69,7 +69,7 @@ struct PrintReportsTypingTests {
 
   private func isSaved(_ desk: Desk) async throws -> Bool {
     let report = try await desk.door.readReportShown(Self.sci8)
-    return try await desk.door.readComments(Self.sci8, report: report).contains { $0.words == Self.new }
+    return try await desk.door.readComments(Self.sci8, report: report).contains { $0.text == Self.new }
   }
 
   // P11 X5 X8 X10 X11 Z12
