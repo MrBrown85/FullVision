@@ -180,6 +180,8 @@ test.describe('in Demo Mode', () => {
     await expect(results.getByRole('link').first()).toHaveAccessibleName(
       /^Question 1, .* 16 Right, 0 Partly Right, 2 Not Right, 89% right\. Most Picked Wrong: “A pie chart” \(2\)\. Open/,
     );
+    // The same each time Demo Mode is made (shared/seed-data.js, _demoFirstRight).
+    await expect(results.getByRole('link').nth(3)).toContainText('“Tray C, week 3; Tray A, week 5” (12)');
     const { violations } = await new AxeBuilder({ page })
       .include('[aria-label="Results by Question"]')
       .withTags(['wcag2a', 'wcag2aa'])
