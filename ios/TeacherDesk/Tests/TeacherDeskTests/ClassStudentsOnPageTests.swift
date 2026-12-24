@@ -32,6 +32,24 @@ struct ClassStudentsOnPageTests {
     #expect(try await rows(page).first { $0.id == two[1].id } == two[1])
   }
 
+  @Test("A18: a preferred name saves nothing over a newer student number the table hasn't shown yet")
+  func oneBoxSavesOneDetail() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let id = try #require(desk.classId)
+    let model = ClassStudentsModel(desk, id)
+    try await model.read()
+    let row = try #require(model.rows.first)
+    #expect(try await desk.door.saveStudentDetail(id, studentId: row.id, detail: .number, typed: "770077") == nil)
+    #expect(model.rows.first?.number == row.number && row.number != "770077")
+    let box = ClassStudentsModel.Box(row: row.key, detail: .preferred)
+    model.boxes.binding(to: box, saved: row.preferred).wrappedValue = "Kit"
+    await model.boxes.finish()
+    let now = try #require(
+      try await desk.door.rules.readStudentTab(id, order: .lastName, all: [], shown: [], find: "").rows
+        .first { $0.id == row.id })
+    #expect(now.preferred == "Kit" && now.number == "770077")
+  }
+
   @Test("D7: a blank first name is refused, and the old one comes back with a red edge for a moment")
   func aBlankNameIsRefused() async throws {
     let page = try await PageInWindow.settings(mac, "students")
