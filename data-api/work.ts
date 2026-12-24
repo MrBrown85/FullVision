@@ -59,7 +59,7 @@ async function readParts(classId: ClassId): Promise<WorkLoad> {
   if (!getReturnSettings(classId).student_page) return 'off';
   const takesWork = GraderWork.workOnInClass(classId);
   const [hasQuizzes] = await Promise.all<unknown>([
-    mayHaveQuiz(classId) || readQuizAnswers(classId),
+    readQuizAnswers(classId),
     refreshCourseFeedback(classId, {}),
     _gradeReturnsLoaded(classId) || _refreshGradeReturnsSoon(classId),
   ]);
@@ -94,7 +94,7 @@ async function look(classId: ClassId): Promise<void> {
     quizzesReadAt.set(classId, Date.now());
     const takesNone = !GraderWork.workOnInClass(classId);
     if (takesNone) tookNone.add(classId);
-    if (takesNone && load !== 'off' && mayHaveQuiz(classId)) owed.add(classId);
+    if (takesNone && load !== 'off') owed.add(classId);
     else owed.delete(classId);
   }
   noteChoice();
@@ -194,7 +194,7 @@ function startOf(classId: ClassId, pieces: readonly { readonly aid: string; read
 function countWork(classId: ClassId) {
   const ids = everyone(classId).map(({ id }) => id);
   const all = GraderWork.classWorkCounts(classId, ids);
-  if (GraderWork.workOnInClass(classId)) return all;
+  if (all) return all;
   const quizzes = listOf(getAssessments(classId))
     .map(piece => textOf(fieldsOf(piece)['id']))
     .filter(id => GraderQuiz.work(classId, id));
@@ -206,7 +206,7 @@ export const readWorkSummary = kept((classId: ClassId): WorkSummary | null => {
   if (!getReturnSettings(classId).student_page) return null;
   const takesWork = GraderWork.workOnInClass(classId);
   const counts = countWork(classId);
-  if (!takesWork && !owed.has(classId) && (readWorkLoad(classId) === 'reading' || !counts.tograde)) return null;
+  if (!takesWork && !owed.has(classId) && (readWorkLoad(classId) === 'reading' || false)) return null;
   return {
     toGrade: counts.tograde,
     groups: counts.groups,
