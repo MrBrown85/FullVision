@@ -4,7 +4,12 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { teacherInventory } from '../scripts/feature-inventory-teacher.mjs';
+import {
+  compareInventories,
+  desktopInventory,
+  reactInventory,
+  teacherInventory,
+} from '../scripts/feature-inventory-teacher.mjs';
 
 function app(files) {
   const root = mkdtempSync(join(tmpdir(), 'fv-inventory-'));
@@ -79,5 +84,62 @@ describe('feature inventory, teacher mode', () => {
     const grade = inv.screens.find(s => s.screen === 'Grade').files[0];
     expect(grade.labels[0].swift).toBe(true);
     expect(grade.sentences[0].swift).toBe(false);
+  });
+});
+
+// Today's desktop app beside the rebuilt web app: words written three ways, and a server call each side reaches by name.
+const BOTH = {
+  'types/database.d.ts': PHONE['types/database.d.ts'],
+  'shared/data-things.ts': `
+export function saveThingNow(id: string) {
+  return _writeRpc('save_thing', { p_id: id });
+}
+export function listThings() {
+  return _rpcOrNoop('list_things', {});
+}
+`,
+  'teacher/entry.js': "import './dash-tile.ts';\n",
+  'teacher/dash-tile.ts': `
+import { listThings, saveThingNow } from '../shared/data-things.ts';
+function oldLine() {
+  return 'Nobody calls this one.';
+}
+export function draw(n: number) {
+  listThings();
+  return '<button class="btn is-quiet" title="Saves it">Save ' + n + ' Things</button><p>Listen to All</p><p>Nothing to grade.</p>';
+}
+document.addEventListener('click', () => { draw(2); saveThingNow('x'); });
+`,
+  'app/main.tsx': "import { DashboardPage } from './DashboardPage.tsx';\nstart(<DashboardPage />);\n",
+  'app/DashboardPage.tsx': `
+import { saveThingNow } from '../shared/data-things.ts';
+import { LABELS } from '../features/dashboard/model/labels.ts';
+export function DashboardPage() {
+  const n = 2;
+  return (
+    <main className="btn is-quiet">
+      <button title={LABELS.saves} onClick={() => saveThingNow('x')}>
+        Save {n} Things
+      </button>
+      <p>{LABELS.nothing}</p>
+      <p>Checking for updates…</p>
+    </main>
+  );
+}
+`,
+  'features/dashboard/model/labels.ts':
+    "export const LABELS = { saves: 'Saves it', nothing: 'Nothing to Grade' } as const;\n",
+};
+
+describe('feature inventory, today’s desktop app beside the rebuilt one', () => {
+  it('lists what one page has and the other lacks', () => {
+    const root = app(BOTH);
+    const { Dashboard } = compareInventories(desktopInventory({ root }), reactInventory({ root }));
+    rmSync(root, { recursive: true, force: true });
+    expect(Dashboard.callsMissing.map(c => c.call)).toEqual(['list_things']);
+    expect(Dashboard.callsNew).toEqual([]);
+    expect(Dashboard.missing.map(w => w.words)).toEqual(['Listen to All']);
+    expect(Dashboard.changed.map(w => [w.words, w.as])).toEqual([['Nothing to grade.', 'Nothing to Grade']]);
+    expect(Dashboard.newOnly.map(w => w.words)).toEqual(['Checking for updates…']);
   });
 });
