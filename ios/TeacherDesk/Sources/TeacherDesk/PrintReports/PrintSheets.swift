@@ -181,7 +181,7 @@ struct ReportsPrintBox: View {
 
   private func draw() async {
     guard let picture, let size = model.state?.paper, model.state?.box?.isCounting == false else { return }
-    let html = await model.canvas.does("picture", ["\(page)"]) as? String ?? ""
+    let html = await model.canvas.does("picture", ["\(page)"]) ?? ""
     let scale = Self.tall / (size == .legal ? 1342 : 1054)
     _ = try? await picture.run(
       "document.body.innerHTML = html; document.body.style.zoom = scale", ["html": html, "scale": scale])

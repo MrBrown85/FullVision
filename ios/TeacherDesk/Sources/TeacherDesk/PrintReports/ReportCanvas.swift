@@ -71,9 +71,10 @@ final class ReportCanvas: NSObject {
 
   /// Does one thing on the pages (web/macDoing.ts).
   @discardableResult
-  func does(_ name: String, _ asked: [String] = []) async -> Any? {
+  func does(_ name: String, _ asked: [String] = []) async -> String? {
     guard isOpen else { return nil }
-    return try? await call("return doReports(name, asked)", ["name": name, "asked": asked])
+    let answer = try? await call("return String(doReports(name, asked) ?? '')", ["name": name, "asked": asked])
+    return answer as? String
   }
 
   @discardableResult

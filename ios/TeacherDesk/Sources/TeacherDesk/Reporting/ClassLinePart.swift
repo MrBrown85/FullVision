@@ -20,7 +20,9 @@ struct ClassLineRow: View {
         }
         if !line.change.isEmpty { Button(line.change) { isEditing = true }.controlSize(.small) }
       }
-      if let menu = line.menu { LineMenu(kind: line.kind == .support ? .support : .language, menu: menu, model: model) }
+      if let menu = line.menu {
+        ClassLineMenu(kind: line.kind == .support ? .support : .language, menu: menu, model: model)
+      }
     }
     .padding(.vertical, 3)
     .frame(minHeight: 34)
@@ -71,7 +73,7 @@ private struct LineEditor: View {
 
 /// The lines of a kind: which one this student's comment has, and the ones ticked for the class
 /// (features/reporting/web/LineMenu.tsx).
-private struct LineMenu: View {
+private struct ClassLineMenu: View {
   let kind: Door.LineKind
   let menu: Rules.LineMenuDrawn
   let model: WriteCommentsModel

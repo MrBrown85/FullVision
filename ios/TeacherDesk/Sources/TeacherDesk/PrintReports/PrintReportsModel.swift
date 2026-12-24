@@ -153,7 +153,7 @@ final class PrintReportsModel {
   func print(in panel: PrintPanel) async {
     after = nil
     if !copyId.isEmpty { return await printCopy(in: panel) }
-    guard await canvas.does("mayPrint") as? Bool == true else { return }
+    guard await canvas.does("mayPrint") == "true" else { return }
     let before = (try? await rules.readPrintedBefore(classId, report: report)) ?? "{}"
     await canvas.does("openBox", [before])
     (hasNotReturned, nameWas, isBoxOpen) = (false, state?.box?.isFirstName ?? false, true)
@@ -197,7 +197,7 @@ final class PrintReportsModel {
 
   /// Prints exactly the pages it then keeps. Cancelled in the Mac's print window, nothing is kept, and the box stays.
   func printNow(in panel: PrintPanel) async {
-    guard isBoxOpen, let text = await canvas.does("pages") as? String,
+    guard isBoxOpen, let text = await canvas.does("pages"),
       let pages = try? JSONDecoder().decode(PagesToPrint.self, from: Data(text.utf8)),
       let copy = (try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])?["copy"],
       let kept = try? JSONSerialization.data(withJSONObject: copy),
@@ -210,7 +210,7 @@ final class PrintReportsModel {
   }
 
   private func printCopy(in panel: PrintPanel) async {
-    guard let pages = await canvas.does("copyPages") as? String, !pages.isEmpty else { return }
+    guard let pages = await canvas.does("copyPages"), !pages.isEmpty else { return }
     let name = "\(Rules.PrintReportsLabels.printReports) – \(copies.first { $0.id == copyId }?.name ?? "")"
     if await send(pages, on: copyPaper, named: name, in: panel) { after = After(copyId: nil) }
   }
