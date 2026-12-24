@@ -6,6 +6,7 @@ import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
 import {
   _loadOlderObservations,
+  _localDayOf,
   _olderObservationsLoading,
   olderOwedFrom,
   COURSES,
@@ -109,7 +110,8 @@ function whenOf(note: ReturnType<typeof fieldsOf>, clock: ReturnType<typeof cloc
   const noon = `${given}T12:00:00.000Z`;
   const isGiven = !Number.isNaN(Date.parse(noon));
   if (Number.isNaN(at.getTime())) return isGiven ? { written: noon, day: given, time: '' } : null;
-  return { written, day: clock.day.format(at), time: clock.time.format(at) };
+  const isObservedEarlier = isGiven && given !== _localDayOf(written);
+  return { written, day: isObservedEarlier ? given : clock.day.format(at), time: clock.time.format(at) };
 }
 
 /** The title saved with the note, or else the work's own. */

@@ -131,7 +131,9 @@ export function passing(
       ) &&
       passes(filters.types, [note.type]) &&
       passes(filters.contexts, [note.context]) &&
-      (!range || ((!range.from || note.day >= range.from) && (!range.to || note.day <= range.to))) &&
+      (!range ||
+        ((!range.from || note.written.slice(0, 10) >= range.from) &&
+          (!range.to || note.written.slice(0, 10) <= range.to))) &&
       (!filters.openConcerns || note.isOpenConcern) &&
       (!sought || seekOf(note).toLowerCase().includes(sought)),
   );
