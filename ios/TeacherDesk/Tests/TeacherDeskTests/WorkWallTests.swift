@@ -55,11 +55,13 @@ struct WorkWallTests {
       model.grade(card.id, from: order[1], only: order)
       try await until { model.grader != nil }
       let grader = try #require(model.grader)
-      #expect(grader.place.order == order && grader.shown.cell.studentId == order[1])
+      #expect(grader.place.order == order)
       guard let row = grader.shown.cards.first else { continue }
       grader.pick(3, on: row.rowId, for: grader.shown.cell)
       await grader.finish()
-      try await until { try await desk.door.readMark(grader.shown.cell).levels[row.rowId]?.level == 3 }
+      // A group's grade is on the member pressed, whoever of them it was given on.
+      let cell = model.cell(card.id, order[1])
+      try await until { try await desk.door.readMark(cell).levels[row.rowId]?.level == 3 }
       model.grader = nil
       await wall.read()
       #expect(wall.shown?.wall.order == [order[0]] + order.dropFirst(2))

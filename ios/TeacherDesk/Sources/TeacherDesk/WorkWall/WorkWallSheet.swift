@@ -102,7 +102,7 @@ struct WorkWallSheet: View {
         ) {
           ForEach(by.choices, id: \.id) { Text($0.name).tag($0.id) }
         }
-        .frame(maxWidth: 260)
+        .frame(maxWidth: 260, alignment: .trailing)
         .fixedSize(horizontal: false, vertical: true)
       }
     }

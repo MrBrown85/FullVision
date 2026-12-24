@@ -30,6 +30,7 @@ struct WallCardPart: View {
         HStack(spacing: Look.space2) {
           Text(card.name).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1).truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .help(card.name)
           WorkMark(mark: card.mark, level: card.level, isToGrade: card.isToGrade, isDraft: card.isDraft)
         }
         .padding(.horizontal, Look.space3)
