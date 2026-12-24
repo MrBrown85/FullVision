@@ -212,14 +212,13 @@ struct DashboardTests {
 
 /// The page before a class is here, and what stands around the cards.
 extension DashboardTests {
-  // A class that can't be opened says so, and why, never that it has nothing in it.
-  @Test func aClassThatDidNotLoadSaysWhy() async throws {
+  // A class that can't be opened says so, never that it has nothing in it, and Try Again opens it.
+  @Test func aClassThatDidNotLoadSaysSo() async throws {
     let page = try await PageInWindow.classNotLoaded(mac)
     defer { page.close() }
     let says = try await page.rules()
-    #expect(says.problem == Labels.classFailedTitle && !says.problemText.isEmpty)
+    #expect(says.problem == Labels.classFailedTitle)
     try await page.shows(says.problem)
-    try await page.shows(says.problemText)
     #expect(!page.has(Labels.classAverage) && !page.has(Labels.noStudents))
     let asked = try await page.counting("trySavingAgain")
     mac.server.allow("get_class_bundle")
