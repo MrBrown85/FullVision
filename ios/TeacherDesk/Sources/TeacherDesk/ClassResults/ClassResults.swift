@@ -38,8 +38,9 @@ final class ClassResults {
     let look = isSame ? look : nil
     if !isSame { copies = [] }
     guard let now = await answer(work, look, nil) else { return }
-    (self.work, self.look, picked, shown) = (work, look, nil, now)
-    questions = await answers(work)
+    let questions = await answers(work)
+    // All at once: the panel's title has to be there as it opens, to take the keyboard.
+    (self.work, self.look, picked, shown, self.questions) = (work, look, nil, now, questions)
     openOn = work.assessmentId
     opening += 1
     Task { await findCopies(work) }
