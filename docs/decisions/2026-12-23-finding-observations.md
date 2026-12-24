@@ -6,6 +6,7 @@ Colin's answers for the rebuilt Observations page, where it differs from the pag
 2. **A space at either end of a search doesn't count.** Spaces between words do.
 3. **With nothing matching, the page says "No Matching Observations"** and "Try adjusting your search or filters."
 4. **+ Add Observation starts with the students picked in the class list.**
-5. **Resting on Open Concerns fades the other cards,** before it is pressed.
+
+Resting on Open Concerns fades the other cards, as on today's page.
 
 A day's count takes a capital, "8 Observations", as on every page. Asked on Dec 23, 2026, "You chose "3 Missing" with a capital in two places. Should counts on every other new page match?", he answered "Yes, match."
