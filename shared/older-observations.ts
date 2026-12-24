@@ -70,7 +70,6 @@ function addOlder(cid: string, older: Record<string, FvObservation[]>) {
   // The teacher changed the notes while the class was being read again: these are left out, and still owed.
   if (isAdded && _refreshMustSkip(cid, 'observations')) return;
   if (isAdded) _persistLoadedField(cid, 'observations', current);
-  note(cid, null);
   if (isAdded && cid === getActiveCourse()) _invalidateAndRerender();
 }
 

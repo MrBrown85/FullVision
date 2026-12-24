@@ -31,7 +31,7 @@ function useOlder(classId: ClassId) {
   const isHere = useDoor(() => readClassState(classId)) === 'here';
   const asked = useRef<ClassId>(null);
   useEffect(() => {
-    if (asked.current === classId) return;
+    if (!isHere || asked.current === classId) return;
     asked.current = classId;
     askForOlder(classId);
   }, [classId, isHere]);
