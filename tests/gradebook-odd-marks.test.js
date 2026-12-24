@@ -12,7 +12,7 @@ import { readColumns } from '../data-api/columns.ts';
 import { readCellShown } from '../data-api/grades.ts';
 import '../data-api/layer.ts';
 import { _groupWrite } from '../shared/data-scoring.ts';
-import { hasScore, typeStatus } from '../data-api/typed.ts';
+import { hasScore, typeLevel, typeStatus } from '../data-api/typed.ts';
 import { canUndo, dropChange, lastChange, redoLast, undoLast } from '../data-api/undo.ts';
 import { boxDone, keyPressed } from '../features/gradebook/model/act.ts';
 import { hasStatus } from '../features/gradebook/model/cellWords.ts';
@@ -969,6 +969,28 @@ it('⌘Z puts the comment under Missing back on the one row it was on, not on bo
     undoLast(rebuilt);
     expect(saved(rebuilt)).toEqual(had);
   });
+});
+
+it('Redo takes Missing off as the first time did, with the rest of the group Missing since', () => {
+  const own = { ...TWO, status: 'NS' };
+  inBoth(
+    { gradingSystem: 'proficiency', pieces: [work({ together: 3, marks: [own, NONE, NONE, NONE] })] },
+    (_, rebuilt) => {
+      const at = studentId => ({ classId: rebuilt, studentId, assessmentId: 'a0' });
+      typeLevel(at('s1'), null); // the group's score, cleared
+      const first = saved(rebuilt);
+      typeStatus(at('s0'), null);
+      const off = saved(rebuilt);
+      for (const sid of ['s1', 's2']) setAssignmentStatus(rebuilt, sid, 'a0', 'NS');
+      expect(off.scores[0]).toEqual([]); // the group has no grade
+      undoLast(rebuilt);
+      expect(saved(rebuilt).scores[0]).toEqual(first.scores[0]);
+      redoLast(rebuilt);
+      expect(saved(rebuilt).scores[0]).toEqual([]);
+      undoLast(rebuilt);
+      expect(saved(rebuilt).scores[0]).toEqual(first.scores[0]);
+    },
+  );
 });
 
 it('Redo of the same score typed again leaves a newer one, though typing it split the student off', () => {

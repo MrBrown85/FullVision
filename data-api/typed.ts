@@ -12,7 +12,7 @@ import { courseToday } from '../shared/data.ts';
 import { Grader } from '../shared/grader.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
-import { changedIn, entriesOf, type Held, holdNow, isAs, isNewerBeside, putBack, ticksOf } from './held.ts';
+import { changedIn, entriesOf, type Held, holdNow, isAs, isNewerBeside, putAsLeft, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
 import { canGoOn, canUndo, dropChange, lastChange, remember } from './undo.ts';
 
@@ -50,7 +50,12 @@ function remembered(
       const back = holdNow(cell, was.students);
       // Done again, it writes over what it had not changed too: every row, for the whole work.
       const isSafe = () => isAs(cell, back, changed) && !(isOnRows && isNewerBeside(cell, left, changed, rowId));
-      return () => isSafe() && remembered(cell, write, rowId, isOnRows, holdNow(cell), true).saved;
+      const again = () => {
+        const saved = write();
+        if (saved.saved && !isOnRows) putAsLeft(cell, back, left, changed);
+        return saved;
+      };
+      return () => isSafe() && remembered(cell, again, rowId, isOnRows, holdNow(cell), true).saved;
     },
   });
   return saved;

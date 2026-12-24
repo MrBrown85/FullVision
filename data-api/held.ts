@@ -279,3 +279,18 @@ export function putBack(cell: Cell, was: Held, left: Held, changed: readonly str
   _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts), arguments);
   for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, before, id);
 }
+
+/** After Missing or Excused is taken off again, by Redo. The first time, the group's grade went over the student's own mark.
+    With everyone else in the group Missing or Excused by now there is no one to copy it from, and their own mark would
+    stay: it is put as the first time left it. A group's grade that did come over it is the newest, and stays. */
+export function putAsLeft(cell: Cell, back: Held, left: Held, changed: readonly string[]): void {
+  const isAlone = gradedWith(cell).length > 1 && sharesIn(cell).every(id => id === cell.studentId);
+  const own = partFor(cell.studentId, '');
+  const now = holdNow(cell, left.students);
+  if (!isAlone || !left.shares.includes(cell.studentId) || !now.shares.includes(cell.studentId)) return;
+  const stayed = changed.filter(
+    part => part.startsWith(own) && now.parts[part] === back.parts[part] && now.parts[part] !== left.parts[part],
+  );
+  const { classId, assessmentId } = cell;
+  if (stayed.length) _groupWrite(classId, '', assessmentId, () => putEach(cell, left, stayed), arguments);
+}
