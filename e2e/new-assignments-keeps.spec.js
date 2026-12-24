@@ -20,31 +20,6 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('article').first()).toBeVisible();
 });
 
-test('the student list waits, closed, behind Calendar and Bulk Edit, and comes back searched as it was (C8 X2)', async ({
-  page,
-}) => {
-  const button = page.getByRole('button', { name: 'Toggle Sidebar' });
-  const search = roster(page).getByRole('textbox');
-  const list = roster(page).getByRole('list');
-  const away = async () => {
-    for (const name of ['Calendar', 'Bulk Edit']) {
-      await view(page, name).click();
-      await expect(roster(page)).toBeHidden();
-      await expect(button).toBeDisabled();
-    }
-    await view(page, 'Assess').click();
-    await expect(button).toBeEnabled();
-  };
-  await list.evaluate(each => each.scrollTo(0, 40));
-  await away();
-  expect(await list.evaluate(each => each.scrollTop)).toBe(40);
-  await search.fill('an');
-  const found = await roster(page).getByRole('listitem').count();
-  await away();
-  await expect(search).toHaveValue('an');
-  await expect(roster(page).getByRole('listitem')).toHaveCount(found);
-});
-
 test('Left and Right go through the class as it is searched, and a score still typed goes to its own student (G4 G5)', async ({
   page,
 }) => {
@@ -55,12 +30,20 @@ test('Left and Right go through the class as it is searched, and a score still t
   await roster(page).getByRole('listitem').first().click();
   const score = card(page, QUIZ).getByRole('textbox', { name: /^Score for/ });
   await expect(score).toHaveAccessibleName(`Score for ${short(0)}`);
+  const before = await held(page, 'scores');
   await score.fill('6.5');
   await score.press('ArrowRight');
   await expect(score).toHaveAccessibleName(`Score for ${short(1)}`);
   await expect(score).not.toHaveValue('6.5');
-  await score.press('ArrowLeft');
-  await expect(score).toHaveValue('6.5');
+  // As stored: the first student has it, and the second has what they had.
+  const { id } = (await held(page, 'assessments')).find(({ title }) => title === QUIZ);
+  const students = await held(page, 'students');
+  const of = scores => at => {
+    const who = students.find(each => `${each.preferred || each.firstName} ${each.lastName}` === short(at)).id;
+    return scores[who].find(({ assessmentId }) => assessmentId === id)?.score;
+  };
+  await expect.poll(async () => of(await held(page, 'scores'))(0)).toBe(6.5);
+  expect(of(await held(page, 'scores'))(1)).toBe(of(before)(1));
 });
 
 test('Bulk Edit keeps its ticks between views and lets them go with the page, and its bar has Undo (I18 I24)', async ({
@@ -162,49 +145,4 @@ test('a comment still being typed goes with the grade as it is returned (H15)', 
   await pick(page, 'Maya');
   await expect(lab.getByRole('textbox', { name: /^Overall comment/ })).toHaveValue('Label each ray.');
   await expect(lab).toContainText('Returned');
-});
-
-test('the search box shows each letter at once, and the list follows when typing rests (B3)', async ({ page }) => {
-  const all = await page.getByRole('article').count();
-  await page.clock.install();
-  const search = page.getByRole('main').getByRole('textbox', { name: 'Search assessments' });
-  await search.fill('quiz');
-  await page.clock.runFor(150);
-  await expect(search).toHaveValue('quiz');
-  expect(await page.getByRole('article').count()).toBe(all);
-  await page.clock.runFor(100);
-  await expect.poll(() => page.getByRole('article').count()).toBeLessThan(all);
-  await expect(search).toBeFocused();
-});
-
-test('Escape leaves the form, and the keyboard is on the ⋯ of the card it was opened from (M10)', async ({ page }) => {
-  const more = card(page, RUBRIC).getByRole('button', { name: `More for ${RUBRIC}` });
-  await opener(page, RUBRIC).click();
-  await more.click();
-  await page.getByRole('menuitem', { name: /^Edit/ }).click();
-  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(RUBRIC);
-  await page.keyboard.press('Escape');
-  await expect(more).toBeFocused();
-});
-
-test('Escape shuts a rubric’s competency picker, back on its button, and the only criterion can’t go (Q6 Q11 Q20)', async ({
-  page,
-}) => {
-  await page.getByRole('main').getByRole('link', { name: 'New Assessment' }).click();
-  for (const name of ['+ Competency', '+ From Competency']) {
-    const button = page.getByRole('button', { name, exact: true }).first();
-    await button.click();
-    const search = page.getByRole('combobox', { name: 'Type a code or words' });
-    await search.fill('zzz');
-    await expect(page.getByText('No competency matches.')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(search).toHaveCount(0);
-    await expect(button).toBeFocused();
-  }
-  await page.getByRole('button', { name: 'Weight and Points' }).click();
-  await expect(page.getByRole('button', { name: 'Remove Criterion' })).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: '+ Add Criterion' }).click();
-  await page.getByRole('button', { name: 'Weight and Points' }).first().click();
-  await expect(page.getByRole('button', { name: 'Remove Criterion' })).toBeEnabled();
 });

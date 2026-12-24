@@ -50,3 +50,59 @@ test('starts a new assessment on the rubric chosen (O15)', async ({ page }) => {
   await expect(page).toHaveURL(/\/new-assessment|rubric=/);
   await expect(page.getByText('Research Project Rubric').first()).toBeVisible();
 });
+
+test('a criterion taken off here stays in the other class with its scores, unless it is ticked to go (P16)', async ({
+  page,
+}) => {
+  await openDemo(page);
+  // The other class gets a linked copy of the lab rubric, with one student scored on its first criterion.
+  const other = await page.evaluate(() => {
+    const read = key => JSON.parse(localStorage.getItem(key) ?? 'null');
+    const keep = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    const there = Object.keys(read('gb-courses')).find(id => id !== 'sci8');
+    const rubrics = read('gb-rubrics-sci8').map(each =>
+      each.name.startsWith('Lab Inv') ? { ...each, copyGroup: 'lab' } : each,
+    );
+    const lab = rubrics.find(({ copyGroup }) => copyGroup === 'lab');
+    const criteria = lab.criteria.map((row, at) => ({ ...row, id: `there${at}`, tagIds: [], checks: [] }));
+    keep('gb-rubrics-sci8', rubrics);
+    keep(`gb-rubrics-${there}`, [...(read(`gb-rubrics-${there}`) ?? []), { ...lab, id: 'copy', criteria }]);
+    const piece = {
+      id: 'work',
+      title: 'Lab There',
+      date: '2026-10-10',
+      type: 'summative',
+      tagIds: [],
+      rubricId: 'copy',
+    };
+    keep(`gb-assessments-${there}`, [...(read(`gb-assessments-${there}`) ?? []), piece]);
+    const scores = read(`gb-scores-${there}`) ?? {};
+    const { id } = read(`gb-students-${there}`)[0];
+    keep(`gb-scores-${there}`, {
+      ...scores,
+      [id]: [...(scores[id] ?? []), { id: 'one', assessmentId: 'work', tagId: 'there0', score: 3 }],
+    });
+    return { there, id, rows: criteria.length };
+  });
+  await openBank(page);
+  await bank(page).getByRole('searchbox').or(bank(page).getByRole('textbox')).first().fill('Lab Inv');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const editor = page.getByRole('dialog', { name: 'Edit Rubric' });
+  await editor.getByRole('button', { name: 'Remove Criterion' }).first().click();
+  const sure = page.getByRole('alertdialog');
+  await sure.getByRole('button').last().click();
+  await editor.getByRole('button', { name: 'Save Rubric' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  const stored = () =>
+    page.evaluate(({ there, id }) => {
+      const read = part => JSON.parse(localStorage.getItem(`gb-${part}-${there}`));
+      const rows = read('rubrics')
+        .find(each => each.id === 'copy')
+        .criteria.map(row => row.id);
+      return [rows.includes('there0'), rows.length, read('scores')[id].find(each => each.id === 'one')?.score];
+    }, other);
+  await expect(page.getByRole('dialog', { name: /Update/ })).toHaveCount(0);
+  expect(await stored()).toEqual([true, other.rows, 3]);
+});
