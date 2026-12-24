@@ -62,7 +62,6 @@ export const LABELS = {
   notSaved: 'The change was not saved. Try again.',
   saveOverride: 'Save Override',
   clearOverride: 'Clear Override',
-  overrideCleared: 'Override cleared',
   close: 'Close',
   // A piece of work, on the Grades tab and the Overview.
   all: 'All',
@@ -132,7 +131,7 @@ export const LABELS = {
   nextPage: 'Next Page',
   previousPiece: 'Previous Piece',
   nextPiece: 'Next Piece',
-  pictureFailed: 'This page didn’t open.',
+  pictureFailed: 'The work did not load. Check the internet connection and try again.',
   // The Overview.
   fullScreen: 'Full Screen',
   yourGradeNow: 'Your Grade Right Now',
@@ -217,7 +216,6 @@ export const LABELS = {
   answerInGrader: 'Answer in the Grader',
   didntSay: 'Didn’t say on the next one',
   notYetShown: 'Not yet shown',
-  you: 'You',
   // The Observations tab.
   observations: 'Observations',
   allTime: 'All Time',

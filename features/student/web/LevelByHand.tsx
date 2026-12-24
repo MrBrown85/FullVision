@@ -56,7 +56,7 @@ function useSetting(id: CompetencyId, set: ByHand['set'], onClose: () => void) {
   const clear = () => {
     const undo = clearLevel(classId, studentId, id);
     onClose();
-    if (undo) say(LABELS.overrideCleared, undo);
+    if (undo) say(LABELS.clearOverride, undo);
   };
   return { level, setLevel, reason, setReason, problem, save, clear };
 }

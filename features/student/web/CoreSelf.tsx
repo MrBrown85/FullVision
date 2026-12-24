@@ -115,7 +115,7 @@ function EditButton({ row, onPress }: { readonly row: CoreRow; readonly onPress:
   );
 }
 
-/** The student's step, under their name. Where the teacher entered another beside what they sent, that one says You. */
+/** The student's step, under their name. Where the teacher entered another beside what they sent, that one says Set by you. */
 function Chosen({ answers, step }: { readonly answers: CoreRow['answers']; readonly step: number }) {
   const { shortName } = useWays();
   const those = answers.filter(answer => answer.step === step);
@@ -129,7 +129,7 @@ function Chosen({ answers, step }: { readonly answers: CoreRow['answers']; reado
       role="img"
       aria-label={isYours(by) ? `${stepName(step)}, ${LABELS.setByYou}` : `${shortName} chose ${stepName(step)}`}
     >
-      {isYours(by) ? LABELS.you : shortName}
+      {isYours(by) ? LABELS.setByYou : shortName}
     </span>
   ));
 }
