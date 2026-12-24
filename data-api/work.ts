@@ -6,11 +6,13 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
+import { _LOAD_RETRY_DELAYS_MS } from '../shared/data-class-loading.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
 import { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
 import { getQuestionsWaiting } from '../shared/data-reflect.ts';
 import { getStudents } from '../shared/data-roster.ts';
+import { _gradeReturnsStale } from '../shared/data-returned-read.ts';
 import { _gradeReturnsLoaded, _refreshGradeReturnsSoon } from '../shared/data-server-rows.ts';
 import { _workRead, getStudentSubmission, refreshStudentWork } from '../shared/data-student-work.ts';
 import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
@@ -26,7 +28,7 @@ import {
   readQuizAnswers,
 } from './quizAnswers.ts';
 import { pieceOf } from './piece.ts';
-import { isLocked } from './open.ts';
+import { isLocked, openClassId } from './open.ts';
 import { isOffline } from './saving.ts';
 import { everyone } from './students.ts';
 
@@ -58,6 +60,15 @@ const hasAll = (classId: ClassId): boolean => inDemoMode() || (isWhole(loads.get
 /** Whether one kind of read has ever answered for the class. */
 const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
 
+/** Which grades are returned, for the scores the class has now. New scores put the old answer away until theirs comes, and
+ * the class can be read again at any moment of a look: then it is asked for again. Not once the server refuses. */
+async function returnsOf(classId: ClassId): Promise<void> {
+  for (let tries = 0; tries < 3 && !_gradeReturnsLoaded(classId); tries += 1) {
+    await _refreshGradeReturnsSoon(classId);
+    if (fieldsOf(_gradeReturnsStale)[classId]) return;
+  }
+}
+
 /** Reads all four parts: the work, the questions, which grades are returned, and the quiz answers. Offline a read can be
  * skipped without an error, so what tells is what has come. */
 async function readParts(classId: ClassId): Promise<WorkLoad> {
@@ -69,8 +80,9 @@ async function readParts(classId: ClassId): Promise<WorkLoad> {
   const [hasQuizzes] = await Promise.all<unknown>([
     readQuizAnswers(classId),
     refreshCourseFeedback(classId, {}),
-    _gradeReturnsLoaded(classId) || _refreshGradeReturnsSoon(classId),
+    returnsOf(classId),
   ]);
+  await returnsOf(classId);
   if ((takesWork && !hasCome(_fbRead, classId)) || !_gradeReturnsLoaded(classId)) return 'failed';
   if (hasQuizzes === true) return takesWork ? 'ready' : 'off';
   return withoutSome(classId);
@@ -88,6 +100,33 @@ function settle(classId: ClassId, load: WorkLoad): void {
   if (takesNone) tookNone.set(classId, hasPage(classId));
   if (takesNone && (load === 'failed' || load === 'partial') && mayHaveQuiz(classId)) owed.add(classId);
   else owed.delete(classId);
+  if (load === 'failed') askLater(classId);
+  else forgetRetry(classId);
+}
+
+/** The look to come at work that didn't load, and how many of these have been refused. */
+const retries = new Map<ClassId, { count: number; timer: ReturnType<typeof setTimeout> | null }>();
+
+function forgetRetry(classId: ClassId): void {
+  clearTimeout(retries.get(classId)?.timer ?? undefined);
+  retries.delete(classId);
+}
+
+/** Looks again by itself, at the pace a class that didn't load is asked for: after 15 seconds, 30, a minute, then every
+ * two. Nothing else tells when a server that refuses this one read, and answers the rest, gives it again. */
+function askLater(classId: ClassId): void {
+  const retry = retries.get(classId) ?? { count: 0, timer: null };
+  if (retry.timer !== null) return;
+  const delay = _LOAD_RETRY_DELAYS_MS[Math.min(retry.count, _LOAD_RETRY_DELAYS_MS.length - 1)];
+  retry.timer = setTimeout(() => {
+    retry.timer = null;
+    // Another class is open: this one is looked at when it is opened again.
+    if (openClassId() !== classId) return forgetRetry(classId);
+    if (!canLook() || isLocked() || looks.has(classId)) return askLater(classId);
+    retry.count += 1;
+    lookOnce(classId, true).catch(() => askLater(classId));
+  }, delay);
+  retries.set(classId, retry);
 }
 
 /** When a class's quiz answers were last read all at once, which GraderQuiz's own pace doesn't count. */
@@ -119,22 +158,33 @@ export async function lookForQuizAnswers(classId: ClassId): Promise<void> {
   if (Date.now() - (quizzesReadAt.get(classId) ?? 0) >= QUIZ_EVERY_MS) readLaterAnswers(classId, noteChoice);
 }
 
-async function look(classId: ClassId): Promise<void> {
+/** `isQuiet`: nobody asked for it, so the page goes on saying that the work didn't load, with Try Again, until it has. */
+async function look(classId: ClassId, isQuiet: boolean): Promise<void> {
   if (hasAll(classId)) {
     // Later answers, and a quiz added on another device. GraderQuiz has its own count of the pieces it asks about.
     const isMore = hasMoreToAsk(classId);
     if (!isMore) readLaterAnswers(classId, noteChoice);
     await Promise.all([isMore && askMore(classId), refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
   } else {
-    loads.set(classId, 'reading');
+    if (!isQuiet) sayReading(classId);
     tookNone.delete(classId);
-    noteChoice();
     settle(classId, await readParts(classId));
   }
   noteChoice();
 }
 
+function sayReading(classId: ClassId): void {
+  loads.set(classId, 'reading');
+  noteChoice();
+}
+
 const looks = new Map<ClassId, Promise<void>>();
+
+function lookOnce(classId: ClassId, isQuiet: boolean): Promise<void> {
+  const own = look(classId, isQuiet).finally(() => looks.delete(classId));
+  looks.set(classId, own);
+  return own;
+}
 
 /** Asks the server for everything the counts are made of. Once it has all come, a later failure leaves the last counts.
  * Not while the page is locked: nothing is asked for then. One look at a time: a second waits, and looks again only if
@@ -142,13 +192,12 @@ const looks = new Map<ClassId, Promise<void>>();
 export async function lookForWork(classId: ClassId): Promise<void> {
   const running = looks.get(classId);
   if (running) {
+    if (loads.get(classId) === 'failed') sayReading(classId); // the one running is quiet, and this was asked for
     await running;
     if (!hasAll(classId)) await lookForWork(classId);
     return;
   }
-  const own = look(classId).finally(() => looks.delete(classId));
-  looks.set(classId, own);
-  await own;
+  await lookOnce(classId, false);
 }
 
 // Send Work and the Student Page can be turned on elsewhere, or in Class Settings.
@@ -158,6 +207,7 @@ onChange(({ data }) => {
     if (isTurnedOn(classId))
       lookForWork(classId).catch(() => {
         loads.set(classId, 'failed');
+        askLater(classId);
         noteChoice();
       });
 });
