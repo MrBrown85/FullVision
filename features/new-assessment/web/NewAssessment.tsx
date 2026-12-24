@@ -92,7 +92,7 @@ function Foot(props: {
         </p>
         {isLoose && <p className={css['needs']}>{LABELS.needsCategory}</p>}
         <div className={css['answers']}>
-          <button type="button" className={button['outline']} onClick={props.onLeave}>
+          <button type="button" className={button['outline']} style={{ display: innerWidth < 500 ? 'none' : undefined }} onClick={props.onLeave}>
             {SHARED.cancel}
           </button>
           <button
