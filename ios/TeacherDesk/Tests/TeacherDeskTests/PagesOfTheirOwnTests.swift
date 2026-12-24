@@ -54,7 +54,7 @@ struct PagesOfTheirOwnTests {
     } _: {
       listening.sound
     }
-    #expect(pages.count == 1, "card \(listening.shown?.card != nil), \(listening.failed)")
+    #expect(pages.count == 1)
     await listening.close()
   }
 
