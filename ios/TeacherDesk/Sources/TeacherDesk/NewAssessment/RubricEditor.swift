@@ -95,7 +95,7 @@ struct RubricEditor: View {
   private func remove(_ row: Door.RowId) {
     Task {
       guard let ask = await removeAsk(row) else { return act(.removeRow(row)) }
-      let question = Rules.Question(title: ask.title, message: ask.message, yes: ask.yes, isDanger: true)
+      let question = Rules.Question.of(title: ask.title, message: ask.message, yes: ask.yes, isDanger: true)
       asked = MenuQuestion(question: question) { act(.removeRow(row)) }
     }
   }

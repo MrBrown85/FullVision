@@ -56,7 +56,7 @@ struct RubricWindowSheet: View {
     Task {
       await turn?.value
       guard let ask = shown?.discard else { return close() }
-      let question = Rules.Question(title: ask.title, message: ask.message, yes: ask.yes, isDanger: true)
+      let question = Rules.Question.of(title: ask.title, message: ask.message, yes: ask.yes, isDanger: true)
       asked = MenuQuestion(question: question) { close() }
     }
   }

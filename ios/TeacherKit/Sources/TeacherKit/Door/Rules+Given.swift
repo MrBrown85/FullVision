@@ -1,17 +1,23 @@
 /// Answers of the rules a screen makes one of too: a question put together from another's words, or a message about a save
-/// the rules followed another way.
+/// the rules followed another way. `door-swift.mjs` gives a public init only to what a call takes.
 extension Rules.Question {
-  public init(title: String, message: String, yes: String, isDanger: Bool) {
-    (self.title, self.message, self.yes, self.isDanger) = (title, message, yes, isDanger)
+  public static func of(title: String, message: String, yes: String, isDanger: Bool) -> Self {
+    Self(title: title, message: message, yes: yes, isDanger: isDanger)
   }
 }
 
 extension Rules.WorkTold {
-  public init(words: String, lasts: Double, change: Door.ChangeId?, isReturn: Bool) {
-    (self.words, self.lasts, self.change, self.isReturn) = (words, lasts, change, isReturn)
+  public static func of(words: String, lasts: Double, change: Door.ChangeId?, isReturn: Bool) -> Self {
+    Self(words: words, lasts: lasts, change: change, isReturn: isReturn)
   }
 }
 
 extension Rules.BulkOffer {
-  public init(id: String, name: String) { (self.id, self.name) = (id, name) }
+  public static func of(id: String, name: String) -> Self { Self(id: id, name: name) }
+}
+
+extension Rules.CalendarDone {
+  public static func of(words: String, change: Door.ChangeId, title: String) -> Self {
+    Self(words: words, change: change, title: title, piece: nil)
+  }
 }

@@ -108,7 +108,7 @@ final class PrintRubricsModel {
     defer { isPrinting = false }
     guard await paper.print(size, named: box.file, in: panel, over: window) else { return .none }
     let marked = (try? await rules.rubricPrinted(work.classId, wanted: wanted)) ?? nil
-    return .some(marked.map { Rules.WorkTold(words: $0.words, lasts: 8000, change: $0.change, isReturn: false) })
+    return .some(marked.map { Rules.WorkTold.of(words: $0.words, lasts: 8000, change: $0.change, isReturn: false) })
   }
 }
 

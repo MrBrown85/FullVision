@@ -101,7 +101,7 @@ struct BulkRow: View {
       if let colour = Look.given(row.colour) {
         Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8)
       }
-      let none = Rules.BulkOffer(id: "", name: Labels.choose)
+      let none = Rules.BulkOffer.of(id: "", name: Labels.choose)
       pick(Labels.category, row.category.isEmpty ? [none] + table.rowCategories : table.rowCategories, row.category) {
         if !$0.isEmpty { model.change(row.id, .category, to: $0) }
       }

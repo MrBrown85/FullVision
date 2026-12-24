@@ -130,7 +130,7 @@ final class RubricBankModel {
     guard let chosen else { return }
     Task {
       guard let words = try? await rules.bankCopied(classId, rubricId: chosen.id, to: classes) else { return }
-      page.tell(Rules.WorkTold(words: words, lasts: 6000, change: nil, isReturn: false))
+      page.tell(Rules.WorkTold.of(words: words, lasts: 6000, change: nil, isReturn: false))
     }
   }
 

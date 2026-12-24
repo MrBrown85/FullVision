@@ -174,7 +174,7 @@ final class CalendarModel {
       let tell = talking.tell
       talking.tell = { [weak self] told in
         guard let change = told.change else { return }
-        self?.push(Rules.CalendarDone(words: told.words, change: change, title: title, piece: nil))
+        self?.push(Rules.CalendarDone.of(words: told.words, change: change, title: title))
       }
       await talking.follow { [classId = page.classId] in try await $0.noSchoolPressed(classId, day: day.day) }
       talking.tell = tell
@@ -212,7 +212,7 @@ enum CalendarFocus: Hashable {
 extension AssignmentsModel {
   /// Asks before a date moves grades.
   func askGrades(_ question: Rules.CalendarQuestion, yes: @escaping @MainActor () async -> Void) {
-    let words = Rules.Question(title: question.title, message: question.message, yes: question.yes, isDanger: false)
+    let words = Rules.Question.of(title: question.title, message: question.message, yes: question.yes, isDanger: false)
     asked = MenuQuestion(question: words, yes: yes)
   }
 }

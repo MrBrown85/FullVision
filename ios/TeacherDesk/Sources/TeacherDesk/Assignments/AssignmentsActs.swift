@@ -86,7 +86,7 @@ extension AssignmentsModel {
       await grader.finish()
       try? await read()
       if let told = grader.told {
-        tell(Rules.WorkTold(words: told.words, lasts: 10_000, change: told.change, isReturn: false))
+        tell(Rules.WorkTold.of(words: told.words, lasts: 10_000, change: told.change, isReturn: false))
       }
     }
   }
@@ -128,7 +128,7 @@ extension AssignmentsModel: ResultsBeside {
       let unmarked = Rules.Work(
         classId: work.classId, assessmentId: work.assessmentId, shown: list.students.map(\.student.id))
       guard let told = (try? await rules.titleChose(unmarked, action: action))?.told else { return }
-      tell(Rules.WorkTold(words: told.words, lasts: 10_000, change: told.undoes?.change, isReturn: false))
+      tell(Rules.WorkTold.of(words: told.words, lasts: 10_000, change: told.undoes?.change, isReturn: false))
     }
   }
 
@@ -148,7 +148,7 @@ extension AssignmentsModel: ResultsBeside {
     guard !flagged.isEmpty else { return }
     inTurn { [self] in
       guard let words = try? await rules.flaggedWords(flagged) else { return }
-      tell(Rules.WorkTold(words: words, lasts: 10_000, change: nil, isReturn: false))
+      tell(Rules.WorkTold.of(words: words, lasts: 10_000, change: nil, isReturn: false))
     }
   }
 }
