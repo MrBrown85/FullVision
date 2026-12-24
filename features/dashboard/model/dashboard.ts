@@ -1,6 +1,7 @@
 // What the Dashboard says of a class, card by card: one rule answers for the whole page, on the web and on the Mac.
+import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import { readClassProblem, readClassState } from '../../../data-api/classes.ts';
+import { readClass, readClassProblem, readClassState } from '../../../data-api/classes.ts';
 import { CLASS_NOT_READ } from '../../../data-api/notRead.ts';
 import type { ClassGrade, GradeChange, MissingLate } from '../../../data-api/glance.ts';
 import {
@@ -11,6 +12,7 @@ import {
   readNextReport,
 } from '../../../data-api/glance.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { readOldPhotos } from '../../../data-api/oldPhotos.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { takesSentWork } from '../../../data-api/recentWork.ts';
 import type { GradingStart, WorkLoad, WorkSummary } from '../../../data-api/work.ts';
@@ -210,3 +212,31 @@ export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
     nextReport: nextReportCard(door.readNextReport(classId), count),
   };
 }
+
+/** A class whose photos will soon be deleted. */
+interface PhotosLine {
+  readonly classId: ClassId;
+  readonly words: string;
+  /** It opens in Class Settings. */
+  readonly isArchived: boolean;
+}
+
+export interface PhotosWarning {
+  readonly lines: readonly PhotosLine[];
+  /** "And 2 more classes.", '' for none. */
+  readonly more: string;
+}
+
+const MOST_CLASSES = 3;
+
+/** The soonest first, without the class now open. */
+export const readPhotosWarning = kept((classId: ClassId): PhotosWarning => {
+  const all = readOldPhotos(classId);
+  const more = all.length - MOST_CLASSES;
+  return {
+    lines: all.slice(0, MOST_CLASSES).map(({ classId: id, words }) => {
+      return { classId: id, words, isArchived: readClass(id)?.archived ?? false };
+    }),
+    more: more > 0 ? `And ${more} more ${more === 1 ? 'class' : 'classes'}.` : '',
+  };
+});

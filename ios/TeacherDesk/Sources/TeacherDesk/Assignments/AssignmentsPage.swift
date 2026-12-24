@@ -3,38 +3,139 @@ import TeacherKit
 
 private typealias Labels = Rules.AssignmentsLabels
 
-/// The class's assessments in the teacher's order, in their module folders (web/Assignments.tsx). To look at: today's
-/// FullVision changes them.
+/// The class's assessments: the cards to grade in, in their module folders, the calendar, and Bulk Edit
+/// (features/assignments/web/Assignments.tsx).
 struct AssignmentsPage: View {
   @State private var model: AssignmentsModel
-  /// The folder or card whose heading has the keyboard.
-  @FocusState private var at: String?
-
-  private static let width: CGFloat = 860
+  @Environment(Desk.self) private var desk
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @Environment(\.printPanel) private var printPanel
+  @State private var size = CGSize.zero
+  @State private var window: NSWindow?
 
   init(desk: Desk, classId: Door.ClassId) { _model = State(initialValue: AssignmentsModel(desk, classId)) }
+
+  private var view: Door.AssignView { model.page?.view ?? .assess }
 
   var body: some View {
     VStack(spacing: 0) {
       OfflineLine()
-      ScrollViewReader { scroll in
-        ScrollView {
-          // Not lazy: VoiceOver's list of headings has only the ones that are made.
-          VStack(spacing: Look.space3) {
-            if let list = model.shown { work(list) }
-            if model.isComing { ProgressView() }
-          }
-          .frame(maxWidth: Self.width)
-          .padding([.horizontal, .top], Look.space3)
-          .padding(.bottom, Look.space8)
+      WorkToolbar(model: model, isNarrow: size.width < 1100)
+      if let student = model.page?.student, !student.isEmpty {
+        (Text("\(Labels.grading) ") + Text(student).bold())
           .frame(maxWidth: .infinity)
-        }
-        .onChange(of: at) { if let at { scroll.scrollTo(at) } }
+          .padding(.vertical, 6)
+          .background(Look.activeLight)
+      }
+      switch view {
+      case .assess: WorkCards(model: model)
+      case .calendar: WorkCalendar(model: model)
+      case .bulk: BulkEdit(model: model)
       }
     }
-    .reads(model.asked) { try await model.read() }
+    .reads(model.readFor) { try await model.read() }
+    .task(id: Looked(version: desk.version, isAway: desk.isOffline || desk.isLocked)) { await model.look() }
     .foregroundStyle(Look.text)
     .background(Look.bg)
+    .overlay(alignment: .bottom) {
+      if let told = model.told {
+        UndoMessage(words: told.words, undo: told.change == nil ? nil : { model.takeBack() }).id(told)
+      }
+    }
+    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
+    .spoken(model.told?.words)
+    .modifier(AsksFirst(asked: Bindable(model).asked))
+    .talks(model.talking)
+    .sheet(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .sheet(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
+    .sheet(item: Bindable(model).grader) { grader in
+      GraderSheet(grader: grader, room: size).onDisappear { model.graded(grader) }
+    }
+    .sheet(item: Bindable(model).observing) { note in
+      AddObservation(note: note).onDisappear { model.observed(note) }
+    }
+    .background(WindowFound { window = $0 })
+    .onChange(of: model.sheet) {
+      guard let id = model.sheet else { return }
+      model.sheet = nil
+      Task { await model.printSheet(id, in: printPanel, over: window) }
+    }
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      size = $0
+    }
+    .frame(minWidth: 0)
+    .inspector(
+      isPresented: Binding {
+        model.results.openOn != nil
+      } set: { isOpen in
+        if !isOpen { model.results.close() }
+      }
+    ) {
+      ResultsPanel(results: model.results, page: model).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
+    }
+    .modifier(HearsUndo())
+    .transaction { if isStill { $0.disablesAnimations = true } }
+    .focusedSceneValue(model)
+    .onChange(of: view, initial: true) { desk.isListAway = view != .assess }
+    .onAppear { desk.finish = { [weak model] in await model?.finish() } }
+    .onDisappear {
+      desk.isListAway = false
+      if desk.place != .page(.assignments) { CalendarModel.forgetMonth() }
+      Task { await model.finish() }
+    }
+  }
+
+  private struct Looked: Equatable {
+    let version: Int
+    let isAway: Bool
+  }
+}
+
+/// Assess: every folder and card down the page.
+private struct WorkCards: View {
+  let model: AssignmentsModel
+  /// The folder or card whose heading has the keyboard.
+  @FocusState private var at: String?
+  /// Where the page was before one of Show's choices.
+  @State private var place = ScrollPosition(edge: .top)
+  @State private var top: CGFloat = 0
+  @State private var wasTop: CGFloat = 0
+
+  private static let width: CGFloat = 980
+
+  var body: some View {
+    ScrollViewReader { scroll in
+      ScrollView {
+        // Not lazy: VoiceOver's list of headings has only the ones that are made.
+        VStack(spacing: Look.space3) {
+          if let list = model.shown { work(list) }
+          if model.isComing { ProgressView() }
+        }
+        .frame(maxWidth: Self.width)
+        .padding([.horizontal, .top], Look.space3)
+        .padding(.bottom, Look.space12)
+        .frame(maxWidth: .infinity)
+      }
+      .scrollPosition($place)
+      .onScrollGeometryChange(for: CGFloat.self) {
+        $0.contentOffset.y
+      } action: {
+        top = $1
+      }
+      .onChange(of: at) { if let at { scroll.scrollTo(at) } }
+      .onChange(of: model.page?.asked.show) { was, now in
+        // A choice of Show's starts at the top. All puts back the place it was left at.
+        guard let was, let now else { return }
+        if was == .all { wasTop = top }
+        place.scrollTo(y: now == .all ? wasTop : 0)
+      }
+      .task(id: model.cards.isEmpty) {
+        guard let linked = model.linked, let card = model.cards.first(where: { $0.id == linked }) else { return }
+        scroll.scrollTo(card.key, anchor: .top)
+      }
+    }
   }
 
   /// Every heading in the order they are down the page.
@@ -52,32 +153,78 @@ struct AssignmentsPage: View {
   }
 
   @ViewBuilder private func work(_ list: Rules.WorkList) -> some View {
-    if !list.hasNone { newAssessment.frame(maxWidth: .infinity, alignment: .trailing) }
     if let empty = list.empty {
       NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
     }
-    if list.hasNone {
-      HStack(spacing: Look.space2) {
-        if list.mayMakeQuiz { Link("+ \(Labels.newQuiz)", destination: model.newQuiz).buttonStyle(.bordered) }
-        newAssessment
-      }
-      .padding(.bottom, Look.space8)
+    if list.hasNone { MakeFirst(model: model, mayMakeQuiz: list.mayMakeQuiz) }
+    if list.hasNoMatch { NoMatch(model: model) }
+    ForEach(Array(list.folders.enumerated()), id: \.element.key) { index, folder in
+      FolderPart(
+        folder: folder, model: model, place: index, count: list.folders.count - 1,
+        head: head(folder.key, folder.name) { model.press(folder) }
+      ) { card($0, .h3, isLoose: folder.isUngrouped) }
     }
-    ForEach(list.folders, id: \.key) { folder in
-      FolderPart(folder: folder, head: head(folder.key, folder.name) { model.press(folder) }) { card($0, .h3) }
+    ForEach(list.loose, id: \.key) { card($0, .h2, isLoose: true) }
+    // Away while anything hides work: a module made then would hold no card on the page.
+    if !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
+      Button(Labels.addModule) { model.addModule() }.buttonStyle(.bordered).padding(.top, Look.space2)
     }
-    ForEach(list.loose, id: \.key) { card($0, .h2) }
   }
 
-  private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel) -> WorkCardPart {
+  private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
     WorkCardPart(
-      card: card, level: level, today: model.today(open: card),
-      head: head(card.key, card.title) { model.press(card) })
+      card: card, level: level, model: model, isLoose: isLoose,
+      head: head(card.key, card.title) { model.press(card) }
+    )
+    .opacity(isFaded(card) ? 0.35 : 1)
+    .animation(.easeOut(duration: Look.motionFast), value: model.preview)
   }
 
-  @ViewBuilder private var newAssessment: some View {
-    if model.mayMake {
-      Button("+ \(Labels.newAssessment)") { model.desk.makeAssessment() }.buttonStyle(.borderedProminent)
+  private func isFaded(_ card: Rules.WorkCard) -> Bool { model.preview.map { !card.fits.contains($0) } ?? false }
+}
+
+/// What to do in a class with none.
+private struct MakeFirst: View {
+  let model: AssignmentsModel
+  let mayMakeQuiz: Bool
+
+  var body: some View {
+    HStack(spacing: Look.space2) {
+      if mayMakeQuiz { Link("+ \(Labels.quiz)", destination: model.newQuiz).buttonStyle(.bordered) }
+      Button("+ \(Labels.makeAssessment)") { model.desk.makeAssessment() }.buttonStyle(.borderedProminent)
+    }
+    .padding(.bottom, Look.space8)
+  }
+}
+
+/// The search or the filters leave none.
+private struct NoMatch: View {
+  let model: AssignmentsModel
+
+  var body: some View {
+    VStack(spacing: Look.space1) {
+      Text(Labels.noMatch).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+      HStack(spacing: Look.space1) {
+        Text(Labels.noMatchHint).foregroundStyle(Look.text2)
+        Button(Labels.clearAll) { model.change { try await $0.clearAll($1) } }
+          .buttonStyle(.plain).foregroundStyle(Look.link)
+      }
+    }
+    .padding(.vertical, Look.space12)
+  }
+}
+
+/// What opens over the page.
+private struct WorkOver: View {
+  let over: AssignmentsModel.Over
+  let model: AssignmentsModel
+
+  var body: some View {
+    switch over {
+    case .deleted: DeletedWork(classId: model.classId)
+    case .bringIn: BringIn(classId: model.classId) { model.bring($0) }
+    case .rubrics: RubricBank(model: model)
+    case .print(let work): PrintRubricsBox(work: work) { model.tell($0) }
     }
   }
 }

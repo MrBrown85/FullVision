@@ -39,7 +39,11 @@ it('leads while a question waits, a follow-up too, and says what became of a pla
   expect(all?.isWaiting).toBe(true);
   expect(all?.cards[0]?.lines.map(({ kind }) => kind)).toEqual(['student', 'teacher', 'student', 'waits']);
   expect(shown('plans')?.cards.map(({ title }) => title)).toEqual(['b']);
-  expect(all?.cards[1]?.lines.at(-1)).toEqual({ kind: 'line', words: 'Did it on the next one? Ana says: Partly' });
+  expect(all?.cards[1]?.lines.at(-1)).toEqual({
+    kind: 'line',
+    label: '',
+    words: 'Did it on the next one? Ana says: Partly',
+  });
 });
 
 it('is nothing while the class has it off (Y1)', () => {

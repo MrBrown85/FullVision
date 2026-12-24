@@ -59,6 +59,7 @@ final class ClassSettingsModel {
   func saved(_ detail: Door.TypedDetail) -> String {
     switch detail {
     case .name: details?.name ?? ""
+    case .grade: details?.grade ?? ""
     case .block: otherBlock
     case .description: details?.description ?? ""
     case .lateWork: details?.lateWork ?? ""

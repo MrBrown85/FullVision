@@ -43,8 +43,9 @@ export function saveFollowUp(
   classId: ClassId,
   observationId: ObservationId,
   id: FollowUpId | null,
-  { kind, text }: FollowUpWords,
+  words: FollowUpWords,
 ): boolean {
+  const { kind, text } = words;
   if (!may(classId, 'edit')) return false;
   const on = observationIdNow(observationId);
   return id

@@ -6,10 +6,12 @@ import { readStudents } from '../../../data-api/students.ts';
 
 const DOOR = { readInbox, readToReturn, returnGrades, returnWords, readStudents };
 
-export interface ReturnQuestion {
+interface Question {
   readonly title: string;
   readonly message: string;
   readonly yes: string;
+  /** Yes loses something. */
+  readonly isDanger: boolean;
 }
 
 const everyoneIn = (classId: ClassId, door: typeof DOOR) => door.readStudents(classId, 'lastName').map(({ id }) => id);
@@ -19,11 +21,7 @@ const pilesOf = (classId: ClassId, assessmentId: AssessmentId | null, door: type
   door.readInbox(classId).piles.filter(pile => assessmentId === null || pile.assessmentId === assessmentId);
 
 /** What to ask before returning one pile, or with no assessment, all. Null with nothing to return. */
-export function returnQuestion(
-  classId: ClassId,
-  assessmentId: AssessmentId | null,
-  door = DOOR,
-): ReturnQuestion | null {
+export function returnQuestion(classId: ClassId, assessmentId: AssessmentId | null, door = DOOR): Question | null {
   const ids = everyoneIn(classId, door);
   const found = pilesOf(classId, assessmentId, door).flatMap(({ title, assessmentId: id }) => {
     const waiting = door.readToReturn(classId, id, ids);
@@ -35,7 +33,7 @@ export function returnQuestion(
     [found.length > 1 && `${title}:`, who, leftOut].filter(Boolean).join(' '),
   );
   const { question, label } = door.returnWords(count);
-  return { title: question, message: said.join(' '), yes: label };
+  return { title: question, message: said.join(' '), yes: label, isDanger: false };
 }
 
 /** Yes to it. */

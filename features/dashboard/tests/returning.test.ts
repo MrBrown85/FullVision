@@ -31,6 +31,7 @@ it('asks once for one pile or for all, and returns only those (H2 H3)', () => {
     title: 'Return 1 Grades Now?',
     message: '1 draft: Ana can’t see it yet.',
     yes: 'Return 1 Graded',
+    isDanger: false,
   });
   expect(returnQuestion(ENG, null, door)?.title).toBe('Return 3 Grades Now?');
   returnNow(ENG, POEM, door);

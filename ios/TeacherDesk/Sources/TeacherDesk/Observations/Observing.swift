@@ -22,6 +22,12 @@ final class Observing: Identifiable {
   private(set) var toFlag: [Door.Student] = []
   private(set) var flagged: [Door.Student] = []
   private(set) var isDone = false
+  /// The list of students is open: Return was pressed with nobody chosen, or the teacher asked for it.
+  var isPicking = false
+  /// Goes up to give the note the keyboard.
+  private(set) var turns = 0
+  /// It is the box on a page, which is there for the next note.
+  let staysOpen: Bool
   /// My Sentence Starters is open over the note.
   var isEditingStarters = false
 
@@ -29,25 +35,32 @@ final class Observing: Identifiable {
   @ObservationIgnored private let store: Store
   @ObservationIgnored private let key: String
   @ObservationIgnored private var turn: Task<Void, Never>?
+  @ObservationIgnored private var line: Door.RowId?
 
   private var rules: Rules { desk.door.rules }
 
   /// What the keys of the notes that wait start with.
   static let begun = "unsent-note|"
 
-  /// Opens it on a new note, or on the one that waited.
-  static func open(_ about: Rules.Subject, _ desk: Desk) async -> Observing? {
+  /// Opens it on a new note, or on the one that waited. `staysOpen` is for a box that is part of a page. `line` is the
+  /// competency each new one starts linked to, whose notes wait apart from the others.
+  static func open(
+    _ about: Rules.Subject, _ desk: Desk, staysOpen: Bool = false, on line: Door.RowId? = nil
+  ) async -> Observing? {
     let rules = desk.door.rules
     guard let name = try? await rules.keyOf(about) else { return nil }
-    let key = begun + name
+    let key = begun + name + (line.map { "|on " + $0.rawValue } ?? "")
     let kept = desk.store.get(key).flatMap { try? JSONDecoder().decode(Rules.Draft.self, from: Data($0.utf8)) }
-    guard let draft = try? await rules.openDraft(about, kept: kept), let shown = try? await rules.noteShown(draft)
-    else { return nil }
-    return Observing(draft, shown, key, desk)
+    guard var draft = try? await rules.openDraft(about, kept: kept) else { return nil }
+    if kept == nil { draft.note.mapLineId = line }
+    guard let shown = try? await rules.noteShown(draft) else { return nil }
+    let note = Observing(draft, shown, key, desk, staysOpen)
+    note.line = line
+    return note
   }
 
-  private init(_ draft: Rules.Draft, _ shown: Rules.NoteShown, _ key: String, _ desk: Desk) {
-    (self.draft, self.shown, self.key, self.desk) = (draft, shown, key, desk)
+  private init(_ draft: Rules.Draft, _ shown: Rules.NoteShown, _ key: String, _ desk: Desk, _ staysOpen: Bool) {
+    (self.draft, self.shown, self.key, self.desk, self.staysOpen) = (draft, shown, key, desk, staysOpen)
     (store, caret, about) = (desk.store, draft.text.utf16.count, shown.about)
   }
 
@@ -62,7 +75,13 @@ final class Observing: Identifiable {
     guard desk.phase == .open, let kept = try? JSONEncoder().encode(draft) else { return }
     store.set(key, String(bytes: kept, encoding: .utf8) ?? "")
     inTurn { [self] in
-      if let isBegun = await answer({ try await rules.isBegun($0) }), !isBegun { store.remove(key) }
+      let isBegun = await answer { now in
+        // The link it started with is not something to keep.
+        var own = now
+        if own.note.mapLineId == line { own.note.mapLineId = nil }
+        return try await rules.isBegun(own)
+      }
+      if isBegun == false { store.remove(key) }
     }
   }
 
@@ -120,6 +139,16 @@ final class Observing: Identifiable {
     }
   }
 
+  /// Students pressed in the class list. Those added here stay when one more is added there (model/draft.ts).
+  func press(_ picked: [Door.StudentId], was: [Door.StudentId], isAdding: Bool) {
+    inTurn { [self] in
+      let now = await answer { try await rules.pickedInto($0, picked: picked, was: was, isAdding: isAdding) }
+      if let now { change { $0 = now } }
+    }
+  }
+
+  func takeKeyboard() { turns += 1 }
+
   func pick(_ line: Rules.Offer) { inTurn { [self] in await take(line) } }
 
   private func take(_ line: Rules.Offer) async {
@@ -167,11 +196,13 @@ final class Observing: Identifiable {
     toFlag = sent.toFlag
     put(sent.draft)
     guard let added = sent.added else {
-      if toFlag.isEmpty { problem = Rules.ObservationsLabels.selectStudents }
+      if toFlag.isEmpty { isPicking = true }
       return
     }
+    // The next one in this box starts linked to the same competency.
+    if added == .added, let line { change { $0.note.mapLineId = line } }
     await say(added)
-    isDone = added == .added && toFlag.isEmpty
+    isDone = added == .added && toFlag.isEmpty && !staysOpen
   }
 
   private func say(_ added: Rules.Added) async {
@@ -184,9 +215,16 @@ final class Observing: Identifiable {
       try? await desk.door.setFlagged(draft.about.classId, studentId: student.id, flagged: true)
       flagged.append(student)
       toFlag.removeAll { $0.id == student.id }
-      isDone = toFlag.isEmpty
+      isDone = toFlag.isEmpty && !staysOpen
+      if toFlag.isEmpty { takeKeyboard() }
     }
   }
 
-  func flagNobody() { toFlag = [] }
+  func flagNobody() {
+    toFlag = []
+    takeKeyboard()
+  }
+
+  /// What was said of them has gone.
+  func forgetFlagged() { flagged = [] }
 }

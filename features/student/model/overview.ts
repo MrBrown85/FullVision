@@ -28,6 +28,12 @@ interface GradeNow extends BigGrade {
   readonly pill: LevelShown | null;
 }
 
+/** With the missing work in: "B → A", and "at your usual level". */
+interface GradeWithAll extends BigGrade {
+  readonly change: string;
+  readonly note: string;
+}
+
 interface Missing {
   readonly count: number;
   /** "Costing you 6%". '' when that can't be told. */
@@ -52,18 +58,31 @@ export interface CompetencyBar {
   readonly said: string;
 }
 
+/** How many are at one level. */
+interface LevelSplit {
+  readonly level: number;
+  readonly name: string;
+  readonly count: number;
+}
+
+/** "Strongest", and those that are. */
+interface BarGroup {
+  readonly name: string;
+  readonly bars: readonly CompetencyBar[];
+}
+
 export interface YourCompetencies {
   readonly total: number;
   readonly scored: number;
   /** How many are at each level, the highest first, with Not Yet last at 0. None in a Letter class. */
-  readonly split: readonly { readonly level: number; readonly name: string; readonly count: number }[];
-  readonly groups: readonly { readonly name: string; readonly bars: readonly CompetencyBar[] }[];
+  readonly split: readonly LevelSplit[];
+  readonly groups: readonly BarGroup[];
 }
 
 export interface Overview {
   /** "No grade yet" is `big` alone. */
   readonly now: GradeNow;
-  readonly withAll: (BigGrade & { readonly change: string; readonly note: string }) | null;
+  readonly withAll: GradeWithAll | null;
   /** "Only 2 of 9 pieces are assessed so far.", when that is too few to look ahead. '' when it isn't. */
   readonly tooFew: string;
   readonly missing: Missing;

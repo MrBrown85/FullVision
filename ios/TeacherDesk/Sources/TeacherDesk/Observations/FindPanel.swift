@@ -23,8 +23,6 @@ struct FindPanel: View {
   @State private var lists: Rules.NoteLists?
   @State private var typed = ""
   @State private var chosen: Choice?
-  /// The keyboard is on From, To or a date: Space is theirs.
-  @FocusState private var isOnDay: Bool
 
   var body: some View {
     VStack(spacing: 0) {
@@ -35,6 +33,15 @@ struct FindPanel: View {
       list.reads(Asked(typed: typed, version: model.desk.version)) {
         let now = try await model.desk.door.rules.noteLists(model.classId, typed: typed)
         if !Task.isCancelled { lists = now }
+      }
+      if model.filters.date == .custom {
+        Divider()
+        // Not in the list, whose keys would be pressed with theirs.
+        VStack(spacing: Look.space1) {
+          DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
+          DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
+        }
+        .padding(Look.space2)
       }
       Divider()
       HStack {
@@ -58,16 +65,7 @@ struct FindPanel: View {
           Section(group.name) { ForEach(group.tags, id: \.id) { box(.tag($0.id), $0.name, dot: $0.colour) } }
         }
         Section(Labels.type) { ForEach(lists.types, id: \.id) { box(.type($0.id), $0.name, dot: $0.colour) } }
-        Section(Labels.date) {
-          ForEach(lists.dates, id: \.id) { box(.date($0.id), $0.name) }
-          if model.filters.date == .custom {
-            Group {
-              DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
-              DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
-            }
-            .focused($isOnDay)
-          }
-        }
+        Section(Labels.date) { ForEach(lists.dates, id: \.id) { box(.date($0.id), $0.name) } }
         Section(Labels.context) { ForEach(lists.contexts, id: \.id) { box(.context($0.id), $0.name) } }
       }
     }
@@ -77,7 +75,7 @@ struct FindPanel: View {
     // With the bar above it and the foot, this keeps it inside a window 600 points high.
     .frame(height: 320)
     .onKeyPress(.space) {
-      guard !isOnDay, let chosen else { return .ignored }
+      guard let chosen else { return .ignored }
       tick(chosen)
       return .handled
     }
@@ -123,11 +121,13 @@ struct FindPanel: View {
   }
 }
 
-/// One end of Custom Dates. Unticked, it has no end on that side.
-private struct DayPicked: View {
+/// A day that can be left out: unticked, there is none.
+struct DayPicked: View {
   let name: String
   /// "2026-11-02", or ''.
   let day: String
+  /// The first that can be picked.
+  var first = ""
   let pick: (String) -> Void
 
   private static let written = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
@@ -139,11 +139,12 @@ private struct DayPicked: View {
         isOn: Binding {
           !day.isEmpty
         } set: {
-          pick($0 ? Date.now.formatted(Self.written) : "")
+          pick($0 ? max(Date.now.formatted(Self.written), first) : "")
         }
       )
       .toggleStyle(.checkbox)
-      Spacer()
+      .fixedSize()
+      Spacer(minLength: 0)
       if let date = try? Self.written.parse(day) {
         DatePicker(
           name,
@@ -151,11 +152,11 @@ private struct DayPicked: View {
             date
           } set: {
             pick($0.formatted(Self.written))
-          }, displayedComponents: .date
+          }, in: ((try? Self.written.parse(first)) ?? .distantPast)..., displayedComponents: .date
         )
         .labelsHidden()
+        .accessibilityLabel(name)
       }
     }
-    .padding(.leading, Look.space5)
   }
 }

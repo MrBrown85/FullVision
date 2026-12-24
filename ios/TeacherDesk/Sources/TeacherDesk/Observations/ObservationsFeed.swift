@@ -18,40 +18,49 @@ struct ObservationsFeed: View {
   var body: some View {
     VStack(spacing: 0) {
       OfflineLine()
-      ScrollView {
-        // Not lazy: VoiceOver's list of headings has only the ones that are made.
-        VStack(alignment: .leading, spacing: Look.space6) {
-          VStack(alignment: .leading, spacing: Look.space3) {
-            bar
-            FindBar(model: model)
+      ScrollViewReader { place in
+        ScrollView {
+          // Not lazy: VoiceOver's list of headings has only the ones that are made.
+          VStack(alignment: .leading, spacing: Look.space6) {
+            VStack(alignment: .leading, spacing: Look.space3) {
+              // What its shorthand offers lies over the bar.
+              box.zIndex(1)
+              FindBar(model: model)
+            }
+            .zIndex(1)
+            .background {
+              // The page switcher shows the page's name. VoiceOver has it at the top of its headings too, as on the web.
+              Color.clear.accessibilityElement().accessibilityLabel(Labels.observations)
+                .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1).accessibilitySortPriority(1)
+            }
+            if let feed = model.shown?.feed { notes(feed) } else { ProgressView().frame(maxWidth: .infinity) }
           }
-          .background {
-            // The page switcher shows the page's name. VoiceOver has it at the top of its headings too, as on the web.
-            Color.clear.accessibilityElement().accessibilityLabel(Labels.observations)
-              .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1).accessibilitySortPriority(1)
-          }
-          if let feed = model.shown?.feed { notes(feed) } else { ProgressView().frame(maxWidth: .infinity) }
+          .frame(maxWidth: Self.width)
+          .padding([.horizontal, .top], Look.space3)
+          .padding(.bottom, Look.space8)
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: Self.width)
-        .padding([.horizontal, .top], Look.space3)
-        .padding(.bottom, Look.space8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: model.revealed) {
+          if let key = model.revealed { place.scrollTo(key, anchor: .center) }
+        }
       }
     }
     .foregroundStyle(Look.text)
     .background(Look.bg)
     .reads(model.asked) { try await model.read() }
+    .task { await model.openNote() }
+    .onChange(of: model.desk.noteAsked, initial: true) { model.answer() }
+    .onChange(of: model.desk.noteTurns) { model.note?.takeKeyboard() }
+    .onChange(of: model.note?.flagged) { Task { await model.tellFlagged() } }
+    .noteWindows(model.acts)
     .overlay(alignment: .bottom) {
       if let words = model.flagged?.words {
         UndoMessage(words: words) { model.unflag() }
-          .task {
+          .task(id: words) {
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { model.forgetFlagged() }
           }
       }
-    }
-    .sheet(item: Bindable(model).observing) { note in
-      AddObservation(note: note).onDisappear { Task { await model.added(note) } }
     }
     .onChange(of: model.limit) { was, now in
       before = (now ?? 0) > (was ?? 0) ? model.cards.count : nil
@@ -67,16 +76,25 @@ struct ObservationsFeed: View {
     .spoken(model.noMatch)
   }
 
-  private var bar: some View {
-    HStack {
-      Button("+ \(Labels.addObservation)") { Task { await model.add() } }
-        .buttonStyle(.borderedProminent)
-        .accessibilityLabel(Labels.addObservation)
-      Spacer()
-      Link(Labels.searchAndEdit, destination: model.today)
-        .font(.system(size: Look.textSm, weight: .medium))
-        .foregroundStyle(Look.link)
+  /// Where the next note is written.
+  @ViewBuilder private var box: some View {
+    VStack {
+      if let note = model.note { NoteStrip(note: note) } else { ProgressView().frame(maxWidth: .infinity) }
     }
+    .padding(.horizontal, Look.space3)
+    .padding(.vertical, 10)
+    .background {
+      RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface)
+        .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Labels.addObservation)
+  }
+
+  private var by: CardFilters {
+    CardFilters(
+      type: { card, type in model.press(card) { model.filter(type: type) } },
+      tag: { card, tag in model.press(card) { model.filter(tag: tag) } })
   }
 
   @ViewBuilder private func notes(_ feed: Rules.Feed) -> some View {
@@ -98,7 +116,18 @@ struct ObservationsFeed: View {
         }
         .padding(.horizontal, Look.space3)
         ForEach(day.cards, id: \.key) { card in
-          ObservationCard(card: card, model: model).focusable(card.key == first).focused($at, equals: card.key)
+          ObservationCard(
+            card: card, acts: model.acts, by: by, isFaded: model.isPreviewing && !card.isOpenConcern,
+            isRevealed: card.key == model.revealed
+          )
+          .focusable(card.key == first)
+          .focused($at, equals: card.key)
+          .onKeyPress(keys: [.return, .space]) { _ in
+            guard at == card.key else { return .ignored }
+            model.acts.edit(card)
+            return .handled
+          }
+          .id(card.key)
         }
       }
     }

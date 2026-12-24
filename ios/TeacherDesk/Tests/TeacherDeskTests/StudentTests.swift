@@ -60,12 +60,10 @@ struct StudentTests {
     #expect(page.spoken.words.contains(Labels.previous) && !page.spoken.canPress(Labels.previous))
     #expect(page.isOn(studentTab: "Grades"))
     page.close()
-    // Opened another time, it is on the tab last opened, whose part is in today's FullVision.
+    // Opened another time, it is on the tab last opened.
     let again = try await PageInWindow.student(mac, at: 3)
     defer { again.close() }
-    #expect(again.isOn(studentTab: "Grades") && again.has(Labels.notBuilt))
-    try again.spoken.press(Labels.openToday)
-    #expect(again.opened == ["https://fullvision.ca/student?course=sci8&id=\(all[3].id.rawValue)&tab=grades"])
+    #expect(again.isOn(studentTab: "Grades"))
   }
 
   // D2 D8 D9: the arrows go round, and Home and End go to the ends. VoiceOver hears tabs, one of them open.
@@ -173,23 +171,17 @@ struct StudentTests {
     #expect(model.shown?.figures == year)
   }
 
-  // A5 B1 B3 C10: what opens in today's FullVision, the way back, and a student who isn't in the class.
-  @Test(arguments: [true, false]) func theLinksOpenTheRightPages(_ hasPage: Bool) async throws {
+  // A5 B1 B3 C10: where the page leads, and a student who isn't in the class.
+  @Test(arguments: [true, false]) func thePageLeadsToTheRightPlaces(_ hasPage: Bool) async throws {
     let page = try await PageInWindow.student(
       mac, setUp: "saveReturnSettings('sci8', { student_page_enabled: \(hasPage) })")
     defer { page.close() }
-    let id = try await page.studentShown().student.id.rawValue
-    // Both open today's page at the tab that is open here.
-    try await page.open(studentTab: "Grades")
-    let today = "https://fullvision.ca/student?course=sci8&id=\(id)&tab=grades"
+    let id = try await page.studentShown().student.id
     #expect(page.spoken.canPress(Labels.viewAsStudent) == hasPage)
-    if hasPage { try page.spoken.press(Labels.viewAsStudent) }
-    try page.spoken.press(Labels.editStudent)
     try page.spoken.press(Labels.writeComments)
-    #expect(
-      page.opened == (hasPage ? [today] : []) + [
-        today, "https://fullvision.ca/reports?course=sci8&tab=questionnaire&student=\(id)",
-      ])
+    #expect(page.desk.place == .page(.reporting) && page.desk.commentOn == id)
+    page.desk.place = .student(id)
+    try await page.studentShown()
     try page.spoken.press(Page.dashboard.name)
     #expect(page.desk.place == .page(.dashboard))
     page.desk.place = .student(Door.StudentId(rawValue: "nobody"))

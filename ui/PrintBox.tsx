@@ -7,14 +7,6 @@ import { Picker } from './Picker.tsx';
 import css from './PrintBox.module.css';
 import { Segments } from './Segments.tsx';
 
-/** A file's name from its parts, less what one can't hold: "Rubrics – Lab Report – Science 8 Block A". */
-export const fileNameFrom = (parts: readonly string[]): string =>
-  parts
-    .map(part => part.replaceAll(/[\\/:*?"<>|\s]+/g, ' ').replaceAll(/^[ .]+|[ .]+$/g, ''))
-    .filter(Boolean)
-    .join(' – ')
-    .slice(0, 150);
-
 /** The browser's own print. The page takes the sheet's name while it prints: Save as PDF names the file from it. */
 export function print(fileName: string, onDone: () => void): void {
   const title = document.title;

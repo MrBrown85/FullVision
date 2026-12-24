@@ -2,7 +2,7 @@
 // score. The teacher's own view, so a grade that isn't returned is there and says so.
 import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
-import type { Marking } from '../../../data-api/marking.ts';
+import type { Marking, MarkingLevel } from '../../../data-api/marking.ts';
 import { readMarked, readMarking } from '../../../data-api/marking.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { readHandIns } from '../../../data-api/studentHandIns.ts';
@@ -10,17 +10,25 @@ import { readPieces } from '../../../data-api/studentPieces.ts';
 import { LABELS } from './labels.ts';
 import { shortDay } from './words.ts';
 
+interface CardCheck {
+  readonly id: CheckId;
+  readonly words: string;
+  readonly isTicked: boolean;
+}
+
+interface RubricCardCell {
+  readonly key: number;
+  readonly words: string;
+  /** The student is here. */
+  readonly isOn: boolean;
+  readonly checks: readonly CardCheck[];
+}
+
 interface RubricCardRow {
   readonly id: RowId;
   readonly name: string;
   /** What each level says, in the order of `levels`. */
-  readonly cells: readonly {
-    readonly key: number;
-    readonly words: string;
-    /** The student is here. */
-    readonly isOn: boolean;
-    readonly checks: readonly { readonly id: CheckId; readonly words: string; readonly isTicked: boolean }[];
-  }[];
+  readonly cells: readonly RubricCardCell[];
   readonly comment: string;
   readonly beyond: string;
 }
@@ -39,7 +47,7 @@ export interface RubricCard {
   readonly notGraded: string;
   readonly isSinglePoint: boolean;
   /** None for work scored some other way. */
-  readonly levels: Marking['levels'];
+  readonly levels: readonly MarkingLevel[];
   readonly rubric: string;
   readonly rows: readonly RubricCardRow[];
   readonly feedback: string;

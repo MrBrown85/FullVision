@@ -117,7 +117,10 @@ struct Frame: View {
     } content: {
       ReportSheet()
     }
+    .modifier(NotesOverWindow())
     .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
+    .talks(desk.saved.talking)
+    .overlay(alignment: .bottom) { SavedMessage() }
     .onGeometryChange(for: Bool.self) {
       $0.size.width < PageSwitcher.room
     } action: {
@@ -130,8 +133,10 @@ struct Frame: View {
       Text("All classes are deleted and the sample Science 8 class is restored. This cannot be undone.")
     }
     .onChange(of: columns) { _, now in
-      Task { await desk.keepList(open: now != .detailOnly) }
+      if !desk.isListAway { Task { await desk.keepList(open: now != .detailOnly) } }
     }
+    // Away while a page has the whole window, and then as the teacher had it.
+    .onChange(of: desk.isListAway) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
   }
 }
 
@@ -142,7 +147,8 @@ private struct PageShown: View {
     if let classId = desk.classId {
       switch desk.place {
       case .page(let page):
-        shown(page, classId).id(classId).navigationTitle("FullVision — \(page.name)")
+        shown(page, classId).id(PageKey(classId: classId, visit: page == .assignments ? desk.workVisit : 0))
+          .navigationTitle("FullVision — \(page.name)")
       case .student(let id):
         StudentPage(desk: desk, classId: classId, studentId: id).id(classId)
       case .classSettings(let id, let tab):
@@ -151,6 +157,11 @@ private struct PageShown: View {
       case .starters:
         MyStarters(desk: desk, classId: classId).id(classId)
           .navigationTitle("FullVision — \(Rules.ObservationsLabels.myStarters)")
+      case .addWork(let assessmentId):
+        NotBuilt(
+          name: Rules.DashboardLabels.addWork, url: classId.today("/assignments", ["open": assessmentId.rawValue])
+        )
+        .navigationTitle("FullVision — \(Rules.DashboardLabels.addWork)")
       }
     } else {
       NoClasses()
@@ -167,6 +178,12 @@ private struct PageShown: View {
     case .reporting: ReportingPage(desk: desk, classId: classId)
     }
   }
+}
+
+/// Another class, or another link to the page on screen, starts it afresh.
+private struct PageKey: Hashable {
+  let classId: Door.ClassId
+  let visit: Int
 }
 
 /// Every page, for a teacher with no classes.

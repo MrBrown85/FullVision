@@ -42,7 +42,7 @@ const capital = word => word[0].toUpperCase() + word.slice(1);
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
 /** A word Swift keeps for itself is a name in backticks. */
 const swiftName = name =>
-  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for'].includes(name) ? `\`${name}\`` : name;
+  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private'].includes(name) ? `\`${name}\`` : name;
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
 const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 

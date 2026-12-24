@@ -125,6 +125,14 @@ async function pdfFrom(file: File): Promise<Handout | string> {
   return { key, isKept: false, kind: 'pdf', title: HandoutFiles.titleOf(file.name), pages: pages.length, ...link };
 }
 
+/** A PDF whose pages the Mac app has made, held as one made here is. */
+export function holdPdf(file: File, pages: readonly Blob[]): Handout {
+  const key = newKey();
+  held.set(key, { blob: file, pages: pages.map(blob => ({ blob, mime: 'image/jpeg' })) });
+  const link = { url: '', site: '', size: '', isUploading: false };
+  return { key, isKept: false, kind: 'pdf', title: HandoutFiles.titleOf(file.name), pages: pages.length, ...link };
+}
+
 export interface FilesRead {
   readonly handouts: readonly Handout[];
   /** What could not be added, and what a web page will miss. '' for nothing to say. */

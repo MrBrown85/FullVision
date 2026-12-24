@@ -19,7 +19,7 @@ import { LABELS } from './labels.ts';
 import type { Told } from './told.ts';
 import { done } from './told.ts';
 
-interface ReturnQuestion {
+interface CardReturnQuestion {
   readonly title: string;
   readonly message: string;
   readonly yes: string;
@@ -31,7 +31,7 @@ export interface CardReturn {
   readonly label: string;
   /** Names the students. */
   readonly tip: string;
-  readonly question: ReturnQuestion;
+  readonly question: CardReturnQuestion;
 }
 
 const askFor = (classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): CardReturn | null => {
@@ -73,7 +73,7 @@ export interface OneReturn {
   readonly stillSees: string;
   readonly canReturn: boolean;
   /** Asked first where someone else's draft goes with it. */
-  readonly question: ReturnQuestion | null;
+  readonly question: CardReturnQuestion | null;
 }
 
 export const readOneReturn = kept(
@@ -99,7 +99,7 @@ export function oneReturned(classId: ClassId, assessmentId: AssessmentId, studen
 }
 
 /** Take Back Returned Work…, from a card's menu. Null when nobody has a grade to take back. */
-export function askTakeBack(classId: ClassId, assessmentId: AssessmentId): ReturnQuestion | null {
+export function askTakeBack(classId: ClassId, assessmentId: AssessmentId): CardReturnQuestion | null {
   const { names } = readReturned(classId, assessmentId, readGivenTo(classId, assessmentId));
   if (!names.length) return null;
   const count = names.length;

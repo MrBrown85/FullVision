@@ -142,7 +142,7 @@ export const readEditable = kept((classId: ClassId, id: BulletinId): Editable | 
   };
 });
 
-interface LinkableWork {
+export interface LinkableWork {
   readonly id: AssessmentId;
   readonly title: string;
 }

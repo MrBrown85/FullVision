@@ -83,6 +83,11 @@ public final class Store: @unchecked Sendable {
   /// Whether anything is kept under a key that starts so.
   public func has(_ start: String) -> Bool { lock.withLock { order.contains { $0.hasPrefix(start) } } }
 
+  /// Everything kept under a key that starts so.
+  public func all(startingWith start: String) -> [String: String] {
+    lock.withLock { values.filter { $0.key.hasPrefix(start) } }
+  }
+
   /// False, and nothing changed, when the disk is full: the data layer hears of it as a web page does of full storage.
   @discardableResult
   public func set(_ key: String, _ value: String) -> Bool {

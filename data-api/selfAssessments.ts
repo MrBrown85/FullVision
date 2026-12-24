@@ -14,11 +14,15 @@ import { getCoreSelf, saveCoreSelfAssessment } from '../shared/data-student-reco
 import { StudentVoice } from '../shared/student-voice.ts';
 import { readStudents } from './students.ts';
 
-export interface SelfAssessment {
+/** What is chosen and written, without when. */
+export interface SelfSaid {
   /** 1 Beginning to 4 Leading, 0 for none. */
   readonly step: number;
   readonly words: string;
   readonly goal: string;
+}
+
+export interface SelfAssessment extends SelfSaid {
   readonly at: string;
 }
 
@@ -36,10 +40,15 @@ export interface CoreSelf {
   readonly tagged: number;
 }
 
+export interface CoreTerm {
+  readonly number: number;
+  readonly name: string;
+}
+
 export interface CoreSelves {
   /** The term shown: null in a class with none. */
   readonly term: { readonly number: number; readonly name: string; readonly ends: string } | null;
-  readonly terms: readonly { readonly number: number; readonly name: string }[];
+  readonly terms: readonly CoreTerm[];
   readonly cores: readonly CoreSelf[];
 }
 
@@ -102,7 +111,7 @@ export function setSelfAssessment(
   classId: ClassId,
   studentId: StudentId,
   at: { readonly term: number | null; readonly core: string },
-  entered: Pick<SelfAssessment, 'step' | 'words' | 'goal'> | null,
+  entered: SelfSaid | null,
 ): boolean {
   const student = studentIdNow(studentId);
   const isKnown =

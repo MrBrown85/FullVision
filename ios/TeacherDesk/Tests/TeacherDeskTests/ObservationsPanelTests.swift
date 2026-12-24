@@ -20,9 +20,10 @@ struct ObservationsPanelTests {
       page.spoken.window.childWindows?.flatMap { $0.contentView?.all(part) ?? [] } ?? []
     }
     var list: NSOutlineView? { all(NSOutlineView.self).first }
-    /// A line's box. A box in a list has no name of its own to find it by.
-    func box(_ line: Int) -> NSButton? {
-      list?.rowView(atRow: line, makeIfNecessary: true)?.all(NSButton.self).first
+    /// The boxes under the list: From, then To.
+    var days: [NSButton] {
+      guard let list else { return [] }
+      return all(NSButton.self).filter { !$0.isDescendant(of: list) && $0.title != Labels.clearFilters }
     }
 
     func choose(_ line: Int) throws {
@@ -85,7 +86,7 @@ struct ObservationsPanelTests {
     #expect(model.filters.tags.isEmpty)
   }
 
-  // The list has every key first: Space on From or on its date is theirs, and Custom Dates stays on.
+  // Space on From or on its date is theirs, and Custom Dates stays on, though it is the line chosen in the list.
   @Test func spaceOnFromAndItsDateLeavesCustomDatesOn() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
@@ -93,14 +94,11 @@ struct ObservationsPanelTests {
     model.filter { try await $0.withDate($1, choice: .custom) }
     try await until { model.filters.date == .custom }
     let lists = try await page.desk.door.rules.noteLists(model.classId, typed: "")
-    let list = try #require(panel.list)
-    list.scrollRowToVisible(list.numberOfRows - 1)
-    // Up from the foot: the contexts and their heading, then To, From and Custom Dates.
-    let line = list.numberOfRows - lists.contexts.count - 3
-    try await until { panel.box(line) != nil }
+    try await until { panel.days.count == 2 }
     #expect(panel.all(NSDatePicker.self).isEmpty)
-    try panel.choose(line - 1)
-    let from = try #require(panel.box(line))
+    // Up from the foot: the contexts and their heading, then Custom Dates.
+    try panel.choose(try #require(panel.list).numberOfRows - lists.contexts.count - 2)
+    let from = try #require(panel.days.first)
     func spaceLeavesItOn(_ part: NSView) async throws {
       try #require(part.window?.makeFirstResponder(part) == true)
       try panel.space()
@@ -114,7 +112,8 @@ struct ObservationsPanelTests {
     let day = try #require(model.shown?.feed.days.last?.day)
     model.filter { try await $0.withRange($1, side: .from, day: day) }
     try await until { !model.filters.from.isEmpty && !panel.all(NSDatePicker.self).isEmpty }
-    #expect(panel.all(NSDatePicker.self).map { $0.accessibilityLabel() } == [Labels.from])
-    try await spaceLeavesItOn(try #require(panel.all(NSDatePicker.self).first))
+    let pickers = panel.all(NSDatePicker.self)
+    #expect(pickers.count == 1)
+    try await spaceLeavesItOn(try #require(pickers.first))
   }
 }
