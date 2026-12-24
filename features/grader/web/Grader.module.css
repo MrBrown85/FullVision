@@ -83,6 +83,15 @@
   height: 0;
 }
 
+/* There is room for two lines at its full size: a long name's three lines are as tall at this one. */
+@media (max-width: 600px) {
+  .told [role='alert'] {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+    line-height: 18px;
+  }
+}
+
 .failed {
   flex: none;
   padding: 0 var(--side) var(--space-3);
