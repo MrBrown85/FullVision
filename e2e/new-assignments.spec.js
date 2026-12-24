@@ -55,6 +55,21 @@ test.describe('in Demo Mode', () => {
     await expect(add).toHaveAttribute('href', '/assignments/new?course=sci8');
   });
 
+  test('the student list says each one’s level here, and only beside Observations the days since', async ({ page }) => {
+    const list = page.getByRole('complementary', { name: 'Student roster' });
+    const names = list.getByRole('listitem');
+    const notObserved = list.getByRole('button', { name: /^Not Observed in 3\+ Weeks/ });
+    await expect(names).toHaveCount(27);
+    await expect(names.filter({ hasText: /(EMG|DEV|PRF|EXT)$/ })).toHaveCount(27);
+    await expect(notObserved).toHaveCount(0);
+    await tab(page, 'Observations').click();
+    await expect(notObserved).toBeVisible();
+    await expect(names.filter({ hasText: /(EMG|DEV|PRF|EXT)$/ })).toHaveCount(0);
+    await tab(page, 'Assignments').click();
+    await expect(names.filter({ hasText: /(EMG|DEV|PRF|EXT)$/ })).toHaveCount(27);
+    await expect(notObserved).toHaveCount(0);
+  });
+
   test('opens a card from its header by mouse or keyboard, and an open Draft says what it is (D1 D23 D24)', async ({
     page,
   }) => {

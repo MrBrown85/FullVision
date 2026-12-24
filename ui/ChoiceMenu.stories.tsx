@@ -51,6 +51,7 @@ export const Large: Story = {
     ),
   },
 };
+export const Boxed: Story = { args: { ...Large.args, isBoxed: true } };
 export const Link: Story = { args: { label: 'Move to… essay.pdf', isLink: true, children: 'Move to…' } };
 export const Counts: Story = {
   play: open,

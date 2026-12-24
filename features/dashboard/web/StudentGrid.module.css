@@ -33,6 +33,7 @@
   color: var(--text-2);
   font-weight: 600;
   vertical-align: bottom;
+  white-space: normal;
 }
 
 .table thead th[aria-sort] {

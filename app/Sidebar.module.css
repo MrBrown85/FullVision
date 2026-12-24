@@ -42,7 +42,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   transition: background var(--duration-micro);
 }
@@ -64,14 +65,18 @@
   outline-offset: -1px;
 }
 
+/* Beside a letter and a percentage a long name takes a second line, in the same row height. */
 .name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-base);
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.row:has(.note) {
+  padding-block: var(--space-2);
 }
 
 .flag {

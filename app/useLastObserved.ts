@@ -1,3 +1,4 @@
+import { useLocation } from '@tanstack/react-router';
 import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
@@ -11,7 +12,9 @@ const NOTHING: readonly LastObserved[] = [];
 /** What the class list says beside Observations, in place of the grades. Null beside any other page. */
 export function useLastObserved(classId: ClassId) {
   const { picked } = usePicked(classId);
-  const isBeside = picked !== null;
+  // Assignments picks students too, and keeps the grades.
+  const isOnPage = useLocation({ select: ({ pathname }) => pathname === '/observations' });
+  const isBeside = isOnPage && picked !== null;
   const days = useDoor(() => (isBeside ? readLastObserved(classId) : NOTHING));
   const overdue = days.filter(({ isOverdue }) => isOverdue).length;
   const [isOnly, setIsOnly] = useState(false);
@@ -19,7 +22,7 @@ export function useLastObserved(classId: ClassId) {
   const [shownFor, setShownFor] = useState(classId);
   if (shownFor !== classId) setShownFor(classId);
   if (isOnly && (!overdue || !isBeside || shownFor !== classId)) setIsOnly(false);
-  if (!picked) return null;
+  if (!isBeside) return null;
   return {
     of: (id: StudentId) => days.find(each => each.studentId === id),
     /** Those picked stay in the list, so writing to one doesn't take their row away. */
