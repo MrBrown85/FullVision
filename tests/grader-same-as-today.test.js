@@ -1353,11 +1353,14 @@ describe('Return and Take Back', () => {
     expect([taken(), given()]).toEqual([false, 1]);
 
     const again = rules.returnChose(place('st1'), 'takeBack').told.change;
-    rules.returnChose(place('st2'), 'return'); // goes now
-    expect([taken(), door.canUndo(again)]).toEqual([true, false]);
+    rules.returnChose(place('st2'), 'return'); // another student's: this one still waits
+    expect([taken(), door.canUndo(again)]).toEqual([false, true]);
+    const { cell, cards } = rules.readGrader(place('st1'));
+    rules.levelPicked(cell, cards[0].rowId, cards[0].levels.find(each => !each.isChosen).key);
+    rules.returnChose(place('st1'), 'return'); // its own, changed since: the Return is the newer choice
+    expect([taken(), door.canUndo(again)]).toEqual([false, false]);
     expect(door.lastChange(cid)).not.toBe(again); // ⌘Z goes to the change before it
-    rules.returnChose(place('st1'), 'return');
-    expect(taken()).toBe(false);
+    expect(given()).toBe(1);
   });
 
   it('leaves out of Return N Graded a student with an answer to assess, and on that student asks (decision 4)', async () => {
