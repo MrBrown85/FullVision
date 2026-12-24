@@ -49,6 +49,9 @@ export interface PageShared {
   /** What was asked of Bulk Edit's list, kept while the page is open on the class, whichever view shows. */
   readonly bulk: BulkAsked;
   readonly setBulk: (bulk: BulkAsked) => void;
+  /** The bar selected in the calendar, for the page to come back to. */
+  readonly bar: AssessmentId | null;
+  readonly selectBar: (id: AssessmentId | null) => void;
   /** The last message's Undo. Null while it has none. */
   readonly undoLast: (() => void) | null;
   /** Something hides work, so nothing is moved. */

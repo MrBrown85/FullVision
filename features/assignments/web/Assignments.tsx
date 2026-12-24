@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { readAssignView, setAssignView } from '../../../data-api/assignView.ts';
 import { readAssignments } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -21,7 +22,8 @@ import { Cards } from './Cards.tsx';
 import { ClassSheet } from './ClassSheet.tsx';
 import { DeletedBox } from './DeletedBox.tsx';
 import type { PageShared } from './pageContext.ts';
-import { PageContext } from './pageContext.ts';
+import { PageContext, usePage } from './pageContext.ts';
+import type { PageKept } from './pageKept.ts';
 import { ListenBar } from './recording/ListenBar.tsx';
 import { DeckContext, useNewDeck } from './recording/useDeck.ts';
 import { Toolbar } from './Toolbar.tsx';
@@ -57,7 +59,8 @@ export type Leads = Pick<
 /** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
 export function Assignments(props: Props) {
   const { classId, asks, student, onStudent, leads } = props;
-  const page = useAssignments(classId, asks, student);
+  const [kept] = useState(props.kept);
+  const page = useAssignments(classId, asks, student, kept?.asked ?? null);
   const told = useTold();
   const { box, ask } = useQuestion();
   const [over, setOver] = useState<Over | null>(null);
@@ -76,7 +79,7 @@ export function Assignments(props: Props) {
     asked,
     change,
     ask,
-    ...useBulkAsked(),
+    ...useViewsKept(kept),
     undoLast: told.undoLast,
     isNarrowed: list.isNarrowed,
     tell: told.tell,
@@ -92,18 +95,24 @@ export function Assignments(props: Props) {
   return (
     <PageContext value={shared}>
       <DeckContext value={deck}>
-        <Views {...props} page={page} onOver={setOver} onRubrics={rubrics} />
+        <Views {...props} kept={kept} page={page} onOver={setOver} onRubrics={rubrics} />
         <ListenBar />
       </DeckContext>
-      {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
-      {over?.what === 'bringIn' && (
-        <Bring classId={classId} check={leads.check} tell={told.tell} onClose={() => setOver(null)} />
-      )}
-      {over?.what === 'sheet' && <ClassSheet classId={classId} assessmentId={over.id} onClose={() => setOver(null)} />}
+      <OverPage classId={classId} over={over} check={leads.check} tell={told.tell} onClose={() => setOver(null)} />
       {box}
       <Message told={told} />
     </PageContext>
   );
+}
+
+/** The box over the page, one at a time. */
+function OverPage(props: Parameters<typeof Bring>[0] & { readonly over: Over | null }) {
+  const { over, ...bring } = props;
+  const { classId, onClose } = bring;
+  if (over?.what === 'deleted') return <DeletedBox onClose={onClose} />;
+  if (over?.what === 'bringIn') return <Bring {...bring} />;
+  if (over?.what === 'sheet') return <ClassSheet classId={classId} assessmentId={over.id} onClose={onClose} />;
+  return null;
 }
 
 /** Add From Another Class. */
@@ -129,9 +138,10 @@ function Bring(props: {
 }
 
 /** Let go when the class changes or the page is left, not when another view shows. */
-function useBulkAsked() {
-  const [bulk, setBulk] = useState(NOTHING_BULK);
-  return { bulk, setBulk };
+function useViewsKept(kept: PageKept | null) {
+  const [bar, selectBar] = useState(kept?.selected ?? null);
+  const [bulk, setBulk] = useState(kept?.bulk ?? NOTHING_BULK);
+  return { bulk, setBulk, bar, selectBar };
 }
 
 interface Props {
@@ -142,6 +152,12 @@ interface Props {
   readonly onStudent: (student: StudentId | null) => void;
   /** Those the class list's search has found. Null for everyone. */
   readonly found: readonly StudentId[] | null;
+  /** How the page stood when it was left for an assessment's form. Null when it was not. */
+  readonly kept: PageKept | null;
+  /** Heard as the page is left. */
+  readonly onLeave: (kept: PageKept) => void;
+  /** Heard once it is drawn again as `kept` has it. */
+  readonly onBack: () => void;
   /** The student list is beside the page. */
   readonly hasList: boolean;
   readonly leads: Leads;
@@ -159,6 +175,7 @@ function Views(
   const { list } = page;
   const view = useView(asks);
   const scroller = useShowScroll(page.asked.show, view);
+  usePlace(props, scroller);
   const [preview, setPreview] = useState<WorkShow | null>(null);
   return (
     <div className={css['page']}>
@@ -178,7 +195,9 @@ function Views(
       <div ref={scroller} className={css['scroll']} data-scrolls>
         {view === 'bulk' && <BulkEdit />}
         {view === 'calendar' && <Calendar />}
-        {view === 'assess' && <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />}
+        {view === 'assess' && (
+          <Cards list={list} preview={preview} linked={props.kept ? null : asks.open} onFolder={page.onFolder} />
+        )}
       </div>
     </div>
   );
@@ -197,6 +216,27 @@ function useShowScroll(show: WorkShow, view: string) {
     box.scrollTop = show === 'all' ? place.current : 0;
   }, [show, view]);
   return scroller;
+}
+
+/** Says how the page stood as it is left, and puts it back where it was. */
+function usePlace(
+  { kept, onLeave, onBack }: Pick<Props, 'kept' | 'onLeave' | 'onBack'>,
+  scroller: RefObject<HTMLDivElement | null>,
+): void {
+  const { asked, bulk, bar } = usePage();
+  const back = useEffectEvent((box: HTMLElement) => {
+    if (!kept) return;
+    box.scrollTop = kept.scroll;
+    onBack();
+  });
+  const leave = useEffectEvent((box: HTMLElement) => onLeave({ asked, bulk, selected: bar, scroll: box.scrollTop }));
+  // Before the page is taken away, while it still has its scroll.
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box) return undefined;
+    back(box);
+    return () => leave(box);
+  }, [scroller]);
 }
 
 /** The view this device was left on. A link to a card, or to one of Show's choices, opens the cards, whichever that was. */

@@ -10,6 +10,7 @@ import type { Leads } from '../features/assignments/web/Assignments.tsx';
 import { Assignments } from '../features/assignments/web/Assignments.tsx';
 import { forgetMonth } from '../features/assignments/web/calendar/useCalendar.ts';
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
+import { backToOpener, isLeavingForForm, keepPlace, openedFromMenu, placeKept, useFormLinks } from './formPlace.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
@@ -50,7 +51,13 @@ export function AssignmentsPage() {
   const classId = useDoor(openClassId);
   useTitle('FullVision — Assignments');
   // The calendar keeps its month from class to class, until the page is left.
-  useEffect(() => forgetMonth, []);
+  useEffect(
+    () => () => {
+      if (!isLeavingForForm()) forgetMonth();
+    },
+    [],
+  );
+  useFormLinks();
   useLinkedClass(course);
   // A link to the work's form, as today's pages write it.
   if (edit) return <Navigate to={NEW_ASSESSMENT_PAGE} search={{ edit, course }} replace />;
@@ -96,6 +103,9 @@ function ClassAssignments(props: {
         found={useFound()}
         hasList={use(ListOpen)}
         leads={leads}
+        kept={placeKept(classId)}
+        onLeave={kept => keepPlace(classId, kept)}
+        onBack={backToOpener}
       />
       {beside}
     </>
@@ -237,7 +247,11 @@ function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
     // Its form, at the classes to copy it to.
     copyPage: edit => `${editAt(classId, edit)}&copy=1`,
     addWorkPage: assessment => addWorkAt(classId, assessment),
-    go: href => (href.startsWith('/') ? go(href) : location.assign(href)),
+    go: href => {
+      openedFromMenu(href);
+      if (href.startsWith('/')) go(href);
+      else location.assign(href);
+    },
   };
 }
 

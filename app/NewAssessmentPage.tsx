@@ -19,6 +19,7 @@ import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx'
 import type { Form, FormFor } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { Failed } from './Failed.tsx';
+import { forgetPlace } from './formPlace.ts';
 import { noteMade } from './justMade.ts';
 import { forgetLeft, leaveForCategories, leftHere } from './leftForm.ts';
 import { Opening } from './Opening.tsx';
@@ -83,18 +84,14 @@ function useLeave(form: Form, mayLeave: () => Promise<boolean>) {
       !(await mayLeave()),
     enableBeforeUnload: false,
   });
-  // Back in the Gradebook, the keyboard is on the button that opened this. On Assignments it is on the changed card's ⋯.
-  const edited = form.editing?.id;
+  // Back in the Gradebook, the keyboard is on the button that opened this. Assignments has its own way (formPlace.ts).
   useEffect(
     () => () => {
+      forgetPlace();
       if (document.activeElement === document.body)
-        document
-          .querySelector<HTMLElement>(
-            edited ? `[data-more="${CSS.escape(edited)}"]` : `a[href^="${NEW_ASSESSMENT_PAGE}"]`,
-          )
-          ?.focus();
+        document.querySelector<HTMLElement>(`a[href^="${NEW_ASSESSMENT_PAGE}"]`)?.focus();
     },
-    [edited],
+    [],
   );
   const leave = () => {
     if (router.history.canGoBack()) router.history.back();

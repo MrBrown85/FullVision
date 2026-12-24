@@ -21,12 +21,13 @@ export const forgetMonth = (): void => {
 
 /** What the calendar shows and what was done to it. All but the month is let go when the view changes. */
 export function useCalendar() {
-  const { classId, asked, ask } = usePage();
+  const { classId, asked, ask, bar: selected, selectBar } = usePage();
   const [month, setMonth] = useState(() => lastMonth ?? readToday(classId).slice(0, 7));
-  const [selected, setSelected] = useState<AssessmentId | null>(null);
+  // Let go with the view.
+  useEffect(() => () => selectBar(null), [selectBar]);
   const [givingDay, setGivingDay] = useState<AssessmentId | null>(null);
   const [openWeeks, setOpenWeeks] = useState<readonly number[]>([]);
-  const history = useHistory(setSelected);
+  const history = useHistory(selectBar);
   const shown = useDoor(() => readMonth(classId, month, asked));
   const rest = useRest();
   useEffect(() => lookForNoSchool(classId, true), [classId]);
@@ -48,12 +49,12 @@ export function useCalendar() {
     goToday: () => go(readToday(classId).slice(0, 7)),
     /** Null once it is filtered out, or gone. */
     piece,
-    select: setSelected,
+    select: selectBar,
     /** The one being given an Until day, in its fields. */
     givingDay,
     giveDay: (id: AssessmentId | null) => {
       setGivingDay(id);
-      if (id) setSelected(id);
+      if (id) selectBar(id);
     },
     openWeeks,
     toggleWeek: (week: number) =>
