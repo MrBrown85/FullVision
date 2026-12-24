@@ -306,14 +306,17 @@ test('a long list stays inside the window, and its last title can be reached eve
 
   await count.tap();
   await isCut();
+  // A finger drawn up the list, as often as it takes: one made-up fling does not move it on every machine.
   const hand = await page.context().newCDPSession(page);
-  await hand.send('Input.synthesizeScrollGesture', {
-    ...middle,
-    yDistance: -3000,
-    speed: 6000,
-    gestureSourceType: 'touch',
-  });
-  await expect(last).toBeInViewport({ ratio: 1 });
+  const reach = box.height / 3;
+  const finger = (type, y) =>
+    hand.send('Input.dispatchTouchEvent', { type, touchPoints: y === null ? [] : [{ x: middle.x, y }] });
+  await expect(async () => {
+    await finger('touchStart', middle.y + reach);
+    for (let y = middle.y + reach; y >= middle.y - reach; y -= 16) await finger('touchMove', y);
+    await finger('touchEnd', null);
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 500 });
+  }).toPass({ timeout: 30_000 });
   await page.close();
 });
 
