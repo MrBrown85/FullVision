@@ -1,0 +1,313 @@
+{
+  "group": "Next Step",
+  "subjects": ["adst"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng71", "text": "A next step is to plan each project in steps before starting it." },
+        { "id": "ng72", "text": "A next step for {him} is to test each project and note what to change." }
+      ]
+    },
+    "habit": {
+      "every": { "when": { "feedback": 2 }, "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g214",
+          "text": "Planning the whole project before cutting, cooking or coding is the next step for {him}.",
+          "advises": true
+        },
+        { "id": "g215", "text": "Measuring twice and checking the plan would lift the finish of {his} work." }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g438",
+          "text": "Next, {he} can test a prototype and use the results to improve it.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "g439",
+          "text": "The next step for {him} is to test a design, record what failed and change it.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "g440",
+          "text": "Changing a design after testing it is what {he} can practise next.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "g441",
+          "text": "{His} next step is to ask someone to try a prototype and record the comments.",
+          "when": { "nextSkill": "testing" }
+        },
+        {
+          "id": "g442",
+          "text": "Next, {he} can explain how a project was made and what could be improved.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "g443",
+          "text": "The next step for {him} is to present a finished project and one change to make next time.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "g444",
+          "text": "Describing the steps of a project in order is {his} next step.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "g445",
+          "text": "{His} next step is to photograph or record each stage of a project.",
+          "when": { "nextSkill": "sharing" }
+        },
+        {
+          "id": "g446",
+          "text": "Next, {he} can choose the right tool or program for each step of a project.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "g447",
+          "text": "The next step for {him} is to explain why one tool suits a job and another does not.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "g448",
+          "text": "Choosing the tool before starting a step is what {he} can practise next.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "g449",
+          "text": "{His} next step is to use a new tool or program with the care it needs.",
+          "when": { "nextSkill": "tools" }
+        },
+        {
+          "id": "g450",
+          "text": "Next, {he} can plan a design with a sketch and measurements before making it.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "g451",
+          "text": "The next step for {him} is to draw and measure a plan before cutting, cooking or coding.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "g452",
+          "text": "Writing the steps of a plan before making anything is {his} next step.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "g453",
+          "text": "{His} next step is to state what a design is for before planning it.",
+          "when": { "nextSkill": "designing" }
+        },
+        {
+          "id": "g454",
+          "text": "Next, {he} can use tools safely and carefully to finish a project.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "g455",
+          "text": "The next step for {him} is to follow each step of a procedure in order.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "g456",
+          "text": "Finishing each stage of a project before starting the next is what {he} can practise next.",
+          "when": { "nextSkill": "making" }
+        },
+        {
+          "id": "g457",
+          "text": "{His} next step is to check each piece against the plan while making it.",
+          "when": { "nextSkill": "making" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"] },
+      "sentences": [
+        {
+          "id": "scg32",
+          "text": "Following the plan in order while making the project is {his} next step.",
+          "when": { "nextSkill": "making" },
+          "src": "GHS 408"
+        },
+        {
+          "id": "scg33",
+          "text": "Checking each step against the plan during the making is {his} next step.",
+          "when": { "nextSkill": "making" },
+          "src": "GHS 414"
+        },
+        {
+          "id": "scg34",
+          "text": "Practising the tool skills until they are steady is {his} next step.",
+          "when": { "nextSkill": "making" },
+          "src": "GHS 403"
+        },
+        {
+          "id": "scg35",
+          "text": "Finishing the plan, with a sketch and measurements, before making anything is {his} next step.",
+          "when": { "nextSkill": "designing" },
+          "src": "GHS 578"
+        }
+      ]
+    },
+    "safety": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "safety" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g514", "text": "Next, {he} can name the hazards at a station before starting the work there." },
+        {
+          "id": "g515",
+          "text": "The next step for {him} is to check the guards, gear or gloves the station needs before each use."
+        },
+        { "id": "g516", "text": "Keeping the work area clear of hazards during each task is {his} next step." },
+        { "id": "g517", "text": "{His} next step is to stop and ask when a tool or a step is unfamiliar." }
+      ]
+    },
+    "foodPrep": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "foodPrep" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g518", "text": "Next, {he} can read the whole recipe and gather every ingredient before starting." },
+        {
+          "id": "g519",
+          "text": "The next step for {him} is to measure each ingredient to the amount the recipe gives."
+        },
+        {
+          "id": "g520",
+          "text": "Timing each stage of a recipe so that everything is ready together is {his} next step."
+        },
+        {
+          "id": "g521",
+          "text": "{His} next step is to keep the station clean and the ingredients in order while cooking."
+        }
+      ]
+    },
+    "sewing": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "sewing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g522",
+          "text": "Next, {he} can place the pattern pieces as the guide shows before cutting the fabric."
+        },
+        { "id": "g523", "text": "The next step for {him} is to sew a straight seam at the width the pattern gives." },
+        { "id": "g524", "text": "Pressing each seam before sewing the next one is {his} next step." },
+        {
+          "id": "g525",
+          "text": "{His} next step is to read the pattern instructions in order and tick each step when done."
+        }
+      ]
+    },
+    "fabricating": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "fabricating" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g526", "text": "Next, {he} can mark each cut from the plan and measure it twice before cutting." },
+        {
+          "id": "g527",
+          "text": "The next step for {him} is to check that each piece matches the plan before joining it."
+        },
+        {
+          "id": "g528",
+          "text": "Cutting each piece to the measurement on the plan, then checking it, is {his} next step."
+        },
+        { "id": "g529", "text": "{His} next step is to test-fit the pieces before gluing, welding or fastening them." }
+      ]
+    },
+    "drafting": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "drafting" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g530", "text": "Next, {he} can draw each view of an object to the same scale on one sheet." },
+        {
+          "id": "g531",
+          "text": "The next step for {him} is to label every measurement on a drawing before building from it."
+        },
+        {
+          "id": "g532",
+          "text": "Drawing lines with a ruler and a set square so they meet at the corners is {his} next step."
+        },
+        {
+          "id": "g533",
+          "text": "{His} next step is to check a drawing against the object and correct any measurement that differs."
+        }
+      ]
+    },
+    "coding": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "coding" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g534", "text": "Next, {he} can run the program after each small change instead of after many." },
+        { "id": "g535", "text": "The next step for {him} is to read an error message and say which line it names." },
+        { "id": "g536", "text": "Running one part of the program at a time to find the error is {his} next step." },
+        {
+          "id": "g537",
+          "text": "{His} next step is to plan the steps of a program in plain words before writing code."
+        }
+      ]
+    },
+    "media": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "media" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g538",
+          "text": "Next, {he} can name the audience for a piece and choose the words and images for them."
+        },
+        {
+          "id": "g539",
+          "text": "The next step for {him} is to cut anything from a piece that does not serve its message."
+        },
+        {
+          "id": "g540",
+          "text": "Checking a design at the size it is seen at, on a phone or a page, is {his} next step."
+        },
+        { "id": "g541", "text": "{His} next step is to use one font and one set of colours through a whole piece." }
+      ]
+    },
+    "business": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "business" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "g542", "text": "Next, {he} can list every cost of making a product before setting its price." },
+        {
+          "id": "g543",
+          "text": "The next step for {him} is to describe one customer the product is for and what that customer wants."
+        },
+        { "id": "g544", "text": "Finding the price that covers the costs and leaves a profit is {his} next step." },
+        { "id": "g545", "text": "{His} next step is to test an idea with a few customers before making many." }
+      ]
+    },
+    "materials": {
+      "every": { "needs": ["nextSkill"], "when": { "nextSkill": "materials" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g546",
+          "text": "Next, {he} can name two materials that could do a job and say which suits it and why."
+        },
+        {
+          "id": "g547",
+          "text": "The next step for {him} is to check a material for faults before cutting or using it."
+        },
+        {
+          "id": "g548",
+          "text": "Choosing a material by its strength, cost and finish for each part of a project is {his} next step."
+        },
+        { "id": "g549", "text": "{His} next step is to use the amount of material the plan lists, with little waste." }
+      ]
+    },
+    "collaborating": {
+      "every": {
+        "needs": ["nextSkill"],
+        "when": { "nextSkill": "collaborating" },
+        "claims": ["nextStep"],
+        "src": "new"
+      },
+      "sentences": [
+        { "id": "g550", "text": "Next, {he} can agree who does each part of a group build before anyone starts." },
+        { "id": "g551", "text": "The next step for {him} is to tell the group early when a part is late." },
+        {
+          "id": "g552",
+          "text": "Following the shared plan, and changing it with the group rather than alone, is {his} next step."
+        },
+        { "id": "g553", "text": "{His} next step is to ask what a teammate needs before starting a new part." }
+      ]
+    }
+  }
+}

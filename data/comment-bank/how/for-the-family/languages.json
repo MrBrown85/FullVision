@@ -1,0 +1,175 @@
+{
+  "group": "For the Family",
+  "subjects": ["languages"],
+  "sets": {
+    "listening": {
+      "every": { "when": { "nextSkill": "listening" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f462", "text": "At home, you can ask {him} what a song or a clip in the language was about." },
+        { "id": "f463", "text": "Ask {him} what was said in a clip from class and which words {he} caught." },
+        { "id": "f464", "text": "If {he} [meets|meet] the language somewhere, ask what {he} understood of it." },
+        { "id": "f465", "text": "You could invite {him} to tell you the gist of a video from class." },
+        {
+          "id": "f466",
+          "text": "One thing to try: ask {him} which words in the language {he} [recognises|recognise] fastest."
+        }
+      ]
+    },
+    "speaking": {
+      "every": { "when": { "nextSkill": "speaking" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f467", "text": "At home, you can ask {him} to teach you one greeting in the language." },
+        { "id": "f468", "text": "Ask {him} to give you a sentence in the language and then tell you what it means." },
+        {
+          "id": "f469",
+          "text": "If {he} [is|are] willing, ask {him} to order something in the language at home, as a game."
+        },
+        { "id": "f470", "text": "You could invite {him} to introduce you, or a pet or a photo, in the language." },
+        {
+          "id": "f471",
+          "text": "One thing to try: ask {him} what question {he} can ask in the language and answer it yourself."
+        }
+      ]
+    },
+    "reading": {
+      "every": { "when": { "nextSkill": "reading" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f472",
+          "text": "At home, you can ask {him} to read a short text in the language and tell you the gist."
+        },
+        { "id": "f473", "text": "Ask {him} to show you a sign or a page in the language and tell you what it means." },
+        { "id": "f474", "text": "If {he} [sees|see] the language on packaging, ask what the words mean." },
+        {
+          "id": "f475",
+          "text": "You could invite {him} to find one word {he} [knows|know] on a page in the language."
+        },
+        {
+          "id": "f476",
+          "text": "One thing to try: ask {him} what {he} [does|do] when a text has a word {he} [does|do] not know."
+        }
+      ]
+    },
+    "writing": {
+      "every": { "when": { "nextSkill": "writing" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f477",
+          "text": "At home, you can ask {him} to write you a two-line note in the language and translate it."
+        },
+        { "id": "f478", "text": "Ask {him} to show you a paragraph {he} wrote in the language and read it to you." },
+        {
+          "id": "f479",
+          "text": "If {he} [writes|write] a list or a card at home, ask whether one line could be in the language."
+        },
+        { "id": "f480", "text": "You could invite {him} to label a few things in the kitchen in the language." },
+        {
+          "id": "f481",
+          "text": "One thing to try: ask {him} what the word order is in the language for a simple sentence."
+        }
+      ]
+    },
+    "vocabulary": {
+      "every": { "when": { "nextSkill": "vocabulary" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f482", "text": "At home, you can ask {him} to teach you three new words from this week." },
+        { "id": "f483", "text": "Ask {him} what the word for something in the room is in the language." },
+        { "id": "f484", "text": "If {he} [mentions|mention] a new word, ask {him} to use it in a sentence for you." },
+        { "id": "f485", "text": "You could invite {him} to make a quiz of five words for you to try." },
+        { "id": "f486", "text": "One thing to try: ask {him} which word in the language {he} [likes|like] using most." }
+      ]
+    },
+    "grammar": {
+      "every": { "when": { "nextSkill": "grammar" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f487", "text": "At home, you can ask {him} how the language shows who is doing an action." },
+        { "id": "f488", "text": "Ask {him} how the language shows when something happens." },
+        {
+          "id": "f489",
+          "text": "If {he} [gives|give] you a sentence in the language, ask how it would show something already past."
+        },
+        { "id": "f490", "text": "You could invite {him} to explain one rule of the language that surprised {him}." },
+        {
+          "id": "f491",
+          "text": "One thing to try: ask {him} what part of a sentence in the language tells you who is acting."
+        }
+      ]
+    },
+    "culture": {
+      "every": { "when": { "nextSkill": "culture" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f492", "text": "At home, you can ask {him} where in the world the language is used." },
+        { "id": "f493", "text": "Ask {him} about one custom from class and whether anything at home is like it." },
+        { "id": "f494", "text": "If {he} [mentions|mention] a holiday from class, ask how it is celebrated." },
+        {
+          "id": "f495",
+          "text": "You could invite {him} to tell you about a food, a song or a festival linked to the language."
+        },
+        { "id": "f496", "text": "One thing to try: ask {him} what surprised {him} most in the culture work this term." }
+      ]
+    },
+    "communicating": {
+      "every": { "when": { "nextSkill": "communicating" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f497",
+          "text": "At home, you can ask {him} what {he} [does|do] when a word in the language is missing."
+        },
+        { "id": "f498", "text": "Ask {him} to describe something to you in the language without naming it." },
+        { "id": "f499", "text": "If a word in the language is missing, ask {him} to try another way to put it." },
+        {
+          "id": "f500",
+          "text": "You could invite {him} to explain how {he} would find the way somewhere in the language."
+        },
+        { "id": "f501", "text": "One thing to try: ask {him} how {he} would get help in the language with few words." }
+      ]
+    },
+    "understanding": {
+      "every": { "when": { "nextSkill": "understanding" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f502",
+          "text": "At home, you can ask {him} what a phrase in the language means and how {he} [knows|know]."
+        },
+        {
+          "id": "f503",
+          "text": "Ask {him} how {he} [guesses|guess] the meaning of a word {he} [has|have] never seen."
+        },
+        {
+          "id": "f504",
+          "text": "If a word in the language reminds {him} of one in another language, ask if it means the same."
+        },
+        { "id": "f505", "text": "You could invite {him} to explain a joke or a saying from the language." },
+        {
+          "id": "f506",
+          "text": "One thing to try: ask {him} what clues {he} [uses|use] to understand a sentence with new words."
+        }
+      ]
+    },
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f507", "text": "At home, you can ask {him} to teach you one word in the language each week." },
+        {
+          "id": "f508",
+          "text": "You can ask {him} what {he} can say in the language now that {he} could not last month."
+        },
+        { "id": "f509", "text": "Ask {him} which part of the language is easiest for {him} now and which is not yet." },
+        {
+          "id": "f510",
+          "text": "A short talk about where the language is used in Canada is one way to help with {course}."
+        },
+        {
+          "id": "f511",
+          "text": "When {he} [mentions|mention] {course}, ask what the class did in the language that day."
+        },
+        { "id": "f512", "text": "You could ask {him} to give you one sentence in the language now and then." },
+        { "id": "f513", "text": "You could invite {him} to show you how to greet someone in the language." },
+        {
+          "id": "f514",
+          "text": "One thing to try: ask {him} what {he} would most like to be able to say in the language."
+        }
+      ]
+    }
+  }
+}

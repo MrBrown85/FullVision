@@ -3,7 +3,9 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
-import type { NoteDay, Feed } from '../model/feed.ts';
+import { DaySection } from '../../../ui/DaySection.tsx';
+import { Nothing } from '../../../ui/Nothing.tsx';
+import type { Feed } from '../model/feed.ts';
 import { toggled } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import { FindBar } from './FindBar.tsx';
@@ -47,10 +49,8 @@ export function Observations(props: {
           </a>
         </div>
         <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
-        <div role={feed.empty?.canTryAgain ? 'alert' : 'status'}>{feed.empty && <Nothing {...feed.empty} />}</div>
-        {feed.days.map(day => (
-          <DayOf key={day.day} day={day} by={by} onToggle={toggle} />
-        ))}
+        <Empty empty={feed.empty} />
+        <Days days={feed.days} by={by} onToggle={toggle} />
         {feed.more && (
           <p className={css['more']}>
             {feed.more}
@@ -62,6 +62,25 @@ export function Observations(props: {
       </div>
     </div>
   );
+}
+
+/** Here before its words are, so a screen reader says them. A page that didn't load is said by Nothing itself. */
+function Empty({ empty }: Pick<Feed, 'empty'>) {
+  return (
+    <div role={empty?.canTryAgain ? undefined : 'status'}>
+      {empty && <Nothing {...empty} onTryAgain={empty.canTryAgain ? trySavingAgain : null} />}
+    </div>
+  );
+}
+
+function Days(props: { readonly days: Feed['days']; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
+  return props.days.map(({ day, name, count, cards }) => (
+    <DaySection key={day} name={name} count={count}>
+      {cards.map(card => (
+        <ObservationCard key={card.key} card={card} by={props.by} onToggle={() => props.onToggle(card.key)} />
+      ))}
+    </DaySection>
+  ));
 }
 
 /** What the buttons on a card do: its type or a tag puts that filter on, or takes it off, and Show and Hide. The keyboard
@@ -79,33 +98,4 @@ function useCards(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButton
   // Hidden again, words that a search found are no longer looked in.
   const toggle = (key: string) => act(() => page.toggle(key), document.activeElement);
   return { by, toggle };
-}
-
-function DayOf(props: { readonly day: NoteDay; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
-  const { day } = props;
-  return (
-    <section className={css['day']}>
-      <header className={css['heading']}>
-        <h2 className={css['name']}>{day.name}</h2>
-        <span className={css['count']}>{day.count}</span>
-      </header>
-      {day.cards.map(card => (
-        <ObservationCard key={card.key} card={card} by={props.by} onToggle={() => props.onToggle(card.key)} />
-      ))}
-    </section>
-  );
-}
-
-function Nothing({ title, hint, canTryAgain }: NonNullable<Feed['empty']>) {
-  return (
-    <div className={css['nothing']}>
-      <p className={css['why']}>{title}</p>
-      {hint && <p>{hint}</p>}
-      {canTryAgain && (
-        <button type="button" className={css['button']} onClick={trySavingAgain}>
-          {LABELS.tryAgain}
-        </button>
-      )}
-    </div>
-  );
 }
