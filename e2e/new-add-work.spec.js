@@ -155,7 +155,7 @@ test.describe('in Demo Mode', () => {
   }) => {
     const pdf = await twoPages(browser);
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
-    await expect(page.getByText('That file name doesn’t match one student.')).toBeVisible();
+    await expect(page.getByText('That file name doesn’t match a student.')).toBeVisible();
     await expect(waiting(page).locator('[data-file]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Split a Scan in Today’s FullVision' })).toHaveAttribute(
       'href',

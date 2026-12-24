@@ -1151,7 +1151,7 @@ extension Rules {
     public static let chooseFiles = "Choose Files…"
     public static let chooseFolder = "Choose a Folder…"
     public static let splitScan = "Split a Scan in Today’s FullVision"
-    public static let isScan = "That file name doesn’t match one student. If it’s a scan of the whole pile, split it in Today’s FullVision. If it’s one student’s work, drop it on their row."
+    public static let isScan = "That file name doesn’t match a student. If it’s a scan of the whole pile, split it in Today’s FullVision. If it’s one student’s work, drop it on their row."
     public static let dragHint = "Drag each onto a student, or choose one."
     public static let noneWaiting = "Files that don’t match a student wait here."
     public static let namesStay = "File names are read on this computer to find each student."

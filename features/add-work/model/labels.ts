@@ -18,7 +18,7 @@ export const LABELS = {
   chooseFolder: 'Choose a Folder…',
   splitScan: 'Split a Scan in Today’s FullVision',
   isScan:
-    'That file name doesn’t match one student. If it’s a scan of the whole pile, split it in Today’s FullVision. If it’s one student’s work, drop it on their row.',
+    'That file name doesn’t match a student. If it’s a scan of the whole pile, split it in Today’s FullVision. If it’s one student’s work, drop it on their row.',
   dragHint: 'Drag each onto a student, or choose one.',
   noneWaiting: 'Files that don’t match a student wait here.',
   namesStay: 'File names are read on this computer to find each student.',
