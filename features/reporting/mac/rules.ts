@@ -41,6 +41,7 @@ export {
   ownBegunOnSheet,
   ownDropped,
   ownKept,
+  readBankParts,
   readBankSheet,
   readBoth,
   readDeadlineMonth,

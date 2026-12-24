@@ -2,60 +2,46 @@
 import type { CommentPlace } from '../../../data-api/commentSaved.ts';
 import { readAttendance } from '../../../data-api/commentSaved.ts';
 import type { OwedWork } from '../../../data-api/commentFacts.ts';
-import { readFactsState, readHeadGrade, readOwedWork } from '../../../data-api/commentFacts.ts';
+import { readFactsState, readOwedWork } from '../../../data-api/commentFacts.ts';
 import { readEngineState } from '../../../data-api/commentEngine.ts';
 import { readReports } from '../../../data-api/reportComments.ts';
 import { attendanceNote } from '../model/attendance.ts';
 import type { PartId } from '../model/bank.ts';
-import { countFitting, partOfBox } from '../model/bank.ts';
-import type { BasisSwitch, RequiredPart } from '../model/basis.ts';
-import { basisSwitch } from '../model/basis.ts';
+import { countFitting, partOfBox, partOfStep } from '../model/bank.ts';
+import type { RequiredPart } from '../model/basis.ts';
 import { boxView, FEW_PIECES, isFound, settledFact } from '../model/boxes.ts';
-import { changeNote } from '../model/changeNote.ts';
-import type { Change } from '../model/checks.ts';
-import { readChecked, stopsApproval } from '../model/checks.ts';
+import { stopsApproval } from '../model/checks.ts';
 import {
-  alikeTip,
-  alikeWords,
   allPieces,
   allSentences,
   allSkills,
   areInComment,
-  gradeNow,
-  isAfterPronouns,
-  lengthOf,
-  noMarksFor,
-  nowTrueOf,
-  ratedSoFar,
-  rateItAs,
+  bankFor,
+  observationsOf,
+  partSentence,
+  searchNotesOf,
+  seeThem,
+  skillsOf,
   whyChanged,
+  writeForTip,
 } from '../model/composed.ts';
 import type { Desk } from '../model/desk.ts';
 import { readDesk } from '../model/desk.ts';
 import type { NothingToRead } from '../model/empty.ts';
 import { waitingFor } from '../model/empty.ts';
 import type { FactChip, Fact } from '../model/facts.ts';
-import { hasNoMarks } from '../model/generate.ts';
 import { ratingWord } from '../model/habits.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Line, Sheet } from '../model/lines.ts';
-import { gapsIn, sheetOf } from '../model/lines.ts';
-import { habitNote, twinOf } from '../model/notes.ts';
+import { sheetOf } from '../model/lines.ts';
 import type { BoxKey } from '../model/parts.ts';
 import { BOXES } from '../model/parts.ts';
 import type { SayThis } from '../model/say.ts';
 import { sentenceFor } from '../model/say.ts';
+import type { ChangeDrawn, CommentDrawn } from './comment.ts';
+import { changeDrawn, commentDrawn } from './comment.ts';
 import type { ClassLineDrawn } from './classLine.ts';
 import { classLineOf } from './classLine.ts';
-
-/** What a sentence says, and what is true now. */
-interface ChangeDrawn {
-  /** Handed back with the press. */
-  readonly change: Change;
-  readonly now: string;
-  readonly isGrade: boolean;
-  readonly note: string;
-}
 
 interface LineDrawn {
   readonly at: number;
@@ -104,11 +90,21 @@ interface FactDrawn {
   readonly say: SayThis | null;
   readonly sayName: string;
   readonly isWanting: boolean;
+  /** "Write your own sentence for Significance." */
+  readonly writeTip: string;
   readonly lines: readonly LineDrawn[];
   readonly habit: HabitDrawn | null;
   readonly attendance: AttendanceDrawn | null;
   readonly classLine: ClassLineDrawn | null;
   readonly owed: readonly OwedWork[];
+  /** "See the 3" */
+  readonly seeOwed: string;
+}
+
+interface RequiredDrawn extends RequiredPart {
+  /** "+ Problem Sentence" */
+  readonly writeName: string;
+  readonly bankPart: PartId;
 }
 
 interface PieceAimed {
@@ -129,7 +125,7 @@ interface BoxDrawn {
   readonly isGrouped: boolean;
   readonly loose: readonly LineDrawn[];
   readonly facts: readonly FactDrawn[];
-  readonly required: readonly RequiredPart[];
+  readonly required: readonly RequiredDrawn[];
   readonly canWrite: boolean;
   readonly piece: PieceAimed | null;
   /** "All 14 Assignments…", '' when all of them show. */
@@ -142,44 +138,17 @@ interface BoxDrawn {
   readonly browse: string;
 }
 
-interface SentenceDrawn {
-  /** What stands before it: a space, or a break. */
-  readonly gap: string;
-  readonly key: string;
-  readonly text: string;
-  readonly box: BoxKey;
-  readonly isInLastReport: boolean;
-}
-
-interface HabitNoteDrawn {
-  readonly words: string;
-  readonly rateIt: string;
-  readonly lower: number;
-}
-
-export interface WritingShown {
+export interface WritingShown extends CommentDrawn {
   /** "Noor" */
   readonly studentName: string;
+  readonly skillsTitle: string;
+  readonly notesTitle: string;
+  readonly notesSearch: string;
+  readonly bankTitle: string;
   readonly isApproved: boolean;
   /** An IE with no day, or a sentence that isn't true, stops the approval. */
   readonly isStopped: boolean;
   readonly boxes: readonly BoxDrawn[];
-  readonly words: string;
-  readonly sentences: readonly SentenceDrawn[];
-  readonly length: string;
-  readonly canGenerate: boolean;
-  /** Under the comment while there is nothing to draft from. */
-  readonly noMarks: string;
-  /** "3 of 6 habits rated", '' once there is a comment. */
-  readonly rated: string;
-  readonly basis: BasisSwitch | null;
-  /** Too like a classmate's. '' when it isn't. */
-  readonly alike: string;
-  readonly alikeTip: string;
-  readonly habitNote: HabitNoteDrawn | null;
-  /** An approved comment that no longer matches. '' for one that does. */
-  readonly changed: string;
-  readonly changes: readonly ChangeDrawn[];
 }
 
 /** What the page has open. */
@@ -191,13 +160,6 @@ interface WritingAsked {
   /** The id of the sentence just put in. */
   readonly added: string;
 }
-
-const changeDrawn = (change: Change, note: string): ChangeDrawn => ({
-  change,
-  now: nowTrueOf(change),
-  isGrade: change.kind === 'grade',
-  note,
-});
 
 function lineDrawn({ desk }: Sheet, line: Line, added: string): LineDrawn {
   const { at, key, text, isYours, isInMyBank, isEarlier, isInLastReport, hasOtherWays, hasOldPronouns, up, down } =
@@ -245,6 +207,8 @@ function factDrawn(sheet: Sheet, found: Fact, added: string): FactDrawn {
   const fact = settledFact(sheet, found);
   const { id, name, tip, quote, chips, bar, value, say, sayName, isWanting } = fact;
   const { classId, studentId, report } = sheet.desk.place;
+  const work = id === 'missing' ? readOwedWork(classId, studentId, String(report)) : [];
+  const owed = work.map(piece => ({ ...piece, title: piece.title || 'Untitled' }));
   return {
     id,
     name,
@@ -260,7 +224,9 @@ function factDrawn(sheet: Sheet, found: Fact, added: string): FactDrawn {
     habit: habitOf(fact, sheet),
     attendance: id === 'attendance' ? attendanceOf(sheet.desk) : null,
     classLine: fact.classLine && classLineOf(sheet.desk, fact, fact.classLine),
-    owed: id === 'missing' ? readOwedWork(classId, studentId, String(report)) : [],
+    owed,
+    seeOwed: seeThem(owed.length),
+    writeTip: writeForTip(name),
   };
 }
 
@@ -301,50 +267,16 @@ function boxDrawn(sheet: Sheet, key: BoxKey, asked: WritingAsked): BoxDrawn | nu
     isTitled: isGrouped && (shown[0]?.lines.length ?? 0) > 0,
     loose: loose.map(line => lineDrawn(sheet, line, added)),
     facts: shown.map(fact => factDrawn(sheet, fact, added)),
-    required,
+    required: required.map(each => ({
+      ...each,
+      writeName: partSentence(each.name),
+      bankPart: partOfStep(each.step) ?? 'grade',
+    })),
     allPieces: more > 0 ? (asked.showsAll ? LABELS.showFewer : allPieces(FEW_PIECES + more)) : '',
     allSkills: key === 'strength' && skills > 0 ? allSkills(skills) : '',
     sayHabits: key === 'habits' ? sayHabitsIn(sheet, view.said) : '',
     bankPart: part,
     browse: fitting ? allSentences(fitting, name) : '',
-  };
-}
-
-function changesOf(desk: Desk, approvedOn: string): Pick<WritingShown, 'changed' | 'changes'> {
-  const checked = readChecked(desk.place);
-  const { changes, gradeHolds } = checked;
-  if (!desk.isApproved || !changes.length)
-    return { changed: isAfterPronouns(desk) ? LABELS.pronounsSince : '', changes: [] };
-  const isMarks = changes.some(({ kind }) => kind === 'marks');
-  const now = isMarks ? gradeNow(readHeadGrade(desk.place, desk.facts).grade, gradeHolds) : '';
-  return {
-    changed: changeNote(checked, approvedOn),
-    changes: changes.map((change, i) => changeDrawn(change, i ? '' : now)),
-  };
-}
-
-function commentDrawn(sheet: Sheet, studentName: string) {
-  const { desk, lines } = sheet;
-  const twin = twinOf(desk);
-  const note = habitNote(desk);
-  const gaps = gapsIn(desk.words, lines);
-  return {
-    words: desk.words,
-    sentences: lines.map(({ key, text, box, isInLastReport }, i) => ({
-      gap: gaps[i] ?? '',
-      key,
-      text,
-      box,
-      isInLastReport,
-    })),
-    length: desk.words ? lengthOf(desk.words) : '',
-    canGenerate: !hasNoMarks(desk.facts),
-    noMarks: hasNoMarks(desk.facts) ? noMarksFor(studentName) : '',
-    rated: desk.words ? '' : ratedSoFar(desk),
-    basis: basisSwitch(desk),
-    alike: twin ? alikeWords(twin) : '',
-    alikeTip: twin ? alikeTip(twin) : '',
-    habitNote: note && { words: note.words, rateIt: rateItAs(note.lowerWord), lower: note.lower },
   };
 }
 
@@ -361,11 +293,14 @@ export function readWriting(
   const sheet = sheetOf(desk);
   return {
     studentName,
+    skillsTitle: skillsOf(studentName),
+    notesTitle: observationsOf(studentName),
+    notesSearch: searchNotesOf(studentName),
+    bankTitle: bankFor(studentName),
     isApproved: desk.isApproved,
     isStopped: stopsApproval(desk) !== null,
     boxes: BOXES.flatMap(({ key }) => boxDrawn(sheet, key, asked) ?? []),
-    ...commentDrawn(sheet, studentName),
-    ...changesOf(desk, approvedOn),
+    ...commentDrawn(sheet, studentName, approvedOn),
   };
 }
 

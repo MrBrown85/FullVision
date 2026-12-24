@@ -13,6 +13,7 @@ import type { Change } from '../model/checks.ts';
 import { readChecked } from '../model/checks.ts';
 import type { ClassLineKind } from '../model/classLines.ts';
 import { addForClass, pickForStudent, saveForClass, tickForClass } from '../model/classLines.ts';
+import { usedInClass } from '../model/composed.ts';
 import { totalTyped } from '../model/attendance.ts';
 import { pickDeadline } from '../model/deadline.ts';
 import type { Desk } from '../model/desk.ts';
@@ -114,6 +115,8 @@ interface WayDrawn {
   readonly id: string;
   readonly text: string;
   readonly uses: number;
+  /** "Used for 3 other students in this class" */
+  readonly usedIn: string;
 }
 
 const waysAt = (desk: Desk, at: number) => {
@@ -123,7 +126,9 @@ const waysAt = (desk: Desk, at: number) => {
 };
 
 export const readWays = (place: CommentPlace, at: number): readonly WayDrawn[] =>
-  on(place, desk => waysAt(desk, at).map(({ row: { id, text }, uses }) => ({ id, text, uses }))) ?? [];
+  on(place, desk =>
+    waysAt(desk, at).map(({ row: { id, text }, uses }) => ({ id, text, uses, usedIn: usedInClass(uses) })),
+  ) ?? [];
 
 export const wayTaken = (place: CommentPlace, at: number, id: string): void =>
   void on(place, desk => {

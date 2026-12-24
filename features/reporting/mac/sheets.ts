@@ -7,10 +7,11 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
 import { answerReview, countOwn, dropOwn, endReview, keepOwn, readReview } from '../../../data-api/ownSentences.ts';
 import { readReportRoster } from '../../../data-api/reportRoster.ts';
-import type { BankAsk, BankCase, BankSentenceShown, PartId } from '../model/bank.ts';
-import { foundElsewhere, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
+import type { BankAsk, BankSentenceShown, PartId } from '../model/bank.ts';
+import { foundElsewhere, PARTS, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
 import { pickForStudent } from '../model/classLines.ts';
 import {
+  addToPart,
   allApproved,
   allName,
   areMarked,
@@ -27,8 +28,11 @@ import {
   nowhereIn,
   onReport,
   pickBy,
+  putTip,
   showingOf,
+  takeOutTip,
   tallyOf,
+  usedInClass,
 } from '../model/composed.ts';
 import type { Month } from '../model/deadline.ts';
 import { dayNamed, deadlineDays, deadlineOf, monthShown } from '../model/deadline.ts';
@@ -202,10 +206,33 @@ export function readBoth(place: CommentPlace): BothDrawn | null {
 
 // The Comment Bank.
 
+interface BankPartNamed {
+  readonly id: PartId;
+  readonly name: string;
+  /** "Add to Strength" */
+  readonly addName: string;
+}
+
+export const readBankParts = (): readonly BankPartNamed[] =>
+  PARTS.map(({ id, name }) => ({ id, name, addName: addToPart(id) }));
+
 interface FoundIn {
   readonly part: PartId;
   readonly name: string;
   readonly count: number;
+}
+
+interface BankLineDrawn {
+  readonly line: BankSentenceShown;
+  readonly usedIn: string;
+  readonly putTip: string;
+}
+
+interface BankCaseDrawn {
+  readonly id: string;
+  readonly name: string;
+  readonly isOwn: boolean;
+  readonly lines: readonly BankLineDrawn[];
 }
 
 interface BankDrawn {
@@ -213,7 +240,10 @@ interface BankDrawn {
   readonly goes: string;
   readonly fits: string;
   readonly all: string;
-  readonly cases: readonly BankCase[];
+  readonly cases: readonly BankCaseDrawn[];
+  readonly takeOutTip: string;
+  /** The case a new sentence starts under. */
+  readonly firstCase: string;
   readonly nothing: string;
   readonly elsewhere: readonly FoundIn[];
   /** No part has a match. '' when one does. */
@@ -232,7 +262,14 @@ export function readBankSheet(place: CommentPlace, name: string, ask: BankAsk, g
     goes: gap < 0 ? '' : whereItGoes(desk.rows, gap),
     fits: fitsName(name, fit),
     all: allName(all),
-    cases,
+    cases: cases.map(({ id, name: called, isOwn, lines }) => ({
+      id,
+      name: called,
+      isOwn,
+      lines: lines.map(line => ({ line, usedIn: usedInClass(line.uses), putTip: putTip(name, line.fits) })),
+    })),
+    takeOutTip: takeOutTip(name),
+    firstCase: cases[0]?.id ?? '',
     nothing: cases.length ? '' : nothingIn(ask, name, course),
     elsewhere,
     nowhere: !cases.length && isSearch && !elsewhere.length ? nowhereIn(ask.search) : '',

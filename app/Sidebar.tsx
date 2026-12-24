@@ -30,6 +30,7 @@ import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
 import type { Badge } from '../features/print-reports/model/fit.ts';
 import type { RosterNote } from '../features/reporting/model/comments.ts';
+import { LABELS as COMMENTS } from '../features/reporting/model/labels.ts';
 import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
 import { usePrintList, useTellFound } from './printList.ts';
@@ -51,8 +52,6 @@ const ORDERS = (['firstName', 'lastName', 'gradeLow', 'missing', 'flagged'] as c
   id,
   name: ORDER_NAMES[id],
 }));
-const CHANGED =
-  'Approved, but a sentence no longer matches the gradebook or your class settings. Open the student to see what changed.';
 const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
   grade: 'Grade',
   percent: 'Percentage',
@@ -181,11 +180,11 @@ type CommentRoster = NonNullable<ReturnType<typeof useCommentRoster>>;
 /** All the class, or only those with a reason to look. */
 const LookSwitch = ({ comments }: { readonly comments: CommentRoster }) => (
   <Segments
-    label="Show Students"
+    label={COMMENTS.showStudents}
     kind="toggles"
     segments={[
-      { id: 'all', name: `All ${comments.all}` },
-      { id: 'look', name: `Needs a Look ${comments.looks}` },
+      { id: 'all', name: `${COMMENTS.all} ${comments.all}` },
+      { id: 'look', name: `${COMMENTS.needsLook} ${comments.looks}` },
     ]}
     chosen={comments.isNarrowed ? 'look' : 'all'}
     onChoose={id => comments.narrow(id === 'look')}
@@ -195,10 +194,12 @@ const LookSwitch = ({ comments }: { readonly comments: CommentRoster }) => (
 /** ✓ on an approved comment, or a dot once a sentence of it no longer holds. */
 function ReadyMark({ note }: { readonly note: RosterNote | undefined }) {
   if (note?.hasChanged) {
-    return <span className={css['changed']} role="img" aria-label="Approved, Something Changed" title={CHANGED} />;
+    return (
+      <span className={css['changed']} role="img" aria-label={COMMENTS.changedSince} title={COMMENTS.changedTip} />
+    );
   }
   return note?.isReady ? (
-    <span className={css['ready']} role="img" aria-label="Ready">
+    <span className={css['ready']} role="img" aria-label={COMMENTS.ready}>
       ✓
     </span>
   ) : null;
