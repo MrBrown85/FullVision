@@ -31,32 +31,58 @@ struct FactRow: View {
 
   private var row: some View {
     let isLit = fact.habit?.keys.contains(model.visit.lit) == true
-    return HStack(spacing: 10) {
-      FactName(name: fact.name, quote: fact.quote, tip: fact.tip)
-      if let attendance = fact.attendance { AttendanceFields(saved: attendance, model: model) }
-      ForEach(fact.chips, id: \.text) { chip in
-        WordChip(chip.text, chip.look == .said ? .own : chip.look == .up ? .up : .plain)
+    // On one line where it fits. Else its chips and buttons go under its name.
+    return ViewThatFits(in: .horizontal) {
+      HStack(spacing: 10) {
+        name
+        chips
+        measure
+        say
       }
-      if let bar = fact.bar {
-        Capsule().fill(Look.controlFill)
-          .overlay(alignment: .leading) { box.key.colour.frame(width: 120 * bar) }
-          .frame(width: 120, height: 8)
-          .clipShape(.capsule)
-          .accessibilityHidden(true)
+      VStack(alignment: .trailing, spacing: Look.space1) {
+        HStack(spacing: 10) {
+          name
+          measure
+        }
+        HStack(spacing: 10) {
+          chips
+          say
+        }
       }
-      if let habit = fact.habit { HabitSlider(habit: habit, name: fact.name, model: model) }
-      if !fact.value.isEmpty {
-        Text(fact.value).font(.system(size: Look.textBase, weight: .bold))
-          .frame(minWidth: fact.habit == nil ? 60 : 88, alignment: .trailing)
-      }
-      if let habit = fact.habit { habitSwitch(habit) }
-      say
     }
     .padding(.vertical, 3)
     .frame(minHeight: 34)
     .overlay {
       if isLit { RoundedRectangle(cornerRadius: 9).stroke(Look.activeFill.opacity(0.45), lineWidth: 2) }
     }
+  }
+
+  private var name: some View {
+    FactName(name: fact.name, quote: fact.quote, tip: fact.tip)
+      .frame(minWidth: 120, idealWidth: 170, maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var chips: some View {
+    ForEach(fact.chips, id: \.text) { chip in
+      WordChip(chip.text, chip.look == .said ? .own : chip.look == .up ? .up : .plain)
+    }
+  }
+
+  @ViewBuilder private var measure: some View {
+    if let attendance = fact.attendance { AttendanceFields(saved: attendance, model: model) }
+    if let bar = fact.bar {
+      Capsule().fill(Look.controlFill)
+        .overlay(alignment: .leading) { box.key.colour.frame(width: 120 * bar) }
+        .frame(width: 120, height: 8)
+        .clipShape(.capsule)
+        .accessibilityHidden(true)
+    }
+    if let habit = fact.habit { HabitSlider(habit: habit, name: fact.name, model: model) }
+    if !fact.value.isEmpty {
+      Text(fact.value).font(.system(size: Look.textBase, weight: .bold))
+        .frame(minWidth: fact.habit == nil ? 60 : 88, alignment: .trailing)
+    }
+    if let habit = fact.habit { habitSwitch(habit) }
   }
 
   /// Whether the comment names the habit.

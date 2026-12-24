@@ -117,7 +117,7 @@ struct ReportsPrintBox: View {
   let model: PrintReportsModel
   let write: (Door.StudentId) -> Void
   @State private var page = 0
-  @State private var picture: ReportPaper?
+  @State private var picture: SheetPaper?
   @Environment(\.printPanel) private var printPanel
 
   private static let tall: CGFloat = 400
@@ -158,12 +158,11 @@ struct ReportsPrintBox: View {
     .font(.system(size: Look.textBase))
     .foregroundStyle(Look.text)
     .frame(width: 900, height: 640)
-    .task { picture = await ReportPaper.open(model.desk.resources) }
+    .task { picture = await SheetPaper.open(model.desk.resources, page: "report-page") }
     .task(id: Pictured(page: page, box: box, paper: model.state?.paper, version: picture == nil ? 0 : 1)) {
       await draw()
     }
     .onChange(of: box?.who) { page = 0 }
-    .onDisappear { picture?.close() }
     .sheet(
       isPresented: Binding {
         model.drafts != nil
@@ -183,15 +182,16 @@ struct ReportsPrintBox: View {
     guard let picture, let size = model.state?.paper, model.state?.box?.isCounting == false else { return }
     let html = await model.canvas.does("picture", ["\(page)"]) ?? ""
     let scale = Self.tall / (size == .legal ? 1342 : 1054)
-    _ = try? await picture.run(
-      "document.body.innerHTML = html; document.body.style.zoom = scale", ["html": html, "scale": scale])
+    _ = try? await picture.view.callAsyncJavaScript(
+      "document.body.innerHTML = html; document.body.style.zoom = scale", arguments: ["html": html, "scale": scale],
+      contentWorld: .defaultClient)
   }
 
   private func pictured(_ box: Rules.PrintBoxShown?) -> some View {
     let pages = Int(box?.pages ?? 0)
     return VStack(spacing: Look.space3) {
-      if let view = picture?.printed {
-        PictureShown(view: view)
+      if let picture {
+        PaperShown(paper: picture)
           .frame(width: Self.tall * 816 / (model.state?.paper == .legal ? 1342 : 1054), height: Self.tall)
           .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
           .accessibilityHidden(true)
@@ -284,14 +284,6 @@ struct ReportsPrintBox: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Look.noticeBg, in: .rect(cornerRadius: Look.radiusSm))
   }
-}
-
-/// A picture: the keyboard and the pointer pass it by.
-private struct PictureShown: NSViewRepresentable {
-  let view: NSView
-
-  func makeNSView(context: Context) -> NSView { view }
-  func updateNSView(_ view: NSView, context: Context) {}
 }
 
 /// Asked before a report goes to a family without a grade the teacher hasn't returned yet. The keyboard starts on Cancel,
