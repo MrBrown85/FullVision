@@ -6,7 +6,8 @@
  */
 import './setup.js';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { deleteForever, deleteWork, readDeleted, restoreDeleted, restoreRubric } from '../data-api/recentlyDeleted.ts';
+import { deleteForever, deleteWork, readDeleted, restoreDeleted } from '../data-api/recentlyDeleted.ts';
+import { readDeletedRubrics, restoreRubric } from '../data-api/deletedRubrics.ts';
 import { deleteRubric } from '../data-api/rubricDelete.ts';
 import { undoChange } from '../data-api/undo.ts';
 import { deleteModule } from '../data-api/workOrder.ts';
@@ -170,16 +171,11 @@ it('restoring an assessment brings back its rubric when that was deleted after i
   const [was, before] = [whole(), grades()];
   deleteWork(cid, aid);
   deleteRubric(cid, rubricId);
-  expect((await readDeleted(cid)).map(({ id, isNeeded }) => [id, isNeeded])).toEqual(
-    expect.arrayContaining([
-      [rubricId, true],
-      [aid, false],
-    ]),
-  );
+  expect(await readDeletedRubrics(cid)).toMatchObject([{ id: rubricId, isNeeded: true }]);
   await restoreDeleted(cid, aid);
   expect(inOrder(whole())).toEqual(inOrder(was));
   expect(differences(before, grades())).toEqual([]);
-  expect((await readDeleted(cid)).some(({ id }) => id === rubricId)).toBe(false);
+  expect(await readDeletedRubrics(cid)).toEqual([]);
 });
 
 it('a deleted rubric’s own Restore puts back its assessments, scores and grades', async () => {
@@ -203,11 +199,10 @@ it('a rubric past its 30 days stays while an assessment there needs it, and goes
   const key = `gb-deleted-rubrics-${cid}`;
   const held = JSON.parse(localStorage.getItem(key));
   localStorage.setItem(key, JSON.stringify(held.map(each => ({ ...each, at: each.at - 31 * 864e5 }))));
-  const there = async () => (await readDeleted(cid)).find(({ id }) => id === rubricId);
-  expect(await there()).toMatchObject({ kind: 'rubric', isNeeded: true });
+  expect(await readDeletedRubrics(cid)).toMatchObject([{ id: rubricId, isNeeded: true }]);
   // Earlier tests left others there that may be on it too.
-  for (const row of (await readDeleted(cid)).filter(({ kind }) => kind === 'work')) await deleteForever(cid, row);
-  expect(await there()).toBeUndefined();
+  for (const row of await readDeleted(cid)) await deleteForever(cid, row);
+  expect(await readDeletedRubrics(cid)).toEqual([]);
   expect(localStorage.getItem(key)).toBeNull();
 });
 

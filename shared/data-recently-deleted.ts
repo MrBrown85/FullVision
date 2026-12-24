@@ -207,6 +207,11 @@ export const RecentlyDeleted = {
     return (snap && snap.assessment.rubricId) || null;
   },
 
+  /** The rubrics Demo Mode's deleted pieces are on. Signed in, the server knows. */
+  rubricsHeld(cid: string): string[] {
+    return _isDemoSession() ? _demoLoad(cid).flatMap(s => s.assessment.rubricId || []) : [];
+  },
+
   /** The class's Recently Deleted, newest first. Signed in it is the server's, read once the waiting saves are sent;
    * offline, or when the read fails, { offline: true }.
    **/

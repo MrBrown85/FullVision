@@ -7,7 +7,8 @@ import './setup.js';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { clearClass, seedClass, settle, signIn, U } from './helpers/pin-save-paths.js';
 import { areRubricsKept, deleteRubric } from '../data-api/rubricDelete.ts';
-import { deleteWork, hasDeleted, restoreDeleted, restoreRubric } from '../data-api/recentlyDeleted.ts';
+import { restoreRubric } from '../data-api/deletedRubrics.ts';
+import { deleteWork, hasDeleted, restoreDeleted } from '../data-api/recentlyDeleted.ts';
 import { RecentlyDeleted } from '../shared/data-recently-deleted.ts';
 
 const [CID, AVA, LAB, QUIZ, RUBRIC, ROW] = [U(1), U(11), U(31), U(32), U(71), U(72)];
