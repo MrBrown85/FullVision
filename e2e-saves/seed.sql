@@ -1,8 +1,8 @@
 -- The save tests' made-up teacher and one made-up class (e2e-saves/README.md), made through the app's own write functions
 -- so every row is one the app could have written, as tests/db/seed.sql does. No real person is here.
 --
--- The teacher's sign-in must be there first: on this computer local-database.js makes it, and on a Supabase branch it is
--- added by hand (Authentication, Add user). Run it once, as postgres. Run again, it makes the class anew.
+-- The teacher's sign-in must be there first: on this computer local-database.js makes it, and on a Supabase branch
+-- fill-branch.mjs. Both run this, as postgres. Run again, it makes the class anew.
 
 begin;
 

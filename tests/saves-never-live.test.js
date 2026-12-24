@@ -1,5 +1,6 @@
 // The save tests write to whatever database they are pointed at, so they refuse the live one (e2e-saves/where.js).
 import { expect, test } from 'vitest';
+import { doorsTo } from '../e2e-saves/fill-branch.mjs';
 import { whereToSave } from '../e2e-saves/where.js';
 
 const REF = 'novsfeqjhbleyyaztmlh';
@@ -22,4 +23,13 @@ test('the save tests refuse the live database, by its address or its key, and an
     { FV_SAVES_PASSWORD: '' },
   ])
     expect(() => whereToSave({ ...branch, ...wrong }), JSON.stringify(wrong)).toThrow();
+});
+
+test('a branch is filled only at its own address, never the live one', () => {
+  const env = { ...branch, FV_SAVES_DB_PASSWORD: 'x' };
+  expect(doorsTo(env).map(door => door.PGUSER)).toEqual(['postgres.madeupbranchref', 'postgres.madeupbranchref']);
+  // Another tool's own settings can't point it anywhere else.
+  expect(doorsTo({ ...env, PGHOST: `db.${REF}.supabase.co`, DATABASE_URL: 'x' })).toEqual(doorsTo(env));
+  expect(() => doorsTo({ ...env, FV_SAVES_URL: `https://${REF}.supabase.co` })).toThrow('live database');
+  expect(() => doorsTo({ FV_SAVES_DB_PASSWORD: 'x' })).toThrow();
 });
