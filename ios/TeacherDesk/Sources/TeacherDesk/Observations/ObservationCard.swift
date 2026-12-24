@@ -13,7 +13,7 @@ struct ObservationCard: View {
       if let kind = card.type {
         let does = "\(Labels.filterBy) \(card.typeName)"
         Button {
-          model.filter(type: kind)
+          model.press(card) { model.filter(type: kind) }
         } label: {
           type
         }
@@ -115,7 +115,7 @@ struct ObservationCard: View {
           if !card.competency.isEmpty { link(card.competency).help(Labels.linkedCompetency) }
           ForEach(card.tags, id: \.id) { tag in
             Button {
-              model.filter(tag: tag.id)
+              model.press(card) { model.filter(tag: tag.id) }
             } label: {
               HStack(spacing: 5) {
                 if let colour = Look.given(tag.colour) {

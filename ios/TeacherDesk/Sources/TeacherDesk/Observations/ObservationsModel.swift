@@ -31,13 +31,20 @@ final class ObservationsModel {
   private(set) var flagged: (students: [Door.Student], words: String)?
   /// What the page asks as it opens (model/feed.ts, openFeed).
   @ObservationIgnored private var opened: Rules.FeedAsked?
+  /// How often a card has gone from under the button pressed on it: Filter then takes the keyboard.
+  private(set) var cardsGone = 0
+  /// The card pressed, and what was asked for then, until its own answer comes.
+  @ObservationIgnored private var pressed: (card: String, asked: Asked)?
   @ObservationIgnored private var isOpening = false
   @ObservationIgnored private var hasAskedForOlder = false
   @ObservationIgnored private var turn: Task<Void, Never>?
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
-  var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered, filters: filters) }
+  var asked: Asked { asked(at: desk.version) }
+  private func asked(at version: Int) -> Asked {
+    Asked(version: version, limit: limit, uncovered: uncovered, filters: filters)
+  }
   /// This page in today's FullVision.
   var today: URL { Today.at("/observations", [URLQueryItem(name: "course", value: classId.rawValue)]) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
@@ -46,8 +53,14 @@ final class ObservationsModel {
   func read() async throws {
     let rules = desk.door.rules
     try await askForOlder()
+    let choice = asked(at: 0)
     let now = try await rules.readObservations(classId, asked: try await toAsk(rules))
-    if !Task.isCancelled, shown != now { shown = now }
+    guard !Task.isCancelled else { return }
+    if shown != now { shown = now }
+    if let pressed, pressed.asked != choice {
+      self.pressed = nil
+      if !cards.contains(where: { $0.key == pressed.card }) { cardsGone += 1 }
+    }
   }
 
   /// Asks for the older notes this Mac may lack, once each visit, when the class is here (web/useFeed.ts, useOlder).
@@ -71,7 +84,13 @@ final class ObservationsModel {
     card.isCovered || !card.privacy.isEmpty && !uncovered.contains(card.key)
   }
 
-  func toggle(_ card: Rules.NoteCard) { uncovered.formSymmetricDifference([card.key]) }
+  func toggle(_ card: Rules.NoteCard) { press(card) { uncovered.formSymmetricDifference([card.key]) } }
+
+  /// A button on a card, whose change may take the card away.
+  func press(_ card: Rules.NoteCard, _ change: () -> Void) {
+    pressed = (card.key, asked(at: 0))
+    change()
+  }
 
   func showMore() {
     inTurn { [self] in

@@ -149,6 +149,40 @@ struct ObservationsFilterTests {
     #expect(model.shown?.feed.days.map(\.day) == [day])
   }
 
+  // F10: the keyboard goes to Filter when the card pressed goes, and only then.
+  @Test func aCardThatGoesWhenPressedSendsTheKeyboardToFilter() async throws {
+    let (page, model) = try await PageInWindow.filtering(mac)
+    defer { page.close() }
+    model.filter(type: .growth)
+    model.filter(type: .note)
+    try await settled(model) { $0.types.count == 2 }
+    try page.spoken.press("\(Labels.filterBy) Growth")
+    try await until { model.filters.types == [.note] && page.keyboardOn == Labels.filter }
+
+    // This one stays, and a search that takes it away later leaves the keyboard alone.
+    page.spoken.window.makeFirstResponder(nil)
+    let gone = model.cardsGone
+    try page.spoken.press("\(Labels.filterBy) Note")
+    try await settled(model) { $0.types.isEmpty }
+    model.search = "zqx"
+    try await model.read()
+    #expect(model.cards.isEmpty && model.cardsGone == gone && page.keyboardOn != Labels.filter)
+
+    // Hidden again, a private note is no longer found by its words.
+    model.search = ""
+    model.flipConcerns()
+    try await settled(model) { $0.openConcerns }
+    let secret = try #require(model.cards.first)
+    model.toggle(secret)
+    try await model.read()
+    model.search = try #require(model.cards.first { $0.key == secret.key }).text
+    try await model.read()
+    #expect(model.cards.contains { $0.key == secret.key } && model.cardsGone == gone)
+    model.toggle(secret)
+    try await until { page.keyboardOn == Labels.filter }
+    #expect(!model.cards.contains { $0.key == secret.key })
+  }
+
   // Leaving is the way out of every filter.
   @Test func theNextVisitStartsWithNone() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.observations))

@@ -21,6 +21,7 @@ struct FindBar: View {
       FilterChips(chips: chips) { isOnFilter = true }
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
+    .onChange(of: model.cardsGone) { isOnFilter = true }
   }
 
   private var search: some View {
