@@ -92,7 +92,7 @@ function settle(classId: ClassId, load: WorkLoad): void {
   quizzesReadAt.set(classId, Date.now());
   const takesNone = !GraderWork.workOnInClass(classId);
   if (takesNone) tookNone.set(classId, hasPage(classId));
-  if (takesNone && (load === 'failed' || load === 'partial') && mayHaveQuiz(classId)) owed.add(classId);
+  if (takesNone && (load === 'failed' || load === 'partial')) owed.add(classId);
   else owed.delete(classId);
 }
 

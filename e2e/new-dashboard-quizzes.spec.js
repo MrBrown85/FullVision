@@ -109,4 +109,6 @@ test('with Send Work off, a class known to have no quizzes says nothing when the
   await expect.poll(() => page.evaluate(() => window.__downs)).toBeGreaterThan(1);
   await change();
   await expect(titles(page)).toHaveText(NO_TO_GRADE);
+  // The card that says so is no link.
+  await expect(cards(page).getByText('To Grade')).toHaveCount(0);
 });
