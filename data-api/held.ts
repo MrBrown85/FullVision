@@ -149,11 +149,12 @@ function putMemberBack(was: Member, changed: readonly string[]): void {
   if (changed.includes('status')) putStatusBack(cell, was.parts['status']);
   for (const window of DIBELS_PERIODS.filter(each => changed.includes(each)))
     Grader.setDibels(classId, studentId, assessmentId, window, was.readings[window] ?? {});
+  // Before the Overall Comment, which goes on every row: a row the save left alone would look changed since.
+  const now = partsOf(cell);
   if (changed.includes('comment'))
     Grader.setOverallComment(classId, studentId, assessmentId, was.parts['comment'] ?? '');
   const rows = changed.filter(part => part.startsWith(ROW)).map(part => part.slice(ROW.length));
   clearRowComments(was, rows);
-  const now = partsOf(cell);
   // And a row that says what it did: Missing leaves a 0 on an empty one, and Clear Score gives a comment's a new day.
   const isTheirs = (entry: unknown) => {
     const id = textOf(fieldsOf(entry)['tagId']);
@@ -196,11 +197,20 @@ export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolea
   return !stillShared(cell, left, changed).some(part => since.includes(part));
 }
 
+/** Whether a Missing or Excused student has a mark, comment or tick of their own under it, from before the work was given
+    to a group. Taken off, the group's grade goes over it. The 0 Missing leaves is no mark. */
+const hasOwnUnder = (was: Held, { cell, parts }: Member): boolean =>
+  !was.shares.includes(cell.studentId) &&
+  Object.entries(parts).some(
+    ([part, says]) => part.startsWith(ROW) || says === 'ticked' || (part === 'comment' && says !== ''),
+  );
+
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
     one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
     One the save split off stays graded separately: their grade is their own, and back in the group they would lose it.
     Missing or Excused, put on or taken off one who has the group's grade, is undone as by hand: the grade may be a newer
-    one by now, or set aside. A score that is still what it was has its own day put back. */
+    one by now, or set aside. A mark of their own that was under it is put back instead. A score that is still what it
+    was has its own day put back. */
 export function putBack(cell: Cell, was: Held, left: Held, changed: readonly string[]): void {
   const { classId, studentId, assessmentId } = cell;
   const before = cellEntries(classId, studentId, assessmentId);
@@ -208,7 +218,7 @@ export function putBack(cell: Cell, was: Held, left: Held, changed: readonly str
   const isCopy = was.copies.includes(studentId) !== left.copies.includes(studentId) && reachedFrom(cell).length > 1;
   const status = partFor(studentId, 'status');
   const own = was.members.find(member => member.cell.studentId === studentId);
-  if (own && isCopy && parts.includes(status)) {
+  if (own && isCopy && !hasOwnUnder(was, own) && parts.includes(status)) {
     putStatusBack(cell, was.parts[status]);
     _groupWrite(classId, '', assessmentId, () => putMemberBack(own, []), arguments);
     return;
