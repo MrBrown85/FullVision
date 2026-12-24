@@ -124,10 +124,10 @@ function whyNot(classId: ClassId, id: AssessmentId): QuizAnswersCame | null {
 
 /** Null when the class can have quizzes. */
 async function whyNoQuizzes(classId: ClassId): Promise<'off' | 'paused' | 'failed' | null> {
-  const stateOf = () => _quizProbe[classId]?.state;
-  const was = stateOf();
+  const isHidden = () => ['missing', 'failed'].includes(textOf(_quizProbe[classId]?.state)); // `offersNewQuiz`
+  const was = isHidden();
   const hasThem = await probeQuizzes(classId);
-  if (stateOf() !== was) noteChoice(); // New Quiz comes or goes with it
+  if (isHidden() !== was) noteChoice(); // New Quiz comes or goes with it
   if (hasThem) return null;
   if (isSupabaseDegraded()) return 'paused';
   return _quizOnServer(classId) && _quizProbe[classId]?.state === 'failed' ? 'failed' : 'off';
