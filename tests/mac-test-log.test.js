@@ -45,6 +45,13 @@ describe('the Mac check, reading its tests’ log', () => {
     expect({ status, runs }).toEqual({ status: 0, runs: 1 });
   });
 
+  it('gives a Swift fatal error no second go, though it is the same signal', () => {
+    const ended = 'Tests/GraderInWindow.swift:16: Fatal error: Unexpectedly found nil\n';
+    const { status, runs, said } = check({ log: [ended, CRASHED], exit: 1 }, { log: [PASSED], exit: 0 });
+    expect(said).toContain(ended.trim());
+    expect({ status, runs }).toEqual({ status: 1, runs: 1 });
+  });
+
   it('gives a failed test no second go', () => {
     const failed = '✘ Test run with 3 tests in 1 suite failed after 1.000 seconds with 1 issue.\n';
     expect(check({ log: [HALF, failed], exit: 1 }, { log: [PASSED], exit: 0 })).toMatchObject({ status: 1, runs: 1 });

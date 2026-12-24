@@ -9,6 +9,11 @@ cd "$(dirname "$0")/.."
 if [ -z "${FV_MAC_TESTS_TURN:-}" ] && command -v lockf >/dev/null; then
   FV_MAC_TESTS_TURN=1 exec lockf -k -t 1500 /tmp/fullvision-mac-tests.lock bash ios/test-mac.sh "$@"
 fi
+# What earlier runs left in the temporary folder, once it is a day old: a run now clears up after itself (Scratch.swift),
+# but one that dies can't, and 110 GB of the tests' stores had filled this Mac's disk (Dec 24 2026). Only names the tests
+# make: a run's own folder, and, from before it had one, add-work-UUID and a folder named by a UUID with a store or the
+# data layer in it.
+bash ios/clear-test-files.sh "$(getconf DARWIN_USER_TEMP_DIR 2>/dev/null || true)"
 # Swift's test library is Xcode's: the Command Line Tools alone do not have it.
 case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *Xcode*) ;;
@@ -34,7 +39,8 @@ JS
 # Four tests at once in a package. Each test runs the web's data layer in its own JavaScript engine, and with every
 # test's engine asking for memory at the same moment the system's JavaScript library stops the run inside its own
 # allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often
-# the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
+# the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not,
+# nor does a Swift fatal error, which is signal 5 too but names a Swift file and its line (Dec 24 2026).
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
 # LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
 # character in it. The crash of Dec 23 2026 got no second go that way.
@@ -51,6 +57,10 @@ tested() {
       return 1
     fi
     LC_ALL=C grep -q 'unexpected signal code 5' "$log" || return 1
+    if LC_ALL=C grep -aE '\.swift:[0-9]+: Fatal error' "$log"; then
+      echo "::error::$package: a Swift fatal error stopped the tests before the end."
+      return 1
+    fi
     echo "::warning::$package: the JavaScript library stopped the tests (signal 5). Running them once more."
   done
   return 1
@@ -61,21 +71,31 @@ tested() {
 for package in TeacherKit TeacherDesk; do
   xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
 done
-jobs=()
-for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests' &
-  jobs+=($!)
-done
-for job in "${jobs[@]}"; do wait "$job"; done
+# Every group runs, whatever failed before it: one push then says all there is to fix.
+failed=
+run() { tested "$@" || failed=1; }
+# TeacherDesk's suites in three groups, one after another, each a run of its own. In one run of 403 tests what every page
+# leaves behind slowed those after it, and another two or three waits ran out each time (Dec 24 2026). A name is matched
+# whole, from its dot to its slash, as a test's own name can have any of these words in it. A new suite is in the last.
+ALONE='GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests'
+GRID='\.(Gradebook|ClassResults|PrintGrades|Grid|GradeColour|LookGiven)[A-Za-z]*/'
+PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper|QuizCount|PageReads)[A-Za-z]*/'
+tested TeacherKit &
+kit=$!
+run TeacherDesk --filter "$GRID" --skip "$ALONE"
+wait "$kit" || failed=1
+run TeacherDesk --filter "$PAGES" --skip "$ALONE"
+run TeacherDesk --skip "$ALONE|$GRID|$PAGES"
 # The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
-# the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
-tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
+# the app, and other tests open sheets. A new suite that opens one is named here and in ALONE.
+run TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
-tested TeacherDesk --filter GraderTests
+run TeacherDesk --filter GraderTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
-tested TeacherDesk --filter GradebookSpeedTests
+run TeacherDesk --filter GradebookSpeedTests
+[ -z "$failed" ] || exit 1
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   LC_ALL=C grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | LC_ALL=C sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
 fi
