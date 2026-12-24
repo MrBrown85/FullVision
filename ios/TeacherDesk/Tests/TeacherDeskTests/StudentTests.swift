@@ -27,7 +27,9 @@ struct StudentTests {
     let (student, figures) = (says.student, says.figures)
     try #require(!says.tags.isEmpty && says.facts.count == 3)
     let tags = says.tags.map { $0.code.isEmpty ? $0.words : "\($0.code) \($0.words)" }
-    for words in [student.name] + says.facts.map(\.text) + tags { #expect(page.has(words)) }
+    for words in [student.name] + says.facts.map(\.text) { #expect(page.has(words)) }
+    // Exactly: a tag's two parts are joined in the view, where Swift can print the parts' own code instead.
+    #expect(tags.filter { !page.spoken.words.contains($0) } == [])
     #expect(page.has(Labels.iep) == student.designations.contains(where: \.needsIep))
     #expect((figures.level == nil) == (style == "letter") && (figures.letter == nil) == (style == "proficiency"))
     if let level = figures.level { #expect(page.has("\(level.text), \(level.word)")) }
