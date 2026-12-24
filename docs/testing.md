@@ -25,6 +25,7 @@ npm run check:new           # the rebuild's code rules (docs/new-code.md)
 npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
+- A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
 - To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit>` also runs a commit without the fix, which must fail (`.github/workflows/proof.yml`). Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).
