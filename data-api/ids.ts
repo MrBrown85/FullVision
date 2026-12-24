@@ -1,5 +1,7 @@
 // An id for each kind of thing, so a class's id can't be handed over as a student's. A new item has a local id until the
 // server names it; changes.ts says when an id moves.
+import { _resolveKnownId } from './layer.ts';
+
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
 
@@ -43,3 +45,7 @@ export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter')
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
+
+/** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
+export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
+export const assessmentIdNow = (id: AssessmentId): AssessmentId => toAssessmentId(_resolveKnownId('assessment', id));

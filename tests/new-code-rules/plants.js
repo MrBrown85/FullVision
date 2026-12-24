@@ -1,6 +1,8 @@
 // One planted mistake per rule for the rebuild's code (docs/new-code.md). Each is a small file of its own beside a
 // clean page, SAMPLE. `at` is the file that must be reported, `says` part of what is said about it.
 const lines = (n, line) => Array.from({ length: n }, (_, i) => line(i)).join('\n') + '\n';
+const list = (tests, web, mac = '') =>
+  `**Its tests:** ${tests}.\n\n| # | What it does | Today's proof | Web | Mac |\n| - | - | - | - | - |\n| A1 | Opens on Scores | None found | ${web} | ${mac} |\n`;
 const component = body => `export function Planted() {\n${body}\n}\n`;
 
 /** A page as the rules want it. None of these files may be reported. */
@@ -15,10 +17,56 @@ export const SAMPLE = {
   'features/sample/model/rows.ts': `import type { Mark } from '../../../data-api/marks.ts';\n\nexport const passing = (marks: readonly Mark[]): Mark[] => marks.filter(m => m.mark >= 2);\n`,
   'features/sample/tests/rows.test.ts': `import { passing } from '../model/rows.ts';\n\nif (passing([]).length) throw new Error('none expected');\n`,
   'features/sample/web/Rows.tsx': `import { useState } from 'react';\nimport { saveMark, showMark, type Mark } from '../../../data-api/marks.ts';\nimport { Button } from '../../../ui/Button.tsx';\nimport { passing } from '../model/rows.ts';\n\nexport function Rows({ marks, onError }: { marks: Mark[]; onError: (e: unknown) => void }) {\n  const [open, setOpen] = useState(false);\n  const first = marks[0];\n  return (\n    <div>\n      <Button label="Show" onPress={() => setOpen(!open)} />\n      {open && passing(marks).map(m => <p key={m.studentId}>{showMark(m)}</p>)}\n      {first && <Button label="Save" onPress={() => { saveMark(first).catch(onError); }} />}\n    </div>\n  );\n}\n`,
+  'docs/plans/sample-parity.md': list('`e2e/new-sample.spec.js`, `ios/Sample*.swift`', '✓', '✓'),
+  'e2e/new-sample.spec.js': `test('opens (A1-A2)', () => {\n  expect(1).toBe(1);\n});\n`,
+  'ios/SampleTests.swift': `  // A1: it opens on Scores.\n  @Test func opens() { #expect(true) }\n`,
   'app/main.tsx': `import { Rows } from '../features/sample/web/Rows.tsx';\n\nconst page = <Rows marks={[]} onError={e => console.error(e)} />;\nif (!page) throw new Error('no page');\n`,
 };
 
 const plant = (rule, at, text, says, also = {}) => ({ rule, at, says, files: { [at]: text, ...also } });
+
+/* Tests that name A1 and prove nothing: empty, turned off, or commented out. */
+const CHECK = '{ expect(1).toBe(1); }';
+const NO_PROOF = [
+  ['an empty test', 'js', `test('opens (A1)', () => {});`],
+  ['a test whose check is a comment and a string', 'js', `test('opens (A1)', () => { /* ${CHECK} */ '${CHECK}'; });`],
+  ['an expect with no matcher', 'js', `test('opens (A1)', () => { expect(1); });`],
+  ...['it.skip', 'test.skip', 'test.fixme', 'test.fail', 'it.todo', 'xit', 'it.skipIf(true)', 'it.skip.each([1])'].map(
+    call => [`a test under ${call}`, 'js', `${call}('opens (A1)', () => ${CHECK});`],
+  ),
+  ['a test todo with no body', 'js', `test.todo('opens (A1)');`],
+  ['a test in a skipped describe', 'js', `describe.skip('page', () => { it('opens (A1)', () => ${CHECK}); });`],
+  ['a test skipped by its options', 'js', `it('opens (A1)', { skip: true }, () => ${CHECK});`],
+  ['a test that skips itself', 'js', `test('opens (A1)', () => { test.skip(); expect(1).toBe(1); });`],
+  ['a test commented out', 'js', `// test('opens (A1)', () => ${CHECK});`],
+  ['a test commented out as a block', 'js', `/*\ntest('opens (A1)', () => ${CHECK});\n*/`],
+  ['a test inside a string', 'js', `const text = \`\ntest('opens (A1)', () => ${CHECK});\n\`;`],
+  ['an empty Swift test', 'swift', `@Test("A1: opens") func opens() { /* #expect(true) */ }`],
+  ['a disabled Swift test', 'swift', `@Test("A1: opens", .disabled()) func opens() { #expect(true) }`],
+  [
+    'a test in a disabled Swift suite',
+    'swift',
+    `@Suite(.disabled()) struct S {\n@Test("A1: a") func a() { #expect(true) }\n}`,
+  ],
+  [
+    'a Swift test commented out',
+    'swift',
+    `// @Test("A1: opens") func opens() { #expect(true) }\n@Test func other() { #expect(true) }`,
+  ],
+  ['a Swift test commented out as a block', 'swift', `/*\n@Test("A1: opens") func opens() { #expect(true) }\n*/`],
+].map(([rule, kind, text], i) => {
+  const test = `e2e/no-proof-${i}.${kind === 'js' ? 'spec.js' : 'swift'}`;
+  const ticks = kind === 'js' ? ['✓', ''] : ['', '✓'];
+  return plant(
+    `a tick on ${rule}`,
+    `docs/plans/no-proof-${i}-parity.md`,
+    list(`\`${test}\``, ...ticks),
+    'test names this line',
+    {
+      [test]: text + '\n',
+    },
+  );
+});
 
 /** A package the planted copy lists and nothing uses. */
 export const UNUSED_PACKAGE = { 'left-over-package': '*' };
@@ -270,6 +318,15 @@ export const PLANTS = [
       'features/sample/tests/spare.test.ts': `import { used } from '../../../data-api/spare.ts';\nif (!used) throw new Error('x');\n`,
     },
   ),
+  {
+    rule: 'a block of code copied from another file',
+    at: 'ui/copied.ts',
+    says: '8 lines of code are also at ui/block.ts:2. Share it',
+    files: {
+      'ui/block.ts': `export const first = [\n${lines(8, i => `  'line ${i}',`)}];\n`,
+      'ui/copied.ts': `export const second = [\n${lines(8, i => `  'line ${i}',`)}];\n`,
+    },
+  },
   { rule: 'a package nothing uses', at: 'package.json', says: 'left-over-package', files: {} },
   plant(
     'a package nothing lists',
@@ -331,5 +388,36 @@ export const PLANTS = [
     'ui/Unknown.module.css',
     `.unknown {\n  colour: var(--text);\n}\n`,
     'property-no-unknown',
+  ),
+  // A page's list
+  ...NO_PROOF,
+  plant(
+    'a tick no web test names, though one names A12 and AB1, and another is of its Mac app',
+    'docs/plans/web-tick-parity.md',
+    list('`e2e/new-web-tick.spec.js`, `ios/WebTick*.swift`', '✓'),
+    'A1, Web ("Opens on Scores"): No web test names this line. Name it in the title of the test that proves it, or take the tick off.',
+    {
+      'e2e/new-web-tick.spec.js': `test('opens (A12, AB1, Sample A1)', () => {\n  expect(1).toBe(1);\n});\n`,
+      'ios/WebTickTests.swift': `  @Test("A1: it opens on Scores") func opens() { #expect(true) }\n`,
+    },
+  ),
+  plant(
+    'a tick no Swift test names, though a comment inside one does',
+    'docs/plans/mac-tick-parity.md',
+    list('`ios/MacTick*.swift`', '', '✓'),
+    'A1, Mac ("Opens on Scores"): No Swift test names this line.',
+    { 'ios/MacTickTests.swift': `  @Test func opens() {\n    // A1: it opens on Scores.\n    #expect(true)\n  }\n` },
+  ),
+  plant(
+    'a list with a tick that names no tests of its own',
+    'docs/plans/no-tests-parity.md',
+    list('none yet', '✓'),
+    'Say which tests are its own',
+  ),
+  plant(
+    'a tick still down as owed once a test names it',
+    'docs/plans/ticks-owed.json',
+    '["Web sample A1"]\n',
+    '"Web sample A1" is owed no more. Take it out.',
   ),
 ];

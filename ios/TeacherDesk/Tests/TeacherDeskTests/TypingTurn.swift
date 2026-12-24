@@ -1,0 +1,25 @@
+import AppKit
+
+/// SwiftUI has one editor for every text box in the app, so a box that takes the keyboard takes it from any other
+/// window's: a sign-in form does as it appears. While one test types, the other tests' windows leave their boxes be.
+@MainActor
+enum TypingTurn {
+  private static weak var window: NSWindow?
+
+  static func take(_ own: NSWindow) async throws {
+    while !isFree(for: own) { try await Task.sleep(for: .milliseconds(20)) }
+    window = own
+  }
+
+  static func end(_ own: NSWindow) { if window === own { window = nil } }
+
+  static func isFree(for own: NSWindow) -> Bool { window == nil || window === own }
+}
+
+/// A test's window. It gives a text box the keyboard when no other test is typing.
+class TestWindow: NSWindow {
+  override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+    if responder is NSTextField, !TypingTurn.isFree(for: self) { return false }
+    return super.makeFirstResponder(responder)
+  }
+}

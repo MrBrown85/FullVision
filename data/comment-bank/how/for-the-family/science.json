@@ -1,0 +1,191 @@
+{
+  "group": "For the Family",
+  "subjects": ["science"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f05", "text": "At home, you can ask {him} to explain how one thing in the kitchen works." },
+        { "id": "f06", "text": "At home, you can ask {him} what question the class is trying to answer this week." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f35",
+          "text": "You can ask {him} to explain one science idea from class using something in your home."
+        },
+        {
+          "id": "f36",
+          "text": "If {he} [mentions|mention] an experiment, ask what the class expected to happen and what did."
+        },
+        {
+          "id": "f37",
+          "text": "Ask {him} to explain why something everyday happens, such as why ice floats or bread rises."
+        },
+        {
+          "id": "f38",
+          "text": "When a science topic is in the news, ask {him} whether the class has talked about it."
+        },
+        { "id": "f39", "text": "It helps to ask {him} what the class last measured and what the numbers showed." },
+        { "id": "f40", "text": "Ask {him} which science idea from class surprised {him} most and why." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f112",
+          "text": "At home, you can ask {him} what question an experiment in class was trying to answer.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "f113",
+          "text": "If {he} [notices|notice] something odd at home, ask what {he} [predicts|predict] is causing it.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "f114",
+          "text": "Ask {him} to turn something {he} [wonders|wonder] about into a question that could be tested.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "f115",
+          "text": "When something surprises you both, you can ask {him} what {he} [expects|expect] to happen next and why.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "f116",
+          "text": "One thing to try: ask {him} to guess the result of something small before you both see it.",
+          "when": { "nextSkill": "questioning" }
+        },
+        {
+          "id": "f117",
+          "text": "At home, you can ask {him} how {he} would test which of two things lasts longer.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f118",
+          "text": "If {he} [describes|describe] an experiment, ask what was kept the same and what was changed.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f119",
+          "text": "Ask {him} to plan a fair test of something small, such as which cup keeps a drink warm longest.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f120",
+          "text": "When {he} [measures|measure] something at home, you can ask how {he} would record it in class.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f121",
+          "text": "It helps to ask {him} what makes a test fair and what would make it unfair.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f122",
+          "text": "At home, you can ask {him} what pattern the numbers from an experiment showed.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "f123",
+          "text": "If {he} [brings|bring] home a graph, ask what each line or bar means.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "f124",
+          "text": "Ask {him} to explain what the class last measured and what the results showed.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "f125",
+          "text": "When a chart appears in the news, you can ask {him} what it shows and what it leaves out.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "f126",
+          "text": "You could invite {him} to explain one table of numbers from class in plain words.",
+          "when": { "nextSkill": "processing" }
+        },
+        {
+          "id": "f127",
+          "text": "At home, you can ask {him} how certain the class is about a result and how to be more certain.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "f128",
+          "text": "If {he} [describes|describe] an experiment, ask what could have gone wrong with it.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "f129",
+          "text": "Ask {him} what {he} would change to make an experiment from class more reliable.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "f130",
+          "text": "When an ad makes a claim about food, you can ask {him} how {he} would test it.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "f131",
+          "text": "It helps to ask {him} whether one result from class would be the same on a second try.",
+          "when": { "nextSkill": "evaluating" }
+        },
+        {
+          "id": "f132",
+          "text": "At home, you can ask {him} where one science idea from class appears in daily life.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "f133",
+          "text": "If {he} [explains|explain] an idea from class, ask how it could solve a problem at home.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "f134",
+          "text": "Ask {him} how something in your home works, using an idea from {course}.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "f135",
+          "text": "When something breaks, cooks or freezes, you can ask {him} what science explains it.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "f136",
+          "text": "You could invite {him} to name one science idea that a cook, a nurse or a builder uses.",
+          "when": { "nextSkill": "applying" }
+        },
+        {
+          "id": "f137",
+          "text": "At home, you can ask {him} to explain a result from class using the science words for it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f138",
+          "text": "If {he} [shows|show] you a lab report, ask what the graph is meant to show a reader.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f139",
+          "text": "Ask {him} to explain an experiment so clearly that you could repeat it.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f140",
+          "text": "When {he} [uses|use] a science word, you can ask what it means in plain words.",
+          "when": { "nextSkill": "communicating" }
+        },
+        {
+          "id": "f141",
+          "text": "One thing to try: ask {him} to describe a graph from class without showing it to you.",
+          "when": { "nextSkill": "communicating" }
+        }
+      ]
+    }
+  }
+}

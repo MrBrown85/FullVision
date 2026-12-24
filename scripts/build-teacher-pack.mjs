@@ -27,12 +27,14 @@ import { build } from 'vite';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // The app's build (ios/TeacherApp.xcodeproj, Pack the Web's Data Layer) writes it into the app with --out.
 export const OUT = 'ios/build/teacher-pack';
+const BANK = 'curriculum_by_course.json';
+const ORDER = 'teacher-mobile/entry.js';
 const LAST = '../shared/rubric-scale.ts';
 const ENTRY = '\0teacher-pack-entry';
 
 /** The phone page's own imports, in order, up to the rubric scale, as paths from the repo's root. */
 export function packedFiles(root = ROOT) {
-  const text = readFileSync(resolve(root, 'teacher-mobile/entry.js'), 'utf8');
+  const text = readFileSync(resolve(root, ORDER), 'utf8');
   const all = [...text.matchAll(/^import '([^']+)';$/gm)].map(m => m[1]);
   const end = all.indexOf(LAST);
   if (end < 0) throw new Error('teacher-mobile/entry.js no longer imports ' + LAST + ': say where the pack ends.');
@@ -43,7 +45,7 @@ export function packedFiles(root = ROOT) {
     .map(p => p.slice(3));
 }
 
-/** The packed file's text and its fingerprint. */
+/** The packed file's text, its fingerprint, and every file the app's copy is made from but the sample class's (assets/sample-*). */
 export async function packTeacherPack() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -92,7 +94,7 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/start.mjs',
   ]);
   const mark = `\nglobalThis.FullVisionTeacher.fingerprint = '${packed.fingerprint}';\n`;
-  return { ...packed, text: packed.text + mark };
+  return { ...packed, text: packed.text + mark, sources: [...packed.sources, ORDER, BANK] };
 }
 
 /** `files`, run in that order, as one file's text, with the styles they use, the fingerprint and the source files behind it. */
@@ -141,7 +143,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, OUT));
     mkdirSync(dir, { recursive: true });
     writeFileSync(resolve(dir, 'teacher-pack.js'), text);
-    copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
+    copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
     // The sample class's pictures, recordings and files, which the web page reads from the site.
     for (const name of readdirSync(resolve(ROOT, 'assets')).filter(n => n.startsWith('sample-'))) {
       cpSync(resolve(ROOT, 'assets', name), resolve(dir, 'assets', name), { recursive: true });

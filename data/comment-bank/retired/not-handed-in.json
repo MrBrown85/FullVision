@@ -1,0 +1,90 @@
+{
+  "group": "Not Handed In",
+  "sets": {
+    "as-worded": {
+      "every": { "claims": ["notHandedIn"], "src": "new" },
+      "sentences": [
+        { "id": "m02", "text": "{missingTitle} is the one assignment not handed in.", "needs": ["missingTitle"] },
+        { "id": "m03", "text": "There is one assignment not handed in, {missingTitle}.", "needs": ["missingTitle"] },
+        { "id": "m04", "text": "The one assignment not handed in is {missingTitle}.", "needs": ["missingTitle"] },
+        {
+          "id": "m05",
+          "text": "{He} [has|have] one assignment not handed in: {missingTitle}.",
+          "needs": ["missingTitle"]
+        },
+        {
+          "id": "m06",
+          "text": "This term, one assignment is not handed in: {missingTitle}.",
+          "needs": ["missingTitle"]
+        },
+        { "id": "m07", "text": "{missingTitles} are the two assignments not handed in.", "needs": ["missingTitles"] },
+        {
+          "id": "m08",
+          "text": "There are two assignments not handed in, {missingTitles}.",
+          "needs": ["missingTitles"]
+        },
+        {
+          "id": "m09",
+          "text": "{He} [has|have] two assignments not handed in: {missingTitles}.",
+          "needs": ["missingTitles"]
+        },
+        { "id": "m10", "text": "The two assignments not handed in are {missingTitles}.", "needs": ["missingTitles"] },
+        {
+          "id": "m11",
+          "text": "This term, two assignments are not handed in: {missingTitles}.",
+          "needs": ["missingTitles"]
+        },
+        {
+          "id": "m12",
+          "text": "This term, {missingCount} assignments are not handed in.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m13",
+          "text": "{He} [has|have] {missingCount} assignments not handed in.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m14",
+          "text": "There are {missingCount} assignments not handed in this term.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m15",
+          "text": "The work not handed in this term totals {missingCount} assignments.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m16",
+          "text": "The number of assignments not handed in is {missingCount}.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m17",
+          "text": "This term, {missingCount} assignments are not handed in, including {missingGroup}.",
+          "needs": ["missingCount", "missingGroup"]
+        },
+        {
+          "id": "m18",
+          "text": "{He} [has|have] {missingCount} assignments not handed in, including {missingGroup}.",
+          "needs": ["missingCount", "missingGroup"]
+        },
+        {
+          "id": "m19",
+          "text": "There are {missingCount} assignments not handed in, {missingGroup} among them.",
+          "needs": ["missingCount", "missingGroup"]
+        },
+        {
+          "id": "m20",
+          "text": "Among the {missingCount} assignments not handed in are {missingGroup}.",
+          "needs": ["missingCount", "missingGroup"]
+        },
+        {
+          "id": "m21",
+          "text": "The {missingCount} assignments not handed in this term include {missingGroup}.",
+          "needs": ["missingCount", "missingGroup"]
+        }
+      ]
+    }
+  }
+}
