@@ -2,7 +2,7 @@
 // be late, or not come. Every name and picture is made up.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
-import { grader, grid, openGrader, step } from './new-grader.js';
+import { grader, grid, openGrader, status, step } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
 import { ALICE, server, workSeed } from './work-stand-in.js';
 
@@ -287,6 +287,7 @@ test('on a phone the chip that opens work covers nothing beside it, and nothing 
 test('at 600 px the chip that says what came in stays, and Late goes (B23)', async ({ page }) => {
   const seed = workSeed(1);
   seed.assessments[0].dueDate = '2026-11-04';
+  seed.submissions.pop();
   await open(page, { seed });
   await openGrader(page, 'Alice Anderson', 'Piece 1');
   const bar = grader(page).locator('header');
@@ -296,6 +297,13 @@ test('at 600 px the chip that says what came in stays, and Late goes (B23)', asy
   await page.setViewportSize({ width: 600, height: 900 });
   await expect(bar.getByText('Handed In Nov 5')).toBeVisible();
   await expect(bar.getByText('Late', { exact: true })).toBeHidden();
+  // With nothing in it says so there too.
+  await step(page, 'Next').click();
+  await expect(bar.getByRole('button', { name: /^Not In/ })).toBeVisible();
+  for (const words of ['Missing', 'Excused']) {
+    await status(page, words).click();
+    await expect(bar.getByRole('button', { name: words })).toBeVisible();
+  }
 });
 
 for (const key of ['Enter', 'Space'])
