@@ -55,12 +55,12 @@ struct StudentTabsTests {
         (() => {
           const line = getSections('sci8')[0].tags[0].id;
           addQuickOb('sci8', 'st1', '\(Self.concern)', [], 'concern', null, null, { competencyId: line });
-          const about = { id: 'qa', kind: 'about_me', is_on: true, title: 'About Me', questions: [
-            { id: 'qa-1', position: 1, kind: 'text', prompt: 'Anything else?', teacher_only: true }] };
-          localStorage.setItem('gb-questionnaires-sci8', JSON.stringify([about]));
-          localStorage.setItem('gb-responses-sci8', JSON.stringify({ qa: { st1: [{ id: 'r1',
-            submitted_at: '2026-10-04T18:00:00Z',
-            answers: { 'qa-1': { num: null, text: '\(Self.note)', json: null } } }] } }));
+          const about = Questionnaires.list('sci8').find(one => one.kind === 'about_me');
+          const asked = about.questions.find(one => one.teacher_only);
+          const answers = { [asked.id]: { num: null, text: '\(Self.note)', json: null } };
+          const all = JSON.parse(localStorage.getItem('gb-responses-sci8') || '{}');
+          all[about.id] = { st1: [{ id: 'r1', submitted_at: '2026-10-04T18:00:00Z', answers }] };
+          localStorage.setItem('gb-responses-sci8', JSON.stringify(all));
         })()
         """)
     defer { page.close() }
