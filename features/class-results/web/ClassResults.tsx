@@ -23,6 +23,8 @@ export interface Ways {
   readonly editPage: (assessmentId: AssessmentId) => string;
   readonly printPage: (assessmentId: AssessmentId) => string;
   readonly observationsPage: string;
+  /** Opens another class's Gradebook. */
+  readonly openGradebook: (classId: ClassId) => void;
   /** A quiz, at one of its questions. */
   readonly questionPage: (assessmentId: AssessmentId, questionId: QuestionId) => string;
 }
@@ -58,13 +60,14 @@ export function ClassResults(props: Props): ReactNode {
   const [last, setLast] = useState(now);
   if (now && now !== last) setLast(now);
   if (!last) return null;
-  const { studentPage, observationsPage } = ways;
+  const { studentPage, observationsPage, openGradebook } = ways;
   const page = {
     classId,
     assessmentId,
     students,
     studentPage,
     observationsPage,
+    openGradebook,
     questionPage: (questionId: QuestionId) => ways.questionPage(assessmentId, questionId),
     observe: (whom: readonly Student[], opener: HTMLElement) => observe(whom, last, opener),
   };

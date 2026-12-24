@@ -13,6 +13,8 @@ it('says which classes took the terms and which did not, and nothing when all di
   expect(said[1]).toMatch(/^Not saved in .*It couldn’t be loaded, so its terms were left as they were\.$/);
   const none = termsSavedSays({ saved: [], notSaved: [one, two].map(classId => ({ classId, why: 'not tried' })) });
   expect(none).toHaveLength(2);
+  const wrong = { classId: one, why: 'not taken', problem: 'Term 1 and Term 2 overlap.' } as const;
+  expect(termsSavedSays({ saved: [], notSaved: [wrong] })).toEqual(['Terms not saved: Term 1 and Term 2 overlap.']);
 });
 
 it('saves nothing to a class that isn’t theirs, nor to the others asked for with it', async () => {

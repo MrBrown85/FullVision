@@ -1712,7 +1712,7 @@ export function _workUploadAbandon(key: string) {
 
 /* A start that came to nothing: its photos go, unless no screen waits for the answer and this app keeps them. */
 export function _workCouldNotStart(key: string, quiet?: boolean) {
-  var told = !_workAwaited[key];
+  const told = !_workAwaited[key];
   if (told && keepWork(key, { result: 'store_failed' })) return Promise.resolve({ result: 'store_failed' });
   return _workUploadAbandon(key).then(function () {
     if (told && !quiet) _workNoteDropped();

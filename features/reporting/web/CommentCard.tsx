@@ -17,7 +17,7 @@ import { BasisBar } from './BasisBar.tsx';
 import css from './CommentCard.module.css';
 import { ApprovedChanges, HabitNote, TwinNote } from './CommentNotes.tsx';
 import { CommentText } from './CommentText.tsx';
-import { useKeys } from './useKeys.ts';
+import { isUnderSheet, useKeys } from './useKeys.ts';
 import { useWriting } from './writing.ts';
 
 /** The Teacher Comment: this report's, to write, and the ones before it, to read. */
@@ -31,6 +31,7 @@ export function CommentCard(props: {
 }) {
   const card = cardOf(props.comment, props.reports, props.tab);
   const { earlier, tabs, approved } = card;
+  const [isAsked, setIsAsked] = useState(false);
   const beside = (
     <div className={css['beside']}>
       {tabs.length > 0 && (
@@ -43,7 +44,7 @@ export function CommentCard(props: {
           onChoose={props.onTab}
         />
       )}
-      {!earlier && <GenerateButton />}
+      {!earlier && <GenerateButton onNoMarks={() => setIsAsked(true)} />}
     </div>
   );
   return (
@@ -53,7 +54,11 @@ export function CommentCard(props: {
           {approved}
         </span>
       )}
-      {earlier ? <Earlier card={card} /> : <ThisReport approvedOn={props.comment.approvedOn} onBank={props.onBank} />}
+      {earlier ? (
+        <Earlier card={card} />
+      ) : (
+        <ThisReport approvedOn={props.comment.approvedOn} onBank={props.onBank} isAsked={isAsked} />
+      )}
     </Card>
   );
 }
@@ -69,19 +74,19 @@ const Earlier = ({ card }: { readonly card: CommentOnCard }) => (
   </>
 );
 
-function GenerateButton() {
+function GenerateButton({ onNoMarks }: { readonly onNoMarks: () => void }) {
   const { desk, tell } = useWriting();
   const isAgain = desk.words !== '';
   const press = () => {
     const told = generate(desk);
-    if (told !== 'noMarks') tell(told);
+    if (told === 'noMarks') onNoMarks();
+    else tell(told);
   };
   return (
     <button
       type="button"
       className={css[isAgain ? 'again' : 'generate']}
       title={isAgain ? LABELS.generateAgainTip : LABELS.generateTip}
-      disabled={hasNoMarks(desk.facts)}
       onClick={press}
     >
       {isAgain && <Icon name="again" />}
@@ -92,11 +97,14 @@ function GenerateButton() {
 
 function ThisReport(props: {
   readonly approvedOn: string;
+  /** Generate has been pressed with nothing to draft from. */
+  readonly isAsked: boolean;
   readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
 }) {
   const { desk, studentName, picked } = useWriting();
   const [caret, setCaret] = useState<number | null>(null);
   const basis = basisSwitch(desk);
+  const isNothing = props.isAsked && hasNoMarks(desk.facts);
   const openBank = (opener: HTMLElement) => {
     const gap = caret === null ? desk.rows.length : gapAt(desk.rows, caret);
     setCaret(null);
@@ -107,12 +115,12 @@ function ThisReport(props: {
       <ApprovedChanges approvedOn={props.approvedOn} />
       {basis && <BasisBar basis={basis} />}
       <TwinNote />
-      {hasNoMarks(desk.facts) && (
+      {isNothing && (
         <p role="status" className={css['none']}>
           {`No marked work for ${studentName} yet, so there is nothing to draft from. You can write the comment yourself.`}
         </p>
       )}
-      <CommentText onCaret={setCaret} />
+      <CommentText onCaret={setCaret} isNothing={isNothing} />
       {!desk.words && <p className={css['rated']}>{`${countRated(desk)} ${LABELS.habitsRated}`}</p>}
       <HabitNote />
       {desk.words && <Foot onBank={openBank} />}
@@ -125,6 +133,7 @@ function Foot({ onBank }: { readonly onBank: (opener: HTMLElement) => void }) {
   const [isCopied, copy] = useCopied(words);
   useKeys(event => {
     if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.key.toLowerCase() !== 'c') return;
+    if (isUnderSheet()) return;
     event.preventDefault();
     copy();
   });

@@ -5,7 +5,7 @@ import { commentBank, engine, slotOf } from '../../../data-api/commentEngine.ts'
 import type { Told } from './act.ts';
 import { removeSentence } from './act.ts';
 import type { ClassLineKind } from './classLines.ts';
-import { lineOfClass, LINE_STEPS, supportMenu } from './classLines.ts';
+import { lineOfClass, LINE_STEPS, putClosing, supportMenu } from './classLines.ts';
 import type { Desk } from './desk.ts';
 import { commit, usesOf } from './desk.ts';
 import type { BoxKey } from './parts.ts';
@@ -91,6 +91,8 @@ function preview(sentence: BankSentence, context: Context, words: Readonly<Recor
   return engine().fillSentence({ ...sentence, text }, filled, isFirst);
 }
 
+const CLOSING_ID = 'class:closer';
+
 /** The class's own lines: they have no cases, and every one fits. */
 function classCases(desk: Desk, { part, search }: BankAsk, course: string): BankView {
   const isLine = (kind: ClassLineKind, text: string) =>
@@ -103,7 +105,7 @@ function classCases(desk: Desk, { part, search }: BankAsk, course: string): Bank
           .choices.filter(({ isOn }) => isOn)
           .map(({ id, text }) => ({ ...plain, id, text, isIn: isLine('support', text) }))
       : closing
-        ? [{ ...plain, id: 'class:closer', text: closing, isIn: isLine('closing', closing) }]
+        ? [{ ...plain, id: CLOSING_ID, text: closing, isIn: isLine('closing', closing) }]
         : [];
   const found = lines.filter(({ text }) => text.toLowerCase().includes(search.trim().toLowerCase()));
   const cases = found.length ? [{ id: 'class', name: course, isOwn: true, lines: found }] : [];
@@ -215,13 +217,18 @@ export const countFitting = ({ context }: Desk, part: PartId): number =>
 const usualPlace = (rows: readonly Row[], step: string): number =>
   rows.map(row => row.step !== null && stepAt(row.step) <= stepAt(step)).lastIndexOf(true) + 1;
 
-/** Adds the sentence, and takes no other's place. `gap`: how many sentences come before it, null for its usual place. */
-export function putFromBank(desk: Desk, { id, text, fits }: BankLine, gap: number | null): string {
+/** Adds the sentence, and takes no other's place. `gap`: how many sentences come before it, null for its usual place.
+    `asked`: the Required part the bank was opened for, which the first one put in fills. */
+export function putFromBank(desk: Desk, line: BankLine, gap: number | null, asked = ''): string {
   const { rows, context } = desk;
+  const { id, text, fits } = line;
+  if (id === CLOSING_ID) return putClosing(desk, text, gap);
   const sentence = sentenceNamed(id, context);
-  const step = sentence && commentBank().stepOf(sentence);
-  if (!sentence || !step) return '';
-  const row = fits ? { ...bankRow(sentence, context, step), isPicked: true } : typedRow(text, { from: id });
+  const own = sentence && commentBank().stepOf(sentence);
+  if (!sentence || !own) return '';
+  const part = asked && !rows.some(row => row.step === asked) ? asked : null;
+  const step = part ?? own;
+  const row = fits ? { ...bankRow(sentence, context, step), isPicked: true } : typedRow(text, { from: id, step: part });
   commit(desk, insertAt(rows, gap ?? usualPlace(rows, step), row), { isOrdered: true });
   return row.id;
 }

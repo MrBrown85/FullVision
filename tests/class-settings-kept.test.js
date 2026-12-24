@@ -2,7 +2,7 @@
  * What Class Settings saves, on Demo Mode's class: a class list changes only the students it names and takes nothing off
  * them, a grading choice is counted before it is saved, and what students see changes only for those picked.
  */
-import { CID, useDemoClass } from './helpers/demo-class.js';
+import { CID, setStyle, useDemoClass } from './helpers/demo-class.js';
 import { signIn } from './helpers/pin-save-paths.js';
 import { expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
@@ -13,6 +13,8 @@ import { changePage } from '../data-api/pageSwitches.ts';
 import { readSent } from '../data-api/reflectAnswers.ts';
 import { saveStudentDetails } from '../data-api/classStudents.ts';
 import { askSetup } from '../features/class-settings/model/grading.ts';
+import { changeCategory, editPercent } from '../features/class-settings/model/percentDraft.ts';
+import { askPercent } from '../features/class-settings/model/percentWords.ts';
 
 useDemoClass();
 const students = () => JSON.parse(JSON.stringify(getStudents(CID)));
@@ -97,4 +99,18 @@ it('puts each answer under the student who gave it (N3)', () => {
     }
   }
   expect(read).toBeGreaterThan(3);
+});
+
+it('a changed Calculation names the term that has ended, and its button is Change (U28)', () => {
+  setStyle('both');
+  saveReportingTerms(CID, [{ ordinal: 1, label: 'Fall', starts_on: '2020-01-01', ends_on: '2020-02-01' }]);
+  noteChoice();
+  const draft = editPercent(CID);
+  const [first, second] = draft.categories;
+  const asked = change => askPercent(CID, { ...draft, categories: change });
+  const flipped = draft.categories.map(each => ({ ...each, mode: each.mode === 'points' ? 'percent' : 'points' }));
+  expect(asked(flipped)).toMatchObject({ title: 'Change the Course %?', yes: 'Change' });
+  expect(asked(flipped).words.join()).toContain('including Fall, which has already ended');
+  const weights = changeCategory(changeCategory(draft, first.id, { weight: 90 }), second.id, { weight: 5 });
+  expect(askPercent(CID, weights)).toMatchObject({ yes: 'Save' });
 });
