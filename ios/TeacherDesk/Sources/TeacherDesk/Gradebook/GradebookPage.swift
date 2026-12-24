@@ -269,10 +269,7 @@ private struct EmptyGradebook: View {
     switch empty.wayOut {
     case .addStudents:
       if let classId = model.desk.classId {
-        let asks = [
-          URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "manage", value: "students"),
-        ]
-        Link(Labels.addStudents, destination: Today.at("/dashboard", asks)).buttonStyle(.bordered)
+        Button(Labels.addStudents) { model.desk.place = .classSettings(classId, tab: "students") }
       }
     case .clearSearch:
       Button(Labels.clearSearch) { model.search = "" }

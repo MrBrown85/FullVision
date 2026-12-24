@@ -278,15 +278,14 @@ struct GradebookFrameProofTests {
     try await until { counts().count == 4 && counts()[1] == before[1].map { $0 - 1 } }
   }
 
-  // B17: + New Assessment opens today's assessment form, on this class.
+  // B17: + New Assessment opens the form, on this class.
   @Test func newAssessmentOpensTheForm() async throws {
     let page = try await demo()
     defer { page.close() }
     try await until { page.sheet?.shows.count == 4 }
     try page.pressInBar(4)
-    try await until { !page.opened.isEmpty }
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened.map(\.absoluteString) == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
+    try await until { page.desk.making != nil }
+    #expect(page.desk.making?.classId == page.desk.classId && page.opened.isEmpty)
   }
 }
 

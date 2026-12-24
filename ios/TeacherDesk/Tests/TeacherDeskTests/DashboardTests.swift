@@ -350,7 +350,7 @@ extension DashboardTests {
     #expect(page.spoken.words.count { $0 == "Class" } == 1)
   }
 
-  // A new class says how to add students. Every link opens today's page, on this class.
+  // A new class says how to add students, in its own settings.
   @Test func aNewClassSaysHowToAddStudents() async throws {
     var one = try OneClassChanged()
     for name in ["score_rows", "tag_rows", "students"] { one.book[name] = [Any]() }
@@ -358,13 +358,10 @@ extension DashboardTests {
     let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows(Labels.noStudents)
-    for name in [Labels.classSettings, Labels.addStudents, Labels.openToday] { try page.spoken.press(name) }
-    let course = try #require(page.desk.classId).rawValue
-    let today = "https://fullvision.ca/dashboard?"
-    #expect(
-      page.opened == [
-        "\(today)manage=details&class=\(course)", "\(today)course=\(course)&manage=students",
-        "\(today)course=\(course)",
-      ])
+    let classId = try #require(page.desk.classId)
+    try page.spoken.press(Labels.openToday)
+    #expect(page.opened == ["https://fullvision.ca/dashboard?course=\(classId.rawValue)"])
+    try page.spoken.press(Labels.addStudents)
+    #expect(page.desk.place == .classSettings(classId, tab: "students"))
   }
 }

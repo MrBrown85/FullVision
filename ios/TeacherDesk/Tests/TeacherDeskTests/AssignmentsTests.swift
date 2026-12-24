@@ -198,8 +198,8 @@ struct AssignmentsTests {
     #expect(page.has(try #require(list.empty).hint) && !page.spoken.canPress(Shared.tryAgain))
     #expect(page.spoken.canPress("+ \(Labels.newQuiz)") == list.mayMakeQuiz)
     try page.spoken.press("+ \(Labels.newAssessment)")
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
+    try await until { page.desk.making != nil }
+    #expect(page.desk.making?.classId == page.desk.classId)
   }
 
   @Test func anotherClassShowsNothingOfTheLastAndIsNotCalledEmptyOnItsWay() async throws {
