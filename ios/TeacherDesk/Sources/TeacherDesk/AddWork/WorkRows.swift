@@ -10,7 +10,7 @@ struct WorkRows: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// Student, Work to Add and Already In, by their shares of the room.
-  static let shares: [CGFloat] = [0.9, 2.4, 1.5]
+  static let shares: [CGFloat] = [0.9, 2.3, 1.7]
 
   var body: some View {
     let rows = shown.page.rows
@@ -175,16 +175,21 @@ private struct WorkChoices: View {
 
   var body: some View {
     if !spot.choices.isEmpty {
-      Picker(
-        spot.choicesFor,
-        selection: Binding {
-          spot.chosen
-        } set: { choice in
-          guard let choice else { return }
-          model.act { try await $0.workChosen(row.studentId, forId: spot.forId, choice: choice) }
+      Wrapping(across: Look.space1, down: Look.space1) {
+        ForEach(spot.choices, id: \.id) { choice in
+          Toggle(
+            choice.name,
+            isOn: Binding {
+              spot.chosen == choice.id
+            } set: { _ in
+              model.act { try await $0.workChosen(row.studentId, forId: spot.forId, choice: choice.id) }
+            }
+          )
+          .toggleStyle(.button)
         }
-      ) { ForEach(spot.choices, id: \.id) { Text($0.name).tag(Optional($0.id)) } }
-      .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize()
+      }
+      .controlSize(.small)
+      .accessibilityElement(children: .contain)
       .accessibilityLabel(spot.choicesFor)
       if !spot.warning.isEmpty {
         Text(spot.warning).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.danger)
@@ -314,13 +319,26 @@ private struct PlacedFile: View {
   let hasPicture: Bool
 
   var body: some View {
-    HStack(spacing: Look.space2) {
+    HStack(alignment: .top, spacing: Look.space2) {
       if !hasPicture { SeeFile(id: file.id, name: file.name, model: model) }
       VStack(alignment: .leading, spacing: 1) {
-        Text(file.name).font(.system(size: Look.textSm, weight: .semibold)).lineLimit(1).frame(maxWidth: 170)
-          .fixedSize().help(file.name)
+        Text(file.name).font(.system(size: Look.textSm, weight: .semibold)).lineLimit(1).help(file.name)
         Text(file.pages).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+        // In a card there is no room for these beside the name.
+        if hasPicture { ways }
       }
+      .frame(maxWidth: hasPicture ? .infinity : 170, alignment: .leading)
+      .fixedSize(horizontal: !hasPicture, vertical: true)
+      if !hasPicture { ways }
+      TakeOff(id: file.id, name: file.name, model: model)
+    }
+    .padding(Look.space1)
+    .background { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.surface).strokeBorder(Look.border) }
+    .onDrag { WorkDrop.hold(file.id, from: row.studentId, in: model) }
+  }
+
+  private var ways: some View {
+    Wrapping(across: Look.space2, down: Look.space1) {
       if row.forChoices.count > 1 { forWhich }
       Menu(Labels.moveTo) {
         ForEach(shown.page.rows.filter { $0.studentId != row.studentId }, id: \.key) { other in
@@ -331,11 +349,7 @@ private struct PlacedFile: View {
       }
       .menuStyle(.button).buttonStyle(.borderless).controlSize(.small).fixedSize()
       .accessibilityLabel("\(Labels.moveTo) \(file.name)")
-      TakeOff(id: file.id, name: file.name, model: model)
     }
-    .padding(Look.space1)
-    .background { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.surface).strokeBorder(Look.border) }
-    .onDrag { WorkDrop.hold(file.id, from: row.studentId, in: model) }
   }
 
   private var forWhich: some View {
@@ -348,7 +362,7 @@ private struct PlacedFile: View {
       }
     ) { ForEach(row.forChoices, id: \.id) { Text($0.name).tag($0.id) } }
     .controlSize(.small)
-    .frame(maxWidth: 200)
+    .frame(maxWidth: 230)
     .fixedSize()
     .accessibilityLabel("Which assessment \(file.name) is for")
   }

@@ -151,6 +151,18 @@ struct AddWorkTests {
     #expect(split()?.page.pieces.count == 1)  // The one with no name stays.
   }
 
+  // Cut again, each piece on screen is the pages it now has: a name must not go on pages the teacher can't see.
+  @Test func piecesOnScreenAreTheOnesTheScanIsCutInto() async throws {
+    let (desk, model) = try await opened()
+    let page = PageInWindow(desk)
+    defer { page.close() }
+    model.split(try file("pile.pdf", ["Ana", "Ben", "Cam", "Dee"]))
+    try await page.shows("Piece 2 · Page 2")
+    model.split(.per, 2)
+    try await page.shows("Piece 2 · Pages 3–4")
+    #expect(page.has("Piece 1 · Pages 1–2") && !page.has("Piece 2 · Page 2") && !page.has("Piece 3"))
+  }
+
   // A sticker's code is read whichever way up the page is, and a turned page is turned clockwise.
   @Test func aPagesCodeIsReadUpsideDownAndAPageTurnsClockwise() async throws {
     let filter = try #require(CIFilter(name: "CIQRCodeGenerator"))

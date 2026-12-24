@@ -32,15 +32,14 @@ struct Pieces: View {
           .padding(Look.space5)
         }
         LazyVGrid(columns: Self.shape, alignment: .leading, spacing: Look.space6) {
-          ForEach(split.page.pieces, id: \.first) { piece in
+          ForEach(split.page.pieces, id: \.at) { piece in
             PiecePart(piece: piece, split: split, looks: looks, model: model, at: $at, next: next)
-              .id(Int(piece.at))
           }
         }
         .padding(Look.space5)
       }
       .onChange(of: at) { _, now in
-        if case .name(let place) = now { scroll.scrollTo(place) }
+        if case .name(let place) = now { scroll.scrollTo(Double(place)) }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,7 +74,10 @@ private struct PiecePart: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       top
       PieceName(
-        piece: piece, count: split.page.pieces.count, model: model, at: at, next: next, see: { see(piece.first) })
+        piece: piece, count: split.page.pieces.count, model: model, at: at, next: next, see: { see(piece.first) }
+      )
+      // Letters being typed are for this first page. Cut again, the box starts afresh.
+      .id(piece.first)
       sticker
       sheets
       size

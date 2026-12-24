@@ -64,15 +64,19 @@ export function beingReadOf({ queue, read, isLooking, wanted }: Held): BeingRead
   };
 }
 
-/** Pages of files that have gone are let go of: a class's worth is large. Those that went to the server are its own. */
-function tidied(was: Held | null, now: Held): Held {
-  const here = new Set(now.adding.pile.files.map(({ id }) => id));
-  const sent = new Set(was?.adding.run.tries.flatMap(({ fileIds }) => fileIds));
-  const gone = [...now.pages].filter(([id]) => !here.has(id));
+/** Pages of files that have gone are let go of: a class's worth is large. Those that went to the server are its own, and
+ * those just read are not on the page yet. */
+function tidied(was: Held, now: Held): Held {
+  const idsOf = ({ adding }: Held) => new Set(adding.pile.files.map(({ id }) => id));
+  const [before, here] = [idsOf(was), idsOf(now)];
+  const gone = [...now.pages].filter(([id]) => before.has(id) && !here.has(id));
   if (!gone.length) return now;
-  const isIn = now.adding.run.added.length > (was?.adding.run.added.length ?? 0);
+  const sent = new Set(was.adding.run.tries.flatMap(({ fileIds }) => fileIds));
+  // Taken as they were sent: none of these was taken off by the teacher.
+  const isIn = now.adding.run.added !== was.adding.run.added;
   if (!isIn) letPagesGo(gone.filter(([id]) => !sent.has(id)).flatMap(([, pages]) => pages));
-  return { ...now, pages: new Map([...now.pages].filter(([id]) => here.has(id))) };
+  const left = new Set(gone.map(([id]) => id));
+  return { ...now, pages: new Map([...now.pages].filter(([id]) => !left.has(id))) };
 }
 
 /** Changes what is held, and tells the screen. */
