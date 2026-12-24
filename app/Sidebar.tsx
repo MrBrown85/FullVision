@@ -280,13 +280,15 @@ function StudentRow(props: {
         onKeyDown={picked ? goToNext : undefined}
       >
         <StudentPicture initials={student.initials} colour={student.colour} />
-        <span className={css['name']}>
-          {student.flagged && (
-            <span className={css['flag']} role="img" aria-label="Flagged">
-              ⚑
-            </span>
-          )}
-          {student.name}
+        <span className={css['who']}>
+          <span className={css['name']} title={student.name}>
+            {student.flagged && (
+              <span className={css['flag']} role="img" aria-label="Flagged">
+                ⚑
+              </span>
+            )}
+            {student.name}
+          </span>
           {props.note && <span className={css['note']}>{props.note}</span>}
         </span>
         {props.children}
