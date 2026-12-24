@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { ScanPage } from '../../../data-api/workPages.ts';
 import { Icon } from '../../../ui/Icon.tsx';
@@ -70,7 +70,7 @@ export function SplitScan(props: Props) {
 
 /** Tells the page what closing the scan would lose. */
 function Loses({ words, onLoses }: { readonly words: string; readonly onLoses: Props['onLoses'] }) {
-  useEffect(() => onLoses(words), [words, onLoses]);
+  useLayoutEffect(() => onLoses(words), [words, onLoses]);
   return null;
 }
 

@@ -72,6 +72,7 @@ export const LABELS = {
   workToAdd: 'Work to Add',
   alreadyIn: 'Already In',
   reading: 'Reading…',
+  readingFiles: 'Reading Files…',
   moveTo: 'Move to…',
   takeOff: 'Take this file off',
   waiting: 'Waiting for a Student',
