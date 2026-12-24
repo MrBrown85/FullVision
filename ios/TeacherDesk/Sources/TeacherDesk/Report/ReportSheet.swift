@@ -101,6 +101,7 @@ extension Rules.Attached {
       case .student: "Student"
       case .classSettings: Rules.ClassSettingsLabels.classSettings
       case .starters: Rules.ObservationsLabels.myStarters
+      case .addWork: Rules.DashboardLabels.addWork
       }
     let release = [app?["CFBundleShortVersionString"], app?["CFBundleVersion"].map { "(\($0))" }]
     let system = ProcessInfo.processInfo.operatingSystemVersion
