@@ -32,7 +32,8 @@ struct DayBox: View {
   var body: some View {
     if let date = Day.date(day) {
       HStack(spacing: 2) {
-        DatePicker(name, selection: $typed, in: (Day.date(first) ?? .distantPast)..., displayedComponents: .date)
+        // Not held to `first`: AppKit would make a day before it into that day, and it would be saved.
+        DatePicker(name, selection: $typed, displayedComponents: .date)
           .datePickerStyle(.stepperField)
           .labelsHidden()
           .focused($isIn)
@@ -43,7 +44,12 @@ struct DayBox: View {
         }
       }
       .onChange(of: day, initial: true) { typed = date }
-      .onChange(of: isIn) { _, now in if !now { end() } }
+      .onChange(of: isIn) { _, now in
+        guard !now else { return }
+        end()
+        // One it can't be puts the old day back.
+        if Day.of(typed) < first { typed = date }
+      }
       .task(id: typed) {
         try? await Task.sleep(for: .milliseconds(1200))
         if !Task.isCancelled { end() }
