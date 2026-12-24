@@ -184,7 +184,8 @@ struct BulletinsTests {
     try await turns.pass()
     try await page.shows("Second")
     #expect(mac.server.count("list_bulletins") == 2 && !page.has("First"))
-    desk.place = .page(.dashboard)
+    // Not the Dashboard, which follows them too.
+    desk.place = .page(.gradebook)
     try await until { try await turns.count() == 0 }
     // Back again: one of it, not two.
     desk.place = .page(.bulletins)
