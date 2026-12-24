@@ -15,28 +15,22 @@ struct ReportingPage: View {
   }
 
   var body: some View {
-    Group {
-      if model.page?.hasCourses == true {
-        NotBuilt(name: Labels.severalCourses, url: model.today)
-      } else {
-        VStack(spacing: 0) {
-          OfflineLine()
-          if desk.isPrintingReports {
-            if let page = model.page {
-              PrintTab(desk: desk, classId: classId, reports: page.reports, report: page.report) { student in
-                (desk.commentOn, desk.isPrintingReports) = (student, false)
-              }
-            } else {
-              ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-          } else {
-            ReportingBar(desk: desk) { CommentTools(model: model) }
-            comments
+    VStack(spacing: 0) {
+      OfflineLine()
+      if desk.isPrintingReports {
+        if let page = model.page {
+          PrintTab(desk: desk, classId: classId, reports: page.reports, report: page.report) { student in
+            (desk.commentOn, desk.isPrintingReports) = (student, false)
           }
+        } else {
+          ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .modifier(CommentsOver(model: model))
+      } else {
+        ReportingBar(desk: desk) { CommentTools(model: model) }
+        comments
       }
     }
+    .modifier(CommentsOver(model: model))
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {

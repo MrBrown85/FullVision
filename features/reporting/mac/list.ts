@@ -4,7 +4,7 @@ import { loadAttendance } from '../../../data-api/commentSaved.ts';
 import { loadAnswers } from '../../../data-api/commentVoice.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { loadOwn } from '../../../data-api/ownSentences.ts';
-import { readComments, readHasCourses, readReportShown } from '../../../data-api/reportComments.ts';
+import { readComments, readReportShown } from '../../../data-api/reportComments.ts';
 import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import { noteOf } from '../model/comments.ts';
 import { isLookDue, lookOf, workOutLook } from '../model/look.ts';
@@ -21,9 +21,8 @@ interface CommentNote {
   readonly needsLook: boolean;
 }
 
-/** Null for a class with two or more courses, which this page doesn't show. */
-export function readCommentNotes(classId: ClassId): readonly CommentNote[] | null {
-  if (readHasCourses(classId)) return null;
+/** Where each student's comment stands, beside their name. */
+export function readCommentNotes(classId: ClassId): readonly CommentNote[] {
   const report = readReportShown(classId);
   return readComments(classId, report).map(comment => {
     const { studentId } = comment;
@@ -34,7 +33,6 @@ export function readCommentNotes(classId: ClassId): readonly CommentNote[] | nul
 
 /** Works out one more student's reason, so the page can answer a press in between. False when all are known. */
 export function nextLookWorkedOut(classId: ClassId): boolean {
-  if (readHasCourses(classId)) return false;
   const report = readReportShown(classId);
   const due = readReportRoster(classId, report).find(({ id }) => isLookDue({ classId, studentId: id, report }));
   if (due) workOutLook({ classId, studentId: due.id, report });

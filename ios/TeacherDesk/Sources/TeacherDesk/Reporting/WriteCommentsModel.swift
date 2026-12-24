@@ -88,9 +88,6 @@ final class WriteCommentsModel {
         added: visit.added))
   }
 
-  /// This page in today's FullVision.
-  var today: URL { classId.today("/reports", ["tab": desk.isPrintingReports ? "progress" : "questionnaire"]) }
-
   // MARK: Reading
 
   /// What only this page needs. The page is read again as each comes in.
@@ -102,7 +99,7 @@ final class WriteCommentsModel {
     let isSame = who == visitFor
     if !isSame { await leaveTyping() }
     var (card, shown): (Rules.CommentOnCard?, Rules.WritingShown?) = (nil, nil)
-    if let student = now.shown, !now.hasCourses {
+    if let student = now.shown {
       card = try await rules.cardOf(student.comment, reports: now.reports, tab: isSame ? asks.tab : "")
       let place = Rules.CommentPlace(classId: classId, studentId: student.student.id, report: now.report)
       if !isSame { try await rules.pronounsSettled(place) }
@@ -126,7 +123,7 @@ final class WriteCommentsModel {
 
   /// The one shown is the one opened next time.
   private func settle(_ now: Rules.WriteCommentsPage) async {
-    guard now.isSettled, !now.hasCourses, let id = now.shown?.student.id else { return }
+    guard now.isSettled, let id = now.shown?.student.id else { return }
     if desk.commentOn != id { desk.commentOn = id }
     try? await desk.door.keepLastStudent(classId, studentId: id)
   }
@@ -142,7 +139,7 @@ final class WriteCommentsModel {
     looking?.cancel()
     looking = Task {
       while !Task.isCancelled {
-        let read = (try? await rules.readCommentNotes(classId)) ?? nil
+        let read = try? await rules.readCommentNotes(classId)
         guard !Task.isCancelled else { return }
         let now = read.map { Dictionary($0.map { ($0.studentId, $0) }) { first, _ in first } }
         if notes != now { notes = now }
