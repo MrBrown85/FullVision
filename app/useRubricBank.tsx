@@ -12,7 +12,7 @@ import { usePrintRubrics } from './usePrintRubrics.tsx';
 
 type Tell = (told: RubricTold) => void;
 
-const BankEditor: BankLeads['Editor'] = props => <EditorWindow {...props} isAskedLater />;
+export const BankEditor: BankLeads['Editor'] = props => <EditorWindow {...props} isAskedLater />;
 
 /** The Rubric Bank over the Assignments page, with its editor and its print box. */
 export function useRubricBank(

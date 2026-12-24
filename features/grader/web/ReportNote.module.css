@@ -27,3 +27,19 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius);
 }
+
+.reads {
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.reads:empty {
+  display: none;
+}
+
+.reads > span {
+  display: block;
+  color: var(--score-2-text);
+}
