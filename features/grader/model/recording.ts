@@ -8,7 +8,7 @@ import type { PartStands } from './moments.ts';
 import { lengthOf, standsNow, startOf } from './moments.ts';
 
 /** A part on the strip over the waveform. */
-interface StripPart {
+interface SoundStripPart {
   readonly id: PartId;
   /** Of the whole length, from 0 to 1: how wide it is. */
   readonly share: number;
@@ -81,7 +81,7 @@ export interface RecordingCard {
   readonly parts: readonly RecordingPart[];
   readonly length: number;
   readonly total: string;
-  readonly strip: readonly StripPart[];
+  readonly strip: readonly SoundStripPart[];
   readonly bars: readonly Bar[];
   readonly people: readonly TalkTime[];
   /** Over 6 parts or 2 people: the list of parts, in place of the strip. */

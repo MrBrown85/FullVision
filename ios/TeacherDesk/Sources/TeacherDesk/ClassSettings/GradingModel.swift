@@ -229,7 +229,9 @@ final class GradingModel {
     guard to != was, now?.isChanged == true, draft != nil, let discards else { return }
     let mayLeave = desk.mayLeave
     desk.mayLeave = { _ in }
-    desk.place = was
+    // Put back at once, not through `place`: that asks Add Work first and lands later, and this would hear it as leaving.
+    desk.closeWork()
+    desk.placed = was
     desk.mayLeave = mayLeave
     talk.asked = SettingsTalk.Question(asks: discards, no: Labels.keepEditing, isDanger: true) { [weak self] in
       self?.cancel()

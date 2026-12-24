@@ -52,7 +52,7 @@ struct PartStrip: View {
     }
   }
 
-  private func fill(_ part: Rules.StripPart) -> Color {
+  private func fill(_ part: Rules.SoundStripPart) -> Color {
     switch part.stands {
     case .redone: Look.amberSoft
     case .added: Look.greenSoft

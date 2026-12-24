@@ -65,7 +65,7 @@ export const AddWorkFiles = (function () {
   function wordRefusal(res: { reason: string }) {
     return WORD[res && res.reason] || "That file couldn't be read as a Word file. Try another file.";
   }
-  var ONE_WORD = 'Add one Word file at a time.';
+  const ONE_WORD = 'Add one Word file at a time.';
   var WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
   function isWord(file: File) {
     if (window.WordWriting) return window.WordWriting.isWordish(file);
