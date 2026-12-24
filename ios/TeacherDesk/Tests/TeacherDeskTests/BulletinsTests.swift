@@ -49,7 +49,7 @@ struct BulletinsTests {
     await preview.open()
     #expect(preview.phase == .open)
     let tab = try await preview.view.evaluateJavaScript(
-      "document.querySelector('.ps-screen [aria-current], .ps-screen [aria-selected=true]')?.textContent ?? ''")
+      "document.querySelector('[data-act=tab][aria-current=page]')?.textContent ?? ''")
     #expect((tab as? String)?.contains(Labels.bulletins) == true, "\(String(describing: tab))")
   }
 
@@ -67,11 +67,11 @@ struct BulletinsTests {
       page.spoken.window.toolbar?.items.contains { $0.itemIdentifier == .toggleSidebar } == true
     }
     try await until { list() }
-    let hadButton = button()
+    #expect(button())
     desk.place = .starters
     try await until { !list() && !button() }
     desk.place = .page(.observations)
-    try await until { list() && button() == hadButton }
+    try await until { list() && button() }
     #expect(desk.isListOpen)
   }
 
