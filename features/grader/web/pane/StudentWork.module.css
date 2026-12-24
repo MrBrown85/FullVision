@@ -109,3 +109,12 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* The members of a group, to see each one's own. */
+.whose {
+  position: relative;
+  left: var(--across, 0);
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-3);
+}

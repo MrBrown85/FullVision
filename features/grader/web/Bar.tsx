@@ -8,17 +8,32 @@ import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import type { GraderStep } from '../model/queue.ts';
 import css from './Bar.module.css';
+import { Drawn } from './Drawn.tsx';
 import type { Grading } from './useGrader.ts';
 import { WorkChips } from './WorkChips.tsx';
 
 /** What ⋯ holds, each only where it works. */
-function actionsOf({ shown, hasWords, over }: BarProps): readonly Action[] {
-  return [
-    ...(shown.offersLevelWords
-      ? [{ name: LABELS.levelWords, isOn: hasWords, onChoose: () => setLevelWords(hasWords ? 'hide' : 'show') }]
-      : []),
-    ...(over ? [{ name: LABELS.rubricOver, isOn: over.isOn, onChoose: over.onToggle }] : []),
+function actionsOf({ grading, shown, hasWords, over }: BarProps): readonly Action[] {
+  const { print, unsubmit, offersLevelWords } = shown;
+  const lines: readonly (Action | null)[] = [
+    print && { name: print.label, icon: <Icon name="print" />, onChoose: () => grading.openPrint(print) },
+    offersLevelWords
+      ? {
+          name: LABELS.levelWords,
+          icon: <Icon name="rubric" />,
+          isOn: hasWords,
+          onChoose: () => setLevelWords(hasWords ? 'hide' : 'show'),
+        }
+      : null,
+    over && { name: LABELS.rubricOver, icon: <Drawn name="over" />, isOn: over.isOn, onChoose: over.onToggle },
+    unsubmit && {
+      name: LABELS.unsubmit,
+      icon: <Drawn name="trash" />,
+      isDanger: true,
+      onChoose: () => grading.onUnsubmit(shown.workCell, unsubmit),
+    },
   ];
+  return lines.filter(line => line !== null);
 }
 
 interface BarProps {
@@ -50,7 +65,7 @@ export function Bar(props: BarProps) {
             {LABELS.needsCategory}
           </span>
         )}
-        {props.shown.work && <WorkChips work={props.shown.work} onOpen={props.onOpenWork} />}
+        {props.shown.work && <WorkChips work={props.shown.work} onOpen={props.onOpenWork} goTo={goTo} />}
       </div>
       <div className={css['what']}>
         <Heading slot="title" className={css['title'] ?? ''}>
@@ -75,7 +90,7 @@ export function Bar(props: BarProps) {
 
 /** Whose grades ‹ and › go through, and Return N Graded. */
 function Show({ grading, show }: { readonly grading: Grading; readonly show: NonNullable<GraderShown['show']> }) {
-  const { choices, returnAll } = show;
+  const { choices, waiting, returnAll } = show;
   const on = choices.find(({ isOn }) => isOn);
   return (
     <ChoiceMenu
@@ -84,6 +99,13 @@ function Show({ grading, show }: { readonly grading: Grading; readonly show: Non
       chosen={show.on}
       placement="bottom end"
       isLarge
+      names={
+        waiting && {
+          title: waiting.title,
+          names: waiting.names.map(({ studentId, name, isOpen }) => ({ id: studentId, name, isHere: isOpen })),
+          onChoose: id => grading.goTo(waiting.names.find(({ studentId }) => studentId === id)?.studentId ?? null),
+        }
+      }
       action={returnAll && { name: returnAll.label, tip: returnAll.tip, onChoose: () => grading.onReturn('returnAll') }}
       onChoose={id => {
         const choice = choices.find(each => each.show === id);

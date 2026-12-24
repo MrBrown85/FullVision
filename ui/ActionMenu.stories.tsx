@@ -34,6 +34,15 @@ export const SwitchOff: Story = {
     actions: [{ name: 'App Icon Count', isOn: false, note: 'Notifications are off.', onChoose: noop }, ...actions],
   },
 };
+export const Icons: Story = {
+  ...Open,
+  args: {
+    actions: [
+      { name: 'Print Rubrics', icon: <Icon name="print" />, onChoose: noop },
+      { name: 'Level Words', icon: <Icon name="rubric" />, isOn: true, onChoose: noop },
+    ],
+  },
+};
 export const SwitchOn: Story = {
   ...Open,
   args: { actions: [{ name: 'App Icon Count', isOn: true, onChoose: noop }, ...actions] },

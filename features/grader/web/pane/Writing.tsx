@@ -7,6 +7,7 @@ import { openWriting } from '../../../../data-api/studentWork.ts';
 import { LABELS } from '../../model/labels.ts';
 import type { Room } from '../../model/view.ts';
 import { Said } from '../Said.tsx';
+import { WordFile } from './Files.tsx';
 import css from './Writing.module.css';
 
 /** The words' size at 100%, in pixels. */
@@ -53,6 +54,7 @@ export function Writing(props: {
   return (
     <section className={css['whole']} style={{ width }} data-sheet="writing" aria-label={props.by || LABELS.writing}>
       {props.by && <h3 className={css['by']}>{props.by}</h3>}
+      <WordFile cell={props.cell} id={props.id} />
       <div className={css['sheet']} style={{ minHeight: height, fontSize: (READ_AT * props.zoom) / 100 }}>
         {!opened && <Said words={LABELS.writingOpening} />}
         {opened && !opened.blocks && <Said words={LABELS.writingFailed} onAgain={again} />}

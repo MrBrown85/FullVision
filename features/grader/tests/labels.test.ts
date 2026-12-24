@@ -15,7 +15,7 @@ const SAID = [
   'workOpening',
   'nothingIn',
   'onPaper',
-  'othersIn',
+  'addWorkHint',
   'hasOther',
   'mayBeOther',
   'writingOpening',
@@ -29,7 +29,9 @@ const SAID = [
 it('writes every label in Title Case, and what it says in plain sentences', () => {
   for (const [name, words] of Object.entries(LABELS)) {
     const isSaid = SAID.includes(name) || name.endsWith('Tip');
-    const lower = words.split(' ').filter(word => /^[a-z]/.test(word) && !['a', 'for', 'the', 'to'].includes(word));
+    const lower = words
+      .split(' ')
+      .filter(word => /^[a-z]/.test(word) && !['a', 'by', 'for', 'the', 'to'].includes(word));
     expect(lower.length > 0, name).toBe(isSaid);
   }
 });

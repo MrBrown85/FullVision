@@ -61,18 +61,30 @@ export const readReturnState = kept(
   },
 );
 
-/** Who in the class has a grade to return on this work, and who has theirs. */
+/** Who in the class is where on this work. */
 export interface ReturnLists {
   readonly toReturn: readonly StudentId[];
   readonly returned: readonly StudentId[];
+  /** Work is in and not graded, and nothing is in. Empty while the piece takes none. */
+  readonly toGrade: readonly StudentId[];
+  readonly notIn: readonly StudentId[];
+  readonly takesWork: boolean;
 }
 
 /** Null where neither is asked: a class that holds no grades, on work nobody hands in, or a reading benchmark. */
 export const readReturnLists = kept((classId: ClassId, assessmentId: AssessmentId): ReturnLists | null => {
   if (readAssessment(classId, assessmentId)?.scoring === 'dibels') return null;
-  if (!holdsGrades(classId) && !takesWork(classId, assessmentId)) return null;
+  const takes = takesWork(classId, assessmentId);
+  if (!holdsGrades(classId) && !takes) return null;
   const { ids } = GraderWork.workCounts(classId, assessmentId);
-  return { toReturn: listOf(ids['toreturn']).map(toStudentId), returned: listOf(ids['returned']).map(toStudentId) };
+  const those = (state: string) => listOf(ids[state]).map(toStudentId);
+  return {
+    toReturn: those('toreturn'),
+    returned: those('returned'),
+    toGrade: those('tograde'),
+    notIn: those('notin'),
+    takesWork: takes,
+  };
 });
 
 /** The grades a Return gives. */

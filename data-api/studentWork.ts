@@ -3,6 +3,7 @@
 // A class's counts are work.ts's (To Grade), and its WorkLoad is about all that they are made of: work, questions, returns
 // and quiz answers. This one is about the list of work alone, so a page shows as soon as that is here.
 import { kept, noteChoice } from './changes.ts';
+import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import { clockOf } from './classClock.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
@@ -32,6 +33,8 @@ import { WritingModel } from '../shared/writing-model.ts';
 import { WritingWork } from '../shared/writing-work.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
+import type { KeptWorkFile, WorkLink } from './workFiles.ts';
+import { keptIn, linksIn } from './workFiles.ts';
 
 /** A photo, or a page of a file. */
 interface WorkPage {
@@ -64,7 +67,10 @@ export interface HandIn {
   readonly writings: readonly WorkWriting[];
   readonly note: string;
   readonly noteBy: StudentId | null;
-  /** It has a recording, a link or a file that is only downloaded, which these don't show. */
+  /** Files read in an app of their own. */
+  readonly files: readonly KeptWorkFile[];
+  readonly links: readonly WorkLink[];
+  /** It has a recording, which these don't show. */
   readonly hasOther: boolean;
 }
 
@@ -88,8 +94,6 @@ export interface StudentWork {
   /** One hand-in is the whole group's. */
   readonly isTogether: boolean;
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 function loadOf(classId: ClassId): StudentWorkLoad {
   // A class the server doesn't have yet can have no work there.
@@ -214,7 +218,9 @@ function handInOf(cell: Cell, dueDay: string): HandIn | null {
       .map(one => ({ id: toHandInId(one['id']), studentId: toStudentId(one['enrollment_id']) })),
     note: textOf(noted?.['note']),
     noteBy: noted ? toStudentId(noted['enrollment_id']) : null,
-    hasOther: hasRecording(cell) || parts.some(one => Boolean(one['kept']) || listOf(one['links']).length > 0),
+    files: keptIn(parts),
+    links: linksIn(parts),
+    hasOther: hasRecording(cell),
   };
 }
 

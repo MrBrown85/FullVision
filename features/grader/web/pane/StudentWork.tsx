@@ -1,12 +1,17 @@
 import type { KeyboardEvent } from 'react';
 import { useLayoutEffect } from 'react';
+import type { StudentId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import { lookForHandIns } from '../../../../data-api/studentWork.ts';
+import { Segments } from '../../../../ui/Segments.tsx';
+import type { GraderTold } from '../../model/act.ts';
 import { LABELS } from '../../model/labels.ts';
 import type { GraderWorkSide } from '../../model/studentWork.ts';
 import { fadeIn } from '../motion.ts';
 import type { Pictures } from '../pictures.ts';
 import { Said } from '../Said.tsx';
+import { AddWork } from './AddWork.tsx';
+import { Files } from './Files.tsx';
 import { Pages } from './Pages.tsx';
 import css from './StudentWork.module.css';
 import type { Look } from './useLook.ts';
@@ -20,11 +25,14 @@ export interface StudentWorkProps extends PaneRoom {
   readonly work: GraderWorkSide;
   readonly pictures: Pictures;
   readonly look: Look;
+  readonly tell: (told: GraderTold | null) => void;
+  /** Another member of the group's own work. */
+  readonly pickWhose: (studentId: StudentId) => void;
 }
 
 /** What the student handed in, every page at once, under a tool bar for how it is shown. Made afresh for each student, so
     it opens at its top. */
-export function StudentWork({ cell, work, pictures, look, width, covered }: StudentWorkProps) {
+export function StudentWork({ cell, work, pictures, look, width, covered, tell, pickWhose }: StudentWorkProps) {
   const at = useWorkPane(work, look, { width, covered });
   const { pane, bar } = at.refs;
   const pan = usePan(pane, '');
@@ -59,12 +67,27 @@ export function StudentWork({ cell, work, pictures, look, width, covered }: Stud
         onPointerCancel={pan.stop}
         onKeyDown={sideways}
       >
+        <Whose {...{ cell, work, pickWhose }} />
         {at.room && at.count > 0 && <Pages {...{ cell, work, pictures, look, at }} room={at.room} />}
-        <Under work={work} classId={cell.classId} />
+        <Under cell={cell} work={work} tell={tell} />
       </section>
     </div>
   );
 }
+
+/** The members of a group where each hands in their own, to see each one's. */
+const Whose = ({ cell, work, pickWhose }: Pick<StudentWorkProps, 'cell' | 'work' | 'pickWhose'>) =>
+  work.whose.length > 0 && (
+    <div className={css['whose']}>
+      <Segments
+        label={LABELS.studentWork}
+        kind="toggles"
+        segments={work.whose.map(({ studentId, name }) => ({ id: studentId, name }))}
+        chosen={cell.studentId}
+        onChoose={pickWhose}
+      />
+    </div>
+  );
 
 /** Shift with ← and → moves it sideways: by themselves they change the student. */
 function sideways({ key, shiftKey, currentTarget }: KeyboardEvent<HTMLElement>): void {
@@ -73,12 +96,14 @@ function sideways({ key, shiftKey, currentTarget }: KeyboardEvent<HTMLElement>):
   }
 }
 
-/** What is said of the work, and the student's note with it. */
-function Under({ work, classId }: { readonly work: GraderWorkSide; readonly classId: Cell['classId'] }) {
-  const { said, offersAgain, note } = work;
+/** What is said of the work, what else came in, and the student's note with it. */
+function Under({ cell, work, tell }: Pick<StudentWorkProps, 'cell' | 'work' | 'tell'>) {
+  const { said, offersAgain, note, add } = work;
   return (
     <div className={css['under']}>
-      {said && <Said words={said} onAgain={offersAgain ? () => lookForHandIns(classId) : undefined} />}
+      {said && <Said words={said} onAgain={offersAgain ? () => lookForHandIns(cell.classId) : undefined} />}
+      {add && <AddWork cell={cell} add={add} tell={tell} />}
+      <Files cell={cell} work={work} />
       {note && (
         <div className={css['note']}>
           <h3 className={css['noteTitle']}>{note.title}</h3>

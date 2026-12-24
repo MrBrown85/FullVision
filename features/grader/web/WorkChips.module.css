@@ -1,5 +1,6 @@
 .chip,
-.late {
+.late,
+.same {
   flex: none;
   padding: 2px var(--space-2);
   border-radius: 9px;
@@ -31,6 +32,19 @@
 .late {
   background: var(--score-2-bg);
   color: var(--score-2-text);
+}
+
+.same {
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+/* The name and one chip keep their room. */
+@media (max-width: 900px) {
+  .late,
+  .same {
+    display: none;
+  }
 }
 
 /* Over the page, which is over everything else. */

@@ -148,7 +148,17 @@ function WorkSide(props: {
   const pictures = usePictures(grading.place, shown);
   if (!shown.work) return <NoWork words={shown.noWork} />;
   const { workCell, work } = shown;
-  return <StudentWork key={workCell.studentId} cell={workCell} work={work} pictures={pictures} {...room} />;
+  return (
+    <StudentWork
+      key={workCell.studentId}
+      cell={workCell}
+      work={work}
+      pictures={pictures}
+      tell={grading.tell}
+      pickWhose={grading.showWork}
+      {...room}
+    />
+  );
 }
 
 /** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */

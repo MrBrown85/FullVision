@@ -23,8 +23,9 @@ export interface GraderPlace {
   readonly show?: WhoShown;
 }
 
-/** Whose grades ‹ and › go through: everyone's, those waiting to be returned, or those returned. */
-export type WhoShown = 'toReturn' | 'returned' | 'all';
+/** Whose grades ‹ and › go through: everyone's, or those whose work waits to be graded, to be returned, is returned, or
+    isn't in. */
+export type WhoShown = 'toGrade' | 'toReturn' | 'returned' | 'notIn' | 'all';
 
 /** One of ‹ and ›. */
 export interface GraderStep {
