@@ -5,6 +5,12 @@ import { textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { assessmentCategoryShare, formatShare } from '../shared/calc.ts';
+import { formatFactor } from '../shared/constants.ts';
+import type { WholeRubric } from './wholeRubric.ts';
+import { toStored } from './wholeRubric.ts';
+
+/** "2×" */
+export const factorName = (factor: number): string => formatFactor(factor);
 
 interface SharePart {
   /** '' for this one, before it has a title. */
@@ -26,8 +32,8 @@ export type CategoryShare =
   | { readonly kind: 'share'; readonly words: string; readonly category: string; readonly parts: readonly SharePart[] };
 
 /** `rubric` is one made on the form and not saved yet, which the class can't be asked for. */
-export function shareOf(classId: ClassId, work: NewAssessment, rubric: unknown = null): CategoryShare {
-  const piece = { ...storedFrom(classId, work), id: work.id, ...(rubric !== null && { rubric }) };
+export function shareOf(classId: ClassId, work: NewAssessment, rubric: WholeRubric | null = null): CategoryShare {
+  const piece = { ...storedFrom(classId, work), id: work.id, ...(rubric && { rubric: toStored(rubric) }) };
   const share = assessmentCategoryShare(classId, piece);
   if (!share) return { kind: 'none' };
   if (share.kind === 'uncategorized') return { kind: 'uncategorized' };

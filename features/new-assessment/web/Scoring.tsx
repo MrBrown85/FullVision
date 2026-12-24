@@ -8,10 +8,12 @@ import { factorStepped, factorTyped } from '../model/factor.ts';
 import { LABELS } from '../model/labels.ts';
 import { pointsFrom } from '../model/points.ts';
 import { scoringWays } from '../model/scoring.ts';
+import { factorTip } from '../model/tips.ts';
 import css from './NewAssessment.module.css';
 import { CompetencyRubric } from './rubric/CompetencyRubric.tsx';
 import { RubricPart } from './rubric/RubricPart.tsx';
 import own from './Scoring.module.css';
+import { Tip } from './Tip.tsx';
 import type { Form } from './useNewAssessment.tsx';
 import { Worth } from './Worth.tsx';
 
@@ -33,7 +35,11 @@ export function Scoring({ form }: { readonly form: Form }) {
               onChoose={form.chooseScoring}
             />
           </div>
-          {draft.scoring !== 'dibels' && <Factor form={form} />}
+          {draft.scoring !== 'dibels' && (
+            <Tip words={() => factorTip(form.classId, draft.factor)}>
+              <Factor form={form} />
+            </Tip>
+          )}
         </>
       }
     >

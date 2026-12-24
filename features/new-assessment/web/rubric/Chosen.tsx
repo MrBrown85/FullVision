@@ -9,7 +9,9 @@ import button from '../../../../ui/Button.module.css';
 import { LABELS as SHARED } from '../../../../ui/labels.ts';
 import { LABELS } from '../../model/labels.ts';
 import { copyName, editQuestion, rubricMeta } from '../../model/rubricChosen.ts';
+import { Tip } from '../Tip.tsx';
 import type { Form } from '../useNewAssessment.tsx';
+import { rubricTip } from '../../model/tips.ts';
 import css from './Chosen.module.css';
 import { EachRow } from './EachRow.tsx';
 import { EditorWindow } from './EditorWindow.tsx';
@@ -47,7 +49,11 @@ export function Chosen(props: Props) {
     <>
       <RubricCard
         label={LABELS.rubric}
-        name={rubric.name}
+        name={
+          <Tip words={() => rubricTip(classId, rubric, others)}>
+            <span>{rubric.name}</span>
+          </Tip>
+        }
         meta={rubricMeta(rubric, isMade, others)}
         buttons={
           <>

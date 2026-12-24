@@ -40,6 +40,7 @@ const SENTENCES = new Set([
   'findPast',
   'noPastMatch',
   'noPast',
+  'pointAt',
   'fromNothing',
   'anyClass',
   'noClasses',

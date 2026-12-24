@@ -8,10 +8,12 @@ import { Card } from '../../../ui/Card.tsx';
 import { PickedChip } from '../../../ui/PickedChip.tsx';
 import { countsTowardNone, isFromRubric } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
+import { competencyTip, notCounted } from '../model/tips.ts';
 import { hasCompetencies } from '../model/scoring.ts';
 import { ChooseCompetencies } from './ChooseCompetencies.tsx';
 import { Core } from './Core.tsx';
 import css from './NewAssessment.module.css';
+import { Tip } from './Tip.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
 /** What it is linked to: the class's competencies, and BC's Core Competencies. */
@@ -62,6 +64,7 @@ function Linked({ form }: { readonly form: Form }) {
       {isChoosing && (
         <ChooseCompetencies
           classId={classId}
+          but={notCounted(form.form)}
           chosen={draft.competencyIds}
           onClose={competencyIds => {
             if (competencyIds) change({ competencyIds });
@@ -78,6 +81,8 @@ function Chips({ form, onRemove }: { readonly form: Form; readonly onRemove: ((i
   return all
     .filter(({ id }) => form.draft.competencyIds.includes(id))
     .map(({ id, code, name }) => (
-      <PickedChip key={id} kind="link" name={`${code} ${name}`} {...(onRemove && { onRemove: () => onRemove(id) })} />
+      <Tip key={id} words={() => competencyTip(form.classId, id, notCounted(form.form))}>
+        <PickedChip kind="link" name={`${code} ${name}`} {...(onRemove && { onRemove: () => onRemove(id) })} />
+      </Tip>
     ));
 }

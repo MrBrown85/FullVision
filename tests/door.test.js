@@ -274,7 +274,9 @@ it('loses new work whose rubric was deleted elsewhere, if this device has not he
   expect(first.door.readRubrics(first.classId).map(({ id }) => id)).toEqual([rubric]);
   const work = { id: 'anew', title: 'Lab', description: '', categoryId: bundle.gradebook.categories[0].id };
   const rest = { moduleId: null, assigned: '', due: '', scoring: 'rubric', outOf: null, competencyIds: [] };
-  expect(first.door.createAssessment(first.classId, { ...work, ...rest, rubricId: rubric })).toBe('created');
+  const together = { way: 'individual', leftOut: [], pairs: [], groups: [], groupCount: 4 };
+  const more = { kind: 'written', core: [], factor: 1, showsFactored: false, together };
+  expect(first.door.createAssessment(first.classId, { ...work, ...rest, ...more, rubricId: rubric })).toBe('created');
   await until(() => first.door.readSaving().state === 'problem');
   expect(sent).toEqual([rubric]);
   expect(first.titles()).toContain('Lab'); // on screen, and marked only by the sync dot

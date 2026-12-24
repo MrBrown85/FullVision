@@ -5,6 +5,7 @@ import { useRest } from '../../../data-api/useDoor.ts';
 import { Switch } from '../../../ui/Switch.tsx';
 import { needsCategory, workOf } from '../model/draft.ts';
 import { factoredHint, shareWords } from '../model/factor.ts';
+import { chosenRubric, isBlankSaved, withBlankKept } from '../model/rubricChosen.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Form } from './useNewAssessment.tsx';
 import css from './Worth.module.css';
@@ -15,7 +16,11 @@ export function Worth({ form }: { readonly form: Form }) {
   const rest = useRest();
   const share = useMemo(
     // The foot already says when it needs a category.
-    () => (rest >= 0 && !needsCategory(classId, draft) ? shareOf(classId, workOf(draft)) : { kind: 'none' as const }),
+    () => {
+      if (rest < 0 || needsCategory(classId, draft)) return { kind: 'none' as const };
+      const settled = isBlankSaved(draft) ? withBlankKept(draft) : draft; // a rubric being written counts already
+      return shareOf(classId, workOf(settled), chosenRubric(classId, settled));
+    },
     [classId, draft, rest],
   );
   const words = shareWords(share);
