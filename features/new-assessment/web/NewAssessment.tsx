@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { readClass } from '../../../data-api/classes.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -16,6 +16,15 @@ import { Scoring } from './Scoring.tsx';
 import { StudentWork } from './StudentWork.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
+/** What the page puts on the form for a quiz. */
+export interface QuizOn {
+  /** Null for an assessment with no quiz. */
+  readonly card: ReactNode;
+  readonly mayBeSaved: () => boolean;
+  /** '' while the teacher sets Max Points. */
+  readonly pointsSetBy: string;
+}
+
 /** The form that makes an assessment, or changes one. */
 export function NewAssessment(props: {
   readonly form: Form;
@@ -23,13 +32,16 @@ export function NewAssessment(props: {
   readonly onLeave: () => void;
   /** `isMore`: the form stays, for another. */
   readonly onSaved: (work: SavedWork, isMore: boolean) => void;
+  /** The quiz on it, in place of what students send. */
+  readonly quiz: QuizOn;
   readonly categoriesPage: string;
   /** A press on a link to today's FullVision. */
   readonly onOut: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const { form, onLeave, onSaved } = props;
+  const { form, onLeave, onSaved, quiz } = props;
   const page = useRef<HTMLElement>(null);
   const save = (as: SaveAs) => {
+    if (!quiz.mayBeSaved()) return;
     form
       .save(as)
       .then(saved => saved && onSaved(saved, as === 'another'))
@@ -47,9 +59,9 @@ export function NewAssessment(props: {
         <div className={css['form']}>
           <Head form={form} />
           <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
-          <Scoring form={form} />
+          <Scoring form={form} pointsSetBy={quiz.pointsSetBy} />
           <Competencies form={form} />
-          <StudentWork form={form} />
+          {quiz.card ?? <StudentWork form={form} />}
         </div>
       </div>
       <Foot form={form} onLeave={onLeave} onSave={save} />

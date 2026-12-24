@@ -8,6 +8,8 @@ type Id<K extends string> = string & { readonly [kind]: K };
 /** A checkbox under one level of a rubric's row. */
 
 export type AssessmentId = Id<'assessment'>;
+/** One student's try at a quiz. */
+export type AttemptId = Id<'attempt'>;
 export type BulletinId = Id<'bulletin'>;
 /** A photo or a PDF on a bulletin. */
 export type BulletinFileId = Id<'bulletin file'>;
@@ -30,6 +32,8 @@ export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
 /** A page of what was handed in. */
 export type PageId = Id<'page'>;
+/** A picture on a quiz's question. */
+export type PictureId = Id<'picture'>;
 /** A question of a quiz. */
 export type QuestionId = Id<'question'>;
 /** What a level is given on: a competency, or a row of a rubric. */
@@ -59,6 +63,7 @@ export const observationIdNow = (id: ObservationId): ObservationId =>
 /** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
+export const toAttemptId = (value: unknown): AttemptId => idOf(value, 'attempt');
 export const toBulletinFileId = (value: unknown): BulletinFileId => idOf(value, 'bulletin file');
 export const toBulletinId = (value: unknown): BulletinId => idOf(value, 'bulletin');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
@@ -74,6 +79,7 @@ export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
 export const toPageId = (value: unknown): PageId => idOf(value, 'page');
+export const toPictureId = (value: unknown): PictureId => idOf(value, 'picture');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toRubricId = (value: unknown): RubricId => idOf(value, 'rubric');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');

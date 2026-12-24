@@ -116,10 +116,19 @@ const newAssessment = createRoute({
       the class's by its id. */
   validateSearch: (
     asks: Readonly<Record<string, unknown>>,
-  ): { course?: string; edit?: string; competencies?: string; assigned?: string; due?: string; rubric?: string } =>
+  ): {
+    course?: string;
+    edit?: string;
+    competencies?: string;
+    assigned?: string;
+    due?: string;
+    rubric?: string;
+    quiz?: string;
+  } =>
     Object.fromEntries(
-      ['course', 'edit', 'competencies', 'assigned', 'due', 'rubric'].flatMap(name =>
-        typeof asks[name] === 'string' ? [[name, asks[name]]] : [],
+      ['course', 'edit', 'competencies', 'assigned', 'due', 'rubric', 'quiz'].flatMap(name =>
+        // `quiz=1`, for New Quiz, comes as a number.
+        typeof asks[name] === 'string' || typeof asks[name] === 'number' ? [[name, String(asks[name])]] : [],
       ),
     ),
 });
