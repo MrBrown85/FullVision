@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, copyFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkNewCode } from '../scripts/new-code/check.mjs';
+import { tickProblems } from '../scripts/new-code/ticks.mjs';
 import { copyProblems } from '../scripts/new-code/copies.mjs';
 import { PLANTS, SAMPLE, UNUSED_PACKAGE } from './new-code-rules/plants.js';
 
@@ -68,6 +69,24 @@ describe("the rebuild's code rules", () => {
   it.each(MISTAKES.map(p => [p.rule, p]))('catch %s', (_, { at, says }) => {
     const about = planted.split('\n').filter(l => l.includes(at));
     expect(about.join('\n')).toContain(says);
+  });
+
+  it('let the ticks owed a test only shrink', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'fv-ticks-'));
+    try {
+      mkdirSync(path.join(root, 'docs/plans'), { recursive: true });
+      const { at, files } = PLANTS.find(p => p.at.includes('web-tick'));
+      for (const [file, text] of Object.entries({
+        [at]: files[at],
+        'docs/plans/ticks-owed.json': '["Web web-tick A1"]',
+      }))
+        writeFileSync(path.join(root, file), text);
+      const added = 'docs/plans/ticks-owed.json: "Web web-tick A1" was added. This file may only shrink.';
+      expect(tickProblems(root, [])).toContain(added);
+      expect(tickProblems(root, ['Web web-tick A1'])).not.toContain(added);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

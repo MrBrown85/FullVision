@@ -25,6 +25,8 @@ npm run check:new           # the rebuild's code rules (docs/new-code.md)
 npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
+- A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
+- To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit>` also runs a commit without the fix, which must fail (`.github/workflows/proof.yml`). Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).
 - CI fails a pull request that raises any count in `npm run debt` over main's. New code exports a name and its readers import it; nothing new goes on `window`. If a count must rise, say why in the pull request and ask Colin.
@@ -111,16 +113,21 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 
-## More than one pull request
+## Landing trains
 
-There is no merge queue. Whoever starts the builders keeps the ordered list of open pull requests, in lanes. Ask them for your place before you open one.
+Far fewer pull requests, and code is read before it is tested (Colin, 2026-12-23). A branch does not open its own pull request. Each division keeps one train branch at a time: finished branches merge into it, it opens one pull request, gets one full check and lands, and the next train starts from main. There is no merge queue. Whoever starts the builders keeps the order of trains.
 
-- **Lanes.** One migration pull request at a time, applied and merged before the next is applied. Of two pull requests that edit the same file, the later is not pushed until the earlier merges.
+- **Read before run.** Write, then run only what takes seconds: the type checks, lint, `check:new` and the unit file for what changed. A reviewer who did not write it reads the diff. Only then does it take a browser run, a Mac compile or a simulator turn. Each behaviour still gets its red-then-green proof.
+- **Joining.** A branch joins by a merge once it has been read and its own tests pass. Whoever joins second settles the conflict, inside the train. Generated files are remade once, at the end.
+- **Leaving.** A train leaves with what is ready, at about 5,000 changed lines or when nothing else is within the hour. It never waits for a straggler. Its driver opens the pull request, sets auto-merge and confirms it.
+- **A failed check.** The failing test names the branch. Revert that branch's merge in the train (`git revert -m 1 --no-edit <merge>`) and run again. A revert finished by hand after a conflict removes that branch's tests, so its message needs a `Tests removed:` line naming the branch. Git then counts the branch as merged, so before it joins a later train, merge main into it, revert the revert there, and see that `git diff origin/main...HEAD` shows all of it.
+- **Alone, never in a train:** a change to `shared/offline-queue.ts`, class loading, the data-layer map or the re-key paths; grade math; a migration; a `Type check:` change, a gather or a cut (the same-program proof covers the whole diff). Code that is wrong without a database change stays off main until that change is live.
+- **Size.** Never split work to make it easier to read. One reviewer reads about 3,000 changed lines in a pass; a bigger train gets one reader per folder and one for the seams between them.
 - **A push is expected to be green.** Before the first push, run the tests for your change, both type checks, Prettier and your browser spec (none when the same-program proof passes). The checks run the rest.
 - **Never push to a pull request whose run is still going.** After a failed run, fix every failing job, then push once.
-- **A migration pull request** is rehearsed locally first (`docs/migrations.md`), pushed once with the schema snapshot as it will be, and stays a draft until applied. Apply it only when it is next to merge and green but for `checks`, re-run `checks` alone (`gh run rerun <run> --job <id>`), and merge. Nothing else merges in between.
+- **A migration pull request** is rehearsed locally first (`docs/migrations.md`), pushed once with the schema snapshot as it will be, and stays a draft until applied. One at a time: apply it only when it is next to merge and green but for `checks`, re-run `checks` alone (`gh run rerun <run> --job <id>`), and merge. Nothing else merges in between.
 - **When `origin/main` has moved in files you touch,** merge it in once, right before your final run.
-- **When main's run is red, nothing else merges.** Whoever keeps the list turns auto-merge off on queued pull requests (`gh pr merge N --disable-auto`) until main is green. The fix goes first.
+- **When main's run is red, nothing else merges.** Whoever keeps the order turns auto-merge off on open pull requests (`gh pr merge N --disable-auto`) until main is green. The fix goes first.
 - **Two fix pull requests that each fail on the other's fault** become one.
 
 ## A red check
@@ -133,7 +140,7 @@ Do not touch the code until step 3.
    - **This change broke it.** Fix the code and add a test.
    - **The test is wrong.** Fix the test and say why in the commit.
    - **It fails on `origin/main` too.** Stop and tell whoever keeps the list. Change nothing.
-   - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own pull request.
+   - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own branch.
 4. Never re-run until green, raise a timeout, weaken or delete an assertion, or tag `@flaky` before looking for the cause.
 
 A test that fails twice under load is a lead: run it alone and trace what the app did.
@@ -165,6 +172,13 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-The Swift jobs in `.github/workflows/ios.yml` run where the repository variable `MAC_RUNNER` says: `self-hosted` is Colin's own Mac, and with no variable they run on GitHub's Macs (Colin, 2026-12-22: his Mac for now, GitHub's later). To go back to GitHub's, delete the variable: `gh variable delete MAC_RUNNER`.
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone; `MAC_RUNNER` is for the others, and for `mac-app` without its own. With neither, they run on GitHub's Macs.
 
-The repository is public, so while the Mac is a runner **Settings › Actions › Require approval for all external contributors stays on**: without it, a stranger's pull request could run its own code on the Mac. The workflow also sends a fork's pull request to GitHub's Macs whatever the variable says, but a fork can rewrite the workflow, so the setting is the lock. There are five runners, so the Swift jobs run side by side: `~/actions-runner` and `~/actions-runner-2` to `-5`. Each starts at login and has a simulator of its own, FullVision CI 1 to 5, named in its `.env` file as `FV_SIMULATOR`. `cd ~/actions-runner && ./svc.sh status` says whether one is up. A job waits, and then times out, when the Mac is off.
+`mac-app` needs one of Colin's Macs: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
+
+- **M1** (`fullvision-m1`): one runner, `colins-m1`, one job at a time.
+- **M5** (`self-hosted`): five, `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+
+A job waits up to a day for a Mac that is off.
+
+The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.
