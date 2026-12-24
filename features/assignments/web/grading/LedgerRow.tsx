@@ -11,6 +11,7 @@ import { readBlock } from '../../model/grading.ts';
 import { LABELS } from '../../model/labels.ts';
 import { usePage } from '../pageContext.ts';
 import { useTypedBox } from '../useTypedBox.ts';
+import { Player } from '../recording/Player.tsx';
 import { Mark } from './BlockOf.tsx';
 import { Members, SeparateNote, WorkIcon } from './BlockParts.tsx';
 import { isRowKey, stepRow } from './keys.ts';
@@ -58,6 +59,7 @@ export function LedgerRow(props: {
         <span>{!shown.isGroup && <StatusSwitch cell={cell} status={shown.status} label={LABELS.status} />}</span>
         <OverallComment cell={cell} text={shown.comment} called={shown.called} name={shown.name} />
       </div>
+      <OneRecording assessmentId={assessmentId} studentId={studentId} order={props.order} />
       {(shown.members.length > 0 || shown.separateFrom) && (
         <div className={css['under']}>
           <Members assessmentId={assessmentId} shown={shown} />
@@ -65,6 +67,17 @@ export function LedgerRow(props: {
         </div>
       )}
     </>
+  );
+}
+
+/** What they recorded, while one student is picked: with the class on the page the rows stay short, as today's do. */
+function OneRecording(props: Parameters<typeof Player>[0]) {
+  const { asked } = usePage();
+  if (!asked.student) return null;
+  return (
+    <div className={css['recorded']}>
+      <Player {...props} />
+    </div>
   );
 }
 

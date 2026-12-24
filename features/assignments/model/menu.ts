@@ -48,6 +48,8 @@ export interface MenuLine {
   readonly id: string;
   readonly does: MenuDoes;
   readonly name: string;
+  /** What it does, under the pointer. */
+  readonly tip?: string;
   /** Why it can't be chosen: it is grey. */
   readonly off?: string;
   /** It is red. */
@@ -68,6 +70,15 @@ const line = (does: MenuDoes, name: string, more: Partial<MenuLine> = {}): MenuL
 function printName(scoring: Scoring): string {
   if (scoring === 'dibels') return LABELS.printClassSheet;
   return scoring === 'levels' ? LABELS.printRubrics : LABELS.printScores;
+}
+
+/** What its Print item prints. The words are today's (teacher/assign-grader-queue.ts). */
+function printTip(classId: ClassId, assessmentId: AssessmentId, scoring: Scoring): string {
+  if (scoring === 'dibels') return 'Print this window’s scores for the class';
+  if (scoring !== 'levels') return `Print each student’s ${scoring === 'complete' ? 'mark' : 'score'} and feedback`;
+  const marking = readMarking(classId, assessmentId);
+  if (marking?.kind !== 'competencies') return 'Print a graded rubric for each student';
+  return `Print a graded ${marking.takesComments ? 'tag' : 'general'} rubric for each student`;
 }
 
 /** Its rows are split between a group and each student, so a level on a competency could reach both at once. */
@@ -143,7 +154,7 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
   return [
     [
       isDraft ? line('assign', LABELS.assign) : line('results', LABELS.classResults),
-      line('print', printName(scoring)),
+      line('print', printName(scoring), { tip: printTip(classId, assessmentId, scoring) }),
       ...(!isDraft && readPageSwitches(classId).isOn ? [line('viewAs', LABELS.viewAsStudent)] : []),
       ...(isDraft ? [] : togetherLines(classId, assessmentId, isOne)),
       ...(!isDraft && !isOne && readReceivers(classId, assessmentId)?.length ? [line('addWork', LABELS.addWork)] : []),

@@ -32,6 +32,21 @@
   background: var(--control-fill);
 }
 
+.viewIcon {
+  display: none;
+}
+
+/* Beside Class Results, or on a phone, its icon alone. */
+@container bar (width < 460px) {
+  .viewIcon {
+    display: inline-flex;
+  }
+
+  .viewName {
+    display: none;
+  }
+}
+
 .short {
   display: inline;
 }

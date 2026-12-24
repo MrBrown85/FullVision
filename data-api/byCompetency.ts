@@ -8,15 +8,19 @@ import { toRowId } from './ids.ts';
 import './layer.ts';
 import {
   competencyLevelFromCriteria,
+  rubricCompetencyIds,
   rubricCompetencyRowKeys,
   rubricCriteriaForTag,
   rubricRowScoreKeys,
 } from '../shared/calc.ts';
 import { UNLINKED_TAG_ID } from '../shared/constants.ts';
+import { getTagById } from '../shared/data-learning-map.ts';
 import { scoreKeyInfo } from '../shared/data-lookups.ts';
 import { Grader } from '../shared/grader.ts';
+import type { MarkingLevel } from './marking.ts';
+import { readFourLevels, readMarking, rubricOf } from './marking.ts';
 import type { Cell, Level, Saved } from './marks.ts';
-import { readMark, refusal, save } from './marks.ts';
+import { levelOn, readMark, refusal, save } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { undoably } from './typed.ts';
 
@@ -37,6 +41,29 @@ export const readCompetencyRows = kept((classId: ClassId, assessmentId: Assessme
   });
   return rows.length ? rows : [{ id: toRowId(UNLINKED_TAG_ID), name: 'Overall', words: '' }];
 });
+
+/** The competencies on the work that no part of its rubric scores: "Competencies Not in the Rubric". Each has a level of its
+    own (teacher/assign-rubric-grading.ts). None on work with no rubric, whose competencies are its rows. */
+export const readExtraRows = kept((classId: ClassId, assessmentId: AssessmentId): readonly CompetencyRow[] => {
+  const piece = pieceOf(classId, assessmentId) ?? {};
+  if (!rubricOf(classId, assessmentId).criteria.length) return [];
+  const scored = listOf(rubricCompetencyIds(classId, piece));
+  return listOf(piece['tagIds'])
+    .filter(id => !scored.includes(id))
+    .flatMap(id => {
+      const { id: known, label, text } = fieldsOf(getTagById(classId, textOf(id)));
+      if (!known) return [];
+      const [name, words] = [textOf(label) || textOf(text), textOf(text)];
+      return [{ id: toRowId(id), name, words: words === name ? '' : words }];
+    });
+});
+
+const isExtra = ({ classId, assessmentId }: Cell, rowId: RowId): boolean =>
+  readExtraRows(classId, assessmentId).some(({ id }) => id === rowId);
+
+/** The levels a competency can be given: the rubric's, or the four on one that is not in the rubric. */
+export const levelsFor = (cell: Cell, rowId: RowId): readonly MarkingLevel[] =>
+  isExtra(cell, rowId) ? readFourLevels(cell.classId) : (readMarking(cell.classId, cell.assessmentId)?.levels ?? []);
 
 export interface CompetencyMark {
   /** 0 for none. */
@@ -61,7 +88,14 @@ export const readCompetencyMarks = keptForStudent(
         isMixed,
       };
     };
-    return Object.fromEntries(readCompetencyRows(classId, assessmentId).map(({ id }) => [id, markOf(id)]));
+    const cell = { classId, studentId, assessmentId };
+    return Object.fromEntries([
+      ...readCompetencyRows(classId, assessmentId).map(({ id }) => [id, markOf(id)] as const),
+      ...readExtraRows(classId, assessmentId).map(({ id }) => {
+        const own = levelOn(cell, id);
+        return [id, { level: own?.level ?? 0, plusMinus: own?.plusMinus ?? 0, isMixed: false }] as const;
+      }),
+    ]);
   },
 );
 

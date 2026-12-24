@@ -15,7 +15,7 @@ import { deleteForever, deleteWork, readDeleted, restoreDeleted } from '../data-
 import { readNotInBackup } from '../data-api/restore.ts';
 import { returnGrades, takeBackGrades } from '../data-api/returns.ts';
 import { askedOf, bringIn } from '../features/assignments/model/bringIn.ts';
-import { quizWords } from '../features/new-assessment/model/classes.ts';
+import { quizCopiedWords } from '../data-api/quizCopied.ts';
 import { newQuestion, newQuiz } from '../data-api/quizMade.ts';
 import { loadEveryQuiz } from '../data-api/quizLoads.ts';
 import {
@@ -173,7 +173,7 @@ it('takes a quiz to another class whole, but no answers and none of what was don
       bringIn(to, { ...askedOf(CID), ticked: [id] }, plans => Promise.resolve(plans), resolve);
     });
 
-  const words = quizWords(await bring(OTHER));
+  const words = quizCopiedWords(await bring(OTHER));
   const copy = getAssessments(OTHER).at(-1);
   const [was, is] = [QuizData.get(CID, id), QuizData.get(OTHER, copy.id)];
   const plain = ({ questions, passages, quiz }) => ({
@@ -200,7 +200,7 @@ it('takes a quiz to another class whole, but no answers and none of what was don
   expect(QuizData.get(OTHER, copy.id).questions).toHaveLength(was.questions.length - 1);
   expect(QuizData.get(CID, id).questions).toEqual(was.questions);
 
-  expect(quizWords(await bring(SHUT))).toBe(
+  expect(quizCopiedWords(await bring(SHUT))).toBe(
     'The quiz did not come along because Science 8 can’t take quizzes right now.',
   );
   clearClass(OTHER);

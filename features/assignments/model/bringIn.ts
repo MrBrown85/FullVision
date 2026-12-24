@@ -5,8 +5,7 @@ import { storedPiece } from '../../../data-api/assessmentFields.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { readAssignments, shortDay } from '../../../data-api/classAssignments.ts';
-import type { CopyPlan } from '../../../data-api/classCopies.ts';
-import type { QuizCopied } from '../../../data-api/classCopies.ts';
+import type { CopyPlan, QuizCopied } from '../../../data-api/classCopies.ts';
 import { addCopy, linkCopies, planCopy, takesWork } from '../../../data-api/classCopies.ts';
 import { keptAsked } from '../../../data-api/changes.ts';
 import { readClass } from '../../../data-api/classes.ts';
@@ -223,8 +222,8 @@ export function tickAllBrought(asked: BringAsked, rows: readonly BringRow[], isO
 /** The plans once a category is picked in each. Null for Don’t Add. */
 export type CheckPlans = (plans: readonly CopyPlan[]) => Promise<readonly CopyPlan[] | null>;
 
-/** Adds a copy of each, in the list's order, linked to its first. '' when the teacher backed out. `hear` is told what
-    became of their quizzes, once each has been tried. */
+/** Adds a copy of each, in the list's order, linked to its first, and says what was added. '' when the teacher backed out.
+    `hear` is told what became of their quizzes, once each has been tried: handouts can be slow to come across. */
 export async function bringIn(
   classId: ClassId,
   asked: BringAsked,

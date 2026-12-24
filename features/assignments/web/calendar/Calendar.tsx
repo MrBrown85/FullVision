@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isoOf } from '../../../../data-api/dayNumbers.ts';
 import type { Point } from '../../../../ui/PointMenu.tsx';
 import type { CalendarPiece } from '../../model/calendarLayout.ts';
@@ -9,7 +9,7 @@ import { DayMenu } from './DayMenu.tsx';
 import { Foot } from './Foot.tsx';
 import { Grid } from './Grid.tsx';
 import { Top } from './Top.tsx';
-import { useCalendar } from './useCalendar.ts';
+import { barOf, useCalendar } from './useCalendar.ts';
 
 /** What a menu is open on, and where. */
 export type MenuAt =
@@ -25,6 +25,11 @@ export function Calendar() {
     const days = new URLSearchParams({ course: classId, assigned: isoOf(from), due: isoOf(to) });
     ways.go(`${ways.newPage.split('?')[0] ?? ''}?${days.toString()}`);
   };
+  // The fields that come up over the month stay in sight, so a bar they would cover is brought out from under them.
+  const selected = page.piece?.id;
+  useEffect(() => {
+    if (selected) barOf(selected)?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
   const close = () => setMenu(null);
   return (
     <div className={css['page']}>

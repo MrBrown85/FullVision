@@ -10,6 +10,8 @@ import { TopBar } from './TopBar.tsx';
 export function Shell(props: {
   /** The student list's button in the bar: null when the page has no list. */
   readonly isListOpen?: boolean | null;
+  /** The page shown has no room for it now: its button is grey. */
+  readonly isListOff?: boolean;
   readonly onToggleList?: () => void;
   /** What stands before the page. */
   readonly beside?: ReactNode;
@@ -17,7 +19,7 @@ export function Shell(props: {
   readonly isWaiting?: boolean;
   readonly children: ReactNode;
 }) {
-  const { isListOpen = null, onToggleList = () => {}, isWaiting = false } = props;
+  const { isListOpen = null, onToggleList = () => {}, isListOff = false, isWaiting = false } = props;
   const [isLeaving, setIsLeaving] = useState(false);
   const [helpButton, setHelpButton] = useState<HTMLElement | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -34,7 +36,13 @@ export function Shell(props: {
       >
         Skip to main content
       </a>
-      <TopBar isListOpen={isListOpen} onToggleList={onToggleList} helpButton={setHelpButton} onLeaving={setIsLeaving} />
+      <TopBar
+        isListOpen={isListOpen}
+        isListOff={isListOff}
+        onToggleList={onToggleList}
+        helpButton={setHelpButton}
+        onLeaving={setIsLeaving}
+      />
       <div className={css['body']} inert={isLeaving}>
         {props.beside}
         <main ref={main} id="main" className={css['page']} inert={isWaiting} aria-busy={isWaiting}>
