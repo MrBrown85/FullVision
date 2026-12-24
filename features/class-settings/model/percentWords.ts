@@ -73,9 +73,13 @@ export const askDiscard = (): SettingsQuestion => ({
   yes: LABELS.discard,
 });
 
+const isModeChanged = ({ saved, categories }: PercentDraft): boolean =>
+  categories.some(({ id, mode }) => saved.categories.some(was => was.id === id && was.mode !== mode));
+
 /** What Save asks when a grade would change, and only then: what moved, whose grades, and the term that has ended. */
 export function askPercent(classId: ClassId, draft: PercentDraft): SettingsQuestion | null {
-  const moves = movesOfPercent(classId, changeOf(draft));
+  const change = changeOf(draft);
+  const moves = movesOfPercent(classId, change);
   if (moves && !moves.length) return null;
   const ended = readEndedTerm(classId);
   const words = [
@@ -87,5 +91,5 @@ export function askPercent(classId: ClassId, draft: PercentDraft): SettingsQuest
         ]
       : []),
   ];
-  return { title: LABELS.changeCoursePercent, words, yes: LABELS.save };
+  return { title: LABELS.changeCoursePercent, words, yes: ended && isModeChanged(draft) ? LABELS.change : LABELS.save };
 }

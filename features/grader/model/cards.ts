@@ -46,7 +46,7 @@ interface CardSigns {
   readonly plus: CardSign;
 }
 
-interface CardChecklist {
+export interface CardChecklist {
   /** The number ticked, or Checklist with none. */
   readonly text: string;
   readonly spoken: string;
@@ -193,8 +193,12 @@ export const cardsOf = (
   marked: Marked,
   firstName: string,
   revision: Revision | null = null,
+  isOutlined = false,
 ): readonly GraderCard[] =>
-  marking.rows.map(row => ({ ...cardOf(row, marking, mark, marked, firstName), was: wasOn(revision, row.id) }));
+  marking.rows.map(row => ({
+    ...cardOf(row, marking, mark, marked, firstName),
+    was: wasOn(revision, row.id, isOutlined),
+  }));
 
 /** Only a Standard rubric on the four levels shows its words under them: an Advanced one has boxes there. */
 export const hasLevelWords = ({ kind, hasOwnLevels, rows }: Marking): boolean =>

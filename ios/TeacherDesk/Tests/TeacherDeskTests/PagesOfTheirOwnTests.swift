@@ -28,6 +28,7 @@ struct PagesOfTheirOwnTests {
       if let now = page(), pages.last !== now { pages.append(now) }
       try await Task.sleep(for: .milliseconds(1))
     }
+    if let last = page(), pages.last !== last { pages.append(last) }
     return pages
   }
 

@@ -4,12 +4,13 @@ import { lookForGroupsAsking } from '../../../data-api/asking.ts';
 import { keepClassChoice, readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId } from '../../../data-api/ids.ts';
+import { readInbox } from '../../../data-api/inbox.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import type { GradeAsk, ToGradeView } from '../model/inbox.ts';
 import { firstWaiting, isTaking, readInboxView, readToGradeView } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
 import { openNow } from '../model/middleRow.ts';
-import { readRollShown } from '../model/rollCall.ts';
+import { coverFor, readRollShown } from '../model/rollCall.ts';
 import { useCounted } from './useCounted.ts';
 import type { FilesOver } from './useFileDrag.ts';
 import { useFileDrag } from './useFileDrag.ts';
@@ -25,8 +26,8 @@ export interface InboxState {
   readonly setAdding: (isAdding: boolean) => void;
   readonly said: string;
   readonly over: FilesOver | null;
-  /** Where files dropped on Roll Call go. '' for nowhere. */
-  readonly dropTitle: string;
+  /** What files held over Roll Call are told. */
+  readonly cover: ReturnType<typeof coverFor>;
   readonly add: (assessmentId: AssessmentId) => void;
   readonly start: (from: HTMLElement) => void;
 }
@@ -99,7 +100,7 @@ export function useInbox(props: {
     },
     said,
     over,
-    dropTitle: dropOn?.title ?? '',
+    cover: coverFor(roll, readInbox(classId).taking),
     add,
     start: from => {
       const first = firstWaiting(classId);

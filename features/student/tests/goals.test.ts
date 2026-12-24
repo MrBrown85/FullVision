@@ -1,11 +1,16 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../../../data-api/changes.ts';
 import type { Goal } from '../../../data-api/goals.ts';
-import { readGoals, setGoal, setReflection } from '../../../data-api/goals.ts';
+import { readGoals, setGoal, setReflection, takeOffGoal } from '../../../data-api/goals.ts';
 import { toClassId, toCompetencyId, toStudentId } from '../../../data-api/ids.ts';
 import { saveGoal, saveReflection } from '../model/goals.ts';
 
-vi.mock(import('../../../data-api/goals.ts'), () => ({ readGoals: vi.fn(), setGoal: vi.fn(), setReflection: vi.fn() }));
+vi.mock(import('../../../data-api/goals.ts'), () => ({
+  readGoals: vi.fn(),
+  setGoal: vi.fn(),
+  setReflection: vi.fn(),
+  takeOffGoal: vi.fn(),
+}));
 
 const id = toCompetencyId('c');
 const WHERE = [toClassId('eng'), toStudentId('ana'), id] as const;
@@ -19,13 +24,13 @@ beforeEach(() => {
   vi.mocked(setReflection).mockReset().mockReturnValue(true);
 });
 
-it('takes a goal off when it is blank, and Undo puts back its words and their date (W7)', () => {
+it('takes a goal off when it is blank, with its Undo, and saves no blank one in its place (W7)', () => {
   has(WAS);
-  const { undo } = saveGoal(...WHERE, '  ');
-  expect(setGoal).toHaveBeenLastCalledWith(...WHERE, null);
-  has(null);
-  undo?.();
-  expect(setGoal).toHaveBeenLastCalledWith(...WHERE, WAS);
+  const back = vi.fn();
+  vi.mocked(takeOffGoal).mockReturnValue(back);
+  expect(saveGoal(...WHERE, '  ')).toEqual({ isSaved: true, undo: back });
+  expect(takeOffGoal).toHaveBeenCalledWith(...WHERE);
+  expect(setGoal).not.toHaveBeenCalled();
 });
 
 it('saves nothing when nothing was changed, so a goal keeps its date and a blank reflection leaves no record', () => {

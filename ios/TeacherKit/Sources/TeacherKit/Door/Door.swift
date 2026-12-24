@@ -4,7 +4,13 @@ import Foundation
 /// engine. Its types and calls are made from data-api/ (Door+Made.swift).
 public struct Door: Asked {
   static let name = "FullVisionDoor"
-  static let refuses = true
+  static let saves = Saves.door
+  // Its words can be the server's, and hold a student's: only what kind of error it was. No connection is no fault.
+  static func fault(_ words: String) -> String? {
+    if words.contains("Failed to fetch") || words.hasPrefix("AbortError") { return nil }
+    let kind = words.prefix(while: \.isLetter)
+    return kind.hasSuffix("Error") ? String(kind) : "failed"
+  }
   let engine: Engine
 
   public init(_ engine: Engine) { self.engine = engine }
@@ -35,7 +41,8 @@ public struct Door: Asked {
 /// every word on it, are the web page's own. Its types and calls are made from the rules (Rules+Made.swift).
 public struct Rules: Asked {
   static let name = "FullVisionRules"
-  static let refuses = false
+  static let saves = Saves.rules
+  static func fault(_ words: String) -> String? { words }
   let engine: Engine
 
   public init(_ engine: Engine) { self.engine = engine }
@@ -44,8 +51,10 @@ public struct Rules: Asked {
 /// What the engine answers by name (scripts/teacher-pack/door.mjs and rules.mjs).
 protocol Asked: Sendable {
   static var name: String { get }
-  /// It fails on purpose, as the door does when sign-in is refused. A page rule that fails is a fault.
-  static var refuses: Bool { get }
+  /// Its calls that save something of the teacher's.
+  static var saves: Set<String> { get }
+  /// What to report of a failure, or nil when it is no fault of the app's.
+  static func fault(_ words: String) -> String?
   var engine: Engine { get }
 }
 
@@ -70,9 +79,12 @@ extension Asked {
 
   private func answer(_ call: String, _ asked: [any Encodable]) async throws -> String? {
     do {
-      return try await engine.call(Self.script(call, asked))
-    } catch Engine.Failure.script(let words) where !Self.refuses {
-      engine.failed("\(Self.name).\(call): \(words)")
+      let answer = try await engine.call(Self.script(call, asked))
+      if Self.saves.contains(call) { engine.saved(call, true) }
+      return answer
+    } catch Engine.Failure.script(let words) {
+      if let fault = Self.fault(words) { engine.failed("\(Self.name).\(call): \(fault)") }
+      if Self.saves.contains(call) { engine.saved(call, false) }
       throw Engine.Failure.script(words)
     }
   }

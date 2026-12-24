@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useRef } from 'react';
 import type { OptionValue } from '../../../data-api/reportSetup.ts';
 import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -7,6 +7,7 @@ import { PARTS, wordedKey } from '../model/partList.ts';
 import { chosen, linesOf, optionsOf } from '../model/setup.ts';
 import css from './Panel.module.css';
 import { panelActs } from './panelActs.ts';
+import { useAsItGoes } from './useAsItGoes.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
 export const hasOptions = (page: PrintReportsPage, key: PartKey): boolean =>
@@ -96,8 +97,7 @@ function Typed({ option, value: saved, onSave }: OptionProps) {
     typed.current = null;
     if (text !== null && text !== value) onSave(option.key, text);
   };
-  const saveLast = useEffectEvent(save);
-  useEffect(() => () => saveLast(), []);
+  useAsItGoes(save);
   const box = {
     defaultValue: value,
     onChange: (event: { readonly currentTarget: { readonly value: string } }) => {

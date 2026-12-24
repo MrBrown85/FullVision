@@ -28,8 +28,8 @@ final class TypedBoxes<Key: Hashable> {
   private var typed: [Key: Typed] = [:]
   @ObservationIgnored private var resting: [Key: Task<Void, Never>] = [:]
   @ObservationIgnored private var turn: Task<Void, Never>?
-  /// Saves what is typed in a box, and reads the page again.
-  @ObservationIgnored var save: @MainActor (Key, String) async -> Void = { _, _ in }
+  /// Saves what is typed in a box, and reads the page again. What it can't save stays in the box, to go with the next try.
+  @ObservationIgnored var save: @MainActor (Key, String) async throws -> Void = { _, _ in }
 
   func text(in box: Key, saved: String) -> String { typed[box]?.text ?? saved }
   func isTyped(_ box: Key) -> Bool { typed[box] != nil }
@@ -63,7 +63,9 @@ final class TypedBoxes<Key: Hashable> {
   private func keep(_ box: Key) {
     guard let left = typed[box], left.text != left.was else { return }
     typed[box]?.was = left.text
-    inTurn { [self] in await save(box, left.text) }
+    inTurn { [self] in
+      do { try await save(box, left.text) } catch { if typed[box]?.was == left.text { typed[box]?.was = left.was } }
+    }
   }
 
   private func inTurn(_ work: @escaping @MainActor () async -> Void) {

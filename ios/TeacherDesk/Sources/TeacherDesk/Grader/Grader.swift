@@ -217,13 +217,6 @@ final class Grader: Identifiable {
     }
   }
 
-  /// A row's card, or one student's own on it.
-  func card(_ row: Door.RowId, of student: Door.StudentId? = nil) -> Rules.GraderCard? {
-    let card = shown.cards.first { $0.rowId == row }
-    guard let student else { return card }
-    return card?.own?.lines.first { $0.studentId == student }?.card
-  }
-
   /// The box no longer holds what is saved.
   var isTyped: Bool { typed.map { $0.text != saved(in: $0.box) } ?? false }
 
@@ -272,26 +265,33 @@ final class Grader: Identifiable {
   private func save() {
     guard let typed, typed.text != typed.was else { return }
     self.typed?.was = typed.text
-    inTurn { [self] in await save(typed.text, in: typed.box, on: typed.place) }
+    inTurn { [self] in
+      do { try await save(typed.text, in: typed.box, on: typed.place) } catch {
+        // Still in its box: what could not be saved goes with the next try.
+        if let now = self.typed, now.box == typed.box, now.place == typed.place, now.was == typed.text {
+          self.typed?.was = typed.was
+        }
+      }
+    }
   }
 
   /// To the grade that page is on by now: a group's goes to those still in it, and one that is gone takes nothing.
-  private func save(_ text: String, in box: Box, on place: Rules.GraderPlace) async {
+  private func save(_ text: String, in box: Box, on place: Rules.GraderPlace) async throws {
     let now =
       if case .row(let row, _, let student) = box {
-        try? await rules.rowCellNow(place, rowId: row, memberId: student)
+        try await rules.rowCellNow(place, rowId: row, memberId: student)
       } else {
-        try? await rules.cellNow(place)
+        try await rules.cellNow(place)
       }
-    guard let cell = now ?? nil else { return tell(try? await rules.notSaved()) }
+    guard let cell = now else { return tell(try? await rules.notSaved()) }
     switch box {
-    case .score: tell(try? await rules.scoreLeft(cell, text: text))
-    case .comment: tell(try? await rules.commentLeft(cell, text: text))
+    case .score: tell(try await rules.scoreLeft(cell, text: text))
+    case .comment: tell(try await rules.commentLeft(cell, text: text))
     case .row(let row, let which, _):
-      tell(try? await rules.rowCommentLeft(cell, rowId: row, which: which, text: text))
+      tell(try await rules.rowCommentLeft(cell, rowId: row, which: which, text: text))
     case .number(let window, let field):
-      tell(try? await rules.numberLeft(cell, window: window, field: field, text: text))
-    case .reportNote: tell(try? await rules.reportNoteLeft(cell, text: text))
+      tell(try await rules.numberLeft(cell, window: window, field: field, text: text))
+    case .reportNote: tell(try await rules.reportNoteLeft(cell, text: text))
     case .answer: break
     }
   }
@@ -304,7 +304,10 @@ final class Grader: Identifiable {
       if let refused = (try? await rules.tooLong(text)) ?? nil { return tell(refused) }
       resting?.cancel()
       typed = Typed(box: box, place: place, text: text, was: text)
-      await save(text, in: box, on: place)
+      do { try await save(text, in: box, on: place) } catch {
+        typed?.was = ""  // still in its box, to go again
+        return
+      }
       await load(self.place)
       if typed?.text == text { typed = nil }
     }
@@ -343,5 +346,14 @@ final class Grader: Identifiable {
     leave()
     await turnsTaken()
     await work.listening.leave()
+  }
+}
+
+extension Grader {
+  /// A row's card, or one student's own on it.
+  func card(_ row: Door.RowId, of student: Door.StudentId? = nil) -> Rules.GraderCard? {
+    let card = shown.cards.first { $0.rowId == row }
+    guard let student else { return card }
+    return card?.own?.lines.first { $0.studentId == student }?.card
   }
 }

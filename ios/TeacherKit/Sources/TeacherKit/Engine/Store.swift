@@ -30,10 +30,16 @@ public final class Store: @unchecked Sendable {
     self.url = url
     self.locksWithScreen = locksWithScreen
     guard open() else { return nil }
-    guard [SQLITE_CORRUPT, SQLITE_NOTADB].contains(load() & 0xff) else { return }
-    putAside()
-    guard open() else { return nil }
-    for (key, value) in values { write(key, value) }
+    let answer = load() & 0xff
+    if [SQLITE_CORRUPT, SQLITE_NOTADB].contains(answer) {
+      putAside()
+      guard open() else { return nil }
+      for (key, value) in values { write(key, value) }
+    }
+    #if os(macOS)
+      // One that can't be read, or can't be begun on a full disk, would look empty, and hide what waits in it to be sent.
+      guard query("SELECT 1 FROM kept LIMIT 1", row: { _ in }) & 0xff == SQLITE_DONE else { return nil }
+    #endif
   }
 
   private func open() -> Bool {

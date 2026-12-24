@@ -8,6 +8,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { plusMinusPicked } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
+import { lineShown } from '../model/members.ts';
 import { MomentChip } from './audio/MomentChip.tsx';
 import { Checks } from './CardChecks.tsx';
 import { Comments, hasWords, MemberComments } from './CardComments.tsx';
@@ -190,9 +191,8 @@ function Criterion(props: CardProps) {
 function TheirOwn(props: CardProps & { readonly isTicking: boolean; readonly isCommenting: boolean }) {
   const { own } = props.card;
   if (!own) return null;
-  const [first, ...others] = own.lines;
-  const one = own.lines.find(({ isShown }) => isShown) ?? first;
-  const ticking = own.isEach ? (one ? [one] : []) : first ? [first, ...others] : [];
+  const one = lineShown(own.lines);
+  const ticking = own.isEach && one ? [one] : own.lines;
   const talking = own.lines.filter(line => props.isCommenting || (!own.isEach && hasWords(line.card)));
   return (
     <>

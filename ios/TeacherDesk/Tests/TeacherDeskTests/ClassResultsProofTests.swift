@@ -97,7 +97,7 @@ struct ClassResultsProofTests {
     #expect(results.openOn == nil && window.firstResponder === grid.cells)
     // Opened from the title's menu, any average of the work puts them away too.
     let work = try #require(grid.shown.work(under: column))
-    _ = await page.model.choose(.results, on: work)
+    await page.model.choose(.results, on: work)
     #expect(results.openOn == work.assessmentId)
     try await page.press("Enter")
     #expect(results.openOn == nil)
@@ -143,7 +143,7 @@ struct ClassResultsProofTests {
     #expect(lines.map(\.id).prefix(2) == ["grade", "results"])
     let line = lines[1]
     #expect(line.name == "View Class Results" && line.hint == "Avg 3.0")
-    _ = await page.model.choose(.results, on: work)
+    await page.model.choose(.results, on: work)
     #expect(page.model.results.openOn?.rawValue == Self.lab)
   }
 

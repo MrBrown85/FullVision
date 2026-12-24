@@ -5,7 +5,7 @@ import { dayOfMoment } from '../../../data-api/classClock.ts';
 import { readClassDetails } from '../../../data-api/classDetails.ts';
 import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';
 import type { CompetencyGoal, Goal } from '../../../data-api/goals.ts';
-import { readGoals, setGoal, setReflection } from '../../../data-api/goals.ts';
+import { readGoals, setGoal, setReflection, takeOffGoal } from '../../../data-api/goals.ts';
 import type { ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import { readVoice } from '../../../data-api/studentVoice.ts';
 import type { LevelShown } from './competencies.ts';
@@ -115,7 +115,7 @@ const goalNow = (classId: ClassId, studentId: StudentId, id: CompetencyId): Goal
   readGoals(classId, studentId).find(each => each.id === id)?.goal ?? null;
 
 /** Saves the goal, or takes it off when it is blank. `undo` puts back a goal just taken off, with its date, unless there is
- * another by then. */
+ * another by then. It is taken off for good by `sendHeld` (data-api/heldSave.ts), when the message that offers Undo goes. */
 export function saveGoal(
   classId: ClassId,
   studentId: StudentId,
@@ -125,11 +125,9 @@ export function saveGoal(
   const was = goalNow(classId, studentId, id);
   const text = typed.trim();
   if (text === (was?.text.trim() ?? '')) return { isSaved: true, undo: null };
-  const isSaved = setGoal(classId, studentId, id, text ? { text, at: '' } : null);
-  const back = () => {
-    if (!goalNow(classId, studentId, id)) setGoal(classId, studentId, id, was);
-  };
-  return { isSaved, undo: isSaved && was && !text ? back : null };
+  if (text) return { isSaved: setGoal(classId, studentId, id, { text, at: '' }), undo: null };
+  const undo = takeOffGoal(classId, studentId, id);
+  return { isSaved: undo !== null, undo };
 }
 
 /** Saves what the student says of a competency. With nothing said and nothing there before, there is nothing to save. */

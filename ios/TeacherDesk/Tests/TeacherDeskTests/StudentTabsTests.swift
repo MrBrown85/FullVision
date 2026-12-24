@@ -153,6 +153,16 @@ struct StudentTabsTests {
     #expect(try await card() == nil && model.told?.words == Labels.goalRemoved)
     model.takeBack()
     try await until { try await card()?.goal == "Use evidence" }
+    // One taken off is gone from what is kept once the app has quit with its message still up.
+    func stored() async throws -> String? {
+      try await model.desk.door.engine.call(
+        "getGoals('\(model.classId.rawValue)')['\(id.rawValue)']?.['\(first.rawValue)'] || ''")
+    }
+    #expect(try await stored() == "\"Use evidence\"")
+    await model.saveGoal(first, " ")
+    await model.desk.quit()
+    #expect(try await stored() == "\"\"")
+    await model.saveGoal(first, "Use evidence")
     await model.saveReflection(first, WordsTyped(text: "I read it twice", confidence: 2))
     let said = try await card()
     #expect(said?.words == "I read it twice" && said?.confidence == 2)
