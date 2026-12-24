@@ -89,14 +89,15 @@ private struct InboxHead: View {
     ViewThatFits(in: .horizontal) {
       line(hasWay: true)
       line(hasWay: false)
+      line(hasWay: false, gap: Look.space2)
     }
     .frame(height: 32)
     // Closed again, the keyboard is back on Add Work.
     .onChange(of: row.isAdding) { if !row.isAdding { isOnAdd = true } }
   }
 
-  private func line(hasWay: Bool) -> some View {
-    HStack(spacing: Look.space3) {
+  private func line(hasWay: Bool, gap: CGFloat = Look.space3) -> some View {
+    HStack(spacing: gap) {
       TileTitle(words: Labels.inbox, size: Look.textXl, weight: .bold)
       Picker(
         Labels.inboxShows,

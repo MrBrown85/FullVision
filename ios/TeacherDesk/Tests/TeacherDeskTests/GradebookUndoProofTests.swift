@@ -54,7 +54,8 @@ struct GradebookUndoProofTests {
   }
 
   // J1: pressed with no wait after a mark, ⌘Z takes back that one and leaves the one before it.
-  @Test(arguments: [["1"], ["1", "2"]]) func undoAtOnceTakesBackTheLastMark(_ keys: [String]) async throws {
+  // The second student has a 2 already, so a 2 there would be no change to take back.
+  @Test(arguments: [["1"], ["1", "3"]]) func undoAtOnceTakesBackTheLastMark(_ keys: [String]) async throws {
     let page = try await GridInWindow(mac, .competencies)
     let quiz = try page.column("sci8-quiz-growth-explain")
     let was = (try await page.saved(0, quiz), try await page.saved(1, quiz))

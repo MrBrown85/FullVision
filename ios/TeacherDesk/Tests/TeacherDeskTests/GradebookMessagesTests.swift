@@ -34,7 +34,10 @@ struct GradebookMessagesTests {
   // In dark the message is near the colour of the card behind it. In light it has an edge only with Increase Contrast.
   @Test(arguments: [NSAppearance.Name.aqua, .darkAqua, .accessibilityHighContrastAqua])
   func theMessageHasAnEdgeWhereItNeedsOne(_ look: NSAppearance.Name) throws {
-    let message = NSHostingView(rootView: UndoMessage(words: "Marked Missing.", undo: {}))
+    // Increase Contrast is the Mac's own setting, which a window's look doesn't change.
+    let contrast: ColorSchemeContrast = look == .accessibilityHighContrastAqua ? .increased : .standard
+    let message = NSHostingView(
+      rootView: UndoMessage(words: "Marked Missing.", undo: {}).environment(\._colorSchemeContrast, contrast))
     message.appearance = NSAppearance(named: look)
     message.frame.size = message.fittingSize
     let picture = try #require(message.bitmapImageRepForCachingDisplay(in: message.bounds))

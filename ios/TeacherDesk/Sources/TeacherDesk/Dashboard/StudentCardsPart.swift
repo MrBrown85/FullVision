@@ -12,9 +12,8 @@ struct StudentCardsPart: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    let across = Array(repeating: GridItem(.flexible(), spacing: Look.space3), count: columns)
     // They slide to their new places after a sort, or are there at once with Reduce Motion.
-    LazyVGrid(columns: across, spacing: Look.space3) {
+    CardsLayout(columns: columns) {
       ForEach(cards.cards) { card in
         StudentCard(card: card, areBars: cards.areBars, page: page)
           .opacity(isDimming && !card.flagged ? 0.35 : 1)
@@ -22,6 +21,35 @@ struct StudentCardsPart: View {
     }
     .animation(isStill ? nil : .easeOut(duration: 0.25), value: page.desk.dashboard.picks.sort)
     .animation(.easeOut(duration: 0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
+  }
+}
+
+/// Equal columns, and every card of a row as tall as its tallest. Not lazy: VoiceOver would have only the cards that are made.
+private struct CardsLayout: Layout {
+  private static let gap = Look.space3
+  let columns: Int
+
+  private func boxes(_ cards: Subviews, across width: CGFloat) -> [CGRect] {
+    let each = max(0, (width - Self.gap * CGFloat(columns - 1)) / CGFloat(columns))
+    var top: CGFloat = 0
+    return stride(from: 0, to: cards.count, by: columns).flatMap { start -> [CGRect] in
+      let row = start..<min(cards.count, start + columns)
+      let tall = row.map { cards[$0].sizeThatFits(ProposedViewSize(width: each, height: nil)).height }.max() ?? 0
+      defer { top += tall + Self.gap }
+      return row.map { CGRect(x: CGFloat($0 - start) * (each + Self.gap), y: top, width: each, height: tall) }
+    }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 800, height: 0)).width
+    return CGSize(width: width, height: boxes(subviews, across: width).last?.maxY ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (card, box) in zip(subviews, boxes(subviews, across: bounds.width)) {
+      card.place(
+        at: CGPoint(x: bounds.minX + box.minX, y: bounds.minY + box.minY), proposal: ProposedViewSize(box.size))
+    }
   }
 }
 

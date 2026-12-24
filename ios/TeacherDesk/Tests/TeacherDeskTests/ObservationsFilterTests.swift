@@ -125,7 +125,7 @@ struct ObservationsFilterTests {
     model.filter { try await $0.contextTicked($1, context: .independent) }
     let chips = ["\(Labels.removeFilter): Growth", "\(Labels.removeFilter): Independent"]
     try await page.shows(chips[1])
-    try page.type("la")
+    try await page.type("la")
     // Whether or not another chip is left.
     for chip in chips {
       try page.spoken.press(chip)
@@ -136,7 +136,7 @@ struct ObservationsFilterTests {
         #expect(page.isTyping)
       }
     }
-    try page.type("b")
+    try await page.type("b")
     #expect(page.searchBox?.stringValue == "lab" && model.search == "lab")
   }
 
@@ -196,10 +196,10 @@ struct ObservationsFilterTests {
     try await settled(model) { $0.types.count == 2 }
     try page.spoken.press("\(Labels.filterBy) Growth")
     // No note has these, so the card goes whichever is read first.
-    try page.type("zq")
+    try await page.type("zq")
     try await settled(model) { $0.types == [.note] }
     #expect(model.cardsGone == 0 && page.isTyping)
-    try page.type("x")
+    try await page.type("x")
     #expect(page.searchBox?.stringValue == "zqx" && model.search == "zqx")
   }
 
@@ -229,9 +229,9 @@ struct ObservationsFilterTests {
       try await until { page.keyboardOn == first }
     }
     try await showMore()
-    model.search = "lab"
-    try await until { model.cards.count < 50 }
-    page.spoken.window.makeFirstResponder(nil)
+    // The keyboard is in Search, where the teacher is typing.
+    try await page.type("zqx")
+    try await until { model.cards.isEmpty }
     model.search = ""
     try await until { model.cards.count == 50 }
     try await showMore()

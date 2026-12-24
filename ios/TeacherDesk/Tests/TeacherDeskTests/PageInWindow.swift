@@ -52,7 +52,10 @@ final class PageInWindow {
     PageInWindow(try await demoDesk(mac, setUp: setUp), at: place)
   }
 
-  func close() { spoken.close() }
+  func close() {
+    TypingTurn.end(spoken.window)
+    spoken.close()
+  }
 
   /// Waits for words on the page, or a button or link of that name.
   func shows(_ words: String, _ at: SourceLocation = #_sourceLocation) async throws {
