@@ -268,7 +268,23 @@ export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText, _classUnavailable } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
-export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
+export {
+  getQuestionsWaiting,
+  getReflectOnFeedback,
+  getStudentPageOptions,
+  loadStudentPageOptions,
+} from '../shared/data-reflect.ts';
+export {
+  _bltOnServer,
+  BULLETIN_REFRESH_MS,
+  bulletinLinkShown,
+  bulletinReactionText,
+  bulletinSeenText,
+  bulletinsState,
+  getBulletins,
+  getBulletinsMeta,
+  refreshBulletins,
+} from '../shared/data-bulletins.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { _saveScoresOnce } from '../shared/data-local-copies.ts';
@@ -297,6 +313,7 @@ export {
   displayNameFirst,
   formatShortDate,
   fullName,
+  getTodayStr,
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';

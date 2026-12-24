@@ -190,6 +190,41 @@ describe('a signed-in teacher', () => {
   });
 });
 
+it('brings the Mac a class’s bulletins, and has its screens read again only when they say something new', async () => {
+  const host = serverWith(syntheticClass());
+  const said = {
+    id: 'e2e00000-0000-4000-8000-000000000001',
+    kind: 'announcement',
+    body: 'Bring a calculator.',
+    files: [],
+    posted_at: '2026-10-17T04:00:00Z',
+  };
+  let seen = 0;
+  host.answers.list_bulletins = () => ({ bulletins: [{ ...said, seen, can_see: 3 }], can_see: 3, page_on: true });
+  const { FullVisionDoor: door, FullVisionRules: rules } = await run({ host });
+  const classId = await door.openFullVision();
+  const seenNow = () => rules.readBulletinsPage(classId).feed.sections[0]?.cards[0].bulletin.seen.words;
+  door.followBulletins(classId);
+  await until(() => seenNow() === 'Not Seen Yet');
+  await settle(20);
+
+  let changes = 0;
+  door.onChange(({ data }) => (changes += Number(data)));
+  const asks = () => host.requests.filter(({ path }) => path.endsWith('/list_bulletins')).length;
+  const askAgain = async () => {
+    const before = asks();
+    door.refreshBulletins(classId);
+    await until(() => asks() > before);
+    await settle(20);
+    return changes;
+  };
+  expect(await askAgain()).toBe(0);
+  seen = 1;
+  expect(await askAgain()).toBe(1);
+  expect(seenNow()).toBe('Seen by 1 of 3');
+  door.leaveBulletins(); // or its timer keeps the test open
+});
+
 it('shows a class made in another tab under its new id', async () => {
   const host = serverWith(syntheticClass());
   const storage = new Map();

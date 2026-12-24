@@ -77,6 +77,71 @@ extension Door {
     case excused
   }
 
+  public struct Bulletin: Decodable, Hashable, Sendable, Identifiable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case announcement
+      case reminder
+    }
+    public enum State: String, Codable, CaseIterable, Sendable {
+      case posted
+      case waiting
+      case stalled
+    }
+    public let id: BulletinId
+    public let kind: Kind
+    public let words: String
+    public let link: BulletinLink?
+    public let files: [BulletinFile]
+    public let isPinned: Bool
+    public let pinnedUntil: String
+    public let posted: String
+    public let state: State
+    public let seen: BulletinSeen?
+    public let reactions: String
+    public let work: BulletinWork?
+  }
+
+  public struct BulletinFile: Decodable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case pdf
+      case photo
+    }
+    public let kind: Kind
+    public let name: String
+    public let pages: Double
+  }
+
+  public struct BulletinId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct BulletinLink: Decodable, Hashable, Sendable {
+    public let href: String
+    public let site: String
+    public let name: String
+  }
+
+  public struct BulletinSeen: Decodable, Hashable, Sendable {
+    public let words: String
+    public let notSeen: String
+    public let percent: Double
+  }
+
+  public struct BulletinWork: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let title: String
+  }
+
+  public enum BulletinsState: String, Codable, CaseIterable, Sendable {
+    case here
+    case coming
+    case failed
+    case missing
+  }
+
   public struct CameIn: Decodable, Hashable, Sendable {
     public enum How: String, Codable, CaseIterable, Sendable {
       case paper
@@ -949,6 +1014,7 @@ extension Door {
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
+  public func followBulletins(_ classId: ClassId) async throws { try await tell("followBulletins", classId) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
   public func hasMarkedRow(_ classId: ClassId, studentId: StudentId) async throws -> Bool { try await ask("hasMarkedRow", classId, studentId) }
@@ -960,6 +1026,7 @@ extension Door {
   public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
+  public func leaveBulletins() async throws { try await tell("leaveBulletins") }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
@@ -1035,6 +1102,7 @@ extension Door {
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
+  public func refreshBulletins(_ classId: ClassId) async throws { try await tell("refreshBulletins", classId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }

@@ -7,6 +7,13 @@ extension Rules {
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
   public typealias BlankStatus = Door.BlankStatus
+  public typealias Bulletin = Door.Bulletin
+  public typealias BulletinFile = Door.BulletinFile
+  public typealias BulletinId = Door.BulletinId
+  public typealias BulletinLink = Door.BulletinLink
+  public typealias BulletinSeen = Door.BulletinSeen
+  public typealias BulletinWork = Door.BulletinWork
+  public typealias BulletinsState = Door.BulletinsState
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
   public typealias Cell = Door.Cell
@@ -120,6 +127,38 @@ extension Rules {
   public enum BoxScoring: String, Codable, CaseIterable, Sendable {
     case points
     case levels
+  }
+
+  public struct BulletinFeed: Decodable, Hashable, Sendable {
+    public let sections: [BulletinSection]
+    public let empty: NoBulletins?
+  }
+
+  public struct BulletinFileShown: Decodable, Hashable, Sendable {
+    public let name: String
+    public let pages: String
+  }
+
+  public struct BulletinSection: Decodable, Hashable, Sendable {
+    public let name: String
+    public let isPinned: Bool
+    public let cards: [BulletinShown]
+  }
+
+  public struct BulletinShown: Decodable, Hashable, Sendable {
+    public let bulletin: Bulletin
+    public let label: String
+    public let time: String
+    public let files: [BulletinFileShown]
+    public let problem: String
+  }
+
+  public struct BulletinsPage: Decodable, Hashable, Sendable {
+    public let state: BulletinsState
+    public let isPageOn: Bool
+    public let mayViewAsStudent: Bool
+    public let readers: ReadersSaid
+    public let feed: BulletinFeed
   }
 
   public struct CardFigure: Decodable, Hashable, Sendable {
@@ -435,6 +474,11 @@ extension Rules {
     public let students: [Student]
   }
 
+  public struct NoBulletins: Decodable, Hashable, Sendable {
+    public let title: String
+    public let hint: String
+  }
+
   public struct Note: Codable, Hashable, Sendable {
     public var type: ObservationType?
     public var context: ObservationContext?
@@ -637,6 +681,11 @@ extension Rules {
     public let message: String
     public let yes: String
     public let isDanger: Bool
+  }
+
+  public struct ReadersSaid: Decodable, Hashable, Sendable {
+    public let withoutCard: String
+    public let paused: String
   }
 
   public struct ReadingPart: Decodable, Hashable, Sendable {
@@ -1040,6 +1089,19 @@ extension Rules {
     public let caret: Double?
   }
 
+  public enum BulletinsLabels {
+    public static let bulletins = "Bulletins"
+    public static let pageOff = "Students cannot see Bulletins until the Student Page is turned on."
+    public static let classSettings = "Class Settings →"
+    public static let write = "Write a Bulletin in Today’s FullVision"
+    public static let viewAsStudent = "Find View as Student in Today’s FullVision"
+    public static let change = "Open in Today’s FullVision"
+    public static let delete = "Delete in Today’s FullVision"
+    public static let openFile = "Opens in Today’s FullVision"
+    public static let linkAsks = "Students are asked before it opens"
+    public static let linkedTo = "Linked to"
+  }
+
   public enum ClassResultsLabels {
     public static let close = "Close Class Results"
     public static let edit = "Edit Assessment Details"
@@ -1287,6 +1349,7 @@ extension Rules {
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func otherBlock(_ block: String) async throws -> String { try await ask("otherBlock", block) }
+  public func readBulletinsPage(_ classId: ClassId) async throws -> BulletinsPage { try await ask("readBulletinsPage", classId) }
   public func readClassHeader(_ classId: ClassId) async throws -> String { try await ask("readClassHeader", classId) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }

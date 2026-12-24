@@ -14,6 +14,7 @@ import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
+import { followBulletins, leaveBulletins, refreshBulletins } from '../../data-api/bulletins.ts';
 import { findCopies } from '../../data-api/copies.ts';
 import { readResultRows } from '../../data-api/resultRows.ts';
 import {
@@ -122,6 +123,7 @@ globalThis.FullVisionDoor = {
   countToGrade,
   dataVersion,
   findCopies,
+  followBulletins,
   forgetClasses,
   hasMarkedBlanks,
   hasMarkedRow,
@@ -133,6 +135,7 @@ globalThis.FullVisionDoor = {
   isTooOld,
   keepReturned,
   lastChange,
+  leaveBulletins,
   lookForQuizzes,
   makeAllMyData,
   markBlankCells,
@@ -209,6 +212,7 @@ globalThis.FullVisionDoor = {
   readTrend,
   readWaiting,
   redoLast,
+  refreshBulletins,
   resetDemo,
   restoreAccount,
   returnGrades,
