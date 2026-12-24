@@ -7,6 +7,7 @@ private typealias Labels = Rules.BulletinsLabels
 struct BulletinCard: View {
   let card: Rules.BulletinShown
   let model: BulletinsModel
+  @FocusState private var isHere: Bool
   private var bulletin: Door.Bulletin { card.bulletin }
 
   var body: some View {
@@ -28,7 +29,7 @@ struct BulletinCard: View {
       Look.dividerMedium.frame(height: 1)
       BulletinFoot(card: card, model: model)
       if let problem = model.problems[bulletin.id] {
-        Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(problem)
+        Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger)
       }
       if model.seenOpen.contains(bulletin.id), bulletin.seen != nil { BulletinSeen(bulletin: bulletin, model: model) }
     }
@@ -40,6 +41,13 @@ struct BulletinCard: View {
       }
     }
     .contextMenu { BulletinMenuLines(card: card, model: model) }
+    // On the card, which is there before the problem is.
+    .spoken(model.problems[bulletin.id])
+    // The keyboard goes to the one a link led to.
+    .focusable(model.arrived == bulletin.id || isHere)
+    .focused($isHere)
+    .focusEffectDisabled()
+    .onChange(of: model.arrived, initial: true) { if model.arrived == bulletin.id { isHere = true } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(card.label), \(card.time)")
   }

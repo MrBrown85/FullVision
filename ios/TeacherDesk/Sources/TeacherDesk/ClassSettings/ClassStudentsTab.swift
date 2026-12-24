@@ -9,6 +9,9 @@ struct ClassStudentsTab: View {
   @State private var list: ClassListFile
   @FocusState private var focus: ClassStudentsModel.Box?
   @FocusState private var isSearching: Bool
+  @FocusState private var isOnAdd: Bool
+  /// Columns of the table are out of sight to the right.
+  @State private var hasMore = false
 
   init(model: ClassStudentsModel) {
     self.model = model
@@ -50,20 +53,26 @@ struct ClassStudentsTab: View {
           .focused($isSearching)
           .onExitCommand { model.find = "" }
           .focusedSceneValue(\.findStudents) { isSearching = true }
+        if hasMore { Hint(Labels.scrollSideways) }
         if let note = model.shown?.note, !note.isEmpty {
           Text(note).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
         Spacer(minLength: 0)
         if model.shown?.canChange == true {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
-          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.borderedProminent)
+          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.borderedProminent).focused($isOnAdd)
         }
       }
-      if model.isAdding { AddStudentForm(model: model) { model.isAdding = false } }
+      if model.isAdding {
+        AddStudentForm(model: model) {
+          model.isAdding = false
+          toButton { isOnAdd = true }
+        }
+      }
       if let done = model.imported { ImportDonePanel(model: model, done: done) }
       if list.isOpen || list.read != nil { ImportAgain(list: list) { model.imported = $0 } }
       if let shown = model.shown, list.review == nil {
-        StudentsTable(model: model, shown: shown, focus: $focus)
+        StudentsTable(model: model, shown: shown, focus: $focus, hasMore: $hasMore)
         ScrollView { WithdrawnPart(model: model) }
           .frame(maxHeight: model.withdrawn.isEmpty ? 0 : 170)
           .fixedSize(horizontal: false, vertical: true)
@@ -72,11 +81,13 @@ struct ClassStudentsTab: View {
   }
 }
 
-/// The class list. Every box saves as it is left. It scrolls sideways where it doesn't fit, and its headings stay.
+/// The class list. Every box saves as it is left. It scrolls sideways where it doesn't fit; its headings and the two names
+/// stay.
 private struct StudentsTable: View {
   let model: ClassStudentsModel
   let shown: Rules.StudentsTab
   let focus: FocusState<ClassStudentsModel.Box?>.Binding
+  @Binding var hasMore: Bool
 
   fileprivate static let given: CGFloat = 220
   fileprivate static let ell: CGFloat = 48
@@ -121,6 +132,18 @@ private struct StudentsTable: View {
         .frame(width: width, alignment: .leading)
         .frame(minHeight: room.size.height, alignment: .top)
       }
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.x + $0.containerSize.width < $0.contentSize.width - 1
+      } action: {
+        hasMore = $1
+      }
+      .overlay(alignment: .trailing) {
+        if hasMore {
+          LinearGradient(colors: [Look.surface.opacity(0), Look.surface], startPoint: .leading, endPoint: .trailing)
+            .frame(width: 28)
+            .allowsHitTesting(false)
+        }
+      }
     }
     .modifier(Paper())
     .padding(.bottom, Look.space4)
@@ -128,26 +151,8 @@ private struct StudentsTable: View {
 
   private var headings: some View {
     HStack(spacing: Self.gap) {
-      ForEach(model.columns) { column in
-        Group {
-          if let sort = Door.StudentSort(rawValue: column.id.rawValue) {
-            Button {
-              model.order = sort
-            } label: {
-              HStack(spacing: Look.space1) {
-                Text(column.head)
-                Image(systemName: "chevron.up").imageScale(.small).opacity(model.order == sort ? 1 : 0)
-              }
-              .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(model.order == sort ? .isSelected : [])
-          } else {
-            Text(column.head)
-          }
-        }
-        .frame(width: Self.width(column.id), alignment: .leading)
-      }
+      HStack(spacing: Self.gap) { ForEach(model.columns.filter(\.isName), content: heading) }.modifier(Stays())
+      ForEach(model.columns.filter { !$0.isName }, content: heading)
       Text(Labels.designations).frame(minWidth: Self.given, maxWidth: .infinity, alignment: .leading)
       Text(Labels.ell).frame(width: Self.ell)
       Color.clear.frame(width: Self.more, height: 1)
@@ -158,6 +163,43 @@ private struct StudentsTable: View {
     .frame(height: 34)
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 1) }
+  }
+
+  private func heading(_ column: Rules.StudentBox) -> some View {
+    Group {
+      if let sort = Door.StudentSort(rawValue: column.id.rawValue) {
+        Button {
+          model.order = sort
+        } label: {
+          HStack(spacing: Look.space1) {
+            Text(column.head)
+            Image(systemName: "chevron.up").imageScale(.small).opacity(model.order == sort ? 1 : 0)
+          }
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(model.order == sort ? .isSelected : [])
+      } else {
+        Text(column.head)
+      }
+    }
+    .frame(width: Self.width(column.id), alignment: .leading)
+  }
+}
+
+extension Rules.StudentBox {
+  fileprivate var isName: Bool { id == .lastName || id == .firstName }
+}
+
+/// The names, which stay at the left as the rest scrolls under them.
+private struct Stays: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .background { Look.surface.padding(.horizontal, -Look.space3) }
+      .visualEffect { names, place in
+        names.offset(x: max(0, Look.space3 - place.frame(in: .scrollView).minX))
+      }
+      .zIndex(1)
   }
 }
 
@@ -170,7 +212,11 @@ private struct StudentLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack(spacing: StudentsTable.gap) {
-        ForEach(model.columns) { box($0).frame(width: StudentsTable.width($0.id)) }
+        HStack(spacing: StudentsTable.gap) {
+          ForEach(model.columns.filter(\.isName)) { box($0).frame(width: StudentsTable.width($0.id)) }
+        }
+        .modifier(Stays())
+        ForEach(model.columns.filter { !$0.isName }) { box($0).frame(width: StudentsTable.width($0.id)) }
         given.frame(minWidth: StudentsTable.given, maxWidth: .infinity, alignment: .leading)
         Toggle(
           Labels.englishLearner,
@@ -212,7 +258,7 @@ private struct StudentLine: View {
 
   private func box(_ column: Rules.StudentBox) -> some View {
     let (box, saved) = (ClassStudentsModel.Box(row: row.key, detail: column.id), row.saved(column.id))
-    let isWrong = !model.boxes.problem(in: box, saved: saved).isEmpty
+    let isWrong = !model.boxes.problem(in: box, saved: saved).isEmpty || model.refusedNow == box
     return TextField(column.head, text: model.boxes.binding(to: box, saved: saved), prompt: prompt(column.id))
       .labelsHidden()
       .textFieldStyle(.roundedBorder)
@@ -221,12 +267,27 @@ private struct StudentLine: View {
       }
       .overlay { if isWrong { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.danger) } }
       .focused(focus, equals: box)
-      .onSubmit { model.boxes.leave(box) }
+      // Return goes on to the next student, and so do ↓ and ↑, but not in a date.
+      .onSubmit {
+        model.boxes.leave(box)
+        step(from: box, by: 1)
+      }
+      .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+        // While pronouns are typed the arrows are for what is suggested.
+        let isTyped = model.boxes.text(in: box, saved: saved) != saved
+        guard column.id != .born, !(column.id == .pronouns && isTyped) else { return .ignored }
+        step(from: box, by: press.key == .upArrow ? -1 : 1)
+        return .handled
+      }
       .onExitCommand {
         model.boxes.putBack(box)
         focus.wrappedValue = nil
       }
       .accessibilityLabel("\(column.says), \(row.fullName)")
+  }
+
+  private func step(from box: ClassStudentsModel.Box, by: Int) {
+    if let next = model.next(to: box, by: by) { focus.wrappedValue = next }
   }
 
   private func prompt(_ detail: Door.StudentDetail) -> Text? {

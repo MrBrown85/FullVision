@@ -159,14 +159,25 @@ final class ObservationsModel {
     return [empty.title, empty.hint].filter { !$0.isEmpty }.joined(separator: ". ")
   }
 
-  /// What is typed. A new search starts again at the newest, as a new filter does.
+  /// What is typed, until the feed is asked for it.
+  private var typing: String?
+  @ObservationIgnored private var pause: Task<Void, Never>?
+
+  /// What is typed. The feed follows an eighth of a second after the last key. A new search starts again at the newest, as
+  /// a new filter does.
   var search: String {
-    get { filters.search }
+    get { typing ?? filters.search }
     set {
-      guard newValue != filters.search else { return }
-      (filters.search, limit, staying) = (newValue, nil, [])
+      guard newValue != search else { return }
       // The keyboard is in the search box now, whatever becomes of the card.
-      pressed = nil
+      (typing, pressed) = (newValue, nil)
+      pause?.cancel()
+      pause = Task {
+        if !newValue.isEmpty { try? await Task.sleep(for: .milliseconds(125)) }
+        guard !Task.isCancelled else { return }
+        typing = nil
+        if newValue != filters.search { (filters.search, limit, staying) = (newValue, nil, []) }
+      }
     }
   }
 

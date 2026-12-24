@@ -22,12 +22,12 @@ struct PageStudentsCard: View {
       if now.cardsSay != nil, !now.students.isEmpty {
         Wrapping(across: 6, down: 6) {
           ForEach(now.filters) { filter in
-            PressChip(name: "\(filter.name) \(Int(filter.count))", isOn: filter.id == now.filter) {
+            PressChip(name: "\(filter.name) \(Int(filter.count))", isOn: filter.id == now.filter, ink: ink(filter)) {
               model.filter = filter.id
             }
           }
         }
-        if !model.picked.isEmpty { PickedBar(model: model, mayChange: now.mayChange, print: print) }
+        if !model.picked.isEmpty { PickedBar(model: model, now: now, print: print) }
         if now.lines.isEmpty { Hint(now.none) } else { list }
       }
     }
@@ -39,7 +39,9 @@ struct PageStudentsCard: View {
     if model.hasFailed { lines.append(Labels.couldNotLoad) }
     if now.cardsSay == nil, !model.hasFailed { lines.append(Labels.loadingCards) }
     if now.cardsSay != nil, now.students.isEmpty { lines.append(Labels.noStudents) }
-    return (lines + now.outcomes).filter { !$0.isEmpty }
+    let isChecking = model.doing == .reading && model.hasNamed
+    if isChecking, model.held == nil { lines.append(Labels.checkingCards) }
+    return (lines + (isChecking ? [] : now.outcomes)).filter { !$0.isEmpty }
   }
 
   @ViewBuilder private var buttons: some View {
@@ -136,6 +138,12 @@ struct PageStudentsCard: View {
     }
   }
 
+  /// Not Printed is amber and Locked red, only while they hold someone.
+  private func ink(_ filter: Rules.PageFilter) -> Color? {
+    guard filter.count > 0 else { return nil }
+    return filter.look == "amber" ? Look.noticeText : filter.look == "red" ? Look.danger : nil
+  }
+
   private func ink(_ look: Rules.CardStatus.Look) -> Color {
     switch look {
     case .locked: Look.danger
@@ -148,17 +156,20 @@ struct PageStudentsCard: View {
 /// For the students ticked: what they see, their page, and their cards (features/class-settings/web/PickedBar.tsx).
 private struct PickedBar: View {
   let model: StudentPageModel
-  let mayChange: Bool
+  let now: Rules.StudentPageNow
   let print: @MainActor ([Rules.CardFaceNow]) async -> Void
 
   var body: some View {
     Wrapping(across: Look.space4, down: Look.space2) {
       Text("\(model.picked.count) Selected").bold()
-      if mayChange {
-        group(Labels.overallGrade) {
-          button(Labels.show, "Show Overall Grade", Door.SeenChange(grade: .show, isPaused: nil))
-          button(Labels.hide, "Hide Overall Grade", Door.SeenChange(grade: .hide, isPaused: nil))
-          button(Labels.useClass, "Overall Grade: Use Class Setting", Door.SeenChange(grade: .class, isPaused: nil))
+      if now.mayChange {
+        // Never against a switch the class doesn't have.
+        if now.switches.extras != nil {
+          group(Labels.overallGrade) {
+            button(Labels.show, "Show Overall Grade", Door.SeenChange(grade: .show, isPaused: nil))
+            button(Labels.hide, "Hide Overall Grade", Door.SeenChange(grade: .hide, isPaused: nil))
+            button(Labels.useClass, "Overall Grade: Use Class Setting", Door.SeenChange(grade: .class, isPaused: nil))
+          }
         }
         group("Student Page") {
           button(Labels.pause, "Pause Student Page", Door.SeenChange(grade: nil, isPaused: true))

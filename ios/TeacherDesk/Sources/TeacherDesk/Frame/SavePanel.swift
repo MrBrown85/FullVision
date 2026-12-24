@@ -19,13 +19,17 @@ struct SavePanel {
     await NSAlert(error: error).beginSheetModal(for: window)
   }
 
+  /// Answers whether it is there.
   @MainActor
-  func save(_ name: String, _ file: Data) async {
-    guard let url = await ask(name) else { return }
+  @discardableResult
+  func save(_ name: String, _ file: Data) async -> Bool {
+    guard let url = await ask(name) else { return false }
     do {
       try file.write(to: url, options: .atomic)
+      return true
     } catch {
       await tell(error)
+      return false
     }
   }
 }

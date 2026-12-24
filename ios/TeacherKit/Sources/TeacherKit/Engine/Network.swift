@@ -48,7 +48,7 @@ public enum Network {
   /// A page, a file or an edge function's answer, asked for by its whole address: only FullVision's own server, with
   /// no token but what `headers` has. Nil when there was no answer.
   static func load(
-    _ address: String, method: String, headers: [String: String], body: Data?, session: URLSession = .shared
+    _ address: String, method: String, headers: [String: String], body: Data?, session: URLSession
   ) async -> Loaded? {
     guard let url = URL(string: address), url.scheme == "https", url.host() == Server.url.host() else { return nil }
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 120)

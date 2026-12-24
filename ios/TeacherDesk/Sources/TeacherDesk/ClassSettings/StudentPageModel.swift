@@ -51,7 +51,8 @@ final class StudentPageModel {
   private var named: [Door.PageCard] = []
   /// A press makes an answer asked for before it too old to use.
   @ObservationIgnored private var turn = 0
-  @ObservationIgnored private var isHere = false
+  /// The teacher's visit to the tab. Nil once they have left it: an answer that comes later does nothing.
+  @ObservationIgnored private var visit: UUID?
 
   init(_ desk: Desk, _ classId: Door.ClassId, _ talk: SettingsTalk) {
     (self.desk, self.classId, self.talk) = (desk, classId, talk)
@@ -60,6 +61,7 @@ final class StudentPageModel {
   private var door: Door { desk.door }
   private var rules: Rules { desk.door.rules }
   var asked: Asked { Asked(version: desk.version, cards: cards, filter: filter, opened: opened, named: named) }
+  var hasNamed: Bool { !named.isEmpty }
   var isBusy: Bool { doing != .nothing }
   /// Only those on the screen: a change never reaches a student the teacher can't see.
   var picked: [Door.StudentId] { (now?.lines ?? []).map(\.student.id).filter(ticked.contains) }
@@ -72,7 +74,6 @@ final class StudentPageModel {
 
   /// Reads the cards as the tab opens and again each minute, and lets the codes go when it is left.
   func watch() async {
-    isHere = true
     try? await door.askForOptions(classId)
     while !Task.isCancelled {
       if now?.switches.isOn != false, doing == .nothing { await readCards() }
@@ -81,8 +82,16 @@ final class StudentPageModel {
         if let held, held.until < .now { drop() }
       }
     }
-    isHere = false
+  }
+
+  func came() { visit = UUID() }
+
+  /// Nothing more is asked, changed, made or printed for a teacher who has gone.
+  func left() {
+    (visit, said, doing) = (nil, [:], .nothing)
+    turn += 1
     drop()
+    Task { try? await door.stopMaking() }
   }
 
   private func drop() { (held, heldSays, isShowing) = (nil, "", false) }
@@ -101,18 +110,28 @@ final class StudentPageModel {
 
   /// What returns drafts counts them first, and asks.
   func change(_ part: Part, _ change: Door.PageChange) async {
+    let mine = visit
     said[part] = Labels.changing
     if (try? await door.releasesDrafts(change)) == true {
-      guard let drafts = (try? await door.countDrafts(classId)) ?? nil else { return said[part] = Labels.couldNotCount }
+      let count = (try? await door.countDrafts(classId)) ?? nil
+      guard mine == visit else { return }
+      guard let drafts = count else { return said[part] = Labels.couldNotCount }
       said[part] = nil
-      return await talk.ask(try await rules.askDrafts(drafts)) { [weak self] in await self?.make(part, change) }
+      do {
+        let asks = try await rules.askDrafts(drafts)
+        guard mine == visit else { return }
+        await talk.ask(asks) { [weak self] in await self?.make(part, change) }
+      } catch {}
+      return
     }
     await make(part, change)
   }
 
   private func make(_ part: Part, _ change: Door.PageChange) async {
+    let mine = visit
     said[part] = Labels.changing
     let isMade = (try? await door.changePage(classId, change: change)) == true
+    guard mine == visit else { return }
     said[part] = isMade ? nil : Labels.couldNotChange
     if isMade, change.isOn == true { await readCards() }
   }
@@ -146,8 +165,10 @@ final class StudentPageModel {
     _ press: Rules.CardsPress, _ ids: [Door.StudentId] = [], isShown: Bool = false,
     print: @escaping @MainActor ([Rules.CardFaceNow]) async -> Void
   ) async {
+    let mine = visit
     guard doing == .nothing, let cards,
-      let plan = try? await rules.planCards(classId, cards: cards, press: press, ids: ids, isShown: isShown)
+      let plan = try? await rules.planCards(classId, cards: cards, press: press, ids: ids, isShown: isShown),
+      mine == visit
     else { return }
     await talk.ask(plan.asks, isDanger: true) { [weak self] in
       guard let self, let faces = await send(plan.cards, isShown: isShown) else { return }
@@ -157,7 +178,7 @@ final class StudentPageModel {
   }
 
   private func send(_ asks: [Door.CardAsk], isShown: Bool) async -> [Rules.CardFaceNow]? {
-    guard doing == .nothing, let before = cards, !asks.isEmpty else { return nil }
+    guard doing == .nothing, let before = cards, !asks.isEmpty, let mine = visit else { return nil }
     turn += 1
     drop()
     (doing, problem) = (.making, "")
@@ -167,7 +188,7 @@ final class StudentPageModel {
     let after = try? await rules.afterMaking(classId, before: before, made: made, asks: Double(asks.count))
     let site = String(Today.at("/").absoluteString.dropLast())
     let faces = (try? await rules.cardFaces(classId, cards: after?.toHandOut ?? [], site: site)) ?? []
-    guard isHere else { return nil }
+    guard mine == visit else { return nil }
     (cards, doing, problem) = (after?.cards ?? before, .nothing, after?.problem ?? Labels.couldNotLoad)
     if !faces.isEmpty {
       held = Held(faces: faces, isShown: isShown)

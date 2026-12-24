@@ -24,13 +24,28 @@ struct ClassSettingsList: View {
       if let id = $0 { desk.place = .classSettings(id, tab: isNew ? "details" : tab) }
     }
     List(selection: chosen) {
-      Section(Labels.classes) { ForEach(rows.filter { !$0.details.archived }, id: \.details.id, content: row) }
+      ForEach(rows.filter { !$0.details.archived }, id: \.details.id, content: row)
+      if desk.classSettings.isMaking {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(Labels.newClassName).font(.system(size: Look.textBase, weight: .medium))
+          Text(Labels.makingCopy).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+        }
+        .accessibilityElement(children: .combine)
+      }
       if !archived.isEmpty { Section(Labels.archived) { ForEach(archived, id: \.details.id, content: row) } }
     }
     .listStyle(.sidebar)
+    .safeAreaInset(edge: .top, spacing: 0) {
+      HStack {
+        Text(Labels.classes).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+        Spacer()
+        Button(Labels.newClass) { desk.place = .classSettings(classId, tab: ClassSettingsList.new) }
+      }
+      .padding(.horizontal, Look.space4)
+      .padding(.vertical, Look.space2)
+    }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       HStack {
-        Button(Labels.newClass) { desk.place = .classSettings(classId, tab: ClassSettingsList.new) }
         Spacer()
         Button(Labels.restore) { isRestoring = true }
       }
@@ -78,7 +93,10 @@ struct ClassSettingsMenu: View {
       desk.place = .classSettings($0, tab: tab)
     }
     Picker(Labels.classes, selection: chosen) {
-      ForEach(rows, id: \.details.id) { Text($0.details.name).tag($0.details.id) }
+      ForEach(rows, id: \.details.id) { row in
+        Text([row.details.block, row.details.name].filter { !$0.isEmpty }.joined(separator: " · "))
+          .tag(row.details.id)
+      }
     }
     .labelsHidden()
     .fixedSize()

@@ -34,7 +34,14 @@ public final class Desk {
     get { placed }
     set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
   }
-  var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  var placed = Place.page(.dashboard) {
+    didSet {
+      if case .student(let id) = placed, let classId { lastStudent = LastStudent(classId: classId, id: id) }
+      mayLeave(oldValue)
+    }
+  }
+  /// Whose page was open last: the one selected in the list beside Bulletins.
+  private(set) var lastStudent: LastStudent?
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
@@ -44,6 +51,11 @@ public final class Desk {
   var askingTyped: TypedQuestion?
   /// Comments changed on Print Reports' pages and not saved, kept while another page or class is open.
   @ObservationIgnored var reportDrafts: [ReportPlace: [Rules.CommentDraft]] = [:]
+  /// The note on screen, which the end of the session asks about (SignIn/ExpiredSession.swift).
+  @ObservationIgnored weak var writing: Observing?
+  var expired: ExpiredSession?
+  /// They have just signed in again.
+  var isRestored = false
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?
   /// The last one closing.
@@ -232,9 +244,10 @@ public final class Desk {
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
-    (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    (observing, noteAsked, bulletinAsked, lastStudent) = (nil, nil, nil, nil)
     answerTyped(false)
     (unsaved, reportDrafts) = ([], [:])
+    (unsaved, expired) = ([], nil)
     classSettings = SettingsKept()
     finish = {}
     stopIconCount()
@@ -303,6 +316,12 @@ public final class Desk {
     version += 1
     countIcon()
   }
+}
+
+/// A student whose page has been open, in the class it was open in.
+struct LastStudent: Equatable {
+  let classId: Door.ClassId
+  let id: Door.StudentId
 }
 
 /// Where the teacher is.
