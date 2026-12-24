@@ -1,0 +1,48 @@
+.stepper {
+  composes: edge from './TextBox.module.css';
+  display: inline-grid;
+  grid-template-columns: 36px 56px 36px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.stepper[data-wide] {
+  grid-template-columns: 36px 104px 36px;
+}
+
+.step {
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.step:first-child {
+  border-right: 1px solid var(--border);
+}
+
+.step:last-child {
+  border-left: 1px solid var(--border);
+}
+
+.step:hover:where(:not(:disabled)) {
+  background: var(--surface-2);
+}
+
+.step:disabled {
+  color: var(--text-3);
+}
+
+.step:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+.box {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-md);
+  text-align: center;
+  outline: none;
+}

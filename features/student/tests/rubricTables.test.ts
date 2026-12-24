@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { toAssessmentId, toClassId, toStudentId } from '../../../data-api/ids.ts';
-import { readRubricLevels } from '../../../data-api/rubricLevels.ts';
+import { readRubricLevels } from '../../../data-api/studentRubrics.ts';
 import { rubricTablesOf } from '../model/rubricTables.ts';
 import { levelAt, pieceCalled } from './made.ts';
 
-vi.mock(import('../../../data-api/rubricLevels.ts'), () => ({ readRubricLevels: vi.fn() }));
+vi.mock(import('../../../data-api/studentRubrics.ts'), () => ({ readRubricLevels: vi.fn() }));
 
 it('shows the columns a filter lets through, each with its own cell, and the average of them all (R5 R7)', () => {
   const cell = (text: string) => ({ text, level: 3, full: text });

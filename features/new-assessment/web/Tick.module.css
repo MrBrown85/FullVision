@@ -1,0 +1,70 @@
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 500;
+  text-align: left;
+}
+
+.tick:hover {
+  color: var(--text);
+}
+
+.tick > svg {
+  flex: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--on-fill);
+}
+
+.tick[aria-checked='true'] {
+  background: var(--active-light);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tick[aria-checked='true'] > svg {
+  color: var(--link);
+}
+
+.tick[aria-checked='true'] > .box {
+  border-color: var(--active-fill);
+  background: var(--active-fill);
+}
+
+.tick[aria-disabled] {
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .tick {
+    border: 1px solid ButtonBorder;
+  }
+
+  .box {
+    color: ButtonText;
+  }
+}

@@ -1,8 +1,8 @@
 // A table for each rubric: a row for each criterion, a column for each assessment that used it, the oldest first, then
 // how it moved and its average.
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { RubricLevels } from '../../../data-api/rubricLevels.ts';
-import { readRubricLevels } from '../../../data-api/rubricLevels.ts';
+import type { RubricLevels } from '../../../data-api/studentRubrics.ts';
+import { readRubricLevels } from '../../../data-api/studentRubrics.ts';
 import type { StudentPiece } from '../../../data-api/studentPieces.ts';
 import { shortDay } from './words.ts';
 
