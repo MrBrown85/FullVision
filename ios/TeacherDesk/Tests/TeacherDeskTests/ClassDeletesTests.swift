@@ -66,7 +66,7 @@ struct ClassDeletesTests {
     #expect(try await all(desk, own) == kept)
   }
 
-  @Test("F1 F3: Delete Permanently takes one withdrawn student's records in this class, and nobody else's")
+  @Test("E7 E8: Delete Permanently takes one withdrawn student's records in this class, and nobody else's")
   func deletesAStudent() async throws {
     let (desk, both) = try await twoClasses()
     let (own, other) = (both[0], both[1])
@@ -95,7 +95,7 @@ struct ClassDeletesTests {
     #expect(try await all(desk, other) == elsewhere)
   }
 
-  @Test("Delete Subject asks, takes its competencies out and keeps every score; an empty one goes at once")
+  @Test("Y17: Delete Subject asks, takes its competencies out and keeps every score; an empty one goes at once")
   func deletesASubject() async throws {
     let (desk, both) = try await twoClasses()
     let (own, other) = (both[0], both[1])
@@ -126,7 +126,7 @@ struct ClassDeletesTests {
   }
 
   // It asks nothing, as on the web: those added are only withdrawn, and Re-enrol brings one back.
-  @Test("G30: Undo This Import withdraws those it added, but one with work stays, and no one else moves")
+  @Test("G25: Undo This Import withdraws those it added, but one with work stays, and no one else moves")
   func undoesAnImport() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let id = try #require(desk.classId)
