@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import type { ReturnState } from '../../../data-api/returns.ts';
 import { LABELS } from '../model/labels.ts';
-import { returnAgreed, returnChose, returningOf } from '../model/returning.ts';
+import { returnAgreed, returnChose, returningOf as footOf } from '../model/returning.ts';
 import { ana, ben, cell, cy, group, madeDoor, madePlace } from './made.ts';
 
 const state = (more: Partial<ReturnState> = {}): ReturnState => ({
@@ -13,12 +13,19 @@ const state = (more: Partial<ReturnState> = {}): ReturnState => ({
   ...more,
 });
 
+/** With nothing sent back for another try. */
+function returningOf(at: ReturnState, name: string) {
+  const foot = footOf({ state: at, revision: null, mayRevise: false }, name);
+  if (!foot) throw new Error('There is a foot.');
+  return foot;
+}
+
 it('says Draft, with Return & Next, and what the student still sees (Q1, Q4, Q7)', () => {
   expect(returningOf(state(), 'Leo')).toEqual({
     mark: 'Draft',
     words: 'Saved. Not returned yet.',
     stillSees: '',
-    button: { action: 'returnNext', label: 'Return & Next', tip: LABELS.returnNextTip, isOff: false },
+    button: { action: 'returnNext', label: 'Return & Next', tip: LABELS.returnNextTip, isOff: false, isMain: true },
     menu: [{ action: 'return', label: 'Return' }],
   });
   const given = returningOf(state({ isGiven: true, day: 'Nov 3', canTakeBack: true }), 'Leo');
@@ -49,7 +56,8 @@ it('returns the grade on the page without asking, and Return & Next opens the ne
   const returnGrade = vi.fn(() => true);
   const door = madeDoor({ returnGrade, readReturnState: () => state() });
   expect(returnChose(madePlace(), 'return', door)).toEqual({ question: null, opens: null, told: null });
-  expect(returnChose(madePlace(), 'returnNext', door)).toEqual({ question: null, opens: cy.id, told: null });
+  const next = returnChose(madePlace(), 'returnNext', door);
+  expect([next.question, next.opens?.studentId, next.told]).toEqual([null, cy.id, null]);
   expect(returnGrade.mock.calls).toEqual([[cell], [cell]]);
 });
 
@@ -61,7 +69,7 @@ it('asks before it returns a quiz with an answer still to assess, and returns no
     opens: null,
   });
   expect(returnGrade).not.toHaveBeenCalled();
-  expect(returnAgreed(madePlace(), 'returnNext', door).opens).toBe(cy.id);
+  expect(returnAgreed(madePlace(), 'returnNext', door).opens?.studentId).toBe(cy.id);
   expect(returnGrade).toHaveBeenCalledTimes(1);
 });
 
@@ -106,4 +114,36 @@ it('takes one student’s grade back with an Undo, and asks first for a group’
   expect(takeBackGrades).not.toHaveBeenCalled();
   returnAgreed(madePlace(), 'takeBack', both);
   expect(takeBackGrades).toHaveBeenCalledWith(cell.classId, cell.assessmentId, [ana.id, ben.id]);
+});
+
+it('offers Return for Revision, and while one is out says so, with its own Take Back in place of the grade’s (Q27, R1, R7)', () => {
+  const foot = (more: Partial<ReturnState> | null, stands: 'open' | 'returned' | null, mayRevise = false) => {
+    const revision = stands && {
+      stands,
+      reviseBy: 'Tue, Nov 10',
+      asked: '',
+      note: '',
+      day: '',
+      daysEarly: null,
+      firstDay: '',
+      rows: [],
+      result: null,
+    };
+    return footOf({ state: more && state(more), revision, mayRevise }, 'Leo');
+  };
+  const actions = (...given: Parameters<typeof foot>) => foot(...given)?.menu.map(({ action }) => action);
+  expect(actions({}, null, true)).toEqual(['return', 'revise']);
+  expect(actions({ stands: 'returned', canTakeBack: true }, 'returned', true)).toEqual(['revise', 'takeBack']);
+  expect(foot({ stands: 'revising' }, 'open')).toMatchObject({
+    words: 'Returned for Revision · Revise by Tue, Nov 10',
+    button: null,
+    menu: [{ action: 'takeBackRevision', label: 'Take Back' }],
+  });
+  // A class that returns each save has only this.
+  expect(foot(null, null, true)?.button).toMatchObject({ action: 'revise', isMain: false });
+  expect(foot(null, null)).toBe(null);
+  // Neither is a Return.
+  const returnGrade = vi.fn(() => true);
+  returnAgreed(madePlace(), 'revise', madeDoor({ returnGrade }));
+  expect(returnGrade).not.toHaveBeenCalled();
 });

@@ -83,7 +83,9 @@ struct CommentOffers: View {
           }
           .buttonStyle(.plain)
           .foregroundStyle(Look.text2)
-          .popover(isPresented: $isOpen, arrowEdge: .bottom) { BankList(levels: bank.levels) { put($0) } }
+          .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            BankList(levels: bank.levels.map { BankShelf(name: $0.name, level: $0.level, picks: $0.picks) }) { put($0) }
+          }
           ForEach(bank.offers, id: \.text) { pick($0.text, count: $0.count) }
           if bank.canAdd || isAdded { add }
         }
@@ -157,14 +159,21 @@ struct CommentOffers: View {
   }
 }
 
+/// Kept comments, under their level's name.
+struct BankShelf {
+  let name: String
+  let level: Double
+  let picks: [Rules.BankOffer]
+}
+
 /// Every kept comment in full, by level, to search and pick from.
-private struct BankList: View {
-  let levels: [Rules.BankLevel]
+struct BankList: View {
+  let levels: [BankShelf]
   let pick: (String) -> Void
   @State private var search = ""
   @FocusState private var isSearching: Bool
 
-  private func found(_ level: Rules.BankLevel) -> [Rules.BankOffer] {
+  private func found(_ level: BankShelf) -> [Rules.BankOffer] {
     search.isEmpty ? level.picks : level.picks.filter { $0.text.localizedCaseInsensitiveContains(search) }
   }
 

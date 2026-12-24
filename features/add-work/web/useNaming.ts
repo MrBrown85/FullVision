@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Took } from '../model/pieceNames.ts';
-import { namesFor, returnTakes, tabTakes } from '../model/pieceNames.ts';
+import { offersOn, returnTakes, tabTakes } from '../model/pieceNames.ts';
 import type { PieceShown } from '../model/split.ts';
 import type { PieceActs } from './usePieceActs.ts';
 import type { Split } from './useSplit.ts';
@@ -16,19 +16,13 @@ interface Typing {
   readonly isPicked: boolean;
 }
 
-function offersFor(piece: PieceShown, { page, students }: Split, letters: string) {
-  const others = page.pieces.filter(({ at }) => at !== piece.at);
-  const used = new Map(others.flatMap(({ at, studentId }) => (studentId ? [[studentId, at] as const] : [])));
-  return namesFor(students, letters, used);
-}
-
 /** Typing a name on a piece: who the letters could be, and what each key does. */
 export function useNaming(piece: PieceShown, split: Split, acts: PieceActs, onButtons: () => void) {
   const [typing, setTyping] = useState<Typing | null>(null);
   const { letters, lit, isPicked } = typing ?? { letters: piece.name, lit: 0, isPicked: false };
   const isChanged = letters !== piece.name;
   const isEmpty = !letters.trim();
-  const offers = isChanged ? offersFor(piece, split, letters) : [];
+  const offers = isChanged ? offersOn(split.page.pieces, split.students, piece.at, letters) : [];
   const take = ({ studentId, said }: Took, then: 'next' | number): boolean => {
     if (said) split.say(said);
     if (studentId === undefined || (studentId === null && !piece.studentId)) return false;

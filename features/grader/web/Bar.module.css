@@ -72,6 +72,27 @@
   cursor: default;
 }
 
+.step[data-words] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: auto;
+  max-width: 220px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.step > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step svg {
+  flex: none;
+}
+
 .step[data-way='back'] svg {
   transform: scaleX(-1);
 }
@@ -161,8 +182,18 @@
     padding: 0 var(--space-2);
   }
 
+  .end {
+    gap: 0;
+  }
+
+  /* ⋯ gives its edge to the name. */
+  .end > button[aria-haspopup]:not([data-large]) {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
   .end > .done {
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
   }
 
   /* The name has a line to itself, with the count and what came in under it. */
@@ -199,6 +230,7 @@
   .name {
     grid-column: 1 / 3;
     max-width: 100%;
+    font-size: var(--text-lg);
     line-height: 22px;
   }
 

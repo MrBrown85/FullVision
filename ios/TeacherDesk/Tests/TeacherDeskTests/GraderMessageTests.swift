@@ -21,7 +21,7 @@ extension GraderTests {
     }
     #expect(boxes.count >= 2)
     for box in boxes { #expect(!box.intersects(message), "\(kind): \(box) \(message)") }
-    let button = page.spoken.places[Rules.GraderLabels.returnOne]
+    let button = page.returning
     #expect((button == nil) == (kind == "benchmark") && button?.intersects(message) != true)
   }
 
@@ -47,7 +47,8 @@ extension GraderTests {
     } else {
       grader.pick(try #require(card.levels.first { $0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
     }
-    try await until { page.message != nil }
+    try await until { page.message != nil || grader.told == nil && grader.stepping == 0 && grader.changing == 0 }
+    #expect(page.message != nil, "\(String(describing: grader.told)) \(page.spoken.words.prefix(30))")
     try await page.settle()
     try page.expectClear(of: part)
   }
@@ -64,8 +65,11 @@ extension GraderTests {
     try await page.scroll(part, to: .middle)
     try await page.say(with: grader)
     let first = try #require(page.message)
-    try await page.scroll(part, to: .top)
-    #expect(page.message == first && page.typingBox?.intersects(first) == true)
+    // Under it, whichever end of the page it is at.
+    let isHigh = first.midY > (try #require(part())).midY
+    try await page.scroll(part, to: isHigh ? .top : .bottom)
+    #expect(page.message == first)
+    #expect(page.typingBox?.intersects(first) == true, "\(isHigh) \(String(describing: page.typingBox)) \(first)")
     try page.press("a")
     try await until { page.message != first }
     try await page.settle()
@@ -124,7 +128,7 @@ extension GraderInWindow {
   /// The message is over neither this, the Overall Comment nor Return.
   func expectClear(of part: () -> NSRect?, sourceLocation: SourceLocation = #_sourceLocation) throws {
     let (places, message) = (spoken.places, try #require(message))
-    for place in [part(), places[Rules.GraderLabels.overallComment], places[Rules.GraderLabels.returnOne]] {
+    for place in [part(), places[Rules.GraderLabels.overallComment], returning] {
       let place = try #require(place, sourceLocation: sourceLocation)
       #expect(!place.intersects(message), "\(place) \(message)", sourceLocation: sourceLocation)
     }
@@ -139,10 +143,21 @@ extension GraderInWindow {
     try await say(with: grader)
   }
 
+  /// Where Return is, or the menu that says Returned in its place once the grade has gone.
+  var returning: NSRect? {
+    if let place = spoken.places[Rules.GraderLabels.returnOne] { return place }
+    guard let menu = menuButton(with: Rules.GraderLabels.takeBack) else { return nil }
+    return menu.window?.convertToScreen(menu.convert(menu.bounds, to: nil))
+  }
+
   /// The message by itself.
   func say(with grader: Grader) async throws {
+    // One that can still be taken back: the Grader puts a message with any other away.
+    let other = try at(20, GraderTests.rubric).cell
+    _ = try await desk.door.rules.commentLeft(other, text: "Made")
+    let change = try #require(try await desk.door.lastChange(other.classId))
     grader.told = Rules.GraderTold(
-      words: Rules.GraderLabels.scoreCleared, lasts: 6000, change: Door.ChangeId(rawValue: "made"))
+      words: Rules.GraderLabels.scoreCleared, lasts: 6000, change: change)
     try await settle()
     try await until { message != nil }
   }

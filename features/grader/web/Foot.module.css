@@ -94,6 +94,10 @@
   composes: main from '../../../ui/Button.module.css';
 }
 
+.other {
+  composes: tinted from '../../../ui/Button.module.css';
+}
+
 /* A narrow foot, by its own width: beside the student's work it is 559 px until the window is too narrow for that. Where the
    grade stands has a line of its own, and the button stays on the last row. */
 @container (width < 559px) {
@@ -141,6 +145,13 @@
   .foot[data-short] > .row[data-returns] {
     min-height: 108px;
   }
+}
+
+/* The words' own ▾ takes no more room than words do. */
+.stands > button {
+  padding: 0;
+  border: 0;
+  line-height: inherit;
 }
 
 /* With no button on the row, there is room for the words beside the grade. */

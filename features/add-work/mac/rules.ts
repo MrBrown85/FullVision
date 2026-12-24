@@ -1,5 +1,29 @@
-export { returnPressed, studentsFor } from '../model/find.ts';
-export { matchIn } from '../model/match.ts';
-export { readAddWork } from '../model/page.ts';
-export { fileMoved, fileRead, fileReadFor, filesGiven, filesOff, studentNamed } from '../model/pile.ts';
-export { takeFiles } from '../model/taken.ts';
+export {
+  addAgainPressed,
+  addWorkClosed,
+  addWorkLayout,
+  addWorkOpened,
+  addWorkPressed,
+  fileDid,
+  fitReturned,
+  fitsTyped,
+  folderLooked,
+  paperDid,
+  secondClassPressed,
+  workChosen,
+  workGiven,
+} from './acts.ts';
+export { lookForAdded } from './held.ts';
+export { nextPageJob, pageJobDone } from './jobs.ts';
+export {
+  movesOff,
+  nameChosen,
+  nameKeyed,
+  namesTyped,
+  piecesMatched,
+  scanClosed,
+  scanOpened,
+  scanStepped,
+  splitDid,
+} from './scanActs.ts';
+export { readAddWorkShown } from './shown.ts';

@@ -114,7 +114,7 @@ struct GradebookPage: View {
         }
         if desk.classId != nil {
           HStack(spacing: Look.space2) {
-            FilterChips(chips: chips) { isOnFilter = true }
+            FilterChips(chips: chips, toFilter: toFilter)
             more
             Button(Labels.newAssessment) { desk.makeAssessment() }
               .buttonStyle(.borderedProminent)
@@ -130,6 +130,10 @@ struct GradebookPage: View {
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
   }
+
+  /// A button takes the keyboard only with the Mac's Keyboard Navigation on. Sent there without it, the keyboard goes to
+  /// the search box, and so does what is typed next.
+  private func toFilter() { if NSApp.isFullKeyboardAccessEnabled { isOnFilter = true } }
 
   private var chips: [FilterChips.Chip] {
     model.chips.map { chip in

@@ -165,6 +165,18 @@ onChange(({ data }) => {
 /** Whether the server can be asked at all. When it can again, look again: until then a look says `failed`. */
 export const canLook = (): boolean => !isOffline() && !isSupabaseDegraded();
 
+// Work that didn't load is asked for as soon as the server is back. Asked here, as a page can miss it: one that draws again
+// only once the server has gone and come back sees nothing change.
+let couldLook = true;
+onChange(() => {
+  const isBack = canLook() && !couldLook;
+  couldLook = canLook();
+  if (!isBack || isLocked()) return;
+  // A look still on its way was begun without the server: another waits for it, and asks again if it brought nothing.
+  for (const [classId, load] of loads)
+    if (load === 'failed' || load === 'reading') lookForWork(classId).catch(() => undefined);
+});
+
 /** Where grading starts, and the students waiting there in the order they sent their work. */
 export interface GradingStart {
   readonly assessmentId: AssessmentId;

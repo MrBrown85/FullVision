@@ -17,6 +17,9 @@ final class AssignmentsModel {
   enum Over: Identifiable {
     case deleted, bringIn, rubrics
     case print(PrintWork)
+    /// Groups Asking, and Change Groups on one of them or on the card's own.
+    case asking(Door.AssessmentId)
+    case change(Door.AssessmentId, asked: String?)
 
     var id: String {
       switch self {
@@ -24,6 +27,8 @@ final class AssignmentsModel {
       case .bringIn: "bringIn"
       case .rubrics: "rubrics"
       case .print(let work): work.id
+      case .asking(let id): "asking|\(id.rawValue)"
+      case .change(let id, let asked): "change|\(id.rawValue)|\(asked ?? "")"
       }
     }
   }
@@ -82,6 +87,8 @@ final class AssignmentsModel {
     if let student = link?.student { waiting.append { try await $0.pickStudent($1, student: student) } }
     boxes.save = { [weak self] in await self?.save($1, in: $0) }
     talking.tell = { [weak self] in self?.tell($0) }
+    if let id = link?.open, let grade = link?.grade, !grade.isEmpty { self.grade(id, only: grade) }
+    if let id = link?.open, link?.isAsking == true { over = .asking(id) }
     if let print = link?.print { over = .print(PrintWork(classId: classId, assessmentId: print)) }
   }
 

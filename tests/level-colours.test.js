@@ -14,6 +14,7 @@ const DARKER = [
   "Benchmark .figures dd:not([data-level='0'])",
   'Donut .level > b',
   "Foot .grade > [data-tone='level']",
+  "GroupMembers .grade > [data-tone='level']",
   'ByCompetency .level[data-suggested]',
   'LevelPill .pill',
   "Levels .levels button[data-on='suggested']",

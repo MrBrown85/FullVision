@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import type { StudentId } from '../../../data-api/ids.ts';
 import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
@@ -10,7 +11,11 @@ const place: Place = (chip, tip) => centredAt(chip.bottom + GAP, chip, tip);
 
 /** What came in, and how late. The first gives its whole line to the pointer, the keyboard or a tap. With `onOpen` a press
     opens the work instead. */
-export function WorkChips(props: { readonly work: GraderWorkSide; readonly onOpen: (() => void) | undefined }) {
+export function WorkChips(props: {
+  readonly work: GraderWorkSide;
+  readonly onOpen: (() => void) | undefined;
+  readonly goTo: (studentId: StudentId) => void;
+}) {
   const { chip, late } = props.work;
   const { onOpen } = props;
   const button = useRef<HTMLButtonElement>(null);
@@ -38,6 +43,7 @@ export function WorkChips(props: { readonly work: GraderWorkSide; readonly onOpe
         </button>
       )}
       {late && <span className={css['late']}>{late}</span>}
+      <SamePhotos work={props.work} goTo={props.goTo} />
       {chip && isOpen && (
         <HoverCard
           look="tip"
@@ -52,3 +58,10 @@ export function WorkChips(props: { readonly work: GraderWorkSide; readonly onOpe
     </>
   );
 }
+
+const SamePhotos = ({ work, goTo }: { readonly work: GraderWorkSide; readonly goTo: (id: StudentId) => void }) =>
+  work.samePhotos.map(({ studentId, words, tip }) => (
+    <button key={studentId} type="button" className={css['same']} title={tip} onClick={() => goTo(studentId)}>
+      {words}
+    </button>
+  ));

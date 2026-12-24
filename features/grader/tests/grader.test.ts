@@ -1,7 +1,20 @@
 import { expect, it, vi } from 'vitest';
 import type { GraderReads } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
-import { ana, ben, cy, group, madeDoor, madeMark, madeMarking, madePlace, madeWork, ROW, SIX } from './made.ts';
+import {
+  ana,
+  ben,
+  cy,
+  group,
+  madeDoor,
+  madeMark,
+  madeMarking,
+  madePlace,
+  madeWork,
+  ROW,
+  SIX,
+  UNKNOWN_ROWS,
+} from './made.ts';
 
 const shown = (more: Partial<GraderReads> = {}) => readGrader(madePlace(), madeDoor(more));
 const work = (more: Parameters<typeof madeWork>[0]) => ({ readAssessment: () => madeWork(more) });
@@ -102,10 +115,10 @@ it('starts on the Score box, unless it is Missing or there is none (C14)', () =>
   expect(shown()?.startsOnScore).toBe(false);
 });
 
-it('takes no marks where rows are graded for each student, and says a quiz’s answers are elsewhere', () => {
-  const page = shown({ hasRowsApart: () => true });
+it('takes no marks until it is known whose each row is (P21), and says a quiz’s answers are elsewhere', () => {
+  const page = shown({ ...UNKNOWN_ROWS });
   expect(page).toMatchObject({ cards: [], comment: null, grade: null });
-  expect(page?.notHere).toMatch(/graded for each student/);
+  expect(page?.notHere).toMatch(/Grading is paused here/);
   expect(shown({ hasQuiz: () => true })).toMatchObject({ notHere: '', cards: [{ rowId: ROW }] });
   expect(shown({ hasQuiz: () => true })?.note).toMatch(/quiz answers/);
 });

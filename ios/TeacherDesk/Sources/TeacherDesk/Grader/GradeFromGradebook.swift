@@ -1,5 +1,17 @@
 import TeacherKit
 
+extension Rules.GraderPlace {
+  /// Where a page asks the Grader to open.
+  init(
+    classId: Door.ClassId, assessmentId: Door.AssessmentId, studentId: Door.StudentId, order: [Door.StudentId],
+    byGroup: Bool, opened: Door.GradeUnit?, show: Rules.WhoShown
+  ) {
+    self.init(
+      classId: classId, assessmentId: assessmentId, studentId: studentId, order: order, byGroup: byGroup,
+      opened: opened, show: show, run: nil, isFirst: false)
+  }
+}
+
 /// The Gradebook opens the Grader on a score, and has the student it ended on when it closes.
 extension GradebookModel {
   /// Opens it to step through the students on screen, once the score still being typed is saved.
@@ -13,7 +25,7 @@ extension GradebookModel {
       guard let rows = shown?.sheet.rows else { return }
       let place = Rules.GraderPlace(
         classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
-        order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all)
+        order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all, run: nil, isFirst: false)
       let grader = await Grader.open(place, desk)
       grader?.early = early ?? []
       grading = grader

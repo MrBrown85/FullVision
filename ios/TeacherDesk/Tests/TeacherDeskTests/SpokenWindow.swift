@@ -104,9 +104,16 @@ final class SpokenWindow {
 
   /// Where everything with words is, on the screen.
   var places: [String: NSRect] {
-    let named = parts(of: front).compactMap { part -> (String, NSRect)? in
-      guard let name = Self.asked(part, "accessibilityLabel") as? String, !name.isEmpty else { return nil }
-      return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+    // Plain words can be a value with no name. What has the name itself comes first.
+    let parts = parts(of: front)
+    let named = ["accessibilityLabel", "accessibilityValue"].flatMap { kind in
+      parts.compactMap { part -> (String, NSRect)? in
+        if kind == "accessibilityValue", Self.asked(part, "accessibilityRole") as? String != "AXStaticText" {
+          return nil
+        }
+        guard let name = Self.asked(part, kind) as? String, !name.isEmpty else { return nil }
+        return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+      }
     }
     return Dictionary(named) { first, _ in first }
   }

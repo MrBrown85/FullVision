@@ -1,0 +1,58 @@
+.comments {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--divider-strong);
+}
+
+.comments > h3 {
+  font-weight: 700;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.time,
+.name {
+  flex: none;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.time {
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.name {
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+}
+
+/* The words. */
+.line > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  color: var(--text-2);
+}
+
+.delete:hover {
+  background: var(--overlay-pressed);
+}

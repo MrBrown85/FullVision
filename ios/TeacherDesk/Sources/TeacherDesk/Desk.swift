@@ -29,10 +29,16 @@ public final class Desk {
   private(set) var version = 0
   /// The teacher's name. Nil in Demo Mode.
   private(set) var teacherName: String?
-  /// The page on screen, or the student opened from the list.
-  var place = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  /// The page on screen, or the student opened from the list. Add Work asks before it is left (AddWork/LeavingWork.swift).
+  var place: Place {
+    get { placed }
+    set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
+  }
+  var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
+  /// Add Work for the Class, while it is open.
+  var work: AddWorkModel?
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// What the Dashboard keeps while the class changes, or another page is on screen (Dashboard/DashboardKept.swift).
@@ -214,7 +220,7 @@ public final class Desk {
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
-    (dashboard, filesForWork) = (DashboardKept(), [])
+    (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
     classSettings = SettingsKept()
     finish = {}
@@ -244,7 +250,7 @@ public final class Desk {
   }
 
   func openClass(_ id: Door.ClassId) async {
-    guard id != classId else { return }
+    guard id != classId, await mayLeaveWork() else { return }
     switch place {
     case .student, .addWork: place = .page(.dashboard)
     case .page, .classSettings, .starters: break
@@ -255,6 +261,7 @@ public final class Desk {
   }
 
   func resetDemo() async {
+    closeWork()
     place = .page(.dashboard)
     try? await door.resetDemo()
     await changed()
@@ -293,6 +300,8 @@ enum Place: Hashable {
   case starters
   /// Add Work for the Class, on one assessment.
   case addWork(Door.AssessmentId)
+
+  var isAddWork: Bool { if case .addWork = self { true } else { false } }
 }
 
 /// The six pages, in the page switcher's order.

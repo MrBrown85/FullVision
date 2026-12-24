@@ -166,7 +166,7 @@ final class BulletinsModel {
     case .refused(let why): change { [classId] in try await $0.fileCame(classId, made: nil, refused: why) }
     case .made(let kind, let pages):
       let held = pages.map {
-        Door.MadePage(
+        Door.MadeBulletinPage(
           picture: door.hold($0.picture), pictureBytes: Double($0.picture.count), thumb: door.hold($0.thumb),
           thumbBytes: Double($0.thumb.count))
       }
