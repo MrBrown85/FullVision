@@ -48,10 +48,13 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip GradebookSpeedTests &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
+# The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
+# the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
+tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests

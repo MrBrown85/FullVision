@@ -1,0 +1,18 @@
+{
+  "group": "Strong Habits",
+  "note": "The IE comment's habits: at most three rated Consistently, in the family wording. {habitStrengths} is a whole sentence; {strongHabits} is a verb phrase that agrees with the {he} before it.",
+  "sets": {
+    "whole": {
+      "sentences": [
+        { "id": "hs11", "text": "{habitStrengths}", "needs": ["habitStrengths"], "claims": ["habits"], "src": "new" }
+      ]
+    },
+    "phrase": {
+      "every": { "needs": ["strongHabits"], "claims": ["habits"], "src": "new" },
+      "sentences": [
+        { "id": "hs13", "text": "As a rule, {he} {strongHabits}." },
+        { "id": "hs15", "text": "Even so, {he} {strongHabits}.", "generate": false }
+      ]
+    }
+  }
+}
