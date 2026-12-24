@@ -78,6 +78,30 @@ describe.each(['letter', 'both', 'proficiency'])('a %s class', style => {
   });
 });
 
+/* Criteria of different weights and point values, so the rubric's percent is its points and not its level's:
+   3 × 4 + 1 × 5 of 3 × 4 + 1 × 10 is 77%, and the level, 3.5, is 88%. */
+const WEIGHTED = [
+  { id: 'crit1', name: 'Facts', weight: 3 },
+  { id: 'crit2', name: 'Style', weight: 1, levelValues: { 1: 2, 2: 5, 3: 8, 4: 10 } },
+];
+it.each([
+  ['two criteria of different weights', WEIGHTED],
+  ['a criterion left unmarked', [...WEIGHTED, { id: 'crit3', name: 'Sources', weight: 2 }]],
+])('Missing on a rubric with %s: the kept grade is what it was before Missing', (_, criteria) => {
+  seed('letter', 'r1', '', criteria, [4, 2]);
+  const { status: __, ...given } = assessmentCellValue(CID, KID, lab());
+  expect(given.percentText).toBe('77%');
+  seed('letter', 'r1', 'NS', criteria, [4, 2]);
+  const { status: ___, ...kept } = heldCell(CID, KID, lab());
+  expect(kept).toEqual(given);
+});
+
+it("a rubric grade kept under Excused reads as it did: its level's percent, not its points'", () => {
+  seed('letter', 'r1', 'EXC', WEIGHTED, [4, 2]);
+  expect(heldCell(CID, KID, lab()).percentText).toBe('88%');
+  expect(getAssessmentGroupPercentage(CID, KID, [lab()])).toBeNull();
+});
+
 it('says so in the grader, in the words Colin chose', () => {
   seed('letter', 'r1', 'NS');
   expect(graderGrade(CID, lab(), KID).text).toBe('Missing · Proficient (75%)');
