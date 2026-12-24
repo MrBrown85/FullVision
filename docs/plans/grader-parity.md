@@ -624,7 +624,7 @@ A recording's keys and Mark Up's M are with their parts, above.
 | #   | What it does                                                                                                                                                                                                                                  | Today's proof                                     | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | --- | --- |
 | U1  | ⋯ › Print Rubrics, or Print Scores, opens Print with this student ticked; closing it comes back to the Grader                                                                                                                                 | `e/gr-layout` (the label only)                    |     |     |
-| U2  | Printed Oct 30 shows by the name, and turns to Changed Since Printed when a level, tick, comment or status changes; not for points, Complete/Incomplete or a group. In a class that holds grades, a changed grade turns it only once returned | `u/rubric` (not in the Grader, nor once returned) |     |     |
+| U2  | Printed Oct 30 shows by the name, and turns to Changed Since Printed when a level, tick, comment or status changes; not for points, Complete/Incomplete or a group. In a class that holds grades, a changed grade turns it only once returned | `u/rubric` (not in the Grader, nor once returned) | ✓   |     |
 | U3  | Clearing a level shows "Score cleared" with Undo for 5 seconds, or ⌘Z; it puts back the level and its + or −. _Needs Colin's review_                                                                                                          | `u/pin-grader-dialog-writes` (not ⌘Z)             | ✓   | ✓   |
 | U4  | It leaves the score alone if it has changed again since. _Needs Colin's review_                                                                                                                                                               | `u/fill-undo-cells` (the same Undo, after a fill) | ✓   | ✓   |
 | U5  | Undo and Redo work for everything on the rubric: a level changed, points, Complete, a status, a tick, a comment (decision 3). Today nothing else has one                                                                                      | None found                                        | ✓   |     |
@@ -732,7 +732,7 @@ Nothing a teacher can reach is on the first list.
 **Not on the web yet (2026-12-23):**
 
 - **Edit Comments,** under the Bank's list (N22), until rubrics are edited in the new app.
-- **Printed and Changed Since Printed (U2), and "The comment will read" (N36).** Both are worked out in today's own files, which the new app doesn't read.
+- **"The comment will read" (N36).** It is worked out in today's own files, which the new app doesn't read.
 - **A recording sent again, signed in (J37):** the comments on the first one are not there, as today.
 - **Making a transcript, and playing a part this device can't,** once the new app is on a server: its security rules don't let WebAssembly run (`scripts/new-app-site.mjs`), and the transcript's model isn't in its build.
 - **An iPad's own ways (E12, E13, E15, T21).**
