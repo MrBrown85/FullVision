@@ -337,9 +337,15 @@ test.describe('signed in', () => {
       const { rpc } = window._supabase;
       window._supabase.rpc = async (name, params) => {
         if (!navigator.onLine) return { data: null, error: { message: 'Failed to fetch' } };
-        if (name !== 'get_observations') return rpc(name, params);
-        localStorage.setItem('asked', Number(localStorage.getItem('asked')) + 1);
         const rows = JSON.parse(localStorage.getItem('older'));
+        if (name !== 'get_observations') {
+          const answer = await rpc(name, params);
+          // A class that comes again says how many notes it has, these with them.
+          if (name === 'get_class_bundle' && answer.data?.observations)
+            answer.data.observations.total += rows?.length ?? 0;
+          return answer;
+        }
+        localStorage.setItem('asked', Number(localStorage.getItem('asked')) + 1);
         return rows ? { data: { observations: rows, has_more: false } } : { error: { message: 'no answer' } };
       };
     });
@@ -358,7 +364,7 @@ test.describe('signed in', () => {
   const asked = page => page.evaluate(() => Number(localStorage.getItem('asked')));
   async function leaveAndComeBack(page) {
     await tab(page, 'Gradebook').click();
-    await expect(page.getByRole('grid')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Observations', level: 1 })).toHaveCount(0);
     await tab(page, 'Observations').click();
   }
 
@@ -366,7 +372,7 @@ test.describe('signed in', () => {
     await openLackingOlder(page);
     await page.reload();
     await expect.poll(() => asked(page)).toBe(1);
-    await page.getByRole('searchbox').fill('Long ago');
+    await page.getByRole('textbox', { name: 'Search observations' }).fill('Long ago');
     await expect(page.getByRole('alert')).toContainText('Didn’t Load'); // not that none match
     expect(await asked(page)).toBe(1);
 
