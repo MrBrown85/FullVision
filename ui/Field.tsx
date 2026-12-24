@@ -1,15 +1,18 @@
 import type { ChangeEvent, FocusEvent, KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import css from './Field.module.css';
+import { Labelled } from './Labelled.tsx';
 
 type Box = HTMLInputElement | HTMLTextAreaElement;
 
 interface Props {
   readonly label: string;
-  readonly type?: 'text' | 'email' | 'password';
+  readonly type?: 'text' | 'email' | 'password' | 'date';
   readonly placeholder?: string;
   /** What the browser may fill in, or a password manager save. */
   readonly fills?: 'name' | 'email' | 'current-password' | 'new-password';
+  /** What a tablet's keyboard shows. */
+  readonly keys?: 'decimal';
   readonly minLength?: number;
   readonly maxLength?: number;
   /** How many lines it shows, when it takes more than one. */
@@ -31,21 +34,18 @@ interface Props {
 
 /** Typing, a line or several, with its name above it. Below it, what is wrong with it and a hint. */
 export function Field(props: Props) {
-  const id = useId();
   const { isFirst = false, problem, lines, hint } = props;
-  const said = [problem && `${id}-problem`, hint && `${id}-hint`].filter(Boolean).join(' ');
   const box = {
     className: css['input'],
-    id,
     ref: useCursor(isFirst, problem),
     placeholder: props.placeholder,
+    max: props.type === 'date' ? '9999-12-31' : undefined, // or a year may be typed six long
     autoComplete: props.fills,
+    inputMode: props.keys,
     minLength: props.minLength,
     maxLength: props.maxLength,
     required: !props.isOptional,
     readOnly: !props.onType,
-    'aria-invalid': !!problem,
-    'aria-describedby': said || undefined,
     value: props.text,
     onChange: (event: ChangeEvent<Box>) => props.onType?.(event.target.value),
     onKeyDown: ({ key, nativeEvent }: KeyboardEvent<Box>) =>
@@ -53,22 +53,11 @@ export function Field(props: Props) {
     onBlur: (event: FocusEvent<Box>) => props.onLeave?.(event.currentTarget),
   };
   return (
-    <div className={css['field']}>
-      <label className={css['label']} htmlFor={id}>
-        {props.label}
-      </label>
-      {lines ? <textarea {...box} rows={lines} /> : <input {...box} type={props.type ?? 'text'} />}
-      {problem && (
-        <p id={`${id}-problem`} className={css['problem']}>
-          {problem}
-        </p>
-      )}
-      {hint && (
-        <p id={`${id}-hint`} className={css['hint']}>
-          {hint}
-        </p>
-      )}
-    </div>
+    <Labelled label={props.label} problem={problem} hint={hint}>
+      {said =>
+        lines ? <textarea {...box} {...said} rows={lines} /> : <input {...box} {...said} type={props.type ?? 'text'} />
+      }
+    </Labelled>
   );
 }
 

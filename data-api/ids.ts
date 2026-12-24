@@ -23,6 +23,7 @@ export type ObservationId = Id<'observation'>;
 export type QuestionId = Id<'question'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
+export type RubricId = Id<'rubric'>;
 /** A sentence starter. */
 export type StarterId = Id<'starter'>;
 export type StudentId = Id<'student'>;
@@ -52,6 +53,7 @@ export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
+export const toRubricId = (value: unknown): RubricId => idOf(value, 'rubric');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toStudentId = (value: unknown): StudentId => idOf(value, 'student');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');

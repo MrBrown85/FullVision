@@ -365,7 +365,7 @@ test('says what a class is missing, and how to add it (A8)', async ({ page }) =>
   await classes(page).selectOption('Only Students');
   await expect(page.getByText('No assessments in this class yet. Add one with + New Assessment.')).toBeVisible();
   await expect(addStudents).toHaveCount(0);
-  await expect(page.getByRole('link', { name: '+ New Assessment' })).toHaveAttribute('href', /course=people&new=1$/);
+  await expect(page.getByRole('link', { name: '+ New Assessment' })).toHaveAttribute('href', /course=people$/);
   await expect(page.getByRole('grid')).toHaveCount(0);
 });
 

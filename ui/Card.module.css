@@ -19,6 +19,13 @@
   border-radius: var(--radius-xl);
 }
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .title {
   font-size: var(--text-lg);
   font-weight: 600;

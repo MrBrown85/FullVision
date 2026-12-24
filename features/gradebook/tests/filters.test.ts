@@ -10,16 +10,8 @@ import {
   toStudentId,
 } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
-import {
-  chips,
-  cleared,
-  folderTick,
-  NO_FILTERS,
-  shownAssessments,
-  shownStudents,
-  toggled,
-  toggleFolder,
-} from '../model/filters.ts';
+import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
+import { chips, cleared, NO_FILTERS, shownAssessments, shownStudents, toggled } from '../model/filters.ts';
 import { madeAssessment, madeStudent } from './made.ts';
 
 const student = (id: string, name: string, firstName: string, lastName: string, number: string): Student =>

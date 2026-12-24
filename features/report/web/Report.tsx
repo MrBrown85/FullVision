@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { isDemo } from '../../../data-api/open.ts';
 import { useUnsaved } from '../../../data-api/useDoor.ts';
+import { Box, Foot } from '../../../ui/Box.tsx';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { useCopied } from '../../../ui/useCopied.ts';
@@ -24,33 +24,28 @@ export function Report({ page, onClose }: { readonly page: string; readonly onCl
     setTyped('');
   };
   return (
-    // A click beside it never loses what was typed.
-    <ModalOverlay className={css['behind'] ?? ''} isOpen isDismissable={!canSend(typed)} onOpenChange={onClose}>
-      <Modal className={css['box'] ?? ''}>
-        <Dialog className={css['inside'] ?? ''}>
-          <header className={css['head']}>
-            <Heading slot="title" className={css['title'] ?? ''}>
-              {LABELS.title}
-            </Heading>
-            <CloseButton label="Close" onClose={onClose} />
-          </header>
-          {/* Always here, so a screen reader hears it fill. */}
-          <p role="status" className={css['outcome']}>
-            {outcome}
-          </p>
-          {outcome ? (
-            <footer className={css['foot']}>
-              {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- Send had the keyboard, and is gone */}
-              <button type="button" className={css['main']} autoFocus onClick={onClose}>
-                {LABELS.done}
-              </button>
-            </footer>
-          ) : (
-            <Writing page={page} typed={typed} onType={setTyped} onSent={finish} onCancel={onClose} />
-          )}
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <Box
+      wide={520}
+      title={LABELS.title}
+      keepsClicks={canSend(typed)}
+      head={<CloseButton label="Close" onClose={onClose} />}
+      onClose={onClose}
+    >
+      {/* Always here, so a screen reader hears it fill. */}
+      <p role="status" className={css['outcome']}>
+        {outcome}
+      </p>
+      {outcome ? (
+        <Foot>
+          {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- Send had the keyboard, and is gone */}
+          <button type="button" className={css['main']} autoFocus onClick={onClose}>
+            {LABELS.done}
+          </button>
+        </Foot>
+      ) : (
+        <Writing page={page} typed={typed} onType={setTyped} onSent={finish} onCancel={onClose} />
+      )}
+    </Box>
   );
 }
 
@@ -91,8 +86,8 @@ function Writing(props: {
         {LABELS.noNames}
       </p>
       <p className={css['small']}>{attachedWords(attached)}</p>
-      <footer className={css['foot']}>
-        {isDemo() && <p className={css['small']}>{LABELS.demo}</p>}
+      <Foot>
+        {isDemo() && <p className={css['demo']}>{LABELS.demo}</p>}
         <button type="button" className={css['cancel']} onClick={props.onCancel}>
           {SHARED.cancel}
         </button>
@@ -101,7 +96,7 @@ function Writing(props: {
         ) : (
           <Send isReady={canSend(typed)} isSending={isSending} onSend={send} />
         )}
-      </footer>
+      </Foot>
     </>
   );
 }

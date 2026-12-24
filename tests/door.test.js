@@ -64,6 +64,10 @@ describe('a signed-in teacher', () => {
     expect(news.at(-1).saving).toBe(true);
   });
 
+  it('opens a class asked for twice at once, for both', async () => {
+    expect(await Promise.all([door.openClass(classId), door.openClass(classId)])).toEqual([true, true]);
+  });
+
   it('keeps a mark with no internet, says so, and sends it once when it is back', async () => {
     host.online = false;
     const { FullVisionTeacher } = await openAgain();
@@ -241,6 +245,46 @@ it('shows a class made in another tab under its new id', async () => {
   storage.set('gb-courses', JSON.stringify({ ...courses, [made]: { ...courses[classId], id: made } }));
   ctx._applyRemoteRekey({ cid: 'c123', kind: 'course', localId: 'c123', serverId: made });
   expect(names()).toContain(made);
+});
+
+it('loses new work whose rubric was deleted elsewhere, if this device has not heard: refused once, then gone on the next visit', async () => {
+  const bundle = syntheticClass();
+  const rubric = 'e0000000-0000-4000-8000-000000000900';
+  bundle.rubrics.rubrics.push({ id: rubric, name: 'Lab Report' });
+  const host = serverWith(bundle);
+  // As the database refuses a rubric that is not there (assessment_rubric_id_fkey).
+  const { request } = host;
+  const sent = [];
+  host.request = (json, done, file) => {
+    const { path, body } = JSON.parse(json);
+    if (!path.endsWith('/create_assessment')) return request(json, done, file);
+    sent.push(body.p_rubric_id);
+    const refusal = { code: '23503', message: 'violates foreign key constraint "assessment_rubric_id_fkey"' };
+    setTimeout(() => done(409, JSON.stringify(refusal)), 0);
+  };
+  const storage = new Map();
+  const open = async () => {
+    const door = (await run({ host, storage })).FullVisionDoor;
+    const classId = await door.openFullVision();
+    await settle(50);
+    return { door, titles: () => door.readAssessments(classId).map(({ title }) => title), classId };
+  };
+
+  const first = await open();
+  expect(first.door.readRubrics(first.classId).map(({ id }) => id)).toEqual([rubric]);
+  const work = { id: 'anew', title: 'Lab', description: '', categoryId: bundle.gradebook.categories[0].id };
+  const rest = { moduleId: null, assigned: '', due: '', scoring: 'rubric', outOf: null, competencyIds: [] };
+  expect(first.door.createAssessment(first.classId, { ...work, ...rest, rubricId: rubric })).toBe('created');
+  await until(() => first.door.readSaving().state === 'problem');
+  expect(sent).toEqual([rubric]);
+  expect(first.titles()).toContain('Lab'); // on screen, and marked only by the sync dot
+
+  bundle.rubrics.rubrics.pop(); // the next visit hears of it
+  bundle.version += 1;
+  const second = await open();
+  await until(() => second.door.readSaving().state === 'saved');
+  expect(sent).toHaveLength(1); // a refused create is never sent again
+  expect(second.titles()).not.toContain('Lab');
 });
 
 describe('signing in and out on the Mac', () => {
