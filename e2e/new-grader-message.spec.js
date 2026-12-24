@@ -72,15 +72,12 @@ for (const [width, height] of [
     page,
   }) => {
     await open(page, RUBRIC, width, height);
-    const view = await place(scroller(page));
-    const { height: tall } = await place(bar(page, SECOND));
-    for (const [row, room] of [
-      [SECOND, 20],
-      ['Reasoning, Part 2', view.height - tall - 30],
-    ]) {
+    for (const row of [SECOND, 'Reasoning, Part 2']) {
       const levels = bar(page, row);
       if (row !== SECOND) await level(page, row, 'Developing').click();
-      await putUnder(page, levels, room);
+      // A Draft's foot is taller than a returned grade's, so the bottom is measured once it is one.
+      const [view, { height: tall }] = [await place(scroller(page)), await place(levels)];
+      await putUnder(page, levels, row === SECOND ? 20 : view.height - tall - 30);
       const at = await place(levels);
       await clear(page, row);
       expect(await isClear(page, levels)).toBe(true);
@@ -155,11 +152,12 @@ for (const [width, height] of [
       .getByRole('button', { name: `Comment on ${SECOND}` })
       .click();
     const [levels, box] = [bar(page, SECOND), rowBox(page, SECOND)];
-    await putUnder(page, levels, 20);
+    // Far enough down that the place at the top is on the levels and clear of the box under them.
+    await putUnder(page, levels, 24);
     // Just low enough that the place over the foot is on the box.
     const [view, under] = [await place(scroller(page)), await place(box)];
     await page.setViewportSize({ width, height: Math.round(height - (view.bottom - under.bottom - 34)) });
-    await putUnder(page, levels, 20);
+    await putUnder(page, levels, 24);
     await clear(page, SECOND);
     expect(await isClear(page, levels)).toBe(true);
     await box.focus();

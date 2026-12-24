@@ -27,14 +27,14 @@ async function reportsFrom(page) {
   return sent;
 }
 
-/** Reporting, which isn't built yet, throws as it is drawn, with a student's name and address in the message. */
+/** Reporting throws as it is drawn, with a student's name and address in the message. It is a file of its own. */
 const breakReporting = page =>
-  page.route(/\/assets\/index-.*\.js$/, async route => {
+  page.route(/\/assets\/ReportingPage-.*\.js$/, async route => {
     const answer = await route.fetch();
     const code = await answer.text();
     const broken = code.replace(
-      /`FullVision — \$\{(\w+)\}`/,
-      '($1===`Reporting`?(()=>{throw new Error(`No mark for "Maya Okafor" maya@school.ca`)})():$&)',
+      '`FullVision — Reporting`',
+      '(()=>{throw new Error(`No mark for "Maya Okafor" maya@school.ca`)})()',
     );
     expect(broken).not.toBe(code);
     return route.fulfill({ response: answer, body: broken });
