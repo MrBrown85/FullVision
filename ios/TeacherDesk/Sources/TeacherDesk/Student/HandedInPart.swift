@@ -3,7 +3,8 @@ import TeacherKit
 
 private typealias Labels = Rules.StudentLabels
 
-/// A page of work as a small picture, as wide as it is given and cut at its foot.
+/// A page of work as a small picture, as wide as it is given and cut at its foot. One that didn't load stays a blank
+/// sheet; opened, it says so.
 struct PageThumb: View {
   let page: StudentPictures.Page
   let name: String
@@ -15,12 +16,7 @@ struct PageThumb: View {
       switch pictures.picture(page) {
       case .here(let image):
         Color.clear.overlay(alignment: .top) { Image(nsImage: image).resizable().scaledToFill() }.clipped()
-      case .failed:
-        Text(Labels.pictureFailed)
-          .font(.system(size: Look.textXs))
-          .foregroundStyle(Look.text2)
-          .padding(Look.space2)
-      case .opening: Color.clear
+      case .failed, .opening: Color.clear
       }
     }
     .accessibilityElement(children: .ignore)

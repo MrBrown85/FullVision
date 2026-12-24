@@ -134,11 +134,7 @@ struct RubricTablePart: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Look.bg)
       Look.border.frame(height: 1)
-      // As wide as the page where it fits. A longer one scrolls sideways.
-      ViewThatFits(in: .horizontal) {
-        grid.frame(maxWidth: .infinity)
-        ScrollView(.horizontal) { grid }
-      }
+      Sideways(least: 720) { grid }
     }
     .boxed()
   }

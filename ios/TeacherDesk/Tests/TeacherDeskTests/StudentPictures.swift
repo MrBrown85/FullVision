@@ -20,8 +20,12 @@ extension GradebookPictures {
     for tab in ["Overview", "Competencies", "Grades", "Work", "Observations", "Learner Profile"] {
       try await page.open(studentTab: tab)
       if tab == "Competencies" {
-        let row = try #require(page.spoken.words.first { $0.contains("score") && $0.contains(",") })
-        try page.spoken.press(row)
+        var row: String?
+        try await until {
+          row = page.spoken.words.first { $0.contains(" scores") && $0.contains(", ") }
+          return row != nil
+        }
+        try page.spoken.press(try #require(row))
         try await page.shows(Labels.overrideProficiency)
         try page.spoken.press(Labels.overrideProficiency)
       }
@@ -54,10 +58,10 @@ extension GradebookPictures {
     let model = StudentModel(desk, PageInWindow.studentClass)
     try await model.read(.init(student: id, tab: "", version: 0))
     let alone = PageInWindow(
-      desk, showing: AloneOverview(model: model, studentId: id) {}, size: NSSize(width: 1728, height: 2000))
+      desk, showing: AloneOverview(model: model, studentId: id) {}, size: NSSize(width: 1440, height: 1000))
     defer { alone.close() }
     try await alone.shows(Labels.yourGradeNow)
-    try await Task.sleep(for: .milliseconds(1200))
+    try await Task.sleep(for: .milliseconds(3000))
     try take(alone.spoken.window, "student-full-screen")
     model.preview()
     let preview = try #require(model.previewing)

@@ -38,10 +38,13 @@ struct StudentTabsTests {
     let all = try await rules.readCompetenciesOpen(
       cid, studentId: id, sort: .map, open: [], uncovered: [], isWhole: true
     ).tab.groups.flatMap(\.rows)
-    try #require(!all.isEmpty)
-    for row in all { try await page.shows([row.name, row.wording].filter { !$0.isEmpty }.joined(separator: ", ")) }
-    #expect(
-      all.allSatisfy { row in page.spoken.words.contains { $0.contains(row.name) && $0.contains(row.badge.text) } })
+    let last = try #require(all.last)
+    try await page.shows([last.name, last.wording].filter { !$0.isEmpty }.joined(separator: ", "))
+    // Read once: a page of 27 rows takes VoiceOver's way through it a while.
+    let words = page.spoken.words
+    for row in all {
+      #expect(words.contains { $0.hasPrefix(row.name) && $0.contains(row.badge.text) }, "\(row.name)")
+    }
   }
 
   // N4 T10 U6 V2 V8: a private word is on no tab until Show, and the next student's visit covers it again.
