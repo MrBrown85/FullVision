@@ -45,7 +45,7 @@ struct GroupsAsking: View {
     HStack(spacing: Look.space3) {
       VStack(alignment: .leading, spacing: Look.space1) {
         Wrapping(across: Look.space3, down: Look.space1) {
-          ForEach(one.members) { StudentName(student: $0) }
+          ForEach(one.members) { AskingName(student: $0) }
         }
         Text(one.note).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         if one.group.team == changed {
@@ -89,7 +89,7 @@ struct GroupsAsking: View {
 }
 
 /// A student's initials on their colour, and their name.
-private struct StudentName: View {
+private struct AskingName: View {
   let student: Door.Student
 
   var body: some View {

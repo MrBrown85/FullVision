@@ -88,6 +88,7 @@ final class AssignmentsModel {
     boxes.save = { [weak self] in await self?.save($1, in: $0) }
     talking.tell = { [weak self] in self?.tell($0) }
     if let id = link?.open, let grade = link?.grade, !grade.isEmpty { self.grade(id, only: grade) }
+    if let id = link?.open, link?.isAsking == true { over = .asking(id) }
     if let print = link?.print { over = .print(PrintWork(classId: classId, assessmentId: print)) }
   }
 

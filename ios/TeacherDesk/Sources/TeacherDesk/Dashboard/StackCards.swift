@@ -172,7 +172,7 @@ struct GroupsCard: View {
   @State private var isOver = false
 
   var body: some View {
-    let go = { page.openAssignment(says.assessmentId) }
+    let go = { page.openAsking(says.assessmentId) }
     VStack(alignment: .leading, spacing: Look.space2) {
       Button(action: go) {
         ZStack {

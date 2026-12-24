@@ -34,7 +34,7 @@ struct PagesView: View {
         Button(Labels.close) { dismiss() }.keyboardShortcut(.cancelAction).labelStyle(.titleOnly)
       }
       .labelStyle(.iconOnly)
-      PagePicture(address: viewed.pages[at].look.photo, model: model)
+      SheetPicture(address: viewed.pages[at].look.photo, model: model)
         .background(Look.bg)
         .accessibilityHidden(false)
         .accessibilityLabel(viewed.pages[at].name)
@@ -87,7 +87,7 @@ struct SeeFile: View {
     Button {
       model.see(id, named: name)
     } label: {
-      PagePicture(address: model.looks(of: id).first?.thumb, model: model).frame(width: 34, height: 44)
+      SheetPicture(address: model.looks(of: id).first?.thumb, model: model).frame(width: 34, height: 44)
         .background(Look.bg)
         .clipShape(.rect(cornerRadius: Look.radiusXs))
         .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
@@ -99,7 +99,7 @@ struct SeeFile: View {
 }
 
 /// A page's picture, once it has been opened.
-struct PagePicture: View {
+struct SheetPicture: View {
   let address: String?
   let model: AddWorkModel
   var isTop = false

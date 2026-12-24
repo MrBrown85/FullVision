@@ -22,7 +22,7 @@ struct WorkRows: View {
         ) {
           ForEach(rows, id: \.key) { row in
             if !row.heading.isEmpty { heading(row.heading).gridCellColumns(4) }
-            WorkCard(row: row, shown: shown, model: model)
+            WorkTile(row: row, shown: shown, model: model)
           }
         }
         .padding(Look.space4)
@@ -118,7 +118,7 @@ private struct WorkLine: View {
 }
 
 /// One student in Grid, with the first page large.
-private struct WorkCard: View {
+private struct WorkTile: View {
   let row: Rules.WorkRow
   let shown: Rules.AddWorkShown
   let model: AddWorkModel
@@ -130,7 +130,7 @@ private struct WorkCard: View {
         Button {
           model.see(first.id, named: first.name)
         } label: {
-          PagePicture(address: model.looks(of: first.id).first?.photo, model: model)
+          SheetPicture(address: model.looks(of: first.id).first?.photo, model: model)
             .frame(maxWidth: .infinity).frame(height: 190)
             .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
         }

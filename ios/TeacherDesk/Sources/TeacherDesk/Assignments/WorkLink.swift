@@ -9,6 +9,8 @@ struct WorkLink {
   var student: Door.StudentId?
   var show: Rules.WorkShow?
   var print: Door.AssessmentId?
+  /// The groups asking to work together on the card it opens.
+  var isAsking = false
   /// The Grader, on these students in this order, for the card it opens.
   var grade: [Door.StudentId] = []
 }

@@ -105,7 +105,7 @@ private struct PiecePart: View {
   private var top: some View {
     Color.clear.aspectRatio(1.8, contentMode: .fit)
       .overlay(alignment: .topLeading) {
-        PagePicture(address: looks[Int(piece.first)]?.photo, model: model, isTop: true)
+        SheetPicture(address: looks[Int(piece.first)]?.photo, model: model, isTop: true)
       }
       .background(Look.surface)
       .clipShape(.rect(cornerRadius: Look.radiusSm))
@@ -148,7 +148,7 @@ private struct PiecePart: View {
     let no = Int(sheet.no)
     let isTurning = split.isTurningEvery || split.turning.contains(sheet.no)
     return VStack(spacing: 2) {
-      PagePicture(address: looks[no]?.thumb, model: model).frame(width: 76, height: 98)
+      SheetPicture(address: looks[no]?.thumb, model: model).frame(width: 76, height: 98)
         .background(Look.surface)
         .overlay { Rectangle().strokeBorder(sheet.isUpsideDown ? Look.danger : Look.border) }
         .opacity(isTurning ? 0.5 : 1)
@@ -213,7 +213,7 @@ private struct SheetOut: View {
       model.split(.keep, no)
     } label: {
       VStack(spacing: 2) {
-        PagePicture(address: look, model: model).frame(width: 76, height: 98).background(Look.surface).opacity(0.45)
+        SheetPicture(address: look, model: model).frame(width: 76, height: 98).background(Look.surface).opacity(0.45)
           .overlay { Rectangle().strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
         Text(Labels.blankOut).font(.system(size: Look.text2xs)).foregroundStyle(Look.text2)
       }

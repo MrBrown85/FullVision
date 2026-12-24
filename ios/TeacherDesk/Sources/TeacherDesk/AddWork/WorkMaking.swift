@@ -20,7 +20,7 @@ enum WorkMaking {
     case .refused(.office): ([], .office)
     case .refused(.locked): ([], .locked)
     case .refused(.tooLarge), .refused(.tooManyPages): ([], .tooLong)
-    case .refused(.unreadable), .refused(.unsupported): ([], .unreadable)
+    case .refused: ([], .unreadable)
     }
   }
 
