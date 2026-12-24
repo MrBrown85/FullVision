@@ -11,6 +11,7 @@ import type { WorkFolder } from '../model/list.ts';
 import css from './Assignments.module.css';
 import { usePage } from './pageContext.ts';
 import type { Moving } from './useMoving.ts';
+import { useTypedBox } from './useTypedBox.ts';
 
 /** A module's work under its name, tinted its colour, which the styles take as the folder's own text colour. Work in no
     module is under a plain heading. */
@@ -96,7 +97,7 @@ function ModuleHead(props: {
   return (
     <>
       <Colour id={id} colour={folder.colour} />
-      <ModuleName key={folder.name} id={id} name={folder.name} isNew={props.isNew} />
+      <ModuleName id={id} name={folder.name} isNew={props.isNew} />
       {folder.count && <span className={css['count']}>{folder.count}</span>}
       {moves.length > 0 && !isNarrowed && (
         <span className={css['folderMore']}>
@@ -107,30 +108,30 @@ function ModuleHead(props: {
   );
 }
 
-/** It saves on Enter, or when it is left. Escape, or an empty name, puts the old one back. */
+/** It saves on Enter, or when it is left, by Back too. Escape, or an empty name, puts the old one back. */
 function ModuleName({ id, name, isNew }: { readonly id: ModuleId; readonly name: string; readonly isNew: boolean }) {
   const { classId } = usePage();
-  const [typed, setTyped] = useState(name);
+  const box = useTypedBox(id, name, typed => renameModule(classId, id, typed));
   return (
     <input
       className={css['nameBox']}
       aria-label={LABELS.moduleName}
       title={name}
-      size={Math.max(4, typed.length)}
+      size={Math.max(4, box.value.length)}
       spellCheck={false}
       autoComplete="off"
-      ref={box => {
-        if (isNew && box && document.activeElement !== box) {
-          box.focus();
-          box.select();
+      ref={input => {
+        if (isNew && input && document.activeElement !== input) {
+          input.focus();
+          input.select();
         }
       }}
-      value={typed}
-      onChange={({ target }) => setTyped(target.value)}
-      onBlur={() => setTyped(renameModule(classId, id, typed))}
+      value={box.value}
+      onChange={box.onChange}
+      onBlur={box.onBlur}
       onKeyDown={({ key, currentTarget }) => {
         if (key === 'Escape') {
-          setTyped(name);
+          box.drop();
           requestAnimationFrame(() => currentTarget.blur());
         } else if (key === 'Enter') currentTarget.blur();
       }}
