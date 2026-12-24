@@ -78,6 +78,7 @@ struct AssignmentsDeletingTests {
     model.delete(Self.lab)
     try await answer(model, title: "Delete “Cell Microscope Lab”?", yes: true)
     try await until { try await !ids(model).contains(Self.lab) }
+    #expect(model.told?.words == "Deleted “Cell Microscope Lab”" && model.told?.lasts == 10_000)
     try await until { undo(page.spoken.window) }
     try await until { try await ids(model) == all }
     #expect(model.told == nil && model.lastDeleted == nil)
@@ -111,8 +112,19 @@ struct AssignmentsDeletingTests {
     let row = try #require(rows.first { $0.id == Self.lab })
     let question = try await door.rules.askForever(row)
     #expect(question.title == "Delete “Cell Microscope Lab” Forever?" && question.message.contains("can’t come back"))
-    #expect(try await door.readDeleted(classId)?.count == 2)  // Asked, and not answered.
-    try await door.deleteForever(classId, work: row)
+    let list = PageInWindow(model.desk, showing: DeletedWork(classId: classId))
+    defer { list.close() }
+    let lab = "Delete Forever: Cell Microscope Lab"
+    try await until { list.spoken.canPress(lab) }
+    try list.spoken.press(lab)
+    try await until { list.spoken.window.attachedSheet != nil && list.spoken.canPress("Cancel") }
+    try list.spoken.press("Cancel")
+    try await until { list.spoken.window.attachedSheet == nil }
+    #expect(try await door.readDeleted(classId)?.count == 2)
+    try list.spoken.press(lab)
+    try await until { list.spoken.window.attachedSheet != nil && list.spoken.canPress("Delete Forever") }
+    try list.spoken.press("Delete Forever")
+    try await until { try await door.readDeleted(classId)?.count == 1 }
     #expect(try await door.readDeleted(classId)?.map(\.id) == [other])
     #expect(try await !door.restoreDeleted(classId, id: Self.lab))
     #expect(try await door.restoreDeleted(classId, id: other))
@@ -126,6 +138,10 @@ struct AssignmentsDeletingTests {
     let folder = try #require(model.shown?.folders.first { !$0.isUngrouped && !$0.cards.isEmpty })
     let id = Door.ModuleId(rawValue: folder.key)
     model.delete(id)
+    try await until { model.asked != nil }
+    let words =
+      "\(folder.cards.count) assessment(s) use this module. They will move to Ungrouped Assignments. Delete anyway?"
+    #expect(model.asked?.question.message == words)
     try await answer(model, title: "Delete Module", yes: false)
     try await model.read()
     #expect(model.shown?.folders.contains { $0.key == folder.key } == true)
@@ -150,9 +166,20 @@ struct AssignmentsDeletingTests {
     await bank.read()
     let asked = try #require(try await door.rules.readDeletion(classId, rubricId: row.id))
     #expect(asked.losesScores && asked.uses.contains { $0.id == Self.lab && $0.about.contains("27 Students Scored") })
-    #expect(try await marks(model, all) == before)  // Asked, and not answered.
+    var deletes = 0
+    let box = PageInWindow(
+      model.desk,
+      showing: DeleteRubricBox(classId: classId, id: row.id) {
+        deletes += 1
+        bank.delete($0)
+      })
+    defer { box.close() }
+    try await until { box.spoken.canPress("Cancel") }
+    try box.spoken.press("Cancel")
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(try await deletes == 0 && marks(model, all) == before)
 
-    bank.delete(row.id)
+    try box.spoken.press("Delete Rubric")
     try await until { try await door.rules.readDeletion(classId, rubricId: row.id) == nil }
     try await until { bank.chosen == nil }
     await bank.read()
