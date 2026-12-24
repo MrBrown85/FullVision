@@ -43,6 +43,9 @@ export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter')
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
 
-/** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
+/** The id a thing goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const assessmentIdNow = (id: AssessmentId): AssessmentId => toAssessmentId(_resolveKnownId('assessment', id));
+export const categoryIdNow = (id: CategoryId): CategoryId => toCategoryId(_resolveKnownId('category', id));
+export const competencyIdNow = (id: CompetencyId): CompetencyId => toCompetencyId(_resolveKnownId('section', id));
+export const moduleIdNow = (id: ModuleId): ModuleId => toModuleId(_resolveKnownId('module', id));
