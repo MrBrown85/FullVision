@@ -6,6 +6,7 @@ private typealias Labels = Rules.StudentLabels
 /// Who the student is, the work they owe, their grade, and Write Comments (features/student/web/Header.tsx).
 struct StudentHeader: View {
   let shown: Rules.StudentPageShown
+  let writeComments: () -> Void
 
   var body: some View {
     // Side by side where there is room, or the figures on a line of their own.
@@ -70,7 +71,7 @@ struct StudentHeader: View {
         grade(letter.text, letter.percent, Look.text, Look.text2)
           .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Look.border) }
       }
-      Link(Labels.writeComments, destination: Today.page(shown.comments))
+      Button(Labels.writeComments, action: writeComments)
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
     }

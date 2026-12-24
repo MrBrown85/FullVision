@@ -18,10 +18,14 @@ export const SAID_FILTERS: readonly { readonly id: SaidFilter; readonly name: st
 ];
 
 /** One thing on a card: what the student said, what the teacher answered, or a line about them. waits: no answer yet. */
-type SaidLine =
-  | { readonly kind: 'student' | 'teacher'; readonly label: string; readonly words: string }
-  | { readonly kind: 'line'; readonly words: string }
-  | { readonly kind: 'waits' };
+interface SaidLine {
+  readonly kind: 'student' | 'teacher' | 'line' | 'waits';
+  /** "Asked:". '' for a line. */
+  readonly label: string;
+  readonly words: string;
+}
+
+const lineSaying = (words: string): SaidLine => ({ kind: 'line', label: '', words });
 
 export interface SaidCard {
   readonly id: AssessmentId;
@@ -32,10 +36,15 @@ export interface SaidCard {
   readonly lines: readonly SaidLine[];
 }
 
+interface PlanNow {
+  readonly plan: string;
+  readonly from: string;
+}
+
 export interface FeedbackShown {
   /** A question waits, so this section comes first. */
   readonly isWaiting: boolean;
-  readonly workingOn: { readonly plan: string; readonly from: string } | null;
+  readonly workingOn: PlanNow | null;
   /** "3 reflections on 5 returned pieces". */
   readonly soFar: readonly string[];
   /** "2 questions waiting for you". '' for none. */
@@ -54,10 +63,9 @@ function questionLines(said: FeedbackSaid, name: string, dayOf: (at: string) => 
   const answer = ({ answer: words, answeredAt }: NonNullable<FeedbackSaid['question']>): SaidLine =>
     words
       ? { kind: 'teacher', label: `You answered${answeredAt && ` ${dayOf(answeredAt)}`}:`, words }
-      : { kind: 'waits' };
+      : { kind: 'waits', label: '', words: '' };
   const first: SaidLine = { kind: 'student', label: 'Asked:', words: question.words };
-  const now: SaidLine[] =
-    question.answer && makesSenseNow ? [{ kind: 'line', words: `${name} says it makes sense now.` }] : [];
+  const now: SaidLine[] = question.answer && makesSenseNow ? [lineSaying(`${name} says it makes sense now.`)] : [];
   const again: SaidLine[] =
     question.answer && followUp
       ? [{ kind: 'student', label: `${name} is still not sure and asks:`, words: followUp.words }, answer(followUp)]
@@ -69,10 +77,7 @@ function planLines({ plan }: FeedbackSaid, name: string): readonly SaidLine[] {
   if (!plan) return [];
   const { words, isShown, followed } = plan;
   const next = followed ? `Did it on the next one? ${name} says: ${FOLLOWED[followed]}` : LABELS.didntSay;
-  return [
-    { kind: 'student', label: 'Plan:', words },
-    { kind: 'line', words: isShown ? next : LABELS.notYetShown },
-  ];
+  return [{ kind: 'student', label: 'Plan:', words }, lineSaying(isShown ? next : LABELS.notYetShown)];
 }
 
 function cardOf(said: FeedbackSaid, name: string, dayOf: (at: string) => string): SaidCard {

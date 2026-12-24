@@ -18,6 +18,8 @@ struct ObservationCard: View {
   var by: CardFilters?
   /// Open Concerns is pointed at, and would hide it.
   var isFaded = false
+  /// What it goes by. Nil for the student's name: on their own page, it is the note's day.
+  var heading: String?
   /// A link led to it.
   var isRevealed = false
   @State private var isOver = false
@@ -42,7 +44,7 @@ struct ObservationCard: View {
           Button {
             acts.edit(card)
           } label: {
-            Text(card.name).font(.system(size: Look.textMd, weight: .semibold))
+            Text(heading ?? card.name).font(.system(size: Look.textMd, weight: .semibold))
           }
           .buttonStyle(.plain)
           .accessibilityLabel("\(Labels.editFor) \(card.name)")

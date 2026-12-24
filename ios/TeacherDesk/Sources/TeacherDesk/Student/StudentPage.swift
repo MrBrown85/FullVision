@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TeacherKit
 
@@ -8,6 +9,8 @@ struct StudentPage: View {
   let desk: Desk
   let studentId: Door.StudentId
   @State private var model: StudentModel
+  @State private var fullScreen = FullScreenOverview()
+  @State private var isNarrow = false
 
   init(desk: Desk, classId: Door.ClassId, studentId: Door.StudentId) {
     (self.desk, self.studentId) = (desk, studentId)
@@ -36,27 +39,38 @@ struct StudentPage: View {
       case .coming, .closed: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .found, nil:
         StudentBar(model: model, shown: page?.shown)
-        ScrollView {
-          if let shown = page?.shown {
-            VStack(spacing: Look.space3) {
-              if let notice = page?.notice { StudentNotice(says: notice) }
-              StudentHeader(shown: shown)
-              StudentTabs(shown: shown, choose: model.choose) {
-                notice(nil, Labels.notBuilt) {
-                  Link(Labels.openToday, destination: Today.page(page?.today ?? ""))
+        ScrollViewReader { scroll in
+          ScrollView {
+            if let shown = page?.shown {
+              VStack(spacing: Look.space3) {
+                if let notice = page?.notice { StudentNotice(says: notice) }
+                StudentHeader(shown: shown, writeComments: model.writeComments)
+                StudentTabs(shown: shown, choose: model.choose) {
+                  StudentTabPart(shown: shown, model: model, scroll: scroll) {
+                    fullScreen.open(model, over: NSApp.keyWindow)
+                  }
+                  .id(ObjectIdentifier(model.visit))
                 }
               }
+              .padding([.horizontal, .top], Look.space3)
+              .padding(.bottom, Look.space5)
             }
-            .padding([.horizontal, .top], Look.space3)
-            .padding(.bottom, Look.space5)
           }
         }
       }
+    }
+    .environment(\.isNarrowPage, isNarrow)
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      model.room = $0
+      isNarrow = $0.width < 900
     }
     .reads(asked, about: studentId, again: model.openAgain) {
       try await model.read(asked)
       if !Task.isCancelled { await model.look() }
     }
+    .modifier(StudentOver(model: model, fullScreen: fullScreen))
     .foregroundStyle(Look.text)
     .navigationTitle("FullVision — \(page?.shown?.student.name ?? Labels.student)")
     .focusedSceneValue(model)
@@ -71,6 +85,33 @@ struct StudentPage: View {
     } actions: {
       way()
     }
+  }
+}
+
+/// What opens over the page, and what it says of something just done.
+private struct StudentOver: ViewModifier {
+  let model: StudentModel
+  let fullScreen: FullScreenOverview
+
+  func body(content: Content) -> some View {
+    @Bindable var model = model
+    content
+      .overlay(alignment: .bottom) {
+        if let told = model.told {
+          UndoMessage(words: told.words, undo: told.undo == nil ? nil : { model.takeBack() })
+            .task(id: told.id) {
+              if (try? await Task.sleep(for: .seconds(10))) != nil { model.forget(told) }
+            }
+        }
+      }
+      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
+      .modifier(GradesOver(model: model, isOverPages: false))
+      .sheet(item: $model.editing) { edited in
+        EditStudentSheet(edited: edited, classId: model.classId).onDisappear { model.edited(edited) }
+      }
+      .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
+      .spoken(model.told?.words)
+      .onDisappear { fullScreen.close() }
   }
 }
 
@@ -102,7 +143,7 @@ private struct StudentNotice: View {
   }
 }
 
-/// The way back, the students either side, and what opens in today's FullVision.
+/// The way back, the students either side, and what to do about this one.
 private struct StudentBar: View {
   let model: StudentModel
   let shown: Rules.StudentPageShown?
@@ -122,11 +163,11 @@ private struct StudentBar: View {
         step("›", Labels.next, to: shown?.after)
       }
       if let shown {
-        let today = Today.page(model.today ?? "")
         Group {
-          if shown.figures.hasStudentPage { Link(Labels.viewAsStudent, destination: today) }
-          Link(Labels.editStudent, destination: today)
+          if shown.figures.hasStudentPage { Button(Labels.viewAsStudent, action: model.preview) }
+          Button(Labels.editStudent, action: model.edit)
         }
+        .buttonStyle(.plain)
         .font(.system(size: Look.textSm, weight: .semibold))
         .foregroundStyle(Look.link)
         .frame(minHeight: 26)

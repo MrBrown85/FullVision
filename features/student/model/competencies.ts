@@ -28,12 +28,17 @@ interface CompetencyFact {
   readonly note: string;
 }
 
+/** Where the first scores started: how far along, 0 to 1, and how many gaps between cells come before it. */
+interface ScaleStart {
+  readonly across: number;
+  readonly gaps: number;
+}
+
 /** The 1 to 4 scale: how full each of its four cells is, in percent, in the colour of `level`. */
 export interface LevelScale {
   readonly level: number;
   readonly cells: readonly number[];
-  /** Where the first scores started: how far along, 0 to 1, and how many gaps between cells come before it. */
-  readonly start: { readonly across: number; readonly gaps: number } | null;
+  readonly start: ScaleStart | null;
 }
 
 export interface CompetencyRow {
@@ -66,12 +71,19 @@ interface RowGroup {
   readonly rows: readonly CompetencyRow[];
 }
 
+/** "Strongest", and the one that is. */
+interface CompetencyPick {
+  readonly label: string;
+  readonly name: string;
+  readonly badge: LevelShown;
+}
+
 export interface CompetenciesTab {
   /** "19 of 27", and "Competencies Assessed" after it. '' while it isn't known. */
   readonly assessed: string;
   readonly assessedWords: string;
   /** The strongest and the next to work on, those there are. */
-  readonly picks: readonly { readonly label: string; readonly name: string; readonly badge: LevelShown }[];
+  readonly picks: readonly CompetencyPick[];
   readonly method: string;
   readonly groups: readonly RowGroup[];
   /** The class has none. */

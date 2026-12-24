@@ -4,7 +4,7 @@ import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
 import { Field } from '../../../ui/Field.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { Segments } from '../../../ui/Segments.tsx';
-import type { CoreRow, CoreSelfShown } from '../model/coreSelf.ts';
+import type { CoreSelfRow, CoreSelfShown } from '../model/coreSelf.ts';
 import { readCoreSelf } from '../model/coreSelf.ts';
 import { STEPS, stepName } from '../model/goals.ts';
 import { LABELS } from '../model/labels.ts';
@@ -64,7 +64,7 @@ export function CoreSelf({ view, hasAnswers }: { readonly view: ProfileView; rea
 }
 
 function Row(props: {
-  readonly row: CoreRow;
+  readonly row: CoreSelfRow;
   readonly core: CoreSelfShown;
   readonly isOpen: boolean;
   readonly onEdit: (id: string | null) => void;
@@ -106,7 +106,7 @@ function Row(props: {
   );
 }
 
-function EditButton({ row, onPress }: { readonly row: CoreRow; readonly onPress: () => void }) {
+function EditButton({ row, onPress }: { readonly row: CoreSelfRow; readonly onPress: () => void }) {
   const words = row.answers.length ? LABELS.edit : LABELS.newSelfAssessment;
   return (
     <button type="button" className={css['chip']} aria-label={`${words}: ${row.name}`} onClick={onPress}>
@@ -115,12 +115,12 @@ function EditButton({ row, onPress }: { readonly row: CoreRow; readonly onPress:
   );
 }
 
-/** The student's step, under their name. Where the teacher entered another beside what they sent, that one says You. */
-function Chosen({ answers, step }: { readonly answers: CoreRow['answers']; readonly step: number }) {
+/** The student's step, under their name. Where the teacher entered another beside what they sent, that one says Set by you. */
+function Chosen({ answers, step }: { readonly answers: CoreSelfRow['answers']; readonly step: number }) {
   const { shortName } = useWays();
   const those = answers.filter(answer => answer.step === step);
   if (!those.length) return <span className={css['dot']} aria-hidden />;
-  const isYours = (by: CoreRow['answers'][number]['by']) => by === 'teacher' && answers.length > 1;
+  const isYours = (by: CoreSelfRow['answers'][number]['by']) => by === 'teacher' && answers.length > 1;
   return those.map(({ by }) => (
     <span
       key={by}
@@ -129,12 +129,12 @@ function Chosen({ answers, step }: { readonly answers: CoreRow['answers']; reado
       role="img"
       aria-label={isYours(by) ? `${stepName(step)}, ${LABELS.setByYou}` : `${shortName} chose ${stepName(step)}`}
     >
-      {isYours(by) ? LABELS.you : shortName}
+      {isYours(by) ? LABELS.setByYou : shortName}
     </span>
   ));
 }
 
-function Words({ answers }: { readonly answers: CoreRow['answers'] }) {
+function Words({ answers }: { readonly answers: CoreSelfRow['answers'] }) {
   const { shortName } = useWays();
   return answers.map(({ by, words, goal, day }) => (
     <div key={by} className={css['words']}>
@@ -154,7 +154,7 @@ function Words({ answers }: { readonly answers: CoreRow['answers'] }) {
   ));
 }
 
-function Edit(props: { readonly row: CoreRow; readonly term: number | null; readonly onClose: () => void }) {
+function Edit(props: { readonly row: CoreSelfRow; readonly term: number | null; readonly onClose: () => void }) {
   const { row, term, onClose } = props;
   const { classId, studentId, shortName } = useWays();
   const [said, setSaid] = useState(row.start);

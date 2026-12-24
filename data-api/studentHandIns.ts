@@ -17,18 +17,28 @@ import { dayOfMoment } from './classClock.ts';
 import type { Fields } from './check.ts';
 import { pieceOf } from './piece.ts';
 
-export interface HandedIn {
-  readonly pages: readonly { readonly id: PageId; readonly hasThumb: boolean }[];
+interface HandedInPage {
+  readonly id: PageId;
+  readonly hasThumb: boolean;
+}
+
+interface HandedInLink {
+  readonly url: string;
+  readonly title: string;
+}
+
+export interface HandedInWork {
+  readonly pages: readonly HandedInPage[];
   /** The first lines of what was typed, the title first. None with no writing. */
   readonly writing: readonly string[];
-  readonly links: readonly { readonly url: string; readonly title: string }[];
+  readonly links: readonly HandedInLink[];
   readonly isOnPaper: boolean;
 }
 
 /** toGrade: nothing given yet. toReturn: graded, and kept back. */
 export type HandInState = 'toGrade' | 'toReturn' | 'returned';
 
-export interface StudentHandIn extends HandedIn {
+export interface StudentHandIn extends HandedInWork {
   readonly assessmentId: AssessmentId;
   readonly title: string;
   /** The moment it came in, to put them in order, and its day where the class is: "2026-10-16". */
@@ -46,7 +56,7 @@ export interface StudentHandIn extends HandedIn {
 
 const LINES = 7;
 
-function handedInOf(sent: Fields): HandedIn {
+function handedInOf(sent: Fields): HandedInWork {
   const files = listOf(sent['files']).map(fieldsOf);
   const page = (file: Fields) => numberOf(file['page']) ?? 0;
   const lines = textOf(fieldsOf(sent['writing'])['start'])
@@ -73,7 +83,7 @@ const sentOn = (classId: ClassId, studentId: StudentId, assessmentId: Assessment
 
 /** What they handed in on one piece. Null when nothing is in, or the class shows no work on it. */
 export const readHandedIn = kept(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): HandedIn | null => {
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): HandedInWork | null => {
     const piece = pieceOf(classId, assessmentId);
     const sent = piece && GraderWork.workShown(classId, piece) ? sentOn(classId, studentId, assessmentId) : null;
     return sent && handedInOf(sent);

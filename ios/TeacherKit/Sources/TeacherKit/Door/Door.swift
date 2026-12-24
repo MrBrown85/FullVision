@@ -86,3 +86,6 @@ extension Asked {
 /// An id. Each kind is a type of its own, so a class's id can't be handed over as a student's.
 public protocol DoorId: RawRepresentable, Hashable, Codable, CodingKeyRepresentable, Sendable where RawValue == String {
 }
+
+/// A list by these crosses as an object, by its words.
+extension Rules.PieceFilter: CodingKeyRepresentable {}

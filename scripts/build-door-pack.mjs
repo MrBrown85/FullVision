@@ -2,7 +2,7 @@
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
 //   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html, report-page.html, report-page.js,
-//                                                  curriculum.json and the sample class's work into DIR
+//                                                  preview-page.html, preview-page.js, curriculum.json and the sample class's work into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,6 +11,7 @@ import { pack } from './build-teacher-pack.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
+const PREVIEW = 'scripts/teacher-pack/preview-page.mjs';
 const SUPABASE = 'vendor/supabase.min.js';
 const PAGE_STYLES = 'app/base.css';
 const BANK = 'curriculum_by_course.json';
@@ -30,12 +31,24 @@ export async function packDoorForMac() {
     'shared/seed-data.js',
   ]);
   const page = await pack(['scripts/teacher-pack/report-page.mjs']);
+  const preview = await pack([PREVIEW]);
   // A classic script, which sets the global `supabase` as it does on the page.
   return {
     ...packed,
     text: readFileSync(resolve(ROOT, SUPABASE), 'utf8') + '\n' + packed.text,
     measuring: page.text,
-    sources: [...packed.sources, ...page.sources, SUPABASE, PAGE_STYLES, BANK],
+    preview,
+    sources: [
+      ...new Set([
+        ...packed.sources,
+        ...page.sources,
+        ...preview.sources,
+        SUPABASE,
+        PAGE_STYLES,
+        BANK,
+        ...PREVIEW_STYLES,
+      ]),
+    ],
   };
 }
 
@@ -78,6 +91,27 @@ ${css}
 </html>
 `;
 
+/** What the desktop app's page has for the preview beside the preview's own styles (teacher/app.html). */
+const PREVIEW_STYLES = ['shared/tokens.css', PAGE_STYLES];
+
+/** The page View as Student is drawn on (ios/TeacherDesk/…/Student/StudentPreview.swift). It loads nothing: the app runs
+ * preview-page.js in it, and answers what that asks for. A handout that is a web page runs sealed in its own frame. */
+const previewPage = css => `<!doctype html>
+<html lang="en-CA">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; frame-src blob: data:" />
+  <title>Preview</title>
+  <style>
+${PREVIEW_STYLES.map(file => readFileSync(resolve(ROOT, file), 'utf8')).join('\n')}
+${css}
+:root { --font-base: -apple-system, system-ui, sans-serif; }
+/* The app's own sheet is what is round it. */
+.ps-overlay { background: var(--surface); }
+  </style>
+  <body></body>
+</html>
+`;
+
 if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // Imported for packDoorForMac or reportPage.
 } else if (process.argv.includes('--browser')) {
@@ -86,12 +120,14 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else {
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
-  const { text, css, measuring } = await packDoorForMac();
+  const { text, css, measuring, preview } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   writeFileSync(resolve(dir, 'report-page.html'), reportPage(css));
   writeFileSync(resolve(dir, 'report-page.js'), measuring);
+  writeFileSync(resolve(dir, 'preview-page.html'), previewPage(preview.css));
+  writeFileSync(resolve(dir, 'preview-page.js'), preview.text);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   // Demo Mode's work, which the Grader shows.
   for (const name of readdirSync(resolve(ROOT, 'assets')).filter(each => each.startsWith('sample-')))
