@@ -1,7 +1,8 @@
 name: Proof run
 
 # Named test files on one pushed commit, on GitHub's machines instead of Colin's Mac. Only by hand, through
-# scripts/proof.mjs, which waits and exits with the result. Not a check: nothing waits on it to merge.
+# scripts/proof.mjs, which waits and exits with the result. Not a check: nothing waits on it to merge. Tests that fail
+# leave the run green: GitHub pins it to main's last commit, and many are meant to fail.
 on:
   workflow_dispatch:
     inputs:
@@ -78,6 +79,7 @@ jobs:
 
       - name: Run the tests
         run: |
+          set +e
           if [ "$KIND" = unit ]; then
             npx vitest run --maxWorkers=1 ${FILE:+"$FILE"} ${GREP:+--testNamePattern="$GREP"} \
               --reporter=default --reporter=json --outputFile.json=ran.json 2>&1 | tee ran.txt
@@ -85,6 +87,9 @@ jobs:
             npx playwright test --project=chromium --retries=0 ${FILE:+"$FILE"} ${GREP:+--grep="$GREP"} \
               --reporter=list,json 2>&1 | tee ran.txt
           fi
+          code=${PIPESTATUS[0]}
+          echo "$code" > code.txt
+          [ "$code" = 0 ] || echo '::warning::Tests failed. The run is green all the same: scripts/proof.mjs gives the result.'
       - name: Check that a test ran
         if: ${{ !cancelled() }}
         run: grep -qE '[1-9][0-9]* (passed|failed)' ran.txt
@@ -93,5 +98,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ran-${{ strategy.job-index }}
-          path: ran.json
+          path: |
+            ran.json
+            code.txt
           retention-days: 1

@@ -117,7 +117,8 @@ function result(id) {
     readReport(JSON.parse(readFileSync(join(folder, name, 'ran.json'), 'utf8'))),
   );
   const tests = reports.flatMap(each => each.tests);
-  const failed = jobs.some(({ conclusion }) => conclusion !== 'success');
+  // The runner's own exit code: it also fails for an error outside every test. The run itself stays green.
+  const failed = readdirSync(folder).some(name => readFileSync(join(folder, name, 'code.txt'), 'utf8').trim() !== '0');
   return { tests, broken: reports.flatMap(each => each.broken), lost, failed };
 }
 function show(title, { tests, broken, lost }) {
