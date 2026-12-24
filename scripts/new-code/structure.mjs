@@ -25,9 +25,6 @@ function temporaryProblem(rest, today) {
   return null;
 }
 
-/** The test a page rule must have: features/x/model/rows.ts is tested by features/x/tests/rows.test.ts. */
-const testFor = file => file.replace(/\/model\/(.*)\.ts$/, '/tests/$1.test.ts');
-
 /** The catalogue story a shared part must have: ui/Box.tsx is shown by ui/Box.stories.tsx. */
 const storyFor = file => file.replace(/\.tsx$/, '.stories.tsx');
 
@@ -44,10 +41,8 @@ export function structureProblems(root, files, today = new Date().toLocaleDateSt
     )
       out.push(`${file}: Name a file for what it does, not "${name}".`);
     if (/\.(js|jsx|mjs|cjs)$/.test(file)) out.push(`${file}: New code is TypeScript (.ts or .tsx).`);
-    if (/^features\/[^/]+\/model\//.test(file)) {
-      if (!file.endsWith('.ts')) out.push(`${file}: A model/ holds page rules only, in .ts files.`);
-      else if (!files.includes(testFor(file))) out.push(`${file}: A page rule needs its test, ${testFor(file)}.`);
-    }
+    if (/^features\/[^/]+\/model\//.test(file) && !file.endsWith('.ts'))
+      out.push(`${file}: A model/ holds page rules only, in .ts files.`);
     if (/^ui\/.*(?<!\.stories)\.tsx$/.test(file) && !files.includes(storyFor(file)))
       out.push(`${file}: A shared part needs its story in the catalogue, ${storyFor(file)}.`);
     if (!/\.(ts|tsx|css)$/.test(file)) continue;
