@@ -214,14 +214,14 @@ struct AssignmentsTests {
     let opening = Task { await page.desk.openClass(next) }
     try await until { mac.server.count("get_class_bundle") > asked }
     #expect(page.desk.classId != next && page.has("Only in the First") && !page.has("No Assessments Yet"))
+    mac.server.letGo("get_class_bundle")
+    await opening.value
+    #expect(page.desk.classId == next && !page.has("No Assessments Yet"))
     // What is being typed in Search Students goes on there as the work comes.
     try await TypingTurn.take(page.spoken.window)
     defer { TypingTurn.end(page.spoken.window) }
     page.spoken.window.makeFirstResponder(try #require(page.search))
     try page.spoken.key("a", 0)
-    mac.server.letGo("get_class_bundle")
-    await opening.value
-    #expect(page.desk.classId == next && !page.has("No Assessments Yet"))
     try await page.shows("Only in the Second")
     #expect(!page.has("Only in the First"))
     try page.spoken.key(" ", 49)

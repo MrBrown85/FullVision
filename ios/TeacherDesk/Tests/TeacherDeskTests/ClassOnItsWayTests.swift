@@ -82,7 +82,9 @@ struct ClassOnItsWayTests {
     mac.server.letGo("get_class_bundle")
     await opening.value
     await back.value
-    #expect(page.desk.classId == old && !page.desk.isWaiting)
+    // The class given up lets go of the page once it has come too.
+    try await until { !page.desk.isWaiting }
+    #expect(page.desk.classId == old)
     #expect(try await page.desk.door.openClassId() == old)
   }
 }
