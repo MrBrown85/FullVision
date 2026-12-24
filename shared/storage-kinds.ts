@@ -164,6 +164,7 @@ export const CACHED_PARTS_NAME = CACHED_CLASS_COPIES.join(',');
 const ONLY_HERE = [
   // Signed in: work on its way to the server, or that the server never gets.
   'gb-category-draft-', // categories changed and not yet saved
+  'gb-reflection-draft-', // a reflection half built (data-api/reflections.ts)
   'gb-new-class', // a class half made in New Class (data-api/newClass.ts)
   'gb-quiz-unsent-', // a quiz save waiting to be sent
   'gb-quiz-pictures-', // a quiz's pictures waiting to upload
@@ -313,6 +314,7 @@ const copyKey = (row: CopyRow) => 'gb-' + row.part + (row.of === 'class' ? '-' :
    removes them by these starts, after the class's copies. */
 export const CLASS_ONLY_HERE = [
   'gb-category-draft-',
+  'gb-reflection-draft-',
   'gb-student-cards-',
   // Per-student options on the Student Page (shared/data-reflect.js), kept on the device in Demo Mode.
   'gb-student-page-options-',

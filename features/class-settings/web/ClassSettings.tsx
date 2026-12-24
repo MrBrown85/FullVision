@@ -20,6 +20,7 @@ import { DetailsTab } from './DetailsTab.tsx';
 import { GradingTab } from './GradingTab.tsx';
 import { NewClass } from './NewClass.tsx';
 import { NotRead } from './NotRead.tsx';
+import { ReflectTab } from './ReflectTab.tsx';
 import { RestoreBox } from './RestoreBox.tsx';
 import { StudentPageTab } from './StudentPageTab.tsx';
 import { StudentsTab } from './StudentsTab.tsx';
@@ -31,6 +32,7 @@ const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = {
   details: DetailsTab,
   students: StudentsTab,
   'student-page': StudentPageTab,
+  questionnaires: ReflectTab,
   terms: TermsTab,
   grading: GradingTab,
   competencies: CompetenciesTab,
