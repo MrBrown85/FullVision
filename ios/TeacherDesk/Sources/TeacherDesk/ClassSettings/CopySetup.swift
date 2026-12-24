@@ -48,7 +48,9 @@ final class CopySetupModel {
   var changing: [Rules.CopyPlan] { (plans ?? []).filter { !$0.changes.isEmpty } }
 
   func open() async {
-    if chosen.isEmpty { chosen = Set(start.only.map { [$0] } ?? ((try? await rules.partsAtFirst()) ?? [])) }
+    if chosen.isEmpty {
+      if let only = start.only { chosen = [only] } else { chosen = Set((try? await rules.partsAtFirst()) ?? []) }
+    }
     name = (try? await desk.door.readClassDetails(classId))??.name ?? ""
     await draw(classId)
     for each in start.classes {
@@ -86,7 +88,8 @@ final class CopySetupModel {
     }
     guard planned.contains(where: { !$0.changes.isEmpty }) else {
       let note = planned.first?.note ?? ""
-      talk.say(note.isEmpty ? (try? await rules.alreadySaid(planned)) ?? "" : note)
+      let already = try? await rules.alreadySaid(planned)
+      talk.say(note.isEmpty ? already ?? "" : note)
       return true
     }
     fromName = way == .to ? name : start.classes.first { $0.id == source }?.name ?? ""
