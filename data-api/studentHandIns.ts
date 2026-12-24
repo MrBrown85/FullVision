@@ -13,7 +13,7 @@ import { getStudentSubmission } from '../shared/data-student-work.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import { GraderWork } from '../shared/grader.ts';
 import { WritingWork } from '../shared/writing-work.ts';
-import { clockOf } from './classClock.ts';
+import { dayOfMoment } from './classClock.ts';
 import type { Fields } from './check.ts';
 import { pieceOf } from './piece.ts';
 
@@ -113,7 +113,6 @@ function stateOf(classId: ClassId, studentId: StudentId, piece: Fields): HandInS
 function handInOf(classId: ClassId, studentId: StudentId, piece: Fields, sent: Fields): StudentHandIn {
   const id = toAssessmentId(piece['id']);
   const at = textOf(sent['sent_at'] || sent['created_at'] || piece['date']);
-  const moment = new Date(at);
   const state = stateOf(classId, studentId, piece);
   const category = piece['categoryId'] || piece['category_id'];
   return {
@@ -121,7 +120,7 @@ function handInOf(classId: ClassId, studentId: StudentId, piece: Fields, sent: F
     assessmentId: id,
     title: textOf(piece['title']),
     at,
-    day: at.length > 10 && !Number.isNaN(moment.getTime()) ? clockOf(classId).day.format(moment) : at,
+    day: dayOfMoment(classId, at),
     state,
     ...(state === 'toGrade' ? { mark: '', level: 0 } : markOf(classId, studentId, piece)),
     isDraft: state !== 'toGrade' && GradeState.stateOf(classId, studentId, id) === GradeState.DRAFT,

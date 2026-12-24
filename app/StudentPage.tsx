@@ -84,7 +84,7 @@ function Found({ page, shown }: { readonly page: StudentPageRead; readonly shown
         todayAt={todayAt}
         onStudent={next => go(studentAt(classId, next, shown.tab))}
       >
-        <TabPart tab={shown.tab}>
+        <TabPart tab={shown.tab} sent={shown.figures.sent}>
           <Notice text={LABELS.notBuilt} way={LABELS.openToday} href={todayAt(today)} />
         </TabPart>
       </Student>
