@@ -5,7 +5,7 @@ import { LABELS } from './labels.ts';
 const STEPS = [50, 75, 100, 125, 150, 175, 200, 300] as const;
 const IN_MENU = [50, 100, 150, 200, 300] as const;
 /** Between pages, in pixels. */
-export const PAGE_GAP = 12;
+const PAGE_GAP = 12;
 /** A sheet of paper: its width over its height. */
 export const LETTER = 8.5 / 11;
 

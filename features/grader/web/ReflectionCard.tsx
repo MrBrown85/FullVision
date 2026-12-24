@@ -18,7 +18,7 @@ export function useAnswers() {
   };
 }
 
-export type Answers = ReturnType<typeof useAnswers>;
+type Answers = ReturnType<typeof useAnswers>;
 
 interface Props {
   readonly reflection: GraderReflection;

@@ -32,7 +32,7 @@ export interface InkLine {
   readonly points: readonly PagePoint[];
 }
 
-export interface PageSign {
+interface PageSign {
   readonly id: MarkId;
   readonly type: 'tick' | 'cross';
   readonly color: Ink;

@@ -8,7 +8,7 @@ import type { PartStands } from './moments.ts';
 import { lengthOf, standsNow, startOf } from './moments.ts';
 
 /** A part on the strip over the waveform. */
-export interface StripPart {
+interface StripPart {
   readonly id: PartId;
   /** Of the whole length, from 0 to 1: how wide it is. */
   readonly share: number;
