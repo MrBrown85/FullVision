@@ -211,11 +211,13 @@ struct StudentTabsTests {
     let title = try await says()
     #expect(title.contains("Previewing as \(first)"), "\(title.prefix(200))")
     #expect(try await !says().contains("Loading this class"))
-    let before = store.all(startingWith: "")
+    // Without the time this copy of the app last said it is the one that saves, which moves by itself.
+    func kept() -> [String: String] { store.all(startingWith: "").filter { $0.key != "fv-sync-owner-v1" } }
+    let before = kept()
     _ = try await preview.view.evaluateJavaScript(
       "[...document.querySelectorAll('.ps-screen button')].find(one => /Hand In/.test(one.textContent))?.click(); 0")
     try await Task.sleep(for: .milliseconds(300))
-    #expect(store.all(startingWith: "") == before)
+    #expect(kept() == before)
     _ = try await preview.view.evaluateJavaScript("document.querySelector('[data-ps-close]').click(); 0")
     try await until { preview.isDone }
   }
