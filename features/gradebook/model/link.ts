@@ -1,7 +1,7 @@
 // What a link to the Gradebook narrows it to: a set of students and one competency, as the Dashboard's links do.
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { toStudentId } from '../../../data-api/ids.ts';
+import { competencyIdNow, studentIdNow, toCompetencyId, toStudentId } from '../../../data-api/ids.ts';
 import type { Filters } from './filters.ts';
 import { NO_FILTERS } from './filters.ts';
 
@@ -14,6 +14,14 @@ export interface Link {
 
 /** A link with no class is for the one open. */
 export const isFor = ({ course }: Link, classId: ClassId): boolean => !course || course === classId;
+
+/** A link's students and its competency, by the ids they go by now. A reload knows no others. */
+export const studentsNow = (ids: string): string =>
+  ids
+    .split(',')
+    .map(id => id && studentIdNow(toStudentId(id)))
+    .join(',');
+export const sectionNow = (id: string): string => competencyIdNow(toCompetencyId(id));
 
 /** The filters it opens a class on. Its students are kept though they have left the class, so the page can say so. */
 export function linkedFilters(link: Link, classId: ClassId, { folders, loose }: ClassCompetencies): Filters {

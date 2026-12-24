@@ -37,7 +37,7 @@ test('a click opens the menu, and a click with ⌘ or Ctrl opens the student pag
   await expect(page.getByRole('menu')).toBeHidden();
 });
 
-test('Show Only This Student keeps the student once the server names them', async ({ page }) => {
+test('Show Only This Student keeps the student once the server names them (B19)', async ({ page }) => {
   const who = 'Mateo Cruz';
   await name(page, who).click();
   await item(page, 'Show Only This Student').click();
@@ -53,6 +53,46 @@ test('Show Only This Student keeps the student once the server names them', asyn
   await name(page, who).click();
   await item(page, 'Show All Students').click();
   await expect(grid(page)).toHaveAttribute('aria-rowcount', '29');
+});
+
+test('a link holds its student and its competency through a reload once the server names them (B19)', async ({
+  page,
+}) => {
+  const who = 'Mateo Cruz';
+  const student = new URL(await name(page, who).getAttribute('href'), NEW_APP).searchParams.get('id');
+  const section = await page.evaluate(() => window.getSections('sci8')[0].id);
+  const [studentNow, sectionNow] = [1, 2].map(n => `90000000-0000-4000-8000-00000000000${n}`);
+  const isNarrowed = async () => {
+    await expect(name(page, who)).toBeVisible();
+    await expect(page.getByText('Showing 1 Student', { exact: true })).toBeVisible();
+    const chip = page.getByRole('button', { name: /^Remove Filter: / });
+    await expect(chip).toHaveCount(1);
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    const list = page.getByRole('group', { name: 'Filter', exact: true }).getByRole('group', { name: 'Competencies' });
+    const closed = list.getByRole('button', { expanded: false });
+    while (await closed.count()) await closed.first().click();
+    await expect(list.getByRole('checkbox', { name: await chip.innerText(), exact: true })).toBeChecked();
+    await page.keyboard.press('Escape');
+  };
+  const renamed = () => page.evaluate(() => Object.keys(window._idRekeys?.sci8 ?? {}));
+  await page.goto(`${NEW_APP}/gradebook?course=sci8&students=${student}&section=${section}`);
+  await isNarrowed();
+  const entries = await page.evaluate(() => history.length);
+  await page.evaluate(
+    all => all.forEach(([kind, from, to]) => window._rekey('sci8', kind, from, to)),
+    [
+      ['student', student, studentNow],
+      ['section', section, sectionNow],
+    ],
+  );
+  await isNarrowed();
+  expect(await renamed()).toEqual([student]);
+  await page.reload();
+  await isNarrowed();
+  // It was read from the address alone: the old ids are forgotten.
+  expect(await renamed()).toEqual([]);
+  await expect(page).toHaveURL(`${NEW_APP}/gradebook?course=sci8&students=${studentNow}&section=${sectionNow}`);
+  expect(await page.evaluate(() => history.length)).toBe(entries);
 });
 
 test('marks the blank cells on screen Missing, and takes them back three ways (D9 D12 D14)', async ({ page }) => {

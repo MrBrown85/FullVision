@@ -41,7 +41,7 @@ beforeEach(() => {
   _learningMapIdRemap = {};
 });
 
-it.each(FILTERS)('a filter on %s still shows the same once the server names what it is on', (list, kind, id) => {
+it.each(FILTERS)('a filter on %s still shows the same once the server names what it is on (B19)', (list, kind, id) => {
   const filters = { ...NO_FILTERS, [list]: [id] };
   const has = () => ({
     categories: readCategories(CID),
