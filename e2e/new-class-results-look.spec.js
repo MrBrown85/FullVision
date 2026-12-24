@@ -127,6 +127,10 @@ const middleOf = element =>
     return { x: x + width / 2, y };
   });
 
+/** Once nothing is moving: the panel slides open, and what is in it goes along. */
+const settled = page =>
+  page.evaluate(() => Promise.allSettled(document.getAnimations().map(each => each.finished)).then(() => {}));
+
 for (const colorScheme of ['light', 'dark']) {
   const forced = { colorScheme, forcedColors: 'active' };
 
@@ -173,6 +177,7 @@ for (const colorScheme of ['light', 'dark']) {
       await open(page, work);
       const count = panel(page).getByRole('button', { name: words }).first();
       expect((await painted(count)).edge).toBe('none');
+      await settled(page);
       const before = await middleOf(count);
       await page.emulateMedia(forced);
       const { edge, buttonEdge, page: behind } = await painted(count);
