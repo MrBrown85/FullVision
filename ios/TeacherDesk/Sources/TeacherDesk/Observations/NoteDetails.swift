@@ -1,168 +1,231 @@
 import SwiftUI
 import TeacherKit
 
-/// What goes with the note: its type, tags, context and links.
-struct NoteDetails: View {
-  let note: Observing
-  @State private var isNaming = false
-  @State private var newTag = ""
+private typealias Labels = Rules.ObservationsLabels
 
-  private typealias Labels = Rules.ObservationsLabels
+/// What goes with the note: a starter, its tags, context and links. Then its two buttons (web/NoteDetails.tsx).
+struct NoteDetails: View {
+  private enum List { case starters, work, map }
+
+  let note: Observing
+  let text: NoteText
+  let saveStarter: () -> Void
+  @State private var opened: List?
+
+  private static let link = "Link"
+  private var isBlank: Bool { note.draft.text.allSatisfy(\.isWhitespace) }
 
   var body: some View {
-    Form {
-      LabeledContent(Labels.type) {
-        HStack(spacing: Look.space2) {
-          ForEach(note.shown.types) { type in
-            Toggle(type.name, isOn: isOn(type.id)).toggleStyle(.button).tint(colour(type.id))
+    HStack(alignment: .bottom, spacing: Look.space3) {
+      Wrapping(across: 6, down: 6) {
+        AddChip(name: Labels.starter) { opened = .starters }
+          .popover(isPresented: isOpen(.starters), arrowEdge: .bottom) { starters }
+        TagsPicked(
+          groups: note.shown.tags, chosen: note.draft.note.tagIds,
+          toggle: { id in note.change { $0.note.tagIds.toggle(id) } }, make: note.makeTag)
+        ContextPicker(contexts: note.shown.contexts, chosen: note.draft.note.context) { context in
+          note.change { $0.note.context = context }
+        }
+        links
+      }
+      Spacer(minLength: 0)
+      HStack(spacing: Look.space2) {
+        Button(Labels.saveAsStarter, action: saveStarter).disabled(isBlank)
+        Button(Labels.add) {
+          Task {
+            await note.add()
+            if note.staysOpen, !note.isPicking { note.takeKeyboard() }
           }
         }
-      }
-      LabeledContent(Labels.tags) { tags }
-      Picker(Labels.context, selection: bound(\.note.context)) {
-        Text(Labels.none).tag(Rules.ObservationContext?.none)
-        ForEach(note.shown.contexts) { Text($0.name).tag(Optional($0.id)) }
-      }
-      Picker(Labels.assessment, selection: bound(\.note.assessmentId)) {
-        Text(Labels.none).tag(Door.AssessmentId?.none)
-        ForEach(note.shown.work) { Text($0.name).tag(Optional($0.id)) }
-      }
-      // The work it was opened on stays.
-      .disabled(note.draft.about.workId != nil)
-      Picker(Labels.competency, selection: bound(\.note.mapLineId)) {
-        Text(Labels.none).tag(Door.RowId?.none)
-        ForEach(note.shown.map, id: \.self) { section in
-          Section(section.name) { ForEach(section.lines) { Text($0.name).tag(Optional($0.id)) } }
-        }
-      }
-    }
-    .formStyle(.columns)
-    .alert(Labels.newTag, isPresented: $isNaming) {
-      TextField(Labels.newTag, text: $newTag)
-      Button(Labels.addTag) { note.makeTag(newTag) }
-      Button(Shared.cancel, role: .cancel) {}
-    }
-  }
-
-  private var tags: some View {
-    Wrapping(across: 6, down: 6) {
-      ForEach(note.shown.tags.flatMap(\.tags).filter { note.draft.note.tagIds.contains($0.id) }) { tag in
-        NoteChip(name: tag.name, colour: Look.given(tag.colour)) { toggle(tag.id) }
-      }
-      Menu(Labels.addTag) {
-        ForEach(note.shown.tags, id: \.self) { group in
-          Section(group.name) {
-            ForEach(group.tags) { tag in
-              Toggle(
-                tag.name,
-                isOn: Binding {
-                  note.draft.note.tagIds.contains(tag.id)
-                } set: { _ in
-                  toggle(tag.id)
-                })
-            }
-          }
-        }
-        Divider()
-        Button("\(Labels.newTag)…") {
-          newTag = ""
-          isNaming = true
-        }
+        .buttonStyle(.borderedProminent)
+        .disabled(isBlank || note.draft.studentIds.isEmpty)
       }
       .fixedSize()
     }
   }
 
-  private func toggle(_ id: Door.TagId) { note.change { $0.note.tagIds.toggle(id) } }
-
-  private func bound<Value>(_ part: WritableKeyPath<Rules.Draft, Value>) -> Binding<Value> {
+  private func isOpen(_ list: List) -> Binding<Bool> {
     Binding {
-      note.draft[keyPath: part]
-    } set: { value in
-      note.change { $0[keyPath: part] = value }
+      opened == list
+    } set: {
+      if !$0, opened == list { opened = nil }
     }
   }
 
-  private func isOn(_ type: Rules.ObservationType) -> Binding<Bool> {
-    Binding {
-      note.draft.note.type == type
-    } set: { isOn in
-      note.change { $0.note.type = isOn ? type : nil }
+  /// The most used first. A press puts its sentence at the caret.
+  private var starters: some View {
+    let all = note.shown.starters
+    let lines = all.map {
+      PickLine(id: $0.id.rawValue, name: $0.text, detail: $0.tags.map(\.name).joined(separator: " · "))
+    }
+    return PickList(
+      search: "Search starters…", groups: [PickGroup(name: "", lines: lines)],
+      none: "You have no sentence starters yet.", width: 420
+    ) { line in
+      opened = nil
+      note.put(Door.StarterId(rawValue: line.id), over: text.selectedRange())
+      note.takeKeyboard()
+    } foot: {
+      HStack {
+        if !all.isEmpty {
+          Text("A starter fills the type, context and tags you haven’t set.")
+            .font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+        }
+        Spacer(minLength: 0)
+        Button(Labels.editStarters) {
+          opened = nil
+          note.isEditingStarters = true
+        }
+      }
     }
   }
 
-  /// The web's colours for them (web/TypeChips.module.css).
-  private func colour(_ type: Rules.ObservationType) -> Color {
-    switch type {
-    case .strength: Look.score3
-    case .growth: Look.active
-    case .concern: Look.score2
-    case .note: Look.obsNoteEdge
+  // MARK: Links
+
+  /// The work it was opened on stays.
+  private var isFixed: Bool { note.draft.about.workId != nil }
+
+  @ViewBuilder private var links: some View {
+    let (workId, lineId) = (note.draft.note.assessmentId, note.draft.note.mapLineId)
+    if let workId {
+      let name = note.shown.work.first { $0.id == workId }?.name ?? "Untitled"
+      PickedChip(
+        name: "\(Labels.assessment): \(name)", isLink: true, press: isFixed ? nil : { opened = .work },
+        remove: isFixed ? nil : { note.change { $0.note.assessmentId = nil } }
+      )
+      .popover(isPresented: isOpen(.work), arrowEdge: .bottom) { work }
+    }
+    if let lineId {
+      let name = note.shown.map.flatMap(\.lines).first { $0.id == lineId }?.name ?? Labels.competency
+      PickedChip(
+        name: "\(Labels.competency): \(name)", isLink: true, press: { opened = .map },
+        remove: { note.change { $0.note.mapLineId = nil } }
+      )
+      .popover(isPresented: isOpen(.map), arrowEdge: .bottom) { map }
+    }
+    if workId == nil || lineId == nil {
+      Menu("+ \(Self.link)") {
+        if workId == nil { Button(Labels.assessment) { opened = .work } }
+        if lineId == nil { Button(Labels.competency) { opened = .map } }
+      }
+      .fixedSize()
+      // One already picked opens its list under its own chip.
+      .popover(isPresented: workId == nil ? isOpen(.work) : .constant(false), arrowEdge: .bottom) { work }
+      .background {
+        Color.clear.popover(isPresented: lineId == nil ? isOpen(.map) : .constant(false), arrowEdge: .bottom) { map }
+      }
+    }
+  }
+
+  private var work: some View {
+    let lines = note.shown.work.map {
+      PickLine(id: $0.id.rawValue, name: $0.name, isChosen: $0.id == note.draft.note.assessmentId)
+    }
+    return PickList(
+      search: "Search assessments…", groups: [PickGroup(name: "", lines: lines)],
+      none: "This class has no assessments yet."
+    ) { line in
+      opened = nil
+      note.change { $0.note.assessmentId = Door.AssessmentId(rawValue: line.id) }
+      note.takeKeyboard()
+    }
+  }
+
+  private var map: some View {
+    let groups = note.shown.map.map { section in
+      PickGroup(
+        name: section.name,
+        lines: section.lines.map {
+          PickLine(
+            id: $0.id.rawValue, name: $0.name, isChosen: $0.id == note.draft.note.mapLineId, seek: section.name)
+        })
+    }
+    return PickList(
+      search: "Search competencies…", groups: groups, none: "This class has no learning map yet.", width: 340
+    ) { line in
+      opened = nil
+      note.change { $0.note.mapLineId = Door.RowId(rawValue: line.id) }
+      note.takeKeyboard()
     }
   }
 }
 
-/// The students a note begun from a list is about. The teacher can take some off, and add others.
-struct NoteStudents: View {
-  let note: Observing
+/// The tags on a note, each with an ×, and the list to add more, which stays open for several.
+struct TagsPicked: View {
+  let groups: [Door.TagGroup]
+  /// Tags the note has that may be in no group any more.
+  var own: [Door.Tag] = []
+  let chosen: [Door.TagId]
+  let toggle: (Door.TagId) -> Void
+  let make: (String) -> Void
+  @State private var isOpen = false
+  @State private var newTag = ""
 
-  private var chosen: [Door.StudentId] { note.draft.studentIds }
+  private var known: [Door.Tag] {
+    let listed = groups.flatMap(\.tags)
+    return listed + own.filter { one in !listed.contains { $0.id == one.id } }
+  }
 
   var body: some View {
-    ScrollView {
-      Wrapping(across: 6, down: 6) {
-        ForEach(note.shown.everyone.filter { chosen.contains($0.id) }) { student in
-          NoteChip(name: student.name, colour: nil) { toggle(student.id) }
-        }
-        Menu(Rules.ObservationsLabels.selectStudents) {
-          ForEach(note.shown.everyone) { student in
-            Toggle(
-              student.name,
-              isOn: Binding {
-                chosen.contains(student.id)
-              } set: { _ in
-                toggle(student.id)
-              })
-          }
-        }
-        .fixedSize()
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+    RowName(Labels.tags)
+    ForEach(known.filter { chosen.contains($0.id) }) { tag in
+      PickedChip(name: tag.name, dot: dot(tag)) { toggle(tag.id) }
     }
-    .frame(maxHeight: 88)
-    .fixedSize(horizontal: false, vertical: true)
+    AddChip(name: Labels.addTag) { isOpen = true }
+      .popover(isPresented: $isOpen, arrowEdge: .bottom) { list }
   }
 
-  private func toggle(_ id: Door.StudentId) { note.change { $0.studentIds.toggle(id) } }
+  private func dot(_ tag: Door.Tag) -> Color? { Look.given(tag.colour).map { Color(nsColor: $0) } }
+
+  private var list: some View {
+    let lines = groups.map { group in
+      PickGroup(
+        name: group.name,
+        lines: group.tags.map {
+          PickLine(id: $0.id.rawValue, name: $0.name, dot: dot($0), isChosen: chosen.contains($0.id))
+        })
+    }
+    return PickList(search: "Search tags…", groups: lines) {
+      toggle(Door.TagId(rawValue: $0.id))
+    } foot: {
+      HStack(spacing: Look.space2) {
+        TextField("\(Labels.newTag)…", text: $newTag)
+          .textFieldStyle(.roundedBorder)
+          .accessibilityLabel(Labels.newTag)
+          .onSubmit(add)
+        Button("Add tag", action: add).disabled(newTag.allSatisfy(\.isWhitespace))
+      }
+    }
+  }
+
+  private func add() {
+    guard !newTag.allSatisfy(\.isWhitespace) else { return }
+    make(newTag)
+    (newTag, isOpen) = ("", false)
+  }
 }
 
-/// Something picked for the note. A press takes it off.
-private struct NoteChip: View {
-  let name: String
-  let colour: NSColor?
-  let remove: () -> Void
+/// Where it was seen, or None.
+struct ContextPicker: View {
+  let contexts: [Rules.ContextNamed]
+  let chosen: Rules.ObservationContext?
+  let choose: (Rules.ObservationContext?) -> Void
 
   var body: some View {
-    Button(action: remove) {
-      HStack(spacing: 6) {
-        if let colour { Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8) }
-        Text(name)
-        Image(systemName: "xmark").imageScale(.small).foregroundStyle(Look.text2)
+    Picker(
+      Labels.context,
+      selection: Binding {
+        chosen
+      } set: {
+        choose($0)
       }
-      .font(.system(size: Look.textSm))
-      .padding(.horizontal, Look.space2)
-      .frame(height: 22)
-      .background(Look.controlFill, in: .rect(cornerRadius: 6))
+    ) {
+      ForEach(contexts) { Text($0.name).tag(Optional($0.id)) }
+      Divider()
+      Text(Labels.none).tag(Rules.ObservationContext?.none)
     }
-    .buttonStyle(.plain)
-    .help("\(Rules.SharedLabels.remove) \(name)")
-    .accessibilityLabel("\(Rules.SharedLabels.remove) \(name)")
-  }
-}
-
-extension Array where Element: Equatable {
-  /// Takes it off, or puts it at the end.
-  fileprivate mutating func toggle(_ one: Element) {
-    if let at = firstIndex(of: one) { remove(at: at) } else { append(one) }
+    .font(.system(size: Look.textSm))
+    .foregroundStyle(Look.text2)
+    .fixedSize()
   }
 }

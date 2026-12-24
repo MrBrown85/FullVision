@@ -7,6 +7,7 @@ import TeacherKit
 struct NoteField: NSViewRepresentable {
   let note: Observing
   let text: NoteText
+  /// Escape, with nothing offered.
   let close: () -> Void
 
   func makeNSView(context: Context) -> NSScrollView {
@@ -62,6 +63,9 @@ struct NoteField: NSViewRepresentable {
 }
 
 final class NoteText: NSTextView {
+  /// It has the keyboard as it opens.
+  var takesKeyboard = true
+
   convenience init() {
     self.init(frame: .zero)
     (isRichText, allowsUndo, drawsBackground) = (false, true, false)
@@ -70,10 +74,11 @@ final class NoteText: NSTextView {
     (isVerticallyResizable, autoresizingMask) = (true, .width)
   }
 
-  /// It has the keyboard as it opens. The app can still be told to quit: the note is kept.
+  /// The app can still be told to quit with it open: the note is kept.
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     window?.preventsApplicationTerminationWhenModal = false
+    guard takesKeyboard else { return }
     DispatchQueue.main.async { [self] in window?.makeFirstResponder(self) }
   }
 

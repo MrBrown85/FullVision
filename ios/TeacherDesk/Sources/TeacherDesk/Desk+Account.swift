@@ -80,6 +80,11 @@ extension Desk {
       leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: false)
       return
     }
+    if !losingNotes, !isForced, (try? await door.hasUnsaved()) == true {
+      let lost = "What you typed isn’t saved yet. If you leave now, it will be lost."
+      leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: false)
+      return
+    }
     let (door, left, wasDemo) = (door, store, isDemo)  // Signing out changes all three.
     await finish()
     do {

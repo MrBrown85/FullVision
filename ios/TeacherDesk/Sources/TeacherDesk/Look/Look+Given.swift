@@ -34,7 +34,7 @@ extension Look {
   /// The house colours the door names.
   private static let named: [String: Color] = [
     "text": text, "text-2": text2, "text-3": text3, "surface": surface, "surface-2": surface2, "border": border,
-    "active": active, "score-3": score3, "score-4": score4,
+    "active": active, "score-2": score2, "score-3": score3, "score-4": score4, "obs-note": obsNote,
   ]
 
   /// Worked out as it is drawn, since a house colour is another by night.

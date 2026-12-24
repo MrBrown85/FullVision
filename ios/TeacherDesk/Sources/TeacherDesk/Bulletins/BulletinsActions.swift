@@ -1,19 +1,24 @@
 import SwiftUI
 import TeacherKit
 
-/// Bulletins' lines in the Class menu.
+private typealias Labels = Rules.BulletinsLabels
+
+/// Bulletins' lines in the Class menu. The first one comes with a divider over it.
 struct BulletinsActions: View {
   let desk: Desk
-  @FocusedValue(\.bulletins) private var page
+  /// The page, while it is on screen.
+  @FocusedValue(BulletinsModel.self) private var model
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     Divider()
-    line(Rules.BulletinsLabels.write, ["write": "1"]).disabled(page?.canWrite != true)
-    line(Rules.BulletinsLabels.viewAsStudent, [:]).disabled(page?.mayViewAsStudent != true)
+    // From any page: it opens Bulletins with the box open.
+    Button("\(Labels.writeTo) \(name)…") { desk.openBulletins(.write) }
+      .keyboardShortcut("b", modifiers: [.command, .shift])
+      .disabled(desk.phase != .open || desk.classId == nil || desk.isLocked || model?.canWrite == false)
+    Button(Labels.viewAsStudent) { if let model { openURL(model.classId.today("/bulletins")) } }
+      .disabled(model?.shown?.mayViewAsStudent != true)
   }
 
-  private func line(_ words: String, _ asks: KeyValuePairs<String, String>) -> some View {
-    Button(words) { if let classId = desk.classId { openURL(classId.today("/bulletins", asks)) } }
-  }
+  private var name: String { desk.classes.first { $0.id == desk.classId }?.name ?? "" }
 }

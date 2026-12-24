@@ -18,6 +18,15 @@ public struct Door: Asked {
     return engine.picture(address)
   }
 
+  /// Keeps a picture the app has made, for the door to send. Its name, which the door lets go of.
+  public func hold(_ data: Data, type: String = "image/jpeg") -> String { engine.store.put(data, type: type) }
+
+  /// The bytes at an address the door gives a screen to show. They stay the door's.
+  public func picture(_ address: String) -> Data? {
+    guard address.hasPrefix("data:"), let at = address.range(of: ";base64,") else { return engine.picture(address) }
+    return Data(base64Encoded: String(address[at.upperBound...]))
+  }
+
   /// The page rules that run beside it.
   public var rules: Rules { Rules(engine) }
 }

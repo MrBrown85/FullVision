@@ -117,6 +117,7 @@ struct Frame: View {
     } content: {
       ReportSheet()
     }
+    .modifier(NotesOverWindow())
     .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
     .talks(desk.saved.talking)
     .overlay(alignment: .bottom) { SavedMessage() }

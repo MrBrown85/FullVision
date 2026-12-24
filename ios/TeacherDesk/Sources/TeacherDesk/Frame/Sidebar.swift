@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TeacherKit
 
@@ -52,13 +53,14 @@ struct Sidebar: View {
   @ViewBuilder private var names: some View {
     if let observations, desk.place == .page(.observations) {
       List(
-        roster.found(typed),
+        roster.found(typed).filter { observations.isListed($0.student.id) },
         selection: Binding {
           Set(observations.filters.students)
         } set: {
-          observations.pick($0)
+          let held = NSApp.currentEvent?.modifierFlags ?? []
+          observations.pick($0, isAdding: held.contains(.command) || held.contains(.shift))
         }
-      ) { StudentRow(row: $0) }
+      ) { StudentRow(row: $0, isBesideNotes: true, observed: observations.observed[$0.student.id]) }
     } else if let assignments, desk.place == .page(.assignments) {
       List(
         roster.found(typed),
@@ -110,12 +112,18 @@ struct Sidebar: View {
       HStack {
         OrderMenu(classId: classId, order: roster.order)
         Spacer()
-        ShowMenu(classId: classId, show: roster.show, shows: roster.shows)
+        // Observations shows days beside each name, not a grade.
+        if desk.place != .page(.observations) {
+          ShowMenu(classId: classId, show: roster.show, shows: roster.shows)
+        }
       }
       .menuStyle(.button)
       .buttonStyle(.plain)
       .font(.system(size: Look.textXs))
       .foregroundStyle(Look.text2)
+      if let observations, desk.place == .page(.observations), observations.overdue > 0 {
+        OverdueOnly(model: observations)
+      }
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)
@@ -150,6 +158,9 @@ private struct StudentRow: View {
   let row: Door.RosterRow
   /// On Write Comments, where their comment stands, in place of the grade.
   var note: Rules.StudentNote?
+  /// Beside Observations, how long since they were last observed, in place of the grade.
+  var isBesideNotes = false
+  var observed: Rules.LastObserved?
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -172,11 +183,52 @@ private struct StudentRow: View {
           Image(systemName: "checkmark").foregroundStyle(Look.score3)
             .accessibilityLabel(Rules.ReportingLabels.ready)
         }
+      } else if isBesideNotes {
+        if let observed, !observed.text.isEmpty { DaysSince(observed: observed) }
       } else {
         ForEach(row.badges, id: \.text) { LevelBadge(badge: $0) }
       }
     }
     .padding(.vertical, 2)
+  }
+}
+
+private struct DaysSince: View {
+  let observed: Rules.LastObserved
+
+  var body: some View {
+    Text(observed.text)
+      .font(.system(size: Look.textSm, weight: observed.isOverdue ? .bold : .medium))
+      .monospacedDigit()
+      .foregroundStyle(observed.isOverdue ? Look.score2Text : Look.text2)
+      .help(observed.tip)
+      .accessibilityLabel(observed.tip)
+  }
+}
+
+/// How many have not been observed for three weeks. Pressed, only they are listed.
+private struct OverdueOnly: View {
+  let model: ObservationsModel
+
+  var body: some View {
+    let isOn = model.isOverdueOnly
+    Button {
+      model.isOverdueOnly.toggle()
+    } label: {
+      HStack {
+        Text(Rules.ObservationsLabels.notObserved).lineLimit(1)
+        Spacer(minLength: Look.space2)
+        Text("\(model.overdue)").monospacedDigit()
+      }
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(isOn ? Look.onMark : Look.score2Text)
+      .padding(.horizontal, 10)
+      .frame(minHeight: 28)
+      .background(isOn ? Look.score2 : Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
   }
 }
 
