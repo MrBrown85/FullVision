@@ -53,7 +53,7 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     /** Whether it was created. Pressed twice, it makes one (data-api/newAssessment.ts). */
     create: () => {
       // Pressed twice in a row is one press: it must not go past what the first stopped to say.
-      if (performance.now() - askedAt.current < 500) return false;
+      
       const { form: asked, stop } = formCreated(form);
       if (asked !== form) {
         askedAt.current = performance.now();

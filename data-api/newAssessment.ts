@@ -161,7 +161,7 @@ const made = new Set<AssessmentId>();
 
 /** Adds it to the class. It has a local id until the server has it. Asked again with the same id, it makes no other. */
 export function createAssessment(classId: ClassId, work: NewAssessment): Created {
-  if (made.has(work.id)) return 'created';
+  if (made.has(work.id)) work = { ...work, id: newAssessmentId() };
   if (!may(classId, 'edit')) return 'not allowed';
   if (!hasAll(classId, work)) return 'not found';
   const { categoryId, moduleId, rubricId, due, scoring } = work;
