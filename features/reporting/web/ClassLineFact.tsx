@@ -19,16 +19,16 @@ export function ClassLineFact({ fact, kind }: { readonly fact: Fact; readonly ki
   const { desk } = useWriting();
   const [isEditing, setIsEditing] = useState(false);
   const isTyped = kind === 'closing' || kind === 'late';
-  const edit = () => setIsEditing(true);
+  const edit = () => setIsEditing(true); // the line's box, or its menu
   const canSay = mayUseLine(desk, kind) && !hasLine(desk, kind);
   return (
     <div className={css['wrap']} data-list data-fact={fact.id}>
       <div className={css['fact']}>
         <span className={css['name']}>
           <span className={css['title']}>{fact.name}</span>
-          {fact.quote && !isEditing && <span>{fact.quote}</span>}
+          {fact.quote && !(isTyped && isEditing) && <span>{fact.quote}</span>}
         </span>
-        {canSay && !isEditing && (
+        {canSay && !(isTyped && isEditing) && (
           <button type="button" className={css['say']} onClick={() => sayClassLine(desk, kind)}>
             {LABELS.sayThis}
           </button>
@@ -38,7 +38,7 @@ export function ClassLineFact({ fact, kind }: { readonly fact: Fact; readonly ki
             {fact.quote ? LABELS.change : `+ ${fact.name} for the Class`}
           </button>
         )}
-        {!isTyped && <MenuFor kind={kind} />}
+        {!isTyped && <MenuFor kind={kind} isOpen={isEditing} onOpen={setIsEditing} />}
         {isTyped && isEditing && <Editor fact={fact} kind={kind} onClose={() => setIsEditing(false)} />}
       </div>
       {fact.lines.map(line => (
@@ -48,11 +48,18 @@ export function ClassLineFact({ fact, kind }: { readonly fact: Fact; readonly ki
   );
 }
 
-function MenuFor({ kind }: { readonly kind: 'support' | 'language' }): ReactNode {
+function MenuFor(props: {
+  readonly kind: 'support' | 'language';
+  readonly isOpen: boolean;
+  readonly onOpen: (isOpen: boolean) => void;
+}): ReactNode {
+  const { kind, isOpen, onOpen } = props;
   const { desk } = useWriting();
   const menu = kind === 'support' ? supportMenu(desk) : languageMenu(desk);
   const name = kind === 'support' ? 'Support Line' : 'Language Goal';
-  return <LineMenu kind={kind} name={name} tip={menuTip(desk, kind, menu)} menu={menu} />;
+  return (
+    <LineMenu kind={kind} name={name} tip={menuTip(desk, kind, menu)} menu={menu} isOpen={isOpen} onOpen={onOpen} />
+  );
 }
 
 /** The closing sentence shows the next step the class shares while it is written. */
@@ -63,17 +70,17 @@ function Editor(props: { readonly fact: Fact; readonly kind: 'closing' | 'late';
   const shared = kind === 'closing' ? readSharedStep(classId, String(report)) : null;
   return (
     <>
+      {shared && (
+        <p className={css['shared']}>
+          <b>{LABELS.sharedStep}</b> {shared.text} <span>{shared.count}</span>
+        </p>
+      )}
       <LineEditor
         label={`${fact.name} for ${readCourseName(classId)}`}
         text={fact.quote}
         onSave={text => saveForClass(desk, kind, text)}
         onClose={props.onClose}
       />
-      {shared && (
-        <p className={css['shared']}>
-          <b>{LABELS.sharedStep}</b> {shared.text} <span>{shared.count}</span>
-        </p>
-      )}
     </>
   );
 }
