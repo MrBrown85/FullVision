@@ -53,7 +53,7 @@ struct PagePanelView: View {
         Spacer(minLength: Look.space2)
         VStack(alignment: .trailing, spacing: 0) {
           Text(fact.says)
-          if !fact.about.isEmpty { Hint(fact.about) }
+          if let about = fact.about { Hint(about) }
         }
       }
     }
