@@ -24,23 +24,27 @@ function drawnRow(row) {
 const isBareHeading = row =>
   row.classList.contains('report-ct-group') && row.nextElementSibling?.classList.contains('report-prof-group');
 
-/** Three differences in the columns that say how a student stood before, each one of today's faults that isn't copied
- * (docs/plans/reporting-print-parity.md, "Bugs today"), or a figure left out until its math is in calc.ts:
+/** Two differences in the columns that say how a student stood before, each one of today's faults that isn't copied
+ * (docs/plans/reporting-print-parity.md, "Bugs today"):
  * - Start of Term counted work in a 0% category, which Now does not. In a class with one, neither side is compared.
- * - The course grade of the last report ignored that report's own IE or No Letter Grade.
- * - A Letter class's Overall Change is worked out in teacher/report-blocks.ts. The new part says "—". */
+ * - The course grade of the last report ignored that report's own IE or No Letter Grade. And in a Letter class the Change
+ *   beside a grade either report holds back so gives that grade away: the new part says "—" there, and only there. */
 const hasWorkForNothing = CID => getCategories(CID).some(({ weight }) => !Number(weight));
 export const beforeIsCompared = (CID, titles) => !(titles[1] === 'Start of Term' && hasWorkForNothing(CID));
 
-function overallToday(CID, sid, drawn, beforeTitle) {
+function overallToday(CID, sid, drawn, beforeTitle, report) {
   const mode = courseGradeMode(CID);
   const last = previousReportTerm(CID);
   if (mode === 'proficiency' || !last || beforeTitle === 'Start of Term') return drawnRow(drawn);
   const [name, before, now, change, ...others] = cells(drawn);
-  const read = () => studentGradeText(CID, sid, `term-${last.ordinal}`).text;
-  const own = ReportScores.withReportScores('progress', () => readAsOfTerm(CID, last.ordinal, read));
-  const isCompared = change?.endsWith('%') && mode === 'letter';
-  const all = [name, own || '—', now, isCompared ? '—' : change, ...others];
+  const read = term => {
+    const own = studentGradeText(CID, sid, `term-${term}`).text;
+    return { own, isHeldBack: own !== studentGradeText(CID, sid).text };
+  };
+  const asOf = term => ReportScores.withReportScores('progress', () => readAsOfTerm(CID, term, () => read(term)));
+  const wasTold = asOf(last.ordinal);
+  const isGivenAway = mode === 'letter' && change?.endsWith('%') && (wasTold.isHeldBack || asOf(report).isHeldBack);
+  const all = [name, wasTold.own || '—', now, isGivenAway ? '—' : change, ...others];
   return all.filter(cell => cell !== undefined).join(' | ');
 }
 
@@ -57,7 +61,7 @@ function hasUnevenTie(CID, sid) {
   );
 }
 
-function drawnStanding(box, CID, sid) {
+function drawnStanding(box, CID, sid, report) {
   const rows = [...box.querySelectorAll('table.report-prof tbody tr')];
   if (!rows.length && !box.querySelector('table')) return null;
   const overall = rows.find(row => row.classList.contains('report-prof-overall'));
@@ -69,7 +73,7 @@ function drawnStanding(box, CID, sid) {
     title: text(box.querySelector('.report-block-title')),
     titles,
     facts: texts(box, '.report-prof-fact'),
-    overall: overall ? overallToday(CID, sid, overall, titles[1]) : null,
+    overall: overall ? overallToday(CID, sid, overall, titles[1], report) : null,
     rows: rows.filter(row => row !== overall && !isBareHeading(row)).map(drawnRow),
   };
 }
@@ -134,7 +138,7 @@ export function drawToday(CID, model, report, name) {
         continued: text(continued),
         grade: texts(box('course-grade'), '.gr-term > span'),
         categories: grid.length ? grid : null,
-        standing: drawnStanding(standing, CID, student.id),
+        standing: drawnStanding(standing, CID, student.id, report),
         list: drawnList(box('assessments', missing ? { range: 'all' } : {})),
       },
     };
