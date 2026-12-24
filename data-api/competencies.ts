@@ -3,7 +3,10 @@ import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, CompetencyId, FolderId, ModuleId } from './ids.ts';
 import { toCompetencyId, toFolderId, toModuleId } from './ids.ts';
-import { cssColor, getGroupedSections, getModules } from './layer.ts';
+import './layer.ts';
+import { getGroupedSections } from '../shared/data-learning-map.ts';
+import { getModules } from '../shared/data-student-records.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 
 interface Competency {
   readonly id: CompetencyId;

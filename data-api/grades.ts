@@ -3,7 +3,9 @@
 import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { assessmentCellValue, isGradedSeparately, levelWord, studentGradeSummary, viewedReportTerm } from './layer.ts';
+import './layer.ts';
+import { assessmentCellValue, levelWord, studentGradeSummary, viewedReportTerm } from '../shared/calc.ts';
+import { isGradedSeparately } from '../shared/data-scoring.ts';
 import { pieceOf } from './piece.ts';
 
 /** A grade's words, and the level from 0 to 4 its colour comes from (0: none). */
