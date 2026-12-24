@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
-import { whereToSave } from './e2e-saves/where.js';
+import { SERVER } from './e2e-saves/where.js';
 
 /* The new web app, signed in, against a real database that is not the live one (e2e-saves/README.md).
    npm run test:saves. It refuses to start if the address is the live project's. */
-const { url, key } = whereToSave(process.env);
+const { url, key } = SERVER;
 const PORT = Number(process.env.PORT) || 9447;
 process.env.TZ = 'America/Vancouver';
 

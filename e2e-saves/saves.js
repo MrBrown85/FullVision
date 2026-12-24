@@ -2,30 +2,23 @@
 // The app's own screens make every request, and `rows` reads what was stored as that teacher, never from the page.
 import { expect, test as base } from '@playwright/test';
 import { answerFor } from './local-api.js';
-import { TEACHER, whereToSave } from './where.js';
+import { SERVER, TEACHER } from './where.js';
 
-const where = whereToSave(process.env);
 const CLASS = 'Science 8 Saves';
 
 /** One request to the database, from here and not from the page. */
-async function ask(method, path, { token = where.key, body } = {}) {
-  const url = where.url + path;
-  const headers = { apikey: where.key, authorization: `Bearer ${token}`, 'content-type': 'application/json' };
-  const text = body ? JSON.stringify(body) : null;
-  if (where.isLocal) {
-    const unknown = what => {
-      throw new Error(`The local stand-in does not know ${what}`);
-    };
-    return answerFor(where, { method, url, headers, body: text }, unknown);
-  }
-  const reply = await fetch(url, { method, headers, body: text });
-  const said = await reply.text();
-  return { status: reply.status, body: said ? JSON.parse(said) : null };
+async function ask(method, path, { token = SERVER.key, body } = {}) {
+  const url = SERVER.url + path;
+  const headers = { apikey: SERVER.key, authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+  const unknown = what => {
+    throw new Error(`The local stand-in does not know ${what}`);
+  };
+  return answerFor(SERVER, { method, url, headers, body: body ? JSON.stringify(body) : null }, unknown);
 }
 
 /** The database as the teacher sees it. */
 async function openDatabase() {
-  const { password } = where;
+  const { password } = SERVER;
   const signedIn = await ask('POST', '/auth/v1/token?grant_type=password', { body: { email: TEACHER, password } });
   if (signedIn.status !== 200) throw new Error(`The made-up teacher can’t sign in: ${JSON.stringify(signedIn.body)}`);
   const token = signedIn.body.access_token;
@@ -71,13 +64,8 @@ const CORS = {
 async function reach(route, unknown, said) {
   const request = route.request();
   if (request.failure()) return () => {}; // the page gave it up while a test held it
-  if (!where.isLocal) {
-    const response = await route.fetch();
-    said.push(`${response.status()} ${new URL(request.url()).pathname}`);
-    return () => route.fulfill({ response });
-  }
   const asked = { method: request.method(), url: request.url(), headers: await request.allHeaders() };
-  const { status, body } = await answerFor(where, { ...asked, body: request.postData() }, x => unknown.push(x));
+  const { status, body } = await answerFor(SERVER, { ...asked, body: request.postData() }, x => unknown.push(x));
   said.push(`${status} ${new URL(request.url()).pathname} ${status < 300 ? '' : JSON.stringify(body)}`);
   const text = status === 204 ? '' : JSON.stringify(body);
   return () => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: text });
@@ -101,11 +89,10 @@ export const test = base.extend({
   page: async ({ page, context, database, saves }, use, testInfo) => {
     const [unknown, failures, said] = [[], [], []];
     page.on('pageerror', error => failures.push(error.message));
-    if (where.isLocal) await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
-    await context.route(where.url + '/**', async route => {
+    await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
+    await context.route(SERVER.url + '/**', async route => {
       const request = route.request();
-      if (request.method() === 'OPTIONS')
-        return where.isLocal ? route.fulfill({ status: 204, headers: CORS }) : route.continue();
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
       const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
       const land = () => reach(route, unknown, said);
       if (!name) return (await land())();
@@ -116,7 +103,7 @@ export const test = base.extend({
     });
     await page.goto('/login.html');
     await page.getByLabel('Email').fill(TEACHER);
-    await page.getByLabel('Password', { exact: true }).fill(where.password);
+    await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await page.goto(`/gradebook?course=${database.course}`);

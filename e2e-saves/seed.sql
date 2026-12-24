@@ -1,14 +1,13 @@
 -- The save tests' made-up teacher and one made-up class (e2e-saves/README.md), made through the app's own write functions
 -- so every row is one the app could have written, as tests/db/seed.sql does. No real person is here.
 --
--- The teacher's sign-in must be there first: on this computer local-database.js makes it, and on a Supabase branch it is
--- added by hand (Authentication, Add user). Run it once, as postgres. Run again, it makes the class anew.
+-- The teacher's sign-in must be there first: local-database.js makes it, then runs this as postgres.
 
 begin;
 
 do $guard$
 begin
-    -- The live database has teachers. A branch or a local copy has this one at most.
+    -- The live database has teachers. The tests' own has this one at most.
     if exists (select 1 from public.teacher where email <> 'teacher.saves@example.com') then
         raise exception 'This database has other teachers. The save tests'' class goes only in an empty one. Nothing was changed.';
     end if;
@@ -17,9 +16,6 @@ begin
     end if;
 end
 $guard$;
-
-delete from public.course c using public.teacher t where t.id = c.teacher_id and t.email = 'teacher.saves@example.com';
-delete from public.student s using public.teacher t where t.id = s.teacher_id and t.email = 'teacher.saves@example.com';
 
 select set_config('request.jwt.claims',
     json_build_object('sub', id, 'role', 'authenticated', 'email', email)::text, true) is not null as signed_in

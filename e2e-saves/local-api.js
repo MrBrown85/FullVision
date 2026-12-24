@@ -2,8 +2,6 @@
 // tables (PostgREST). The database is the real thing, so what it refuses is refused here in its own words: a wrong
 // argument name, a wrong type, a rule on a table, a row that isn't this teacher's. Only the web server before it is made
 // up, and only as far as the app uses it: anything else is an error that fails the test (`unknown`).
-//
-// A Supabase branch has its own of all this, so none of it runs there.
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ask, quoted, Refused } from './local-database.js';
 import { TEACHER } from './where.js';
