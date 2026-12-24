@@ -97,6 +97,13 @@ export async function openMade(beside?: MadeBeside): Promise<ClassId> {
       piece('done', 'Check', { scoreMode: 'complete', maxPoints: 1, excludedStudents: ['s4'] }),
       piece('lab', 'Lab', { rubricId: 'r1' }),
       piece('talk', 'Talk', { rubricId: 'r1', collaboration: 'pair', pairs: [['s1', 's2']] }),
+      piece('together', 'Together', {
+        collaboration: 'pair',
+        pairs: [
+          ['s1', 's2'],
+          ['s3', 's4'],
+        ],
+      }),
       piece('plan', 'Plan', { isDraft: true, date: '2020-01-06' }),
       piece('read', 'Reading', { scoreMode: 'dibels' }),
     ]),

@@ -22,3 +22,8 @@ it('offers a Draft no grading, and Unassign only while no student has anything o
   expect(linesOf('points').find(({ does }) => does === 'unassign')?.off).toBe('Students have work or grades on this.');
   expect(unassign(classId, toAssessmentId('points'))).toBe(false);
 });
+
+it('offers Add Work only where a student can be given some: not when every one is graded with a group (A7)', () => {
+  const offers = (id: string) => linesOf(id).some(({ does }) => does === 'addWork');
+  expect(['lab', 'talk', 'together', 'read'].map(offers)).toEqual([true, true, false, false]);
+});
