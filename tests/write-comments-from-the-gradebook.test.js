@@ -13,6 +13,7 @@ import { keepOwn, readOwnSentence, readReview } from '../data-api/ownSentences.t
 import {
   approve,
   changeSentence,
+  dismissPronouns,
   generate,
   keepAsIs,
   rate,
@@ -39,6 +40,7 @@ import { readDesk } from '../features/reporting/model/desk.ts';
 import { sheetOf } from '../features/reporting/model/lines.ts';
 import { aboutDesk } from '../features/reporting/model/own.ts';
 import { skillsPanel } from '../features/reporting/model/panels.ts';
+import { printedSources } from '../features/reporting/model/sources.ts';
 import { noteApproved } from '../features/reporting/model/review.ts';
 import { dropClasses, seedClasses, TODAY } from './helpers/comment-engine-classes.js';
 
@@ -437,4 +439,36 @@ it('never offers other students a sentence with a classmate in it, and says why 
     'another student: J',
     'unknown word: Part',
   ]);
+});
+
+it('names the report’s parts as they print, in that order, then the Feedback Pages (C15)', () => {
+  const page = {
+    v: 1,
+    parts: ['header', 'teacher-narrative', 'legend', 'learner-dimensions', 'course-grade'],
+    titles: { 'teacher-narrative': 'A Note Home' },
+    feedback: { rubrics: true },
+  };
+  saveReportConfig(LETTER, { ...getReportConfig(LETTER), one: page });
+  noteChoice();
+  expect(printedSources(readDesk(at(LETTER, 'Noor'))).parts.map(({ part }) => part)).toEqual([
+    'Letterhead',
+    'A Note Home',
+    'Work Habits',
+    'Course Grade',
+    'Rubrics',
+  ]);
+});
+
+it('old pronouns dismissed in a sentence of the teacher’s stay dismissed with the comment (M26)', () => {
+  const place = at(LETTER, 'Noor');
+  const isNoted = () => sheetOf(readDesk(place)).lines.map(({ hasOldPronouns }) => hasOldPronouns);
+  generate(readDesk(place));
+  writeSentence(readDesk(place), 'yours', 'She sings.');
+  _cache.students[LETTER].find(({ id }) => id === place.studentId).pronouns = 'he/him';
+  clearProfCache();
+  noteChoice();
+  expect(isNoted().at(-1)).toBe(true);
+  dismissPronouns(readDesk(place), readDesk(place).rows.length - 1);
+  expect(isNoted().at(-1)).toBe(false);
+  expect(stored(place).draftMeta.pronoun_ok).toEqual(['She sings.']);
 });
