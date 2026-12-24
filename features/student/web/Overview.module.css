@@ -24,7 +24,7 @@
 /* Over the whole page, its bars too. What only the teacher sees is behind it. */
 .overview[data-full] {
   position: fixed;
-  z-index: var(--z-popover);
+  z-index: var(--z-top);
   inset: 0;
   align-content: start;
   overflow-y: auto;

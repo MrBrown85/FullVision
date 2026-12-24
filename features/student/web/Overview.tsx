@@ -24,7 +24,7 @@ export function Overview({ view }: { readonly view: OverviewView }) {
   const overview = useDoor(() => readOverview(classId, studentId, isWhole ? 'whole' : ''));
   const work = useRef<HTMLElement>(null);
   const { flashing, flash } = useFlash();
-  const { isFull, leave, toggle } = useFullScreen();
+  const { part, isFull, leave, toggle } = useFullScreen();
   const pieceIn = (id: AssessmentId) => work.current?.querySelector(`[data-piece="${CSS.escape(id)}"]`);
   const showMissing = () => {
     flushSync(() => view.narrow({ filter: 'missing', competency: null }));
@@ -44,7 +44,7 @@ export function Overview({ view }: { readonly view: OverviewView }) {
   const seen = { ...ways, grade: (...asked: Parameters<typeof ways.grade>) => (leave(), ways.grade(...asked)) };
   return (
     <WaysContext value={seen}>
-      <div className={css['overview']} data-full={isFull || undefined}>
+      <div ref={part} className={css['overview']} data-full={isFull || undefined}>
         <header className={css['head']}>
           <h2>{shortName}’s Overview</h2>
           <button type="button" className={css['full']} aria-pressed={isFull} onClick={toggle}>

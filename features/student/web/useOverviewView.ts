@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AssessmentId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import type { PieceFilter } from '../model/pieces.ts';
 
@@ -27,8 +27,10 @@ export type Pointed =
   | { readonly kind: 'competency'; readonly id: CompetencyId }
   | { readonly kind: 'level'; readonly level: number };
 
-/** The Overview alone on the screen, to turn toward a student. A browser that can't fill the screen fills its window. */
+/** One part of the page alone on the screen, to turn toward a student: give it the ref. A browser that can't fill the
+ * screen with it fills its page. */
 export function useFullScreen() {
+  const part = useRef<HTMLDivElement>(null);
   const [isFull, setIsFull] = useState(false);
   useEffect(() => {
     if (!isFull) return undefined;
@@ -49,9 +51,9 @@ export function useFullScreen() {
   };
   const enter = () => {
     setIsFull(true);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    part.current?.requestFullscreen?.().catch(() => {});
   };
-  return { isFull, leave, toggle: isFull ? leave : enter };
+  return { part, isFull, leave, toggle: isFull ? leave : enter };
 }
 
 /** The piece that flashes, to show which one a day led to. */
