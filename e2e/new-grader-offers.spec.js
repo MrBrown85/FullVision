@@ -74,7 +74,7 @@ test('a long comment keeps to one line on a narrow window, whole on its tip (N13
   await expect(offer).toHaveAttribute('title', long);
   const [chip, around] = [await offer.boundingBox(), await card(page, ROW).boundingBox()];
   expect(chip.height).toBeLessThan(30);
-  expect(chip.x + chip.width).toBeLessThanOrEqual(around.x + around.width - 16);
+  expect(chip.x + chip.width).toBeLessThanOrEqual(around.x + around.width - edge);
 });
 
 // The demo's lab rubric keeps comments on its first criterion.
@@ -206,6 +206,8 @@ test('the open Bank is in full view at any size and moves nothing, on a criterio
     ]) {
       await box.click();
       const opens = inside.getByRole('button', { name: 'Bank', exact: true });
+      // Beside the work, or under it in a small window, the rubric scrolls.
+      await opens.evaluate(each => each.scrollIntoView({ block: 'center' }));
       await expect(opens).toBeInViewport({ ratio: 1 });
       const was = [await opens.boundingBox(), await button.boundingBox()];
       await opens.click();
@@ -239,9 +241,12 @@ test('three long comments share the line inside the card, at any width (N15)', a
   for (const width of [1280, 700]) {
     await page.setViewportSize({ width, height: 800 });
     const around = await card(page, LAB_ROW).boundingBox();
+    // Its own edge, which gives way to the level names beside the work.
+    const edge = await card(page, LAB_ROW).evaluate(each => parseFloat(getComputedStyle(each).paddingRight));
+    expect(edge).toBeGreaterThanOrEqual(12);
     for (const each of [labBox(page), bank(page).getByRole('button').last()]) {
       const { x, width: wide } = await each.boundingBox();
-      expect(x + wide).toBeLessThanOrEqual(around.x + around.width - 16);
+      expect(x + wide).toBeLessThanOrEqual(around.x + around.width - edge);
     }
   }
 });
@@ -299,6 +304,8 @@ test('pointing at an offer shows it whole in grey and moves nothing, so a press 
   await level(page, LAB_ROW, 'Developing').click();
   await page.setViewportSize({ width: 700, height: 900 });
   const offer = bank(page).getByRole('button', { name: /^You followed the steps/ });
+  // The rubric is under the work in a window this narrow: pointing at an offer out of view would scroll to it.
+  await offer.evaluate(each => each.scrollIntoView({ block: 'center' }));
   const height = async () => (await labBox(page).boundingBox()).height;
   const [was, line, place] = [await greyIn(labBox(page)), await height(), await offer.boundingBox()];
   await offer.hover();
