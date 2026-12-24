@@ -10,6 +10,8 @@ Every line, and the facts in the questions, had a second reading against the cod
 
 **Its tests:** `e2e/new-grader*.spec.js`, `features/grader/tests/*.ts`, `tests/grader-same-as-today.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/Grader*.swift`.
 
+**Not fixed on the Mac, and first to fix before any Mac build reaches a teacher:** typing in the Grader can lose a letter or put it in another window. With another window holding the keyboard, the first key is lost (10 of 10 in `GraderLostKeysTests`). Once in three runs beside other suites, a letter typed in the Grader landed in another window's box that a test had opened. Whether a teacher can meet either is not known yet.
+
 A class **holds grades** when its students have their page and Return Grades is When I Return Them. The other choice is As Soon As I Save.
 
 Add Work for the Class is in `add-work-parity.md`. Print, the quiz's own card and the Assignments page's class list get lists of their own.

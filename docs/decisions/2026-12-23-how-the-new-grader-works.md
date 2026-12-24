@@ -13,3 +13,5 @@ The lead sent Colin seven picks for the questions the Grader's list asked (`docs
 The lead decided that these hold on the web and in the Mac app, and that today's Grader stays as it is.
 
 The Grader does not wait for an outside review of the Gradebook. Told that the plan called for one first, and that he might be asked about it, Colin said "Skip that" (2026-12-23). The lead decided that a reviewer who did not write the code still reads each part. Anything that changes grade math or deletes data still waits for Colin, by the standing rule in `CLAUDE.md`.
+
+**Not fixed on the Mac, and first to fix before any Mac build reaches a teacher:** typing in the Grader can lose a letter or put it in another window. With another window holding the keyboard, the first key is lost (10 of 10 in `GraderLostKeysTests`). Once in three runs beside other suites, a letter typed in the Grader landed in another window's box that a test had opened. Whether a teacher can meet either is not known yet.
