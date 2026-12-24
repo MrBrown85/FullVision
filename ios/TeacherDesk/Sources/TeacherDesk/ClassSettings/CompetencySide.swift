@@ -4,7 +4,7 @@ import TeacherKit
 private typealias Labels = Rules.ClassSettingsLabels
 
 /// Beside the list: the curriculum it is linked to, How Folders Count, and the class's courses
-/// (features/class-settings/web/CompetencySide.tsx). Deleting an empty subject waits for Colin's review.
+/// (features/class-settings/web/CompetencySide.tsx).
 struct CompetencySide: View {
   let model: CompetenciesModel
   let now: Rules.MapNow
@@ -20,11 +20,13 @@ struct CompetencySide: View {
       }
       if !now.counts.isEmpty { folders }
       SettingsCard(title: Labels.subjects) {
-        ForEach(now.map.subjects) { subject in
+        ForEach(now.map.subjects.filter { !$0.isGone }) { subject in
           HStack(spacing: Look.space2) {
             Circle().fill(Look.colour(subject.colour)).frame(width: 12, height: 12).accessibilityHidden(true)
             SavedField(
               model: model, box: .subject(subject.id), name: Labels.subjectName, saved: subject.name, focus: focus)
+            Button("\(Labels.deleteSubject): \(subject.name)", systemImage: "xmark") { model.drop(subject.id) }
+              .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.deleteSubject)
           }
         }
         Button(Labels.addSubject) { model.addSubject() }.buttonStyle(.link)

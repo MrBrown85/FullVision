@@ -132,6 +132,7 @@ final class CalendarModel {
   /// A line of a bar's menu, or a choice of its Late Work.
   func choose(_ line: String, on id: Door.AssessmentId) {
     if line == "open" { return page.desk.editAssessment(id) }
+    if line == "delete" { return page.delete(id) { [weak self] in self?.focus = .today } }
     act { [classId = page.classId] in
       try await $0.calendarChose(classId, asked: $1, id: id, chosen: line, isSure: $2)
     }
@@ -205,6 +206,7 @@ final class CalendarModel {
 
 /// Where the keyboard is on the month.
 enum CalendarFocus: Hashable {
+  case today
   case bar(Door.AssessmentId)
   case handle(Rules.MoveKind)
 }

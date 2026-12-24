@@ -5,7 +5,8 @@ import type { AssessmentChoices } from './choices.ts';
 import { fullDay, monthDay, monthOf } from './dates.ts';
 import { listedWork } from './listed.ts';
 
-type AssessmentColumnKey = 'number' | 'date' | 'title' | 'category' | 'result' | 'score' | 'outOf' | 'percent' | 'note';
+type AssessmentColumnKey =
+  'number' | 'date' | 'title' | 'category' | 'result' | 'score' | 'outOf' | 'percent' | 'word' | 'note';
 
 interface AssessmentColumn {
   readonly key: AssessmentColumnKey;
@@ -66,6 +67,7 @@ function columnsOf({ gradingStyle }: ReportCard, choices: AssessmentChoices): re
     hasScore && !isJoined && { key: 'score', title: 'Score' },
     hasScore && !isJoined && { key: 'outOf', title: 'Out Of' },
     gradingStyle !== 'proficiency' && choices.percent && { key: 'percent', title: isLetter ? '%' : 'Percent' },
+    isLetter && choices.word && !choices.twoColumns && { key: 'word', title: 'Proficiency' },
     { key: 'note', title: '' },
   ];
   return columns.filter(column => column !== false);
@@ -120,6 +122,7 @@ function cellsOf(piece: ReportWork, category: string, number: number): Readonly<
     score: piece.score,
     outOf: piece.outOf,
     percent: piece.percent,
+    word: piece.word,
     note: said || (piece.isLate ? 'Late' : ''),
   };
 }

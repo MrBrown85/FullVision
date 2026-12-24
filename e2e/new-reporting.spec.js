@@ -189,21 +189,38 @@ test.describe('in Demo Mode', () => {
     await expect(roster(page)).not.toContainText('No Comment');
   });
 
-  test('a class of two courses keeps today’s page', async ({ page }) => {
-    await openDemo(page);
+  test('a class of two courses has one comment for each student, in both tabs, and one overall (A15 S21)', async ({
+    page,
+  }) => {
+    await openWith(page, { 0: { 1: { narrative: 'She sings.' } } });
+    const first = asks(page).student;
     await page.evaluate(() => {
       const map = JSON.parse(localStorage.getItem('gb-learningmap-sci8'));
-      map.subjects.push({ id: 'SCI9', name: 'Science 9', color: '#0891b2' });
+      const [one] = map.subjects;
+      map.subjects.push({ id: 'ART8', name: 'Art 8', color: one.color });
+      map.sections.forEach((section, i) => {
+        if (i % 3 === 0) section.subject = 'ART8';
+      });
       localStorage.setItem('gb-learningmap-sci8', JSON.stringify(map));
+      const parts = ['header', 'proficiency', 'teacher-narrative'];
+      const feedback = { rubrics: false, comments: false, observations: false };
+      localStorage.setItem('gb-report-config-sci8', JSON.stringify({ one: { v: 1, setup: '', parts, feedback } }));
     });
-    await page.goto(NEW_APP + '/reports');
-    await expect(student(page)).toHaveText('Reporting for a Class with Two or More Courses');
-    await expect(page.getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute(
-      'href',
-      'https://fullvision.ca/reports?course=sci8&tab=questionnaire',
-    );
-    await expect(roster(page)).not.toContainText('No Comment');
-    await expect(page.getByRole('heading', { name: 'Teacher Comment' })).toHaveCount(0);
+    await page.reload();
+    await pick(page, (await reports(page))[0]);
+    await expect(main(page)).toHaveCount(1);
+    await typing(page).press('Enter');
+    await page.keyboard.type(' She paints.');
+    await page.keyboard.press('Tab');
+    await expect(typing(page)).toHaveText('She sings. She paints.');
+    const saved = await page.evaluate(id => JSON.parse(localStorage.getItem('gb-term-ratings-sci8'))[id], first);
+    expect(saved['term-1'].narrative).toBe('She sings. She paints.');
+
+    await tab(page, 'Print Reports').click();
+    const pages = page.locator('[data-pages]');
+    await expect(pages.locator('[data-part="teacher-narrative"]')).toHaveCount(1);
+    await expect(pages.locator('[data-part="teacher-narrative"]')).toContainText('She sings. She paints.');
+    await expect(pages.getByRole('row', { name: /^Overall/ })).toHaveCount(1);
   });
 
   test('a class with no students says so, under a heading', async ({ page }) => {

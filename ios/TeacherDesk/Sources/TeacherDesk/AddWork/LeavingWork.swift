@@ -43,9 +43,3 @@ extension Desk {
     }
   }
 }
-
-extension Desk {
-  /// Whether the app may quit: files waiting on Add Work would be lost.
-  public func mayQuit() async -> Bool { await mayLeaveWork() }
-  public var isAddingWork: Bool { work != nil }
-}

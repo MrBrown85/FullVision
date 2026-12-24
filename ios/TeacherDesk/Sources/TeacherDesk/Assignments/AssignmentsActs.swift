@@ -28,6 +28,7 @@ extension AssignmentsModel {
     case "edit": desk.editAssessment(card.id)
     case "copy": desk.editAssessment(card.id, atClasses: true)
     case "today": return today(open: card)
+    case "delete": delete(card.id)
     default: act { [classId] in try await $0.cardMenuChose(classId, id: card.id, line: line, isSure: $1) }
     }
     return nil
@@ -62,14 +63,18 @@ extension AssignmentsModel {
 
   func addModule() { inTurn { [self] in made = (try? await desk.door.addModule(classId)) ?? nil } }
 
-  /// Its name as it is now: an empty one puts the old one back.
-  func rename(_ id: Door.ModuleId, to typed: String) async -> String? {
+  func rename(_ id: Door.ModuleId, to typed: String) {
     made = nil
-    return try? await desk.door.renameModule(classId, id: id, typed: typed)
+    inTurn { [self] in try? await desk.door.renameModule(classId, id: id, typed: typed) }
   }
 
   func colour(_ id: Door.ModuleId, _ colour: String) {
     inTurn { [self] in try? await desk.door.colourModule(classId, id: id, colour: colour) }
+  }
+
+  /// Asks first. Its work stays, in no module.
+  func delete(_ id: Door.ModuleId) {
+    act { [classId] in try await $0.moduleDeleteChosen(classId, id: id, isSure: $1) }
   }
 
   func move(_ id: Door.ModuleId, to place: Int) {

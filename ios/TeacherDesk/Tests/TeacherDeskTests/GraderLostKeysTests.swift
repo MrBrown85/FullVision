@@ -65,43 +65,35 @@ extension GraderTests {
     #expect(try await page.saved(0, Self.rubric) == before)
   }
 
-  // The same in the Gradebook under it, whose box over a score closes when it loses the keyboard.
+  // The Gradebook's box over a score is AppKit's own, with an editor of its own that no other window takes: it is still
+  // open, as the teacher left it.
   @Test(
-    "Back from Settings, a score begun in the Gradebook is saved once and the next key goes to its cell",
+    "Back from Settings, a score begun in the Gradebook is as it was left, takes the next key, and is saved once",
     arguments: [OtherWindow.Kind.open, .cancelled])
   func comesBackToTheGrid(_ kind: OtherWindow.Kind) async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let classId = try #require(page.desk.classId)
-    let third = try await page.saved(2, Self.points)
+    let (first, third) = (try await page.saved(0, Self.points).points, try await page.saved(2, Self.points))
     page.grid.choose(try #require(page.grid.shown.place(of: .score(page.at(0, Self.points)))))
     page.grid.answer()
     try await until { !page.grid.isBusy }
-    try page.page.press("9")
-    try await until { page.grid.field?.text.stringValue == "9" && !page.grid.isBusy }
+    try page.page.press("1")
+    try await until { page.grid.field?.text.stringValue == "1" && !page.grid.isBusy }
 
     let other = try await OtherWindow(kind, after: page.window)
     defer { other.close() }
-    for _ in 0..<100 where page.grid.field != nil { try await Task.sleep(for: .milliseconds(20)) }
-    #expect(page.grid.field == nil)
-    #expect(try await page.saved(0, Self.points).points == 9)
-    let change = try await page.desk.door.lastChange(classId)
     try await other.goBack(to: page.window)
     try await Task.sleep(for: .milliseconds(200))
 
-    #expect(page.window.firstResponder === page.grid)
-    #expect(try page.grid.model.chosen == .score(page.at(0, Self.points)))
-    #expect(try await page.desk.door.lastChange(classId) == change)
-    try page.page.press("\u{F701}", code: 125)
-    try await until { !page.grid.isBusy }
-    try page.page.press("7")
-    try await until { !page.grid.isBusy }
+    // The keyboard never left it, and nothing half typed was saved.
+    let field = try #require(page.grid.field)
+    #expect(field.text.stringValue == "1" && page.window.firstResponder === field.text.currentEditor())
+    #expect(try await page.saved(0, Self.points).points == first)
+    try page.page.press("0")
+    try await until { field.text.stringValue == "10" }
     try page.page.press("\r", code: 36)
-    for _ in 0..<100 where try await page.saved(1, Self.points).points != 7 {
-      try await Task.sleep(for: .milliseconds(20))
-    }
-    #expect(try await page.saved(1, Self.points).points == 7)
-    #expect(try await page.saved(0, Self.points).points == 9)
+    try await until { page.grid.field !== field && !page.grid.isBusy }
+    try await until { try await page.saved(0, Self.points).points == 10 }
     #expect(try await page.saved(2, Self.points) == third)
     #expect(other.words == other.typed)
   }
@@ -182,9 +174,12 @@ final class OtherWindow {
 }
 
 extension NSWindow {
-  /// Told as macOS tells them: this one that it is no longer in front, and then the next that it is.
+  /// Told as macOS tells them: this one that it is no longer in front, and then the next that it is. An app that isn't in
+  /// front sends its keys to the window it last made key, whatever window they name, so `makeKey` is what a click on the
+  /// window does: without it, the keys typed after coming back went to the window that was left.
   fileprivate func gives(_ next: NSWindow) {
     resignKey()
+    next.makeKey()
     next.becomeKey()
   }
 }

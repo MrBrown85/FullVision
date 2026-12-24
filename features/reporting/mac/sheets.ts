@@ -7,7 +7,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
 import { answerReview, countOwn, dropOwn, endReview, keepOwn, readReview } from '../../../data-api/ownSentences.ts';
 import { readReportRoster } from '../../../data-api/reportRoster.ts';
-import type { BankAsk, BankSentenceShown, PartId } from '../model/bank.ts';
+import type { BankAsk, BankSentenceShown, BankPart } from '../model/bank.ts';
 import { foundElsewhere, PARTS, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
 import { pickForStudent } from '../model/classLines.ts';
 import {
@@ -207,7 +207,7 @@ export function readBoth(place: CommentPlace): BothDrawn | null {
 // The Comment Bank.
 
 interface BankPartNamed {
-  readonly id: PartId;
+  readonly id: BankPart;
   readonly name: string;
   /** "Add to Strength" */
   readonly addName: string;
@@ -217,7 +217,7 @@ export const readBankParts = (): readonly BankPartNamed[] =>
   PARTS.map(({ id, name }) => ({ id, name, addName: addToPart(id) }));
 
 interface FoundIn {
-  readonly part: PartId;
+  readonly part: BankPart;
   readonly name: string;
   readonly count: number;
 }
@@ -276,7 +276,7 @@ export function readBankSheet(place: CommentPlace, name: string, wanted: BankAsk
   };
 }
 
-export function bankPut(place: CommentPlace, part: PartId, line: BankSentenceShown, gap: number): PressSaid | null {
+export function bankPut(place: CommentPlace, part: BankPart, line: BankSentenceShown, gap: number): PressSaid | null {
   const desk = readDesk(place);
   if (!desk) return null;
   if (part !== 'support') return said({ added: putFromBank(desk, line, gap < 0 ? null : gap) });
@@ -284,7 +284,7 @@ export function bankPut(place: CommentPlace, part: PartId, line: BankSentenceSho
   return null;
 }
 
-export function bankTakenOut(place: CommentPlace, part: PartId, line: BankSentenceShown): PressSaid | null {
+export function bankTakenOut(place: CommentPlace, part: BankPart, line: BankSentenceShown): PressSaid | null {
   const desk = readDesk(place);
   return desk && said(takeFromBank(desk, line, part));
 }
@@ -321,7 +321,7 @@ export function ownBegun(place: CommentPlace, at: number): OwnDraft | null {
   return desk && beginOwn(desk, at);
 }
 /** A new one, on the Comment Bank's sheet. */
-export function ownBegunOnSheet(place: CommentPlace, part: PartId, firstCase: string): OwnDraft | null {
+export function ownBegunOnSheet(place: CommentPlace, part: BankPart, firstCase: string): OwnDraft | null {
   const desk = readDesk(place);
   return desk && beginOnSheet(desk, part, firstCase);
 }

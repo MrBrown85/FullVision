@@ -1,6 +1,6 @@
 # Reporting Each Course of a Combined Class (2026-11-25)
 
-Nothing is built. The district wrote on Nov 25: where distinct Ministry courses are taught together (English 8 and Social Studies 8 as Humanities 8), learning is reported separately for each course. FullVision gives a combined class one overall and one Teacher Comment per student, so the teacher splits both by hand.
+Nothing here is built, and it waits on the six decisions below. Until then a combined class is reported in the new app as in today's: one overall and one comment for each student (`reporting-parity.md` A15, `reporting-print-parity.md` S21). The district wrote on Nov 25: where distinct Ministry courses are taught together (English 8 and Social Studies 8 as Humanities 8), learning is reported separately for each course. FullVision gives a combined class one overall and one Teacher Comment per student, so the teacher splits both by hand.
 
 **Today.** A class's Ministry courses are its subjects; each competency belongs to one. With Each Course Counts Equally on, `rollUpSectionLevels` (`shared/calc.js`) already rolls up each course and averages them, but never shows the two figures. The report lists rows by folder, not course. One comment per student and term (`term_rating.narrative_html`). On Nov 25 five live Humanities 8 classes (123 students) had two courses; one keeps both under one heading with a Social Studies competency in an English folder, so the app cannot tell its courses apart. 44 comments were already written as one per class.
 

@@ -61,7 +61,7 @@ struct FolderPart<Card: View>: View {
           .background(colour == nil ? Look.overlayHover : Look.surface, in: .rect(cornerRadius: Look.radius))
       }
       Spacer(minLength: 0)
-      if isMovable, count > 1 { more }
+      if !folder.isUngrouped { more }
     }
     .padding(.horizontal, Look.space1)
     .frame(minHeight: 30)
@@ -84,8 +84,11 @@ struct FolderPart<Card: View>: View {
 
   private var more: some View {
     Menu {
-      if place > 0 { Button(Labels.moveUp) { move(-1) } }
-      if place < count - 1 { Button(Labels.moveDown) { move(1) } }
+      if isMovable, place > 0 { Button(Labels.moveUp) { move(-1) } }
+      if isMovable, place < count - 1 { Button(Labels.moveDown) { move(1) } }
+      Button(Labels.deleteModule, systemImage: "trash", role: .destructive) {
+        model.delete(Door.ModuleId(rawValue: folder.key))
+      }
     } label: {
       Image(systemName: "ellipsis")
     }
@@ -120,6 +123,7 @@ private struct ModuleName: View {
         isIn = false
       }
       .onChange(of: isIn) { _, now in if !now { leave() } }
+      .onDisappear { leave() }
       .onChange(of: folder.name, initial: true) { typed = folder.name }
       // Just made: a box given the keyboard has its words selected.
       .onChange(of: model.made, initial: true) { if model.made == id { isIn = true } }
@@ -127,7 +131,11 @@ private struct ModuleName: View {
 
   private func leave() {
     guard typed != folder.name else { return }
-    Task { typed = await model.rename(id, to: typed) ?? folder.name }
+    let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    // An empty one puts the old one back.
+    if name.isEmpty || name == folder.name { return typed = folder.name }
+    typed = name
+    model.rename(id, to: name)
   }
 }
 

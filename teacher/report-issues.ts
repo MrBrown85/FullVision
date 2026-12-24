@@ -37,6 +37,14 @@ export const ReportIssues = (function () {
     return _hashes.get(str) as string; // just set
   }
 
+  /* Where the pages are kept instead of IndexedDB: the Mac app's own store, which has none
+     (scripts/teacher-pack/mac.mjs). `get` answers with the record itself. */
+  type Kept = { get(id: string): unknown; put(record: { id: string }): void; delete(id: string): void };
+  let _kept: Kept | null = null;
+  function keepIn(store: Kept) {
+    _kept = store;
+  }
+
   function _db(): Promise<IDBDatabase> {
     return new Promise(function (resolve, reject) {
       if (typeof indexedDB === 'undefined') return reject(new Error('no indexedDB'));
@@ -55,6 +63,13 @@ export const ReportIssues = (function () {
   }
 
   function _tx(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | boolean): Promise<unknown> {
+    if (_kept) {
+      try {
+        return Promise.resolve(fn(_kept as unknown as IDBObjectStore));
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    }
     return _db().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(STORE, mode);
@@ -392,6 +407,7 @@ export const ReportIssues = (function () {
     load: load,
     remove: remove,
     label: label,
+    keepIn: keepIn,
   };
 })();
 

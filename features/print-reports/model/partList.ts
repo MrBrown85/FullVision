@@ -67,7 +67,6 @@ export type PartGroup = (typeof GROUPS)[number];
 export const PART_GROUPS: readonly PartGroup[] = GROUPS;
 
 const isLetter = ({ gradingStyle }: ClassKind) => gradingStyle === 'letter';
-const isBoth = ({ gradingStyle }: ClassKind) => gradingStyle === 'both';
 const hasPercent = ({ gradingStyle }: ClassKind) => gradingStyle !== 'proficiency';
 const hasPage = ({ hasStudentPage }: ClassKind) => hasStudentPage;
 
@@ -97,14 +96,14 @@ const LETTERHEAD: readonly Option[] = [
   onOff('studentPage', 'Student Page Code', false, { isOffered: hasPage }),
 ];
 
-// A Letter class's Proficiency Word waits here and in ASSESSMENTS: today's page works the word out outside calc.ts.
 const PROFICIENCY: readonly Option[] = [
   oneOf('rows', 'Rows', [
     ['auto', 'As Graded'],
     ['group', 'Each Folder'],
     ['each', 'Each Competency'],
   ]),
-  onOff('score', 'Percent', true, { isOffered: isBoth }),
+  onOff('score', 'Percent', true, { isOffered: hasPercent }),
+  onOff('word', 'Proficiency Word', false, { isOffered: isLetter }),
   onOff('change', 'Change', true),
   onOff('assessed', 'Assessed Count', true),
   onOff('overall', 'Overall', true),
@@ -123,6 +122,7 @@ const ASSESSMENTS: readonly Option[] = [
   onOff('category', 'Category', true, { when: { key: 'columns', is: 'one' } }),
   onOff('score', 'Score', true, { isOffered: isLetter }),
   onOff('percent', 'Percent', true, { isOffered: hasPercent }),
+  onOff('word', 'Proficiency Word', false, { isOffered: isLetter }),
   onOff('catGrade', 'Category Grades', true, { when: { key: 'organize', is: 'category' } }),
   oneOf('organize', 'Organize By', [
     ['list', 'One List'],

@@ -12,6 +12,12 @@ extension Rules.WorkTold {
   }
 }
 
+extension Rules.GraderTold {
+  public static func of(words: String, lasts: Double, change: Door.ChangeId?) -> Self {
+    Self(words: words, lasts: lasts, change: change)
+  }
+}
+
 extension Rules.BulkOffer {
   public static func of(id: String, name: String) -> Self { Self(id: id, name: name) }
 }

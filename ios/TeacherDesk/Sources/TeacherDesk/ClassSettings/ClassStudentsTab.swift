@@ -6,13 +6,12 @@ private typealias Labels = Rules.ClassSettingsLabels
 /// Students: the class list, with each student's details typed in place (features/class-settings/web/StudentsTab.tsx).
 struct ClassStudentsTab: View {
   @Bindable var model: ClassStudentsModel
-  let today: URL
   @State private var list: ClassListFile
   @FocusState private var focus: ClassStudentsModel.Box?
   @FocusState private var isSearching: Bool
 
-  init(model: ClassStudentsModel, today: URL) {
-    (self.model, self.today) = (model, today)
+  init(model: ClassStudentsModel) {
+    self.model = model
     _list = State(initialValue: ClassListFile(model.desk, model.classId))
   }
 
@@ -26,7 +25,7 @@ struct ClassStudentsTab: View {
           VStack(alignment: .leading, spacing: Look.space3) {
             if model.isAdding { AddStudentForm(model: model) { model.isAdding = false } }
             ImportFirst(list: list, type: { model.isAdding = true }, done: { model.imported = $0 })
-            WithdrawnPart(model: model, today: today)
+            WithdrawnPart(model: model)
           }
           .padding(.bottom, Look.space5)
         }
@@ -65,7 +64,7 @@ struct ClassStudentsTab: View {
       if list.isOpen || list.read != nil { ImportAgain(list: list) { model.imported = $0 } }
       if let shown = model.shown, list.review == nil {
         StudentsTable(model: model, shown: shown, focus: $focus)
-        ScrollView { WithdrawnPart(model: model, today: today) }
+        ScrollView { WithdrawnPart(model: model) }
           .frame(maxHeight: model.withdrawn.isEmpty ? 0 : 170)
           .fixedSize(horizontal: false, vertical: true)
       }

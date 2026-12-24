@@ -4,6 +4,7 @@
 // (data-api/passOn.ts).
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
 import type { ReportsAsked, PrintPageState } from '../mac/state.ts';
@@ -15,12 +16,14 @@ import type { BoxOpened, BoxPrinting, Doing } from './macDoing.ts';
 import { boxDoing, panelDoing } from './macDoing.ts';
 import { boxShown, choosingShown, stateOf } from './macState.ts';
 import { Paper } from './PrintBox.tsx';
-import { CopyPaper } from './PrintedCopy.tsx';
+import { CopyPaper, useOpened } from './PrintedCopy.tsx';
 import css from './PrintReports.module.css';
 import { CanvasPages, goNext, useNextWithout } from './PrintReports.tsx';
 import type { Comments } from './useComments.ts';
 import { useComments } from './useComments.ts';
+import type { PageTools } from './usePageTools.tsx';
 import { usePageTools } from './usePageTools.tsx';
+import { besideCopy, showIn } from './usePrint.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
 import { usePrintReports } from './usePrintReports.ts';
 import type { PrintedBefore } from './usePrinting.tsx';
@@ -30,17 +33,25 @@ import { useZoom } from './useZoom.ts';
 export interface OnMacProps {
   readonly classId: ClassId;
   readonly asked: ReportsAsked;
-  /** The printed copy on screen. */
-  readonly copy: Copy | null;
   readonly tell: (state: PrintPageState) => void;
   /** Gives the app what it can ask for, as it now is. */
   readonly onDoing: (doing: Doing) => void;
+  /** Gives it the way to open a printed copy, null to go back to the reports as they are now. */
+  readonly onCopies: (show: (copy: Copy | null) => void) => void;
 }
 
-export function OnMac({ classId, asked, copy, tell, onDoing }: OnMacProps) {
+/** The page, with the printed copy that is open on it. */
+function useMacPage(classId: ClassId, asked: ReportsAsked, onCopies: OnMacProps['onCopies']) {
   const [picks, pick] = useState<Picks>(asked.picks);
-  const page = usePrintReports(classId, { picks, pick, found: asked.found });
-  const comments = useComments(page);
+  const now = usePrintReports(classId, { picks, pick, found: asked.found });
+  const comments = useComments(now);
+  const { copy, put, close } = useOpened(now, opened => showIn(now, opened));
+  onCopies(opened => (opened ? put(opened) : close()));
+  return { page: besideCopy(now, { copy, close }), comments, copy, close };
+}
+
+export function OnMac({ classId, asked, tell, onDoing, onCopies }: OnMacProps) {
+  const { page, comments, copy, close } = useMacPage(classId, asked, onCopies);
   const pane = useRef<HTMLDivElement>(null);
   const [said, say] = useState('');
   const [elsewhere, setElsewhere] = useState('');
@@ -52,6 +63,7 @@ export function OnMac({ classId, asked, copy, tell, onDoing }: OnMacProps) {
   const zoom = useZoom(pane, view, copy?.paper ?? page.paper, one?.sides.length ?? 2);
   const printing = useBox(page, box);
   const state = stateOf(page, zoom, {
+    copyId: copy?.id ?? '',
     said,
     elsewhere,
     choosing: tools.isInBox ? choosingShown(page) : null,
@@ -62,11 +74,12 @@ export function OnMac({ classId, asked, copy, tell, onDoing }: OnMacProps) {
 
   const nextWithout = useNextWithout(page);
   onDoing({
-    ...panelDoing(page, say, tools),
+    ...panelDoing(page, say, onNow(tools, copy && close)),
     ...boxDoing(page, printing, { mayPrint: comments.mayPrint, setBox }),
     ...pagesDoing(page, comments, say),
     zoom: id => zoom.setZoom(zoomFrom(id ?? '', view)),
     writeThem: () => {
+      if (copy) flushSync(close);
       const first = nextWithout(null);
       if (first) comments.edit(first, true);
     },
@@ -110,6 +123,26 @@ function OverPages(props: {
       {comments.asking && <CommentQuestion key={shown.id} pane={pane} comments={comments} student={shown} />}
     </>
   );
+}
+
+/** What the panel does on the page itself, it does on the reports as they are now: a copy can't be changed. */
+function onNow(tools: PageTools, close: (() => void) | null): PageTools {
+  if (!close) return tools;
+  return {
+    ...tools,
+    find: part => {
+      flushSync(close);
+      tools.find(part);
+    },
+    choose: () => {
+      flushSync(close);
+      tools.choose();
+    },
+    editWords: key => {
+      flushSync(close);
+      tools.editWords(key);
+    },
+  };
 }
 
 /** Tells the app only what is new to it. */

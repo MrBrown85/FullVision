@@ -33,7 +33,6 @@ const LIST = ['ana', 'ben', 'cy'];
 /** A class of three on Report 2, whose list is not in the comments' order. */
 const door = (more: Partial<Reads> = {}): Reads => ({
   readClassState: () => 'here',
-  readHasCourses: () => false,
   readReportRoster: () => LIST.map(person),
   readLastStudent: () => '',
   readReports: () => [1, 2].map(number => ({ number, name: `Report ${number}` })),

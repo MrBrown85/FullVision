@@ -168,7 +168,7 @@ export function boxShown(
   };
 }
 
-type Around = Pick<PrintPageState, 'said' | 'choosing' | 'elsewhere' | 'hasUnsaved' | 'box'>;
+type Around = Pick<PrintPageState, 'copyId' | 'said' | 'choosing' | 'elsewhere' | 'hasUnsaved' | 'box'>;
 
 export function stateOf(page: PrintReportsPage, zoom: ReturnType<typeof useZoom>, around: Around): PrintPageState {
   const { students, picks, view, shown, filled, told } = page;

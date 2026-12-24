@@ -36,13 +36,16 @@ function useOffers({ grading, cell, rowId, save, hasOffers, box }: Props) {
   // Until there are new words again, or the box is left.
   if (hasAdded && (!bank || bank.found)) setAdded(false);
   const focus = () => field.current?.focus({ preventScroll: true });
+  const onClose = (hasKeyboard: boolean) => {
+    setList(null);
+    if (hasKeyboard) focus();
+  };
   const put = (text: string) => {
     const refused = tooLong(text);
     tell(refused ?? save(text));
     if (!refused) typed.drop();
     setPointed('');
-    setList(null);
-    focus();
+    onClose(true);
   };
   const onAdd = () => {
     const refused = bankAdded(cell, rowId, value);
@@ -50,14 +53,14 @@ function useOffers({ grading, cell, rowId, save, hasOffers, box }: Props) {
     setAdded(!refused);
     focus();
   };
-  const onClose = (hasKeyboard: boolean) => {
+  const onEdit = () => {
     setList(null);
-    if (hasKeyboard) focus();
+    grading.editRubric();
   };
+  const onPick = (text: string) => put(withOffer(value, '', text));
   return {
     field,
-    list: list &&
-      bank && { levels: bank.levels, at: list, onClose, onPick: (text: string) => put(withOffer(value, '', text)) },
+    list: list && bank && { levels: bank.levels, at: list, onClose, onPick, onEdit },
     offers: {
       others,
       bank,

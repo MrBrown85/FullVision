@@ -30,7 +30,7 @@ struct PrintTab: View {
         PrintTools(model: model, reports: reports, report: report, isNarrow: isNarrow) { print() }
       }
       HStack(spacing: 0) {
-        if !model.isHidden, model.copyId.isEmpty, !isNarrow || model.isPanelOpen, let state = model.state {
+        if !model.isHidden, !isNarrow || model.isPanelOpen, let state = model.state {
           PartsPanel(panel: state.panel, model: model).frame(width: 300)
           Divider()
         }
@@ -112,7 +112,7 @@ private struct PrintTools: View {
       .fixedSize()
     }
     Spacer(minLength: 0)
-    if isNarrow, model.copyId.isEmpty {
+    if isNarrow {
       Toggle(
         Labels.parts,
         isOn: Binding {

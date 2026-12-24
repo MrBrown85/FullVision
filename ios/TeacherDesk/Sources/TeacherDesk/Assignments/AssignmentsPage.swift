@@ -13,7 +13,8 @@ struct AssignmentsPage: View {
   @State private var size = CGSize.zero
   @State private var window: NSWindow?
 
-  init(desk: Desk, classId: Door.ClassId) { _model = State(initialValue: AssignmentsModel(desk, classId)) }
+  init(desk: Desk, classId: Door.ClassId) { self.init(model: AssignmentsModel(desk, classId)) }
+  init(model: AssignmentsModel) { _model = State(initialValue: model) }
 
   private var view: Door.AssignView { model.page?.view ?? .assess }
 
@@ -77,6 +78,7 @@ struct AssignmentsPage: View {
       ResultsPanel(results: model.results, page: model).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
     .modifier(HearsUndo())
+    .onCommand(Selector(("undo:")), perform: model.lastDeleted == nil ? nil : { model.undoDelete() })
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(model)
     .onChange(of: view, initial: true) { desk.isListAway = view != .assess }
@@ -126,6 +128,10 @@ private struct WorkCards: View {
         top = $1
       }
       .onChange(of: at) { if let at { scroll.scrollTo(at) } }
+      .onChange(of: model.nextHead) {
+        guard let next = model.nextHead else { return }
+        (at, model.nextHead) = (next, nil)
+      }
       .onChange(of: model.page?.asked.show) { was, now in
         // A choice of Show's starts at the top. All puts back the place it was left at.
         guard let was, let now else { return }

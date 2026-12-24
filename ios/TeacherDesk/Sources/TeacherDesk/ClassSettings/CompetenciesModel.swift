@@ -110,6 +110,24 @@ final class CompetenciesModel {
     }
   }
 
+  /// One that never held a competency goes at once. Any other asks, and its competencies' scores are kept.
+  func drop(_ subject: Door.SubjectId) { Task { await dropping(subject) } }
+  func dropping(_ subject: Door.SubjectId) async {
+    guard let dropped = try? await rules.dropSubject(classId, subject: subject) else {
+      return talk.say(Labels.cantDeleteSubject)
+    }
+    guard let asks = dropped.asks else {
+      talk.say(dropped.says)
+      try? await read()
+      return
+    }
+    await talk.ask(asks, isDanger: true) { [weak self] in
+      guard let self else { return }
+      _ = try? await rules.subjectRemoved(classId, subject: subject)
+      try? await read()
+    }
+  }
+
   func competency(_ id: Door.CompetencyId) -> Door.ClassCompetency? { now?.map.competencies.first { $0.id == id } }
 
   private func save(_ typed: String, in box: Box) async -> String {

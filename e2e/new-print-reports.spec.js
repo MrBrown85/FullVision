@@ -203,6 +203,55 @@ test('a copy is kept as it printed, whatever changes after, and Didn’t Print t
   await expect(copies(page).locator('option')).toHaveCount(2);
 });
 
+test('a kept copy shows the student its row names, and never another’s report under that name (O22 AA3 R14)', async ({
+  page,
+}) => {
+  await open(page, ['header', 'course-grade', 'legend']);
+  await pick(page, 'Priya Kaur');
+  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await button(page, 'Everyone').click();
+  await bar(page).click();
+  await box(page).getByRole('button', { name: 'Print 4 Pages' }).click();
+  await isPrinting(page);
+  await printed(page);
+  await button(page, 'One Student').click();
+  // The live reports have no scale now, so a scale on screen is the copy's.
+  const scale = page.getByRole('switch', { name: 'Proficiency Legend' });
+  await scale.focus();
+  await page.keyboard.press('Space');
+  await expect(part(page, 'legend')).toHaveCount(0);
+
+  const copy = page.locator('[data-copy]');
+  const isTheirs = async name => {
+    await expect(copy.getByText('BC Proficiency Scale')).toHaveCount(1);
+    await expect(copy.getByRole('heading', { level: 1 })).toHaveText([name]);
+    await expect(roster(page).locator('[aria-current]')).toHaveText(new RegExp(name));
+  };
+  // On someone who isn't in it: it opens on one who is.
+  await pick(page, 'Liv Zhao');
+  await copies(page).selectOption({ index: 1 });
+  await isTheirs('Noor Al-Rashid');
+  for (const name of ['Priya Kaur', 'Noor Al-Rashid']) {
+    await student(page, name).click();
+    await isTheirs(name);
+  }
+  // Someone who isn't in it has only the report as it is now.
+  await student(page, 'Liv Zhao').click();
+  await expect(copy).toHaveCount(0);
+  await expect(copies(page)).toHaveValue('');
+  await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText('Liv Zhao');
+
+  // The panel stays beside a copy, and a change goes back to the reports it changes.
+  await student(page, 'Priya Kaur').click();
+  await copies(page).selectOption({ index: 1 });
+  await isTheirs('Priya Kaur');
+  await page.getByRole('switch', { name: 'Overall Proficiency' }).focus();
+  await page.keyboard.press('Space');
+  await expect(copy).toHaveCount(0);
+  await expect(part(page, 'header')).toBeVisible();
+  await expect(part(page, 'course-grade')).toHaveCount(0);
+});
+
 test('a part or row taken off one student’s report stays on everyone else’s, and all of it is saved (R9 V2 V6 V11)', async ({
   page,
 }) => {

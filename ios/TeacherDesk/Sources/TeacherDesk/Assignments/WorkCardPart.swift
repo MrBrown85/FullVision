@@ -191,7 +191,7 @@ struct CardMenu: View {
     "workWall": "square.grid.2x2",
     "edit": "pencil",
     "duplicate": "plus.square.on.square", "copy": "doc.on.doc", "takeBack": "arrow.uturn.backward",
-    "assign": "paperplane", "unassign": "eye.slash", "today": "arrow.up.forward.app",
+    "assign": "paperplane", "unassign": "eye.slash", "today": "arrow.up.forward.app", "delete": "trash",
   ]
 
   var body: some View {
@@ -208,7 +208,7 @@ struct CardMenu: View {
   }
 
   private func button(_ line: Rules.CardMenuLine) -> some View {
-    Button {
+    Button(role: line.isDanger ? .destructive : nil) {
       if let page = model.choose(line.id, on: card) { openURL(page) }
     } label: {
       if let symbol = Self.symbols[line.id] { Label(line.name, systemImage: symbol) } else { Text(line.name) }

@@ -1,5 +1,5 @@
 // Sentences with a name or a count in them, which the page and the Mac app say alike.
-import type { BankAsk, PartId } from './bank.ts';
+import type { BankAsk, BankPart } from './bank.ts';
 import { partName } from './bank.ts';
 import type { Change } from './checks.ts';
 import type { Desk } from './desk.ts';
@@ -90,7 +90,7 @@ export const leftOffReport = (parts: string): string => `${parts}. ${LABELS.addI
 export const bankFor = (name: string): string => `${LABELS.commentBank} for ${name}`;
 export const fitsName = (name: string, count: number): string => `Fits ${name} · ${count}`;
 export const allName = (count: number): string => `${LABELS.all} · ${count}`;
-export const addToPart = (part: PartId): string => `Add to ${partName(part)}`;
+export const addToPart = (part: BankPart): string => `Add to ${partName(part)}`;
 export const putTip = (name: string, fits: boolean): string =>
   fits
     ? `Puts this sentence in ${name}’s comment.`

@@ -68,6 +68,10 @@ final class AssignmentsModel {
   @ObservationIgnored var order: [Door.StudentId] = []
   @ObservationIgnored var justPicked: Door.StudentId?
 
+  /// The last piece deleted on this visit, which ⌘Z puts back, and the heading the keyboard goes to once one has gone.
+  var lastDeleted: Door.ChangeId?
+  var nextHead: String?
+
   private var presses = 0
   /// What was pressed and not yet done to what the page is asked.
   @ObservationIgnored private var waiting: [Change] = []
@@ -229,6 +233,7 @@ final class AssignmentsModel {
   func takeBack() {
     guard let change = told?.change else { return }
     told = nil
+    if lastDeleted == change { lastDeleted = nil }
     inTurn { [desk] in _ = try? await desk.door.undoChange(change) }
   }
 

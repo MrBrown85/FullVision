@@ -8,4 +8,5 @@ export {
   readBankShown,
   readBankStarts,
 } from './bank.ts';
+export { readDeletion } from '../model/deleting.ts';
 export { copyButton } from '../model/copying.ts';

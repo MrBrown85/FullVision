@@ -52,8 +52,15 @@ export const workUnder = (rows: readonly StandingOf[]): readonly AssessmentId[] 
 const lowestFirst = (rows: readonly StandingOf[]): readonly StandingOf[] =>
   [...rows].sort((a, b) => (a.sortsBy ?? Infinity) - (b.sortsBy ?? Infinity) || 0);
 
-function rowOf(row: StandingOf, choices: CompetencyChoices): StandingRow {
-  const say = (figure: string, word: string) => (!choices.percent && word ? word : figure) || '—';
+/** A Letter class prints its percent, its word or both, and never neither. In any other the figure starts with the word. */
+function levelSaid(isLetter: boolean, { percent, word: hasWord }: CompetencyChoices, figure: string, word: string) {
+  if (!isLetter) return (!percent && word) || figure || '—';
+  if (!figure || !hasWord) return figure || '—';
+  return percent ? `${figure} ${word}` : word;
+}
+
+function rowOf(card: ReportCard, row: StandingOf, choices: CompetencyChoices): StandingRow {
+  const say = (figure: string, word: string) => levelSaid(card.gradingStyle === 'letter', choices, figure, word);
   const shown = {
     name: row.name,
     before: say(row.before, row.beforeWord),
@@ -71,8 +78,13 @@ function rowOf(row: StandingOf, choices: CompetencyChoices): StandingRow {
   };
 }
 
-function groupOf(heading: string, all: readonly StandingOf[], choices: CompetencyChoices): StandingGroup {
-  const rows = (choices.order === 'lowest first' ? lowestFirst(all) : all).map(row => rowOf(row, choices));
+function groupOf(
+  card: ReportCard,
+  heading: string,
+  all: readonly StandingOf[],
+  choices: CompetencyChoices,
+): StandingGroup {
+  const rows = (choices.order === 'lowest first' ? lowestFirst(all) : all).map(row => rowOf(card, row, choices));
   const isLeftOff = ({ competencyId, folderId }: StandingRow) =>
     (competencyId !== null && choices.leftOff.includes(competencyId)) ||
     (folderId !== null && choices.foldersLeftOff.includes(folderId));
@@ -118,7 +130,7 @@ export function standingTable(card: ReportCard, choices: CompetencyChoices): Sta
   const groups: StandingGroup[] = [];
   let oneRowEach: ReportFolder[] = []; // folders on one row, side by side: they are put in order together
   const endRun = () => {
-    if (oneRowEach.length) groups.push(groupOf('', oneRowEach, choices));
+    if (oneRowEach.length) groups.push(groupOf(card, '', oneRowEach, choices));
     oneRowEach = [];
   };
   let isAllFolders = card.folders.length > 0 && !loose.length;
@@ -127,11 +139,11 @@ export function standingTable(card: ReportCard, choices: CompetencyChoices): Sta
     else {
       endRun();
       isAllFolders = false;
-      groups.push(groupOf(folder.name, folder.competencies, choices));
+      groups.push(groupOf(card, folder.name, folder.competencies, choices));
     }
   }
   endRun();
-  if (loose.length) groups.push(groupOf(card.folders.length ? LABELS.otherCompetencies : '', loose, choices));
+  if (loose.length) groups.push(groupOf(card, card.folders.length ? LABELS.otherCompetencies : '', loose, choices));
   return {
     nameTitle: isAllFolders ? LABELS.group : LABELS.competency,
     beforeTitle: card.beforeTitle,

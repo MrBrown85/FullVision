@@ -37,6 +37,9 @@ public final class Desk {
   var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
+  /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
+  var unsaved: Set<String> = []
+  var askingTyped: TypedQuestion?
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
@@ -222,6 +225,8 @@ public final class Desk {
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    answerTyped(false)
+    unsaved = []
     classSettings = SettingsKept()
     finish = {}
     stopIconCount()
@@ -251,6 +256,7 @@ public final class Desk {
 
   func openClass(_ id: Door.ClassId) async {
     guard id != classId, await mayLeaveWork() else { return }
+    if case .student = place, await !mayLoseTyped() { return }
     switch place {
     case .student, .addWork, .quiz: place = .page(.dashboard)
     case .page, .classSettings, .starters: break

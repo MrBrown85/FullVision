@@ -47,6 +47,8 @@ export const LABELS = {
   reportNote: 'Note for the Report',
   optional: 'Optional',
   reportNoteTip: 'What the student did well here. Their report comment uses it if this is their best piece.',
+  noteReads: 'The comment will read:',
+  noteUnused: 'Your note isn’t used yet: start it with what the student did, like “used …” or “explained …”.',
   reportNoteOffTip: 'Score this work first. The note is saved with the score.',
   // Return, who to grade, and a comment on each row.
   comment: 'Comment',
@@ -54,6 +56,7 @@ export const LABELS = {
   lastTime: 'Last Time',
   sameAs: 'Same As',
   bank: 'Bank',
+  editComments: 'Edit Comments',
   addToBank: 'Add to Bank',
   inTheBank: 'In the Bank',
   searchBank: 'Search comments…',
@@ -92,6 +95,7 @@ export const LABELS = {
   pickNew: 'Pick the level for the new version.',
   takeBack: 'Take Back',
   notSaved: 'What you typed wasn’t saved. This grade changed on another device.',
+  changedSince: 'Changed Since Printed',
   rowsApart: 'Part of this is graded for each student. Grade it in today’s FullVision.',
   rowsUnknown:
     'This rubric hasn’t loaded, so FullVision can’t tell which rows are the group’s and which are each student’s. Grading is paused here until it loads: close the grader and open it again in a moment.',

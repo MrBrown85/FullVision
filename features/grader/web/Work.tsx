@@ -45,7 +45,9 @@ export function Work(props: WorkProps) {
         </div>
       )}
       {shown.group && <GroupMembers grading={props.grading} cell={shown.cell} group={shown.group} />}
-      {shown.reportNote && <ReportNote key={shown.cell.studentId} grading={props.grading} note={shown.reportNote} />}
+      {shown.reportNote && (
+        <ReportNote key={shown.cell.studentId} grading={props.grading} cell={shown.cell} note={shown.reportNote} />
+      )}
     </>
   );
 }

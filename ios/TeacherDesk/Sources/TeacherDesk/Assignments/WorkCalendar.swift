@@ -19,7 +19,8 @@ struct WorkCalendar: View {
     VStack(alignment: .leading, spacing: 0) {
       if let shown = model.shown {
         // It stays in sight while the month scrolls.
-        CalendarTop(shown: shown, model: model).padding(.horizontal, Look.space3).padding(.vertical, Look.space2)
+        CalendarTop(shown: shown, model: model, focus: $focus).padding(.horizontal, Look.space3).padding(
+          .vertical, Look.space2)
         ScrollView {
           VStack(alignment: .leading, spacing: Look.space3) {
             CalendarGrid(shown: shown, model: model, focus: $focus)
@@ -48,6 +49,7 @@ struct WorkCalendar: View {
 private struct CalendarTop: View {
   let shown: Rules.CalendarShown
   let model: CalendarModel
+  let focus: FocusState<CalendarFocus?>.Binding
 
   var body: some View {
     Wrapping(across: Look.space2, down: Look.space2) {
@@ -62,7 +64,7 @@ private struct CalendarTop: View {
         .frame(minWidth: 160, minHeight: 28)
         .accessibilityAddTraits(.isHeader)
         .spoken(shown.name)
-      Button(Labels.today) { model.goToday() }
+      Button(Labels.today) { model.goToday() }.focused(focus, equals: .today)
       if !model.made.isEmpty {
         Button(Shared.undo, systemImage: "arrow.uturn.backward") { model.undo() }.help(model.words)
       }
@@ -172,7 +174,10 @@ struct BarMenuLines: View {
         if at > 0 { Divider() }
         ForEach(group) { line in
           if line.lines.isEmpty {
-            Button(line.hint.isEmpty ? line.name : "\(line.name)  (\(line.hint))") { model.choose(line.id, on: id) }
+            Button(
+              line.hint.isEmpty ? line.name : "\(line.name)  (\(line.hint))",
+              role: line.id == "delete" ? .destructive : nil
+            ) { model.choose(line.id, on: id) }
           } else {
             Menu(line.hint.isEmpty ? line.name : "\(line.name): \(line.hint)") {
               ForEach(line.lines) { choice in Button(choice.name) { model.choose(choice.id, on: id) } }

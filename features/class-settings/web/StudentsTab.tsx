@@ -45,7 +45,7 @@ export function StudentsTab(props: TabProps) {
       <>
         {after.panel}
         <AddStudents today={today} classId={of.id} onDone={after.done} />
-        <WithdrawnList classId={of.id} today={today} />
+        <WithdrawnList of={of} />
       </>
     );
   }
@@ -72,7 +72,7 @@ export function StudentsTab(props: TabProps) {
         onOpen={row => onOpenStudent(row.id)}
         onWithdraw={row => void withdrawOne(props, row).catch(reportError)}
       />
-      <WithdrawnList classId={of.id} today={today} />
+      <WithdrawnList of={of} />
     </div>
   );
 }

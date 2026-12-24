@@ -22,6 +22,7 @@ public struct DeskWindow: View {
     }
     .frame(minWidth: Self.narrowest, minHeight: 600)
     .modifier(AccountQuestions())
+    .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
     .environment(desk)
@@ -101,8 +102,9 @@ struct Frame: View {
           Sidebar()
         }
       }
-      .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
       .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
+      // Last: anything put on after it takes the list's width away, on every page.
+      .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
