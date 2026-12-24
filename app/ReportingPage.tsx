@@ -13,7 +13,6 @@ import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
 import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
-import { LABELS } from '../features/reporting/model/labels.ts';
 import { lookOf } from '../features/reporting/model/look.ts';
 import { besideOf, studentAsked } from '../features/reporting/model/page.ts';
 import { useTold } from '../features/grader/web/useTold.ts';
@@ -23,7 +22,6 @@ import type { Ways } from '../features/reporting/web/WriteComments.tsx';
 import { NoStudent, WriteComments } from '../features/reporting/web/WriteComments.tsx';
 import { EditStudent } from '../features/student/web/EditStudent.tsx';
 import { Said } from '../features/student/web/Said.tsx';
-import { NotBuilt } from './NotBuilt.tsx';
 import { PrintTab } from './PrintTab.tsx';
 import { CLASS_SETTINGS_PAGE, REPORTING_PAGE, reportingAt, studentAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
@@ -67,19 +65,18 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   const student = page.shown?.student.id;
   const at = reportingAt(classId, tab, tab === 'questionnaire' ? student : undefined);
   const settle = useEffectEvent(() => {
-    if (!page.isSettled || page.hasCourses) return;
+    if (!page.isSettled) return;
     if (REPORTING_PAGE + asks !== at) go(at);
     if (student) keepLastStudent(classId, student);
   });
   useEffect(() => settle(), [page.isSettled, asks, at]);
   const openList = useEffectEvent(useContext(ListOver));
   useEffect(() => {
-    if (page.isMissing && !page.hasCourses && tab === 'questionnaire') openList();
-  }, [page.isMissing, page.hasCourses, tab, asked]);
+    if (page.isMissing && tab === 'questionnaire') openList();
+  }, [page.isMissing, tab, asked]);
   // Another visit opens on now's report again.
   useEffect(() => () => showReport(classId, null), [classId]);
 
-  if (page.hasCourses) return <NotBuilt path={REPORTING_PAGE} name={LABELS.severalCourses} asks={{ tab }} />;
   if (tab === 'progress') {
     const onWrite = (id: StudentId) => go(reportingAt(classId, 'questionnaire', id));
     return <PrintTab classId={classId} onTab={onTab} onWrite={onWrite} />;

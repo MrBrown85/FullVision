@@ -38,6 +38,8 @@ export const kindOf = (seed, made = {}) => ({
   /** Its students see a grade when it is returned to them: `both` kinds of draft, or one of them. */
   drafts: seed % 5 === 0 ? 'both' : null,
   size: { 7: 0, 8: 1 }[seed % 20] ?? 3,
+  /** Two courses taught as one class, whose courses count equally in half of them. */
+  courses: { 1: 'by competency', 3: 'equally' }[seed % 8] ?? null,
   hasWithdrawn: seed % 7 === 0,
   hasCategories: seed % 10 !== 3,
   hasQuiz: seed % 6 === 1,
@@ -46,9 +48,10 @@ export const kindOf = (seed, made = {}) => ({
   ...made,
 });
 
-const sectionOf = (id, i, groupId) => ({
+/** The second course has the last two, so its share is not half. */
+const sectionOf = (id, i, groupId, courses) => ({
   id,
-  subject: 'sub',
+  subject: courses && i > 3 ? 'other' : 'sub',
   name: `Section ${id}`,
   shortName: `Short ${id}`,
   groupId,
@@ -153,14 +156,14 @@ function seedQuiz(CID, id, sid) {
   saveDemoQuizTriesSeed(CID, id, { [sid]: { tries: [{ ...sent, marked: null, marked_at: null, answers: [answer] }] } });
 }
 
-function seedClass({ pick, next }, CID, { style, method, terms, hasCategories, drafts }) {
+function seedClass({ pick, next }, CID, { style, method, terms, hasCategories, drafts, courses }) {
   COURSES[CID] = { id: CID, name: 'Made Up 10', gradingSystem: style, gradeLevel: '10', block: pick(['A', '']) };
   const hasFolders = next() < 0.7;
   const folder = (id, i) => ({ id, name: `Folder ${id}`, sortOrder: i, countsAsOne: next() < 0.6 });
   _cache.learningMaps[CID] = {
-    subjects: [{ id: 'sub', name: 'Science' }],
+    subjects: [{ id: 'sub', name: 'Science' }, ...(courses ? [{ id: 'other', name: 'Art' }] : [])],
     competencyGroups: hasFolders ? ['g0', 'g1', 'g2', 'empty'].map(folder) : [],
-    sections: SECTIONS.map((id, i) => sectionOf(id, i, hasFolders ? pick(['g0', 'g1', 'g2', null]) : null)),
+    sections: SECTIONS.map((id, i) => sectionOf(id, i, hasFolders ? pick(['g0', 'g1', 'g2', null]) : null, courses)),
     _customized: true,
     _version: 1,
   };
@@ -169,6 +172,7 @@ function seedClass({ pick, next }, CID, { style, method, terms, hasCategories, d
   _cache.rubrics[CID] = [RUBRIC];
   _cache.courseConfigs[CID] = {
     calcMethod: method,
+    coursesCountEqually: courses === 'equally',
     foldersCountAsOne: next() < 0.8,
     reportingTerms: TERMS[terms](),
     ...(drafts && { student_page_enabled: true, return_grades: 'on_return' }),

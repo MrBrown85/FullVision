@@ -71,6 +71,8 @@ const IN_THE_CLASS = {
   'same last names': CID => getStudents(CID).filter(({ lastName }) => lastName === 'Same').length > 1,
   'a withdrawn student': CID => getWithdrawnStudents(CID).length > 0,
   'no categories': CID => getCategories(CID).length === 0,
+  'two courses': CID => getSubjects(CID).length > 1 && !getCoursesCountEqually(CID),
+  'two courses that count equally': CID => getCoursesCountEqually(CID),
   'a pair': CID => getAssessments(CID).some(({ pairs }) => pairs),
   'a group': CID => getAssessments(CID).some(({ groups }) => groups),
   'a rubric': CID => getAssessments(CID).some(({ rubricId }) => rubricId),
@@ -181,7 +183,7 @@ function compare(CID, seed, setups) {
 const WITHDRAWN = { state: 'not found', card: null };
 
 it(
-  `says what today’s report says, on ${RUNS} made-up classes (S1-S4 S6 S10-S12 S14 S19 S20 S22 S24 S31 S32 T1 T2 T5-T7 T10-T12 T24 T28-T31 T33 T35 T36 T38)`,
+  `says what today’s report says, on ${RUNS} made-up classes (S1-S4 S6 S10-S12 S14 S19-S22 S24 S31 S32 T1 T2 T5-T7 T10-T12 T24 T28-T31 T33 T35 T36 T38)`,
   { timeout: 60000 + RUNS * 1500 },
   async () => {
     const changes = Object.keys(CHANGES);
@@ -287,13 +289,6 @@ it('gives a Proficiency class no percent, and no figure behind a word, in anythi
 
 describe('what the read answers when it can’t say', () => {
   const cardOf = (CID, id) => readReportCard(CID, id ?? getStudents(CID)[0].id, 1);
-
-  it('two courses taught as one: nothing, and says so', () => {
-    const CID = makeClass(1, { terms: 'own' });
-    _cache.learningMaps[CID] = { ..._cache.learningMaps[CID], subjects: [{ id: 'sub' }, { id: 'other' }] };
-    clearProfCache();
-    expect(cardOf(CID)).toEqual({ state: 'combined', card: null });
-  });
 
   it('a student who isn’t in the class: nothing', () => {
     const CID = makeClass(1, { terms: 'own' });
