@@ -72,6 +72,8 @@ Student: View as Student and Edit Student open today's FullVision for now.
 
 Work and Learner Profile show no figure until it has been read, and "Not Loaded" if the server refuses; today's page says 0. With no goals found, and no sign that anyone's answers came, Learner Profile has no figure.
 
+With Send Work off, the Work tab is left out when the server refuses the work, as on today's page.
+
 When the class didn't load, or is still being checked, the page says so above the student and leaves out "0 Missing", "Not Scored", "No Evidence" and other zeros; today's page shows them as fact.
 
 ## Overview: The Grade

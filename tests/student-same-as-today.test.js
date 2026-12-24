@@ -5,6 +5,8 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
+import { syntheticClass } from './eval-fixture.js';
+import { CID, ENR, openClass, signIn } from './helpers/signed-in-class.js';
 import * as fc from 'fast-check';
 import { parseHTML } from 'linkedom';
 import { runInThisContext } from 'vm';
@@ -469,3 +471,28 @@ it(
     expect(unreached()).toEqual([]);
   },
 );
+
+it('leaves the Work tab out as today’s page does when Send Work is off and the server refuses the work (D8)', async () => {
+  globalThis.isDemoMode = () => false;
+  const { fake, server, signOut } = signIn();
+  const switches = { student_page_enabled: true, send_work: false };
+  const { gradebook } = syntheticClass();
+  server.bundle = { gradebook: { ...gradebook, course: { ...gradebook.course, ...switches } } };
+  let work = { data: null, error: { message: 'no', code: '42501' } };
+  fake.on('list_course_submissions_since', () => work);
+  const hasWork = async () => {
+    await refreshStudentWork(CID, { force: true });
+    return [today(CID, ENR), rebuilt(CID, ENR)].map(({ tabs }) => tabs.some(([name]) => name === 'Work'));
+  };
+  try {
+    await openClass(fake);
+    expect(await hasWork()).toEqual([false, false]);
+    // There was some: it shows on both once the server gives it.
+    const sent = submission(getAssessments(CID)[0].id, ENR);
+    work = { data: { course: switches, assessments: [], submissions: [sent] }, error: null };
+    expect(await hasWork()).toEqual([true, true]);
+  } finally {
+    signOut();
+    globalThis.isDemoMode = () => true;
+  }
+});
