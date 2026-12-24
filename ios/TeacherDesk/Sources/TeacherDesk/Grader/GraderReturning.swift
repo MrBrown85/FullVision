@@ -48,16 +48,7 @@ struct GraderReturning: View {
 
   @ViewBuilder private var stands: some View {
     if !returning.mark.isEmpty {
-      // The Gradebook's dashed line, for a grade not returned.
-      Text(returning.mark)
-        .fontWeight(.semibold)
-        .foregroundStyle(Look.text)
-        .padding(.horizontal, Look.space2)
-        .padding(.vertical, 1)
-        .overlay {
-          RoundedRectangle(cornerRadius: Look.radiusXs)
-            .strokeBorder(Look.mark3, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
-        }
+      DraftMark(words: returning.mark)
     }
     if returning.button == nil, !returning.menu.isEmpty {
       Menu(returning.words) { menu }.menuStyle(.button).buttonStyle(.borderless).fixedSize()
@@ -74,6 +65,23 @@ struct GraderReturning: View {
     ForEach(returning.menu, id: \.action) { [page = grader.place] line in
       Button(line.label) { grader.give(line.action, on: page) }
     }
+  }
+}
+
+/// The Gradebook's dashed line, for a grade not returned.
+struct DraftMark: View {
+  let words: String
+
+  var body: some View {
+    Text(words)
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(Look.text)
+      .padding(.horizontal, Look.space2)
+      .padding(.vertical, 1)
+      .overlay {
+        RoundedRectangle(cornerRadius: Look.radiusXs)
+          .strokeBorder(Look.mark3, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+      }
   }
 }
 
@@ -96,6 +104,19 @@ struct WhoToGrade: View {
         )
         .badge(Text("\(Int(choice.count))"))
         .disabled(choice.isOff)
+      }
+      if let waiting = show.waiting {
+        Section(waiting.title) {
+          ForEach(waiting.names, id: \.studentId) { one in
+            Toggle(
+              one.name,
+              isOn: Binding {
+                one.isOpen
+              } set: { _ in
+                grader.go(to: one.studentId)
+              })
+          }
+        }
       }
       if let all = show.returnAll {
         Divider()

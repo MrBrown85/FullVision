@@ -32,13 +32,34 @@ final class StudentWork {
   @ObservationIgnored private var onScreen: Set<Page> = []
   @ObservationIgnored private var near: Task<Void, Never>?
   private let door: Door
+  /// How it is laid out, and what is marked on it.
+  let look: WorkLook
+  /// The rubric's edge beside it.
+  let edge: WorkEdge
 
   /// Whole and small together: a whole page is about half a megabyte.
   private static let kept = 60
 
   init(_ door: Door, _ shown: Rules.GraderShown) {
     (self.door, cell) = (door, shown.cell)
+    (look, edge) = (WorkLook(door, shown.workCell), WorkEdge(door.rules))
     (hasWork, isBeside, wasBeside) = (shown.work != nil, shown.work != nil, shown.work != nil)
+    edge.hasGoneSmall = { [look] in look.openWide() }
+    look.follow(shown)
+    askFor(shown)
+  }
+
+  /// Each page small, which comes sooner, and whole.
+  private func askFor(_ shown: Rules.GraderShown) {
+    let pages = shown.work?.pages ?? []
+    onScreen = Set(
+      pages.flatMap { page in
+        [Door.PictureSize.page, .thumb].map { Page(cell: shown.workCell, id: page.id, size: $0) }
+      })
+    for page in onScreen where pictures[page] == nil {
+      if page.size == .thumb, case .here = picture(Page(cell: page.cell, id: page.id, size: .page)) { continue }
+      ask(page)
+    }
   }
 
   /// The page as it now is.
@@ -51,6 +72,8 @@ final class StudentWork {
     } else if again == .answered {
       again = .no
     }
+    look.follow(shown)
+    askFor(shown)
     fetchNear(place, after: shown)
   }
 
@@ -68,13 +91,6 @@ final class StudentWork {
   // MARK: Pictures
 
   func picture(_ page: Page) -> Picture { pictures[page] ?? .opening }
-
-  func show(_ page: Page) {
-    onScreen.insert(page)
-    ask(page)
-  }
-
-  func hide(_ page: Page) { onScreen.remove(page) }
 
   /// One seen already isn't fetched again, and one that failed is.
   func ask(_ page: Page) {

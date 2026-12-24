@@ -1,5 +1,10 @@
 export { setLevelWords } from '../../../data-api/grading.ts';
+export { unsubmit } from '../../../data-api/handIn.ts';
+export { addMadeFiles } from '../../../data-api/madeFiles.ts';
+export { readInk } from '../../../data-api/pageInk.ts';
 export { pickWindow } from '../../../data-api/readings.ts';
+export { askForRevision, takeBackRevision } from '../../../data-api/revisions.ts';
 export { letGo, lookAgain, lookForHandIns, openPicture } from '../../../data-api/studentWork.ts';
 export { beginUndo, canUndoSince, redoSince, undoSince } from '../../../data-api/undo.ts';
+export { hasWordFile, openFile } from '../../../data-api/workFiles.ts';
 export { openWriting } from '../../../data-api/writing.ts';

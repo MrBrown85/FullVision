@@ -22,11 +22,23 @@ struct GraderBody: View {
         if !shown.statuses.isEmpty { statuses }
       }
       if !shown.note.isEmpty { GraderNote(words: shown.note) }
+      if let revision = shown.revision { RevisionCard(revision: revision) }
+      if let said = shown.reflection {
+        ReflectionCard(said: said, cell: shown.cell, grader: grader, focus: focus).id(said.id)
+      }
+      if !shown.separateFrom.isEmpty { SeparateFrom(words: shown.separateFrom, grader: grader) }
       if shown.notHere.isEmpty { grading } else { GraderNote(words: shown.notHere) }
+      if let group = shown.group { GroupMembers(group: group, grader: grader) }
+      if let note = shown.reportNote { ReportNoteLine(note: note, grader: grader, focus: focus).id(shown.cell) }
       // Under the cards, so it moves none of them as it comes and goes.
       if !shown.workFailed.isEmpty { WorkSaid(words: shown.workFailed, again: grader.work.tryAgain) }
     }
     .padding(Look.space4)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width - 2 * Look.space4
+    } action: {
+      grader.width = $0
+    }
     .modifier(FadesToNext(cell: shown.cell))
   }
 
@@ -51,14 +63,14 @@ struct GraderBody: View {
   private var statuses: some View {
     QuietBar(name: Labels.status) { [cell = shown.cell] in
       ForEach(shown.statuses, id: \.status) { each in
-        QuietButton(name: each.label, isOn: each.isOn, colour: colour(each.status)) {
+        QuietButton(name: each.label, isOn: each.isOn, colour: Self.colour(each.status)) {
           grader.pick(each.status, for: cell)
         }
       }
     }
   }
 
-  private func colour(_ status: Door.Status) -> Color {
+  static func colour(_ status: Door.Status) -> Color {
     switch status {
     case .missing: Look.score1Dark
     case .excused: Look.accentPurple
@@ -137,7 +149,7 @@ struct OnCard: ViewModifier {
 }
 
 /// A few choices in one quiet group, as the levels are: only the one that is on has weight and colour.
-private struct QuietBar<Buttons: View>: View {
+struct QuietBar<Buttons: View>: View {
   let name: String
   @ViewBuilder let buttons: () -> Buttons
 
@@ -150,7 +162,7 @@ private struct QuietBar<Buttons: View>: View {
   }
 }
 
-private struct QuietButton: View {
+struct QuietButton: View {
   let name: String
   var icon: String?
   let isOn: Bool

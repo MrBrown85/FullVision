@@ -172,12 +172,8 @@ export function rowCellNow(
 
 /** Whose mark a key gives a level to: the student's whose line has the keyboard, or on the row's card, the group's, or
     whoever's pages show on a row graded for each. Null for nobody's: the key does nothing. */
-export function keyTarget(
-  { own }: GraderCard,
-  memberId: string,
-  openId: StudentId,
-  shownId: StudentId,
-): StudentId | null {
+export function keyTarget(card: GraderCard, memberId: string, openId: StudentId, shownId: StudentId): StudentId | null {
+  const { own } = card;
   if (!own) return openId;
   const line = own.lines.find(({ studentId }) => studentId === (memberId || (own.isEach && shownId)));
   return line ? line.studentId : memberId ? null : own.savesFor;

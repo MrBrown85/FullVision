@@ -1,5 +1,17 @@
 import TeacherKit
 
+extension Rules.GraderPlace {
+  /// Where a page asks the Grader to open.
+  init(
+    classId: Door.ClassId, assessmentId: Door.AssessmentId, studentId: Door.StudentId, order: [Door.StudentId],
+    byGroup: Bool, opened: Door.GradeUnit?, show: Rules.WhoShown
+  ) {
+    self.init(
+      classId: classId, assessmentId: assessmentId, studentId: studentId, order: order, byGroup: byGroup,
+      opened: opened, show: show, isFirst: false)
+  }
+}
+
 /// The Gradebook opens the Grader on a score, and has the student it ended on when it closes.
 extension GradebookModel {
   /// Opens it to step through the students on screen, once the score still being typed is saved.

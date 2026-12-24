@@ -2,7 +2,7 @@
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
 //   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html, report-page.html, report-page.js,
-//                                                  curriculum.json and the sample class's work into DIR
+//                                                  word-page.js, curriculum.json and the sample class's work into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,12 +12,13 @@ import { pack } from './build-teacher-pack.mjs';
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
 const SUPABASE = 'vendor/supabase.min.js';
+const WORD_READERS = ['vendor/mammoth/mammoth.browser.min.js', 'vendor/fflate/fflate.min.js'];
 const PAGE_STYLES = 'app/base.css';
 const BANK = 'curriculum_by_course.json';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
- * gives it, the sample class, then the door and the page rules. `measuring` is what its page of report sheets runs, and
- * `sources` every file the app's copy is made from. */
+ * gives it, the sample class, then the door and the page rules. `measuring` is what its page of report sheets runs,
+ * `reading` what its page that reads a Word file runs, and `sources` every file the app's copy is made from. */
 export async function packDoorForMac() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -30,12 +31,15 @@ export async function packDoorForMac() {
     'shared/seed-data.js',
   ]);
   const page = await pack(['scripts/teacher-pack/report-page.mjs']);
+  const word = await pack(['scripts/teacher-pack/word-page.mjs']);
+  const readers = WORD_READERS.map(file => readFileSync(resolve(ROOT, file), 'utf8'));
   // A classic script, which sets the global `supabase` as it does on the page.
   return {
     ...packed,
     text: readFileSync(resolve(ROOT, SUPABASE), 'utf8') + '\n' + packed.text,
     measuring: page.text,
-    sources: [...packed.sources, ...page.sources, SUPABASE, PAGE_STYLES, BANK],
+    reading: [...readers, word.text].join('\n;\n'),
+    sources: [...packed.sources, ...page.sources, ...word.sources, ...WORD_READERS, SUPABASE, PAGE_STYLES, BANK],
   };
 }
 
@@ -86,12 +90,13 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else {
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
-  const { text, css, measuring } = await packDoorForMac();
+  const { text, css, measuring, reading } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   writeFileSync(resolve(dir, 'report-page.html'), reportPage(css));
   writeFileSync(resolve(dir, 'report-page.js'), measuring);
+  writeFileSync(resolve(dir, 'word-page.js'), reading);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   // Demo Mode's work, which the Grader shows.
   for (const name of readdirSync(resolve(ROOT, 'assets')).filter(each => each.startsWith('sample-')))
