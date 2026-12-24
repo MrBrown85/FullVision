@@ -269,7 +269,7 @@ test('what is unticked stays so when a column is read another way (G20)', async 
   await expect(tab(page).getByRole('checkbox', { name: /New Two 990002/ })).toBeChecked();
   await expect(one).not.toBeChecked();
   await button(page, 'Save Changes').click();
-  await expect(tab(page)).toContainText('1 added');
+  await expect(title(page, '✓ 1 Student Added to Science 8')).toBeVisible();
   const added = await page.evaluate(() =>
     window
       .getStudents('sci8')
