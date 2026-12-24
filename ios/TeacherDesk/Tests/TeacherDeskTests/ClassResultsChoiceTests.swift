@@ -40,7 +40,7 @@ struct ClassResultsChoiceTests {
     try await until { results.shown?.look == look }
   }
 
-  @Test("D2: the choice is there when the same work's results are opened again", arguments: [lab, quiz])
+  @Test("D2: the choice is there when the same work's results are opened again", arguments: ["sci8a4", "sci8q12"])
   func holdsForTheSameWork(_ id: String) async throws {
     let page = try await open()
     defer { page.close() }
@@ -70,6 +70,7 @@ struct ClassResultsChoiceTests {
     try await choose(Rules.ResultsLook(by: .competency, chart: .dots), page)
     let left = try #require(page.grid).model
     if isForAnotherClass {
+      try await until { page.desk.classes.count == 2 }
       let other = try #require(page.desk.classes.first { $0.id != page.desk.classId })
       await page.desk.openClass(other.id)
       try await until { page.desk.classId == other.id }
