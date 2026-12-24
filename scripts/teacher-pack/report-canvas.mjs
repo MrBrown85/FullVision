@@ -7,7 +7,7 @@ import { noteChoice } from '../../data-api/changes.ts';
 import { passSaves } from '../../data-api/passOn.ts';
 import { givePreview } from '../../data-api/previewMemory.ts';
 import { showReport } from '../../data-api/reportComments.ts';
-import { setActiveCourse } from '../../shared/data-course-list.ts';
+import { setActiveCourse } from '../../shared/data-courses-terms.ts';
 import { OnMac } from '../../features/print-reports/web/OnMac.tsx';
 
 const g = globalThis;
@@ -37,7 +37,9 @@ const draw = () =>
     createElement(OnMac, {
       ...shown,
       key: `${shown.classId}|${shown.asked.report}`,
-      tell: state => app({ kind: 'state', name: '', asked: JSON.stringify(state) }),
+      tell: state => {
+        app({ kind: 'state', name: '', asked: JSON.stringify(state) });
+      },
       onDoing: now => {
         doing = now;
       },

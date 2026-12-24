@@ -22,8 +22,13 @@ struct ReportingPage: View {
         VStack(spacing: 0) {
           OfflineLine()
           if desk.isPrintingReports {
-            ReportingBar(desk: desk) {}
-            NotBuilt(name: Labels.printReports, url: model.today)
+            if let page = model.page {
+              PrintTab(desk: desk, classId: classId, reports: page.reports, report: page.report) { student in
+                (desk.commentOn, desk.isPrintingReports) = (student, false)
+              }
+            } else {
+              ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
           } else {
             ReportingBar(desk: desk) { CommentTools(model: model) }
             comments

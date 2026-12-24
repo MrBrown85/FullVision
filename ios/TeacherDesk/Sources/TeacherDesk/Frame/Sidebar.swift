@@ -39,6 +39,8 @@ struct Sidebar: View {
   /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
   @FocusedValue(WriteCommentsModel.self) private var comments
   private var notes: [Door.StudentId: Rules.CommentNote]? { isOnComments ? comments?.notes : nil }
+  /// Print Reports, while it is on screen: a name there picks that student's report.
+  @FocusedValue(PrintReportsModel.self) private var printing
 
   private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
 
@@ -74,6 +76,8 @@ struct Sidebar: View {
         StudentRow(row: row).simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
       }
       .onChange(of: roster.found(typed).map(\.student.id), initial: true) { assignments.order = $1 }
+    } else if let printing, desk.place == .page(.reporting), desk.isPrintingReports {
+      PrintList(rows: roster.found(typed), isSearched: !typed.isEmpty, model: printing)
     } else {
       List(roster.found(typed).filter { notes == nil || comments?.isListed($0.student.id) != false }, selection: chosen)
       {

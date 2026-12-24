@@ -167,5 +167,6 @@ export const WORDS = {
   useElsewhere: 'Use This Wording in My Other Classes…',
   wordsTip:
     'Click any words to change them. Drag ⠿ to move a row. Point between two rows to add one. Changes are for the whole class.',
+  replacesTheirs: 'Has its own wording. This replaces it.',
   scopeNote: 'Options, headings and wording are the class’s.',
 } as const;

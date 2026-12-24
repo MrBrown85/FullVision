@@ -13,6 +13,10 @@ export interface OnScreen {
 
 export const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
+/** Over the classes a form's words can go to, and on the button. */
+export const asItIs = (part: string): string => `${part}, as it is in this class now.`;
+export const useInClasses = (n: number): string => `Use in ${count(n, 'Class', 'Classes')}`;
+
 /** How many rows of a part are left off, by the class and by the student on screen. */
 const offCount = (setup: SavedSetup, key: PartKey, id: StudentId | undefined): number =>
   new Set([...(setup.removed[key] ?? []), ...((id && setup.perStudent[id]?.removed[key]) ?? [])]).size;

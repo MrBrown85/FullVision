@@ -6,6 +6,8 @@ import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { toClassId, toStudentId } from '../../../data-api/ids.ts';
 import type { CopyListed, ToKeep } from '../../../data-api/reportCopies.ts';
 import { keepCopy, openCopy, readCopies, readPrinted } from '../../../data-api/reportCopies.ts';
+import { readReportBadges, readReportRoster } from '../../../data-api/reportRoster.ts';
+import type { RosterBadge } from '../../../data-api/roster.ts';
 import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
 import { draftsLeftOut, returnDrafts } from '../../../data-api/reportPrint.ts';
 import { draftsTitle } from '../model/printing.ts';
@@ -46,6 +48,15 @@ export function draftsReturned(): boolean {
   asked = null;
   return last !== null && returnDrafts(last.classId, last.drafts);
 }
+
+interface GradesBeside {
+  readonly studentId: StudentId;
+  readonly badges: readonly RosterBadge[];
+}
+
+/** The grades beside the names, as of the report's last day. */
+export const readGradesTo = (classId: ClassId, report: number): readonly GradesBeside[] =>
+  readReportRoster(classId, report).map(({ id }) => ({ studentId: id, badges: readReportBadges(classId, id, report) }));
 
 export const readCopiesOf = (classId: ClassId, report: number): readonly CopyListed[] =>
   readCopies(classId, String(report));
