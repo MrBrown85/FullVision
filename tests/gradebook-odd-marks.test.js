@@ -582,13 +582,27 @@ function sameWords(rebuilt) {
     expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
   }
 }
+/** What is saved, with one cell's dates left out. */
+const undated = (state, { studentId, assessmentId }) => ({
+  ...state,
+  scores: state.scores.map((rows, i) =>
+    STUDENTS[i] !== studentId
+      ? rows
+      : rows.map(row => {
+          const [aid, tagId, score, mod, , ...rest] = JSON.parse(row);
+          return aid === assessmentId ? JSON.stringify([aid, tagId, score, mod, '', ...rest]) : row;
+        }),
+  ),
+});
 const same = fc.property(madeUp, made =>
   inBoth(made, (old, rebuilt) => {
     expect(saved(rebuilt)).toEqual(saved(old));
+    const setElsewhere = new Set();
     const steps = made.steps.map(({ piece: p, ...each }) => ({ ...each, aid: 'a' + (p % made.pieces.length) }));
     for (const { does, student, again, ...more } of steps) {
       const where = { sid: STUDENTS[student], row: 0, ...more };
       if (leftOut(does, where, rebuilt)) continue;
+      if (does === 'elsewhere') setElsewhere.add(`${where.aid} ${where.sid}`);
       const was = JSON.stringify(saved(old));
       const shared = sharedIn(rebuilt);
       const at = { undos: oldUndos.length, change: lastChange(rebuilt) };
@@ -603,7 +617,11 @@ const same = fc.property(madeUp, made =>
         // A column or a name marks only who is still blank, and a grade goes to all who share it by then: neither is as
         // before when partners had two grades.
         const { cell } = redone;
-        if (cell && !isApart(shared, cell.assessmentId, cell.studentId)) expect(saved(rebuilt), 'redo').toEqual(before);
+        // A score set on another device carries that day's date. Redo gives back the change's own score, dated as it was.
+        const isDated = cell && !setElsewhere.has(`${cell.assessmentId} ${cell.studentId}`);
+        const as = state => (isDated ? state : undated(state, cell));
+        if (cell && !isApart(shared, cell.assessmentId, cell.studentId))
+          expect(as(saved(rebuilt)), 'redo').toEqual(as(before));
         undoLast(rebuilt);
         expect(saved(rebuilt), 'undo after redo').toEqual(saved(old));
       } else expect(saved(rebuilt), 'no redo').toEqual(saved(old));
