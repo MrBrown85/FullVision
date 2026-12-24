@@ -25,6 +25,7 @@ const LOCAL = 'cabc123';
 const before = { getSupabase, _useSupabase, noteClassOpenedSoon };
 let answer;
 let answered;
+let asks = [];
 let stop;
 
 /** What Observations says in a class with no notes. */
@@ -66,6 +67,7 @@ afterEach(async () => {
   setOnline(true);
   _supabaseDegraded = false;
   answer({ data: { not_modified: true }, error: null });
+  asks.forEach(left => left.answer(NO_ANSWER)); // one left out would hold up the next test
   await vi.runOnlyPendingTimersAsync();
   _clearLoadError(CID);
   for (const kept of [_cache.students, _classVersion, _classFresh, _classLoads, _classUnavailable]) delete kept[CID];
@@ -216,14 +218,13 @@ it('reads a class again when the app started with no connection and left the ser
 const failedAndAsking = async () => {
   answer(NO_ANSWER);
   await initData(CID);
-  const asks = [];
+  asks = [];
   globalThis.getSupabase = () => ({
     rpc: (name, { p_course_id: id } = {}) =>
       name === 'get_class_bundle'
         ? new Promise(resolve => asks.push({ id, answer: resolve }))
         : Promise.resolve({ data: null, error: { message: 'no answer' } }),
   });
-  return asks;
 };
 const ARRIVED = { data: { version: 8, gradebook: {} }, error: null };
 /** Asks again, and says when that ends. */
@@ -235,7 +236,7 @@ const again = (id = CID) => {
 const wait = ms => vi.advanceTimersByTimeAsync(ms);
 
 it('asks the server once for a class asked for twice, and both end with its answer', async () => {
-  const asks = await failedAndAsking();
+  await failedAndAsking();
   const both = [again(), again()];
   await wait(100);
   expect(asks.length).toBe(1);
@@ -245,7 +246,7 @@ it('asks the server once for a class asked for twice, and both end with its answ
 });
 
 it('asks nothing new after 30 seconds while the first is still out, and waits its own 30 seconds', async () => {
-  const asks = await failedAndAsking();
+  await failedAndAsking();
   const first = again();
   await wait(30_000);
   expect(first).toHaveBeenCalled();
@@ -260,7 +261,7 @@ it('asks nothing new after 30 seconds while the first is still out, and waits it
 
 const OTHER = CID.replace(/1$/, '2');
 it('asks once for each class, and nothing new for the first after another has loaded', async () => {
-  const asks = await failedAndAsking();
+  await failedAndAsking();
   const [first, other] = [again(), again(OTHER)];
   await wait(100);
   expect(asks.map(({ id }) => id)).toEqual([CID, OTHER]);
@@ -280,7 +281,7 @@ it.each([
   ['worked', ARRIVED],
   ['failed', NO_ANSWER],
 ])('asks the server again once the first has %s', async (_, first) => {
-  const asks = await failedAndAsking();
+  await failedAndAsking();
   const before = again();
   await wait(100);
   asks[0].answer(first);
