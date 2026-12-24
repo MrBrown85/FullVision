@@ -83,6 +83,25 @@ struct AssignmentsGradingTests {
     #expect(model.told?.words.contains(one.called) == true && model.told?.change == nil)
   }
 
+  @Test("C15: from Assignments › goes group by group, and one graded separately comes right after their group")
+  func gradesGroupByGroup() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = AssignmentsModel(desk, try #require(desk.classId))
+    try await model.read()
+    model.gradeWaiting(try #require(model.cards.first { $0.id.rawValue == "sci8a21" }))
+    try await until { model.grader != nil }
+    let grader = try #require(model.grader)
+    grader.go(through: try #require(grader.shown.show?.choices.first { $0.show == .all }))
+    try await until { grader.place.show == .all && grader.stepping == 0 }
+    let member = try #require(grader.shown.group?.members.last?.studentId)
+    #expect(member != grader.shown.cell.studentId)
+    grader.separate(member, opens: false)
+    try await until { grader.shown.group?.members.contains { $0.studentId == member && $0.isSeparate } == true }
+    grader.step(\.next)
+    try await until { grader.stepping == 0 }
+    #expect(grader.shown.cell.studentId == member && grader.shown.group?.members.count ?? 0 <= 2)
+  }
+
   // Cancel writes nothing. Only an answer does.
   @Test func aBulkFactorAsksBeforeItMovesGrades() async throws {
     let page = try await opened(.points)

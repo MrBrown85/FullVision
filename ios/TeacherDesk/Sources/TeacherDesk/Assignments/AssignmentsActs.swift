@@ -104,7 +104,7 @@ extension AssignmentsModel {
       if only == nil { order = (try? await rules.cardOrder(classId, assessmentId: id, shown: shown)) ?? [] }
       guard let first = student ?? order.first else { return }
       let place = Rules.GraderPlace(
-        classId: classId, assessmentId: id, studentId: first, order: order, byGroup: false, opened: nil,
+        classId: classId, assessmentId: id, studentId: first, order: order, byGroup: true, opened: nil,
         show: isWaiting ? .toGrade : .all)
       grader = await Grader.open(place, desk)
     }

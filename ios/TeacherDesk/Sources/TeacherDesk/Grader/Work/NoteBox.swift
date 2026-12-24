@@ -69,9 +69,6 @@ struct NewNoteBox: View {
           .focused($isIn)
           .onSubmit(save)
           .onExitCommand(perform: drop)
-          .onChange(of: text) {
-            if text.utf16.count > Self.longest { text = String(text.prefix(Self.longest)) }
-          }
           .accessibilityLabel(Labels.noteTool)
           .padding(Look.space2)
           .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
@@ -95,7 +92,8 @@ struct NewNoteBox: View {
     Binding {
       text
     } set: {
-      (text, look.noteText) = ($0, String($0.prefix(Self.longest)))
+      text = $0.fitted(in: Self.longest, over: text)
+      look.noteText = text
     }
   }
 

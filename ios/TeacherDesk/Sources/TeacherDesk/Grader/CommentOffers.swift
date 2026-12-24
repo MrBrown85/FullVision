@@ -3,21 +3,6 @@ import TeacherKit
 
 private typealias Labels = Rules.GraderLabels
 
-extension Grader {
-  /// The most letters a comment on a criterion holds (data-api/keptComments.ts, LONGEST_KEPT).
-  private static let longest = 500
-
-  /// What is typed, as far as there is room for it. One that is longer already can still be made shorter.
-  static func cut(_ text: String, over was: String) -> String {
-    guard text.utf16.count > longest, text.utf16.count > was.utf16.count else { return text }
-    return String(text.prefix(max(longest, was.count)))
-  }
-}
-
-extension Grader.Box {
-  var isRow: Bool { if case .row = self { true } else { false } }
-}
-
 /// The student's own last comment on what a criterion asks, from earlier work, to read above the box.
 struct LastTimeLine: View {
   let grader: Grader

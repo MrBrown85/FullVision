@@ -228,8 +228,8 @@ private struct PinEditor: View {
         .focused($isIn)
         .onSubmit { pins.keep(text) }
         .onExitCommand(perform: pins.drop)
-        .onChange(of: text) {
-          if text.utf16.count > Self.longest { text = String(text.prefix(Self.longest)) }
+        .onChange(of: text) { was, now in
+          text = now.fitted(in: Self.longest, over: was)
           pins.type(text)
         }
         .accessibilityLabel("\(Labels.comment) \(Int(pin.number))")

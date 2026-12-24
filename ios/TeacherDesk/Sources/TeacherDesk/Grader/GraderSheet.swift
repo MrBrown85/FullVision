@@ -293,8 +293,8 @@ extension Grader {
       was
     } set: {
       self.grey = ""
-      // A criterion's comment holds as many letters as a kept one.
-      self.type(box.isRow ? Self.cut($0, over: was) : $0, was: was, in: box, on: place)
+      let now = place == self.place ? self.text(in: box) : was
+      self.type(box.takes($0, over: now), was: was, in: box, on: place)
     }
   }
 }

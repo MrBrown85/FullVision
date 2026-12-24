@@ -179,7 +179,7 @@ private struct MomentRow: View {
         text: Binding {
           listening.text(of: moment)
         } set: {
-          listening.type(String($0.prefix(Int(shown.longest))), in: moment.id)
+          listening.type($0.fitted(in: Int(shown.longest), over: listening.text(of: moment)), in: moment.id)
         }, axis: .vertical
       )
       .textFieldStyle(.plain)
@@ -228,6 +228,7 @@ private struct AddAtTime: View {
           .frame(maxWidth: 200)
         }
         TextField(Labels.yourComment, text: $text).focused($isTyping).onSubmit(add)
+          .onChange(of: text) { was, now in text = now.fitted(in: Int(shown.longest), over: was) }
         Button(Labels.add, action: add).disabled(shown.isFull)
       }
       .textFieldStyle(.roundedBorder)
@@ -242,7 +243,7 @@ private struct AddAtTime: View {
       guard let time = try? await grader.rules.readTime(at) else { return }
       isRefused = time < 0
       if isRefused { return }
-      grader.work.listening.add(at: time, on: row, String(text.prefix(Int(shown.longest))))
+      grader.work.listening.add(at: time, on: row, text)
       text = ""
     }
   }
