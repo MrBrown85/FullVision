@@ -19,6 +19,7 @@ import { quizWords } from '../features/new-assessment/model/classes.ts';
 import { newQuestion, newQuiz } from '../data-api/quizMade.ts';
 import { loadEveryQuiz } from '../data-api/quizLoads.ts';
 import {
+  mixedItems,
   newerQuiz,
   offersNewQuiz,
   openQuiz,
@@ -281,6 +282,18 @@ it('gives each try its own levels, as if it were the only one (X6)', () => {
     });
     expect(inQuiz(id, twice.id).levels.map(({ suggested, state }) => [suggested?.words, state])).toEqual(own);
     changeTries(id, twice.id, one => (one.tries = had));
+  }
+});
+
+it('never gives an Ordering already in its right order (F6)', () => {
+  const items = ['Seed', 'Sprout', 'Flower'].map(text => ({ id: text, text }));
+  for (let count = 2; count <= 3; count += 1) {
+    const right = items.slice(0, count);
+    for (let at = 0; at < 40; at += 1) {
+      const mixed = mixedItems(U(at), right);
+      expect(mixed.map(({ text }) => text)).not.toEqual(right.map(({ text }) => text));
+      expect(mixed).toHaveLength(count);
+    }
   }
 });
 
