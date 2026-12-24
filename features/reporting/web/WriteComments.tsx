@@ -1,22 +1,15 @@
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { ClassState } from '../../../data-api/classes.ts';
-import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
-import {
-  readComments,
-  readReports,
-  readReportShown,
-  readSupports,
-  showReport,
-} from '../../../data-api/reportComments.ts';
-import { trySavingAgain } from '../../../data-api/saving.ts';
+import type { Report } from '../../../data-api/reportComments.ts';
+import { showReport } from '../../../data-api/reportComments.ts';
 import type { Student } from '../../../data-api/students.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
-import { Nothing } from '../../../ui/Nothing.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
-import { beside, readyOf } from '../model/comments.ts';
+import type { ReadyCount } from '../model/comments.ts';
+import type { NothingToRead } from '../model/empty.ts';
 import { LABELS } from '../model/labels.ts';
+import type { WriteCommentsPage } from '../model/page.ts';
 import { CommentCard } from './CommentCard.tsx';
+import { InPlace } from './InPlace.tsx';
 import type { ReportingTab } from './Reporting.tsx';
 import { Reporting } from './Reporting.tsx';
 import { useKeys } from './useKeys.ts';
@@ -27,10 +20,7 @@ const TAKES_ARROWS = 'input, textarea, select, [contenteditable="true"], [role="
 
 interface Props {
   readonly classId: ClassId;
-  /** In the student list's order. */
-  readonly students: readonly Student[];
-  readonly student: Student | undefined;
-  readonly state: ClassState;
+  readonly page: WriteCommentsPage;
   /** This page in today's FullVision, which can do what this one can't yet. */
   readonly todayPage: string;
   readonly dashboard: string;
@@ -40,17 +30,13 @@ interface Props {
 
 /** One student's comment for one report, and the way to the next. */
 export function WriteComments(props: Props) {
-  const { classId, student, state } = props;
-  const reports = useDoor(() => readReports(classId));
-  const report = useDoor(() => readReportShown(classId));
-  const comments = useDoor(() => readComments(classId, report));
-  const comment = comments.find(({ studentId }) => studentId === student?.id);
+  const { classId, page } = props;
+  const { shown, reports, report } = page;
   useArrows(props);
   const tools = (
     <>
       <ReportPicker classId={classId} reports={reports} report={report} />
-      {/* Until the class has loaded, a count of what is here so far would be wrong. */}
-      {state === 'here' && comments.length > 0 && <Ready of={comments} />}
+      {page.ready && <Ready {...page.ready} />}
       <a className={css['today']} href={props.todayPage}>
         {LABELS.writeAndApprove}
       </a>
@@ -58,42 +44,46 @@ export function WriteComments(props: Props) {
   );
   return (
     <Reporting tab="questionnaire" onTab={props.onTab} tools={tools}>
-      {student && comment ? (
+      {shown ? (
         <div className={css['page']}>
-          <Head classId={classId} student={student} dashboard={props.dashboard} />
+          <Head student={shown.student} facts={shown.facts} dashboard={props.dashboard} />
           {/* Afresh for each student and report, so nothing open or copied carries over to another's. */}
           <CommentCard
-            key={`${student.id}|${report}`}
-            comment={comment}
+            key={`${shown.student.id}|${report}`}
+            comment={shown.comment}
             reports={reports}
-            state={state}
+            notKnown={page.empty}
             todayPage={props.todayPage}
           />
         </div>
       ) : (
-        <NoStudent state={state} />
+        <NoStudent empty={page.empty} />
       )}
     </Reporting>
   );
 }
 
 /** ↑ and ↓ go through the list from anywhere on the page. */
-function useArrows({ students, student, onStudent, onTab }: Props): void {
+function useArrows({ page: { shown }, onStudent, onTab }: Props): void {
   useKeys(event => {
-    if (!student || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+    if (!shown || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.target instanceof Element && event.target.closest(TAKES_ARROWS)) return;
     event.preventDefault();
-    const next = beside(students, student.id, event.key === 'ArrowDown' ? 1 : -1);
-    if (next === 'print') onTab('progress');
-    else if (next) onStudent(next.id);
+    const next = event.key === 'ArrowDown' ? shown.below : shown.above;
+    if (next) onStudent(next);
+    else if (event.key === 'ArrowDown') onTab('progress');
   });
 }
 
-function NoStudent({ state }: { readonly state: ClassState }) {
-  if (state === 'coming') return null;
-  if (state === 'here') return <Nothing title={LABELS.noStudents} hint="" onTryAgain={null} />;
-  return <Nothing title={LABELS.notLoaded} hint={LABELS.notLoadedHint} onTryAgain={trySavingAgain} />;
+/** The page with nobody to show. A student's name is its heading otherwise. */
+export function NoStudent({ empty }: { readonly empty: NothingToRead }) {
+  return (
+    <div>
+      <h1 className={css['title']}>{LABELS.writeComments}</h1>
+      <InPlace empty={empty} />
+    </div>
+  );
 }
 
 function ReportPicker(props: { classId: ClassId; reports: readonly Report[]; report: number }) {
@@ -109,8 +99,7 @@ function ReportPicker(props: { classId: ClassId; reports: readonly Report[]; rep
   );
 }
 
-function Ready({ of }: { readonly of: readonly StudentComment[] }) {
-  const { ready, all, isAll, words } = readyOf(of);
+function Ready({ ready, all, isAll, words }: ReadyCount) {
   return (
     <span className={css['ready']} data-all={isAll || undefined}>
       <progress aria-label={LABELS.studentsReady} aria-valuetext={words} value={ready} max={all} />
@@ -119,15 +108,15 @@ function Ready({ of }: { readonly of: readonly StudentComment[] }) {
   );
 }
 
-function Head({ classId, student, dashboard }: { classId: ClassId; student: Student; dashboard: string }) {
-  const supports = useDoor(() => readSupports(classId, student.id));
+function Head(props: { student: Student; facts: readonly string[]; dashboard: string }) {
+  const { student } = props;
   return (
     <header className={css['head']}>
       <StudentPicture initials={student.initials} colour={student.colour} />
       <h1 className={css['name']}>{student.name}</h1>
       <p>
-        {[student.pronouns, ...supports].filter(Boolean).map(fact => `${fact} · `)}
-        <a href={dashboard}>{LABELS.studentDashboard}</a>
+        {props.facts.map(fact => `${fact} · `)}
+        <a href={props.dashboard}>{LABELS.studentDashboard}</a>
       </p>
     </header>
   );

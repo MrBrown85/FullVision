@@ -1,5 +1,7 @@
 // What Write Comments says of the comments saved: beside each name, in its bar and on the comment's card.
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
+import type { NothingToRead } from './empty.ts';
+import { NO_COMMENT } from './empty.ts';
 import { LABELS } from './labels.ts';
 
 /** Where a student's comment stands, said under their name. */
@@ -15,7 +17,15 @@ export function noteOf({ isWritten, isApproved }: StudentComment): RosterNote {
 }
 
 /** How many of the class are approved. */
-export function readyOf(comments: readonly StudentComment[]) {
+export interface ReadyCount {
+  readonly ready: number;
+  readonly all: number;
+  readonly isAll: boolean;
+  /** "3 of 27 Ready" */
+  readonly words: string;
+}
+
+export function readyOf(comments: readonly StudentComment[]): ReadyCount {
   const [ready, all] = [comments.filter(({ isApproved }) => isApproved).length, comments.length];
   const isAll = all > 0 && ready === all;
   return { ready, all, isAll, words: isAll ? `All ${all} Ready` : `${ready} of ${all} Ready` };
@@ -24,9 +34,16 @@ export function readyOf(comments: readonly StudentComment[]) {
 /** The comment on the card. 0 is this report's own, which no report is numbered. */
 const THIS = 0;
 
-export interface Card {
+interface CommentTab {
+  /** The report, or 0 for the one worked on. */
+  readonly id: string;
+  readonly name: string;
+  readonly tip: string;
+}
+
+export interface CommentOnCard {
   /** This report and the earlier ones with a comment. None when there is only this one. */
-  readonly tabs: readonly { readonly id: string; readonly name: string; readonly tip: string }[];
+  readonly tabs: readonly CommentTab[];
   readonly chosen: string;
   /** "Report 1 · read only", '' on this report's own. */
   readonly earlier: string;
@@ -38,8 +55,8 @@ export interface Card {
   /** "1,032 characters" */
   readonly count: string;
   readonly mayHaveOldPronouns: boolean;
-  /** Why there is nothing to read, or null. */
-  readonly without: 'none' | 'not known' | null;
+  /** Said when there is nothing to read. */
+  readonly empty: NothingToRead | null;
 }
 
 const paragraphsOf = (text: string) =>
@@ -51,8 +68,14 @@ const paragraphsOf = (text: string) =>
 const countOf = ({ length }: string) =>
   `${length.toLocaleString('en-CA')} ${length === 1 ? 'character' : 'characters'}`;
 
-/** `tab`: the report whose comment is asked for. One the student has none in shows this report's own. */
-export function cardOf(comment: StudentComment, reports: readonly Report[], tab: string): Card {
+/** `tab`: the report whose comment is asked for. One the student has none in shows this report's own.
+    `notKnown`: what is said of a comment that may not have loaded. */
+export function cardOf(
+  comment: StudentComment,
+  reports: readonly Report[],
+  tab: string,
+  notKnown: NothingToRead,
+): CommentOnCard {
   const nameOf = (report: number) => reports.find(({ number }) => number === report)?.name ?? `Report ${report}`;
   const own = { id: String(THIS), name: LABELS.thisReport, tip: LABELS.thisReportTip };
   const before = comment.earlier ?? [];
@@ -73,16 +96,6 @@ export function cardOf(comment: StudentComment, reports: readonly Report[], tab:
     copies,
     count: countOf(copies),
     mayHaveOldPronouns: isOld,
-    without: text.trim() ? null : comment.text === null ? 'not known' : 'none',
+    empty: text.trim() ? null : comment.text === null ? notKnown : NO_COMMENT,
   };
-}
-
-/** The one above (-1) or below (1) in the list. Past the last is Print Reports; above the first there is nobody. */
-export function beside<T extends { readonly id: string }>(
-  students: readonly T[],
-  id: string,
-  by: -1 | 1,
-): T | 'print' | null {
-  const at = students.findIndex(student => student.id === id) + by;
-  return students[at] ?? (by === 1 ? 'print' : null);
 }

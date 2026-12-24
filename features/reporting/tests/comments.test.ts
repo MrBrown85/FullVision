@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { StudentComment } from '../../../data-api/reportComments.ts';
-import { beside, cardOf, noteOf, readyOf } from '../model/comments.ts';
+import { cardOf as cardFor, noteOf, readyOf } from '../model/comments.ts';
+import { NO_COMMENT } from '../model/empty.ts';
 
 const REPORTS = [
   { number: 1, name: 'Nov Report Card' },
@@ -17,6 +18,9 @@ const made = (own: Partial<StudentComment> = {}): StudentComment => ({
   earlier: [],
   ...own,
 });
+const LOADING = { title: 'Loading', hint: '', canTryAgain: false };
+const cardOf = (comment: StudentComment, reports: typeof REPORTS, tab: string) =>
+  cardFor(comment, reports, tab, LOADING);
 const approved = { isApproved: true, approvedOn: 'Dec 9' };
 
 it('says No Comment, else Needs Approval, else nothing, and marks an approved one (D2 D9)', () => {
@@ -28,8 +32,8 @@ it('says No Comment, else Needs Approval, else nothing, and marks an approved on
 it('never says No Comment of one that may not have loaded', () => {
   const unknown = made({ isWritten: null, text: null, isApproved: null, earlier: null });
   expect(noteOf(unknown)).toEqual({ words: '', isReady: false });
-  expect(cardOf(unknown, REPORTS, '')).toMatchObject({ without: 'not known', tabs: [], approved: '', copies: '' });
-  expect(cardOf(made({ isWritten: false, text: '' }), REPORTS, '').without).toBe('none');
+  expect(cardOf(unknown, REPORTS, '')).toMatchObject({ empty: LOADING, tabs: [], approved: '', copies: '' });
+  expect(cardOf(made({ isWritten: false, text: '' }), REPORTS, '').empty).toBe(NO_COMMENT);
 });
 
 it('counts the approved ones, and says so when that is all of them (C2 C3)', () => {
@@ -59,19 +63,12 @@ it('counts characters, and keeps its paragraphs (K23)', () => {
   expect(cardOf(made({ text: 'One.\n\n \nTwo.\nThree.' }), REPORTS, '').paragraphs).toEqual(['One.', 'Two.\nThree.']);
 });
 
-it('moves up and down the list, and on past the last to Print Reports (D12 D13)', () => {
-  const students = ['a', 'b'].map(id => ({ id }));
-  expect(beside(students, 'a', 1)).toEqual({ id: 'b' });
-  expect(beside(students, 'b', -1)).toEqual({ id: 'a' });
-  expect(beside(students, 'b', 1)).toBe('print');
-  expect(beside(students, 'a', -1)).toBeNull();
-});
-
 it('shows a draft with old pronouns, and offers no copy of it (F19)', () => {
   const old = made({ mayHaveOldPronouns: true, earlier: [{ report: 1, text: 'Before.', isApproved: true }] });
   expect(cardOf(old, REPORTS, '')).toMatchObject({
     mayHaveOldPronouns: true,
     copies: '',
+    empty: null,
     paragraphs: ['Ana works well.'],
   });
   expect(cardOf(old, REPORTS, '1').mayHaveOldPronouns).toBe(false);

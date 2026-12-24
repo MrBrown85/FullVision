@@ -1,15 +1,16 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { readClass, readClassState } from '../data-api/classes.ts';
+import { readClass } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
-import { keepLastStudent, readHasCourses, readLastStudent, showReport } from '../data-api/reportComments.ts';
-import { readRoster } from '../data-api/roster.ts';
+import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
 import { useDoor } from '../data-api/useDoor.ts';
+import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
 import { LABELS } from '../features/reporting/model/labels.ts';
 import { Reporting } from '../features/reporting/web/Reporting.tsx';
-import { WriteComments } from '../features/reporting/web/WriteComments.tsx';
+import { useWriteComments } from '../features/reporting/web/useWriteComments.ts';
+import { NoStudent, WriteComments } from '../features/reporting/web/WriteComments.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
 import { REPORTING_PAGE, reportingAt, todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
@@ -21,7 +22,9 @@ export function ReportingPage() {
   const asks = useLocation({ select: ({ pathname, searchStr }) => (pathname === REPORTING_PAGE ? searchStr : null) });
   const classId = useDoor(openClassId);
   const isOpening = useClassAsked(new URLSearchParams(asks ?? '').get('course'), classId);
-  return asks !== null && classId && !isOpening && <OfClass key={classId} classId={classId} asks={asks} />;
+  if (asks === null || !classId) return null;
+  if (isOpening) return <NoStudent empty={emptyOf('coming', NO_STUDENTS)} />;
+  return <OfClass key={classId} classId={classId} asks={asks} />;
 }
 
 /** A link to another of the teacher's classes opens it, once: a class picked after that is the one to show, and the
@@ -43,23 +46,20 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   const navigate = useNavigate();
   const go = (href: string) => void navigate({ href, replace: true }).catch(reportError);
   const onTab = (next: typeof tab) => go(reportingAt(classId, next));
-  const hasCourses = useDoor(() => readHasCourses(classId));
-  const state = useDoor(() => readClassState(classId));
-  const students = useDoor(() => readRoster(classId));
-  // Until the whole list is here, nobody else opens in place of the one asked for.
-  const asked = link.get('student') ?? readLastStudent(classId);
-  const student = students.find(({ id }) => id === asked) ?? (state === 'coming' ? undefined : students[0]);
+  const asked = link.get('student') ?? '';
+  const page = useWriteComments(classId, asked);
+  const student = page.shown?.student;
   const at = reportingAt(classId, tab, tab === 'questionnaire' ? student?.id : undefined);
   const settle = useEffectEvent(() => {
-    if (state !== 'here' || hasCourses) return;
+    if (!page.isSettled || page.hasCourses) return;
     if (REPORTING_PAGE + asks !== at) go(at);
     if (student) keepLastStudent(classId, student.id);
   });
-  useEffect(() => settle(), [state, asks, at]);
+  useEffect(() => settle(), [page.isSettled, asks, at]);
   // Another visit opens on now's report again.
   useEffect(() => () => showReport(classId, null), [classId]);
 
-  if (hasCourses) return <NotBuilt path={REPORTING_PAGE} name={LABELS.severalCourses} asks={{ tab }} />;
+  if (page.hasCourses) return <NotBuilt path={REPORTING_PAGE} name={LABELS.severalCourses} asks={{ tab }} />;
   if (tab === 'progress')
     return (
       <Reporting tab={tab} onTab={onTab}>
@@ -69,9 +69,7 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   return (
     <WriteComments
       classId={classId}
-      students={students}
-      student={student}
-      state={state}
+      page={page}
       todayPage={todayAt(at)}
       dashboard={todayAt('/student', { id: student?.id ?? '', course: classId })}
       onStudent={id => go(reportingAt(classId, 'questionnaire', id))}
