@@ -47,7 +47,8 @@ extension GraderTests {
     } else {
       grader.pick(try #require(card.levels.first { $0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
     }
-    try await until { page.message != nil }
+    try await until { page.message != nil || grader.told == nil && grader.stepping == 0 && grader.changing == 0 }
+    #expect(page.message != nil, "\(String(describing: grader.told)) \(page.spoken.words.prefix(30))")
     try await page.settle()
     try page.expectClear(of: part)
   }
