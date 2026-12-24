@@ -1,5 +1,6 @@
 -- 2026122401_rubric_recently_deleted.sql: a deleted rubric waits 30 days, with its scores, and comes back with an
--- assessment that needs it (2026-12-24). Not applied.
+-- assessment that needs it (2026-12-24). Applied to gradebook-prod on 2026-12-24 as 20261224182104
+-- rubric_recently_deleted, on Colin's word ("Yes apply the sql").
 -- It deletes data (the nightly purge and Delete Forever) and a restore moves grades back, so it needs Colin's review
 -- (CLAUDE.md rule 2).
 --
