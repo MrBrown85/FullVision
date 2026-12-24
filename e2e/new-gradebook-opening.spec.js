@@ -358,10 +358,10 @@ test('says what a class is missing, and how to add it (A8)', async ({ page }) =>
   ]);
   const addStudents = page.getByRole('link', { name: 'Add Students' });
   await expect(page.getByText('This class has no students or assessments yet.')).toBeVisible();
-  await expect(addStudents).toHaveAttribute('href', '/class-settings?manage=students&class=none');
+  await expect(addStudents).toHaveAttribute('href', '/class-settings?manage=students&course=none');
   await classes(page).selectOption('Only Work');
   await expect(page.getByText('No students in this class yet.')).toBeVisible();
-  await expect(addStudents).toHaveAttribute('href', '/class-settings?manage=students&class=work');
+  await expect(addStudents).toHaveAttribute('href', '/class-settings?manage=students&course=work');
   await classes(page).selectOption('Only Students');
   await expect(page.getByText('No assessments in this class yet. Add one with + New Assessment.')).toBeVisible();
   await expect(addStudents).toHaveCount(0);
@@ -398,7 +398,7 @@ test('a class not on this device is loading until the server answers, not empty 
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveCount(0);
   await page.evaluate(() => window.answerNow());
   await expect(isEmpty).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute('href', new RegExp(`class=${next}`));
+  await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute('href', new RegExp(`course=${next}`));
 });
 
 const [HERE, LATE] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000002${n}`);

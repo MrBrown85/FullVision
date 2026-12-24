@@ -366,7 +366,7 @@ test.describe('in Demo Mode', () => {
     await expect(page).toHaveURL(/settings/);
     await page.evaluate(() => window.switchActiveCourse(window.createCourse({ name: 'Another Class' }).id));
     await page.goBack();
-    await expect(page).toHaveURL(/class=sci8/);
+    await expect(page).toHaveURL(/course=sci8/);
     await expect(rows(page).first()).toBeVisible();
   });
 

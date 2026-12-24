@@ -1,10 +1,9 @@
-import { useLocation, useNavigate } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useLayoutEffect, useState } from 'react';
 import { rowKeyOf } from '../data-api/changes.ts';
 import { showYear } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { toClassId, toStudentId } from '../data-api/ids.ts';
-import { openClass, openClassId } from '../data-api/open.ts';
+import { openClassId } from '../data-api/open.ts';
 import { trySavingAgain } from '../data-api/saving.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { LABELS } from '../features/student/model/labels.ts';
@@ -18,26 +17,24 @@ import { LABELS as SHARED } from '../ui/labels.ts';
 import { Failed } from './Failed.tsx';
 import { Notice } from './Notice.tsx';
 import { Opening } from './Opening.tsx';
-import { studentAt } from './pages.ts';
+import { STUDENT_PAGE, studentAt } from './pages.ts';
+import { useLinkedClass } from './useLinkedClass.ts';
 import { useStudentWays } from './useStudentWays.tsx';
 import { useTitle } from './useTitle.ts';
 
 /** The student the address names. A link to one in another class opens that class first. */
 export function StudentPage() {
-  const link = new URLSearchParams(useLocation({ select: ({ searchStr }) => searchStr }));
+  const { course, id, tab = '', ob = '' } = useSearch({ from: `/frame${STUDENT_PAGE}` });
   const open = useDoor(openClassId);
-  const [course, id] = [link.get('course'), link.get('id')];
-  const classId = course ? toClassId(course) : open;
+  const classId = course ?? open;
   if (!classId || !id) return <NoStudent />;
-  return <OfClass key={classId} classNamed={classId} studentId={toStudentId(id)} link={link} />;
+  return <OfClass key={classId} classNamed={classId} studentId={id} tab={tab} observation={ob} />;
 }
 
 /** Opens the class, once: another picked while this page is up is on its way to its own page. Then it is the year so far,
  * before it is drawn, so no term's figures show first. */
 function useOpened(classId: ClassId, mayOpen: boolean, isShown: boolean) {
-  useEffect(() => {
-    if (mayOpen && classId !== openClassId()) openClass(classId).catch(reportError);
-  }, [mayOpen, classId]);
+  useLinkedClass(mayOpen ? classId : null);
   useLayoutEffect(() => {
     if (isShown) showYear(classId);
   }, [isShown, classId]);
@@ -46,11 +43,13 @@ function useOpened(classId: ClassId, mayOpen: boolean, isShown: boolean) {
 function OfClass(props: {
   readonly classNamed: ClassId;
   readonly studentId: StudentId;
-  readonly link: URLSearchParams;
+  /** The tab and the observation the link names, '' for none. */
+  readonly tab: string;
+  readonly observation: string;
 }) {
-  const observation = props.link.get('ob') ?? '';
   const [hadWork, setHadWork] = useState(false);
-  const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
+  const { tab, observation } = props;
+  const link = { tab, observation, hadWork };
   const page = useDoor(() => readStudentPage(props.classNamed, props.studentId, link));
   const { classId, state, shown } = page;
   if (shown?.figures.work && !hadWork) setHadWork(true);

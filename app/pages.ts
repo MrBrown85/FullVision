@@ -2,6 +2,8 @@
 // routes.tsx. Until a page is built here, its file offers today's FullVision.
 
 import type { AssessmentId, ClassId, QuestionId, StudentId } from '../data-api/ids.ts';
+import type { TabId } from '../features/class-settings/model/tabs.ts';
+
 /** The six pages, in the page switcher's order. */
 export const PAGES = [
   { path: '/dashboard', name: 'Dashboard' },
@@ -15,8 +17,12 @@ export const PAGES = [
 /** Reached from the account menu, not a tab. */
 export const SETTINGS_PAGE = '/settings';
 
-/** A class's own settings: `?manage=<tab>&class=<id>`, the asks today's address has. */
+/** A class's own settings. */
 export const CLASS_SETTINGS_PAGE = '/class-settings';
+
+/** Class Settings at this tab. */
+export const settingsAt = (course: ClassId, manage: TabId): string =>
+  `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage, course }).toString()}`;
 
 /** One student. */
 export const STUDENT_PAGE = '/student';
@@ -57,8 +63,10 @@ export const quizAt = (course: ClassId, open: AssessmentId, asks: QuizAsks = {})
   }).toString()}`;
 };
 
-/** Reached from an assessment: `?class=<id>&assessment=<id>`. */
+/** Reached from an assessment. */
 export const ADD_WORK_PAGE = '/add-work';
+export const addWorkAt = (course: ClassId, assessment: AssessmentId): string =>
+  `${ADD_WORK_PAGE}?${new URLSearchParams({ course, assessment }).toString()}`;
 
 /** Each address that lights a tab, with the tab: its own, or the one another page is under. */
 const LIGHTS: readonly (readonly [address: string, tab: string])[] = [
@@ -95,8 +103,7 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
 }
 
 /** Class Settings on a class's Grading tab, where its categories are. */
-export const categoriesAt = (of: ClassId): string =>
-  `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'grading', class: of }).toString()}`;
+export const categoriesAt = (of: ClassId): string => settingsAt(of, 'grading');
 
 /** The Assignments page with the print box open on a piece of work. */
 export const printAt = (classId: ClassId, print: AssessmentId): string =>

@@ -73,3 +73,19 @@ for (const colorScheme of ['light', 'dark'])
       expect(await top()).toBe(before);
     }
   });
+
+test('a link opens the same class and student whichever way it spells the class', async ({ page }) => {
+  await openDemo(page);
+  await page.evaluate(() =>
+    window.saveCourses({ ...window.COURSES, art: { ...window.COURSES.sci8, id: 'art', name: 'Art 9' } }),
+  );
+  const picker = page.getByRole('complementary', { name: 'Student roster' }).getByLabel('Select course');
+  for (const spelling of ['course', 'class']) {
+    // From another class, by this spelling too.
+    await page.goto(`${NEW_APP}/dashboard?${spelling}=art`);
+    await expect(picker).toHaveValue('art');
+    await page.goto(`${NEW_APP}/student?id=st1&${spelling}=sci8`);
+    await expect(picker).toHaveValue('sci8');
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Cece Adeyemi');
+  }
+});

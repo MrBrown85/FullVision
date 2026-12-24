@@ -1,6 +1,6 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useEffectEvent } from 'react';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -14,17 +14,22 @@ import { useTitle } from './useTitle.ts';
     private note hidden again. */
 export function ObservationsPage() {
   const classId = useDoor(openClassId);
-  const { isOpening, asks } = useAskedOnce('/observations');
+  const { isOpening, asks } = useAskedOnce('/observations', useSearch({ from: '/frame/observations' }));
   useTitle('FullVision — Observations');
   if (isOpening) return null;
   return classId && <ClassObservations key={classId} classId={classId} asks={asks} />;
 }
 
-function ClassObservations({ classId, asks }: { readonly classId: ClassId; readonly asks: URLSearchParams | null }) {
+interface Asks {
+  readonly student?: StudentId | undefined;
+  /** One observation. */
+  readonly ob?: string | undefined;
+}
+
+function ClassObservations({ classId, asks }: { readonly classId: ClassId; readonly asks: Asks | null }) {
   const { picked, pressed, setPicked, press } = usePicking(classId);
   const navigate = useNavigate();
-  const named = asks?.get('student') ?? '';
-  const student = useDoor(() => readStudents(classId, 'lastName').find(({ id }) => id === named));
+  const student = useDoor(() => readStudents(classId, 'lastName').find(({ id }) => id === asks?.student));
   /** A link that names a student does what a press on the name does, once the class is here. */
   const pick = useEffectEvent(() => student && press([student.id], false));
   const isHere = student !== undefined;
@@ -37,7 +42,7 @@ function ClassObservations({ classId, asks }: { readonly classId: ClassId; reado
       students={picked}
       onStudents={setPicked}
       pressed={pressed}
-      asked={asks?.get('ob') ?? null}
+      asked={asks?.ob ?? null}
       onEditStarters={() => void navigate({ to: STARTERS_PAGE }).catch(reportError)}
     />
   );

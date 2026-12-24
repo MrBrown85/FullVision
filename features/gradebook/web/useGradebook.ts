@@ -15,28 +15,29 @@ import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
 import { chips, filteredWork, filtersNow, shownAssessments, shownStudents } from '../model/filters.ts';
+import type { Link } from '../model/link.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
 import { FIRST_CHOICES } from '../model/sheet.ts';
 import type { Show } from '../model/waiting.ts';
 import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
-import { readLink, useLink } from './useLink.ts';
+import { useLink } from './useLink.ts';
 import { useTryAgain } from './useTryAgain.ts';
 
 /** What the teacher has chosen to look at. It lasts while the page is open on one class. */
-function useChoices(classId: ClassId) {
+function useChoices(classId: ClassId, link: Link) {
   const [order, setOrder] = useState<RowOrder>(FIRST_CHOICES.order);
   const [search, setSearch] = useState(FIRST_CHOICES.search);
-  const [filters, setFilters] = useState<Filters>(() => linkedFilters(readLink(), classId, readCompetencies(classId)));
+  const [filters, setFilters] = useState<Filters>(() => linkedFilters(link, classId, readCompetencies(classId)));
   const [chosen, setChosen] = useState<Show>(FIRST_CHOICES.show);
-  useLink(classId, filters);
+  useLink(classId, link, filters);
   return { order, setOrder, search, setSearch, filters, setFilters, chosen, setChosen };
 }
 
-/** The rows and columns on screen, and what the toolbar and the empty page say of them. */
-export function useGradebook(classId: ClassId) {
-  const choices = useChoices(classId);
+/** The rows and columns on screen, and what the toolbar and the empty page say of them. `link` is what the address asks for. */
+export function useGradebook(classId: ClassId, link: Link) {
+  const choices = useChoices(classId, link);
   useEffect(() => showYear(classId), [classId]);
   const { order, search } = choices;
   const filters = useDoor(() => filtersNow(choices.filters));

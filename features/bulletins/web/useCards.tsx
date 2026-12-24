@@ -60,18 +60,25 @@ export function useCards(classId: ClassId, composer: RefObject<ComposerWays | nu
   };
 }
 
+/** What a link to the page asks for: to `write`, or a bulletin's id to `open`, or to say who has `seen` it. */
+export interface BulletinsAsked {
+  readonly write?: string | undefined;
+  readonly open?: string | undefined;
+  readonly seen?: string | undefined;
+}
+
 /** Goes to the bulletin a link names once it is here: scrolled to, outlined for four seconds, and with the keyboard on
     it, or on who has seen it when the link asks for that. */
 export function useArrival(
-  asks: URLSearchParams | null,
+  asks: BulletinsAsked | null,
   feed: BulletinFeed,
   onSeen: (id: string) => void,
 ): string | null {
   const [arrived, setArrived] = useState<string | null>(null);
-  const seen = asks?.get('seen');
-  const id = seen ?? asks?.get('open');
+  const seen = asks?.seen;
+  const id = seen ?? asks?.open;
   const isHere = feed.sections.some(({ cards }) => cards.some(({ bulletin }) => bulletin.id === id));
-  const [answered, setAnswered] = useState<URLSearchParams | null>(null);
+  const [answered, setAnswered] = useState<BulletinsAsked | null>(null);
   if (id && isHere && answered !== asks) {
     setAnswered(asks);
     setArrived(id);
