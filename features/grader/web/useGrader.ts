@@ -14,6 +14,7 @@ import type { GraderPrint, GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import { openOn } from '../model/queue.ts';
+import { useAnswers } from './ReflectionCard.tsx';
 import { useReturning } from './useReturning.ts';
 import type { UndoOne } from './useTold.ts';
 import { useTyped } from './useTyped.ts';
@@ -115,6 +116,7 @@ export function useGrader(props: GraderProps) {
   };
   const { question, ...returning } = useReturning({ place, leave: typed.leave, open, tell });
   const unsubmitting = useUnsubmit();
+  const answers = useAnswers();
   const undoing = useUndo(place, goTo, props);
   const close = () => {
     typed.leave();
@@ -139,6 +141,7 @@ export function useGrader(props: GraderProps) {
       openWork(studentId);
     },
     showFirst,
+    answers,
     ...returning,
     onUnsubmit: unsubmitting.onUnsubmit,
     openPrint: ({ page, asks }: GraderPrint) => window.open(todayAt(page, asks), '_blank', 'noopener'),

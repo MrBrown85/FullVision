@@ -148,7 +148,8 @@ export const cell = { classId: toClassId('c1'), assessmentId: toAssessmentId('es
 const saved = () => ({ saved: true }) as const;
 
 type Door = GraderReads & GraderActs & OfferDoor & ReturnDoor;
-export const madeDoor = (more: Partial<Door> = {}): Door => ({
+/** Nothing in, nothing returned, and every save goes. */
+const QUIET: Door = {
   hasQuiz: () => false,
   hasRowsApart: () => false,
   hidesChecklists: () => false,
@@ -173,6 +174,8 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   readReturnLists: () => null,
   readReturnState: () => null,
   readRevision: () => null,
+  readReflection: () => null,
+  readReportNote: () => null,
   mayRevise: () => false,
   readToReturn: () => null,
   returnWords: count => ({ label: `Return ${count} Graded`, question: `Return ${count} Grades Now?` }),
@@ -195,5 +198,5 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   typeReading: saved,
   typeStatus: saved,
   typeTick: saved,
-  ...more,
-});
+};
+export const madeDoor = (more: Partial<Door> = {}): Door => ({ ...QUIET, ...more });
