@@ -3,14 +3,15 @@
 import { kept, rowKeyOf } from './changes.ts';
 import { fieldsOf, listOf, numberOf } from './check.ts';
 import type { StarterId } from './ids.ts';
+import './layer.ts';
+import { OBS_STARTER_SUGGESTIONS } from '../shared/constants.ts';
 import {
   addObservationTemplates,
   getObservationTemplates,
   moveObservationTemplate,
-  OBS_STARTER_SUGGESTIONS,
   removeObservationTemplate,
   updateObservationTemplate,
-} from './layer.ts';
+} from '../shared/data-observations.ts';
 import type { NewStarter, Starter } from './observations.ts';
 import { toStarter } from './observations.ts';
 

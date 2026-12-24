@@ -6,22 +6,25 @@ import { kept } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
 import { toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
+import './layer.ts';
 import {
-  addCustomTag,
-  addObservationTemplate,
-  addQuickOb,
   CORE_COMPETENCIES,
-  cssColor,
-  getAllQuickObs,
-  getCustomTags,
-  getObservationTemplatesByUse,
-  getSections,
   isReflectionObservation,
   LEARNING_DIMS,
   obsTagColor,
   RELATIONAL_DIMS,
+} from '../shared/constants.ts';
+import { getSections } from '../shared/data-learning-map.ts';
+import {
+  addCustomTag,
+  addObservationTemplate,
+  addQuickOb,
+  getAllQuickObs,
+  getCustomTags,
+  getObservationTemplatesByUse,
   resolveTag,
-} from './layer.ts';
+} from '../shared/data-observations.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 import { readStudents } from './students.ts';
 
 /** Concerns and notes are private: they never print or go home. */

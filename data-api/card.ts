@@ -3,7 +3,8 @@ import { kept } from './changes.ts';
 import { numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { studentCard } from './layer.ts';
+import './layer.ts';
+import { studentCard } from '../shared/student-card.ts';
 
 /** How the grade has moved in a month. */
 interface GradeMove {

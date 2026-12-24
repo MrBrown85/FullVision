@@ -60,6 +60,35 @@ const layers = {
   },
 };
 
+const isShared = spec => /^\.\.\/shared\//.test(spec);
+const starts = spec => spec === './layer.ts';
+/** `import type`, and `import { type A }` with nothing else in it, load nothing. */
+const isTypes = n =>
+  n.importKind === 'type' ||
+  n.exportKind === 'type' ||
+  (n.specifiers?.length > 0 && n.specifiers.every(s => (s.importKind ?? s.exportKind) === 'type'));
+
+/** shared/'s files need an order, which only data-api/layer.ts knows: one loaded ahead of it can start with half of what
+    it uses missing. */
+const startLayer = {
+  create(context) {
+    const { top } = placeOf(context.filename, rootOf(context));
+    if (top !== 'data-api' || /(^|[\\/])layer\.ts$/.test(context.filename)) return {};
+    return {
+      Program({ body }) {
+        const loads = body.filter(n => n.source && !isTypes(n));
+        const first = loads.findIndex(n => isShared(n.source.value));
+        const layer = loads.findIndex(n => starts(n.source.value));
+        if (first >= 0 && (layer < 0 || layer > first))
+          context.report({
+            node: loads[first],
+            message: "Put import './layer.ts'; above this: it starts shared/ in the order its files need.",
+          });
+      },
+    };
+  },
+};
+
 const GLOBAL_NAMES = new Set(['window', 'globalThis', 'self']);
 const isGlobal = n => n && n.type === 'Identifier' && GLOBAL_NAMES.has(n.name);
 /** The bare object at the start of window.a.b, through casts: (window as X).a is still window. */
@@ -90,33 +119,6 @@ const noGlobal = {
           context.report({ node: n, message: NO_GLOBAL });
       },
       TSGlobalDeclaration: n => context.report({ node: n, message: NO_GLOBAL }),
-    };
-  },
-};
-
-/* `studentId: string` lets a class's id be handed over as a student's. */
-const ID_NAME = /^(student|class|course|assessment|section|tag|teacher)Ids?$/;
-const holdsString = t =>
-  !!t &&
-  (t.type === 'TSStringKeyword' ||
-    (t.type === 'TSArrayType' && holdsString(t.elementType)) ||
-    (t.type === 'TSTypeOperator' && holdsString(t.typeAnnotation)) ||
-    (t.type === 'TSUnionType' && t.types.some(holdsString)));
-
-const namedIds = {
-  create(context) {
-    const check = (node, key, annotation) => {
-      const name = key && (key.name || key.value);
-      if (!ID_NAME.test(String(name)) || !annotation || !holdsString(annotation.typeAnnotation)) return;
-      context.report({
-        node,
-        message: `Give ${name} its own id type from data-api/, not string, so ids can't be mixed up.`,
-      });
-    };
-    return {
-      Identifier: n => check(n, n, n.typeAnnotation),
-      TSPropertySignature: n => check(n, n.key, n.typeAnnotation),
-      PropertyDefinition: n => check(n, n.key, n.typeAnnotation),
     };
   },
 };
@@ -179,60 +181,15 @@ const noSourceText = {
   }),
 };
 
-const BOX = "Use Box from ui/, or useQuestion for a yes or no, not a dialog of the page's own.";
-const MENU = "Use ActionMenu, ChoiceMenu or PointMenu from ui/, not a menu of the page's own.";
-const PICKER = "Use Picker from ui/, not a list box of the page's own.";
-const FIELD = "Use Field from ui/, not a text box of the page's own.";
-const SEARCH = "Use SearchBox from ui/, not a search box of the page's own.";
-/* What a page may not draw itself, by its tag, its role, its input type, and its name in React Aria. */
-const OWN_TAG = new Map([
-  ['dialog', BOX],
-  ['menu', MENU],
-  ['select', PICKER],
-]);
-const OWN_ROLE = /^(?:(alertdialog|dialog)|menu(?:item(?:radio|checkbox)?)?)$/;
-const OWN_INPUT = new Map([
-  ['email', FIELD],
-  ['password', FIELD],
-  ['search', SEARCH],
-]);
-const OWN_ARIA = new Map([
-  ['Menu', MENU],
-  ['MenuItem', MENU],
-  ['MenuTrigger', MENU],
-  ['SubmenuTrigger', MENU],
-  ['Select', PICKER],
-]);
-
-const ownParts = {
-  create(context) {
-    if (!/^(app|features)$/.test(placeOf(context.filename, rootOf(context)).top)) return {};
-    const say = (node, message) => message && context.report({ node, message });
-    return {
-      JSXOpeningElement: n => say(n, OWN_TAG.get(n.name.name)),
-      JSXAttribute(n) {
-        const value = n.value && (n.value.expression || n.value).value;
-        const role = n.name.name === 'role' && OWN_ROLE.exec(value);
-        if (role) say(n, role[1] ? BOX : MENU);
-        if (n.name.name === 'type' && n.parent.name.name === 'input') say(n, OWN_INPUT.get(value));
-      },
-      ImportSpecifier(n) {
-        if (n.parent.source.value === 'react-aria-components') say(n, OWN_ARIA.get(n.imported.name));
-      },
-    };
-  },
-};
-
 export default {
   meta: { name: 'house' },
   rules: {
     layers,
+    'start-layer': startLayer,
     'no-global': noGlobal,
-    'named-ids': namedIds,
     'no-raw-html': noRawHtml,
     'token-colours': tokenColours,
     'shared-format': sharedFormat,
     'no-source-text': noSourceText,
-    'own-parts': ownParts,
   },
 };

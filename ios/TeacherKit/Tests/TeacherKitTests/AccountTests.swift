@@ -43,6 +43,33 @@ struct AccountTests {
     #expect(account.sessionJSON() == nil)
   }
 
+  /// The teacher signs out and another signs in, all while a new token is on its way for the first.
+  private func changeTeachers(_ account: Account) async {
+    while server.count("token") == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+    account.signOutHere()
+    server.teacher(["id": "bbbbbbbb-0000-4000-8000-00000000000b", "email": "next@example.ca"])
+    account.signedIn(server.session())
+    server.letGo("token")
+  }
+
+  @Test func aRequestNeverLeavesWithTheNextTeachersLogin() async {
+    let account = account(30)
+    server.hold("token")
+    async let answer = account.send(ask, file: nil)
+    await changeTeachers(account)
+    #expect(await answer.status == 0)
+    #expect(server.count("bootstrap_teacher") == 0)
+  }
+
+  @Test func aNewPasswordNeverGoesToTheNextTeachersAccount() async {
+    let account = account(30)
+    server.hold("token")
+    async let problem = account.changeAccount(#"{"password":"a-new-one"}"#)
+    await changeTeachers(account)
+    #expect(await problem == Auth.noConnection)
+    #expect(server.count("user") == 0)
+  }
+
   /// Each token can be had only once: one thrown away signs the teacher out an hour later.
   @Test func aNameChangedWhileATokenIsComingKeepsBoth() async {
     let account = account(120)

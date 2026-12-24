@@ -15,6 +15,7 @@ interface CalcAssessment {
   dateAssigned?: string;
   date_assigned?: string;
   dueDate?: string;
+  isDraft?: boolean;
   name?: string;
   rubricId?: string;
   rubric_id?: string;

@@ -1,21 +1,20 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { noteChoice } from '../../../data-api/changes.ts';
-import { toClassId, toTagId } from '../../../data-api/ids.ts';
-import {
-  _classUnavailable,
-  _pageLocks,
-  addCustomTag,
-  ClassCopies,
-  COURSES,
-  initData,
-} from '../../../data-api/layer.ts';
-import { addStarter } from '../../../data-api/observations.ts';
-import { readMyStarters, removeStarter } from '../../../data-api/starters.ts';
-import { deleteWords, formOf, readStartersPage } from '../model/myStarters.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { toClassId, toTagId } from '../data-api/ids.ts';
+import '../data-api/layer.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
+import { _classUnavailable } from '../shared/class-state.ts';
+import { _pageLocks } from '../shared/data-class-bundle.ts';
+import { initData } from '../shared/data-class-loading.ts';
+import { addCustomTag } from '../shared/data-observations.ts';
+import { COURSES } from '../shared/data.ts';
+import { addStarter } from '../data-api/observations.ts';
+import { readMyStarters, removeStarter } from '../data-api/starters.ts';
+import { deleteWords, formOf, readStartersPage } from '../features/observations/model/myStarters.ts';
 
 const classId = toClassId('starters');
 const respect = toTagId('respect');
-const kind = { text: 'Kind to a new student', type: 'strength', context: null, tagIds: [respect] } as const;
+const kind = { text: 'Kind to a new student', type: 'strength', context: null, tagIds: [respect] };
 
 beforeEach(async () => {
   Object.assign(COURSES, { [classId]: { id: classId, name: 'Science 8' } });
