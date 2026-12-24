@@ -25,11 +25,11 @@ export function AssignmentCard(props: {
         </Title>
         <div className={css['about']}>
           {card.chips.map(chip => (
-            <CardChip key={chip.look + chip.name} chip={chip} />
+            <CardChip key={chip.look + chip.name} chip={chip} onPress={props.onPress} />
           ))}
           {card.dates && <span className={css['dates']}>{card.dates}</span>}
           {card.counts.map(chip => (
-            <CardChip key={chip.look} chip={chip} />
+            <CardChip key={chip.look} chip={chip} onPress={props.onPress} />
           ))}
         </div>
       </header>

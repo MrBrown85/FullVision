@@ -38,17 +38,20 @@ export function Assignments(props: {
   );
   return (
     <Page title={LABELS.assignments}>
-      {!list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
-      {list.empty && <Nothing {...list.empty} onTryAgain={list.empty.canTryAgain ? trySavingAgain : null} />}
-      {list.hasNone && (
-        <div className={css['start']}>
-          {list.mayMakeQuiz && (
-            <a className={css['quiz']} href={props.quizPage}>
-              + {LABELS.newQuiz}
-            </a>
+      {list.mayMake && !list.hasNone && <div className={css['bar']}>{newAssessment}</div>}
+      {list.empty && (
+        <Nothing {...list.empty} onTryAgain={list.empty.canTryAgain ? trySavingAgain : null}>
+          {list.hasNone && (
+            <div className={css['start']}>
+              {list.mayMakeQuiz && (
+                <a className={css['quiz']} href={props.quizPage}>
+                  + {LABELS.newQuiz}
+                </a>
+              )}
+              {newAssessment}
+            </div>
           )}
-          {newAssessment}
-        </div>
+        </Nothing>
       )}
       {list.folders.map(folder => (
         <FolderOf key={folder.key} folder={folder} onPress={() => onFolder(folder)}>

@@ -35,7 +35,7 @@ import {
   withNewTag,
 } from '../../features/observations/model/draft.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
-import { listOf, pressCard, pressFolder, readWorkList } from '../../features/assignments/model/list.ts';
+import { pressCard, pressFolder, readWorkList } from '../../features/assignments/model/list.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -87,7 +87,6 @@ globalThis.FullVisionRules = {
   flaggedWords,
   reportTyped,
   report,
-  listOf,
   pressCard,
   pressFolder,
   readWorkList,

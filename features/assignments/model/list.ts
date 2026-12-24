@@ -108,6 +108,8 @@ export interface WorkList {
   readonly loose: readonly WorkCard[];
   /** The class is known to have none, so the page offers to make the first. */
   readonly hasNone: boolean;
+  /** Not while the page says the class didn't load. */
+  readonly mayMake: boolean;
   /** A quiz is for students with a page to take it on. */
   readonly mayMakeQuiz: boolean;
 }
@@ -236,7 +238,7 @@ export function listOf(listed: WorkListed, asked: WorkAsked): WorkList {
   const { assignments, modules, studentsHavePage: mayMakeQuiz } = listed;
   const cards = assignments.map(work => ({ in: work.moduleId, card: toCard(work, listed, asked) }));
   const empty = assignments.length ? null : EMPTY[listed.state];
-  const offers = { hasNone: empty === NONE, mayMakeQuiz };
+  const offers = { hasNone: empty === NONE, mayMake: empty !== FAILED, mayMakeQuiz };
   if (!modules.length) return { empty, folders: [], loose: cards.map(({ card }) => card), ...offers };
   const known = new Set<string>(modules.map(({ id }) => id));
   const inFolder = (key: string) =>

@@ -6,7 +6,6 @@ extension Rules {
   public typealias Added = Door.Added
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
-  public typealias Assignment = Door.Assignment
   public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
@@ -18,7 +17,6 @@ extension Rules {
   public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
-  public typealias ClassState = Door.ClassState
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias KeptPrinting = Door.KeptPrinting
@@ -1068,24 +1066,8 @@ extension Rules {
     public let folders: [WorkFolder]
     public let loose: [WorkCard]
     public let hasNone: Bool
+    public let mayMake: Bool
     public let mayMakeQuiz: Bool
-  }
-
-  public struct WorkListed: Codable, Hashable, Sendable {
-    public var state: ClassState
-    public var assignments: [Assignment]
-    public var modules: [Module]
-    public var closed: [String]
-    public var today: String
-    public var studentsHavePage: Bool
-    public init(state: ClassState, assignments: [Assignment], modules: [Module], closed: [String], today: String, studentsHavePage: Bool) {
-      self.state = state
-      self.assignments = assignments
-      self.modules = modules
-      self.closed = closed
-      self.today = today
-      self.studentsHavePage = studentsHavePage
-    }
   }
 
   public struct WorkNamed: Decodable, Hashable, Sendable, Identifiable {
@@ -1307,7 +1289,6 @@ extension Rules {
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
-  public func listOf(_ listed: WorkListed, asked: WorkAsked) async throws -> WorkList { try await ask("listOf", listed, asked) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }

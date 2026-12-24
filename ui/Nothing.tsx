@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { LABELS } from './labels.ts';
 import css from './Nothing.module.css';
 
@@ -7,6 +8,8 @@ export function Nothing(props: {
   readonly hint: string;
   /** Null when it did load. */
   readonly onTryAgain: (() => void) | null;
+  /** What to do about there being none, under the words. */
+  readonly children?: ReactNode;
 }) {
   return (
     <div className={css['nothing']} role={props.onTryAgain ? 'alert' : undefined}>
@@ -17,6 +20,7 @@ export function Nothing(props: {
           {LABELS.tryAgain}
         </button>
       )}
+      {props.children}
     </div>
   );
 }

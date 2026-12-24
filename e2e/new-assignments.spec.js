@@ -92,6 +92,10 @@ test.describe('in Demo Mode', () => {
     const { x, y, width, height } = await quiz.getByText('25 Returned').boundingBox();
     await page.mouse.click(x + width / 2, y + height / 2);
     await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'true');
+    // So does a press on one with a tip, which goes.
+    await points.click();
+    await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'false');
+    await expect(tip).toHaveCount(0);
   });
 
   test('closes and opens a folder, closing the cards in it, and keeps it closed on the next visit (F9 F10)', async ({
@@ -160,7 +164,8 @@ async function openWith(page, made) {
     const courses = list.map(({ id, name }) => [id, { id, name, gradingSystem: 'proficiency' }]);
     localStorage.setItem('gb-courses', JSON.stringify(Object.fromEntries(courses)));
     localStorage.setItem('gb-config', JSON.stringify({ activeCourse: list[0].id }));
-    for (const { id, assessments } of list) {
+    for (const { id, assessments, config } of list) {
+      if (config) localStorage.setItem(`gb-courseconfig-${id}`, JSON.stringify(config));
       localStorage.setItem(`gb-assessments-${id}`, JSON.stringify(assessments));
       localStorage.setItem(`gb-students-${id}`, localStorage.getItem('gb-students-sci8'));
     }
@@ -210,6 +215,22 @@ test('a class’s page never shows another class’s work, and a class with none
   await classes(page).selectOption('First Class');
   await expect(cards(page).getByRole('heading')).toHaveText(['Tide Pools', 'Rock Cycle']);
   await expect(opener(page, 'Tide Pools')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a class with none offers the first to make, and a quiz once its students have their page (D26)', async ({
+  page,
+}) => {
+  await openWith(page, [
+    { id: 'first', name: 'First Class', assessments: [], config: { student_page_enabled: true } },
+    { id: 'second', name: 'Second Class', assessments: [] },
+  ]);
+  const quiz = page.getByRole('link', { name: '+ New Quiz in Today’s FullVision' });
+  const add = page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' });
+  await expect(quiz).toHaveAttribute('href', TODAYS + 'first');
+  await expect(add).toHaveAttribute('href', TODAYS + 'first&new=1');
+  await classes(page).selectOption('Second Class');
+  await expect(add).toHaveAttribute('href', TODAYS + 'second&new=1');
+  await expect(quiz).toHaveCount(0);
 });
 
 test('an open card stays open, with the keyboard on it, when the server names new work', async ({ page }) => {
@@ -265,6 +286,7 @@ test('never calls work that did not load none, and Try Again finds out (D26)', a
   await openSignedIn(page, {}, true);
   await expect(page.getByRole('alert')).toContainText('Assignments Didn’t Load');
   await expect(page.getByText('No Assessments Yet')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' })).toHaveCount(0);
   await page.evaluate(() => (window.__e2eFailReads = false));
   await page.getByRole('button', { name: 'Try Again', exact: true }).click();
   await expect(page.getByText('No Assessments Yet')).toBeVisible();

@@ -160,6 +160,19 @@ it('says a class with none has none, with what to do next (D26)', () => {
   expect(listOf(listed(works), NOTHING_ASKED).empty).toBeNull();
 });
 
+it('offers a quiz only to a class whose students have their page to take it on (D26)', () => {
+  expect(listOf(listed([]), NOTHING_ASKED).mayMakeQuiz).toBe(true);
+  expect(listOf(listed([], { studentsHavePage: false }), NOTHING_ASKED).mayMakeQuiz).toBe(false);
+});
+
+it('offers to make work except where it says the class did not load', () => {
+  const mayMake = (state: ClassState, assignments: readonly Assignment[] = []) =>
+    listOf(listed(assignments, { state }), NOTHING_ASKED).mayMake;
+  expect((['here', 'offline', 'coming', 'unchecked'] as const).map(state => mayMake(state))).not.toContain(false);
+  expect(mayMake('failed')).toBe(false);
+  expect(mayMake('failed', works)).toBe(true); // the copy kept here shows
+});
+
 it('never says a class has none while it is still opening, or when it could not be loaded', () => {
   expect(listOf(listed([], { state: 'coming' }), NOTHING_ASKED).empty).toBeNull();
   expect(listOf(listed([], { state: 'failed' }), NOTHING_ASKED).empty).toMatchObject({
