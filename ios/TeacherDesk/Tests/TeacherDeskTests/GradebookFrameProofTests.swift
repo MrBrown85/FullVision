@@ -302,54 +302,6 @@ extension GradebookFrameProofTests {
     }
   }
 
-  // A6: so is a score typed just as the page is left, before its box is up. Nothing here keeps the grid.
-  @Test func savesAScoreTypedAsThePageIsLeft() async throws {
-    let page = try await demo()
-    defer { page.close() }
-    let (desk, classId) = (page.desk, try #require(page.desk.classId))
-    try await until { page.sheet?.rows.isEmpty == false }
-    let sheet = try #require(page.sheet)
-    let column = try #require(
-      sheet.pieces.firstIndex { $0.assessment.scoring == .levels && !$0.assessment.onRubric })
-    let (student, work) = (sheet.rows[0].student.id, sheet.pieces[column].assessment.id)
-    func level() async throws -> Double {
-      try await desk.door.readCellShown(classId, studentId: student, assessmentId: work).level
-    }
-    #expect(try await level() != 1)
-    page.grid?.choose(Rules.Place(row: 0, column: Double(column)))
-    // The key has its turn only once the page has gone.
-    page.grid?.model.inTurn { try? await until { page.grid == nil } }
-    page.grid?.send(GridKey(name: "1"))
-    desk.place = .page(.dashboard)
-    try await until { try await level() == 1 }
-  }
-}
-
-/// Has the keyboard, and won't give it up.
-private final class KeepsTheKeyboard: NSView {
-  convenience init(in window: NSWindow?) {
-    self.init(frame: .zero)
-    window?.contentView?.addSubview(self)
-    window?.makeFirstResponder(self)
-  }
-  override var acceptsFirstResponder: Bool { true }
-  override func resignFirstResponder() -> Bool { false }
-}
-
-extension GradebookFrameProofTests {
-  /// What keeps the keyboard from the box, for as long as it is held: a view that won't give it up, or another test's
-  /// window with its turn to type, which is how a test's box can go without it.
-  private func keepsTheKeyboard(when changed: String, from window: NSWindow?) async throws -> NSResponder? {
-    switch changed {
-    case "page, without the keyboard": return KeepsTheKeyboard(in: window)
-    case "page, another window typing":
-      let other = NSWindow()
-      try await TypingTurn.take(other)
-      return other
-    default: return nil
-    }
-  }
-
   // A6: so is a score typed just as the page is left, or the tab changed, before its box is up. Nothing here keeps
   // the grid.
   @Test(arguments: ["page", "view"]) func savesAScoreTypedAsThePageIsLeft(when changed: String) async throws {
