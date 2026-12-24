@@ -22,7 +22,7 @@ import { getRubricById } from '../shared/data-rubrics.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import { GraderWork } from '../shared/grader.ts';
 import { pieceOf } from './piece.ts';
-import type { HandedIn } from './studentHandIns.ts';
+import type { HandedInWork } from './studentHandIns.ts';
 import { markOf, readHandedIn } from './studentHandIns.ts';
 
 /** Whether there is a wall: the work takes something from students, or something is in. */
@@ -86,7 +86,7 @@ export interface WallRow extends WallMark {
   readonly state: 'toGrade' | 'notIn' | null;
   readonly isDraft: boolean;
   /** Null with nothing in. */
-  readonly handedIn: HandedIn | null;
+  readonly handedIn: HandedInWork | null;
   /** Students graded together are one piece of work to grade, and share this. '' for one on their own. */
   readonly together: string;
 }

@@ -27,7 +27,8 @@ export const PARTS = [
   { id: 'support', name: 'Support', steps: ['support'] },
   { id: 'closing', name: 'Closing', steps: ['closer'] },
 ] as const;
-export type PartId = (typeof PARTS)[number]['id'];
+export type PartId =
+  'grade' | 'bestPiece' | 'strengths' | 'habits' | 'notHandedIn' | 'nextStep' | 'support' | 'closing';
 
 const OPENED_BY: Readonly<Partial<Record<BoxKey, PartId>>> = {
   grade: 'grade',
@@ -44,7 +45,7 @@ export const partOfStep = (step: string | null): PartId | null =>
   PARTS.find(({ steps }) => (steps as readonly string[]).includes(step ?? ''))?.id ?? null;
 export const partName = (part: PartId): string => PARTS.find(({ id }) => id === part)?.name ?? '';
 
-export interface BankLine {
+export interface BankSentenceShown {
   readonly id: string;
   /** The case it stands under. */
   readonly caseId: string;
@@ -63,7 +64,7 @@ export interface BankCase {
   readonly name: string;
   /** One of the student's own, so it starts open. */
   readonly isOwn: boolean;
-  readonly lines: readonly BankLine[];
+  readonly lines: readonly BankSentenceShown[];
 }
 
 export interface BankView {
@@ -97,7 +98,7 @@ function classCases(desk: Desk, { part, search }: BankAsk, course: string): Bank
     desk.rows.some(row => row.step === LINE_STEPS[kind] && row.text === text);
   const plain = { caseId: 'class', fits: true, uses: 0, isYours: false, isForAny: false };
   const closing = lineOfClass(desk, 'closing');
-  const lines: BankLine[] =
+  const lines: BankSentenceShown[] =
     part === 'support'
       ? supportMenu(desk)
           .choices.filter(({ isOn }) => isOn)
@@ -140,7 +141,7 @@ export function readBank(desk: Desk, ask: BankAsk, course: string): BankView {
   const uses = usesOf(desk);
   const isIn = new Set(rows.flatMap(({ id, from }) => [id, from]));
   const wanted = search.trim().toLowerCase();
-  const lines = inPart.flatMap((sentence): readonly BankLine[] => {
+  const lines = inPart.flatMap((sentence): readonly BankSentenceShown[] => {
     const isFit = commentBank().fits(sentence, context);
     const at = engine()
       .casesOfSentence(part, sentence)
@@ -175,7 +176,7 @@ export function readBank(desk: Desk, ask: BankAsk, course: string): BankView {
 /** The lines under their cases, the least used first. One that reads the same under two is listed once. `emptyHabits`:
     a habit at a rating stays with nothing in it: every one, or only the student's own. Null for none. */
 function filed(
-  lines: readonly BankLine[],
+  lines: readonly BankSentenceShown[],
   cases: readonly Case[],
   own: ReadonlySet<string>,
   emptyHabits: boolean | null,
@@ -216,7 +217,7 @@ const usualPlace = (rows: readonly Row[], step: string): number =>
   rows.map(row => row.step !== null && stepAt(row.step) <= stepAt(step)).lastIndexOf(true) + 1;
 
 /** Adds the sentence, and takes no other's place. `gap`: how many sentences come before it, null for its usual place. */
-export function putFromBank(desk: Desk, { id, text, fits }: BankLine, gap: number | null): string {
+export function putFromBank(desk: Desk, { id, text, fits }: BankSentenceShown, gap: number | null): string {
   const { rows, context } = desk;
   const sentence = sentenceNamed(id, context);
   const step = sentence && commentBank().stepOf(sentence);
@@ -227,7 +228,7 @@ export function putFromBank(desk: Desk, { id, text, fits }: BankLine, gap: numbe
 }
 
 /** Takes a sentence out from its line in the bank. */
-export function takeFromBank(desk: Desk, line: BankLine, part: PartId): Told | null {
+export function takeFromBank(desk: Desk, line: BankSentenceShown, part: PartId): Told | null {
   const isOne = (row: Row) =>
     line.caseId === 'class'
       ? partOfStep(row.step) === part && row.text === line.text

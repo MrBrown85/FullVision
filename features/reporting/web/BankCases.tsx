@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { dropOwn } from '../../../data-api/ownSentences.ts';
 import { Icon } from '../../../ui/Icon.tsx';
-import type { BankCase, BankLine, BankView } from '../model/bank.ts';
+import type { BankCase, BankSentenceShown, BankView } from '../model/bank.ts';
+import { putTip, takeOutTip, usedInClass } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './BankCases.module.css';
 import { Chip } from './Chip.tsx';
 import { useWriting } from './writing.ts';
 
 interface Doing {
-  readonly onUse: (line: BankLine) => void;
-  readonly onTakeOut: (line: BankLine) => void;
+  readonly onUse: (line: BankSentenceShown) => void;
+  readonly onTakeOut: (line: BankSentenceShown) => void;
 }
 
 /** The sentences under the case each is for. The student's own cases start open, and a search opens every one with a
@@ -71,19 +72,14 @@ function Case(props: Doing & { readonly of: BankCase; readonly isOpen: boolean; 
   );
 }
 
-function Sentence({ line, onUse, onTakeOut }: Doing & { readonly line: BankLine }) {
+function Sentence({ line, onUse, onTakeOut }: Doing & { readonly line: BankSentenceShown }) {
   const { studentName } = useWriting();
   const { text, uses, fits } = line;
-  const tip = fits
-    ? `Puts this sentence in ${studentName}’s comment.`
-    : `Puts this sentence in ${studentName}’s comment as written, as your own sentence. It may not match ${studentName}’s marks, so check it.`;
   return (
     <li className={css['line']} data-in={line.isIn || undefined} data-sentence={line.id}>
       <span className={css['text']}>{text}</span>
       {line.isYours && <Chip look="own">{line.isForAny ? LABELS.forAny : LABELS.yours}</Chip>}
-      {uses > 0 && (
-        <Chip title={`Used for ${uses} other ${uses === 1 ? 'student' : 'students'} in this class`}>{uses}</Chip>
-      )}
+      {uses > 0 && <Chip title={usedInClass(uses)}>{uses}</Chip>}
       {line.isIn ? (
         <>
           <Chip look="own">{LABELS.inTheComment}</Chip>
@@ -91,14 +87,14 @@ function Sentence({ line, onUse, onTakeOut }: Doing & { readonly line: BankLine 
             type="button"
             className={css['use']}
             aria-label={LABELS.takeOut}
-            title={`Takes this sentence out of ${studentName}’s comment.`}
+            title={takeOutTip(studentName)}
             onClick={() => onTakeOut(line)}
           >
             {LABELS.remove}
           </button>
         </>
       ) : (
-        <button type="button" className={css['use']} title={tip} onClick={() => onUse(line)}>
+        <button type="button" className={css['use']} title={putTip(studentName, fits)} onClick={() => onUse(line)}>
           {LABELS.useIt}
         </button>
       )}

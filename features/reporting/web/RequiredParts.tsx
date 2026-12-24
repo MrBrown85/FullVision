@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { RequiredPart } from '../model/basis.ts';
 import { partOfStep } from '../model/bank.ts';
 import { dayNamed, deadlineOf } from '../model/deadline.ts';
+import { partSentence } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import { writeSentence } from '../model/act.ts';
 import type { BoxKey } from '../model/parts.ts';
@@ -47,7 +48,7 @@ function WriteIt({ part, box }: { readonly part: RequiredPart; readonly box: Box
   if (!isOpen) {
     return (
       <button type="button" className={css['write']} title={part.source} onClick={() => setIsOpen(true)}>
-        {`+ ${part.name} Sentence`}
+        {partSentence(part.name)}
       </button>
     );
   }

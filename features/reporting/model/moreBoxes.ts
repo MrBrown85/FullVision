@@ -5,7 +5,7 @@ import { commentBank } from '../../../data-api/commentEngine.ts';
 import { readOwedWork } from '../../../data-api/commentFacts.ts';
 import { readAttendance } from '../../../data-api/commentSaved.ts';
 import type { Answer } from '../../../data-api/commentVoice.ts';
-import type { BoxParts, Chip, Fact } from './facts.ts';
+import type { BoxParts, FactChip, Fact } from './facts.ts';
 import { linesFor, PLAIN_FACT, skillFact, skillHead, skillSaid } from './facts.ts';
 import type { ClassLineKind } from './classLines.ts';
 import { lineFor, lineOfClass, LINE_STEPS } from './classLines.ts';
@@ -66,7 +66,7 @@ function answerFact(answer: Answer, { desk }: Sheet, mine: readonly Line[]): Fac
   const lines = mine.filter(({ at }) => desk.rows[at]?.words === key);
   const plain = text.replace(/[“”"]/g, '').replace(/[.\s]+$/, '');
   const isSaid = !isPrivate && (lines.length > 0 || desk.rows.some(row => row.text.includes(plain)));
-  const chip: Chip = isPrivate ? { text: 'Private', look: 'plain' } : { text: 'In the Comment', look: 'said' };
+  const chip: FactChip = isPrivate ? { text: 'Private', look: 'plain' } : { text: 'In the Comment', look: 'said' };
   return {
     ...PLAIN_FACT,
     id: `voice:${key}`,
@@ -129,7 +129,7 @@ function nextBox(sheet: Sheet, mine: readonly Line[]): BoxParts {
     head: skillHead(desk, mine.length ? skillSaid(desk, mine) : chosen),
     facts: [
       ...low.map(({ key, name, rating }, i): Fact => {
-        const chips: readonly Chip[] = [{ text: 'Work Habit', look: 'plain' }];
+        const chips: readonly FactChip[] = [{ text: 'Work Habit', look: 'plain' }];
         return { ...PLAIN_FACT, id: `low:${key}`, name, chips, value: ratingWord(rating), lines: lines[i] ?? [] };
       }),
       ...skills.map((skill, i) => skillFact(sheet, skill, 'next', lines[low.length + i] ?? [])),

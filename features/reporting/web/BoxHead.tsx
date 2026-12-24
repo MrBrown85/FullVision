@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BoxView } from '../model/boxes.ts';
+import { areInComment } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { BoxKey } from '../model/parts.ts';
 import { Chip } from './Chip.tsx';
@@ -38,7 +39,7 @@ export function BoxHead(props: { readonly view: BoxView; readonly isOpen: boolea
         <span className={css['name']}>{view.name}</span>
         {view.key === 'observations' && <Chip title={LABELS.onlyYouTip}>{LABELS.onlyYou}</Chip>}
         {view.head && <span className={css['fact']}>{view.head}</span>}
-        {view.said > 0 && <Chip look="own">{`${view.said} ${LABELS.areIn}`}</Chip>}
+        {view.said > 0 && <Chip look="own">{areInComment(view.said)}</Chip>}
         <span className={css['arrow']}>
           <Drawn size={12} d="M4 6l4 4 4-4" />
         </span>

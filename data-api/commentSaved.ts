@@ -24,7 +24,7 @@ export interface CommentPlace {
 
 export const BASES = ['grade', 'ie', 'language_goals', 'iep_goals'] as const;
 /** What the student is reported on: a letter grade, IE, or goals in place of one. */
-export type Basis = (typeof BASES)[number];
+export type Basis = 'grade' | 'ie' | 'language_goals' | 'iep_goals';
 
 /** What a comment was built from, kept with it, and what the teacher settled about it. */
 export type CommentRecord = Partial<CbMeta> & {

@@ -1,4 +1,5 @@
 import { takeWay } from '../model/act.ts';
+import { usedInClass } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Line } from '../model/lines.ts';
 import { otherWays } from '../model/say.ts';
@@ -16,11 +17,7 @@ export function OtherWays({ line, onClose }: { readonly line: Line; readonly onC
       {ways.map(way => (
         <li key={way.row.id} className={css['way']}>
           <span className={css['wayText']}>{way.row.text}</span>
-          {way.uses > 0 && (
-            <Chip title={`Used for ${way.uses} other ${way.uses === 1 ? 'student' : 'students'} in this class`}>
-              {way.uses}
-            </Chip>
-          )}
+          {way.uses > 0 && <Chip title={usedInClass(way.uses)}>{way.uses}</Chip>}
           <button
             type="button"
             className={css['button']}

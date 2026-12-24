@@ -14,7 +14,18 @@ export const BOXES = [
   { key: 'class', name: 'For the Class' },
   { key: 'yours', name: 'Your Sentences' },
 ] as const;
-export type BoxKey = (typeof BOXES)[number]['key'];
+export type BoxKey =
+  | 'grade'
+  | 'best'
+  | 'strength'
+  | 'habits'
+  | 'attendance'
+  | 'voice'
+  | 'observations'
+  | 'missing'
+  | 'next'
+  | 'class'
+  | 'yours';
 
 const IN_BOX: Readonly<Record<string, BoxKey>> = {
   grade: 'grade',
