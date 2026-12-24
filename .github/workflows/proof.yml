@@ -3,6 +3,7 @@ name: Proof run
 # Named test files on one pushed commit, on GitHub's machines instead of Colin's Mac. Only by hand, through
 # scripts/proof.mjs, which waits and exits with the result. Not a check: nothing waits on it to merge. Tests that fail
 # leave the run green: GitHub pins it to main's last commit, and many are meant to fail.
+# Or, for `swift`: does the commit's Swift build, with its tests? It runs none of them.
 on:
   workflow_dispatch:
     inputs:
@@ -10,11 +11,13 @@ on:
         description: The commit or branch
         required: true
       kind:
-        description: Unit (Vitest) or browser (Playwright, Chrome)
+        description: Unit (Vitest), browser (Playwright, Chrome) or swift (build only)
         type: choice
-        options: [unit, browser]
+        options: [unit, browser, swift]
       files:
-        description: The test files, as JSON (["tests/a.test.js"]). Each gets a machine. [""] is every file.
+        description: >-
+          The test files, as JSON (["tests/a.test.js"]). Each gets a machine. [""] is every file.
+          For swift, any of ["mac", "students", "teachers"].
         required: true
       grep:
         description: Only the tests whose titles match
@@ -33,6 +36,7 @@ concurrency:
 
 jobs:
   proof:
+    if: inputs.kind != 'swift'
     name: ${{ matrix.file || inputs.grep }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -102,5 +106,78 @@ jobs:
           name: ran-${{ strategy.job-index }}
           path: |
             ran.json
+            code.txt
+          retention-days: 1
+
+  # The commands are here and not in a script, because the commit asked about may be older than any script.
+  swift:
+    if: inputs.kind == 'swift'
+    name: ${{ matrix.app }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # The account has five Macs at once and pull requests need them first: one for each run, and scripts/proof.mjs
+      # keeps to two runs.
+      max-parallel: 1
+      matrix:
+        app: ${{ fromJSON(inputs.files) }}
+    env:
+      REF: ${{ inputs.ref }}
+      APP: ${{ matrix.app }}
+      NO_COLOR: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the names asked for
+        run: |
+          [[ "$REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]
+          [[ "$APP" =~ ^(mac|students|teachers)$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      # The Swift that asks the pack, which is never committed.
+      - run: node scripts/door-swift.mjs
+      # By itself, so a download that fails is not taken for code that does not build.
+      - name: Fetch the packages
+        run: |
+          case "$APP" in
+            mac)
+              for package in TeacherKit TeacherDesk; do
+                xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
+              done ;;
+            students) xcodebuild -resolvePackageDependencies -project ios/StudentApp.xcodeproj -derivedDataPath ios/build ;;
+            teachers) xcodebuild -resolvePackageDependencies -project ios/TeacherApp.xcodeproj -derivedDataPath ios/build ;;
+          esac
+      - name: Build it with its tests
+        run: |
+          packages() {
+            for package in TeacherKit TeacherDesk; do
+              xcrun swift build --build-tests --package-path "ios/$package" --scratch-path "ios/build/$package" || return
+            done
+          }
+          # As ios/test.sh builds it, but for no phone in particular, so no simulator starts.
+          app() {
+            xcodebuild build-for-testing -project "ios/$1.xcodeproj" -scheme "$1" -derivedDataPath ios/build \
+              -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation ONLY_ACTIVE_ARCH=YES ARCHS=arm64
+          }
+          code=0
+          case "$APP" in mac) packages ;; students) app StudentApp ;; teachers) app TeacherApp ;; esac > build.txt 2>&1 || code=1
+          cat build.txt
+          echo "$code" > code.txt
+          # A missing symbol's name is on the lines after its error.
+          { LC_ALL=C grep 'error:' build.txt | sort -u; LC_ALL=C grep -A 6 'Undefined symbols' build.txt; } > errors.txt || true
+          [ "$code" = 0 ] || echo '::warning::It does not build. The run is green all the same: scripts/proof.mjs gives the result.'
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}
+          path: |
+            errors.txt
             code.txt
           retention-days: 1
