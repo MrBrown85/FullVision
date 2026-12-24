@@ -68,7 +68,9 @@ struct ObservationsWriteTests {
     defer { page.close() }
     try await soon { model.cards.count == 2 }
     let card = try #require(model.cards.first { $0.isCovered })
-    try page.spoken.press("\(Labels.editFor) \(card.name)")
+    let opens = "\(Labels.editFor) \(card.name)"
+    try await soon { page.spoken.canPress(opens) }
+    try page.spoken.press(opens)
     let window = page.spoken.window
     try await soon { window.attachedSheet != nil && page.has(Shared.hidden) }
     #expect(!page.has("secret"))
@@ -81,6 +83,8 @@ struct ObservationsWriteTests {
     try await soon { model.acts.editing != nil }
     model.acts.editing?.now.text = "Put another way."
     model.acts.editing?.save()
+    // What is read is the window until it has gone.
+    try await soon { window.attachedSheet == nil }
     try await page.shows("Put another way.")
     #expect(page.has("Another's.") && !page.has("A secret."))
     try await until { mac.server.count("update_observation") == 1 }

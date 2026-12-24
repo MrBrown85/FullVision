@@ -195,7 +195,11 @@ struct GroupsCard: View {
     VStack(spacing: Look.space1) {
       HStack(spacing: -6) {
         ForEach(Array(says.members.enumerated()), id: \.offset) { member in
-          Initials(initials: member.element.initials, colour: member.element.colour)
+          Text(member.element.initials)
+            .fontWeight(.bold)
+            .foregroundStyle(Look.onFill)
+            .frame(width: 28, height: 28)
+            .background(Look.colour(member.element.colour), in: .circle)
             .overlay { Circle().stroke(Look.surface, lineWidth: 2) }
         }
       }

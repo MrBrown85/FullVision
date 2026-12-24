@@ -18,6 +18,13 @@ final class WriteCommentsModel {
   let classId: Door.ClassId
   private(set) var page: Rules.WriteCommentsPage?
   private(set) var card: Rules.CommentOnCard?
+  /// This report's own words. '' while an earlier report's show, and until any are written.
+  var words: String {
+    guard card?.earlier.isEmpty == true else { return "" }
+    return page?.shown?.comment.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+  }
+  /// Those that can be copied: not while their pronouns may be out of date.
+  var copies: String { page?.shown?.comment.mayHaveOldPronouns == true ? "" : words }
   /// The report whose comment shows on the card. '' for the one worked on.
   var tab = ""
   private(set) var isCopied = false
@@ -67,11 +74,8 @@ final class WriteCommentsModel {
 
   func tryAgain() { Task { try? await desk.door.trySavingAgain() } }
 
-  /// This report's own comment, as it is shown and copied.
-  var ownWords: String? { card?.earlier.isEmpty == true ? page?.shown?.comment.text : nil }
-
   func copy() {
-    guard let words = ownWords, !words.isEmpty, Clipboard.put(words) else { return }
+    guard !copies.isEmpty, Clipboard.put(copies) else { return }
     isCopied = true
     Task {
       try? await Task.sleep(for: .milliseconds(1600))
