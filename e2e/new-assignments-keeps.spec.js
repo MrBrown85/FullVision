@@ -69,9 +69,10 @@ test('Bulk Edit keeps its ticks between views and lets them go with the page, an
   await view(page, 'Bulk Edit').click();
   const ticks = page.getByRole('row').getByRole('checkbox');
   const bar = page.getByRole('group', { name: 'Change the ticked assessments' });
-  await ticks.nth(1).check();
-  await ticks.nth(2).check();
+  for (const name of [LAB, 'Data Patterns Quick Check'])
+    await page.getByRole('checkbox', { name: `Select ${name}` }).check();
   await expect(bar.getByRole('button')).toHaveText([
+    'Assign',
     'Set Category',
     'Set Module',
     'Late Work…',

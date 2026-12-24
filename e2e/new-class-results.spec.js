@@ -239,6 +239,9 @@ test('a score changes it at once, and it keeps its place and its pick (B8)', asy
   await expect(heading(page, 'Scored 8 · 8')).toBeVisible();
   await expect(button(page, '8 students scored 8')).toHaveAttribute('aria-pressed', 'true');
   // Changed again with the panel scrolled and the keyboard in it.
+  await page.goto(NEW_APP + '/gradebook');
+  await open(page, POINTS);
+  await button(page, '8 students scored 8').click();
   const all = panel(page).getByRole('link', { name: 'See All' });
   await all.scrollIntoViewIfNeeded();
   await all.focus();

@@ -29,6 +29,7 @@ for (const colorScheme of ['light', 'dark'])
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
     await openPage(page);
+    // Asked again while a colour is still on its way.
     const faint = async () => {
       const { violations } = await new AxeBuilder({ page })
         // The student list beside it is every page's, and its grades have a colour of their own to settle.
@@ -41,23 +42,23 @@ for (const colorScheme of ['light', 'dark'])
     };
     await title(page).click();
     await expect(card(page).locator('[data-row]').first()).toBeVisible();
-    expect(await faint(), 'a rubric card').toEqual([]);
+    await expect.poll(faint, 'a rubric card').toEqual([]);
     await title(page).click();
     await menu(page, /^Print Rubrics/);
     await expect(page.getByRole('dialog', { name: 'Print Rubrics' })).toBeVisible();
-    expect(await faint(), 'Print Rubrics').toEqual([]);
+    await expect.poll(faint, 'Print Rubrics').toEqual([]);
     await page.keyboard.press('Escape');
     await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Rubrics' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    expect(await faint(), 'the Rubric Bank').toEqual([]);
+    await expect.poll(faint, 'the Rubric Bank').toEqual([]);
     await page.keyboard.press('Escape');
     await page.getByRole('tab', { name: 'Calendar' }).click();
     await page.locator('[data-bar]').first().click();
-    expect(await faint(), 'the calendar').toEqual([]);
+    await expect.poll(faint, 'the calendar').toEqual([]);
     await page.getByRole('tab', { name: 'Bulk Edit' }).click();
     await expect(page.getByRole('row').nth(2)).toBeVisible();
-    expect(await faint(), 'Bulk Edit').toEqual([]);
+    await expect.poll(faint, 'Bulk Edit').toEqual([]);
   });
 
 test('a window and the form open and can be used while animations are stuck (N35)', async ({ page }) => {

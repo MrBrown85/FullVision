@@ -29,6 +29,7 @@ test('student work starts open to late work and to feedback, and is stored as it
   const close = page.getByLabel('Assignment Close Date (Optional)');
   const make = async name => {
     await title(page).fill(name);
+    await page.getByRole('group', { name: 'Scoring' }).getByRole('button', { name: 'Points' }).click();
     await page.getByLabel('Category', { exact: true }).selectOption('Labs & Investigations');
     await yesNo(page, 'Do Students Send You Their Work?').getByRole('button', { name: 'Yes' }).click();
   };
