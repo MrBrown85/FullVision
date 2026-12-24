@@ -15,6 +15,10 @@ const typed = new Map<string, TermsDraft>();
 /** Whether a class has terms typed and not saved. */
 export const hasTypedTerms = (firstId: string): boolean => typed.get(firstId)?.isChanged === true;
 
+/** Whether any class has, which leaving Class Settings would lose. */
+export const hasAnyTypedTerms = (): boolean => [...typed.values()].some(({ isChanged }) => isChanged);
+export const forgetTypedTerms = (): void => typed.clear();
+
 /** The terms being changed, and Save Terms. */
 export function useTerms(of: ClassDetails, ask: Ask) {
   const from = useDoor(() => readTermsFrom(of.id));

@@ -2,6 +2,7 @@
 // docs/plans/gradebook-parity.md it holds.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 import { chooseCell } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
@@ -41,7 +42,7 @@ async function openEveryFolder(page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
 });

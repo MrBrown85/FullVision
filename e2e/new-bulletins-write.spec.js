@@ -246,6 +246,70 @@ test.describe('in Demo Mode', () => {
   });
 });
 
+test.describe('in Demo Mode, more', () => {
+  test.beforeEach(async ({ page }) => {
+    await openDemo(page);
+    await tab(page, 'Bulletins').click();
+    await expect(cards(page).first()).toBeVisible();
+  });
+
+  test('⋯ pressed with the mouse opens on its first item, and Home, End, Escape and Tab do as they should (U2)', async ({
+    page,
+  }) => {
+    const more = card(page, 'Lab safety form').getByRole('button', { name: 'More' });
+    const item = name => page.getByRole('menuitem', { name, exact: true });
+    await more.click();
+    await expect(item('Edit')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(item('Delete')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(item('Edit')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await more.click();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  });
+
+  test('a reminder that has been unpinned shows no last day to change (V4)', async ({ page }) => {
+    await choose(page, 'Lab safety form', 'Edit');
+    await expect(form(page).getByLabel('Stays Pinned Until')).toBeVisible();
+    await button(form(page), 'Cancel').click();
+    await choose(page, 'Lab safety form', 'Unpin');
+    await choose(page, 'Lab safety form', 'Edit');
+    await expect(form(page).getByLabel('Linked To')).toBeVisible();
+    await expect(form(page).getByLabel('Stays Pinned Until')).toHaveCount(0);
+  });
+
+  test('the 21st page is refused, and the 20 stay (Q10)', async ({ page }) => {
+    const chooser = page.waitForEvent('filechooser');
+    await button(page, 'Add a File').click();
+    const photos = Array.from({ length: 21 }, (_, i) => ({
+      name: `P${i + 1}.png`,
+      mimeType: 'image/png',
+      buffer: PNG,
+    }));
+    await (await chooser).setFiles(photos);
+    await expect(form(page)).toContainText('A bulletin can hold up to 20 pages in all.', { timeout: 15_000 });
+    await expect(form(page).getByRole('listitem')).toHaveCount(20);
+  });
+
+  test('an open list is read again when a student opens the bulletin (W10)', async ({ page }) => {
+    const it = card(page, 'Lab safety form');
+    await it.getByRole('button', { name: /^Seen by/ }).click();
+    await expect(it).toContainText('25 of 27 have seen it');
+    await page.evaluate(() => {
+      const store = JSON.parse(localStorage.getItem('gb-bulletins-sci8'));
+      const { id } = store.bulletins.find(({ body }) => /Lab safety form/.test(body));
+      const all = JSON.parse(localStorage.getItem('gb-students-sci8')).map(student => student.id);
+      store.seen[id] = all;
+      localStorage.setItem('gb-bulletins-sci8', JSON.stringify(store));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(it).toContainText('Everyone who can see it has seen it');
+  });
+});
+
 test.describe('signed in', () => {
   const [CID, SID, OLD, OTHER] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
 
@@ -276,6 +340,7 @@ test.describe('signed in', () => {
         const { rpc } = window._supabase;
         window._supabase.rpc = async (name, params) => {
           if (!/bulletin/.test(name)) return rpc(name, params);
+          if (name === 'list_bulletins' && window.__silent) return new Promise(() => {});
           if (name === 'list_bulletins')
             return { data: { bulletins: list, can_see: 1, no_card: 0, paused: 0, page_on: true, more: false } };
           window.__sent.push(name);
@@ -463,28 +528,65 @@ test.describe('signed in', () => {
     expect(all.at(-1)).toBe('delete_bulletin');
   });
 
-  test('Pin and Delete show at once with no internet and go later; one refused goes back and says why (U9)', async ({
-    page,
-    context,
-  }) => {
-    await page.evaluate(refusal => (window.__says.edit_bulletin = refusal), REFUSED);
+  test('a refused pin goes back by itself, before the server says anything more (U9 T12)', async ({ page }) => {
+    await page.evaluate(refusal => {
+      window.__silent = true;
+      window.__says.edit_bulletin = refusal;
+    }, REFUSED);
     await choose(page, 'From before', 'Pin');
     await expect(card(page, 'From before')).toContainText('Words can be up to 2,000 characters.');
     await expect(page.getByRole('heading', { name: 'Pinned' })).toHaveCount(0);
-    await page.evaluate(() => (window.__says = {}));
+    // Said on that bulletin until something else is done to it.
+    await card(page, 'From before').getByRole('button', { name: /Seen/ }).click();
+    await expect(page.getByText('Words can be up to 2,000 characters.')).toHaveCount(0);
+  });
 
+  test('Pin and Delete show at once with no internet and go later (U9)', async ({ page, context }) => {
     await context.setOffline(true);
     await choose(page, 'From before', 'Pin');
     await expect(page.getByRole('heading', { name: 'Pinned' })).toBeVisible();
     await choose(page, 'From before', 'Delete');
     await button(page.getByRole('alertdialog'), 'Delete').click();
     await expect(cards(page)).toHaveCount(0);
-    expect(await sent(page)).toEqual(['edit_bulletin']); // the one refused
+    expect(await sent(page)).toEqual([]);
     await context.setOffline(false);
-    await expect
-      .poll(() => sent(page), { timeout: 15_000 })
-      .toEqual(['edit_bulletin', 'edit_bulletin', 'delete_bulletin']);
-    const [, pin] = await page.evaluate(() => window.__params);
+    await expect.poll(() => sent(page), { timeout: 15_000 }).toEqual(['edit_bulletin', 'delete_bulletin']);
+    const [pin] = await page.evaluate(() => window.__params);
     expect(pin).toMatchObject({ p_bulletin_id: OLD, p_patch: { pinned: true } });
+  });
+
+  test('says when who has seen it could not be read, and one deleted elsewhere goes when Remind is pressed (W11 W12)', async ({
+    page,
+  }) => {
+    const seen = card(page, 'From before').getByRole('button', { name: /Seen/ });
+    await page.evaluate(() => (window.__says.list_bulletin_seen = { message: 'no answer' }));
+    await seen.click();
+    await expect(card(page, 'From before')).toContainText('Who has seen it could not be read. Try again in a moment.');
+    await seen.click();
+    await page.evaluate(sid => {
+      const { rpc } = window._supabase;
+      window.__silent = true;
+      window._supabase.rpc = async (name, params) => {
+        if (name === 'list_bulletin_seen') return { data: { not_seen: [sid], seen: [], paused: [], no_card: [] } };
+        if (name === 'show_bulletin_again')
+          return { data: null, error: { code: 'P0002', message: 'bulletin not found' } };
+        return rpc(name, params);
+      };
+    }, SID);
+    await seen.click();
+    await button(page, 'Remind Them').click();
+    await expect(cards(page)).toHaveCount(0);
+  });
+
+  test('when what had the keyboard goes, ⋯ of the same bulletin takes it (X1)', async ({ page, context }) => {
+    await context.setOffline(true);
+    await bar(page).click();
+    await page.keyboard.type('Sent later');
+    await button(form(page), 'Post').click();
+    const it = card(page, 'Sent later');
+    await button(it, 'Take It Back').focus();
+    await context.setOffline(false);
+    await expect(it).toContainText('Not Seen Yet', { timeout: 15_000 });
+    await expect(it.getByRole('button', { name: 'More' })).toBeFocused();
   });
 });

@@ -340,6 +340,7 @@ test('the Demo Mode link keeps a score not sent yet unless the teacher says to g
   await expect(page.getByRole('alertdialog')).toContainText('1 change on this device has not been sent');
   await button(page, 'Cancel').click();
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
+  await expect(roster(page)).not.toHaveCount(0); // the address is right before the page has its queue
   expect(await waiting()).toEqual([3]);
   expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
 

@@ -19,6 +19,33 @@ export function useBulletins(classId: ClassId): BulletinsPage {
   return useDoor(() => readBulletinsPage(classId));
 }
 
+/** When what had the keyboard goes from a bulletin that is still here, its ⋯ takes it. */
+export function useKeyboardKept(column: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const place = column.current;
+    if (!place) return undefined;
+    let held: { readonly control: Element; readonly key: string } | null = null;
+    const hold = ({ target }: FocusEvent) => {
+      const card = target instanceof Element ? target.closest<HTMLElement>('article') : null;
+      held = card && target instanceof Element ? { control: target, key: card.dataset['key'] ?? '' } : null;
+    };
+    const watch = new MutationObserver(() => {
+      const { activeElement } = document;
+      if (!held || held.control.isConnected || (activeElement && activeElement !== document.body)) return;
+      const { key } = held;
+      held = null;
+      const card = [...place.querySelectorAll<HTMLElement>('article')].find(({ dataset }) => dataset['key'] === key);
+      card?.querySelector<HTMLElement>('[aria-haspopup]')?.focus({ preventScroll: true });
+    });
+    document.addEventListener('focusin', hold);
+    watch.observe(place, { childList: true, subtree: true });
+    return () => {
+      document.removeEventListener('focusin', hold);
+      watch.disconnect();
+    };
+  }, [column]);
+}
+
 /** A bulletin that comes while the page is open glides in. The ones it opened with don't. */
 export function useGlide(column: RefObject<HTMLElement | null>, isHere: boolean, feed: unknown): void {
   const known = useRef<ReadonlySet<string> | null>(null);

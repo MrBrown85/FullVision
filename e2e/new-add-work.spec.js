@@ -323,7 +323,8 @@ test.describe('in Demo Mode', () => {
     await page.bringToFront();
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     await expect(page.getByRole('heading', { name: 'Split the Scan' })).toBeVisible();
-    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible();
+    // The reader itself is loaded first, and this Mac may be busy.
+    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible({ timeout: 20_000 });
     await button(page, 'One more page per student').click();
     await expect(page.getByText('6 pages make 3 pieces of 2.')).toBeVisible();
     const pieces = page.locator('[data-piece]');
@@ -362,6 +363,49 @@ test.describe('in Demo Mode', () => {
     await expect(row(page, first)).toContainText('3 Pages');
     await expect(row(page, second)).toContainText('Scan, pages 3–5');
     await expect(button(page, 'Choose Files…')).toBeFocused();
+  });
+
+  test('a sticker names its piece and says so, and two on one page name no one (N3 N8)', async ({ page, browser }) => {
+    const [who, other] = await page.evaluate(async () => {
+      const { labels } = (await window.issueScanLabels('sci8')).data;
+      return window
+        .getStudents('sci8')
+        .slice(0, 2)
+        .map(({ id }) => ({
+          id,
+          code: labels.find(each => each.enrollment_id === id).code,
+        }));
+    });
+    const paper = await browser.newPage();
+    await paper.addScriptTag({ path: 'vendor/qrcode.js' });
+    await paper.evaluate(
+      sheets => {
+        const sticker = code => {
+          const qr = window.qrcode(1, 'Q');
+          qr.addData(`FVS${code}`, 'Alphanumeric');
+          qr.make();
+          return `<div style="margin: 24px">${qr.createSvgTag({ cellSize: 3, margin: 12 })}</div>`;
+        };
+        document.body.innerHTML = sheets
+          .map(
+            (codes, at) =>
+              `<div style="${at ? 'break-before: page' : ''}">${codes.map(sticker).join('')}<p>Work</p></div>`,
+          )
+          .join('');
+      },
+      [[who.code], [who.code, other.code]],
+    );
+    const pdf = await paper.pdf();
+    await paper.close();
+    await page.bringToFront();
+    await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
+    const pieces = page.locator('[data-piece]');
+    await expect(pieces).toHaveCount(2);
+    await expect(pieces.first()).toContainText('By Sticker');
+    await expect(pieces.nth(1)).not.toContainText('By Sticker');
+    await expect(pieces.nth(1).getByRole('combobox')).toHaveValue('');
+    await button(page, 'Match the Named Pieces').click();
+    await expect(page.locator(`[data-student="${who.id}"]`)).toContainText('Scan, page 1');
   });
 
   test('Grid shows a card for each student, and is kept (B2 B3)', async ({ page }) => {
@@ -566,6 +610,7 @@ test('from the Work Wall and back: the wall is open, with the work on it, and th
     .getByRole('button')
     .filter({ hasText: who.split(' ')[0] })
     .first();
+  await expect(card.getByRole('img').or(card.locator('img'))).toBeVisible();
   await card.click();
   await expect(page.getByText(/^Added by you/i).first()).toBeVisible();
   await page.keyboard.press('Escape');
