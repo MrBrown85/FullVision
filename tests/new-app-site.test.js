@@ -2,7 +2,7 @@
 // (e2e/new-app-trial.spec.js); this holds what only Netlify reads.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { headersFile, headersFor, REDIRECTS, settingsFile, siteFrom } from '../scripts/new-app-site.mjs';
+import { headersAt, headersFile, headersFor, REDIRECTS, settingsFile, siteFrom } from '../scripts/new-app-site.mjs';
 
 const ENV = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'public' };
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -37,6 +37,21 @@ describe("the new app's site", () => {
     const [, address] = /SENTRY_DSN = '([^']+)'/.exec(read('shared/sentry-init.js'));
     const { origin } = new URL(address);
     expect(headersFor(siteFrom(ENV))['Content-Security-Policy']).toContain(` ${origin};`);
+  });
+
+  it("lets only the recording decoder compile WebAssembly, under today's policy for it", () => {
+    const [, today] =
+      /for = "(?:\/shared\/audio-squeeze-worker\.js)"[^[]*\[headers\.values\]\s+Content-Security-Policy = "([^"]+)"/.exec(
+        read('netlify.toml'),
+      );
+    const policyAt = path => headersAt(siteFrom(ENV), path)['Content-Security-Policy'];
+    expect(policyAt('/shared/audio-squeeze-worker.js')).toBe(today);
+    for (const path of ['/', '/gradebook', '/app/index.html', '/shared/transcribe-worker.js', '/assets/index.js'])
+      expect(policyAt(path), path).not.toContain('wasm');
+    const allowed = headersFile(siteFrom(ENV))
+      .split(/\n(?=\/)/)
+      .filter(rule => rule.includes('wasm-unsafe-eval'));
+    expect(allowed).toEqual([`/shared/audio-squeeze-worker.js\n  Content-Security-Policy: ${today}\n`]);
   });
 
   it('writes no script into the page, which the policy would block', () => {
