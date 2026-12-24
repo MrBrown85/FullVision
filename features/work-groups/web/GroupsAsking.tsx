@@ -6,6 +6,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
 import button from '../../../ui/Button.module.css';
+import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { askingTitle, membersOf, noteOf, okAllName } from '../model/asking.ts';
@@ -56,7 +57,12 @@ export function GroupsAsking(props: AskingProps) {
   const { asking, changed, send } = useAsking(props);
   if (!asking?.length) return null;
   return (
-    <Box title={askingTitle(asking.length)} wide={860} onClose={onClose}>
+    <Box
+      title={askingTitle(asking.length)}
+      wide={860}
+      head={<CloseButton label={LABELS.close} onClose={onClose} />}
+      onClose={onClose}
+    >
       <WorkLine classId={classId} assessmentId={assessmentId} />
       <ul className={css['groups']}>
         {asking.map(group => (

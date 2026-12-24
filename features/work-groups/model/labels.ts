@@ -4,6 +4,7 @@ export const LABELS = {
   change: 'Change',
   ok: 'OK',
   later: 'Later',
+  close: 'Close',
   changed: 'Changed · Check Again',
   changeGroups: 'Change Groups',
   way: 'How students work',

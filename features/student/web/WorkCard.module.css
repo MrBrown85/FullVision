@@ -77,4 +77,5 @@
   width: min(720px, calc(100vw - 24px));
   max-height: calc(100vh - 24px);
   padding: var(--space-4);
+  border-radius: var(--radius);
 }
