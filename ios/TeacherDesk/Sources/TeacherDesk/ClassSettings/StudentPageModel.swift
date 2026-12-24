@@ -105,8 +105,7 @@ final class StudentPageModel {
     if (try? await door.releasesDrafts(change)) == true {
       guard let drafts = (try? await door.countDrafts(classId)) ?? nil else { return said[part] = Labels.couldNotCount }
       said[part] = nil
-      guard let asks = try? await rules.askDrafts(drafts) as Rules.SettingsQuestion? else { return }
-      return await talk.ask(asks) { [weak self] in await self?.make(part, change) }
+      return await talk.ask(try await rules.askDrafts(drafts)) { [weak self] in await self?.make(part, change) }
     }
     await make(part, change)
   }

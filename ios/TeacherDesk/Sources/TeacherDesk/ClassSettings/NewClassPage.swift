@@ -1,0 +1,220 @@
+import Observation
+import SwiftUI
+import TeacherKit
+
+private typealias Labels = Rules.ClassSettingsLabels
+
+/// New Class: Choose Courses, then Name Your Class, with the class as it is made beside both. What is chosen is kept on
+/// this Mac until the class is made or Cancel is answered (features/class-settings/web/NewClass.tsx).
+@MainActor @Observable
+final class NewClassModel {
+  struct Asked: Equatable {
+    let version: Int
+    let draft: Rules.NewClassDraft?
+  }
+
+  let desk: Desk
+  let talk: SettingsTalk
+  private(set) var draft: Rules.NewClassDraft?
+  private(set) var now: Rules.NewClassNow?
+  private(set) var isMaking = false
+  @ObservationIgnored private var turn: Task<Void, Never>?
+
+  init(_ desk: Desk, _ talk: SettingsTalk) { (self.desk, self.talk) = (desk, talk) }
+
+  private var rules: Rules { desk.door.rules }
+  var asked: Asked { Asked(version: desk.version, draft: draft) }
+
+  func read() async throws {
+    if draft == nil {
+      let half = try await rules.openNewClass()
+      if draft == nil { draft = half }
+    }
+    guard let draft else { return }
+    let now = try await rules.readNewClass(draft)
+    if !Task.isCancelled { self.now = now }
+  }
+
+  /// One change after another, each to the draft the last one left.
+  func change(_ make: @escaping @MainActor (Rules, Rules.NewClassDraft) async throws -> Rules.NewClassDraft) {
+    let last = turn
+    turn = Task {
+      await last?.value
+      guard let draft, let next = try? await make(rules, draft) else { return }
+      set(next)
+    }
+  }
+  func set(_ next: Rules.NewClassDraft) {
+    draft = next
+    Task { try? await rules.keepNewClass(next) }
+  }
+  func settled() async { await turn?.value }
+
+  /// Reporting Terms' own changes, in this draft.
+  func changeTerms(_ make: @escaping @MainActor (Rules, Rules.TermsDraft) async throws -> Rules.TermsDraft) {
+    change { rules, draft in try await rules.setNewTerms(draft, to: make(rules, draft.terms)) }
+  }
+
+  func cancel() async {
+    guard now?.isBegun == true, let asks = try? await rules.askDiscardClass() else { return await leave() }
+    talk.asked = SettingsTalk.Question(asks: asks, no: Labels.keepEditing, isDanger: true) { [weak self] in
+      await self?.leave()
+    }
+  }
+  private func leave() async {
+    try? await rules.forgetNewClass()
+    if let open = desk.classId { desk.place = .classSettings(open, tab: "details") }
+  }
+
+  func create() async {
+    await settled()
+    guard let draft, !isMaking else { return }
+    isMaking = true
+    defer { isMaking = false }
+    guard let made = try? await rules.createNewClass(draft) else { return talk.say(Labels.notMade) }
+    let says = (try? await rules.newClassSaid(made)) ?? ""
+    guard let id = made.classId else { return talk.say(says) }
+    try? await rules.forgetNewClass()
+    desk.classSettings.says = says
+    desk.place = .classSettings(id, tab: "details")
+  }
+}
+
+struct NewClassPage: View {
+  @State private var talk: SettingsTalk
+  @State private var model: NewClassModel
+  @State private var says = ""
+
+  init(desk: Desk) {
+    let talk = SettingsTalk()
+    _talk = State(initialValue: talk)
+    _model = State(initialValue: NewClassModel(desk, talk))
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      OfflineLine()
+      ScrollView {
+        if let draft = model.draft, let now = model.now {
+          VStack(alignment: .leading, spacing: Look.space4) {
+            HStack(spacing: Look.space5) {
+              step(1, Labels.chooseCourses, draft.step)
+              step(2, Labels.nameYourClass, draft.step)
+            }
+            HStack(alignment: .top, spacing: Look.space4) {
+              VStack(spacing: Look.space4) {
+                if draft.step == 1 { courses(draft, now) } else { NameClass(model: model, draft: draft, now: now) }
+              }
+              yourClass(draft, now).frame(width: 300)
+            }
+          }
+          .padding(Look.space4)
+        }
+      }
+      if let draft = model.draft, let now = model.now { foot(draft, now) }
+    }
+    .foregroundStyle(Look.text)
+    .reads(model.asked) { try await model.read() }
+    .modifier(SettingsTalks(talk: talk))
+  }
+
+  private func step(_ number: Int, _ name: String, _ on: Int) -> some View {
+    HStack(spacing: Look.space2) {
+      Text(number < on ? "✓" : "\(number)")
+        .fontWeight(.bold)
+        .foregroundStyle(number <= on ? Look.onFill : Look.text2)
+        .frame(width: 24, height: 24)
+        .background(number <= on ? Look.activeFill : Look.controlFill, in: .circle)
+      Text(name).fontWeight(number == on ? .semibold : .regular)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(number == on ? .isSelected : [])
+  }
+
+  private func courses(_ draft: Rules.NewClassDraft, _ now: Rules.NewClassNow) -> some View {
+    let grade = Binding {
+      draft.grade
+    } set: { grade in
+      model.change { try await $0.pickGrade($1, grade: grade) }
+    }
+    let picked = Binding {
+      model.draft?.courses ?? []
+    } set: { courses in
+      if var next = model.draft {
+        next.courses = courses
+        model.set(next)
+      }
+    }
+    return SettingsCard(title: Labels.whatDoYouTeach) {
+      Hint(draft.grade.isEmpty ? Labels.pickGrade : Labels.tickEvery)
+      ForEach(now.pairings, id: \.name) { pairing in
+        Toggle(
+          isOn: Binding {
+            pairing.isOn
+          } set: { _ in
+            model.change { try await $0.pressPairing($1, name: pairing.name) }
+          }
+        ) {
+          HStack(spacing: Look.space2) {
+            Text(pairing.name).bold()
+            Hint(pairing.says)
+          }
+        }
+        .toggleStyle(.checkbox)
+      }
+      CoursePicker(desk: model.desk, grade: grade, picked: picked, says: $says)
+      Button(Labels.makeYourOwn) { model.change { try await $0.makeOwn($1) } }.buttonStyle(.link)
+    }
+  }
+
+  /// The class as it is made.
+  private func yourClass(_ draft: Rules.NewClassDraft, _ now: Rules.NewClassNow) -> some View {
+    let name = now.name.trimmingCharacters(in: .whitespaces)
+    return SettingsCard(title: Labels.yourClass) {
+      Text(name.isEmpty ? Labels.newClassName : name).font(.system(size: Look.textMd, weight: .semibold))
+      Hint(now.about)
+      ForEach(now.courses, id: \.key) { course in
+        HStack(alignment: .firstTextBaseline) {
+          VStack(alignment: .leading, spacing: 1) {
+            Text(course.name).bold()
+            Hint(course.says)
+          }
+          Spacer(minLength: 0)
+          if draft.step == 1 {
+            Button("\(Labels.takeOut) \(course.name)", systemImage: "xmark") {
+              guard var next = model.draft else { return }
+              next.courses.removeAll { $0 == course.key }
+              model.set(next)
+            }
+            .labelStyle(.iconOnly).buttonStyle(.borderless)
+          }
+        }
+      }
+      if !now.shares.isEmpty { Hint(now.shares) }
+    }
+  }
+
+  private func foot(_ draft: Rules.NewClassDraft, _ now: Rules.NewClassNow) -> some View {
+    HStack(spacing: Look.space2) {
+      Spacer(minLength: 0)
+      Button(Labels.cancel) { Task { await model.cancel() } }
+      if draft.step == 1 {
+        Button(Labels.next) { go(2) }.buttonStyle(.borderedProminent).disabled(draft.courses.isEmpty)
+      } else {
+        Button(Labels.back) { go(1) }
+        Button(model.isMaking ? Labels.creating : Labels.createClass) { Task { await model.create() } }
+          .buttonStyle(.borderedProminent)
+          .disabled(model.isMaking || !now.canCreate)
+      }
+    }
+    .padding(Look.space3)
+    .background(Look.surface)
+    .overlay(alignment: .top) { Divider() }
+  }
+
+  private func go(_ step: Int) {
+    guard var next = model.draft else { return }
+    next.step = step
+    model.set(next)
+  }
+}

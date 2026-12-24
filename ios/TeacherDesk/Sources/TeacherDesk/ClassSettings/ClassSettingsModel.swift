@@ -36,7 +36,15 @@ final class ClassSettingsModel {
       blocks = try await rules.blockChoices()
       longestBlock = Int(try await rules.longestBlock())
     }
-    guard let now = try await door.readClassDetails(classId) else { return isGone = true }
+    guard let now = try await door.readClassDetails(classId) else {
+      // A class just made was given its own id by the server.
+      let rows = try await rules.readClassRows()
+      guard let named = rows.first(where: { $0.details.firstId == classId.rawValue })?.details.id else {
+        return isGone = true
+      }
+      if case .classSettings(classId, let tab) = desk.place { desk.place = .classSettings(named, tab: tab) }
+      return
+    }
     let line = try await rules.readClassHeader(classId)
     let access = try await door.accessTo(classId)
     let other = try await rules.otherBlock(now.block)

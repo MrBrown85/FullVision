@@ -72,8 +72,7 @@ final class CompetenciesModel {
 
   /// Asks first when it would move a grade. `then` runs once it is saved.
   func does(_ act: Rules.MapAct, then: @escaping @MainActor () -> Void = {}) async {
-    guard let asks = try? await rules.askMapAct(classId, act: act) as Rules.SettingsQuestion? else { return }
-    await talk.ask(asks) { [weak self] in
+    await talk.ask(try await rules.askMapAct(classId, act: act)) { [weak self] in
       guard let self, (try? await rules.saveMapAct(classId, act: act)) == true else { return }
       try? await read()
       then()
@@ -176,8 +175,7 @@ final class CompetenciesModel {
 
   /// Apply Changes. A review that moves a grade asks first.
   func apply(_ asked: Rules.ReviewAsked) async {
-    guard let asks = try? await rules.askReview(asked) as Rules.SettingsQuestion? else { return }
-    await talk.ask(asks) { [weak self] in
+    await talk.ask(try await rules.askReview(asked)) { [weak self] in
       guard let self else { return }
       _ = try? await rules.saveReview(asked)
       (review, doing) = (nil, .list)

@@ -31,6 +31,10 @@ struct ClassSettingsPage: View {
   }
 
   var body: some View {
+    if tab == ClassSettingsList.new { NewClassPage(desk: desk) } else { page }
+  }
+
+  private var page: some View {
     VStack(spacing: 0) {
       OfflineLine()
       if let details = model.details {
@@ -53,6 +57,12 @@ struct ClassSettingsPage: View {
     .task { await model.look() }
     .foregroundStyle(Look.text)
     .modifier(SettingsTalks(talk: talk))
+    .task {
+      if !desk.classSettings.says.isEmpty {
+        talk.say(desk.classSettings.says)
+        desk.classSettings.says = ""
+      }
+    }
     .onAppear {
       // Quitting and signing out save the box being typed in.
       desk.finish = { [weak model, weak students, weak competencies] in
@@ -100,10 +110,7 @@ struct ClassSettingsPage: View {
           }
         }
       }
-      Link(destination: today) { Image(systemName: "ellipsis") }
-        .buttonStyle(.bordered)
-        .help(Labels.classActionsTip)
-        .accessibilityLabel(Labels.classActions)
+      ClassActionsMenu(desk: desk, classId: model.classId, talk: talk, today: today)
     }
   }
 

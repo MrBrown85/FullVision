@@ -114,7 +114,7 @@ export const wantedOf = (draft: NewClassDraft): NewClass => {
 };
 
 /** One of the courses ticked, with how many of its competencies stay: "12 of 13 Competencies". */
-export interface CourseLine {
+export interface NewClassCourse {
   readonly key: string;
   readonly name: string;
   readonly says: string;
@@ -126,7 +126,7 @@ const countOf = (competencies: readonly BankCompetency[], { skipped }: NewClassD
 const counted = ({ on, all }: { readonly on: number; readonly all: number }): string =>
   on === all ? String(all) : `${on} of ${all}`;
 
-export function courseLines(draft: NewClassDraft): readonly CourseLine[] {
+export function courseLines(draft: NewClassDraft): readonly NewClassCourse[] {
   return draft.courses.map(key => {
     const count = countOf(readBankCompetencies([key]), draft);
     const says = `${counted(count)} ${count.all === 1 ? 'Competency' : 'Competencies'}`;

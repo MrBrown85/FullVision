@@ -77,13 +77,32 @@ struct ClassGradingTests {
     await model.settled()
     try await model.read()
     #expect(model.now?.canSave == true)
+    // A Proficiency class shows no %, so no grade moves and nothing is asked.
     model.save()
-    try await until { model.talk.asked != nil }
-    #expect(try await rules.editPercent(classId).saved == before)
-    await model.talk.asked?.yes()
+    try await until { model.draft == nil }
+    #expect(model.talk.asked == nil)
     let after = try await rules.editPercent(classId).saved.categories
     #expect(after.first?.name == "Projects" && after.first?.weight == 1)
-    #expect(model.draft == nil)
+  }
+
+  @Test("U28: a % that would move a grade asks before it is saved")
+  func aPercentAsks() async throws {
+    let model = try await opened()
+    let (rules, classId) = (model.desk.door.rules, model.classId)
+    try await model.desk.door.saveGradingStyle(classId, style: .letter)
+    try await model.read()
+    let before = try await rules.editPercent(classId).saved
+    model.edit()
+    try await until { model.draft != nil }
+    model.type("3", "90")
+    model.type("4", "100")
+    await model.settled()
+    try await model.read()
+    model.save()
+    try await until { model.talk.asked != nil }
+    #expect(try await rules.editPercent(classId).saved == before && model.draft != nil)
+    await model.talk.asked?.yes()
+    #expect(try await rules.editPercent(classId).saved != before && model.draft == nil)
   }
 
   @Test("U6: leaving with changes stays and asks, and Discard goes on")

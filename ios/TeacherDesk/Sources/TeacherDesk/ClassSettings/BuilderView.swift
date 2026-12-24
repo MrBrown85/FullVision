@@ -88,7 +88,7 @@ extension Binding where Value == String {
     Binding {
       wrappedValue
     } set: {
-      let next = most.map { most in String($0.prefix(Int(most))) } ?? $0
+      let next = String($0.prefix(most.map { Int($0) } ?? .max))
       if next != wrappedValue { wrappedValue = next }
     }
   }

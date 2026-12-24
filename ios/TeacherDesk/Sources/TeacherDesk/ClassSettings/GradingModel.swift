@@ -82,8 +82,9 @@ final class GradingModel {
 
   /// A method, how much newer work counts, how much is counted, or courses counting the same. One that moves a grade asks.
   func choose(_ change: Door.SetupChange) async {
-    guard let asks = try? await rules.askSetup(classId, change: change) as Rules.SettingsQuestion? else { return }
-    await talk.ask(asks) { [desk, classId] in _ = try? await desk.door.saveSetup(classId, change: change) }
+    await talk.ask(try await rules.askSetup(classId, change: change)) { [desk, classId] in
+      _ = try? await desk.door.saveSetup(classId, change: change)
+    }
   }
 
   // MARK: The edit
@@ -148,8 +149,7 @@ final class GradingModel {
     Task {
       await settled()
       guard let draft, now?.canSave == true, !isSaving else { return }
-      guard let asks = try? await rules.askPercent(classId, draft: draft) as Rules.SettingsQuestion? else { return }
-      await talk.ask(asks) { [weak self] in await self?.send(draft) }
+      await talk.ask(try await rules.askPercent(classId, draft: draft)) { [weak self] in await self?.send(draft) }
     }
   }
 

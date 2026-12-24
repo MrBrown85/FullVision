@@ -92,3 +92,19 @@ export {
   readReflectTab,
   turnOnReflection,
 } from './reflect.ts';
+export { askDuplicate, readClassMenu } from '../model/actions.ts';
+export { makeOwn, pickGrade, setSkipped } from '../model/newClass.ts';
+export {
+  askDiscardClass,
+  createNewClass,
+  forgetNewClass,
+  keepNewClass,
+  nameNewClass,
+  newClassSaid,
+  openNewClass,
+  pressPairing,
+  readNewClass,
+  runNewClass,
+  setNewTerms,
+} from './newClass.ts';
+export { lookAtBackup, restoreBackup, restoreSays, wasRestoreTaken } from './restore.ts';

@@ -86,8 +86,7 @@ final class TermsModel {
 
   /// Asks before a grade would change, and again when others would by the time the answer comes.
   private func askThenSave(_ plan: Door.TermsPlan) async {
-    guard let asks = try? await rules.askTerms(plan) as Rules.SettingsQuestion? else { return }
-    await talk.ask(asks) { [weak self] in await self?.send(plan) }
+    await talk.ask(try await rules.askTerms(plan)) { [weak self] in await self?.send(plan) }
   }
 
   private func send(_ plan: Door.TermsPlan) async {

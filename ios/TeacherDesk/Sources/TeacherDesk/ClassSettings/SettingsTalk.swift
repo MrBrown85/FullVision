@@ -9,6 +9,8 @@ struct SettingsKept {
   var terms: [Door.ClassId: Rules.TermsDraft] = [:]
   /// Who Check With a Student shows.
   var checked: [Door.ClassId: Door.StudentId] = [:]
+  /// What to say on the next class that opens: how a class just made or restored went.
+  var says = ""
 }
 
 /// Class Settings' one question and one message at a time, whichever tab has something to say.
@@ -34,10 +36,15 @@ final class SettingsTalk {
     told = words.isEmpty ? nil : Told(words: words, undo: undo)
   }
 
-  /// Goes on at once when there is nothing to ask.
-  func ask(_ asks: Rules.SettingsQuestion?, isDanger: Bool = false, yes: @escaping @MainActor () async -> Void) async {
-    guard let asks else { return await yes() }
-    asked = Question(asks: asks, isDanger: isDanger, yes: yes)
+  /// Goes on at once when there is nothing to ask. When what to ask can't be known, nothing is done.
+  func ask(
+    _ asks: @autoclosure () async throws -> Rules.SettingsQuestion?, isDanger: Bool = false,
+    yes: @escaping @MainActor () async -> Void
+  ) async {
+    do {
+      guard let asks = try await asks() else { return await yes() }
+      asked = Question(asks: asks, isDanger: isDanger, yes: yes)
+    } catch {}
   }
 
   /// Something to know, with OK.
