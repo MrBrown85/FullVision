@@ -1126,6 +1126,8 @@ extension Rules {
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
+    public static let classFailed = "This Class Didn’t Load"
+    public static let classFailedWhy = "Check your internet connection. Nothing you saved is lost."
     public static let missing = "Missing"
     public static let excused = "Excused"
     public static let late = "Late"
