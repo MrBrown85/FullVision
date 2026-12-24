@@ -74,7 +74,7 @@ test('a long comment keeps to one line on a narrow window, whole on its tip (N13
   await expect(offer).toHaveAttribute('title', long);
   const [chip, around] = [await offer.boundingBox(), await card(page, ROW).boundingBox()];
   expect(chip.height).toBeLessThan(30);
-  expect(chip.x + chip.width).toBeLessThanOrEqual(around.x + around.width - edge);
+  expect(chip.x + chip.width).toBeLessThanOrEqual(around.x + around.width - 16);
 });
 
 // The demo's lab rubric keeps comments on its first criterion.
