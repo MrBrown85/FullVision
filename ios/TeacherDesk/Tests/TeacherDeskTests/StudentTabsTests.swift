@@ -87,6 +87,23 @@ struct StudentTabsTests {
     #expect(!page.has(Self.note))
   }
 
+  // K1 E1: Full Screen has the Overview alone, inside its window: no tags, no number, no private word.
+  @Test func fullScreenHasTheOverviewAlone() async throws {
+    let model = try await model()
+    let shown = try #require(model.shown)
+    let alone = PageInWindow(
+      model.desk, showing: AloneOverview(model: model, studentId: shown.student.id) {},
+      size: NSSize(width: 1600, height: 1000))
+    defer { alone.close() }
+    try await alone.shows(Labels.yourGradeNow)
+    let place = try #require(alone.spoken.places[Labels.yourGradeNow])
+    #expect(alone.spoken.window.frame.contains(place) && place.width > 50)
+    let words = alone.spoken.words
+    for hidden in shown.facts.map(\.text) + shown.tags.map(\.words) + [Labels.editStudent, Labels.privateNote] {
+      #expect(!words.contains(hidden), "\(hidden)")
+    }
+  }
+
   // P1-P6 P11: a level set by hand needs a level and a reason, counts at once, and Clear gives the worked-out one back,
   // with Undo.
   @Test func aLevelSetByHandIsSavedAndCleared() async throws {
