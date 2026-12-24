@@ -127,6 +127,7 @@ const said = ({ name, words, note }) => [name, `${words}${note}`].map(each => ea
 
 it('Progress in One Area and Next Steps say what today’s do, of the same competency (S27 S28 S29 S30 U6)', () => {
   const whys = new Set();
+  let benchmarks = 0;
   /** In a quarter of them the teacher has picked the area in Write Comments. */
   const pickArea = (CID, seed) => {
     if (seed % 4 !== 1) return;
@@ -140,8 +141,6 @@ it('Progress in One Area and Next Steps say what today’s do, of the same compe
   for (let seed = 1; seed <= 90; seed++) {
     // No categories: today’s Start of Term counts work in a 0% one, a fault that isn’t copied.
     const CID = makeClass(seed, { terms: 'own', style: STYLES[seed % 3], hasCategories: false, drafts: null });
-    // Nor any DIBELS, which today’s lists among a competency’s scores and nowhere else on the report.
-    _cache.assessments[CID] = getAssessments(CID).filter(({ scoreMode }) => scoreMode !== 'dibels');
     pickArea(CID, seed);
     writeOn(CID, seed);
     for (const report of [1, 2])
@@ -171,6 +170,8 @@ it('Progress in One Area and Next Steps say what today’s do, of the same compe
         expect((one?.facts ?? []).map(said), about).toEqual(keys.map((key, i) => [key, facts[i]]));
         const mine = (one?.scores ?? []).map(({ day, title, mark }) => `${day}${title}${mark}`.replace(/\s/g, ''));
         expect(mine, about).toEqual(scores);
+        const isBenchmark = ({ title }) => getAssessments(CID).some(a => a.title === title && a.scoreMode === 'dibels');
+        benchmarks += (one?.scores ?? []).filter(isBenchmark).length;
         const [lines] = linesOf(next, '.report-steps-k, .report-steps-v, .report-steps-latest');
         const told = steps
           .slice(0, compared)
@@ -183,6 +184,7 @@ it('Progress in One Area and Next Steps say what today’s do, of the same compe
         expect(lines[told.length] ?? '', about).not.toMatch(/^Latest:/);
       }
   }
+  expect(benchmarks).toBeGreaterThan(20);
   expect([...whys].filter(Boolean).sort()).toEqual([
     'Focus area',
     'Focus area (biggest change)',

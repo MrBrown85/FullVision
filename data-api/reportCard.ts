@@ -140,6 +140,8 @@ export interface ReportCard {
   readonly loose: readonly ReportCompetency[];
   /** Oldest first, undated before it. Work not marked and not yet due is left out. */
   readonly work: readonly ReportWork[];
+  /** The DIBELS benchmarks, which only Progress in One Area and Next Steps name, beside the competencies they score. */
+  readonly benchmarks: readonly Pick<ReportWork, 'id' | 'title' | 'day' | 'isThisTerm'>[];
   /** The day it is read, where the class is. */
   readonly today: string;
 }
@@ -275,6 +277,14 @@ function markOf(classId: ClassId, studentId: StudentId, piece: Fields, cell: Fie
   };
 }
 
+/** What a line says of a piece besides its mark. */
+const nameOf = (classId: ClassId, piece: Fields) => ({
+  id: toAssessmentId(piece['id']),
+  title: textOf(piece['title']),
+  day: textOf(_assessmentDate(piece)),
+  isThisTerm: assessmentInTermWindow(classId, piece),
+});
+
 function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Fields[], today: string) {
   const work = pieces.map((piece): ReportWork => {
     const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
@@ -282,11 +292,8 @@ function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Fields[
     const status = cell['kind'] === 'status' ? (cell['status'] === 'EXC' ? 'excused' : 'missing') : null;
     const isUnmarked = cell['kind'] === 'none' || (cell['kind'] === 'level' && !((numberOf(cell['value']) ?? 0) > 0));
     return {
-      id: toAssessmentId(piece['id']),
-      title: textOf(piece['title']),
-      day: textOf(_assessmentDate(piece)),
+      ...nameOf(classId, piece),
       categoryId: category ? toCategoryId(category) : null,
-      isThisTerm: assessmentInTermWindow(classId, piece),
       isAssessed: !isUnmarked,
       status,
       isLate: cell['late'] === true,
@@ -320,6 +327,7 @@ function cardOf(classId: ClassId, studentId: StudentId, report: string, today: s
     categories: categoriesOf(classId, studentId, pieces),
     ...competenciesOf(classId, studentId, standings),
     work: workOf(classId, studentId, work, today),
+    benchmarks: pieces.filter(isDibelsScored).map(piece => nameOf(classId, piece)),
     today,
   };
 }

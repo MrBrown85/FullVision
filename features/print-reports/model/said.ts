@@ -50,11 +50,12 @@ function areaOf(card: ReportCard, said: ReportSaid, which: 'focus' | 'lowest' | 
 /** A competency's marks with the piece each is on, oldest first. */
 const marksOn = (card: ReportCard, { marks }: ReportCompetency) =>
   marks.flatMap(mark => {
-    const piece = card.work.find(({ id }) => id === mark.id);
+    const piece = [...card.work, ...card.benchmarks].find(({ id }) => id === mark.id);
     return piece ? [{ piece, mark: markText(card, mark) }] : [];
   });
 
-const pieceWords = ({ title, day }: ReportWork) => [title, monthDay(day)].filter(Boolean).join(', ');
+const pieceWords = ({ title, day }: Pick<ReportWork, 'title' | 'day'>) =>
+  [title, monthDay(day)].filter(Boolean).join(', ');
 
 /** Null when there is nothing to go on. */
 export function nextSteps(card: ReportCard, said: ReportSaid, setup: SavedSetup): readonly Line[] | null {

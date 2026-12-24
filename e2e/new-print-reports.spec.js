@@ -168,10 +168,13 @@ test('with every part on, nothing a teacher or student said in private is on pap
   // Black and white, as it is photocopied.
   const coloured = await page.locator('[data-paper-reports] [data-prints]').evaluate(at => {
     const looks = ['color', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'fill'];
-    const isGrey = value => new Set((value.match(/[\d.]+/g) ?? []).slice(0, 3)).size < 2;
+    // A mixed one reads "color(srgb 0.88 0.88 0.88)".
+    const isGrey = value =>
+      /^(rgba?|color)\(/.test(value) &&
+      new Set((value.match(/[\d.]+/g) ?? []).slice(0, 3).map(part => Number(part).toFixed(2))).size === 1;
     return [...at.querySelectorAll('*')].flatMap(each => {
       const style = getComputedStyle(each);
-      return looks.map(look => style[look]).filter(value => /^rgb/.test(value) && !isGrey(value));
+      return looks.map(look => style[look]).filter(value => value !== 'none' && !isGrey(value));
     });
   });
   expect(coloured).toEqual([]);
@@ -528,6 +531,19 @@ test('words still being typed for a form are saved when Back, a link or a reload
   await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Photo day is Monday.');
   await visit(page);
   await expect(part(page, 'text-block')).toContainText('Photo day is Monday.');
+
+  // A heading being renamed goes the same ways.
+  const rename = async words => {
+    await part(page, 'student-reflection-learning').locator('[data-title-of]').first().press('Enter');
+    await page.getByRole('textbox', { name: 'Heading', exact: true }).fill(words);
+  };
+  const title = async () => (await savedSetup(page)).titles['student-reflection-learning'];
+  await rename('How I Learn');
+  await leave();
+  expect(await title()).toBe('How I Learn');
+  await rename('How I Work');
+  await visit(page);
+  expect(await title()).toBe('How I Work');
 });
 
 for (const [name, tab, words] of [

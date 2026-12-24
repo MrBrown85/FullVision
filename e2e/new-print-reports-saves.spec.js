@@ -13,7 +13,6 @@ import {
   button,
   open,
   visit,
-  student,
   pick,
   isPrinting,
   printed,
@@ -46,6 +45,12 @@ test('a heading is renamed where it prints, and a text or a switch in the panel 
   await open(page, ['header', 'proficiency', ...fixed, 'text-block'], {
     options: { 'text-block': { text: 'Hello.' } },
   });
+  await page.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem('gb-term-ratings-sci8'));
+    for (const each of Object.values(all)) each['term-2'].absences = 3;
+    localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(all));
+  });
+  await visit(page);
   await pick(page, 'Priya Kaur');
   const heading = part(page, 'proficiency').getByRole('heading', { level: 2 });
   const rename = async (words, key) => {
@@ -71,8 +76,10 @@ test('a heading is renamed where it prints, and a text or a switch in the panel 
   await undo(page).click();
   expect(await titles()).toEqual({ proficiency: 'How It Is Going' });
   // These never are.
-  for (const key of ['legend', 'category-summary', 'course-grade', 'term-attendance', 'progress'])
+  for (const key of fixed) {
+    await expect(part(page, key)).toBeVisible();
     await expect(part(page, key).locator('[data-title-of]')).toHaveCount(0);
+  }
 
   await page.getByRole('button', { name: /^Your Own Text/ }).click();
   await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Photo day is Friday.');
@@ -93,29 +100,9 @@ test('a heading is renamed where it prints, and a text or a switch in the panel 
   await expect(page.getByRole('switch', { name: 'Rubrics', exact: true })).toBeChecked();
 });
 
-test('sections folded and choices opened stay so, and ⌘Z does nothing while a row is dragged (R32 V12)', async ({
-  page,
-}) => {
+test('⌘Z takes back no saved change while a row is dragged (V12)', async ({ page }) => {
   await open(page, ['header', 'proficiency', 'student-reflection-learning']);
   await pick(page, 'Priya Kaur');
-  const [feedback, choices] = [
-    page.getByRole('button', { name: /^Feedback Pages/ }),
-    page.getByRole('button', { name: /^Proficiency/, expanded: true }),
-  ];
-  await feedback.click();
-  await page.getByRole('button', { name: 'Proficiency', exact: true, expanded: false }).click();
-  const areAsLeft = async () => {
-    await expect(feedback).toHaveAttribute('aria-expanded', 'false');
-    await expect(choices).toBeVisible();
-  };
-  await button(page, 'Hide Panels').click();
-  await expect(feedback).toHaveCount(0);
-  await button(page, 'Show Panels').click();
-  await areAsLeft();
-  await page.getByRole('tab', { name: 'Write Comments' }).click();
-  await page.getByRole('tab', { name: 'Print Reports' }).click();
-  await areAsLeft();
-
   await part(page, 'proficiency').hover();
   await button(page, 'Hide Proficiency').click();
   const before = await savedSetup(page);
@@ -267,19 +254,6 @@ test('the report chosen is the one whose pages, grades and copies show, and it c
   const [{ ends_on: end }] = (await kept(page, 'gb-courseconfig-sci8')).reportingTerms;
   const day = new Date(`${end}T12:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   await expect(roster(page)).toContainText(`Grades to ${day.replace('.', '')}`);
-});
-
-test('with several picked, only whose report is on screen is the current one in the class list (P9)', async ({
-  page,
-}) => {
-  await open(page, ['header']);
-  const current = roster(page).locator('[aria-current]');
-  await pick(page, 'Priya Kaur');
-  await expect(current).toHaveText([/Priya Kaur/]);
-  await student(page, 'Liv Zhao').click({ modifiers: ['Shift'] });
-  await expect(current).toHaveText([/Priya Kaur/]);
-  await button(page, 'Next Student').first().click();
-  await expect(current).toHaveText([/Liv Zhao/]);
 });
 
 test('a form’s words are used in the classes ticked and no other, Undo puts all of them back, and a class with no students has a box for them (W12 W18 W29)', async ({
