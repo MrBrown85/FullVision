@@ -91,6 +91,11 @@ extension GradebookPictures {
     let box = PageInWindow(
       desk, showing: ReportsPrintBox(model: model) { _ in }, size: NSSize(width: 900, height: 640))
     try await Task.sleep(for: .seconds(3))
+    // The camera doesn't see what WebKit draws here, so its own picture goes over it.
+    let paper = try #require(webView(in: box.spoken.window.contentView))
+    let cover = NSImageView(image: try await paper.takeSnapshot(configuration: nil))
+    cover.frame = paper.bounds
+    paper.addSubview(cover)
     try take(box.spoken.window, "print-box")
     box.close()
     await model.canvas.does("chooseWork")
