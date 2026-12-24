@@ -128,7 +128,7 @@ struct Frame: View {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Look.bgSecondary)
-        .disabled(desk.isLocked || desk.isLeaving)
+        .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)

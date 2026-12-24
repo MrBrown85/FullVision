@@ -273,7 +273,7 @@ extension DashboardTests {
     #expect(model.grading == nil && saves == 1)
   }
 
-  // The class on screen stays until the next is ready (Colin, Dec 24 2026), and takes no press or key meanwhile.
+  // The class on screen stays until the next is ready (Colin, Dec 24 2026). That it takes no press: ClassOnItsWayTests.
   @Test func aClassStaysUntilTheNextIsReady() async throws {
     var one = try OneClassChanged()
     let other = one.another(2, "Another Class")
