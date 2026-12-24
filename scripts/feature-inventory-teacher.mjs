@@ -19,6 +19,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { parseSync } from '@babel/core';
 
 const read = p => readFileSync(p, 'utf8');
 // Comments out, as scripts/feature-inventory.mjs takes them out.
@@ -162,7 +163,7 @@ function pageFiles(root, entry) {
     const p = queue.shift();
     if (seen.has(p) || !existsSync(p)) continue;
     seen.add(p);
-    if (!/\.(m?js|ts)$/.test(p)) continue;
+    if (!/\.(m?js|tsx?)$/.test(p)) continue;
     const src = code(read(p));
     for (const m of src.matchAll(
       /(?:import|export)\s*(?:[^'"]*?\sfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]|import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g,
@@ -573,6 +574,710 @@ export function teacherMarkdown(inv) {
       if (ss.length) say(`- Sentences: ${ss.map(x => `“${x}”`).join(' ')}`);
       say('');
     }
+  }
+  return out.join('\n');
+}
+
+/*
+ * Today's desktop app beside the rebuilt web app, page by page (Dec 24 2026).
+ *
+ *   node scripts/feature-inventory.mjs --desktop [--json]    today's: teacher/app.html, and login.html for signing in
+ *   node scripts/feature-inventory.mjs --react [--json]      the rebuilt one: app/main.tsx
+ *   node scripts/feature-inventory.mjs --compare [--json]    what one has and the other lacks
+ *
+ * The rebuilt pages keep most of their words in a table (features/<page>/model/labels.ts), build others from pieces in
+ * a template, and split a sentence across JSX lines, so both apps are parsed here rather than searched. A value put
+ * into words is written {}: "{} Missing". Functions are followed by name from each page's own files, up to eight away,
+ * and not into another page's files.
+ */
+
+/** The page a file draws. First match wins; both apps use these names. What fits none is Shared, and is compared with the
+    whole of the other app. */
+export const PAGES = [
+  ['Sign In', /^login\.html$|^shared\/(sign-in|login-)|^app\/sign-in\//],
+  ['Class Results', /^teacher\/class-results|^features\/class-results\//],
+  [
+    'Add Work',
+    /^teacher\/(add-work|scan-labels)|^shared\/(add-work|scan-label)|^features\/add-work\/|^app\/(AddWork|handedFiles)/,
+  ],
+  ['Quizzes', /^teacher\/quiz-|^shared\/(quiz-|grader-quiz|data-quiz)|^features\/quizzes\/|^app\/(Quizzes|useQuiz)/],
+  [
+    'Grader',
+    /^teacher\/(assign-(grader|revisions|rubric-grading|comment-popover)|grader-|markup|writing-|crit-|held-score|take-back)|^shared\/(grader\.|markup-|writing-|work-viewer|work-thumbs|audio-wave|kept-file|recording-)|^features\/grader\/|^app\/(GraderOver|useGrading)/,
+  ],
+  [
+    'New Assessment and Rubrics',
+    /^teacher\/(assign-(form|crud|draft|past|blank-rubric|rubric|copy-class|competency-picker|inputs)|assessment-|factor-field|rubric-)|^features\/(new-assessment|rubric-)|^app\/(NewAssessment|useRubricBank|usePrintRubrics|leftForm|SavedMessage)/,
+  ],
+  [
+    'Assignments',
+    /^teacher\/(assign-|page-assignments|add-from-class|card-menu|expand-motion|team-)|^features\/(assignments|work-groups)\/|^app\/Assignments/,
+  ],
+  [
+    'Gradebook',
+    /^teacher\/(gradebook|page-gradebook|grades-print|student-outlook)|^shared\/(cell-copy|blank-cells|student-card)|^features\/(gradebook|grades-print)\/|^app\/(Gradebook|justMade)/,
+  ],
+  [
+    'Class Settings',
+    /^teacher\/(cm-|dash-class-manager|grading-setup|student-cards|student-page-students|qr-slips|card-show|calc-scale|question-cards)|^features\/class-settings\/|^app\/ClassSettings/,
+  ],
+  ['Dashboard', /^teacher\/(dash-|page-dashboard)|^features\/dashboard\/|^app\/Dashboard/],
+  [
+    'Observations',
+    /^teacher\/(obs-|page-observations|page-starters)|^shared\/obs-|^features\/observations\/|^app\/(Observations|Starters|LastObserved|useLastObserved|useNoteCards)/,
+  ],
+  ['Bulletins', /^teacher\/(bulletin|page-bulletins)|^shared\/bulletin|^features\/bulletins\/|^app\/Bulletins/],
+  [
+    'Student',
+    /^teacher\/(student-(comps|edit|evidence|groups|overrides|overview)|page-student|learner-profile|competency-evidence|view-as-student|preview-|work-rubric-card)|^shared\/(work-wall|work-glance|student-view|student-voice|preview-page)|^features\/(student|work-wall)\/|^app\/(Student|useStudentWays|useWorkWall)/,
+  ],
+  [
+    'Print Reports',
+    /^teacher\/(report-(one|print|preview|sheets|issues|legend|blocks|feedback|student-page|toolbar)|grade-report|print-|drafts-before-print|page-reports)|^features\/(print-reports|report)\/|^app\/(PrintTab|printList|useReport\b|useReportBeside)/,
+  ],
+  ['Write Comments', /^teacher\/(report-|comment-)|^features\/reporting\/|^app\/(Reporting|useCommentRoster)/],
+  ['Settings', /^teacher\/export-all|^shared\/(all-my-data|app-badge-teacher)|^features\/settings\/|^app\/Settings/],
+  ['The Frame', /^teacher\/|^features\/help\/|^app\/|^ui\/|^shared\/(app-old|session-calls|data-sync-status)/],
+];
+const pageOf = p => (PAGES.find(([, re]) => re.test(p)) || ['Shared'])[0];
+
+// Sample data and word banks: not words of the app's own.
+const DATA_FILES =
+  /seed-|curriculum_data|\/bank-|comment-bank\.js|questionnaire-templates|reporting-term-presets|\/questionnaires\.ts|constants-/;
+
+function parse(p, src) {
+  return parseSync(src, {
+    configFile: false,
+    babelrc: false,
+    filename: p,
+    parserOpts: { plugins: /\.tsx$/.test(p) ? ['typescript', 'jsx'] : ['typescript'], errorRecovery: true },
+  }).program;
+}
+
+const SPOKEN_ATTRS = /^(aria-label|aria-description|title|placeholder|alt|data-tip|data-label)$/;
+const MUTE_JSX = /^(className|class|type|id|key|role|href|src|name|htmlFor|data-.*|style|rel|target|d|viewBox)$/;
+const ENTITIES = {
+  nbsp: ' ',
+  amp: '&',
+  rsquo: '’',
+  lsquo: '‘',
+  ldquo: '“',
+  rdquo: '”',
+  hellip: '…',
+  times: '×',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  ndash: '–',
+  mdash: '—',
+  middot: '·',
+};
+const tidy = s =>
+  s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&([a-z]+);/g, (all, n) => ENTITIES[n] || all)
+    .replace(/[\u200b\u2060]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** A phrase as shown, or null when it is code. `shown` is true where only words go: between tags, in a label's place. */
+export function phrase(raw, shown) {
+  const s = tidy(raw).replace(/^(\{\}[\s·,:)–-]*)+(?=\{\})/, '');
+  const bare = s.replace(/\{\}/g, ' ').trim();
+  if (!/[A-Za-z]{2}/.test(bare)) return null;
+  if (/[;=<>\\|_]|^[#./@]|\.(ts|js|css|html|svg|png|json)\b|^https?:|\b(function|return|const)\b.*[({]/.test(bare))
+    return null;
+  // Names of classes, a call in a style, a name in the code.
+  if (/^[a-z0-9 -]*-[a-z0-9 -]*$/.test(bare) && !/ - /.test(bare) && !s.includes('{}')) return null;
+  if (/\w\($/.test(bare) || /\b[a-zA-Z-]+\([^)]*\)/.test(s) || /^([A-Z][a-z]+){2,}$/.test(bare)) return null;
+  const words = bare.split(/\s+/);
+  if (/^[a-z-]+$/.test(bare) && !shown) return null;
+  if (/^[a-z][a-zA-Z]*$/.test(bare) && !(shown && words.length > 1)) return null;
+  if (words.length === 1) return /^[A-Z0-9+(“][\w’'&+/().,-]*[?!…:.]?$/.test(bare) && shown ? s : null;
+  // A list of class names, or a selector.
+  if (!shown && !/[A-Z]/.test(bare) && (words.some(w => /-/.test(w)) || !/[.?!…]$/.test(bare)) && !s.includes('{}'))
+    return null;
+  if (!/[A-Z]/.test(bare) && !shown && words.length < 3) return null;
+  if (
+    /^[MmLl]?[\d\s.,-]+$/.test(bare) ||
+    /\b\d+(px|ms|em|rem|vh)\b/.test(bare) ||
+    /\b(rgba?|var|translate|calc)\(/.test(bare)
+  )
+    return null;
+  return s;
+}
+/** The words in a piece of markup: between its tags, and in the attributes that are read out or shown. */
+function inMarkup(s) {
+  const out = [];
+  for (const m of s.matchAll(/([\w-]+)=(["'])([^"'<>]*?)\2/g)) if (SPOKEN_ATTRS.test(m[1])) out.push(m[3]);
+  // A piece that starts inside a tag, or ends in one.
+  const text = s.replace(/^[^<>]*?(["'\w])\s*\/?>/, '<$1>').replace(/<[^<>]*$/, '');
+  out.push(...text.replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/g, '<x>').split(/<[^<>]*>/));
+  return out;
+}
+
+/** One file as functions: what each names, calls and says. */
+function readFile(p, src, rpcs) {
+  const nodes = [];
+  const imports = new Map();
+  const owners = new Set();
+  const quoted = new Set();
+  const make = (name, isTop) => {
+    const n = { p, name, isTop, refs: [], calls: [], words: [] };
+    nodes.push(n);
+    return n;
+  };
+  const top = make('<file>', true);
+  const say = (at, raw, shown, line) => {
+    const s = phrase(raw, shown);
+    if (s && !at.words.some(w => w.words === s)) at.words.push({ words: s, line });
+  };
+  if (p.endsWith('.html')) {
+    const body = html(src).replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, '');
+    for (const w of inMarkup(body)) say(top, w, true, 0);
+    return { p, nodes, imports, owners, quoted };
+  }
+  const isFn = n => n && /^(FunctionExpression|ArrowFunctionExpression|ObjectMethod|ClassMethod)$/.test(n.type);
+  const keyName = k => (k ? k.name || k.value : '');
+  const joined = n => {
+    if (n.type === 'StringLiteral') return n.value;
+    if (n.type === 'TemplateLiteral')
+      return n.quasis.map((q, i) => (i ? '{}' : '') + (q.value.cooked ?? q.value.raw)).join('');
+    if (n.type === 'BinaryExpression' && n.operator === '+') return joined(n.left) + joined(n.right);
+    if (/^TS(As|NonNull|Satisfies)Expression$/.test(n.type) || n.type === 'ParenthesizedExpression')
+      return joined(n.expression);
+    return '{}';
+  };
+  // The expressions inside a joined string, for what they name and say themselves.
+  const inside = (n, at, ctx) => {
+    if (n.type === 'StringLiteral') return;
+    if (n.type === 'TemplateLiteral') n.expressions.forEach(e => walk(e, at, ctx));
+    else if (n.type === 'BinaryExpression' && n.operator === '+') (inside(n.left, at, ctx), inside(n.right, at, ctx));
+    else walk(n, at, ctx);
+  };
+  const text = (s, at, line, shown) => {
+    if (/<\/?[a-z][^>]*|^[^<]*\/?>[^<]*/i.test(s) && /[<>]/.test(s) && !/=>/.test(s))
+      for (const w of inMarkup(s)) say(at, w, true, line);
+    else say(at, s, shown, line);
+  };
+  const LABELLED =
+    /label|title|text|word|name|tip|hint|heading|head|note|body|message|placeholder|say|said|empty|action|ok|cancel|confirm|undo/i;
+  function walk(n, at, ctx = {}) {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(x => walk(x, at, ctx));
+    if (!n.type) return;
+    const line = n.loc?.start.line ?? 0;
+    switch (n.type) {
+      case 'TSAsExpression':
+      case 'TSNonNullExpression':
+      case 'TSSatisfiesExpression':
+      case 'TSTypeAssertion':
+        return walk(n.expression, at, ctx);
+      case 'ImportDeclaration': {
+        for (const s of n.specifiers)
+          imports.set(s.local.name, { from: n.source.value, name: s.imported ? keyName(s.imported) : '*' });
+        return;
+      }
+      case 'ExportNamedDeclaration':
+        if (n.source)
+          for (const s of n.specifiers)
+            imports.set(keyName(s.exported), { from: n.source.value, name: keyName(s.local) });
+        return walk(n.declaration, at, ctx);
+      case 'FunctionDeclaration': {
+        const f = make(n.id?.name || 'default', at === top);
+        if (!n.id) at.refs.push({ node: f });
+        else if (at === top) owners.add(n.id.name);
+        walk(n.params, f);
+        return walk(n.body, f);
+      }
+      case 'VariableDeclarator': {
+        const names =
+          n.id.type === 'Identifier'
+            ? [n.id.name]
+            : (n.id.properties || []).map(x => keyName(x.value?.left || x.value)).filter(Boolean);
+        if (at === top || (isFn(n.init) && n.id.type === 'Identifier')) {
+          const f = make(names[0] || '?', at === top);
+          f.also = names.slice(1);
+          if (at === top) names.forEach(x => owners.add(x));
+          return walk(n.init, f, { isOwner: at === top });
+        }
+        walk(n.id, at, ctx);
+        return walk(n.init, at, { key: names[0] });
+      }
+      case 'AssignmentExpression': {
+        const name = n.left.type === 'MemberExpression' ? keyName(n.left.property) : n.left.name;
+        const isWindow = n.left.type === 'MemberExpression' && /^(window|W|globalThis)$/.test(n.left.object.name || '');
+        if (isWindow && at === top) owners.add(name);
+        if (isFn(n.right) || (isWindow && at === top && n.right.type !== 'Identifier')) {
+          const f = make(name, at === top);
+          if (at !== top) at.refs.push({ node: f });
+          return walk(n.right, f, { isOwner: at === top });
+        }
+        walk(n.left, at, ctx);
+        return walk(n.right, at, { key: name });
+      }
+      case 'ObjectMethod':
+      case 'ClassMethod':
+      case 'ObjectProperty':
+      case 'ClassProperty': {
+        const name = keyName(n.key);
+        if (n.computed) walk(n.key, at, ctx);
+        const fn = isFn(n) ? n : isFn(n.value) ? n.value : null;
+        if (!fn) return walk(n.value, at, { key: name });
+        const f = make(name, false);
+        if (!ctx.isOwner) at.refs.push({ node: f });
+        walk(fn.params, f);
+        return walk(fn.body, f);
+      }
+      case 'CallExpression':
+      case 'NewExpression':
+      case 'OptionalCallExpression': {
+        const c = n.callee;
+        const called = c.name || keyName(c.property);
+        // What a program says to its owner, not on screen.
+        if (/^(console|Sentry)$/.test(c.object?.name || '') || (n.type === 'NewExpression' && /Error$/.test(called)))
+          return;
+        if (
+          /^(querySelector(All)?|closest|matches|getElementById|addEventListener|createElement|getItem|setItem|removeItem|reportError)$/.test(
+            called,
+          )
+        )
+          return (
+            walk(
+              n.arguments.filter(a => !/Literal$/.test(a.type)),
+              at,
+            ),
+            walk(c, at)
+          );
+        if (
+          c.type?.endsWith('MemberExpression') &&
+          c.object.type?.endsWith('CallExpression') &&
+          keyName(c.object.callee.property) === 'from'
+        ) {
+          const inner = src.slice(c.object.start, c.object.end);
+          const a = c.object.arguments[0];
+          if (/storage/.test(inner) && a) at.calls.push({ storage: a.value || a.name || 'bucket', does: called });
+        }
+        if (called === 'invoke' && n.arguments[0]?.value) at.calls.push({ call: `edge ${n.arguments[0].value}` });
+        // A module made by a function called at once: its inner functions are the module's.
+        if (isFn(c) || (c.type === 'ParenthesizedExpression' && isFn(c.expression))) {
+          walk((c.expression || c).body, at, { isOwner: ctx.isOwner });
+          return walk(n.arguments, at);
+        }
+        walk(c, at);
+        return walk(n.arguments, at, {
+          shown: /^(show|toast|say|confirm|announce|tell|row|btn|button|item|label|chip)/i.test(called),
+        });
+      }
+      case 'ReturnStatement':
+        return walk(n.argument, at, {
+          ...ctx,
+          key: ctx.key || (/[Ll]abel|[Ww]ord|[Nn]ame|[Tt]itle|[Tt]ext/.test(at.name) ? at.name : ''),
+        });
+      case 'BlockStatement':
+        return walk(n.body, at, ctx);
+      case 'StringLiteral': {
+        if (/^[A-Z]/.test(n.value) && n.value.length < 40) quoted.add(n.value);
+        if (rpcs.has(n.value)) at.calls.push({ call: n.value });
+        if (/^\/(teacher|shared)\/[\w-]+\.(ts|js)$/.test(n.value)) return;
+        return text(n.value, at, line, ctx.shown || LABELLED.test(ctx.key || '') || ctx.key === ctx.table);
+      }
+      case 'TemplateLiteral':
+        text(joined(n), at, line, ctx.shown || LABELLED.test(ctx.key || ''));
+        return inside(n, at, {});
+      case 'BinaryExpression':
+        if (n.operator === '+' && /['"`]/.test(src.slice(n.start, n.end))) {
+          text(joined(n), at, line, ctx.shown || LABELLED.test(ctx.key || ''));
+          return inside(n, at, {});
+        }
+        if (/^[!=]==?$/.test(n.operator))
+          return [n.left, n.right].forEach(x => x.type !== 'StringLiteral' && walk(x, at));
+        walk(n.left, at);
+        return walk(n.right, at);
+      case 'JSXElement':
+      case 'JSXFragment': {
+        if (n.openingElement) {
+          walk(n.openingElement.name, at);
+          for (const a of n.openingElement.attributes) {
+            if (a.type === 'JSXSpreadAttribute') walk(a.argument, at);
+            else if (a.value?.type === 'StringLiteral') {
+              if (!MUTE_JSX.test(a.name.name)) say(at, a.value.value, true, line);
+            } else walk(a.value, at, { shown: !MUTE_JSX.test(a.name.name) });
+          }
+        }
+        let run = '';
+        const end = () => {
+          say(at, run, true, line);
+          run = '';
+        };
+        for (const c of n.children) {
+          if (c.type === 'JSXText') run += c.value.replace(/\s*\n\s*/g, ' ');
+          else if (c.type === 'JSXExpressionContainer') {
+            if (c.expression.type === 'StringLiteral') run += c.expression.value;
+            else if (c.expression.type !== 'JSXEmptyExpression') {
+              run += '{}';
+              walk(c.expression, at, { shown: true });
+            }
+          } else {
+            end();
+            walk(c, at);
+          }
+        }
+        return end();
+      }
+      case 'JSXIdentifier':
+        at.refs.push({ name: n.name });
+        return;
+      case 'JSXMemberExpression':
+        at.refs.push({ of: n.object.name, name: n.property.name });
+        return;
+      case 'MemberExpression':
+      case 'OptionalMemberExpression': {
+        let o = n.object;
+        while (/^TS|Parenthesized/.test(o.type)) o = o.expression;
+        const prop = n.computed ? (n.property.type === 'StringLiteral' ? n.property.value : '') : keyName(n.property);
+        if (n.computed) walk(n.property, at);
+        if (o.type === 'Identifier') at.refs.push({ of: o.name, name: prop });
+        else {
+          // window.Grader.setLevel
+          const inner =
+            /MemberExpression$/.test(o.type) && /^(window|W|globalThis)$/.test(o.object?.name || '')
+              ? keyName(o.property)
+              : '';
+          at.refs.push({ of: inner || '?', name: prop });
+          if (!inner) walk(o, at);
+        }
+        return;
+      }
+      case 'Identifier':
+        at.refs.push({ name: n.name });
+        return;
+    }
+    if (n.type.startsWith('TS')) return;
+    const passes =
+      /^(ConditionalExpression|LogicalExpression|ArrayExpression|ObjectExpression|ParenthesizedExpression|SequenceExpression)$/.test(
+        n.type,
+      );
+    for (const [k, v] of Object.entries(n)) {
+      if (
+        /^(loc|leadingComments|trailingComments|innerComments|typeAnnotation|typeParameters|returnType|typeArguments|extra)$/.test(
+          k,
+        )
+      )
+        continue;
+      if (n.type === 'ConditionalExpression' && k === 'test') walk(v, at);
+      else if (v && typeof v === 'object') walk(v, at, passes || isFn(n) ? ctx : {});
+    }
+  }
+  const program = parse(p, src);
+  walk(program.body, top);
+  return { p, nodes, imports, owners, quoted };
+}
+
+function tsFiles(root, entries) {
+  const seen = new Set(entries.flatMap(e => pageFiles(root, e)));
+  // Files a page loads when it is first opened, by address (teacher/router.ts).
+  for (let more = true; more;) {
+    more = false;
+    for (const p of [...seen]) {
+      if (!/\.(m?js|ts|tsx)$/.test(p)) continue;
+      for (const m of code(read(join(root, p))).matchAll(/['"]\/((?:teacher|shared)\/[\w-]+\.(?:ts|js))['"]/g))
+        if (!seen.has(m[1]) && existsSync(join(root, m[1])))
+          for (const q of pageFiles(root, m[1])) (seen.add(q), (more = true));
+    }
+  }
+  return [...seen].filter(
+    p =>
+      /\.(m?js|ts|tsx|html)$/.test(p) && !DATA_FILES.test('/' + p) && !p.startsWith('vendor/') && !p.startsWith('..'),
+  );
+}
+
+/** What an app does by page: `calls`, each with the functions it is reached through, and `words`. */
+export function appInventory({ root = process.cwd(), entries, own, types = 'types/database.d.ts', reach = 8 }) {
+  const rpcs = rpcNames(join(root, types));
+  const files = tsFiles(root, entries).map(p => readFile(p, read(join(root, p)), rpcs));
+  const byPath = new Map(files.map(f => [f.p, f]));
+  const named = new Map();
+  const everywhere = new Map();
+  const ownerIn = new Map();
+  for (const f of files) {
+    const names = new Map();
+    for (const n of f.nodes) {
+      for (const name of [n.name, ...(n.also || [])]) names.set(name, [...(names.get(name) || []), n]);
+      everywhere.set(n.name, [...(everywhere.get(n.name) || []), n]);
+    }
+    named.set(f.p, names);
+    for (const o of f.owners) ownerIn.set(o, [...(ownerIn.get(o) || []), f.p]);
+  }
+  const target = (f, from) => relative(root, resolve(root, dirname(f.p), from));
+  const isWide = name =>
+    !!name && name.length > 4 && /.[A-Z_]/.test(name) && !GENERIC.has(name) && !/^on[A-Z]/.test(name);
+  function resolveRef(f, r) {
+    if (r.node) return [r.node];
+    const home = named.get(f.p);
+    // Through `import { x } from`, and a file that only passes it on.
+    const imported = (file, name, tries = 0) => {
+      const g = byPath.get(file);
+      if (!g) return [];
+      const hit = named.get(file).get(name);
+      if (hit) return hit;
+      const on = g.imports.get(name);
+      return on && tries < 4 ? imported(target(g, on.from), on.name, tries + 1) : [];
+    };
+    if (r.of === undefined || /^(window|W|globalThis)$/.test(r.of)) {
+      if (r.of === undefined && home.has(r.name)) return home.get(r.name);
+      const i = f.imports.get(r.name);
+      if (i && r.of === undefined) return imported(target(f, i.from), i.name);
+      if (r.of !== undefined || isWide(r.name))
+        return (ownerIn.get(r.name) || []).slice(0, 2).flatMap(p => named.get(p).get(r.name) || []);
+      return [];
+    }
+    const i = f.imports.get(r.of);
+    if (i) {
+      const file = target(f, i.from);
+      if (i.name === '*') return imported(file, r.name);
+      return named.get(file)?.get(r.name) || imported(file, i.name);
+    }
+    const files = (ownerIn.get(r.of) || []).slice(0, 2);
+    const hits = files.flatMap(p => named.get(p).get(r.name) || []);
+    if (hits.length) return hits;
+    if (files.length && /^[A-Z]/.test(r.of)) return files.flatMap(p => named.get(p).get(r.of) || []);
+    if (home.has(r.of)) return home.get(r.of);
+    const wide = everywhere.get(r.name) || [];
+    return isWide(r.name) && wide.length <= 2 ? wide : [];
+  }
+  const fileOf = new Map(files.flatMap(f => f.nodes.map(n => [n, f])));
+  const cache = new Map();
+  const next = n => {
+    if (!cache.has(n)) cache.set(n, [...new Set(n.refs.flatMap(r => resolveRef(fileOf.get(n), r)))]);
+    return cache.get(n);
+  };
+  const bucket = name => {
+    for (const f of files) {
+      const m = read(join(root, f.p)).match(
+        new RegExp(`(?:const|var|let)\\s+${name}\\s*(?::[^=]*)?=\\s*['"]([^'"]+)['"]`),
+      );
+      if (m) return m[1];
+    }
+    return name;
+  };
+  const callName = c =>
+    c.call || `storage ${/^[A-Za-z_$][\w$]*$/.test(c.storage) ? bucket(c.storage) : c.storage}: ${c.does}`;
+  const label = n => `${n.p}${n.name === '<file>' ? '' : ' ' + n.name}`;
+  const pages = {};
+  const reached = new Set();
+  const isOwn = p => own.test(p) || pageOf(p) !== 'Shared';
+  for (const page of [...PAGES.map(([name]) => name), 'Shared']) {
+    const starts = files
+      .filter(f => pageOf(f.p) === page && (page !== 'Shared' || own.test(f.p)))
+      .flatMap(f => f.nodes);
+    const from = new Map(starts.map(n => [n, null]));
+    let edge = starts;
+    for (let hop = 0; hop < reach && edge.length; hop++) {
+      const more = [];
+      for (const n of edge)
+        for (const to of next(n)) {
+          if (from.has(to) || (isOwn(to.p) && pageOf(to.p) !== page)) continue;
+          from.set(to, n);
+          more.push(to);
+        }
+      edge = more;
+    }
+    const calls = new Map();
+    const words = new Map();
+    for (const n of from.keys()) {
+      reached.add(n);
+      for (const c of n.calls) {
+        const name = callName(c);
+        const via = [];
+        for (let at = n; at; at = from.get(at)) via.push(label(at));
+        if (!calls.has(name) || calls.get(name).length > via.length) calls.set(name, via);
+      }
+      for (const w of n.words) {
+        if (!words.has(w.words)) words.set(w.words, []);
+        words.get(w.words).push(`${n.p}:${w.line}`);
+      }
+    }
+    if (!starts.length) continue;
+    pages[page] = {
+      files: [...new Set(starts.map(n => n.p))].sort(),
+      calls: [...calls]
+        .map(([call, via]) => ({ call, via: via.reverse() }))
+        .sort((a, b) => a.call.localeCompare(b.call)),
+      words: [...words].map(([words, at]) => ({ words, at })).sort((a, b) => a.words.localeCompare(b.words)),
+    };
+  }
+  // Every quoted word starting with a capital, for one that is only told to be a label where it is drawn.
+  const quoted = [
+    ...new Set(files.filter(f => isOwn(f.p) || f.nodes.some(n => reached.has(n))).flatMap(f => [...f.quoted])),
+  ].sort();
+  return { files: files.length, pages, quoted };
+}
+
+export const desktopInventory = ({ root } = {}) =>
+  appInventory({
+    root,
+    entries: ['teacher/app.html', 'teacher/entry-early.js', 'teacher/entry.js', 'login.html', 'shared/login-entry.ts'],
+    own: /^(teacher\/|login\.html)/,
+  });
+export const reactInventory = ({ root } = {}) =>
+  appInventory({ root, entries: ['app/index.html', 'app/main.tsx'], own: /^(app|features|ui)\// });
+
+/* Same words, however they are cut: no values, one kind of quote, no spaces at the ends. */
+const plain = s =>
+  s
+    .replace(/\{\}/g, ' ')
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s·:,–—()-]+|[\s·:,–—()-]+$/g, '')
+    .trim();
+const loose = s =>
+  plain(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9%+ ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+/** One word added, dropped or changed; in a long sentence, a quarter of them. */
+function near(a, b) {
+  const x = a.split(' ');
+  const y = b.split(' ');
+  const most = Math.max(x.length, y.length);
+  // One word in common is not the same words.
+  if (x.filter(w => y.includes(w)).length < 2 || Math.abs(x.length - y.length) > Math.ceil(most / 4)) return false;
+  let row = y.map((_, i) => i + 1);
+  row.unshift(0);
+  for (let i = 1; i <= x.length; i++) {
+    const now = [i];
+    for (let j = 1; j <= y.length; j++)
+      now[j] = Math.min(row[j] + 1, now[j - 1] + 1, row[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    row = now;
+  }
+  return row[y.length] <= (most < 8 ? 1 : Math.floor(most / 4));
+}
+function wordIndex(inv) {
+  const all = [];
+  for (const [page, p] of Object.entries(inv.pages))
+    for (const w of p.words)
+      all.push({ page, words: w.words, at: w.at[0], plain: plain(w.words), loose: loose(w.words) });
+  const by = key => {
+    const m = new Map();
+    for (const w of all) m.set(w[key], [...(m.get(w[key]) || []), w]);
+    return m;
+  };
+  return {
+    all,
+    quoted: new Set(inv.quoted.map(loose)),
+    plain: by('plain'),
+    loose: by('loose'),
+    text: ` ${all.map(w => w.loose).join(' ¦ ')} `,
+  };
+}
+/** Where the other app has these words: the same page first. */
+function find(words, page, index) {
+  const best = hits => hits.find(h => h.page === page) || hits[0];
+  const p = plain(words);
+  const l = loose(words);
+  if (!l) return { found: 'same' };
+  const same = index.plain.get(p);
+  if (same) return best(same).page === page ? { found: 'same' } : { found: 'elsewhere', as: best(same) };
+  const cased = index.loose.get(l);
+  if (cased) return { found: 'changed', as: best(cased) };
+  if (l.includes(' ')) {
+    if (index.text.includes(` ${l} `))
+      return { found: 'within', as: index.all.find(w => ` ${w.loose} `.includes(` ${l} `)) };
+    const parts = plain(words)
+      .split(/(?<=[.?!])\s+/)
+      .map(loose)
+      .filter(Boolean);
+    if (parts.length > 1 && parts.every(x => index.text.includes(` ${x} `))) return { found: 'within', as: null };
+    const alike = index.all.filter(w => near(l, w.loose));
+    if (alike.length) return { found: 'changed', as: best(alike) };
+  }
+  return index.quoted.has(l) ? { found: 'elsewhere' } : { found: 'missing' };
+}
+export function compareInventories(today, react) {
+  const there = wordIndex(react);
+  const here = wordIndex(today);
+  const callsAnywhere = inv => new Set(Object.values(inv.pages).flatMap(p => p.calls.map(c => c.call)));
+  const reactCalls = callsAnywhere(react);
+  const todayCalls = callsAnywhere(today);
+  // A word of a shared file is every page's that reaches it: listed once, on the first.
+  const listed = new Set();
+  const once = w => {
+    const key = w.words + w.at[0];
+    if (listed.has(key)) return false;
+    listed.add(key);
+    return true;
+  };
+  const pages = {};
+  const show = (w, f) => ({
+    words: w.words,
+    at: w.at[0],
+    ...(f.as && { as: f.as.words, asPage: f.as.page, asAt: f.as.at }),
+  });
+  for (const page of [...PAGES.map(([name]) => name), 'Shared']) {
+    const a = today.pages[page] || { calls: [], words: [] };
+    const b = react.pages[page] || { calls: [], words: [] };
+    const has = new Set(b.calls.map(c => c.call));
+    const had = new Set(a.calls.map(c => c.call));
+    const out = {
+      same: 0,
+      callsMissing: [],
+      callsNew: [],
+      missing: [],
+      changed: [],
+      elsewhere: [],
+      within: [],
+      newOnly: [],
+    };
+    for (const c of a.calls) if (!has.has(c.call)) out.callsMissing.push({ ...c, elsewhere: reactCalls.has(c.call) });
+    for (const c of b.calls) if (!had.has(c.call)) out.callsNew.push({ ...c, elsewhere: todayCalls.has(c.call) });
+    for (const w of a.words) {
+      const f = find(w.words, page, there);
+      if (f.found === 'same') out.same++;
+      else if (once(w)) out[f.found].push(show(w, f));
+    }
+    for (const w of b.words)
+      if (find(w.words, page, here).found === 'missing' && once(w)) out.newOnly.push(show(w, {}));
+    pages[page] = out;
+  }
+  return pages;
+}
+
+export function appMarkdown(inv, title) {
+  const out = [`# ${title}\n`, `Read from the source (${inv.files} files); a list to check by hand, never a verdict.`];
+  for (const [page, p] of Object.entries(inv.pages)) {
+    out.push(
+      `\n## ${page}\n`,
+      `Server calls (${p.calls.length}): ${p.calls.map(c => '`' + c.call + '`').join(', ')}\n`,
+    );
+    out.push(`Words (${p.words.length}): ${p.words.map(w => w.words).join(' · ')}`);
+  }
+  return out.join('\n');
+}
+export function compareMarkdown(pages) {
+  const out = [
+    "# Today's desktop app beside the rebuilt web app\n",
+    'Read from the source; a list to check by hand, never a verdict.',
+  ];
+  const list = (what, xs, line) =>
+    xs.length && out.push(`\n### ${what} (${xs.length})\n`, ...xs.map(x => `- ${line(x)}`));
+  for (const [page, p] of Object.entries(pages)) {
+    out.push(`\n## ${page} (${p.same} the same)`);
+    list(
+      'Server calls only today’s makes',
+      p.callsMissing,
+      c => `\`${c.call}\`${c.elsewhere ? ' (another new page makes it)' : ''}: ${c.via.join(' → ')}`,
+    );
+    list(
+      'Server calls only the new one makes',
+      p.callsNew,
+      c => `\`${c.call}\`${c.elsewhere ? ' (another of today’s pages makes it)' : ''}: ${c.via.join(' → ')}`,
+    );
+    list('Words only today’s has', p.missing, w => `“${w.words}” (${w.at})`);
+    list('Words changed', p.changed, w => `“${w.words}” is “${w.as}” (${w.asAt})`);
+    list('Words only the new one has', p.newOnly, w => `“${w.words}” (${w.at})`);
   }
   return out.join('\n');
 }
