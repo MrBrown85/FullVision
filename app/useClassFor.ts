@@ -29,7 +29,7 @@ export function useClassFor(address: string | undefined): Answer {
   if (last.address !== address) setLast(start(address));
   const outcome = last.address === address ? last.outcome : null;
   const named = useDoor(() => (address ? classIdNow(toClassId(address)) : undefined));
-  const isListed = useDoor(() => Boolean(named && may(named, 'view')));
+  const [isListed] = useState(() => Boolean(named && may(named, 'view')));
   const isArchived = useDoor(() => Boolean(named && isArchivedNow(named)));
   const list = useDoor(readListState);
   useEffect(() => {
