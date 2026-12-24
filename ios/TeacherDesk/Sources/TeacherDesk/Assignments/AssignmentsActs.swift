@@ -195,6 +195,8 @@ extension AssignmentsModel {
   /// The same name pressed again goes back to the class. The press that picked it is not another.
   func pressAgain(_ student: Door.StudentId) {
     if justPicked == student { return justPicked = nil }
+    // Two presses while the class is on its way open the student once.
+    guard !isComing, !desk.isLocked else { return }
     if self.student == student { pick(nil) }
   }
 

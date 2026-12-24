@@ -122,6 +122,7 @@ struct Frame: View {
     }
     .modifier(NotesOverWindow())
     .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
+    .sheet(item: Bindable(desk).printing) { PrintRubricsBox(work: $0) { $0.map(desk.saved.tell) } }
     .talks(desk.saved.talking)
     .overlay(alignment: .bottom) { SavedMessage() }
     .onGeometryChange(for: Bool.self) {

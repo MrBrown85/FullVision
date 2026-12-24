@@ -70,6 +70,8 @@ public final class Desk {
   var commentOn: Door.StudentId?
   /// New Assessment is open, over whichever page.
   var making: NewAssessmentModel?
+  /// Print Rubrics or Print Scores is open, over the Gradebook or Class Results.
+  var printing: PrintWork?
   /// Add Observation is open over whichever page, from the Class menu.
   var observing: Observing?
   /// Goes up to give the box on Observations the keyboard.
@@ -228,7 +230,7 @@ public final class Desk {
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
-    (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    (observing, noteAsked, bulletinAsked, printing) = (nil, nil, nil, nil)
     answerTyped(false)
     unsaved = []
     classSettings = SettingsKept()

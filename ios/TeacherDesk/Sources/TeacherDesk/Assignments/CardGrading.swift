@@ -139,12 +139,35 @@ struct StatusSwitch: View {
   }
 }
 
+extension Rules.OpenCard {
+  /// From a block's Overall Comment to the next student's first row or score: down the card, or with one student picked
+  /// to the next in the class list.
+  @MainActor func goOn(
+    from block: Rules.WorkBlock, in id: Door.AssessmentId, _ model: AssignmentsModel,
+    _ at: FocusState<CardFocus?>.Binding
+  ) {
+    func first(_ block: Rules.WorkBlock) -> CardFocus {
+      if kind == .points {
+        return .box(CardBox(cell: model.cell(id, block.studentId), what: .score(called: block.called)))
+      }
+      let line = block.rows.first.flatMap { $0.line ?? $0.own.first }
+      return .row(line?.studentId ?? block.studentId, block.rows.first?.rowId)
+    }
+    let place = blocks.firstIndex { $0.studentId == block.studentId } ?? 0
+    if blocks.indices.contains(place + 1) { return at.wrappedValue = first(blocks[place + 1]) }
+    guard model.student != nil, model.step(1) else { return at.wrappedValue = nil }
+    model.carried = CardPlace(id: id, at: first(block))
+  }
+}
+
 /// The comment on the whole piece. It saves 0.8 seconds after typing stops, or when it is left.
 struct OverallComment: View {
   let block: Rules.WorkBlock
   let cell: Door.Cell
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  /// Where Return goes: the next student's first row, or score.
+  let next: () -> Void
 
   var body: some View {
     let box = CardBox(cell: cell, what: .comment)
@@ -159,6 +182,7 @@ struct OverallComment: View {
     .lineLimit(1...6)
     .textFieldStyle(.roundedBorder)
     .focused(at, equals: .box(box))
+    .onSubmit(next)
     .onExitCommand { at.wrappedValue = nil }
     .accessibilityLabel("Overall comment, \(block.name)")
   }

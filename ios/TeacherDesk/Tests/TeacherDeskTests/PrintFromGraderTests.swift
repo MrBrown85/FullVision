@@ -64,6 +64,18 @@ struct PrintFromGraderTests {
     try snap(page, "changed")
   }
 
+  @Test("V1: Print on a Gradebook title opens the Mac's own box, on that work, with a score still in its box saved")
+  func printsFromAGradebookTitle() async throws {
+    let page = try await GraderInWindow(try OneMac())
+    defer { page.close() }
+    let at = try page.at(1, GraderTests.points).cell
+    let work = Rules.Work(classId: at.classId, assessmentId: at.assessmentId, shown: [])
+    #expect(await page.grid.model.choose(.print, on: work) == nil)
+    try await until { page.window.attachedSheet?.isVisible == true }
+    #expect(page.desk.printing?.assessmentId == at.assessmentId && page.desk.place == .page(.gradebook))
+    try await until { page.spoken.words.contains("Print Scores") }
+  }
+
   private func snap(_ page: GraderInWindow, _ name: String) throws {
     guard GradebookPictures.folder != nil else { return }
     try GradebookPictures().take(try #require(page.sheet), "grader-stamp-\(name)")

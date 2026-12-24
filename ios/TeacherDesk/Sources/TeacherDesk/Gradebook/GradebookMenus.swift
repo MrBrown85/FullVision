@@ -69,8 +69,7 @@ extension GradebookModel {
     }
   }
 
-  /// Does a line of a title's menu. Answers the page of today's FullVision it opens: Edit Assessment Details
-  /// and Print.
+  /// Does a line of a title's menu. Answers the page of today's FullVision it opens: Edit Assessment Details.
   func choose(_ action: Rules.TitleAction, on work: Rules.Work) async -> URL? {
     guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return nil }
     if let told = chose.told { tell(told) }
@@ -83,7 +82,7 @@ extension GradebookModel {
     case .grade: gradeFromTop(work.assessmentId)
     case .results: await results.open(work)
     case .edit: return work.details
-    case .print: return work.printed
+    case .print: await desk.print(work)
     case nil: break
     }
     return nil
@@ -95,8 +94,6 @@ extension Rules.Work {
   var page: URL { inAssignments("open") }
   /// Its Edit Assessment Details there.
   var details: URL { inAssignments("edit") }
-  /// Its own print box there.
-  var printed: URL { inAssignments("print") }
 
   fileprivate func inAssignments(_ ask: String) -> URL {
     Today.at(

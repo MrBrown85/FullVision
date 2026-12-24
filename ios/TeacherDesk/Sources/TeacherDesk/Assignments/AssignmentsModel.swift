@@ -100,7 +100,6 @@ final class AssignmentsModel {
     if let id = link?.open, let opened = link?.wall {
       wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
     }
-    if let print = link?.print { over = .print(PrintWork(classId: classId, assessmentId: print)) }
   }
 
   var shown: Rules.WorkList? { page?.list }

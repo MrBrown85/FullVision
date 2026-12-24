@@ -83,7 +83,7 @@ private struct LedgerRow: View {
         if isPoints { score } else { marks }
         if !block.isGroup { StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model) }
       }
-      OverallComment(block: block, cell: cell, model: model, at: at)
+      OverallComment(block: block, cell: cell, model: model, at: at) { open.goOn(from: block, in: id, model, at) }
     }
     .padding(.vertical, 2)
     .background {
