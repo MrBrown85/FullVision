@@ -12,6 +12,7 @@ import { AssignmentsPage } from './AssignmentsPage.tsx';
 import { BulletinsPage } from './BulletinsPage.tsx';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
 import { DashboardPage } from './DashboardPage.tsx';
+import { DeletedNote } from './DeletedNote.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
@@ -39,6 +40,7 @@ const root = createRootRoute({
   component: () => (
     <HelpKeeper>
       <Outlet />
+      <DeletedNote />
     </HelpKeeper>
   ),
   notFoundComponent: () => <Navigate to="/dashboard" replace />,

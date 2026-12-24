@@ -4,8 +4,9 @@ import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
+import { isDeleted } from './deletedObservation.ts';
 import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
-import { toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
+import { observationIdNow, toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
 import './layer.ts';
 import {
   CORE_COMPETENCIES,
@@ -22,7 +23,9 @@ import {
   getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
+  getQuickObs,
   resolveTag,
+  updateQuickOb,
 } from '../shared/data-observations.ts';
 import { cssColor } from '../shared/data-utilities.ts';
 import { readStudents } from './students.ts';
@@ -124,7 +127,11 @@ export interface Observation {
 export const readObservationsOn = kept((classId: ClassId, assessmentId: AssessmentId): readonly Observation[] =>
   listOf(getAllQuickObs(classId))
     .map(fieldsOf)
-    .filter(row => fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId)
+    .filter(
+      row =>
+        fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId &&
+        !isDeleted(toStudentId(row['studentId']), toObservationId(row['id'])),
+    )
     .map(row => ({
       id: toObservationId(row['id']),
       studentId: toStudentId(row['studentId']),
@@ -165,6 +172,24 @@ export function addObservation(classId: ClassId, observation: NewObservation): A
   const link = mapLineId && { competencyId: mapLineId };
   const isKept = addQuickOb(classId, studentId, observation.text, [...tagIds], type, context, work, link, starterId);
   return isKept === false ? 'no room' : 'added';
+}
+
+export type Changed = 'changed' | Exclude<Added, 'added'>;
+
+/** Changes one student's copy: its words, type, context and tags. One from a reflection keeps its context, which is what
+ * keeps it out of every report. */
+export function changeObservation(
+  classId: ClassId,
+  studentId: StudentId,
+  id: ObservationId,
+  { text, type, context, tagIds }: NewStarter,
+): Changed {
+  if (!may(classId, 'edit')) return 'not allowed';
+  if (!text.trim()) return 'no words';
+  const now = observationIdNow(id);
+  if (!listOf(fieldsOf(getQuickObs(classId))[studentId]).some(each => fieldsOf(each)['id'] === now)) return 'not found';
+  const isKept: unknown = updateQuickOb(classId, studentId, now, { text, sentiment: type, context, dims: [...tagIds] });
+  return isKept === false ? 'no room' : 'changed';
 }
 
 /** Adds a tag of the class's own. One it already has is used again. */

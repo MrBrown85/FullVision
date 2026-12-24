@@ -22,6 +22,7 @@ const noticed = (notes: readonly ClassObservation[], more: Partial<Noticed> = {}
   ...more,
 });
 const asked = (limit = STEP, uncovered: readonly string[] = []) => ({
+  staying: [],
   limit,
   uncovered,
   filters: NO_FILTERS,
@@ -76,8 +77,8 @@ describe('the days (E1 E4 E5 E9)', () => {
   });
 
   it('opens on the newest 50 with no filter on, and Show More adds 50 and keeps the rest', () => {
-    expect(openFeed()).toEqual({ limit: 50, uncovered: [], filters: NO_FILTERS });
-    const wanted = { limit: 50, uncovered: ['a|b'], filters: { ...NO_FILTERS, search: 'lab' } };
+    expect(openFeed()).toEqual({ limit: 50, uncovered: [], filters: NO_FILTERS, staying: [] });
+    const wanted = { limit: 50, uncovered: ['a|b'], filters: { ...NO_FILTERS, search: 'lab' }, staying: [] };
     expect(showMore(wanted)).toEqual({ ...wanted, limit: 100 });
   });
 

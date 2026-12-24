@@ -19,7 +19,7 @@ const door: Door = {
   readToday: () => '2026-10-16',
 };
 const read = (more: Partial<Door> = {}, filters = NO_FILTERS, uncovered: readonly string[] = []) =>
-  readObservations(toClassId('sci'), { limit: 50, uncovered, filters }, { ...door, ...more });
+  readObservations(toClassId('sci'), { limit: 50, uncovered, filters, staying: [] }, { ...door, ...more });
 
 it('gives the whole page as plain values, which reach the Mac unchanged', () => {
   const page = read({}, { ...NO_FILTERS, students: [ben.id] });

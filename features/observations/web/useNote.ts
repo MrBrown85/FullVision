@@ -17,6 +17,7 @@ import {
   isBegun,
   keyOf,
   openDraft,
+  pickedInto,
   starterKept,
   withNewTag,
 } from '../model/draft.ts';
@@ -32,6 +33,17 @@ export interface About {
   readonly assessment: Pick<Assessment, 'id' | 'title'> | null;
   /** They were a list to start from: the teacher can take some off and add others. */
   readonly canChange?: boolean;
+  /** The box is always on the page, so the keyboard doesn't go to it as the page opens. */
+  readonly isAlwaysOpen?: boolean;
+}
+
+/** A press on a name in the class list beside the page. */
+export interface Pressed {
+  /** Who is picked there now, and who was. */
+  readonly picked: readonly StudentId[];
+  readonly was: readonly StudentId[];
+  /** Shift was down. */
+  readonly isAdding: boolean;
 }
 
 /** Notes not added yet. They wait here while FullVision is open. */
@@ -39,12 +51,12 @@ let unsent: readonly Draft[] = [];
 const isAbout = (about: Draft['about']) => (draft: Draft) => keyOf(draft.about) === keyOf(about);
 
 /** What is in the box. A caret moves there, and the box takes the keyboard. */
-function useDraft(classId: ClassId, { students, assessment, canChange = false }: About) {
+function useDraft(classId: ClassId, { students, assessment, canChange = false, isAlwaysOpen }: About) {
   const box = useRef<HTMLTextAreaElement>(null);
   const [written, setWritten] = useState<Written>(() => {
     const about = { classId, studentIds: students.map(({ id }) => id), workId: assessment?.id ?? null, canChange };
     const draft = openDraft(about, unsent.find(isAbout(about)) ?? null);
-    return { draft, caret: draft.text.length };
+    return { draft, caret: isAlwaysOpen ? null : draft.text.length };
   });
   const write = (next: Written) => {
     const isThis = isAbout(next.draft.about);
@@ -92,7 +104,10 @@ function picksOf({ box, written, write }: ReturnType<typeof useDraft>) {
   };
   const makeTag = (name: string) => change(withNewTag(draft, name));
   const toggleTag = (id: TagId) => set({ tagIds: toggled(note.tagIds, id) });
-  return { change, putStarter, makeTag, take, set, toggleTag };
+  /** Those just pressed in the class list. The keyboard stays there. */
+  const press = ({ picked, was, isAdding }: Pressed) =>
+    write({ draft: pickedInto(draft, picked, was, isAdding), caret: null });
+  return { change, putStarter, makeTag, take, set, toggleTag, press };
 }
 
 /** What came of adding it: why it wasn't kept, and, after a concern, the students to offer to flag. */

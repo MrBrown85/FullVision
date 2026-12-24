@@ -1,12 +1,14 @@
-// A class's bulletins, who can read them, and asking the server for news of both. Only reads: nothing here reaches a student.
+// A class's bulletins, who can read them, and asking the server for news of both. Only reads: nothing here reaches a
+// student. Writing them is in bulletinPosts.ts.
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, BulletinId, ClassId } from './ids.ts';
-import { toAssessmentId, toBulletinId } from './ids.ts';
+import type { AssessmentId, BulletinFileId, BulletinId, ClassId } from './ids.ts';
+import { toAssessmentId, toBulletinFileId, toBulletinId, toClassId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import {
   _bltOnServer,
+  bulletinCanTakeBack,
   BULLETIN_REFRESH_MS,
   bulletinLinkShown,
   bulletinReactionText,
@@ -14,6 +16,7 @@ import {
   bulletinsState,
   getBulletins,
   getBulletinsMeta,
+  getReturnedBulletins,
   refreshBulletins as askServer,
 } from '../shared/data-bulletins.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
@@ -23,10 +26,13 @@ import { isSame } from './same.ts';
 import { readStudents } from './students.ts';
 
 interface BulletinFile {
+  readonly id: BulletinFileId;
   readonly kind: 'pdf' | 'photo';
   /** '' when it was given none. */
   readonly name: string;
   readonly pages: number;
+  /** Its pages can be shown (`bulletinPicture`). */
+  readonly hasPictures: boolean;
 }
 
 interface BulletinLink {
@@ -51,6 +57,8 @@ interface BulletinWork {
 
 export interface Bulletin {
   readonly id: BulletinId;
+  /** The same before it is sent and after, when its id is not. */
+  readonly key: string;
   readonly kind: 'announcement' | 'reminder';
   readonly words: string;
   /** Where the link really goes, with any user name in it dropped. Null for none, and for one that isn't safe to open. */
@@ -63,6 +71,9 @@ export interface Bulletin {
   readonly posted: string;
   /** waiting: not sent yet. stalled: its file never finished, so no student has it. */
   readonly state: 'posted' | 'waiting' | 'stalled';
+  /** One not sent yet that can still be taken back (`takeBack`), or ''. */
+  readonly takeBackKey: string;
+  readonly reactionsOn: boolean;
   /** Of the students who can open their page. Null, with no reactions or work, for one no student has. */
   readonly seen: BulletinSeen | null;
   /** "❤️ 4 · 👍 2". '' for none, and with reactions off. */
@@ -94,9 +105,11 @@ function linkOf(row: ReturnType<typeof fieldsOf>): Bulletin['link'] {
 const toFile = (row: unknown): BulletinFile => {
   const file = fieldsOf(row);
   return {
+    id: toBulletinFileId(file['id']),
     kind: file['kind'] === 'pdf' ? 'pdf' : 'photo',
     name: textOf(file['title']),
     pages: numberOf(file['page_count']) ?? 1,
+    hasPictures: file['status'] === 'ready' || listOf(file['paths']).length > 0,
   };
 };
 
@@ -123,8 +136,10 @@ export const readBulletins = kept((classId: ClassId): readonly Bulletin[] =>
     const row = fieldsOf(bulletin);
     const state = stateOf(row);
     const isPosted = state === 'posted';
+    const key = textOf(row['key']);
     return {
       id: toBulletinId(row['id']),
+      key: key || textOf(row['idempotency_key']) || textOf(row['id']),
       kind: row['kind'] === 'reminder' ? 'reminder' : 'announcement',
       words: textOf(row['body']),
       link: linkOf(row),
@@ -133,6 +148,8 @@ export const readBulletins = kept((classId: ClassId): readonly Bulletin[] =>
       pinnedUntil: textOf(row['pinned_until']),
       posted: textOf(row['posted_at']) || textOf(row['created_at']),
       state,
+      takeBackKey: state === 'waiting' && bulletinCanTakeBack(classId, key) ? key : '',
+      reactionsOn: row['reactions_on'] === true,
       seen: isPosted ? seenOf(row) : null,
       reactions: isPosted ? bulletinReactionText(bulletin) : '',
       work: isPosted ? workOf(classId, row['assessment_id']) : null,
@@ -165,13 +182,13 @@ export function readBulletinsState(classId: ClassId): BulletinsState {
   return state === 'ok' ? 'here' : 'failed'; // the data layer says nothing of a call that broke
 }
 
-/** Says something changed only when it did, the day included: the data layer's own event comes with every read. Step 8's
- * posts must come through here too, not by hearing that event (fv:bulletins-changed) in changes.ts. */
+/** Says something changed only when it did, the day included: the data layer's own event comes with every read. */
 function tellNews(classId: ClassId): void {
   const now = [
     readBulletinsState(classId),
     getBulletins(classId),
     getBulletinsMeta(classId),
+    getReturnedBulletins(classId),
     getStudentPageOptions(classId),
     readDeviceDay(),
   ];
@@ -179,6 +196,14 @@ function tellNews(classId: ClassId): void {
   told.set(classId, now);
   noteChoice();
 }
+
+// A post, a change, or one of either that the outbox has just sent.
+document.addEventListener('fv:bulletins-changed', event => {
+  const cid = textOf(fieldsOf('detail' in event ? event.detail : null)['cid']);
+  if (!cid) return;
+  if (bulletinsState(cid)) answered.add(toClassId(cid)); // the event of the answer itself comes first
+  tellNews(toClassId(cid));
+});
 
 /** Asks the server for them now. The answer is kept for the class it was asked for, whichever is open when it comes. */
 export function refreshBulletins(classId: ClassId): void {
