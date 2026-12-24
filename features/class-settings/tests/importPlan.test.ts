@@ -30,6 +30,7 @@ it('matches by number, then by name, and never offers to withdraw by itself (G15
   expect(read.added.map(({ student }) => student.firstName)).toEqual(['Priya']);
   expect(read.missing.map(({ row: { firstName }, isOn }) => [firstName, isOn])).toEqual([['Amara', false]]);
   expect(countPlan(read)).toEqual({ added: 1, renamed: 1, updated: 0, withdrawn: 0, returned: 0 });
+  expect(wantedOf(read).withdrawn).toEqual([]);
 });
 
 it('clears nothing with a blank, and keeps pronouns on file over a Gender column (F20, G17)', () => {
@@ -53,4 +54,12 @@ it('leaves a row with no name out until one is typed (G13)', () => {
   const file = 'Name,Student Number\n,55\n';
   expect(plan(file)).toMatchObject({ added: [], unnamed: [{ line: 2, cells: ['55'] }] });
   expect(plan(file, new Map(), new Map([[2, { name: 'Kaur, Priya' }]])).added[0]?.student.firstName).toBe('Priya');
+});
+
+it('keeps two students of one name apart by their numbers, so neither takes the other’s record (G15)', () => {
+  const read = plan('Student Number,Name\n21,Kit Marsh\n12,Kit Marsh\n');
+  expect(read.updated).toEqual([]);
+  expect(wantedOf(read).added.map(({ firstName, number }) => [firstName, number])).toEqual([['Kit', '21']]);
+  // The same student listed again, with no number, is not another.
+  expect(wantedOf(plan('Student Number,Name\n12,Kit Marsh\n,Kit Marsh\n')).added).toEqual([]);
 });
