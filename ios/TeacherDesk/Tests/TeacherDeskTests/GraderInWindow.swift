@@ -12,8 +12,13 @@ import Testing
 final class GraderInWindow {
   let page: GradebookWindow
   let window: NSWindow
-  /// The grid on screen now: SwiftUI can put another in its place as the window opens.
-  var grid: GridScroll { page.grid! }
+  /// The grid on screen now: SwiftUI can put another in its place as the window opens. The last there was, when the
+  /// Gradebook has gone: a test that fails by that says so, and the rest still run.
+  var grid: GridScroll {
+    lastGrid = page.grid ?? lastGrid
+    return lastGrid
+  }
+  private var lastGrid: GridScroll
   var desk: Desk { page.desk }
   var grader: Grader? { grid.model.grading }
 
@@ -31,6 +36,7 @@ final class GraderInWindow {
     try await until { page.sheet?.rows.isEmpty == false }
     window = try #require(page.search?.window)
     try await until { page.grid != nil }
+    lastGrid = try #require(page.grid)
     // The Grader puts the keyboard in a box as it opens, so it opens when no other test is typing, and `close` ends that.
     try await TypingTurn.take(window)
     window.makeFirstResponder(grid)

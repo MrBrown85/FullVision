@@ -293,14 +293,16 @@ extension GraderTests {
 
   @Test("A quiz with an answer still to assess asks before it is returned, and Cancel returns nothing")
   func asksOfAQuiz() async throws {
-    let page = try await GraderInWindow(
-      mac,
-      setUp: """
-        saveAssessments('sci8', getAssessments('sci8').map(a =>
-          a.id === '\(Self.rubric)' ? { ...a, quizAssessing: [getStudents('sci8')[0].id] } : a))
-        """)
+    let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.rubric)
+    // Only now: a quiz's score opens the quiz's own page.
+    try await page.run(
+      """
+      saveAssessments('sci8', getAssessments('sci8').map(a =>
+        a.id === '\(Self.rubric)' ? { ...a, quizAssessing: [getStudents('sci8')[0].id] } : a))
+      """)
+    await grader.read()
     let place = grader.place
     try await draft(page)
     for answer in [Shared.cancel, Labels.returnOne] {

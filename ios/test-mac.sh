@@ -39,7 +39,8 @@ JS
 # Four tests at once in a package. Each test runs the web's data layer in its own JavaScript engine, and with every
 # test's engine asking for memory at the same moment the system's JavaScript library stops the run inside its own
 # allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often
-# the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
+# the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not,
+# nor does a Swift fatal error, which is signal 5 too but names a Swift file and its line (Dec 24 2026).
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
 # LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
 # character in it. The crash of Dec 23 2026 got no second go that way.
@@ -56,6 +57,10 @@ tested() {
       return 1
     fi
     LC_ALL=C grep -q 'unexpected signal code 5' "$log" || return 1
+    if LC_ALL=C grep -aE '\.swift:[0-9]+: Fatal error' "$log"; then
+      echo "::error::$package: a Swift fatal error stopped the tests before the end."
+      return 1
+    fi
     echo "::warning::$package: the JavaScript library stopped the tests (signal 5). Running them once more."
   done
   return 1

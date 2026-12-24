@@ -124,7 +124,7 @@ struct AddWorkTests {
     model.answer(try #require(model.leaving), true)
     try await until { desk.place == .page(.gradebook) }
     #expect(desk.work == nil)
-    #expect(try await desk.door.hasUnsaved() == false)
+    try await until { try await desk.door.hasUnsaved() == false }
   }
 
   // A pile of the class in one PDF: blank backs are left out, and each piece goes only to the student named on it.
