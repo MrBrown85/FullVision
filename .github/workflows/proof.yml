@@ -35,8 +35,8 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      # The account has 40 machines at once and pull requests need them first: scripts/proof.mjs keeps to four runs.
-      max-parallel: 3
+      # The account has 40 machines at once and pull requests need them first: scripts/proof.mjs keeps to eight runs.
+      max-parallel: 2
       matrix:
         file: ${{ fromJSON(inputs.files) }}
     # What a person typed reaches a shell only through these.
