@@ -9,6 +9,7 @@ it('runs September to June, and longer when a term does (X13)', () => {
   expect(year?.terms).toEqual([{ name: 'T', title: 'T: Sep 1 – Jun 30', left: 0, width: 100 }]);
   expect(year?.months).toHaveLength(10);
   expect(year?.months[0]).toEqual({ name: 'Sep', left: 0 });
+  expect(termStrip([term('2026-10-01', '2027-06-30')])?.terms[0]?.left).toBeGreaterThan(0);
   const longer = termStrip([term('2026-08-20', '2027-07-31')]);
   expect(longer?.terms[0]).toMatchObject({ left: 0, width: 100 });
   expect(longer?.months[0]?.left).toBeGreaterThan(0);

@@ -40,21 +40,20 @@ function saveOne(classId: ClassId, terms: readonly TermDates[]): TermsRefusal | 
 /** How long a class's check may take, in milliseconds. It waits for what is still being sent. */
 const CHECK_FOR = 20_000;
 
-/** Whether another class is here as the server has it. Its old copy won't do: with these terms in it already nothing would
-    be sent, though the server has others. */
-async function readFresh(classId: ClassId): Promise<boolean> {
+/** Reads another class as the server has it, or gives up: `saveOne` then finds it isn't loaded. Its old copy won't do: with
+    these terms in it already nothing would be sent, though the server has others. */
+async function readFresh(classId: ClassId): Promise<void> {
   try {
     await initData(classId);
-    if (readClassState(classId) === 'here' || isOffline()) return true;
+    if (readClassState(classId) === 'here' || isOffline()) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<boolean>(resolve => {
-      timer = setTimeout(() => resolve(false), CHECK_FOR);
+    const late = new Promise<void>(resolve => {
+      timer = setTimeout(resolve, CHECK_FOR);
     });
-    const isFresh: unknown = await Promise.race([ensureClassFresh(classId), late]);
+    await Promise.race([ensureClassFresh(classId), late]);
     clearTimeout(timer);
-    return isFresh === true;
   } catch {
-    return false;
+    // It is as it was before.
   }
 }
 
@@ -68,12 +67,11 @@ export async function saveTerms(
   const saved: ClassId[] = [];
   const notSaved: NotSaved[] = [];
   const note = (id: ClassId, why: TermsRefusal | null) => (why ? notSaved.push({ classId: id, why }) : saved.push(id));
-  const unread = new Set<ClassId>();
   keepUnsaved(`terms|${classId}`, also.length > 0);
   try {
-    if (may(classId, 'manage')) for (const id of also) if (!(await readFresh(id))) unread.add(id);
+    if (may(classId, 'manage')) for (const id of also) await readFresh(id);
     note(classId, saveOne(classId, terms));
-    if (saved.length) for (const id of also) note(id, unread.has(id) ? 'not loaded' : saveOne(id, terms));
+    if (saved.length) for (const id of also) note(id, saveOne(id, terms));
   } finally {
     keepUnsaved(`terms|${classId}`, false);
   }
