@@ -26,7 +26,7 @@ struct GraderReturning: View {
       if let button = returning.button {
         HStack(spacing: Look.space1) {
           Button(button.label) { [page = grader.place] in grader.give(button.action, on: page) }
-            .blue(!button.isOff)
+            .blue(button.isMain && !button.isOff)
             .disabled(button.isOff)
             .help(button.tip)
           if !returning.menu.isEmpty, !returning.isReturned {
@@ -61,7 +61,7 @@ struct GraderReturning: View {
           } label: {
             Text("\(returning.words) \(Image(systemName: "chevron.down"))")
           }
-          .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+          .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden)
           .accessibilityLabel(returning.words)
         }
       }

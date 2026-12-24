@@ -35,6 +35,8 @@ final class Listening {
   @ObservationIgnored private var kept = 0.0
   @ObservationIgnored private var saving: Task<Void, Never>?
   @ObservationIgnored private var order = ReadOrder()
+  /// The page that plays, on its way. One, however often it is asked for: the pane has the first in the window.
+  @ObservationIgnored private var opening: Task<SoundPage?, Never>?
   private let desk: Desk
   private var rules: Rules { desk.door.rules }
 
@@ -69,7 +71,12 @@ final class Listening {
 
   private func openSound(_ now: Rules.ListeningShown) async {
     guard let cell, now.card != nil else { return }
-    if sound == nil { sound = await SoundPage.open(desk.resources) }
+    if sound == nil {
+      let first = opening ?? Task { [desk] in await SoundPage.open(desk.resources) }
+      opening = first
+      let made = await first.value
+      if opening == first { (sound, opening) = (made, nil) }
+    }
     guard let sound, let play = try? await desk.door.readSound(cell, isFirst: now.isFirst), !play.isEmpty else {
       return
     }
@@ -101,6 +108,7 @@ final class Listening {
   func close() async {
     await leave()
     sound?.close()
+    opening = nil
     (sound, shown, words, cell, opened, isPlaying) = (nil, nil, nil, nil, "", false)
   }
 

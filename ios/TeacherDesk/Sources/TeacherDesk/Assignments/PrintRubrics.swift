@@ -35,6 +35,8 @@ final class PrintRubricsModel {
   private(set) var isPrinting = false
   let talking: Talking
   @ObservationIgnored private var paper: ReportPaper?
+  /// The page on its way: one, however often a change has the box read again.
+  @ObservationIgnored private var opening: Task<ReportPaper?, Never>?
   @ObservationIgnored private var drawn = ""
   private let desk: Desk
 
@@ -50,7 +52,12 @@ final class PrintRubricsModel {
   /// It opens once the class's drafts and returned grades are here: until then what would print isn't known.
   func read() async {
     if wanted == nil { wanted = (try? await rules.openRubricBox(work.classId, asked: work.asked)) ?? nil }
-    if paper == nil { paper = await ReportPaper.open(desk.resources) }
+    if paper == nil {
+      let first = opening ?? Task { [desk] in await ReportPaper.open(desk.resources) }
+      opening = first
+      let made = await first.value
+      if opening == first { (paper, opening) = (made, nil) }
+    }
     guard let wanted, !isPrinting else { return }
     guard let now = (try? await rules.readRubricBox(work.classId, asked: work.asked, wanted: wanted)) ?? nil,
       wanted == self.wanted
