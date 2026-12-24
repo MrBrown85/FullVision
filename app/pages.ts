@@ -1,7 +1,7 @@
 // Every page has a row in one of these two lists, a component in its own file (app/DashboardPage.tsx) and a line in
 // routes.tsx. Until a page is built here, its file offers today's FullVision.
 
-import type { ClassId, StudentId } from '../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../data-api/ids.ts';
 /** The six pages, in the page switcher's order. */
 export const PAGES = [
   { path: '/dashboard', name: 'Dashboard' },
@@ -67,6 +67,10 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   const query = new URLSearchParams(asks).toString();
   return TODAY + path + (query && `?${query}`);
 }
+
+/** The Assignments page with the print box open on a piece of work. */
+export const printAt = (classId: ClassId, print: AssessmentId): string =>
+  `/assignments?${new URLSearchParams({ course: classId, print }).toString()}`;
 
 /** My Sentence Starters. Reached from Edit My Starters… in any observation box, not a tab. */
 export const STARTERS_PAGE = '/observations/starters';

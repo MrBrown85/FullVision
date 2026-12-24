@@ -1,0 +1,47 @@
+import { createContext, use } from 'react';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { Ask } from '../../../ui/useQuestion.tsx';
+import type { WorkAsked } from '../model/asked.ts';
+import type { Tell } from './useTold.ts';
+
+/** Opens the Grader on a piece of work: the students to step through, and the one to start on. */
+export type OpenGrader = (
+  assessmentId: AssessmentId,
+  students: readonly StudentId[],
+  first: StudentId,
+  opener: HTMLElement,
+) => void;
+
+/** Where the page leads. The app says. */
+export interface Ways {
+  readonly newPage: string;
+  readonly quizPage: string;
+  readonly editPage: (id: AssessmentId) => string;
+  readonly copyPage: (id: AssessmentId) => string;
+  readonly addWorkPage: (id: AssessmentId) => string;
+  readonly todayPage: (id: AssessmentId) => string;
+  readonly go: (page: string) => void;
+}
+
+export interface PageShared {
+  readonly classId: ClassId;
+  readonly asked: WorkAsked;
+  readonly change: (to: (was: WorkAsked) => WorkAsked) => void;
+  /** Something hides work, so nothing is moved. */
+  readonly isNarrowed: boolean;
+  readonly tell: Tell;
+  readonly ask: Ask;
+  readonly ways: Ways;
+  readonly openGrader: OpenGrader;
+  readonly openResults: (id: AssessmentId, opener: HTMLElement) => void;
+  readonly openPrint: (id: AssessmentId) => void;
+  readonly openClass: (classId: ClassId, id: AssessmentId | null) => void;
+}
+
+export const PageContext = createContext<PageShared | null>(null);
+
+export function usePage(): PageShared {
+  const page = use(PageContext);
+  if (!page) throw new Error('This part belongs inside the Assignments page.');
+  return page;
+}

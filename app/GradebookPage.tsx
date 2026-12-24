@@ -11,7 +11,7 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { useNewest } from './justMade.ts';
-import { NEW_ASSESSMENT_PAGE, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
+import { NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -28,7 +28,7 @@ export function GradebookPage() {
 const waysFrom = (classId: ClassId): Ways => ({
   studentPage: id => studentAt(classId, id),
   editPage: edit => todayAt('/assignments', { course: classId, edit }),
-  printPage: print => todayAt('/assignments', { course: classId, print }),
+  printPage: print => printAt(classId, print),
   observationsPage: '/observations',
 });
 

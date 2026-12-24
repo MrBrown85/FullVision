@@ -98,3 +98,7 @@ export const TeamRequests: TeamRequestsApi & { refuse(code: string): Promise<nev
 })();
 
 window.TeamRequests = TeamRequests; // bridge until the classic files that read it import it
+
+/* The same two, typed for data-api/. */
+export const countAsking = (cid: string, aid: string): number => Number(TeamRequests.count(cid, aid)) || 0;
+export const refreshAsking = (cid: string): Promise<unknown> => Promise.resolve(TeamRequests.refresh(cid));

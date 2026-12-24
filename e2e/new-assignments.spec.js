@@ -1,5 +1,5 @@
-// The rebuilt Assignments page (features/assignments/): the list, to look at. Each test names the lines of
-// docs/plans/assignments-parity.md it holds. What changes an assessment is still today's FullVision, by a link.
+// The rebuilt Assignments page (features/assignments/): the list. Each test names the lines of
+// docs/plans/assignments-parity.md it holds. Grading in a card, Bulk Edit and the rest have specs of their own.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
@@ -12,8 +12,13 @@ const card = (page, title) => page.getByRole('article', { name: title, exact: tr
 /** A chip with a tip: its name to a screen reader ends with the tip. */
 const tipped = (within, tip) => within.getByRole('button', { name: tip });
 const opener = (page, title) => card(page, title).getByRole('button', { name: title, exact: true });
-const folder = (page, name) => page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name }) });
-const folderButton = (page, name) => page.getByRole('heading', { level: 2 }).getByRole('button', { name });
+const folder = (page, name) =>
+  page.locator('section[data-folder]').filter({ has: page.getByRole('button', { name: new RegExp(`^${name},`) }) });
+const folderButton = (page, name) =>
+  page
+    .getByRole('main')
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .first();
 const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 const classes = page => page.getByLabel('Select course');
 /** A day as a card writes it: "Oct 10", with the year in another school year. Demo Mode's days follow today's. */
@@ -31,9 +36,10 @@ test.describe('in Demo Mode', () => {
   }) => {
     await expect(page).toHaveTitle('FullVision — Assignments');
     await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
-    const folders = await page.getByRole('heading', { level: 2 }).allTextContents();
-    expect(folders[0]).toBe('Cells & Body Systems7 Assignments');
-    expect(folders.at(-1)).toMatch(/^Ungrouped Assignments\d+ Assignments$/);
+    await expect(folderButton(page, 'Cells & Body Systems')).toHaveAccessibleName(
+      'Cells & Body Systems, 7 Assignments',
+    );
+    await expect(folderButton(page, 'Ungrouped Assignments')).toHaveAccessibleName(/, \d+ Assignments$/);
     await expect(folder(page, 'Cells & Body Systems').getByRole('article')).toHaveCount(7);
 
     const quiz = card(page, 'Cell Structure Quiz');
@@ -42,15 +48,15 @@ test.describe('in Demo Mode', () => {
     await expect(tipped(quiz, 'Scored in points.')).toHaveText('10 Points');
     await expect(tipped(quiz, '1 student labelled Missing')).toHaveText('1 Missing');
     await expect(card(page, 'Light Refraction Lab')).toContainText(
-      new RegExp(`Pair${DAY} → ${DAY}4 To Grade2 To Return`),
+      new RegExp(`Group${DAY} → ${DAY}4 To Grade2 To Return`),
     );
     await expect(tipped(card(page, 'Light Refraction Lab'), 'The rubric used to grade this work.')).toBeVisible();
 
-    const add = page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' });
-    await expect(add).toHaveAttribute('href', TODAYS + 'sci8&new=1');
+    const add = page.getByRole('link', { name: 'New Assessment', exact: true });
+    await expect(add).toHaveAttribute('href', '/assignments/new?course=sci8');
   });
 
-  test('opens a card from its header by mouse or keyboard, with a link to it in today’s FullVision (D1 D23 D24)', async ({
+  test('opens a card from its header by mouse or keyboard, and an open Draft says what it is (D1 D23 D24)', async ({
     page,
   }) => {
     const title = 'Cell Structure Quiz';
@@ -58,17 +64,17 @@ test.describe('in Demo Mode', () => {
     const { x, y, width, height } = await card(page, title).boundingBox();
     await page.mouse.click(x + width - 40, y + height / 2); // far from the title: the whole header opens it
     await expect(opener(page, title)).toHaveAttribute('aria-expanded', 'true');
-    const link = card(page, title).getByRole('link', { name: 'Open in Today’s FullVision' });
-    await expect(link).toHaveAttribute('href', /^https:\/\/fullvision\.ca\/assignments\?course=sci8&open=\S+$/);
+    const score = card(page, title).getByRole('textbox', { name: /^Score for/ });
+    await expect(score.first()).toBeVisible();
     await opener(page, title).focus();
     await page.keyboard.press('Enter');
-    await expect(link).toHaveCount(0);
+    await expect(score).toHaveCount(0);
 
     const draft = card(page, 'Data Patterns Quick Check');
     await expect(tipped(draft, 'Only you see it until you assign it')).toHaveText('Draft');
     await opener(page, 'Data Patterns Quick Check').press('Space');
     await expect(draft).toContainText('Students can’t see this yet, and it isn’t in the gradebook.');
-    await expect(draft.getByRole('link', { name: 'Open in Today’s FullVision' })).toBeVisible();
+    await expect(draft.getByRole('link', { name: 'Edit Assessment' })).toBeVisible();
   });
 
   test('an open card says what its chips mean in one run of text, in their order, and a closed one doesn’t', async ({
@@ -150,9 +156,9 @@ test.describe('in Demo Mode', () => {
     });
     await page.reload();
     await expect(folder(page, 'Space')).toContainText('0 Assignments');
-    await expect(folder(page, 'Space')).toContainText('No assignments in this module yet.');
+    await expect(folder(page, 'Space')).toContainText('Drop assignments here or create a new one');
     await folderButton(page, 'Space').click();
-    await expect(folder(page, 'Space')).not.toContainText('No assignments in this module yet.');
+    await expect(folder(page, 'Space')).not.toContainText('Drop assignments here or create a new one');
   });
 
   test('passes the accessibility check, and the page’s own colours have contrast enough', async ({ page }) => {
@@ -218,9 +224,6 @@ test('a class’s page never shows another class’s work, and a class with none
   await classes(page).selectOption('Second Class');
   await expect(cards(page).getByRole('heading')).toHaveText(['Haiku', 'Sonnets']); // never placed first, then by place
   await expect(page.getByText(/Tide Pools|Rock Cycle/)).toHaveCount(0);
-  await expect(card(page, 'Haiku').getByRole('link')).toHaveCount(0);
-  await opener(page, 'Haiku').click();
-  await expect(card(page, 'Haiku').getByRole('link')).toHaveAttribute('href', TODAYS + 'second&open=b2');
 
   await classes(page).selectOption('Third Class');
   await expect(page.getByRole('heading', { level: 2, name: 'No Assessments Yet' })).toBeVisible();
@@ -239,12 +242,12 @@ test('a class with none offers the first to make, and a quiz once its students h
     { id: 'first', name: 'First Class', assessments: [], config: { student_page_enabled: true } },
     { id: 'second', name: 'Second Class', assessments: [] },
   ]);
-  const quiz = page.getByRole('link', { name: '+ New Quiz in Today’s FullVision' });
-  const add = page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' });
+  const quiz = page.getByRole('link', { name: '+ New Quiz' });
+  const add = page.getByRole('link', { name: '+ New Assessment', exact: true });
   await expect(quiz).toHaveAttribute('href', TODAYS + 'first');
-  await expect(add).toHaveAttribute('href', TODAYS + 'first&new=1');
+  await expect(add).toHaveAttribute('href', '/assignments/new?course=first');
   await classes(page).selectOption('Second Class');
-  await expect(add).toHaveAttribute('href', TODAYS + 'second&new=1');
+  await expect(add).toHaveAttribute('href', '/assignments/new?course=second');
   await expect(quiz).toHaveCount(0);
 });
 
@@ -256,7 +259,6 @@ test('an open card stays open, with the keyboard on it, when the server names ne
   await expect(card(page, 'Tide Pools')).toContainText('Two pages.');
   const named = 'e2e00000-0000-4000-8000-000000000009';
   await page.evaluate(id => window._rekey('first', 'assessment', 'amade1', id), named);
-  await expect(card(page, 'Tide Pools').getByRole('link')).toHaveAttribute('href', TODAYS + 'first&open=' + named);
   await expect(card(page, 'Tide Pools')).toContainText('Two pages.');
   await expect(opener(page, 'Tide Pools')).toBeFocused();
 });
@@ -413,7 +415,7 @@ test('never calls work that did not load none, and Try Again finds out (D26)', a
   await openSignedIn(page, {}, true);
   await expect(page.getByRole('alert')).toContainText('Assignments Didn’t Load');
   await expect(page.getByText('No Assessments Yet')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '+ New Assessment' })).toHaveCount(0);
   await page.evaluate(() => (window.__e2eFailReads = false));
   await page.getByRole('button', { name: 'Try Again', exact: true }).click();
   await expect(page.getByText('No Assessments Yet')).toBeVisible();

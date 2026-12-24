@@ -19,7 +19,8 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { keepFolderClosed, readAssignments, readClosedModules } from '../data-api/classAssignments.ts';
-import { NOTHING_ASKED, pressCard, pressFolder, readWorkList } from '../features/assignments/model/list.ts';
+import { NOTHING_ASKED, pressCard, pressFolder } from '../features/assignments/model/asked.ts';
+import { readWorkList } from '../features/assignments/model/list.ts';
 import { U, seedClass, clearClass, click, openAssignments, closePages } from './helpers/pin-save-paths.js';
 
 let classes = 200;
@@ -231,8 +232,8 @@ function today() {
 
 const colours = ({ fill, words, edge }) => [fill, words, edge];
 // Left out: the card's own key, and what its chips mean, which today's page says only in their tips (the owner, Dec 23).
-const newCard = ({ key: _, means: __, ...card }) => ({
-  ...card,
+const newCard = ({ id, title, isDraft, isOpen, dates, body, ...card }) => ({
+  ...{ id, title, isDraft, isOpen, dates, body },
   chips: card.chips.map(each => [each.name, each.about, each.tip, ...colours(each)]),
   counts: card.counts.map(({ name, tip }) => [name.toLowerCase(), tip]), // "3 To Grade": the owner's change
 });
@@ -245,7 +246,7 @@ function rebuilt(asked = NOTHING_ASKED) {
     asked,
     shown: {
       empty: list.empty ? [list.empty.title.toLowerCase(), list.empty.hint] : ['', ''],
-      // An empty module's sentence is the new page's own: today's is about dragging (the last test).
+      // An empty folder's sentence is in the last test.
       folders: list.folders.map(({ hint: _, ...folder }) => ({ ...folder, cards: folder.cards.map(newCard) })),
       loose: list.loose.map(newCard),
     },
@@ -484,12 +485,11 @@ it('says so above the modules of a class that has modules and no work (D26, F1, 
     ['Unit 1', '0 Assignments', true],
     ['Ungrouped Assignments', '0 Assignments', false],
   ]);
-  // Where today's page asks for a drop, which this page can't take, it says the module has none.
   expect(text(document.querySelector('.mod-folder.open .mod-folder-empty'))).toBe(
     'Drop assignments here or create a new one',
   );
   expect(rebuilt().list.folders.map(({ hint }) => hint)).toEqual([
-    'No assignments in this module yet.',
-    'No assignments outside a module.', // said once it is pressed
+    'Drop assignments here or create a new one',
+    'Drop an assignment here to take it out of its module', // said once it is pressed
   ]);
 });
