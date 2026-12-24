@@ -181,4 +181,6 @@ Two repository variables choose where the Swift jobs in `.github/workflows/ios.y
 
 A job waits up to a day for a Mac that is off.
 
+After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs, the browser tests and the nightly run are never skipped this way.
+
 The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.
