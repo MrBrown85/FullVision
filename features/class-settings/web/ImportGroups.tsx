@@ -69,7 +69,13 @@ export function ImportGroups({ importing }: { readonly importing: Importing }) {
         <Group
           title={IMPORT_LABELS.notInFile}
           items={missing}
-          draw={({ row }) => <Person name={row.fullName} number={row.number} />}
+          draw={({ row }) => (
+            <>
+              <strong>{row.fullName}</strong>
+              <span>· {IMPORT_LABELS.withdrawThem}</span>
+              <small>{row.number}</small>
+            </>
+          )}
           note={IMPORT_LABELS.leftStay}
           importing={importing}
         />

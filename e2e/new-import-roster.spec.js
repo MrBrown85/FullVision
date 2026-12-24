@@ -252,6 +252,22 @@ test('in a class with students, only what is ticked changes, and an undo spares 
   expect(await page.evaluate(() => window.getStudents('sci8').length)).toBe(count + 1);
 });
 
+test('a student not in the file is withdrawn only when their row, which says so, is ticked (G18)', async ({ page }) => {
+  await open(page);
+  const [listed, ticked, ...others] = await page.evaluate(() => window.getStudents('sci8'));
+  await button(page, 'Import Roster').click();
+  const { studentNumber, firstName, lastName } = listed;
+  await choose(page, 'short.csv', `Student Number,First Name,Last Name\n${studentNumber},${firstName},${lastName}\n`);
+  const rows = tab(page).getByRole('checkbox', { name: /· Withdraw from this class/ });
+  await expect(rows).toHaveCount(others.length + 1);
+  await expect(tab(page).getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await rows.and(page.getByRole('checkbox', { name: `${ticked.firstName} ${ticked.lastName}` })).check();
+  await button(page, 'Save Changes').click();
+  await expect(tab(page)).toContainText('1 withdrawn.');
+  const left = await page.evaluate(() => window.getStudents('sci8').map(({ id }) => id));
+  expect(left.sort()).toEqual([listed, ...others].map(({ id }) => id).sort());
+});
+
 test('a withdrawn student is offered Re-enrol, and the same name with a different number is asked about (G15)', async ({
   page,
 }) => {

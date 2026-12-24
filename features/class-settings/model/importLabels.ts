@@ -48,6 +48,7 @@ export const IMPORT_LABELS = {
   updated: 'Details Updated',
   neverClears: 'A blank cell never clears anything. Designations are added, never removed.',
   notInFile: 'In Your Class, Not in This File',
+  withdrawThem: 'Withdraw from this class',
   leftStay: 'Left unticked, they stay. A withdrawn student keeps their scores and can be enrolled again.',
   upToDate: 'Already Up to Date',
   nothingChanges: 'Nothing changes until you choose Save Changes.',
