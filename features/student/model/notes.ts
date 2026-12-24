@@ -10,14 +10,15 @@ import {
   readToday,
 } from '../../../data-api/classObservations.ts';
 import type { ClassId, ObservationId, StudentId } from '../../../data-api/ids.ts';
-import type { ObservationContext, ObservationType } from '../../../data-api/observations.ts';
+import type { ObservationContext } from '../../../data-api/observations.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { LABELS } from './labels.ts';
 import type { Timeline } from './timeline.ts';
 import { timelineOf } from './timeline.ts';
 import { monthName, monthOf, NOTE_TYPES, typeName } from './words.ts';
 
-export type NoteFilter = 'all' | ObservationType;
+/** All, or an `ObservationType`. */
+export type NoteFilter = 'all' | 'strength' | 'growth' | 'concern' | 'note';
 
 export interface NoteAsks {
   readonly type: NoteFilter;
@@ -27,13 +28,13 @@ export interface NoteAsks {
 }
 export const ALL_NOTES: NoteAsks = { type: 'all', line: '', search: '' };
 
-interface SeenLine {
+export interface SeenLine {
   readonly id: string;
   readonly name: string;
   readonly count: number;
 }
 
-interface NoteTypeCount {
+export interface NoteTypeCount {
   readonly id: NoteFilter;
   readonly name: string;
   readonly count: number;

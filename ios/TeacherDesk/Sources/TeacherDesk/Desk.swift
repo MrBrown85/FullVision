@@ -35,6 +35,8 @@ public final class Desk {
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
+  /// How the Student page's tabs are, for every student.
+  let studentChoices = StudentChoices()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
   var isPrintingReports = false
   var commentOn: Door.StudentId?

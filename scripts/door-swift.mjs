@@ -42,7 +42,7 @@ const capital = word => word[0].toUpperCase() + word.slice(1);
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
 /** A word Swift keeps for itself is a name in backticks. */
 const swiftName = name =>
-  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for'].includes(name) ? `\`${name}\`` : name;
+  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private'].includes(name) ? `\`${name}\`` : name;
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
 const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 
@@ -54,7 +54,9 @@ function labelsSwift() {
     .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
   return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
     const labels = declared(file).words.get('LABELS') ?? [];
-    const lines = labels.map(({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`);
+    const lines = labels.map(
+      ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
+    );
     return ['', `  public enum ${name}Labels {`, ...lines, '  }'];
   });
 }
@@ -395,7 +397,9 @@ export function madeSwift() {
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
   const ruleCalls = swift.calls(pagesOwn('rules'));
-  const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
+  // Another name for a plain value is that value in Swift, so there is nothing to lend.
+  const lent = [...swift.borrowed].filter(name => swift.made.get(name).kind);
+  const borrowed = lent.sort().map(name => `  public typealias ${name} = Door.${name}`);
   const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
     '// swift-format-ignore-file',

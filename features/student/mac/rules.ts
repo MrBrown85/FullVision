@@ -7,3 +7,4 @@ export { readGradesOpen } from './gradesTab.ts';
 export { readOverviewTab } from './overviewTab.ts';
 export { readProfileTab } from './profileTab.ts';
 export { readWorkPicked } from './workTab.ts';
+export { asksToShow, readNotesShown } from './notesTab.ts';

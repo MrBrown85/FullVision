@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import TeacherKit
 
@@ -12,8 +13,32 @@ final class StudentModel {
     let version: Int
   }
 
+  /// Something just done, and what takes it back.
+  struct Told: Identifiable {
+    let id = UUID()
+    let words: String
+    /// Nil when there is nothing to take back.
+    let undo: (@MainActor () -> Void)?
+  }
+
   let desk: Desk
   let classId: Door.ClassId
+  /// How the tabs are for the student on screen. The next student has one of their own.
+  private(set) var visit: StudentVisit
+  private(set) var told: Told?
+  /// What is open over the page.
+  var grading: Grader?
+  var observing: Observing?
+  var flipping: FlipPlace?
+  var previewing: StudentPreview?
+  /// How big the page is, for the Grader over it.
+  @ObservationIgnored var room = CGSize.zero
+  var editing: StudentEdited?
+  /// The observation the Observations tab is to go to, until it has.
+  var asked: Door.ObservationId?
+  let pictures: StudentPictures
+  /// One of them is on its way.
+  @ObservationIgnored var isOpening = false
   /// The tab the teacher is on, from one student to the next. '' until one is chosen: the last one opened then opens.
   private(set) var tab = ""
   private var answer: Rules.StudentPageRead?
@@ -24,18 +49,22 @@ final class StudentModel {
   /// The class being opened for this page. Nil when it was open already.
   @ObservationIgnored private var opening: Task<Void, any Error>?
 
-  init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
+  init(_ desk: Desk, _ classId: Door.ClassId) {
+    (self.desk, self.classId, pictures) = (desk, classId, StudentPictures(desk.door))
+    visit = StudentVisit(desk, classId)
+  }
 
   /// Nil until this student's own answer is here, so nothing of the last one shows as theirs.
   func page(of student: Door.StudentId) -> Rules.StudentPageRead? { answeredFor == student ? answer : nil }
 
   /// What the page says of the student on screen.
-  private var onScreen: Rules.StudentPageRead? {
+  var onScreen: Rules.StudentPageRead? {
     if case .student(let id) = desk.place { page(of: id) } else { nil }
   }
   var shown: Rules.StudentPageShown? { onScreen?.shown }
   /// Today's page, at the open tab.
   var today: String? { onScreen?.today }
+  var choices: StudentChoices { desk.studentChoices }
 
   func read(_ asked: Asked) async throws {
     let link = Rules.StudentPageLink(tab: asked.tab, observation: "", hadWork: hadWork)
@@ -50,7 +79,7 @@ final class StudentModel {
     }
     // Every read waits on the one opening, since one that fails can leave the class coming for good.
     if let opening, now.state == .closed || now.state == .coming {
-      if !Task.isCancelled { (answer, answeredFor) = (now, asked.student) }
+      if !Task.isCancelled { take(now, for: asked.student, was: asked.student) }
       try await opening.value
       now = try await ask()
     }
@@ -63,9 +92,18 @@ final class StudentModel {
     guard !Task.isCancelled, desk.place == .student(asked.student) else { return }
     if now.shown?.tabs.contains(where: { $0.id == .work }) == true { hadWork = true }
     let id = now.shown?.student.id ?? asked.student
-    (answer, answeredFor) = (now, id)
+    take(now, for: id, was: asked.student)
     // One made a moment ago, by the id the server has given them: the student list follows.
     if id != asked.student { desk.place = .student(id) }
+  }
+
+  /// `was`: who was asked for, who may have another id by now.
+  private func take(_ now: Rules.StudentPageRead, for id: Door.StudentId, was: Door.StudentId) {
+    if let last = answeredFor, last != was, last != id {
+      visit = StudentVisit(desk, classId)
+      told = nil
+    }
+    (answer, answeredFor) = (now, id)
   }
 
   private func open() { opening = Task { _ = try await desk.door.openClass(classId) } }
@@ -80,6 +118,17 @@ final class StudentModel {
     tab = chosen.rawValue
     Task { try? await desk.door.keepLastTab(chosen.rawValue) }
   }
+
+  func say(_ words: String, undo: (@MainActor () -> Void)?) { told = Told(words: words, undo: undo) }
+
+  func takeBack() {
+    let last = told
+    told = nil
+    last?.undo?()
+  }
+
+  /// Its time is up, unless another message has taken its place.
+  func forget(_ gone: Told) { if told?.id == gone.id { told = nil } }
 
   func go(to student: Door.Student?) {
     guard let student, let shown else { return }

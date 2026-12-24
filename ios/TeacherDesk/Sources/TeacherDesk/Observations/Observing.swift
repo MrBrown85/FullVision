@@ -35,14 +35,16 @@ final class Observing: Identifiable {
   /// What the keys of the notes that wait start with.
   static let begun = "unsent-note|"
 
-  /// Opens it on a new note, or on the one that waited.
-  static func open(_ about: Rules.Subject, _ desk: Desk) async -> Observing? {
+  /// Opens it on a new note, or on the one that waited. `line` is the competency a new one starts linked to, whose note
+  /// waits apart from the others.
+  static func open(_ about: Rules.Subject, _ desk: Desk, on line: Door.RowId? = nil) async -> Observing? {
     let rules = desk.door.rules
     guard let name = try? await rules.keyOf(about) else { return nil }
-    let key = begun + name
+    let key = begun + name + (line.map { "|on " + $0.rawValue } ?? "")
     let kept = desk.store.get(key).flatMap { try? JSONDecoder().decode(Rules.Draft.self, from: Data($0.utf8)) }
-    guard let draft = try? await rules.openDraft(about, kept: kept), let shown = try? await rules.noteShown(draft)
-    else { return nil }
+    guard var draft = try? await rules.openDraft(about, kept: kept) else { return nil }
+    if kept == nil { draft.note.mapLineId = line }
+    guard let shown = try? await rules.noteShown(draft) else { return nil }
     return Observing(draft, shown, key, desk)
   }
 

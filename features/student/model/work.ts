@@ -37,8 +37,9 @@ interface Choice {
   readonly name: string;
 }
 
-interface WorkShowChoice extends Choice {
+interface WorkShowChoice {
   readonly id: WorkShow;
+  readonly name: string;
   readonly count: number;
 }
 

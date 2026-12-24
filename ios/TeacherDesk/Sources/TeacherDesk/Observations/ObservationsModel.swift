@@ -76,7 +76,7 @@ final class ObservationsModel {
   private func toAsk(_ rules: Rules) async throws -> Rules.FeedAsked {
     let first = if let opened { opened } else { try await rules.openFeed() }
     opened = first
-    return Rules.FeedAsked(limit: limit ?? first.limit, uncovered: Array(uncovered), filters: filters)
+    return Rules.FeedAsked(limit: limit ?? first.limit, uncovered: Array(uncovered), filters: filters, staying: [])
   }
 
   /// Covered until the teacher asks, and from the moment they press Hide, whatever the last answer held.

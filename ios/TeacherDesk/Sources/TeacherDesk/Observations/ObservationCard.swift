@@ -7,6 +7,8 @@ private typealias Labels = Rules.ObservationsLabels
 struct ObservationCard: View {
   let card: Rules.NoteCard
   let model: ObservationsModel
+  /// What it goes by. Nil for the student's name: on their own page, it is the note's day.
+  var heading: String?
 
   var body: some View {
     HStack(alignment: .top, spacing: Look.space3) {
@@ -25,7 +27,7 @@ struct ObservationCard: View {
       }
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-          Text(card.name)
+          Text(heading ?? card.name)
             .font(.system(size: Look.textMd, weight: .semibold))
             .accessibilityAddTraits(.isHeader)
             .accessibilityHeading(.h3)
