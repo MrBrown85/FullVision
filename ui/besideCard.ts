@@ -1,4 +1,4 @@
-import type { Place } from '../../../ui/HoverCard.tsx';
+import type { Place } from './HoverCard.tsx';
 
 const GAP = 10;
 const EDGE = 12;

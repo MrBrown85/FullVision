@@ -1,15 +1,13 @@
-import type { AssessmentId } from '../../../data-api/ids.ts';
+import type { Cell } from '../../../data-api/marks.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LABELS } from '../model/labels.ts';
 import type { RubricCard as Card } from '../model/rubricCard.ts';
 import { readRubricCard } from '../model/rubricCard.ts';
 import css from './RubricCard.module.css';
-import { useWays } from './ways.ts';
 
 /** How a piece was scored: each criterion with the student's level filled in, and the comments. */
-export function RubricCard({ id }: { readonly id: AssessmentId }) {
-  const { classId, studentId } = useWays();
-  const card = useDoor(() => readRubricCard(classId, studentId, id));
+export function RubricCard({ classId, studentId, assessmentId }: Cell) {
+  const card = useDoor(() => readRubricCard(classId, studentId, assessmentId));
   if (!card) return null;
   return (
     <div className={css['card']}>
