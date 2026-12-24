@@ -472,7 +472,9 @@ Every figure comes from `shared/calc.ts`, read from returned work only, for the 
 | Strongest now, Next focus        | Word                        | Percent                | Word · percent               | The row's Now; ties by `printedLevel` or `roundLevel`                                              |
 | Close to the next letter         | –                           | Yes or no              | Yes or no                    | `getCourseLetterData`, `nextLetterBand`; the two points are the comment engine's                   |
 
-**Worked out outside `calc.ts` today,** to be moved beside it with Colin's review, not copied: a folder's earlier level (`teacher/report-blocks.ts:1228`), a Letter class's overall Change (`:1263`), the biggest change (`:766`), a level's word by rounding (`:1148`), the lowest criterion on a rubric sheet (`teacher/rubric-print.ts:336`), the highest of a competency's standards (`teacher/grade-report.ts:853`), this term's attendance (`shared/data-term-ratings.ts:105`), and the comment engine's medians, trends and distance to the next letter (`teacher/comment-bank.ts:2907`, `:3180`, `:5585`).
+**Worked out outside `calc.ts` today,** to be moved beside it with Colin's review, not copied: a folder's earlier level (`teacher/report-blocks.ts:1228`), the lowest criterion on a rubric sheet (`teacher/rubric-print.ts:336`), this term's attendance (`shared/data-term-ratings.ts:105`), and the comment engine's medians, trends and distance to the next letter (`teacher/comment-bank.ts:2907`, `:3180`, `:5585`).
+
+**Also in `calc.ts` now,** for the new page, held to today's own code by `tests/report-figures-same-as-today.test.js`: a Letter class's Proficiency Word (`anyLevelWord`) and overall Change (`coursePercentChange`), the biggest change (`biggestLevelChange`), and the highest of a competency's standards (`competencyMarksByAssessment`).
 
 ## What It Remembers
 

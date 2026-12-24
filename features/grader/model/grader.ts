@@ -25,6 +25,8 @@ import { rowCard } from './members.ts';
 import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
+import type { GraderPrinted } from './printed.ts';
+import { PRINT_DOOR, printedOf } from './printed.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
 import { endsOn, openUnit, worksOwner } from './queue.ts';
 import type { GraderRevision } from './revision.ts';
@@ -42,6 +44,7 @@ const DOOR = {
   ...WORK_DOOR,
   ...GROUP_DOOR,
   ...GRADE_DOOR,
+  ...PRINT_DOOR,
   mayRevise,
   hasQuiz,
   hidesChecklists,
@@ -73,6 +76,8 @@ interface GraderBar {
   /** Under the title. '' in a class with no course %. */
   readonly countsAs: string;
   readonly needsCategory: boolean;
+  /** After the name. Null until the student's rubric is printed. */
+  readonly printed: GraderPrinted | null;
   readonly previous: GraderStep;
   readonly next: GraderStep;
   /** Done is grey, not blue, while a Return waits: only one button is blue. */
@@ -98,8 +103,8 @@ interface GraderComment {
 
 type MarkOn = 'complete' | 'incomplete' | 'neither';
 
-/** Print, in today's FullVision. */
-export interface GraderPrint {
+/** Print. The web opens its own box on the student; `page` and `asks` are today's page, for the Mac's link. */
+interface GraderPrint {
   /** "Print Rubrics" or "Print Scores". */
   readonly label: string;
   /** Its page, and what its address asks for. */
@@ -193,6 +198,7 @@ function barOf(
     count: countShown(place, door),
     title: piece.title || LABELS.untitled,
     countsAs: door.readCountsAs(place.classId, piece.id),
+    printed: printedOf({ classId: place.classId, studentId: unit.studentId, assessmentId: piece.id }, unit, door),
     needsCategory: piece.needsCategory && piece.scoring !== 'dibels',
     previous,
     next,

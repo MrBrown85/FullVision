@@ -97,6 +97,32 @@
   transform: scaleX(-1);
 }
 
+.printed {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.printed[data-changed] {
+  color: var(--score-2-text);
+}
+
+/* No room beside the name: the printer alone, and its words when pointed at. Hidden as .what is. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .printed > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .needs {
   flex: none;
   padding: 2px var(--space-2);
@@ -234,6 +260,7 @@
     line-height: 22px;
   }
 
+  .printed,
   .needs {
     display: none;
   }

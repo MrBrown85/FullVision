@@ -24,6 +24,7 @@ import { PageContext } from './pageContext.ts';
 import { Toolbar } from './Toolbar.tsx';
 import type { Asks } from './useAssignments.ts';
 import { useAssignments } from './useAssignments.ts';
+import { useDeleting } from './useDeleting.ts';
 import { useSteps } from './useSteps.ts';
 import { useTold } from './useTold.ts';
 
@@ -49,6 +50,7 @@ export function Assignments(props: Props) {
   const told = useTold();
   const { box, ask } = useQuestion();
   const [over, setOver] = useState<Over | null>(null);
+  const deleteWork = useDeleting(classId, ask, told.tell);
   useSteps(classId, student, onStudent);
   const { asked, change, list } = page;
   const shared: PageShared = {
@@ -59,6 +61,7 @@ export function Assignments(props: Props) {
     ask,
     isNarrowed: list.isNarrowed,
     tell: told.tell,
+    deleteWork,
     openPrint: id => {
       const isBenchmark = readAssignments(classId).some(work => work.id === id && work.scoring === 'dibels');
       if (isBenchmark) setOver({ what: 'sheet', id });

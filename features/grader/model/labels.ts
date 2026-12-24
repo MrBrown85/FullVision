@@ -92,6 +92,7 @@ export const LABELS = {
   pickNew: 'Pick the level for the new version.',
   takeBack: 'Take Back',
   notSaved: 'What you typed wasn’t saved. This grade changed on another device.',
+  changedSince: 'Changed Since Printed',
   rowsApart: 'Part of this is graded for each student. Grade it in today’s FullVision.',
   rowsUnknown:
     'This rubric hasn’t loaded, so FullVision can’t tell which rows are the group’s and which are each student’s. Grading is paused here until it loads: close the grader and open it again in a moment.',

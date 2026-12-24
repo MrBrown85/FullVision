@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { readMapColours } from '../../../data-api/classMap.ts';
 import { loadCurriculum, readCourse } from '../../../data-api/curriculum.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
-import { isSubjectEmpty, newSubjectId } from '../../../data-api/mapChanges.ts';
+import { newSubjectId } from '../../../data-api/mapChanges.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
@@ -13,15 +12,10 @@ import parts from './Parts.module.css';
 import { SavedInput } from './SavedInput.tsx';
 import { colourOf } from './Swatches.tsx';
 import type { MapEditor } from './useMap.ts';
-import { useRead } from './useRead.ts';
 
 /** Beside the list: the curriculum it is linked to, How Folders Count, and the class's courses. */
-export function CompetencySide(props: {
-  readonly classId: ClassId;
-  readonly editor: MapEditor;
-  readonly onRelink: () => void;
-}) {
-  const { classId, editor, onRelink } = props;
+export function CompetencySide(props: { readonly editor: MapEditor; readonly onRelink: () => void }) {
+  const { editor, onRelink } = props;
   const { courses, subjects } = editor.map;
   useEffect(() => {
     if (courses.length) loadCurriculum().catch(reportError);
@@ -44,7 +38,7 @@ export function CompetencySide(props: {
         {courses.length > 0 && <p className={parts['hint']}>{LABELS.aboutRelink}</p>}
       </Card>
       <FoldersCount editor={editor} />
-      <Subjects classId={classId} editor={editor} />
+      <Subjects editor={editor} />
     </div>
   );
 }
@@ -85,9 +79,8 @@ function FoldersCount({ editor }: { readonly editor: MapEditor }) {
   );
 }
 
-function Subjects({ classId, editor }: { readonly classId: ClassId; readonly editor: MapEditor }) {
+function Subjects({ editor }: { readonly editor: MapEditor }) {
   const { map, save } = editor;
-  const empty = useRead(() => map.subjects.filter(({ id }) => isSubjectEmpty(classId, id)).map(({ id }) => id));
   const colours = readMapColours();
   const add = () =>
     save([
@@ -95,34 +88,33 @@ function Subjects({ classId, editor }: { readonly classId: ClassId; readonly edi
     ]);
   return (
     <Card title={LABELS.subjects}>
-      {map.subjects.map(({ id, name, colour }) => (
-        <div key={id} className={css['subject']}>
-          <span className={css['dot']} style={colourOf(colour)} />
-          <SavedInput
-            about={`class-settings|subject|${id}`}
-            label={LABELS.subjectName}
-            text={name}
-            save={text => {
-              if (text.trim()) save([{ kind: 'subject', id, to: { name: text.trim() } }]);
-              return undefined;
-            }}
-          />
-          {empty.includes(id) && (
+      {map.subjects
+        .filter(({ isGone }) => !isGone)
+        .map(({ id, name, colour }) => (
+          <div key={id} className={css['subject']}>
+            <span className={css['dot']} style={colourOf(colour)} />
+            <SavedInput
+              about={`class-settings|subject|${id}`}
+              label={LABELS.subjectName}
+              text={name}
+              save={text => {
+                if (text.trim()) save([{ kind: 'subject', id, to: { name: text.trim() } }]);
+                return undefined;
+              }}
+            />
             <button
               type="button"
               aria-label={`${LABELS.deleteSubject}: ${name}`}
               title={LABELS.deleteSubject}
-              onClick={() => save([{ kind: 'drop subject', id }])}
+              onClick={() => void editor.dropSubject(id).catch(reportError)}
             >
               ✕
             </button>
-          )}
-        </div>
-      ))}
+          </div>
+        ))}
       <button type="button" className={parts['link']} onClick={add}>
         {LABELS.addSubject}
       </button>
-      <p className={parts['hint']}>{LABELS.subjectHolds}</p>
     </Card>
   );
 }

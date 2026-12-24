@@ -1,4 +1,5 @@
 import { Fragment, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Menu, MenuItem, Popover, Separator, SubmenuTrigger } from 'react-aria-components';
 import { Icon } from './Icon.tsx';
 import css from './PointMenu.module.css';
@@ -21,6 +22,8 @@ interface Line<Id extends string> {
   readonly off?: string | undefined;
   /** The line the menu is most often opened for. */
   readonly isStrong?: boolean;
+  /** Ends or erases something: it is red. */
+  readonly isDanger?: boolean;
   /** It goes to a page. */
   readonly href?: string | undefined;
   /** The list it opens beside it. */
@@ -50,7 +53,11 @@ export function PointMenu<Id extends string>(props: {
   };
   return (
     <>
-      <span ref={point} className={css['point']} style={{ left: props.at.x, top: props.at.y }} />
+      {/* On the page itself: inside a card that keeps its layout to itself, a place in the window would be a place in it. */}
+      {createPortal(
+        <span ref={point} className={css['point']} style={{ left: props.at.x, top: props.at.y }} />,
+        document.body,
+      )}
       <Popover
         className={css['menu'] ?? ''}
         triggerRef={point}
@@ -100,13 +107,17 @@ function Lines(props: {
 }
 
 /** Not a component of its own, nor is the next: the menu reads its lines from what it is given. */
-const menuLine = ({ id, name, icon, count, hint, off, isStrong, href, lines }: Line<string>, hasIcons: boolean) => (
+const menuLine = (
+  { id, name, icon, count, hint, off, isStrong, isDanger, href, lines }: Line<string>,
+  hasIcons: boolean,
+) => (
   <MenuItem
     key={id}
     id={id}
     className={css['line'] ?? ''}
     textValue={name}
     data-strong={isStrong || undefined}
+    data-danger={isDanger || undefined}
     {...(href && { href })}
   >
     <span className={css['inside']} title={off}>
