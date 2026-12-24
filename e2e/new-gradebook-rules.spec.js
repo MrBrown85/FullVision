@@ -174,7 +174,7 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
     await pick(page, cell, line);
     await cell.click();
     await page.keyboard.press('4');
-    await expect(page.getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
+    await expect(page.getByRole('grid').getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
     await pick(page, cell, 'Edit Score');
     await expect(cell.getByRole('spinbutton')).toHaveCount(0);
     await expect(cell).toHaveText(mark);
@@ -214,7 +214,9 @@ test('a student’s own total is used where a question was dropped for them (I5)
   expect(await grade()).not.toBe(usual);
   const cell = await scoreOf(page, who, work);
   await type(page, cell, '101');
-  await expect(page.getByText(/101 was not saved\. This is out of 50, and extra credit stops at 100\./)).toBeVisible();
+  await expect(
+    page.getByRole('grid').getByText(/101 was not saved\. This is out of 50, and extra credit stops at 100\./),
+  ).toBeVisible();
   await expect(cell).toHaveText('40');
   await page.getByRole('tab', { name: 'Competencies' }).click();
   await expect(await competencyScoreOf(page, who, work)).toHaveText('40/5080.0%');

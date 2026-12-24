@@ -10,6 +10,8 @@ const averages = page => page.getByRole('row', { name: /^Class Average/ });
 const chosen = page => page.getByRole('gridcell', { selected: true });
 const cellAt = (page, row, at) => page.locator(`[data-row="${row}"][data-column="${at}"]`);
 const menu = page => page.getByRole('menu');
+/** The words beside a score, drawn in the grid. A screen reader is told them outside it. */
+const tip = page => grid(page).locator('[data-tip]');
 const item = (page, name) => page.getByRole('menuitem', { name, exact: true });
 const show = (page, view) => page.getByRole('tab', { name: view }).click();
 const size = async (page, edge) =>
@@ -408,7 +410,7 @@ test('a scroll that draws new rows and columns asks for no part’s size (C15)',
 test('Escape puts away the words beside a cell, then lets the cell go (K7, K2 in part)', async ({ page }) => {
   await cellAt(page, 0, 0).click();
   await page.keyboard.press('Enter');
-  const words = grid(page).getByRole('status');
+  const words = tip(page);
   await expect(words).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(words).toHaveCount(0);
@@ -473,7 +475,7 @@ test('menus and tips stay inside the window, and Escape closes a tip (K7)', asyn
   await closes(menu(page));
 
   // The words beside a score: the last one of the last student, then of the first.
-  const words = grid(page).getByRole('status');
+  const words = tip(page);
   await expect(grid(page)).toBeFocused();
   for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowRight');
   for (const way of ['ArrowDown', 'ArrowUp']) {
@@ -489,22 +491,25 @@ test('menus and tips stay inside the window, and Escape closes a tip (K7)', asyn
   await closes(card);
 });
 
-const contrast = parts =>
-  parts.evaluateAll(all => {
-    const light = colour => {
-      const [r, g, b] = colour
-        .match(/[\d.]+/g)
-        .slice(0, 3)
-        .map(part => part / 255)
-        .map(part => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    return all.map(part => {
-      const { color, backgroundColor } = getComputedStyle(part);
-      const [more, less] = [light(color), light(backgroundColor)].toSorted((a, b) => b - a);
-      return (more + 0.05) / (less + 0.05);
-    });
+const light = colour => {
+  const [r, g, b] = colour
+    .match(/[\d.]+/g)
+    .slice(0, 3)
+    .map(part => part / 255)
+    .map(part => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratioOf = (one, other) => {
+  const [more, less] = [light(one), light(other)].toSorted((a, b) => b - a);
+  return (more + 0.05) / (less + 0.05);
+};
+const contrast = async part => {
+  const [words, behind] = await part.evaluate(element => {
+    const { color, backgroundColor } = getComputedStyle(element);
+    return [color, backgroundColor];
   });
+  return ratioOf(words, behind);
+};
 
 test('in dark, each level’s number is 4.5:1 or more on its tile in Competencies (C14, in part)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -514,7 +519,91 @@ test('in dark, each level’s number is 4.5:1 or more on its tile in Competencie
     await cell.click();
     await page.keyboard.press(level);
     await expect(cell).toHaveText(level);
-    const [ratio] = await contrast(cell.getByText(level, { exact: true }));
-    expect(ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await contrast(cell.getByText(level, { exact: true }))).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test('each average is a button that says the average, and in Competencies its row (K10)', async ({ page }) => {
+  const isSaid = async () => {
+    const all = await averages(page).getByRole('button').all();
+    const names = new Set();
+    for (const each of all) {
+      const shown = (await each.innerText()).replace(/\s+/g, '');
+      const name = (await each.ariaSnapshot()).match(/button "([^"]*)"/)[1];
+      const [work, average] = [name.slice(0, name.lastIndexOf(': ')), name.slice(name.lastIndexOf(': ') + 2)];
+      expect(work).toMatch(/^Class Results for ./);
+      expect(average.replace(/ · |\s/g, '')).toBe(shown === '—' ? 'noscore' : shown);
+      names.add(work);
+    }
+    expect(all.length).toBeGreaterThan(5);
+    expect(names.size).toBe(all.length);
+  };
+  await isSaid();
+  await show(page, 'Competencies');
+  await isSaid();
+});
+
+test('a refused score is told to a screen reader, and told again the next time (K11)', async ({ page }) => {
+  const heard = page.getByRole('main').getByRole('status').and(page.locator('p'));
+  // There before it has words: a screen reader says what changes in it.
+  await expect(heard).toHaveCount(1);
+  await expect(heard).toBeEmpty();
+  await expect(grid(page).getByRole('status')).toHaveCount(0);
+  const part = await heard.elementHandle();
+  await cellAt(page, 0, 0).click({ button: 'right' });
+  await item(page, 'Mark Missing').click();
+  await page.keyboard.press('4');
+  await expect(heard).toHaveText(/^Marked Missing\. Take it off/);
+  expect(await part.evaluate(element => element.isConnected)).toBe(true);
+  const first = await heard.locator('span').elementHandle();
+  await page.keyboard.press('4');
+  await expect.poll(() => first.evaluate(element => element.isConnected)).toBe(false);
+  await expect(heard).toHaveText(/^Marked Missing\. Take it off/);
+  await page.keyboard.press('Escape');
+  await expect(heard).toBeEmpty();
+  // A score that is typed and refused, twice.
+  const quiz = page.getByRole('columnheader').getByRole('button', { name: /^Data Reading Quiz/ });
+  const cell = cellAt(page, 1, await quiz.getAttribute('data-title'));
+  const refuse = async () => {
+    await cell.click();
+    await page.keyboard.type('99');
+    await page.keyboard.press('Enter');
+  };
+  await refuse();
+  await expect(heard).toHaveText(/99 was not saved\. This is out of 10/);
+  const refused = await heard.locator('span').elementHandle();
+  await refuse();
+  await expect.poll(() => refused.evaluate(element => element.isConnected)).toBe(false);
+  await expect(heard).toHaveText(/99 was not saved\. This is out of 10/);
+});
+
+for (const colorScheme of ['light', 'dark'])
+  test(`the keyboard on an edge shows at 3:1 or more in ${colorScheme} (K12)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const name of ['Names Column Width', 'Titles Row Height']) {
+      const edge = page.getByRole('separator', { name });
+      await edge.press('ArrowRight');
+      await expect(edge).toHaveCSS('outline-style', 'solid');
+      await expect(edge).toHaveCSS('outline-width', '2px');
+      // Painted, so a line that is partly see-through counts as what it looks like.
+      const pairs = await edge.evaluate(element => {
+        const brush = document.createElement('canvas').getContext('2d');
+        const style = getComputedStyle(element);
+        return ['--surface', '--bg'].map(token =>
+          [style.getPropertyValue(token), style.outlineColor].map(colour => {
+            brush.fillStyle = colour;
+            brush.fillRect(0, 0, 1, 1);
+            return brush.getImageData(0, 0, 1, 1).data.join(' ');
+          }),
+        );
+      });
+      for (const [behind, line] of pairs) expect(ratioOf(line, behind)).toBeGreaterThanOrEqual(3);
+      // Under the titles it lies on the categories' colours: the page's colour inside it keeps them off the line.
+      const [surface] = pairs[0];
+      const [r, g, b] = surface.split(' ');
+      if (name === 'Titles Row Height') {
+        await edge.hover();
+        await expect(edge).toHaveCSS('background-color', `rgb(${r}, ${g}, ${b})`);
+      }
+    }
+  });
