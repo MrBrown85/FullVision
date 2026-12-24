@@ -187,7 +187,7 @@ final class QuizModel {
     on student: Door.StudentId, _ work: @escaping @MainActor (Rules, Door.Cell) async throws -> String
   ) {
     act { [self] rules in
-      try await work(rules, Door.Cell(classId: classId, assessmentId: await now(), studentId: student))
+      try await work(rules, Door.Cell(classId: classId, studentId: student, assessmentId: await now()))
     }
   }
 
@@ -224,7 +224,7 @@ final class QuizModel {
       case .row(let at, let was): try await rules.quizRowTyped(at, typed: typed, box: was)
       case .score(let student):
         try await rules.quizScoreTyped(
-          Door.Cell(classId: classId, assessmentId: id, studentId: student), typed: typed)
+          Door.Cell(classId: classId, studentId: student, assessmentId: id), typed: typed)
       case .note(let at, let onlyMe): try await rules.quizAnswerNoted(at, text: typed, onlyMe: onlyMe)
       case .rowNote(let at, let onlyMe): try await rules.quizRowNoted(at, text: typed, onlyMe: onlyMe)
       }
