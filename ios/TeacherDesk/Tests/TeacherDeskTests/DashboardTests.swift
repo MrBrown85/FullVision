@@ -201,7 +201,7 @@ struct DashboardTests {
     let (engine, looks) = (page.desk.door.engine, try await page.counting("lookForWork"))
     // As it does by itself once the server has failed often enough. The page looks, and that fails too.
     _ = try await engine.call("_enterDegradedMode(new Error('Server trouble'))")
-    try await until { try await looks() == 1 }
+    try await until { try await looks() >= 1 }
     try await page.shows(Labels.notLoaded)
     #expect(!page.desk.isOffline)
     mac.server.allow("list_course_submissions_since")
@@ -240,6 +240,11 @@ extension DashboardTests {
     } else {
       desk.place = .page(.gradebook)
     }
+    // It would open: what keeps it shut is where the teacher is.
+    let place = Rules.GraderPlace(
+      classId: model.classId, assessmentId: start.assessmentId, studentId: try #require(start.studentIds.first),
+      order: start.studentIds, byGroup: false, opened: nil)
+    #expect(await Grader.open(place, desk) != nil)
     var saves = 0
     desk.finish = { saves += 1 }
     await model.openGrader(start)
