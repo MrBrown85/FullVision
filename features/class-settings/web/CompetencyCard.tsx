@@ -109,6 +109,7 @@ function Belongs(props: Pick<Props, 'competency' | 'editor'> & { readonly onColo
   const { competency, editor, onColour } = props;
   const { map, change } = editor;
   const { id, folder, subject } = competency;
+  const courses = map.subjects.filter(({ isGone }) => !isGone);
   const move = (to: string) => {
     const into = to === 'none' ? null : toFolderId(to);
     change([{ kind: 'place', ids: [id], folder: into, before: null }]).catch(reportError);
@@ -133,10 +134,10 @@ function Belongs(props: Pick<Props, 'competency' | 'editor'> & { readonly onColo
           />
         </>
       )}
-      {map.subjects.length > 1 && (
+      {courses.length > 1 && (
         <>
           <span className={parts['label']}>{LABELS.course}</span>
-          <Picker label={LABELS.course} isSmall choices={map.subjects} chosen={subject ?? ''} onChoose={setCourse} />
+          <Picker label={LABELS.course} isSmall choices={courses} chosen={subject ?? ''} onChoose={setCourse} />
         </>
       )}
       <Swatches label={LABELS.colour} chosen={competency.colour} onChoose={onColour} />

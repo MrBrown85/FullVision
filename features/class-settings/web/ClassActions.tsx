@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { classBackup } from '../../../data-api/backup.ts';
 import { duplicateClass, setArchived } from '../../../data-api/classActions.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
+import { deleteClass, hasPhotos } from '../../../data-api/deletes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { needsConnection } from '../../../data-api/makeClass.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Answers, Box } from '../../../ui/Box.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import type { Ask } from '../../../ui/useQuestion.tsx';
 import type { DuplicateBox } from '../model/actions.ts';
 import { askDuplicate, newClassSays, readClassMenu } from '../model/actions.ts';
+import { askDeleteClass } from '../model/deleting.ts';
 import { LABELS } from '../model/labels.ts';
 import { BlockPicker } from './BlockPicker.tsx';
 import parts from './Parts.module.css';
@@ -17,8 +20,9 @@ import { saveFile } from './saveFile.ts';
 
 interface Props {
   readonly of: ClassDetails;
-  /** TEMPORARY until 2027-06-30: Delete Class opens today's page, until Colin has looked at the delete here. */
-  readonly today: string;
+  readonly ask: Ask;
+  /** The class has been deleted. */
+  readonly onGone: () => void;
   readonly say: (words: string, onUndo?: () => void) => void;
   /** Keeps this class on screen though another becomes the open one. */
   readonly onStay: () => void;
@@ -26,8 +30,17 @@ interface Props {
   readonly onOpen: (classId: ClassId) => void;
 }
 
+/** Asks, then deletes it. The class stays when the server says no. */
+async function remove({ of, ask, say, onGone }: Props): Promise<void> {
+  const question = askDeleteClass(of.name, await hasPhotos(of.id, null));
+  if (!(await ask({ ...question, message: question.words.join(' '), isDanger: true }))) return;
+  if (await deleteClass(of.id)) onGone();
+  else say(LABELS.deleteFailed);
+}
+
 /** The ⋯ beside Open Gradebook. */
-export function ClassActions({ of, today, say, onStay, onOpen }: Props) {
+export function ClassActions(props: Props) {
+  const { of, say, onStay, onOpen } = props;
   const menu = useDoor(() => readClassMenu(of.id));
   const [asked, setAsked] = useState<DuplicateBox | null>(null);
   const [isMaking, setIsMaking] = useState(false);
@@ -53,7 +66,7 @@ export function ClassActions({ of, today, say, onStay, onOpen }: Props) {
       setArchived(of.id, true).catch(reportError);
     },
     unarchive: () => void setArchived(of.id, false).catch(reportError),
-    delete: () => location.assign(today),
+    delete: () => void remove(props).catch(reportError),
   };
   return (
     <>

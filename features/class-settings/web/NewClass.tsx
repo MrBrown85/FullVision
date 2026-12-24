@@ -30,15 +30,20 @@ interface Props {
   readonly say: (words: string) => void;
   readonly onMade: (classId: ClassId) => void;
   readonly onCancel: () => void;
+  /** The step the address names, so the browser's Back returns from the second to the first. */
+  readonly step: NewClassDraft['step'];
+  readonly onStep: (step: NewClassDraft['step']) => void;
 }
 
 /** What is chosen is kept on this device until the class is made or Cancel is answered. */
-function useNewClass({ ask, say, onMade, onCancel }: Props) {
-  const [draft, setDraft] = useState(() => halfMade(readHalfMade()));
+function useNewClass({ ask, say, onMade, onCancel, step, onStep }: Props) {
+  const [kept, setDraft] = useState(() => halfMade(readHalfMade()));
+  const draft = { ...kept, step };
   const [isMaking, setIsMaking] = useState(false);
   const change = (to: NewClassDraft) => {
     keepHalfMade(isBegun(to) ? JSON.stringify(to) : '');
     setDraft(to);
+    if (to.step !== step) onStep(to.step);
   };
   const cancel = async () => {
     const question = { title: LABELS.discardClass, message: LABELS.discardClassWords, isDanger: true };
