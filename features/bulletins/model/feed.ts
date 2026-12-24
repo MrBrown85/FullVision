@@ -3,6 +3,8 @@ import type { Bulletin, BulletinsState, Readers } from '../../../data-api/bullet
 import { readBulletins, readBulletinsState, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { BulletinFileId, ClassId } from '../../../data-api/ids.ts';
+import type { CardMenu } from './card.ts';
+import { deleteMessage, menuOf } from './card.ts';
 
 interface BulletinFileShown {
   readonly id: BulletinFileId;
@@ -25,6 +27,9 @@ export interface BulletinShown {
   readonly files: readonly BulletinFileShown[];
   /** In place of who has seen it, for one no student has. */
   readonly problem: string;
+  readonly menu: CardMenu;
+  /** What to ask before it is deleted. */
+  readonly deletes: string;
 }
 
 interface BulletinSection {
@@ -115,6 +120,8 @@ function toCard(bulletin: Bulletin, day: string): BulletinShown {
     time: day === 'Today' ? time : `${day} ${time}`,
     files: bulletin.files.map(toFile),
     problem: PROBLEMS[bulletin.state],
+    menu: menuOf(bulletin),
+    deletes: deleteMessage(bulletin),
   };
 }
 
@@ -131,12 +138,15 @@ export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], to
   return { sections, empty: state === 'here' && bulletins.length ? null : EMPTY[state] };
 }
 
+/** '' for none. */
+export const withoutCardWords = (count: number): string => (count ? `${count} Have No Card Yet` : '');
+
 /** "4 Have No Card Yet", and "Ana Ruiz and Ben Lee Not Counted (Page Paused)". '' for none. */
 export function readersWords(readers: Readers): ReadersSaid {
   const { withoutCard, paused, pausedNames } = readers;
   const isNamed = paused <= 2 && pausedNames.length === paused;
   return {
-    withoutCard: withoutCard ? `${withoutCard} Have No Card Yet` : '',
+    withoutCard: withoutCardWords(withoutCard),
     paused: paused ? `${isNamed ? pausedNames.join(' and ') : paused} Not Counted (Page Paused)` : '',
   };
 }

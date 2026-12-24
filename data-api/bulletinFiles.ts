@@ -15,10 +15,12 @@ import { PhotoShrink } from '../shared/photo-shrink.ts';
 
 export const MOST_BULLETIN_PAGES = BULLETIN_PAGES_MAX;
 
+type BulletinFileKind = 'pdf' | 'photo';
+
 /** One chosen and not posted yet. `key` names it to `postBulletin`. */
 export interface NewBulletinFile {
   readonly key: string;
-  readonly kind: 'pdf' | 'photo';
+  readonly kind: BulletinFileKind;
   readonly name: string;
   readonly pages: number;
 }
@@ -36,7 +38,7 @@ export type FileRefusal =
   | 'unreadable';
 
 interface Held {
-  readonly kind: 'pdf' | 'photo';
+  readonly kind: BulletinFileKind;
   readonly title: string;
   readonly pages: { blob: Blob; thumb?: Blob }[];
 }
@@ -71,6 +73,14 @@ function pagesOf(answer: ReturnType<typeof fieldsOf>): Held['pages'] {
     .flatMap(({ blob, thumb }) => (blob instanceof Blob ? [{ blob, ...(thumb instanceof Blob && { thumb }) }] : []));
 }
 
+function hold(fileName: string, kind: BulletinFileKind, pages: Held['pages']): NewBulletinFile {
+  const name = nameOf(fileName, kind);
+  made += 1;
+  const key = `file-${made}`;
+  held.set(key, { kind, title: name, pages });
+  return { key, kind, name, pages: pages.length };
+}
+
 /** Makes a photo or a PDF into pages. They stay in this browser until it is posted. */
 export async function makeBulletinFile(file: File): Promise<NewBulletinFile | { readonly refused: FileRefusal }> {
   const options = { openPdf: PhotoReaders.openPdf, maxPages: BULLETIN_PAGES_MAX };
@@ -78,15 +88,42 @@ export async function makeBulletinFile(file: File): Promise<NewBulletinFile | { 
     const answer = fieldsOf(await PhotoShrink.prepare(file, options));
     const pages = pagesOf(answer);
     if (answer['ok'] !== true || !pages.length) return { refused: refusalOf(answer) };
-    const kind = answer['kind'] === 'pdf' ? 'pdf' : 'photo';
-    const name = nameOf(file.name, kind);
-    made += 1;
-    const key = `file-${made}`;
-    held.set(key, { kind, title: name, pages });
-    return { key, kind, name, pages: pages.length };
+    return hold(file.name, answer['kind'] === 'pdf' ? 'pdf' : 'photo', pages);
   } catch {
     return { refused: 'unreadable' };
   }
+}
+
+/** One page the Mac app has made and keeps itself: here it is only named (scripts/teacher-pack/files.mjs). */
+interface MadePage {
+  readonly picture: string;
+  readonly pictureBytes: number;
+  readonly thumb: string;
+  readonly thumbBytes: number;
+}
+
+/** A page's file as this layer takes a picture. */
+function fromApp(name: string, bytes: number): Blob {
+  const { file } = fieldsOf(Reflect.get(globalThis, 'FullVisionTeacher'));
+  const picture: unknown = typeof file === 'function' ? Reflect.apply(file, null, [name, bytes, 'image/jpeg']) : null;
+  if (picture instanceof Blob) return picture;
+  throw new Error('Only the app can hand over a page.');
+}
+
+/** Holds a photo or a PDF whose pages the Mac app has made, as `makeBulletinFile` holds one it made itself. */
+export function holdBulletinFile(
+  fileName: string,
+  kind: BulletinFileKind,
+  pages: readonly MadePage[],
+): NewBulletinFile {
+  return hold(
+    fileName,
+    kind,
+    pages.map(page => ({
+      blob: fromApp(page.picture, page.pictureBytes),
+      thumb: fromApp(page.thumb, page.thumbBytes),
+    })),
+  );
 }
 
 /** Those still held, for posting. */
