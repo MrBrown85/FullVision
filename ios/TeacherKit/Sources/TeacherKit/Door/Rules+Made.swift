@@ -842,14 +842,13 @@ extension Rules {
   }
 
   public struct StudentFact: Decodable, Hashable, Sendable {
-    public let kind: StudentFactKind
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case pronouns
+      case number
+      case birthday
+    }
+    public let kind: Kind
     public let text: String
-  }
-
-  public enum StudentFactKind: String, Codable, CaseIterable, Sendable {
-    case pronouns
-    case number
-    case birthday
   }
 
   public struct StudentListed: Decodable, Hashable, Sendable {
@@ -895,7 +894,6 @@ extension Rules {
     public let before: Student?
     public let after: Student?
     public let comments: String
-    public let todayPage: String
   }
 
   public enum StudentPageState: String, Codable, CaseIterable, Sendable {

@@ -23,19 +23,19 @@ const tabCalled = (name: string): StudentTabId | null => OLD[name] ?? TABS.find(
 export const tabLinked = (tab: string, observation: string, toTab = tabCalled): StudentTabId | null =>
   toTab(tab) ?? (observation ? 'evidence' : null);
 
-interface StudentLink {
+/** What the address asks for, and what the screen remembers. */
+export interface StudentPageLink {
+  /** The tab and the observation the link names, '' for none. */
   readonly tab: string;
   readonly observation: string;
-  /** The tab last opened on this device. */
-  readonly last: string;
-  readonly hasWork: boolean;
+  /** Whether the Work tab has shown since the page opened. */
   readonly hadWork: boolean;
 }
 
-/** The tab the link names. With none named: Observations for a link to one observation, then the last one opened, then
- * Overview. Work is passed over while it isn't shown, but goes to Overview if it was `hadWork`: it left while the page was
+/** The tab the link names. With none named: Observations for a link to one observation, then the `last` one opened on this
+ * device, then Overview. Work is passed over while it isn't shown, but goes to Overview if it was `hadWork`: it left while the page was
  * open. */
-export function openTab(link: StudentLink): StudentTabId {
+export function openTab(link: StudentPageLink & { readonly last: string; readonly hasWork: boolean }): StudentTabId {
   const toTab = (name: string): StudentTabId | null => {
     const id = tabCalled(name);
     if (id !== 'work' || link.hasWork) return id;

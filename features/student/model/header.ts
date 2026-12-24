@@ -33,51 +33,22 @@ export function tagsOf(designations: readonly Designation[]): readonly StudentTa
   return tags;
 }
 
-type StudentFactKind = 'pronouns' | 'number' | 'birthday';
-
 export interface StudentFact {
-  readonly kind: StudentFactKind;
+  readonly kind: 'pronouns' | 'number' | 'birthday';
   readonly text: string;
 }
+const fact = (kind: StudentFact['kind'], text: string): StudentFact => ({ kind, text });
 
-/** The line under the name: those that are set. */
-export function factsOf({ pronouns, number }: Student, birthday: string): readonly StudentFact[] {
-  const facts: readonly StudentFact[] = [
-    { kind: 'pronouns', text: pronouns },
-    { kind: 'number', text: number },
-    { kind: 'birthday', text: birthday },
-  ];
-  return facts.filter(({ text }) => text);
-}
+/** The line under the name: those that are set, in order. */
+export const factsOf = ({ pronouns, number }: Student, birthday: string): readonly StudentFact[] =>
+  [fact('pronouns', pronouns), fact('number', number), fact('birthday', birthday)].filter(({ text }) => text);
 
-/** A page of today's FullVision, as a path and query. An ask with nothing in it is left out. */
-const addressOf = (path: string, asks: readonly (readonly [string, string])[]): string =>
-  `${path}?${asks
-    .filter(([, value]) => value)
-    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
-    .join('&')}`;
-
+/** Write Comments in today's FullVision. */
 export const commentsAddress = (classId: ClassId, id: StudentId): string =>
-  addressOf('/reports', [
-    ['course', classId],
-    ['tab', 'questionnaire'],
-    ['student', id],
-  ]);
+  `/reports?course=${encodeURIComponent(classId)}&tab=questionnaire&student=${encodeURIComponent(id)}`;
 
-/** Their page, at a tab and an observation when they are given. */
+/** Their page in today's FullVision, at a tab and an observation when they are given. */
 export const pageAddress = (classId: ClassId, id: StudentId, tab = '', observation = ''): string =>
-  addressOf('/student', [
-    ['course', classId],
-    ['id', id],
-    ['tab', tab],
-    ['ob', observation],
-  ]);
-
-/** The students either side of one, in the order given. Null at an end. */
-export function neighbours(
-  students: readonly Student[],
-  id: StudentId,
-): { readonly before: Student | null; readonly after: Student | null } {
-  const at = students.findIndex(student => student.id === id);
-  return { before: students[at - 1] ?? null, after: students[at + 1] ?? null };
-}
+  `/student?course=${encodeURIComponent(classId)}&id=${encodeURIComponent(id)}` +
+  (tab && `&tab=${encodeURIComponent(tab)}`) +
+  (observation && `&ob=${encodeURIComponent(observation)}`);

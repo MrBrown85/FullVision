@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { commentsAddress, factsOf, neighbours, pageAddress, tagsOf } from '../model/header.ts';
+import { commentsAddress, factsOf, pageAddress, tagsOf } from '../model/header.ts';
 import { toClassId } from '../../../data-api/ids.ts';
 import { studentCalled } from './made.ts';
 
@@ -40,11 +40,4 @@ it('knows where today’s FullVision has the same page and their comments (B3 B4
   expect(commentsAddress(eng, ana)).toBe('/reports?course=eng&tab=questionnaire&student=ana');
   expect(pageAddress(eng, ana)).toBe('/student?course=eng&id=ana');
   expect(pageAddress(eng, ana, 'evidence', 'n&1')).toBe('/student?course=eng&id=ana&tab=evidence&ob=n%261');
-});
-
-it('has nobody past either end of the class (B2)', () => {
-  const [ana, ben, cy] = [studentCalled('ana'), studentCalled('ben'), studentCalled('cy')];
-  expect(neighbours([ana, ben, cy], ben.id)).toEqual({ before: ana, after: cy });
-  expect(neighbours([ana, ben, cy], ana.id)).toEqual({ before: null, after: ben });
-  expect(neighbours([ana, ben, cy], cy.id)).toEqual({ before: ben, after: null });
 });

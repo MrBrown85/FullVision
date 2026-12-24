@@ -6,8 +6,8 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
   _fbRead,
+  _isUuid,
   _safeLSSet,
-  _workOnServer,
   _workRead,
   courseGradeMode,
   formatDate,
@@ -95,7 +95,7 @@ export interface StudentFigures {
   /** Work handed in, and what of it is to grade. Null when the class takes none and none is in. */
   readonly work: WorkIn | null;
   readonly notes: number;
-  /** The student's own, and those set on a competency. Null for none found that may not be none: see `canTellNone`. */
+  /** The student's own, and those set on a competency. Null when there may be more: see `goalsOf`. */
   readonly goals: number | null;
   /** On feedback, and the questions waiting for an answer. Null while the class has it off. */
   readonly reflections: Reflected | null;
@@ -137,21 +137,26 @@ function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] 
   return { pieces: pieces.length, toGrade: toGrade.length };
 }
 
-/** The data layer files answers the server refused as no answers (shared/student-voice.ts and questionnaires.ts, `load`).
- * One answer from anyone in the class shows that they did come. */
-const canTellNone = (classId: ClassId): boolean =>
-  inDemoMode() ||
-  !_workOnServer(classId) ||
-  Questionnaires.list(classId).some(
-    asked => Object.keys(StudentVoice.responses(classId, textOf(fieldsOf(asked)['id']))).length > 0,
-  );
+/** Demo Mode, and a class the server hasn't named, have all there is. FullVision started with no server does not. */
+const hasAll = (classId: ClassId): boolean => inDemoMode() || !_isUuid(classId);
+
+/** Whether the server refused their answers, which the data layer files as none (shared/student-voice.ts, `load`): a
+ * questionnaire has them among those who answered it, and nothing of theirs is here. */
+const isShort = (classId: ClassId, studentId: StudentId): boolean =>
+  Questionnaires.list(classId).some(asked => {
+    const { id, answered } = fieldsOf(asked);
+    return listOf(answered).includes(studentId) && !StudentVoice.responses(classId, textOf(id))[studentId];
+  });
 
 /** The goal in About Me and the one in the newest Goal Check-In, and one for each competency. */
 function goalsOf(classId: ClassId, studentId: StudentId, competencyIds: readonly string[]) {
   const { about, checkin } = StudentVoice.profile(StudentVoice.entries(classId, studentId));
   const own = [fieldsOf(about)['goal'], checkin?.coreGoal].filter(answer => fieldsOf(answer)['v']);
   const set = fieldsOf(fieldsOf(getGoals(classId))[studentId]);
-  return own.length + competencyIds.filter(id => textOf(set[id]).trim()).length || (canTellNone(classId) ? 0 : null);
+  const count = own.length + competencyIds.filter(id => textOf(set[id]).trim()).length;
+  if (hasAll(classId)) return count;
+  // A refused list of questionnaires is filed as none too, so with none in it there may be goals of their own to come.
+  return isShort(classId, studentId) || !(count || Questionnaires.list(classId).length) ? null : count;
 }
 
 function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['reflections'] {
@@ -166,10 +171,9 @@ type SentPart = keyof SentLoads;
 const loads = new Map<string, SentLoad>();
 const hasAnswered = (reads: unknown, classId: ClassId) => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
 
-/** Demo Mode, and a class the server hasn't named, have all there is. */
 const HAS_COME: Readonly<Record<SentPart, (classId: ClassId) => boolean>> = {
-  work: classId => !_workOnServer(classId) || hasAnswered(_workRead, classId),
-  feedback: classId => inDemoMode() || hasAnswered(_fbRead, classId),
+  work: classId => hasAll(classId) || hasAnswered(_workRead, classId),
+  feedback: classId => hasAll(classId) || hasAnswered(_fbRead, classId),
   answers: classId => StudentVoice.loaded(classId),
 };
 

@@ -46,6 +46,8 @@ it('gives the student, their tabs and those either side, from one moment (B2)', 
     state: 'found',
     shown: { student: ben, figures: FIGURES, tab: 'overview', before: ana, after: cy },
   });
+  expect(page('ana').shown).toMatchObject({ before: null, after: ben });
+  expect(page('cy').shown).toMatchObject({ before: ben, after: null });
   expect(page().shown?.tabs.map(({ id }) => id)).not.toContain('work');
 });
 

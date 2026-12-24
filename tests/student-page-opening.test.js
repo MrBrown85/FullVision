@@ -5,7 +5,8 @@
 import './setup.js';
 import { syntheticClass } from './eval-fixture.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { openClass } from '../data-api/open.ts';
+import { readClassState } from '../data-api/classes.ts';
+import { couldNotOpen, openClass } from '../data-api/open.ts';
 import { trySavingAgain } from '../data-api/saving.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
 import { CID, ENR, signIn } from './helpers/signed-in-class.js';
@@ -49,6 +50,35 @@ it('says so when opening it breaks off before anything is asked, and Try Again o
   expect(ready).toHaveBeenCalled();
   expect(seen()).toEqual(['failed', 'failed']);
   await tryAgain();
+  expect(seen()).toEqual(['found', null]);
+});
+
+it('forgets that it broke off once the class is opened again', async () => {
+  vi.spyOn(window.v2Queue, 'ready').mockRejectedValueOnce(new Error('no outbox'));
+  await expect(openClass(CID)).rejects.toThrow('no outbox');
+  const again = openClass(CID);
+  expect(seen()).toEqual(['coming', null]);
+  await again;
+  expect(seen()).toEqual(['found', null]);
+  expect([readClassState(CID), couldNotOpen(CID)]).toEqual(['here', false]);
+});
+
+it('is never failed when another class is picked before it comes, nor when it is picked again', async () => {
+  const states = [];
+  const look = () => states.push(readClassState(CID));
+  const first = openClass(CID);
+  look();
+  const other = openClass(OTHER);
+  look();
+  await Promise.all([first, other]);
+  look();
+  expect(couldNotOpen(CID)).toBe(false);
+  const again = openClass(CID);
+  look();
+  await again;
+  await _refreshState[CID].running; // it shows from what was read before, and is checked
+  look();
+  expect(states).toEqual(['coming', 'coming', 'here', 'coming', 'here']);
   expect(seen()).toEqual(['found', null]);
 });
 

@@ -107,4 +107,8 @@ it('says nothing of a part still to come, and that a refused one isn’t loaded 
     expect(said('failed', reflections)).toEqual([failed, failed]);
   }
   expect(figuresOf({ goals: null })['profile']).toEqual(blank);
+  // Goals that are here wait too, while the reflections that would take their place may still come.
+  const waits = (feedback: 'reading' | 'failed') =>
+    figuresOf({ goals: 2, reflections: { count: 0, waiting: 0 }, sent: { work: 'here', feedback, answers: 'here' } });
+  expect([waits('reading')['profile'], waits('failed')['profile']]).toEqual([blank, failed]);
 });

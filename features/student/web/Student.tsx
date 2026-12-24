@@ -1,25 +1,24 @@
 import type { Key, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { StudentId } from '../../../data-api/ids.ts';
 import { keepLastTab, watchForSent } from '../../../data-api/studentPage.ts';
 import type { Student as OneStudent } from '../../../data-api/students.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import { Breadcrumb } from '../../../ui/Breadcrumb.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { LABELS } from '../model/labels.ts';
-import type { StudentPageShown } from '../model/page.ts';
+import type { StudentPageRead, StudentPageShown } from '../model/page.ts';
 import type { StudentTabId } from '../model/tabs.ts';
 import { Header } from './Header.tsx';
 import css from './Student.module.css';
 
 interface Shown {
-  readonly classId: ClassId;
+  readonly page: StudentPageRead;
   readonly shown: StudentPageShown;
-  readonly notice: 'failed' | 'unchecked' | null;
   readonly dashboard: string;
-  readonly commentsPage: string;
-  readonly todayPage: string;
+  /** Where today's FullVision has a page. */
+  readonly todayAt: (path: string) => string;
   readonly onTab: (tab: StudentTabId) => void;
   readonly onStudent: (studentId: StudentId) => void;
   /** The open tab's part. */
@@ -28,7 +27,8 @@ interface Shown {
 
 /** One student: who they are, how they are doing, and a tab for each part of their record. */
 export function Student(props: Shown) {
-  const { classId, notice, onTab, onStudent } = props;
+  const { onTab, onStudent } = props;
+  const { classId, notice, today } = props.page;
   const { student, figures, tabs, tab, before, after } = props.shown;
   useEffect(() => watchForSent(classId), [classId, student.id, tab]);
   const choose = (chosen: Key) => {
@@ -45,12 +45,12 @@ export function Student(props: Shown) {
           <Step way="previous" to={before} onStep={onStudent} />
           <Step way="next" to={after} onStep={onStudent} />
         </div>
-        {figures.hasStudentPage && <a href={props.todayPage}>{LABELS.viewAsStudent}</a>}
-        <a href={props.todayPage}>{LABELS.editStudent}</a>
+        {figures.hasStudentPage && <a href={props.todayAt(today)}>{LABELS.viewAsStudent}</a>}
+        <a href={props.todayAt(today)}>{LABELS.editStudent}</a>
       </div>
       <div className={css['scroll']}>
         {notice && <Notice says={notice} />}
-        <Header shown={props.shown} commentsPage={props.commentsPage} />
+        <Header shown={props.shown} commentsPage={props.todayAt(props.shown.comments)} />
         <Tabs selectedKey={tab} onSelectionChange={choose}>
           <TabList aria-label={LABELS.tabs} className={css['tabs'] ?? ''}>
             {tabs.map(({ id, name, figure, needs }) => (

@@ -171,6 +171,7 @@ test('says who the student is, and copies their number (C1 C2 C3 C4 C10)', async
   for (const words of ['IEP', 'Modified', 'ELL English Language Learner', 'she/her', 'Apr 11, 2012'])
     await expect(main(page).getByText(words, { exact: true })).toBeVisible();
   await expect(main(page)).not.toContainText('@');
+  await expect(main(page)).toContainText(/she\/her.*STU-201.*Apr 11, 2012/s);
 
   await page.getByRole('button', { name: 'Student number STU-201, copy' }).click();
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
@@ -181,6 +182,27 @@ test('says who the student is, and copies their number (C1 C2 C3 C4 C10)', async
     'href',
     /\/reports\?course=sci8&tab=questionnaire&student=st1$/,
   );
+
+  const none = all => void Object.assign(all[0], { pronouns: '', studentNumber: '', dateOfBirth: '' });
+  await openWith(page, 'students-sci8', none, { id: 'st1', course: 'sci8' });
+  await expect(page.getByRole('link', { name: 'Write Comments' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Student number/ })).toHaveCount(0);
+  await expect(main(page).getByTitle('Birthday')).toHaveCount(0);
+});
+
+test('says Copied! of the number that was copied, not of the next student’s (C4)', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-write'], { origin: NEW_APP });
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await page.getByRole('button', { name: /^Student number/ }).click();
+  await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  await step(page, 'Next').click();
+  await expect(heading(page)).not.toHaveText('Cece Adeyemi');
+  // Asked once: it goes by itself after a second and a half.
+  expect(await page.getByRole('button', { name: 'Copied!' }).count()).toBe(0);
 });
 
 test('counts work missing, excused and late, only when there is some (C6 D4)', async ({ page }) => {
@@ -334,7 +356,7 @@ test('leads to today’s page for View as Student, with the Student Page on, and
   page,
 }) => {
   const link = name => main(page).getByRole('link', { name: `${name} in Today’s FullVision` });
-  const today = /\/student\?course=sci8&id=st1$/;
+  const today = /\/student\?course=sci8&id=st1&tab=overview$/;
   await page.goto(at({ id: 'st1', course: 'sci8' }));
   await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await expect(link('View as Student')).toHaveAttribute('href', today);
