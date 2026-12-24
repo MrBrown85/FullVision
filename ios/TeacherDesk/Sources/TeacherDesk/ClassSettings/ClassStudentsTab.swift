@@ -55,7 +55,7 @@ struct ClassStudentsTab: View {
 /// The class list. Every box saves as it is left. It scrolls sideways where it doesn't fit, and its headings stay.
 private struct StudentsTable: View {
   let model: ClassStudentsModel
-  let shown: Rules.StudentsTabShown
+  let shown: Rules.StudentsTab
   let focus: FocusState<ClassStudentsModel.Box?>.Binding
 
   fileprivate static let given: CGFloat = 220

@@ -12,7 +12,7 @@ struct StudentWorkPane: View {
     ScrollView {
       VStack(spacing: Look.space3) {
         if let says = shown.work {
-          if !says.said.isEmpty { WorkSaid(words: says.said, again: says.offersAgain ? work.tryAgain : nil) }
+          if !says.said.isEmpty { said(says) }
           ForEach(says.writings) { StudentWriting(cell: shown.workCell, id: $0.id, by: $0.by) }
           ForEach(says.pages) { WorkPicture(cell: shown.workCell, page: $0, work: work) }
           if let note = says.note {
@@ -37,6 +37,10 @@ struct StudentWorkPane: View {
     .background(Look.bgSecondary)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.studentWork)
+  }
+
+  private func said(_ says: Rules.GraderWorkSide) -> WorkSaid {
+    WorkSaid(words: says.said, again: says.offersAgain ? { work.tryAgain() } : nil)
   }
 }
 

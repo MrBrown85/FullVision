@@ -24,7 +24,7 @@ final class ClassStudentsModel {
   let classId: Door.ClassId
   private(set) var columns: [Rules.StudentBox] = []
   private(set) var pronouns: [String] = []
-  private(set) var shown: Rules.StudentsTabShown?
+  private(set) var shown: Rules.StudentsTab?
   private(set) var designations: [String: Rules.DesignationCell] = [:]
   /// What each row says was refused, by its key.
   private(set) var says: [String: String] = [:]

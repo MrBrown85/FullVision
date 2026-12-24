@@ -121,8 +121,8 @@ struct AssessmentCompetencies: View {
         .background(Look.activeLight, in: .rect(cornerRadius: Look.radiusSm))
       }
       .buttonStyle(.plain)
-      .help("\(Rules.ObservationsLabels.remove) \(name)")
-      .accessibilityLabel("\(Rules.ObservationsLabels.remove) \(name)")
+      .help("\(Shared.remove) \(name)")
+      .accessibilityLabel("\(Shared.remove) \(name)")
     }
   }
 }

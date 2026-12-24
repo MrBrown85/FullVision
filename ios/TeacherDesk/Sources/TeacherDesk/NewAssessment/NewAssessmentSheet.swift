@@ -133,11 +133,11 @@ private struct AssessmentDetails: View {
         ForEach(shown.modules) { Text($0.name).tag(Optional($0.id)) }
       }
       VStack(alignment: .leading, spacing: Look.space1) {
-        DayPicker(label: Labels.assigned, day: $model.draft.assigned, starts: "")
+        OptionalDay(label: Labels.assigned, day: $model.draft.assigned, starts: "")
         FormNote(hint: shown.seen)
       }
       VStack(alignment: .leading, spacing: Look.space1) {
-        DayPicker(label: Labels.due, day: $model.draft.due, starts: model.draft.assigned)
+        OptionalDay(label: Labels.due, day: $model.draft.due, starts: model.draft.assigned)
         FormNote(hint: shown.isDueEarly ? Labels.dueEarly : "")
       }
     }
@@ -147,7 +147,7 @@ private struct AssessmentDetails: View {
 }
 
 /// A day that can be left out. The rules keep one as "2026-12-23", and '' for none.
-struct DayPicker: View {
+struct OptionalDay: View {
   let label: String
   @Binding var day: String
   /// The day it starts on when one is added. '' for today.
@@ -179,7 +179,7 @@ struct DayPicker: View {
             Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3)
           }
           .buttonStyle(.plain)
-          .accessibilityLabel("\(Rules.ObservationsLabels.remove) \(label)")
+          .accessibilityLabel("\(Shared.remove) \(label)")
         }
       } else {
         Button(Rules.ObservationsLabels.none) { day = starts.isEmpty ? Self.days.string(from: .now) : starts }

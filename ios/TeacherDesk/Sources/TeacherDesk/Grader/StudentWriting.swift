@@ -23,8 +23,7 @@ struct StudentWriting: View {
         if let blocks {
           ForEach(blocks.indices, id: \.self) { block(blocks[$0]) }
         } else {
-          WorkSaid(words: hasFailed ? Labels.writingFailed : Labels.writingOpening, again: hasFailed ? tryAgain : nil)
-            .frame(maxWidth: .infinity)
+          said.frame(maxWidth: .infinity)
         }
       }
       .textSelection(.enabled)
@@ -43,6 +42,11 @@ struct StudentWriting: View {
       let came = try? await desk.door.openWriting(cell, id: id)
       if !Task.isCancelled { (blocks, hasFailed) = (came, came == nil) }
     }
+  }
+
+  private var said: WorkSaid {
+    if hasFailed { return WorkSaid(words: Labels.writingFailed, again: { tryAgain() }) }
+    return WorkSaid(words: Labels.writingOpening, again: nil)
   }
 
   private func tryAgain() {
