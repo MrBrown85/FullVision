@@ -13,7 +13,7 @@ import { InPlace } from './InPlace.tsx';
 import type { ReportingTab } from './Reporting.tsx';
 import { Reporting } from './Reporting.tsx';
 import { Toolbar } from './Toolbar.tsx';
-import { useKeys } from './useKeys.ts';
+import { isUnderSheet, useKeys } from './useKeys.ts';
 import css from './WriteComments.module.css';
 import { WritingPage } from './WritingPage.tsx';
 
@@ -89,7 +89,7 @@ function useArrows({ page: { shown }, beside, onStudent, onTab }: PageProps): vo
     if (!shown || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.target instanceof Element && event.target.closest(TAKES_ARROWS)) return;
-    if (document.querySelector('[role="dialog"]')) return;
+    if (isUnderSheet()) return;
     event.preventDefault();
     const isDown = event.key === 'ArrowDown';
     const next = beside(isDown);
