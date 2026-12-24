@@ -88,6 +88,9 @@ struct MyStarters: View {
       }
     }
     .reads(desk.version) { try await model.read() }
+    // On its own page it has the whole window: a teacher's starters are no class's.
+    .onAppear { if desk.place == .starters { desk.isListAway = true } }
+    .onDisappear { desk.isListAway = false }
     .foregroundStyle(Look.text)
     .confirmationDialog(Labels.deleteStarter, isPresented: isDeleting, presenting: deleting) { starter in
       Button(Labels.deleteStarter, role: .destructive) { model.remove(starter) }
