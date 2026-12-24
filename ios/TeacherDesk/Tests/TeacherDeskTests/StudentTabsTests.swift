@@ -140,7 +140,7 @@ struct StudentTabsTests {
     (entered.step, entered.words) = (3, "I helped my group")
     model.visit.selfTyped = SelfTyped(core: core.id, start: core.start, said: entered)
     await model.saveSelf(core.id, term: nil, entered)
-    func answer() async throws -> Rules.CoreRow? { try await tab().core.rows.first { $0.id == core.id } }
+    func answer() async throws -> Rules.CoreSelfRow? { try await tab().core.rows.first { $0.id == core.id } }
     #expect(try await answer()?.answers.last?.words == "I helped my group")
     model.visit.selfTyped = SelfTyped(core: core.id, start: entered, said: entered)
     await model.saveSelf(core.id, term: nil, nil)

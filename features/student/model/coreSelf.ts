@@ -14,7 +14,7 @@ interface CoreAnswer extends SelfAssessment {
   readonly day: string;
 }
 
-export interface CoreRow {
+export interface CoreSelfRow {
   readonly id: string;
   readonly name: string;
   readonly group: string;
@@ -32,7 +32,7 @@ export interface CoreSelfShown {
   readonly terms: readonly CoreTerm[];
   /** "Term 2: 3 of 6 answered." '' in a class with no terms. */
   readonly status: string;
-  readonly rows: readonly CoreRow[];
+  readonly rows: readonly CoreSelfRow[];
 }
 
 const BLANK = { step: 0, words: '', goal: '' };
@@ -46,7 +46,7 @@ function statusOf({ term, cores }: CoreSelves, isKnown: boolean): string {
   return `${term.name}: not answered yet.${term.ends && ` Due with reports on ${shortDay(term.ends)}.`}`;
 }
 
-function rowOf(classId: ClassId, { id, name, group, entered, sent, tagged }: CoreSelf): CoreRow {
+function rowOf(classId: ClassId, { id, name, group, entered, sent, tagged }: CoreSelf): CoreSelfRow {
   const answer = (by: CoreAnswer['by'], said: SelfAssessment | null): readonly CoreAnswer[] =>
     said ? [{ ...said, by, day: shortDay(dayOfMoment(classId, said.at)) }] : [];
   return {

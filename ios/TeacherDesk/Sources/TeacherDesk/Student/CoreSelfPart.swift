@@ -82,7 +82,7 @@ struct CoreSelfPart: View {
     .padding(Look.space3)
   }
 
-  @ViewBuilder private func row(_ row: Rules.CoreRow) -> some View {
+  @ViewBuilder private func row(_ row: Rules.CoreSelfRow) -> some View {
     let isOpen = model.visit.selfTyped?.core == row.id
     line {
       VStack(alignment: .leading, spacing: 0) {
@@ -114,7 +114,7 @@ struct CoreSelfPart: View {
   }
 
   /// The student's step, under their name. Where the teacher entered another beside what they sent, that one says You.
-  @ViewBuilder private func chosen(_ row: Rules.CoreRow, _ step: Int) -> some View {
+  @ViewBuilder private func chosen(_ row: Rules.CoreSelfRow, _ step: Int) -> some View {
     let those = row.answers.filter { Int($0.step) == step }
     if those.isEmpty {
       Circle().fill(Look.segTrack).frame(width: 8, height: 8).accessibilityHidden(true)
@@ -155,7 +155,7 @@ struct CoreSelfPart: View {
 
 /// What the teacher enters for the student in one term.
 private struct SelfBox: View {
-  let row: Rules.CoreRow
+  let row: Rules.CoreSelfRow
   let term: Double?
   let model: StudentModel
   @FocusState private var isIn: Bool
