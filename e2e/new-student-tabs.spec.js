@@ -219,9 +219,9 @@ test('a note written in a competency’s row is this student’s, on that compet
   const row = panel(page).getByRole('button', { name: /^Sustained Inquiry/ });
   const level = () =>
     page.evaluate(() => window.getSectionProficiency('sci8', 'st7', window.getSections('sci8')[0].id));
+  await row.click();
   const before = await level();
   expect(before).toBeGreaterThan(0);
-  await row.click();
   await button(page, 'Add observation').click();
   await panel(page).getByRole('textbox', { name: 'Observation', exact: false }).first().fill('Lost in the lab');
   await button(page, 'Concern').click();
