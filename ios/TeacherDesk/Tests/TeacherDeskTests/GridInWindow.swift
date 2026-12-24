@@ -182,14 +182,14 @@ struct Drawn: Equatable {
   }
 
   /// How many pixels are one of the house colours.
-  func count(_ look: Color) throws -> Int { try count(NSColor(look)) }
+  func count(_ look: Color, within most: Int = 12) throws -> Int { try count(NSColor(look), within: most) }
 
-  func count(_ look: NSColor) throws -> Int {
+  func count(_ look: NSColor, within most: Int = 12) throws -> Int {
     var colour: NSColor?
     appearance.performAsCurrentDrawingAppearance { colour = look.usingColorSpace(.sRGB) }
     let wanted = try #require(colour)
     let parts = [wanted.redComponent, wanted.greenComponent, wanted.blueComponent].map { Int($0 * 255) }
-    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), 12) }
+    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), most) }
   }
 
   /// How many colours there are that are none of these, paler or darker. Greys are of no colour.

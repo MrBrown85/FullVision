@@ -208,7 +208,10 @@ struct GradebookMenuProofTests {
     let mixed = try #require(page.sheet.rows[0].scores[column].level)
     #expect(mixed.mixed && mixed.text == "2")
     page.grid.reveal(place(0, column))
-    // A draft has no fill to stripe.
+    // A draft has no fill to stripe, and its dashes are its words' colour.
+    #expect(page.mark(0, column).waiting.draft)
+    let draft = try page.drawn(0, column)
+    #expect(try draft.count(Look.markWords(2)) > draft.count(Look.mark2) * 2)
     try await page.run("Grader.returnGrades('sci8', 'sci8a1', ['st1'])")
     #expect(!page.mark(0, column).waiting.draft)
     let striped = try page.drawn(0, column).count(Look.mark2)
