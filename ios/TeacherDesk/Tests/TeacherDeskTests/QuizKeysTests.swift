@@ -43,6 +43,14 @@ struct QuizKeysTests {
     try await Task.sleep(for: .milliseconds(300))
     try page.key("c", 8)
     try await until { try await mark(at) == true }
+
+    // N12: pressed again, it comes off.
+    try page.press(try #require(before))
+    try await Task.sleep(for: .milliseconds(300))
+    try page.key("\u{F701}", 125)
+    try await until { page.canPress("Complete") }
+    try page.press("Complete")
+    try await until { try await mark(at) == nil }
   }
 
   // C8, Z3: Escape leaves the keyboard on the question it closed, and one taken away leaves it on the next. Return then

@@ -14,7 +14,7 @@ struct QuizMakingTests {
   init() throws { mac = try OneMac() }
 
   /// The form on an assessment, once its questions are here, or once it is known to have none.
-  private func edit(_ id: Door.AssessmentId, _ desk: Desk, hasQuiz: Bool = true) async throws -> NewAssessmentModel {
+  static func edit(_ id: Door.AssessmentId, _ desk: Desk, hasQuiz: Bool = true) async throws -> NewAssessmentModel {
     desk.making = nil
     desk.editAssessment(id)
     try await until { desk.making != nil }
@@ -30,7 +30,7 @@ struct QuizMakingTests {
 
   /// Saves, answering Yes to what it asks first. Gives back what it asked.
   @discardableResult
-  private func save(_ form: NewAssessmentModel, _ way: Rules.SaveAs) async throws -> [String] {
+  static func save(_ form: NewAssessmentModel, _ way: Rules.SaveAs) async throws -> [String] {
     var asked: [String] = []
     try await Task.sleep(for: .milliseconds(600))
     form.save(way)
@@ -67,7 +67,7 @@ struct QuizMakingTests {
     form.did(.category, try #require(form.shown.categories.last).id)
     try await write("What melts?", worth: "3", on: form)
     try await until { form.shown.scoring.points == "3" }
-    try await save(form, .create)
+    try await Self.save(form, .create)
     return try #require(desk.newest)
   }
 
@@ -89,25 +89,25 @@ struct QuizMakingTests {
     let classId = try #require(desk.classId)
     let id = try await quizWorth3(desk)
     #expect(try await maxPoints(id, desk) == 3)
-    var form = try await edit(id, desk)
+    var form = try await Self.edit(id, desk)
     try await addQuestion(worth: "1", to: form)
-    try await save(form, .save)
+    try await Self.save(form, .save)
     #expect(try await maxPoints(id, desk) == 4)
 
     let student = try #require(try await desk.door.readStudents(classId, order: .lastName).first).id
     let cell = Door.Cell(classId: classId, studentId: student, assessmentId: id)
     _ = try await desk.door.typePoints(cell, points: 2)
-    form = try await edit(id, desk)
+    form = try await Self.edit(id, desk)
     #expect(form.shown.pointsSetBy.isEmpty)
     form.quiz.list(.remove, try #require(form.quiz.shown?.rows.last).key)
     try await until { form.quiz.shown?.rows.count == 1 }
-    #expect(try await save(form, .save).isEmpty, "Editing the questions moved a grade.")
+    #expect(try await Self.save(form, .save).isEmpty, "Editing the questions moved a grade.")
     #expect(try await maxPoints(id, desk) == 4, "Editing the questions changed what a scored piece is out of.")
     #expect(try await desk.door.readMark(cell).points == 2)
 
-    form = try await edit(id, desk)
+    form = try await Self.edit(id, desk)
     form.did(.points, "5")
-    try await save(form, .save)
+    try await Self.save(form, .save)
     #expect(try await maxPoints(id, desk) == 5)
   }
 
@@ -115,7 +115,7 @@ struct QuizMakingTests {
   @Test func aQuizTakenOffGivesStudentWorkBack() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let id = try await quizWorth3(desk)
-    var form = try await edit(id, desk)
+    var form = try await Self.edit(id, desk)
     #expect(form.shown.work == nil)
     form.quiz.takeOff()
     try await until { form.quiz.talking.asked != nil }
@@ -124,8 +124,8 @@ struct QuizMakingTests {
     try await until { form.shown.work != nil }
     form.did(.takes, true)
     try await until { form.shown.work?.takes == true }
-    try await save(form, .save)
-    form = try await edit(id, desk, hasQuiz: false)
+    try await Self.save(form, .save)
+    form = try await Self.edit(id, desk, hasQuiz: false)
     #expect(!form.shown.hasQuiz && form.shown.work?.takes == true)
   }
 
@@ -134,7 +134,7 @@ struct QuizMakingTests {
     let one = try QuizClass(mac)
     let desk = try await mac.signedIn()
     let id = Door.AssessmentId(rawValue: one.work)
-    var form = try await edit(id, desk)
+    var form = try await Self.edit(id, desk)
     #expect(form.shown.hasQuiz)
     let gone = #"{"message":"Failed to fetch"}"#
     for call in ["save_quiz", "list_quiz"] { mac.server.refuse(call, 500, gone) }
@@ -142,9 +142,9 @@ struct QuizMakingTests {
     try await until { form.quiz.shown?.question != nil }
     form.quiz.did(.prompt, "Which one melts?")
     try await until { form.quiz.shown?.question?.prompt == "Which one melts?" }
-    try await save(form, .save)
+    try await Self.save(form, .save)
     _ = try await desk.door.engine.call("Object.keys(_quizHeld ?? {}).forEach(id => delete _quizHeld[id])")
-    form = try await edit(id, desk)
+    form = try await Self.edit(id, desk)
     #expect(form.quiz.shown?.rows.first?.words == "Which one melts?")
     #expect(form.quiz.shown?.said.contains("kept on this computer") == true)
   }
