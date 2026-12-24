@@ -56,11 +56,13 @@ final class SheetPaper: NSObject, WKNavigationDelegate {
       document.documentElement.style.cssText = `--scale: ${scale}; --margin: ${margin}in`;
       """
     func putIn() async -> Bool {
-      let put: Any?? = try? await view.callAsyncJavaScript(
-        script,
-        arguments: ["pages": box.pages.map(\.html), "page": page, "scale": scale, "margin": box.paper.margin],
-        contentWorld: .defaultClient)
-      return put != nil
+      do {
+        _ = try await view.callAsyncJavaScript(
+          script,
+          arguments: ["pages": box.pages.map(\.html), "page": page, "scale": scale, "margin": box.paper.margin],
+          contentWorld: .defaultClient)
+        return true
+      } catch { return false }
     }
     if !isLost, await putIn() { return }
     let isBack = await load()
