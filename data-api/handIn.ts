@@ -95,7 +95,8 @@ export const readUnsubmit = kept(
 );
 
 /** Puts the work back to not handed in. The grade and its comments stay. */
-export async function unsubmit({ classId, studentId, assessmentId }: Cell): Promise<void> {
+export async function unsubmit(cell: Cell): Promise<void> {
+  const { classId, studentId, assessmentId } = cell;
   if (!may(classId, 'edit')) return;
   await GraderWork.deleteWork(classId, studentId, assessmentId);
   noteChoice();

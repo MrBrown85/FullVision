@@ -408,9 +408,8 @@ export function madeSwift() {
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
   const ruleCalls = swift.calls(pagesOwn('rules'));
-  // Another name for a plain value is written as that value, so the door has no type of that name.
   const borrowed = [...swift.borrowed]
-    .filter(name => swift.made.get(name).kind)
+    .filter(name => swift.made.get(name)?.kind) // one that is only another name for a number has no type of its own
     .sort()
     .map(name => `  public typealias ${name} = Door.${name}`);
   const door = [

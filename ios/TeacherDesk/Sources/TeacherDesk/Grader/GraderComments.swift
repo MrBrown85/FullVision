@@ -66,12 +66,13 @@ struct CommentBox: View {
   let box: Grader.Box
   let placeholder: String
   let spoken: String
+  var lines = 1...3
 
   var body: some View {
     let isGrey = focus.wrappedValue == .box(box) && !grader.grey.isEmpty
     TextField(isGrey ? grader.grey : placeholder, text: grader.binding(to: box), axis: .vertical)
       .textFieldStyle(.plain)
-      .lineLimit(1...3)
+      .lineLimit(lines)
       .focused(focus, equals: .box(box))
       .accessibilityLabel(spoken)
       .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box)))

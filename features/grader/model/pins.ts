@@ -98,8 +98,14 @@ export const pinGone =
 export const CARD_COLUMN = 264;
 const APART = 8;
 
+/** How far down the sheet a card's words are, and how tall the card is. */
+interface CardAt {
+  readonly words: number;
+  readonly height: number;
+}
+
 /** Each card level with its words, and lower only so that none covers the one over it. */
-export function cardTops(cards: readonly { readonly words: number; readonly height: number }[]): readonly number[] {
+export function cardTops(cards: readonly CardAt[]): readonly number[] {
   let next = 0;
   return cards.map(({ words, height }) => {
     const top = Math.max(next, words);

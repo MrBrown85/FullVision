@@ -81,10 +81,10 @@ interface ReviseChoice {
 
 /** What can be asked for again: the whole of it, or one criterion of a rubric with two or more. Empty for no choice. */
 export function reviseChoices(
-  { classId, assessmentId }: Cell,
+  cell: Cell,
   read: (...ids: Parameters<typeof readMarking>) => Marking | null = readMarking,
 ): readonly ReviseChoice[] {
-  const marking = read(classId, assessmentId);
+  const marking = read(cell.classId, cell.assessmentId);
   if (!marking || marking.kind === 'competencies' || marking.rows.length < 2) return [];
   const rows = marking.rows.map(({ id, name }) => ({ rowId: id, name: `${name} only` }));
   return [{ rowId: null, name: LABELS.wholeAssignment }, ...rows];
