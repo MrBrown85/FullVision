@@ -32,10 +32,10 @@ struct AssignmentsPage: View {
         .onChange(of: at) { if let at { scroll.scrollTo(at) } }
       }
     }
+    .reads(model.asked) { try await model.read() }
     .foregroundStyle(Look.text)
     .background(Look.bg)
     .focusedSceneValue(\.newAssessment, model.shown?.mayMake == true ? model.newAssessment : nil)
-    .task(id: model.asked) { try? await model.read() }
   }
 
   /// Every heading in the order they are down the page.
