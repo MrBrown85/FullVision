@@ -218,8 +218,8 @@ struct DashboardTests {
       })()
       """)
     try await until {
-      let hasHeard = try await engine.value(Bool.self, "globalThis.heard === true") == true
-      return try await hasHeard && looks() >= 1
+      guard try await engine.value(Bool.self, "globalThis.heard === true") == true else { return false }
+      return try await looks() >= 1
     }
     try await page.shows(Labels.notLoaded)
     #expect(!page.desk.isOffline)
