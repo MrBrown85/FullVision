@@ -44,8 +44,9 @@ export type QuizAnswersCame =
   'here' | 'failed' | 'paused' | 'off' | 'not loaded' | 'not in class' | 'draft' | 'unsent' | 'no quiz';
 
 /** The same for all of a class's quizzes. here: every one it has, which may be none. Any other: a count may leave some
-    out, and this is why. For `not loaded`, `readClassState` (classes.ts) says the rest. */
-type EveryQuizCame = 'here' | 'failed' | 'paused' | 'not loaded';
+    out, and this is why. For `not loaded`, `readClassState` (classes.ts) says the rest. not asked yet: some never were,
+    and more of them may be in a minute, so ask again then. When some also failed, the answer is `failed`. */
+type EveryQuizCame = 'here' | 'failed' | 'paused' | 'not loaded' | 'not asked yet';
 
 const AT_ONCE = 3;
 /** One with no answer by then has failed, and the next goes. */
@@ -55,6 +56,9 @@ const FAILED_EVERY = 60_000;
 /** A piece with no quiz may be given one on another device: the newest few are asked about again, now and then. */
 const OTHERS_EVERY = 3 * 60_000;
 const OTHERS_AT_ONCE = 5;
+/** The most pieces of a class that this device knows nothing of to ask about in a minute, as today (GraderQuiz). */
+const NEW_AT_MOST = 20;
+const NEW_EVERY = 60_000;
 
 const keyOf = (classId: ClassId, id: AssessmentId): string => `${classId}|${id}`;
 
@@ -203,6 +207,18 @@ const mayHaveOne = (classId: ClassId): AssessmentId[] =>
     .sort((a, b) => b.assigned.localeCompare(a.assigned))
     .map(({ id }) => id);
 
+const newAsks = new Map<ClassId, { readonly at: number; readonly count: number }>(); // this minute's, by class
+
+/** As many of these new pieces as may be asked about now: those never asked before those that failed. */
+function withinLimit(classId: ClassId, ids: readonly AssessmentId[]): AssessmentId[] {
+  const last = newAsks.get(classId);
+  const { at, count } = last && Date.now() - last.at < NEW_EVERY ? last : { at: Date.now(), count: 0 };
+  const wasAsked = (id: AssessmentId) => Number(askedAt.has(keyOf(classId, id)));
+  const some = [...ids].sort((a, b) => wasAsked(a) - wasAsked(b)).slice(0, NEW_AT_MOST - count);
+  if (some.length > 0) newAsks.set(classId, { at, count: count + some.length });
+  return some;
+}
+
 /** The pieces to ask about now: on a press, every one that failed, however lately. */
 function due(classId: ClassId, isPressed: boolean): AssessmentId[] {
   const now = Date.now();
@@ -214,18 +230,22 @@ function due(classId: ClassId, isPressed: boolean): AssessmentId[] {
   const isDue = (key: string) => now - (askedAt.get(key) ?? 0) >= (failed.has(key) ? FAILED_EVERY : QUIZ_EVERY);
   const isAgain = (key: string) => isPressed && failed.has(key);
   const first = pieces.filter(({ id, isQuiz }) => isAgain(keyOf(classId, id)) || (isQuiz && isDue(keyOf(classId, id))));
+  // One on its way is no new ask.
+  const isNew = (id: AssessmentId, key: string) => !seen[id] && !isAgain(key) && !asked.has(key);
+  const unknown = first.map(({ id }) => id).filter(id => isNew(id, keyOf(classId, id)));
+  const allowed = withinLimit(classId, unknown);
   const isOthersTurn = now - (othersAt.get(classId) ?? 0) >= OTHERS_EVERY;
   const others = pieces
     .filter(each => isOthersTurn && !each.isQuiz && now - each.seenAt >= OTHERS_EVERY && !first.includes(each))
     .slice(0, OTHERS_AT_ONCE);
   if (others.length > 0) othersAt.set(classId, now);
-  return [...first, ...others].map(({ id }) => id);
+  return [...first, ...others].map(({ id }) => id).filter(id => !unknown.includes(id) || allowed.includes(id));
 }
 
 /** Asks for the answers to every quiz of a class, for a page that counts them. They land one by one, and `onChange` says
-    so. May be asked often: each quiz is asked for at most every two minutes, or every minute while it fails, and until
-    one that failed is read the answer is `failed`, asked again or not. `isPressed`, for Try Again and for coming back
-    online: the ones that failed are asked for at once. */
+    so. May be asked often: each quiz is asked for at most every two minutes, or every minute while it fails, and no more
+    than twenty new pieces a minute. Until one that failed is read the answer is `failed`, asked again or not.
+    `isPressed`, for Try Again and for coming back online: the ones that failed are asked for at once. */
 export async function loadEveryQuiz(classId: ClassId, isPressed = false): Promise<EveryQuizCame> {
   if (!GraderQuiz.on()) return 'here';
   if (!isClassLoaded(classId)) return 'not loaded';
@@ -235,5 +255,8 @@ export async function loadEveryQuiz(classId: ClassId, isPressed = false): Promis
   if (came.includes('paused')) return 'paused';
   // With its load failed or still being checked, the class may have more than is here.
   if (!isClassLoaded(classId) || !['here', 'offline'].includes(readClassState(classId))) return 'not loaded';
-  return !why && mayHaveOne(classId).some(id => failed.has(keyOf(classId, id))) ? 'failed' : 'here';
+  if (why) return 'here';
+  const [pieces, seen] = [mayHaveOne(classId), readSeen(classId)];
+  if (pieces.some(id => failed.has(keyOf(classId, id)))) return 'failed';
+  return pieces.some(id => !seen[id] && !askedAt.has(keyOf(classId, id))) ? 'not asked yet' : 'here';
 }

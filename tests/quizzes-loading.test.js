@@ -483,6 +483,46 @@ describe('every quiz of a class', () => {
     expect(session.since()).toHaveLength(5);
   });
 
+  /* As many pieces, the newest first, each with no quiz. No other test's ids: the page knows those. */
+  const manyOf = (cid, from, howMany) => {
+    const ids = Array.from({ length: howMany }, (_, i) => U(from + i));
+    seedOne(cid, ids.map((id, i) => piece(id, { date: `2026-${i < 20 ? 11 : 10}-01` })).reverse());
+    for (const id of ids) quizzes[id] = noQuiz;
+    return ids;
+  };
+
+  it('asks about twenty new pieces a minute, the newest first, and says the rest are not asked yet', async () => {
+    const ids = manyOf(CID, 400, 21);
+    const [first, again] = [loadEveryQuiz(CID), loadEveryQuiz(CID)];
+    await expect(first).resolves.toBe('not asked yet');
+    await expect(again).resolves.toBe('not asked yet');
+    expect(askedOf('list_quiz').sort()).toEqual(ids.slice(0, 20));
+    vi.setSystemTime(Date.now() + 59_000);
+    await expect(loadEveryQuiz(CID, true)).resolves.toBe('not asked yet');
+    expect(askedOf('list_quiz')).toHaveLength(20);
+    vi.setSystemTime(Date.now() + 1_000);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('here');
+    expect(askedOf('list_quiz').slice(20)).toEqual([ids[20]]);
+  });
+
+  it('asks about twenty new pieces of each class, not twenty between them', async () => {
+    const [ids, others] = [manyOf(CID, 500, 21), manyOf(OTHER_CLASS, 600, 21)];
+    await expect(Promise.all([loadEveryQuiz(CID), loadEveryQuiz(OTHER_CLASS)])).resolves.toEqual([
+      'not asked yet',
+      'not asked yet',
+    ]);
+    expect(askedOf('list_quiz').sort()).toEqual([...ids.slice(0, 20), ...others.slice(0, 20)]);
+  });
+
+  it('new pieces that fail don’t keep the older ones from their turn', async () => {
+    const ids = manyOf(CID, 700, 40);
+    for (const id of ids.slice(0, 20)) quizzes[id] = OFFLINE;
+    await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
+    vi.setSystemTime(Date.now() + 60_000);
+    await expect(loadEveryQuiz(CID)).resolves.toBe('failed');
+    expect(askedOf('list_quiz').sort()).toEqual(ids);
+  });
+
   it('a full device is no save problem: which pieces have a quiz is not the teacher’s work', async () => {
     const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(key => {
       if (/^fv-quiz-seen-/.test(key)) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
