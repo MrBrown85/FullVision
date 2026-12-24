@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 import { toHandInId, toPageId, toStudentId } from '../../../data-api/ids.ts';
+import type { Recording } from '../../../data-api/recordings.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Mark } from '../../../data-api/marks.ts';
 import type { HandIn, StudentWork } from '../../../data-api/studentWork.ts';
 import { readGrader } from '../model/grader.ts';
 import { nearPages } from '../model/studentWork.ts';
-import { ana, ben, cy, group, madeDoor, madeMark, madePlace, UNKNOWN_ROWS } from './made.ts';
+import { ana, ben, cy, group, madeDoor, madeMark, madePlace, UNKNOWN_ROWS, madeRecording } from './made.ts';
 
 const page = (id: string, shape: number | null = 0.75) => ({ id: toPageId(id), shape });
 const madeHandIn = (more: Partial<HandIn> = {}): HandIn => ({
@@ -23,7 +24,6 @@ const madeHandIn = (more: Partial<HandIn> = {}): HandIn => ({
   noteBy: null,
   files: [],
   links: [],
-  hasOther: false,
   ...more,
 });
 const madeStudentWork = (more: Partial<StudentWork> = {}): StudentWork => ({
@@ -32,18 +32,24 @@ const madeStudentWork = (more: Partial<StudentWork> = {}): StudentWork => ({
   first: null,
   daysLate: 0,
   due: '',
-  isOtherIn: false,
-  takesOther: false,
+  hasRecording: false,
+  takesRecording: false,
   isTogether: false,
   ...more,
 });
 
-const side = (more: Partial<StudentWork>, status: Mark['status'] = null, inGroup = false) =>
+const side = (
+  more: Partial<StudentWork>,
+  status: Mark['status'] = null,
+  inGroup = false,
+  recording: Recording | null = null,
+) =>
   readGrader(
     madePlace(),
     madeDoor({
       readStudentWork: () => madeStudentWork(more),
       readMark: () => madeMark({ status }),
+      readRecording: () => recording,
       ...(inGroup && { readGradeUnits: () => [group('Group 1', ana, ben, cy)] }),
     }),
   )?.work;
@@ -115,15 +121,18 @@ it('never reads a list that has not come, or didn’t load, as Not In', () => {
   });
 });
 
-it('never reads a recording it can’t show as Not In, or as paper', () => {
-  for (const other of [{ takesOther: true }, { isOtherIn: true }])
-    expect(side({ ...other, daysLate: 7 })).toMatchObject({
-      chip: null,
-      late: '',
-      said: 'Recordings aren’t here yet. Look for one in today’s FullVision.',
-    });
-  expect(sent({ hasOther: true })?.said).toMatch('Some of this work isn’t here yet.');
-  expect(sent()?.said).toBe('');
+it('never calls a recording Not In, or work whose recording hasn’t come paper (J1 J2)', () => {
+  const recording = madeRecording();
+  expect(side({ hasRecording: true, daysLate: 7 }, null, false, recording)).toMatchObject({
+    recording,
+    chip: { words: 'Handed In Dec 3', line: 'Recording · 0:22 · 2 Parts · Handed In Dec 3' },
+    late: '',
+    said: '',
+    add: null,
+  });
+  const empty = { pages: [], writings: [], files: [], links: [] };
+  const said = side({ takesRecording: true, sent: madeHandIn(empty) });
+  expect(said).toMatchObject({ said: 'Work Didn’t Load', offersAgain: true });
 });
 
 it('lets the teacher choose whose work shows, where each hands in their own', () => {
@@ -159,7 +168,7 @@ it('knows whether theirs is in, whatever of it shows', () => {
   expect(sent()?.isIn).toBe(true);
   expect(sent({ how: 'paper', pages: [] })?.isIn).toBe(true);
   expect(side({})?.isIn).toBe(false);
-  expect(side({ isOtherIn: true })?.isIn).toBe(false);
+  expect(side({ hasRecording: true }, null, false, madeRecording())?.isIn).toBe(true);
 });
 
 it('says to grade paper from the paper (F9)', () => {
@@ -225,25 +234,4 @@ it('goes by the status of the student whose work it is, not of the one the group
     )?.work?.late;
   expect([lateFor(ana.id, ana.id), lateFor(ben.id, ana.id)]).toEqual(['Late', '']);
   expect([lateFor(ana.id, ben.id), lateFor(ben.id, ben.id)]).toEqual(['', 'Late']);
-});
-
-it('says nothing of the group’s one when another’s recording is in, though the piece takes none now', () => {
-  const work = (more: Partial<StudentWork>, isOtherIn = true, status: Mark['status'] = null) =>
-    readGrader(
-      madePlace({ studentId: ana.id }),
-      madeDoor({
-        readMark: () => madeMark({ status }),
-        readGradeUnits: () => [group('Group 1', ana, cy)],
-        readStudentWork: (_class, id) => madeStudentWork({ ...more, isOtherIn: isOtherIn && id === cy.id }),
-      }),
-    )?.work;
-  expect(work({})?.chip).toBe(null);
-  // Only that one may be, which is not that one is.
-  expect(work({ takesOther: true }, false)?.said).toMatch('Recordings aren’t here yet.');
-  // While the list is not here the line can't be said, so a status keeps its chip.
-  expect(work({ load: 'failed' }, true, 'missing')).toMatchObject({
-    chip: { words: 'Missing' },
-    said: 'Work Didn’t Load',
-  });
-  expect(work({}, true, 'missing')?.chip).toBe(null);
 });

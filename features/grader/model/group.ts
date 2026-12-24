@@ -8,6 +8,8 @@ import type { Marking } from '../../../data-api/marking.ts';
 import { readMarking } from '../../../data-api/marking.ts';
 import type { Cell, Level, Mark, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
+import type { Recording } from '../../../data-api/recordings.ts';
+import { readRecording } from '../../../data-api/recordings.ts';
 import type { RowsApart } from '../../../data-api/rowsApart.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -17,9 +19,10 @@ import type { GraderTold } from './act.ts';
 import type { GraderGrade } from './grade.ts';
 import { GRADE_DOOR, gradeOf } from './grade.ts';
 import { LABELS } from './labels.ts';
+import { notRecorded } from './recording.ts';
 import type { GraderQuestion } from './returning.ts';
 
-export const GROUP_DOOR = { ...GRADE_DOOR, readGroupOf, readMark, readMarking, readRowsApart };
+export const GROUP_DOOR = { ...GRADE_DOOR, readRecording, readGroupOf, readMark, readMarking, readRowsApart };
 type GroupReads = typeof GROUP_DOOR;
 
 export interface GroupMember {
@@ -47,7 +50,12 @@ export interface GraderGroup {
 
 const COUNTS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 
-function hintOf(count: number): string {
+/** For a group's recording, who has no part in it. */
+function hintOf(count: number, recording: Recording | null): string {
+  if (recording?.parts.length) {
+    const missing = notRecorded(recording);
+    return [`One grade for ${count === 2 ? 'both' : `all ${count}`}.`, missing].filter(Boolean).join(' ');
+  }
   const all = count === 2 ? 'One grade for both' : `One grade for all ${COUNTS[count] ?? count}`;
   return `${all}. Change one student only when their part was different.`;
 }
@@ -80,6 +88,7 @@ export function groupOf(
   const group = unit.group ? door.readGroupOf(classId, unit.studentId, assessmentId) : null;
   if (!group) return null;
   const marking = door.readMarking(classId, assessmentId);
+  const recording = door.readRecording(classId, unit.studentId, assessmentId);
   const isSplit = door.readRowsApart(classId, assessmentId) !== null;
   const groups = door.readMark(cell);
   const members = group.members.flatMap(id => {
@@ -101,7 +110,7 @@ export function groupOf(
   const linked = members.filter(({ isSeparate }) => !isSeparate).map(({ studentId }) => studentId);
   return {
     title: group.isPair ? LABELS.inThisPair : LABELS.inThisGroup,
-    hint: isSplit ? '' : hintOf(members.length),
+    hint: isSplit ? '' : hintOf(members.length, recording),
     members,
     changeOne: linked.length > 1 ? linked : [],
   };

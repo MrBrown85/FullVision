@@ -4,17 +4,16 @@
 // and quiz answers. This one is about the list of work alone, so a page shows as soon as that is here.
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { clockOf } from './classClock.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
 import { toHandInId, toPageId, toStudentId } from './ids.ts';
 import './layer.ts';
-import { RecordingData } from '../shared/data-recordings.ts';
 import {
+  getAssessmentStudentWork,
   _workCourseRow,
   _workOnServer,
   _workRead,
-  getAssessmentStudentWork,
   getGroupSubmissions,
   getGroupWorkFiles,
   getStudentWorkGroup,
@@ -30,6 +29,7 @@ import { GraderWork } from '../shared/grader.ts';
 import { WritingWork } from '../shared/writing-work.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
+import { rawRecording } from './recordings.ts';
 import { firstSentOf, isRevisionIn, requestOf } from './revisions.ts';
 import type { KeptWorkFile, WorkLink } from './workFiles.ts';
 import { keptIn, linksIn } from './workFiles.ts';
@@ -68,8 +68,6 @@ export interface HandIn {
   /** Files read in an app of their own. */
   readonly files: readonly KeptWorkFile[];
   readonly links: readonly WorkLink[];
-  /** It has a recording, which these don't show. */
-  readonly hasOther: boolean;
 }
 
 /** ready: the class's list of work has come since the app was opened, so with nothing sent nothing was in by then. It stays
@@ -87,10 +85,10 @@ export interface StudentWork {
   readonly daysLate: number;
   /** "Oct 30", or ''. */
   readonly due: string;
-  /** A recording or a link is in, which doesn't show here. With nothing sent, it is all there is. */
-  readonly isOtherIn: boolean;
-  /** Students may send one, so it may be in. */
-  readonly takesOther: boolean;
+  /** A recording, or a link in place of one, is in (recordings.ts). */
+  readonly hasRecording: boolean;
+  /** Students may send one. */
+  readonly takesRecording: boolean;
   /** One hand-in is the whole group's. */
   readonly isTogether: boolean;
 }
@@ -107,12 +105,8 @@ function loadOf(classId: ClassId): StudentWorkLoad {
 /** The list of work didn't come, so work may be in that no screen can show. */
 export const didWorkFail = (classId: ClassId): boolean => loadOf(classId) === 'failed';
 
-/** For a piece with no side for work: whether there is none, or a recording or a link is in all the same. unknown: the
-    class's list isn't here. */
-export function whatIsIn(cell: Cell): 'unknown' | 'nothing' | 'recording' {
-  if (loadOf(cell.classId) !== 'ready') return 'unknown';
-  return hasRecording(cell) ? 'recording' : 'nothing';
-}
+/** For a piece with no side for work: with the class's list here, there is none. */
+export const isListHere = (classId: ClassId): boolean => loadOf(classId) === 'ready';
 
 /** Asks the server for the class's work, however lately it was read. Done once it has answered, or hasn't: never fails. */
 export async function lookAgain(classId: ClassId): Promise<void> {
@@ -167,14 +161,7 @@ function pageOf(file: Fields): WorkPage {
   return { id: toPageId(file['id']), shape: width > 0 && height > 0 ? width / height : null };
 }
 
-/** Their own, or any member's for a group. A link a student sends is kept as one, and stays once the piece takes none. */
-function hasRecording({ classId, studentId, assessmentId }: Cell): boolean {
-  const group = fieldsOf(getStudentWorkGroup(classId, studentId, assessmentId));
-  return [studentId, ...listOf(group['members'])].some(id => {
-    const status = fieldsOf(RecordingData.of(classId, assessmentId, textOf(id)))['status'];
-    return oneOf(status, ['sent', 'returned', 'revise']) !== null;
-  });
-}
+const hasRecording = (cell: Cell): boolean => rawRecording(cell) !== null;
 
 /** When the revision came in, if this hand-in is one. */
 function revisedAt(cell: Cell, one: Fields): string {
@@ -228,7 +215,6 @@ function handInOf(cell: WorkCell, dueDay: string, isFirst = false): HandIn | nul
     noteBy: noted ? toStudentId(noted['enrollment_id']) : null,
     files: keptIn(parts),
     links: linksIn(parts),
-    hasOther: hasRecording(cell),
   };
 }
 
@@ -247,7 +233,7 @@ function workOn(cell: WorkCell): StudentWork | null {
   // No piece: it is a draft, which takes none until it is assigned.
   const canTake = piece !== null && piece['scoreMode'] !== 'dibels';
   const mayTake = load !== 'ready' && canTake && classMayTake(classId);
-  if (!GraderWork.workShown(classId, piece) && !mayTake) return null;
+  if (!GraderWork.workShown(classId, piece) && !mayTake && !hasRecording(cell)) return null;
   const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
   const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
   const past = dueDay ? Math.round((Date.parse(courseToday(classId)) - Date.parse(dueDay)) / DAY) : 0;
@@ -257,8 +243,8 @@ function workOn(cell: WorkCell): StudentWork | null {
     first: handInOf(cell, dueDay, true),
     daysLate: Math.max(0, past),
     due: dueDay && textOf(formatShortDate(dueDay)),
-    isOtherIn: hasRecording(cell),
-    takesOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
+    hasRecording: hasRecording(cell),
+    takesRecording: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
     isTogether: isTogether(cell),
   };
 }

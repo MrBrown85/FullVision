@@ -11,8 +11,10 @@ import type { HandIn, StudentWork, StudentWorkLoad } from '../../../data-api/stu
 import { readStudentWork } from '../../../data-api/studentWork.ts';
 import type { KeptWorkFile, WorkLink } from '../../../data-api/workFiles.ts';
 import { LABELS } from './labels.ts';
+import type { Recording } from '../../../data-api/recordings.ts';
 import type { MarkUpShown } from './markUp.ts';
 import type { GraderPlace } from './queue.ts';
+import { recordingLine } from './recording.ts';
 import { stepsShown } from './show.ts';
 
 /** What came in, on the bar. */
@@ -99,6 +101,8 @@ export interface GraderWorkSide {
   /** The one that shows is `isFirst`'s, which is only to look at. Empty with one version. */
   readonly versions: readonly WorkVersion[];
   readonly isFirst: boolean;
+  /** In place of the pages. */
+  readonly recording: Recording | null;
   /** Null where the pages take no marks: none is in, the first try is only to look at, or the class keeps none. */
   readonly markUp: MarkUpShown | null;
   /** The writing takes comments pinned to it. */
@@ -127,6 +131,7 @@ interface Whose {
   readonly each: readonly StudentId[];
   /** Null where the class keeps no marks. */
   readonly markUp: MarkUpShown | null;
+  readonly recording: Recording | null;
   /** What Add Work calls them: "Dee", or "Group 1". */
   readonly addFor: string;
   readonly paperLevels: readonly PaperLevel[];
@@ -159,16 +164,13 @@ function chipIn(sent: HandIn, whose: Whose): HandInChip {
     return { words: joined([who, sent.day], ' '), line: joined([joined([who, when], ', '), sent.what], ' · ') };
   }
   return {
-    words: joined([byTeacher ? 'Added by You' : 'Handed In', sent.day], ' '),
+    words: joined([byTeacher ? 'Added by You' : LABELS.handedIn, sent.day], ' '),
     line: joined([joined([byTeacher ? 'Added by you' : 'Handed In', when], ' '), sent.what], ' · '),
   };
 }
 
 const daysLate = (days: number, one: string, more: string): string =>
   days > 0 ? `${days} ${days === 1 ? one : more}` : '';
-
-/** Nothing sent is not nothing in: a recording or a link doesn't show here. */
-const mayHaveOther = ({ isOtherIn, takesOther }: StudentWork): boolean => isOtherIn || takesOther;
 
 /** With nothing in. Null when it may only be that it isn't here, or when the line says another of the group has work in:
     the bar names the group, and this is one member's. */
@@ -179,10 +181,18 @@ function chipOut(
 ): HandInChip | null {
   if (areOthersIn && !isSentByOther && work.load === 'ready') return null;
   if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
-  if (status !== 'missing' && (work.load !== 'ready' || mayHaveOther(work))) return null;
+  if (status !== 'missing' && work.load !== 'ready') return null;
   const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
   const due = daysLate(work.daysLate, 'day late', 'days late') || (work.due && `Due ${work.due}`);
   return { words, line: joined([words, due], ' · ') };
+}
+
+/** What came in. A recording is never Not In: its line says how long it is. */
+function chipOf(work: StudentWork, status: Mark['status'], whose: Whose): HandInChip | null {
+  const { recording } = whose;
+  if (!recording) return work.sent ? chipIn(work.sent, whose) : chipOut(work, status, whose);
+  const words = work.sent ? chipIn(work.sent, whose).words : joined([LABELS.handedIn, recording.day], ' ');
+  return { words, line: joined([recordingLine(recording), words], ' · ') };
 }
 
 function lateOf({ sent, daysLate: days }: StudentWork, chip: HandInChip | null, status: Mark['status']): string {
@@ -190,19 +200,18 @@ function lateOf({ sent, daysLate: days }: StudentWork, chip: HandInChip | null, 
   return chip && status !== 'excused' ? daysLate(days, 'Day Late', 'Days Late') : '';
 }
 
-function saidOf(work: StudentWork): string {
-  const { load, sent } = work;
+function saidOf({ load, sent, hasRecording, takesRecording }: StudentWork): string {
   if (load === 'failed') return LABELS.workFailed;
   if (load === 'reading') return LABELS.workOpening;
-  if (!sent) return mayHaveOther(work) ? LABELS.mayBeOther : '';
-  if (sent.hasOther) return LABELS.hasOther;
+  if (!sent || hasRecording) return '';
   if (sent.pages.length || sent.writings.length || sent.files.length || sent.links.length) return '';
-  return LABELS.onPaper;
+  // It says it has something, and a recording comes by itself: that hasn’t.
+  return takesRecording && sent.how !== 'paper' ? LABELS.workFailed : LABELS.onPaper;
 }
 
 /** Null when it may only be that the work isn't here. */
-function addOf({ load, sent, isOtherIn }: StudentWork, { addFor, paperLevels: levels }: Whose): AddWork | null {
-  if (load !== 'ready' || sent || isOtherIn) return null;
+function addOf({ load, sent, hasRecording }: StudentWork, { addFor, paperLevels: levels }: Whose): AddWork | null {
+  if (load !== 'ready' || sent || hasRecording) return null;
   return { title: `Add Work for ${addFor}`, setTo: levels.length ? `Set ${addFor} To` : '', levels };
 }
 
@@ -246,21 +255,24 @@ const contentsOf = (sent: HandIn | null, whose: Whose) => ({
 /** The work's side of the Grader. `isFirst`: the first try's, while a second is in. */
 export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose, isFirst = false): GraderWorkSide {
   const { load, sent, first } = work;
-  const chip = sent ? chipIn(sent, whose) : chipOut(work, status, whose);
+  const { recording } = whose;
+  const chip = chipOf(work, status, whose);
   const shown = isFirst && first ? first : sent;
+  const said = shown === first && first ? '' : saidOf(work);
   return {
     load,
-    isIn: sent !== null,
+    isIn: sent !== null || recording !== null,
     chip,
-    late: !sent && whose.isSentByOther ? '' : lateOf(work, chip, status),
-    said: shown === first && first ? '' : saidOf(work),
-    offersAgain: load === 'failed',
+    late: !sent && (whose.isSentByOther || recording) ? '' : lateOf(work, chip, status),
+    said,
+    offersAgain: load === 'failed' || said === LABELS.workFailed,
     ...contentsOf(shown, whose),
     // A revision's note is on its card, over the grading.
     note: shown && !shown.isRevision ? noteOf(shown, whose) : null,
     add: addOf(work, whose),
     versions: sent && first ? versionsOf(first, sent) : [],
     isFirst: shown !== null && shown === first,
+    recording,
     markUp: shown?.pages.length && shown !== first ? whose.markUp : null,
     takesPins: Boolean(shown?.writings.length) && shown !== first && whose.markUp !== null,
     whose: whose.each.map(id => ({ studentId: id, name: find(whose, id)?.shortName ?? '' })),

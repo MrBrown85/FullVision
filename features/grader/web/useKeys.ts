@@ -1,9 +1,11 @@
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { flushSync } from 'react-dom';
+import type { StudentId } from '../../../data-api/ids.ts';
 import { undoKey } from '../../../ui/undoKey.ts';
-import { levelPicked, plusMinusPicked } from '../model/act.ts';
+import { plusMinusPicked } from '../model/act.ts';
 import type { GraderFocus } from '../model/keys.ts';
+import type { GraderCard } from '../model/cards.ts';
 import { graderKeyDoes, isReturnKey } from '../model/keys.ts';
 import { keyTarget } from '../model/members.ts';
 import type { Grading } from './useGrader.ts';
@@ -38,6 +40,10 @@ function stopFrom(page: HTMLElement, target: Element, by: -1 | 0 | 1): HTMLEleme
   return stops[stops.findIndex(stop => stop === own) + by];
 }
 
+/** The card a student's own levels are on: the row's, or their line of it. */
+const cardFor = (card: GraderCard, studentId: StudentId): GraderCard =>
+  card.own?.lines.find(line => line.studentId === studentId)?.card ?? card;
+
 const memberAt = (target: Element): string => target.closest<HTMLElement>('[data-member]')?.dataset['member'] ?? '';
 
 /** The card the keyboard was last on. */
@@ -56,7 +62,7 @@ function useLastCard(): RefObject<HTMLElement | null> {
 
 /** What the keys do. What each means is the page rules' (model/keys.ts). */
 export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): void {
-  const { shown, typed, tell, goTo, onReturn, close, undo, redo } = grading;
+  const { shown, typed, tell, pickLevel, goTo, onReturn, close, undo, redo } = grading;
   const lastCard = useLastCard();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event;
@@ -95,7 +101,8 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
       if (!studentId) return;
       const cell = { ...shown.cell, studentId };
       const { rowId } = card;
-      tell(does === 'level' ? levelPicked(cell, rowId, level) : plusMinusPicked(cell, rowId, sign === 1 ? 1 : -1));
+      if (does === 'level') pickLevel(cell, cardFor(card, studentId), level);
+      else tell(plusMinusPicked(cell, rowId, sign === 1 ? 1 : -1));
     }
   });
   useEffect(() => {

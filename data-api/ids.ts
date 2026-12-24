@@ -24,6 +24,10 @@ export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
 /** A page of what was handed in. */
 export type PageId = Id<'page'>;
+/** A part of a recording. */
+export type PartId = Id<'part'>;
+/** A comment at a moment of a recording, or the moment a level was picked. */
+export type MomentId = Id<'moment'>;
 /** A comment pinned to a student's writing. */
 export type PinId = Id<'pin'>;
 /** A mark the teacher drew on a page. */
@@ -66,6 +70,8 @@ export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
 export const toPageId = (value: unknown): PageId => idOf(value, 'page');
+export const toPartId = (value: unknown): PartId => idOf(value, 'part');
+export const toMomentId = (value: unknown): MomentId => idOf(value, 'moment');
 export const toPinId = (value: unknown): PinId => idOf(value, 'pin');
 export const toMarkId = (value: unknown): MarkId => idOf(value, 'mark');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');

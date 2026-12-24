@@ -80,7 +80,7 @@ export const Files = ({ cell, work }: { readonly cell: Cell; readonly work: Grad
     ))}
     {work.links.length > 0 && (
       <div className={css['card']}>
-        <h3 className={css['title']}>{work.links.length === 1 ? LABELS.link : LABELS.links}</h3>
+        <h3 className={css['title']}>{work.links.length === 1 ? LABELS.sentLink : LABELS.links}</h3>
         <ul>
           {work.links.map(({ name, address, site }) => (
             <li key={address}>
