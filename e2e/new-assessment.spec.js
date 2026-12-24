@@ -398,6 +398,8 @@ async function openMadeElsewhere(page) {
   await expect(plus(page)).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('gb-owner'))).toBeTruthy();
   await page.goto(`${NEW_APP}/assignments/new?course=${theirs}`);
+  // The same words show while FullVision starts. With its top bar there, they are this page's, waiting for the list.
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Dashboard' })).toBeVisible();
   await expect(page.getByText('Opening your gradebook…')).toBeVisible();
 }
 
@@ -604,4 +606,15 @@ test('fits at every width, in a wide font too, with Create always in view', asyn
       expect(wide, at).toEqual([]);
       await expect(create(page), at).toBeInViewport({ ratio: 1 });
     }
+  // Narrower than the switch for Scoring, which slides in its card.
+  await page.setViewportSize({ width: 400, height: 700 });
+  const past = await page
+    .getByRole('main')
+    .evaluate(main =>
+      [...main.querySelectorAll('*')]
+        .filter(el => el.getBoundingClientRect().right > innerWidth + 1 && !el.closest('[role=group]'))
+        .map(el => el.className),
+    );
+  expect(past).toEqual([]);
+  await expect(create(page)).toBeInViewport({ ratio: 1 });
 });

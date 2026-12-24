@@ -22,13 +22,15 @@ export function Scoring({ form }: { readonly form: Form }) {
     <Card
       title={LABELS.scoring}
       beside={
-        <Segments
-          label={LABELS.scoring}
-          kind="toggles"
-          segments={segments}
-          chosen={draft.scoring}
-          onChoose={scoring => change({ scoring, isAsLast: false })}
-        />
+        <div className={own['ways']}>
+          <Segments
+            label={LABELS.scoring}
+            kind="toggles"
+            segments={segments}
+            chosen={draft.scoring}
+            onChoose={scoring => change({ scoring, isAsLast: false })}
+          />
+        </div>
       }
     >
       {draft.isAsLast && <p className={css['hint']}>{LABELS.asLast}</p>}
