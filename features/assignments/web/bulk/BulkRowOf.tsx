@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
-import type { AssessmentId } from '../../../../data-api/ids.ts';
+import type { AssessmentId, CategoryId, ModuleId } from '../../../../data-api/ids.ts';
 import { moveRow } from '../../../../data-api/workOrder.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
 import { Picker } from '../../../../ui/Picker.tsx';
@@ -147,7 +147,7 @@ function Sorted({ page, row }: Props) {
     <>
       {modules.length > 0 && (
         <td>
-          <Pick
+          <Pick<ModuleId | ''>
             label={LABELS.module}
             choices={[{ id: '', name: LABELS.noModule } as const, ...modules]}
             chosen={modules.find(({ id }) => id === row.moduleId)?.id ?? ''}
@@ -159,7 +159,7 @@ function Sorted({ page, row }: Props) {
         <td>
           <span className={css['category']}>
             <span className={css['dot']} style={{ background: own?.pill.words }} />
-            <Pick
+            <Pick<CategoryId | ''>
               label={LABELS.category}
               choices={own ? categories : [none, ...categories]}
               chosen={own?.id ?? ''}

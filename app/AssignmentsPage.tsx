@@ -14,6 +14,7 @@ import { forgetMonth } from '../features/assignments/web/calendar/useCalendar.ts
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
+import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { ADD_WORK_PAGE, NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
@@ -138,8 +139,9 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
       {printing.box}
     </>
   );
+  const check: Leads['check'] = plans => checkCopies(plans, 'Add');
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
-  return { leads: { ways, openGrader, openResults, openClass: openOther, print }, beside };
+  return { leads: { ways, openGrader, openResults, openClass: openOther, print, check }, beside };
 }
 
 /** Where Class Results leads. */

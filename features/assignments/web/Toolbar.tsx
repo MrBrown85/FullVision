@@ -46,7 +46,7 @@ export function Toolbar(props: {
   readonly onAddFrom: () => void;
 }) {
   const { list, view } = props;
-  const { classId, asked, ways } = usePage();
+  const { classId, asked } = usePage();
   const classes = useDoor(() => readPicker(classId));
   const filter = useRef<HTMLButtonElement>(null);
   return (
@@ -66,11 +66,7 @@ export function Toolbar(props: {
         <span className={css['more']}>
           <More {...props} />
         </span>
-        <a className={css['new']} href={ways.newPage} data-joined aria-label={LABELS.makeAssessment}>
-          + <span className={css['long']}>{LABELS.makeAssessment}</span>
-          <span className={css['short']}>New</span>
-        </a>
-        <WaysToAdd mayMakeQuiz={list.mayMakeQuiz} onAddFrom={props.onAddFrom} />
+        <MakeNew mayMakeQuiz={list.mayMakeQuiz} onAddFrom={props.onAddFrom} />
       </span>
     </div>
   );
@@ -215,18 +211,30 @@ function More(props: Parameters<typeof Toolbar>[0]) {
   );
 }
 
-/** ▾ beside + New Assessment. None in a class that can have neither. */
-function WaysToAdd(props: { readonly mayMakeQuiz: boolean; readonly onAddFrom: () => void }) {
+/** + New Assessment, and ▾ for the other ways where there are any. */
+function MakeNew(props: { readonly mayMakeQuiz: boolean; readonly onAddFrom: () => void }) {
   const { classId, ways } = usePage();
   const hasOthers = useDoor(() => readOtherClasses(classId).length > 0);
   const actions: readonly Action[] = [
     ...(props.mayMakeQuiz ? [{ name: LABELS.quiz, onChoose: () => ways.go(ways.quizPage) }] : []),
     ...(hasOthers ? [{ name: LABELS.addFromClass, onChoose: props.onAddFrom }] : []),
   ];
-  if (!actions.length) return null;
   return (
-    <ActionMenu label={LABELS.waysToAdd} actions={actions} isJoined>
-      <Icon name="chevron" />
-    </ActionMenu>
+    <>
+      <a
+        className={css['new']}
+        href={ways.newPage}
+        data-joined={actions.length > 0 || undefined}
+        aria-label={LABELS.makeAssessment}
+      >
+        + <span className={css['long']}>{LABELS.makeAssessment}</span>
+        <span className={css['short']}>New</span>
+      </a>
+      {actions.length > 0 && (
+        <ActionMenu label={LABELS.waysToAdd} actions={actions} isJoined>
+          <Icon name="chevron" />
+        </ActionMenu>
+      )}
+    </>
   );
 }

@@ -115,7 +115,8 @@ function scoringOf({ scoring, rubric }: Assignment): BulkScoring {
   return rubric === null ? 'competencies' : 'rubric';
 }
 
-function scoringWords(work: Assignment): string {
+/** "12 Points", its rubric's name, or how it is scored. */
+export function scoringWords(work: Assignment): string {
   if (work.scoring === 'points') return `${work.points} Points`;
   return work.rubric ?? SCORINGS.find(({ id }) => id === scoringOf(work))?.name ?? '';
 }

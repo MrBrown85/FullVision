@@ -141,6 +141,21 @@ export const LABELS = {
   otherClasses: 'No School for these classes too:',
   cancel: 'Cancel',
   hiddenMenu: 'Hidden From the Calendar',
+  // Add From Another Class.
+  aboutCopies:
+    'Each copy brings its dates, settings, rubric, competencies, handouts and links. Student scores are never copied.',
+  from: 'From',
+  searchThere: 'Search this class’s assessments',
+  allCategories: 'All Categories',
+  allModules: 'All Modules',
+  selectAllThere: 'Select All',
+  toAdd: 'Assessments to add',
+  alreadyHere: 'Already Here',
+  dibelsRefused: 'DIBELS Is Only for ELA and Social Studies 8',
+  sameTitle: 'Same Title Here',
+  sameTitleTip: 'This class already has an assessment with this title.',
+  noneMatch: 'No assessments match.',
+  add: 'Add',
   // Modules.
   addModule: '+ Add Module',
   moduleName: 'Module name',

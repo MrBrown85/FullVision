@@ -1,3 +1,4 @@
+import type { ModuleId } from '../../../../data-api/ids.ts';
 import { Picker } from '../../../../ui/Picker.tsx';
 import type { BulkAsked } from '../../model/bulk.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -16,7 +17,7 @@ export function BulkFilters({ page }: { readonly page: Bulk }) {
       {modules.length > 0 && (
         <span data-on={bulk.module !== '' || undefined}>
           {LABELS.module}
-          <Picker
+          <Picker<ModuleId | '' | 'none'>
             isSmall
             label={LABELS.module}
             choices={[ALL, { id: 'none', name: LABELS.noModule } as const, ...modules]}

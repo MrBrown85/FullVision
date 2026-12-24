@@ -7,9 +7,12 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
+import type { CheckPlans } from '../model/bringIn.ts';
+import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
-import { done } from '../model/told.ts';
+import { done, said } from '../model/told.ts';
 import css from './Assignments.module.css';
+import { BringIn } from './BringIn.tsx';
 import { BulkEdit } from './bulk/BulkEdit.tsx';
 import { Calendar } from './calendar/Calendar.tsx';
 import { Cards } from './Cards.tsx';
@@ -31,6 +34,8 @@ type Over =
 export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass'> & {
   /** Opens the print box. The page says what it did. */
   readonly print: (id: AssessmentId, onPrinted: (words: string, change: ChangeId) => void) => void;
+  /** Check Before Adding. */
+  readonly check: CheckPlans;
 };
 
 /** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
@@ -60,6 +65,18 @@ export function Assignments(props: Props) {
     <PageContext value={shared}>
       <Views {...props} page={page} onOver={setOver} />
       {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
+      {over?.what === 'bringIn' && (
+        <BringIn
+          classId={classId}
+          onAdd={picked => {
+            setOver(null);
+            bringIn(classId, picked, leads.check)
+              .then(words => told.tell(said(words)))
+              .catch(reportError);
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
       {over?.what === 'sheet' && <ClassSheet classId={classId} assessmentId={over.id} onClose={() => setOver(null)} />}
       {box}
       <Message told={told} />

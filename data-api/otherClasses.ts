@@ -7,6 +7,7 @@ import type { AssessmentId, ClassId } from './ids.ts';
 import { toAssessmentId, toClassId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { COURSES } from '../shared/data.ts';
 
 export interface OtherClass {
@@ -107,3 +108,13 @@ export const readCopiesThere = kept((classId: ClassId): Readonly<Record<Assessme
       }),
   );
 });
+
+const lastAt = (classId: ClassId): string => `gb-add-from-${classId}`;
+
+/** The class work was last brought here from, on this device. Null for none, or one gone since. */
+export const readLastFrom = (classId: ClassId): ClassId | null =>
+  readOtherClasses(classId).find(({ id }) => id === _safeParseLS(lastAt(classId), null))?.id ?? null;
+
+export function keepLastFrom(classId: ClassId, from: ClassId): void {
+  _safeLSSet(lastAt(classId), JSON.stringify(from));
+}

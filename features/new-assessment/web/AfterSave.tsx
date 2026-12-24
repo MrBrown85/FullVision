@@ -29,6 +29,8 @@ type Asked =
   | {
       readonly what: 'check';
       readonly plans: readonly CopyPlan[];
+      /** The button's words, where they aren't the classes'. */
+      readonly yes?: string;
       readonly answer: (plans: readonly CopyPlan[] | null) => void;
     };
 
@@ -43,6 +45,13 @@ function setQueue(next: readonly Asked[]): void {
 function listen(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** Check Before Adding, for work brought from another class. Answers with the plans at once when there is nothing to check,
+    and with null for Don’t Add. */
+export function checkCopies(plans: readonly CopyPlan[], yes: string): Promise<readonly CopyPlan[] | null> {
+  if (!plans.some(needsCheck)) return Promise.resolve(plans);
+  return new Promise(answer => setQueue([...queue, { what: 'check', plans, yes, answer }]));
 }
 
 /** Does what the save left to do in other classes, asking as it goes. */
@@ -74,6 +83,7 @@ export function AfterSave() {
   return (
     <Check
       plans={asked.plans}
+      yes={asked.yes}
       onAnswer={plans => {
         asked.answer(plans);
         close();
@@ -124,6 +134,7 @@ function Update(props: {
 /** Before it is added: a category picked in each class that has none by the name, and what will be left off. */
 function Check(props: {
   readonly plans: readonly CopyPlan[];
+  readonly yes: string | undefined;
   readonly onAnswer: (plans: readonly CopyPlan[] | null) => void;
 }) {
   const { onAnswer } = props;
@@ -144,8 +155,8 @@ function Check(props: {
           const first = props.plans[at] ?? plan;
           if (!needsCheck(first)) return null;
           return (
-            <div key={plan.to.classId} className={css['class']}>
-              <b className={css['name']}>{plan.className}</b>
+            <div key={at} className={css['class']}>
+              <b className={css['name']}>{plan.heading ?? plan.className}</b>
               {mustPickCategory(first) && (
                 <CategoryIn plan={plan} isStopped={isStopped} onChoose={id => pick(plan, id)} />
               )}
@@ -158,7 +169,7 @@ function Check(props: {
           );
         })}
       </div>
-      <Answers yes={addWords(plans)} no={LABELS.dontAdd} onAnswer={answer} />
+      <Answers yes={props.yes ?? addWords(plans)} no={LABELS.dontAdd} onAnswer={answer} />
     </Box>
   );
 }

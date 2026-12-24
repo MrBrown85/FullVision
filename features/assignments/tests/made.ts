@@ -56,12 +56,26 @@ const criterion = (id: string, checks: readonly unknown[] = []) => ({
   checks,
 });
 
+/** Another class, with a rubric of the same name and the work given. */
+export interface MadeBeside {
+  readonly assessments: readonly ReturnType<typeof piece>[];
+  readonly categories: readonly { readonly id: string; readonly name: string; readonly weight: number }[];
+}
+export { piece as madePieceOfWork };
+
 /** A class of four in Demo Mode, with work of each kind: once in a file, as the door opens once. */
-export async function openMade(): Promise<ClassId> {
+export async function openMade(beside?: MadeBeside): Promise<ClassId> {
   const keep = (part: string, value: string) =>
     // oxlint-disable-next-line no-restricted-globals -- the fixture puts a saved class there, which the door then opens
     localStorage.setItem(`gb-${part}`, value);
-  keep('courses', JSON.stringify({ made: { id: 'made', name: 'Made 8', gradingSystem: 'both' } }));
+  const made = { id: 'made', name: 'Made 8', gradingSystem: 'both' };
+  const other = { id: 'beside', name: 'Beside 8', gradingSystem: 'both' };
+  keep('courses', JSON.stringify(beside ? { made, beside: other } : { made }));
+  if (beside) {
+    keep('students-beside', JSON.stringify(PUPILS));
+    keep('assessments-beside', JSON.stringify(beside.assessments));
+    keep('categories-beside', JSON.stringify(beside.categories));
+  }
   keep('config', JSON.stringify({ activeCourse: 'made' }));
   keep('students-made', JSON.stringify(PUPILS));
   keep('courseconfig-made', JSON.stringify({ student_page_enabled: true, return_grades: 'on_return' }));
