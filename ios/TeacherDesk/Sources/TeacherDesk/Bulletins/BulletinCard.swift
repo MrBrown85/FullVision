@@ -148,7 +148,7 @@ private struct BulletinFoot: View {
     let isOpen = model.seenOpen.contains(bulletin.id)
     let words = seen.notSeen.isEmpty ? seen.words : "\(seen.words) · \(seen.notSeen)"
     return VStack(alignment: .leading, spacing: 5) {
-      Text(seen.notSeen.isEmpty ? Text(seen.words) : Text("\(seen.words) · \(Text(seen.notSeen).bold())"))
+      (seen.notSeen.isEmpty ? Text(seen.words) : Text("\(seen.words) · \(Text(seen.notSeen).bold())"))
         .foregroundStyle(Look.link)
       SeenBar(percent: seen.percent)
     }
