@@ -44,7 +44,7 @@ final class WriteCommentsModel {
     let tab = who == cardFor ? tab : ""
     var card: Rules.CommentOnCard?
     if let shown = now.shown {
-      card = try await rules.cardOf(shown.comment, reports: now.reports, tab: tab, notKnown: now.empty)
+      card = try await rules.cardOf(shown.comment, reports: now.reports, tab: tab)
     }
     guard !Task.isCancelled, asked == desk.commentOn else { return }
     if who != cardFor { (cardFor, self.tab, isCopied) = (who, "", false) }
@@ -67,8 +67,11 @@ final class WriteCommentsModel {
 
   func tryAgain() { Task { try? await desk.door.trySavingAgain() } }
 
+  /// This report's own comment, as it is shown and copied.
+  var ownWords: String? { card?.earlier.isEmpty == true ? page?.shown?.comment.text : nil }
+
   func copy() {
-    guard let words = card?.copies, !words.isEmpty, Clipboard.put(words) else { return }
+    guard let words = ownWords, !words.isEmpty, Clipboard.put(words) else { return }
     isCopied = true
     Task {
       try? await Task.sleep(for: .milliseconds(1600))

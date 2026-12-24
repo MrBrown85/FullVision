@@ -241,7 +241,7 @@ public final class Desk {
   func openClass(_ id: Door.ClassId) async {
     guard id != classId else { return }
     switch place {
-    case .student, .addWork: place = .page(.dashboard)
+    case .student, .addWork, .quiz: place = .page(.dashboard)
     case .page, .classSettings, .starters: break
     }
     commentOn = nil
@@ -288,6 +288,7 @@ enum Place: Hashable {
   case starters
   /// Add Work for the Class, on one assessment.
   case addWork(Door.AssessmentId)
+  case quiz(QuizLink)
 }
 
 /// The six pages, in the page switcher's order.

@@ -1,0 +1,54 @@
+import SwiftUI
+import TeacherKit
+
+/// One quiz's answers, and where its page opens: which way of grading, on whom, at which answer.
+struct QuizLink: Hashable {
+  let classId: Door.ClassId
+  let id: Door.AssessmentId
+  var view = Rules.QuizView.student
+  var student: Door.StudentId?
+  /// Lists only the students whose grade has changed, or who sent fixes.
+  var onlyChanged = false
+}
+
+extension Desk {
+  func openQuiz(_ link: QuizLink) {
+    Task {
+      if link.classId != classId { await openClass(link.classId) }
+      place = .quiz(link)
+    }
+  }
+
+  /// A quiz's score opens the Quizzes page, not the Grader. False when the work has no quiz.
+  func opensQuiz(_ classId: Door.ClassId, _ id: Door.AssessmentId, on student: Door.StudentId?) async -> Bool {
+    guard (try? await door.hasQuiz(classId, assessmentId: id)) == true else { return false }
+    openQuiz(QuizLink(classId: classId, id: id, student: student))
+    return true
+  }
+}
+
+/// "18 Answered · Confirm Levels", on a quiz's card on Assignments. Nothing on work that has no quiz, or until its answers
+/// are here.
+struct QuizLine: View {
+  let classId: Door.ClassId
+  let id: Door.AssessmentId
+  @Environment(Desk.self) private var desk
+  @State private var line: Rules.QuizCardLine?
+
+  var body: some View {
+    // A view that is there, or the task has nothing to run on.
+    ZStack {
+      if let line {
+        Button(line.words) { desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged)) }
+          .buttonStyle(.plain)
+          .foregroundStyle(Look.link)
+          .fontWeight(.semibold)
+          .pointerStyle(.link)
+      }
+    }
+    .task(id: desk.version) {
+      let now = (try? await desk.door.rules.readQuizLine(classId, assessmentId: id)) ?? nil
+      if !Task.isCancelled, line != now { line = now }
+    }
+  }
+}

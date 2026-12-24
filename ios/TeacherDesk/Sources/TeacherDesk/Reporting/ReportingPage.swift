@@ -66,7 +66,6 @@ struct ReportingPage: View {
           }
           .fixedSize()
         }
-        TextLink(Labels.writeAndApprove, model.today)
       }
     }
     .frame(minHeight: 26)
@@ -149,14 +148,12 @@ private struct StudentCommentPart: View {
         }
       }
       if !card.earlier.isEmpty { Text(card.earlier).foregroundStyle(Look.text2) }
-      if let empty = card.empty {
-        NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
-      }
-      if card.mayHaveOldPronouns {
-        HStack(spacing: Look.space1) {
-          Text(Labels.oldPronouns)
-          TextLink(Labels.updateIt, model.today)
-        }
+      if let words = model.ownWords, !words.isEmpty {
+        Text(words)
+          .font(.system(size: Look.textMd))
+          .lineSpacing(4)
+          .textSelection(.enabled)
+          .fixedSize(horizontal: false, vertical: true)
       }
       ForEach(card.paragraphs.indices, id: \.self) {
         Text(card.paragraphs[$0])
@@ -165,7 +162,7 @@ private struct StudentCommentPart: View {
           .textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if !card.copies.isEmpty { foot(card) }
+      if model.ownWords?.isEmpty == false { foot }
     }
     .font(.system(size: Look.textBase))
     .padding(Look.space5)
@@ -174,9 +171,8 @@ private struct StudentCommentPart: View {
     .spoken(model.isCopied ? Labels.copied : nil)
   }
 
-  private func foot(_ card: Rules.CommentOnCard) -> some View {
+  private var foot: some View {
     HStack {
-      Text(card.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       Spacer()
       Button(
         model.isCopied ? Labels.copied : Labels.copy, systemImage: model.isCopied ? "checkmark" : "doc.on.doc"

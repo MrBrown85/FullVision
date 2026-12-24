@@ -162,6 +162,8 @@ private struct PageShown: View {
           name: Rules.DashboardLabels.addWork, url: classId.today("/assignments", ["open": assessmentId.rawValue])
         )
         .navigationTitle("FullVision — \(Rules.DashboardLabels.addWork)")
+      case .quiz(let link):
+        QuizPage(desk: desk, link: link).id(link).navigationTitle("FullVision — \(Rules.QuizzesLabels.quiz)")
       }
     } else {
       NoClasses()
