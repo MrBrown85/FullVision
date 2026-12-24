@@ -136,11 +136,13 @@ struct PrintReportsWindowTests {
       const row = document.querySelector('[data-part="parent-response"] [aria-haspopup]');
       row.click();
       await new Promise(done => setTimeout(done, 600));
-      const words = [...document.querySelectorAll('[role=menuitem]')].map(at => at.textContent);
-      [...document.querySelectorAll('[role=menuitem]')].at(-1).click();
-      return words.at(-1);
+      const line = [...document.querySelectorAll('[role=menuitem]')].find(at => at.textContent === words);
+      line?.click();
+      return line?.textContent;
       """
-    let pressed = try await model.canvas.view.callAsyncJavaScript(press, contentWorld: .page) as? String
+    let pressed =
+      try await model.canvas.view.callAsyncJavaScript(
+        press, arguments: ["words": PrintWords.useElsewhere], contentWorld: .page) as? String
     #expect(pressed == PrintWords.useElsewhere)
     try await until { model.elsewhere != nil }
     let elsewhere = try #require(model.elsewhere)
@@ -181,10 +183,11 @@ struct PrintReportsWindowTests {
     let row = try #require(opened.page.spoken.places(of: name).first)
     let at = window.convertPoint(fromScreen: NSPoint(x: row.midX, y: row.midY))
     let drop = Dropped("course-grade", at: at, in: window)
+    let all = [try #require(window.contentView)] + (window.contentView?.all(NSView.self) ?? [])
+    let takers = all.filter { !$0.registeredDraggedTypes.isEmpty }
     let view = try #require(
-      ([window.contentView].compactMap(\.self) + (window.contentView?.all(NSView.self) ?? [])).first {
-        !$0.registeredDraggedTypes.isEmpty && $0.visibleRect.contains($0.convert(at, from: nil))
-      })
+      takers.last { $0.bounds.contains($0.convert(at, from: nil)) },
+      "\(at) in \(takers.map { "\(type(of: $0)) \($0.convert($0.bounds, to: nil))" })")
     _ = view.draggingEntered(drop)
     _ = view.draggingUpdated(drop)
     try await picture(opened, "part-over")
