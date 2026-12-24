@@ -1,5 +1,6 @@
 // The rebuilt Student page's tabs in a browser: what they save, and what they keep off the screen. Each test names the
 // lines of docs/plans/student-parity.md it holds. What they say is held by features/student/tests/.
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
@@ -133,3 +134,136 @@ test('View as Student closes when the Student Page goes off, or another class is
   await page.evaluate(() => window.setStudentPageSwitch('sci8', false));
   await expect(preview).toHaveCount(0);
 });
+
+test('a change from another device waits while the teacher types or holds the mouse down (A10 V6)', async ({
+  page,
+}) => {
+  await openTab(page, 'profile');
+  /** What a refresh does with another device's goal for this student, on the competency at this place. */
+  const comesIn = (text, place) =>
+    page.evaluate(
+      async ([words, at]) => {
+        const all = structuredClone(window.getGoals('sci8'));
+        const { id } = window.getSections('sci8')[at];
+        window._persistLoadedField('sci8', 'goals', { ...all, st2: { ...all.st2, [id]: words } });
+        window._invalidateAndRerender();
+        for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+      },
+      [text, place],
+    );
+  await button(page, 'Add Goal').click();
+  await page.keyboard.press('Enter');
+  const box = page.getByLabel('Goal for Sustained Inquiry');
+  await box.fill('Half a sen');
+  await comesIn('From the other computer', 5);
+  await expect(panel(page).getByText('From the other computer')).toHaveCount(0);
+  await box.pressSequentially('tence');
+  await expect(box).toHaveValue('Half a sentence');
+  await page.keyboard.press('Enter');
+  await expect(panel(page).getByText('Half a sentence')).toBeVisible();
+  await expect(panel(page).getByText('From the other computer')).toBeVisible();
+
+  await page.getByRole('heading', { name: 'Goals', exact: true }).hover();
+  await page.mouse.down();
+  await comesIn('While the mouse is down', 6);
+  await expect(panel(page).getByText('While the mouse is down')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(panel(page).getByText('While the mouse is down')).toBeVisible();
+});
+
+/** The level set by hand on this student's first competency, as it is kept. */
+const levelKept = (page, id) =>
+  page.evaluate(student => window.getSectionOverride('sci8', student, window.getSections('sci8')[0].id), id);
+/** Opens the row, chooses Extending and gives a reason. */
+async function setByHand(page) {
+  await panel(page)
+    .getByRole('button', { name: /^Sustained Inquiry/ })
+    .click();
+  await button(page, 'Override Proficiency').click();
+  await button(page, '4 Extending').click();
+  await page.getByLabel('Reason (required)').fill('Seen at the conference');
+}
+
+test('× and Cancel close the override and save nothing (P12)', async ({ page }) => {
+  await openTab(page, 'comps', 'st7');
+  await setByHand(page);
+  const box = page.getByRole('region', { name: 'Override Proficiency' });
+  for (const name of ['Cancel', 'Close']) {
+    if (name === 'Close') {
+      await button(page, 'Override Proficiency').click();
+      await button(page, '4 Extending').click();
+      await page.getByLabel('Reason (required)').fill('Seen at the conference');
+    }
+    await box.getByRole('button', { name, exact: true }).click();
+    await expect(box).toHaveCount(0);
+    expect(await levelKept(page, 'st7')).toBe(null);
+  }
+});
+
+test('the reason for a level is not on the student’s own page (P13)', async ({ page }) => {
+  await openTab(page, 'comps', 'st7');
+  await setByHand(page);
+  await button(page, 'Save Override').click();
+  await expect.poll(async () => (await levelKept(page, 'st7'))?.reason).toBe('Seen at the conference');
+  await button(page, 'View as Student').click();
+  const preview = page.getByRole('dialog', { name: /Previewing as/ });
+  await preview.getByRole('button', { name: /My Learning/ }).click();
+  await expect(preview).toContainText('Extending');
+  await expect(preview).not.toContainText('Seen at the conference');
+});
+
+test('a note written in a competency’s row is this student’s, on that competency, and can flag them (N5 T3)', async ({
+  page,
+}) => {
+  await openTab(page, 'comps', 'st7');
+  const row = panel(page).getByRole('button', { name: /^Sustained Inquiry/ });
+  const level = () =>
+    page.evaluate(() => window.getSectionProficiency('sci8', 'st7', window.getSections('sci8')[0].id));
+  const before = await level();
+  expect(before).toBeGreaterThan(0);
+  await row.click();
+  await button(page, 'Add observation').click();
+  await panel(page).getByRole('textbox', { name: 'Observation', exact: false }).first().fill('Lost in the lab');
+  await button(page, 'Concern').click();
+  await panel(page)
+    .getByRole('region', { name: 'Add Observation' })
+    .getByRole('button', { name: 'Add observation', exact: true })
+    .click();
+  const kept = () =>
+    page.evaluate(() => {
+      const line = window.getSections('sci8')[0].tags[0].id;
+      const all = Object.entries(window.getQuickObs('sci8'));
+      const those = all.flatMap(([sid, list]) => list.map(each => ({ ...each, sid })));
+      return those
+        .filter(({ text }) => text === 'Lost in the lab')
+        .map(({ sid, competencyId }) => [sid, competencyId === line]);
+    });
+  await expect.poll(kept).toEqual([['st7', true]]);
+  await panel(page)
+    .getByRole('button', { name: /^Flag / })
+    .click();
+  const flag = page
+    .getByRole('complementary', { name: 'Student roster' })
+    .locator('[aria-current="page"]')
+    .getByRole('img', { name: 'Flagged' });
+  await expect(flag).toBeVisible();
+  await button(page, 'Undo').click();
+  await expect(flag).toHaveCount(0);
+  await expect(row).toContainText('1 observation');
+  expect(await level()).toBe(before);
+});
+
+for (const colorScheme of ['light', 'dark'])
+  test(`every tab can be read in ${colorScheme} (K5)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const tab of ['comps', 'grades', 'evidence', 'profile']) {
+      await openTab(page, tab);
+      await expect(panel(page).getByRole('heading').first()).toBeVisible();
+      const { violations, passes } = await new AxeBuilder({ page })
+        .include('[role="tabpanel"]')
+        .withRules('color-contrast')
+        .analyze();
+      expect(passes.length, tab).toBeGreaterThan(0);
+      expect(violations.flatMap(({ nodes }) => nodes.map(({ html }) => `${tab}: ${html}`))).toEqual([]);
+    }
+  });

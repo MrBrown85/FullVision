@@ -1,6 +1,6 @@
 import { readHandIns } from '../../../data-api/studentHandIns.ts';
 import type { StudentFigures } from '../../../data-api/studentPage.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import type { StudentTabId } from '../model/tabs.ts';
 import { Competencies } from './Competencies.tsx';
 import { Grades } from './Grades.tsx';
@@ -32,7 +32,7 @@ export function TabPart(props: {
   const work = useWorkView();
   const notes = useNotesView();
   const profile = useProfileView();
-  useFirstPictures(useDoor(() => readHandIns(classId, studentId)));
+  useFirstPictures(useCalm(() => readHandIns(classId, studentId)));
   switch (props.tab) {
     case 'overview':
       return <Overview view={overview} />;

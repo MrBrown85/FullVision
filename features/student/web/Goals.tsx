@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { useRef } from 'react';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import type { GoalsShown } from '../model/goals.ts';
 import { readGoalsShown } from '../model/goals.ts';
 import { LABELS } from '../model/labels.ts';
@@ -13,7 +13,7 @@ import { useWays } from './ways.ts';
 /** The student's own goals, then each competency's, with the ones that have none folded away. */
 export function Goals() {
   const { classId, studentId, isWhole } = useWays();
-  const goals = useDoor(() => readGoalsShown(classId, studentId));
+  const goals = useCalm(() => readGoalsShown(classId, studentId));
   const rest = useRef<HTMLDetailsElement>(null);
   const add = () => {
     if (!rest.current) return;

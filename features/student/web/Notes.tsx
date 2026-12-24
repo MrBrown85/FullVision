@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { askForOlder } from '../../../data-api/classObservations.ts';
 import type { ObservationId } from '../../../data-api/ids.ts';
 import { observationIdNow, toObservationId } from '../../../data-api/ids.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -19,7 +19,7 @@ import { useWays } from './ways.ts';
 export function Notes({ view, asked }: { readonly view: NotesView; readonly asked: string }) {
   const { classId, studentId, isWhole, noteBox } = useWays();
   const { type, line, search } = view.asks;
-  const tab = useDoor(() =>
+  const tab = useCalm(() =>
     readNotesTab(classId, studentId, type, line, search, isWhole ? 'whole' : '', ...view.uncovered),
   );
   useEffect(() => {
