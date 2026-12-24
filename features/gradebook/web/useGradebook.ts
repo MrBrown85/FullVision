@@ -99,8 +99,7 @@ function useWaiting(classId: ClassId, students: readonly Student[], columns: rea
   // React's compiler would leave `rest` out, because nothing below reads it, and never count again.
   'use no memo';
   const rest = useRest();
-  // Asked again at each rest: the class may not be here yet as the page opens, and answers come in while it is open.
-  useEffect(() => lookForQuizzes(classId), [rest, classId]);
+  useEffect(() => lookForQuizzes(classId), [classId]);
   return useMemo(() => {
     const [studentIds, columnIds] = [students.map(({ id }) => id), columns.map(({ id }) => id)];
     return readWaiting(classId, studentIds, columnIds);

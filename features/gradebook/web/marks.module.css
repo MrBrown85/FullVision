@@ -42,12 +42,3 @@
   background: var(--mark-question);
   box-shadow: 0 0 0 1.5px var(--surface);
 }
-
-/* The dot is only its colour, and the system takes a page's colours away. */
-@media (forced-colors: active) {
-  .asked {
-    background: CanvasText;
-    box-shadow: none;
-    forced-color-adjust: none;
-  }
-}
