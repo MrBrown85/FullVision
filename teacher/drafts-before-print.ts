@@ -72,7 +72,7 @@ export const DraftsBeforePrint = (function () {
   function returnAll(found: import('../types/strict/L1-15').DraftsFound | null) {
     var left = 0;
     ((found && found.pieces) || []).forEach(function (p) {
-      var cid = (found as import('../types/strict/L1-15').DraftsFound).cid;
+      const cid = (found as import('../types/strict/L1-15').DraftsFound).cid;
       returnKeeps(p.aid, Grader.returnGrades(cid, p.aid, p.sids).enrollment_ids);
       left += GradeState.draftsIn(cid, p.aid, p.sids).length;
     });
