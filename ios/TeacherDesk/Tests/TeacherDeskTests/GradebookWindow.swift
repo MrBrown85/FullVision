@@ -54,6 +54,8 @@ final class GradebookWindow {
   var grid: GridScroll? { all(GridScroll.self).first }
   var sheet: Rules.Sheet? { grid?.shown.sheet }
   var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
+  /// The student list.
+  var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   /// The class picker, over the student list.
   var picker: NSPopUpButton? { all(NSPopUpButton.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }

@@ -7,7 +7,7 @@ import TeacherKit
 struct GridMenus {
   private weak var grid: GridScroll?
   private let model: GradebookModel
-  // A test puts its own in place of these: one of Apple's menus holds it up, and a page opens in a browser.
+  // A test puts its own in place of these: one of Apple's menus holds it up.
   var cell: (ScoreAt) async -> MenuAsked
   var title: (Rules.Work) async -> MenuAsked
   var name: (Door.StudentId) async -> MenuAsked
@@ -25,9 +25,7 @@ struct GridMenus {
       guard let row = model.nameRow(student) else { return MenuAsked() }
       return await model.nameMenu(row)
     }
-    page = { column in
-      if let work = model.shown?.work(under: column) { NSWorkspace.shared.open(work.page) }
-    }
+    page = model.openWork
   }
 
   func cellChose(_ action: Rules.CellAction, _ score: ScoreAt) {
@@ -38,9 +36,7 @@ struct GridMenus {
   }
 
   func titleChose(_ action: Rules.TitleAction, _ work: Rules.Work) {
-    Task {
-      if let page = await model.choose(action, on: work) { NSWorkspace.shared.open(page) }
-    }
+    Task { await model.choose(action, on: work) }
   }
 
   /// The Return button under the title over a column.

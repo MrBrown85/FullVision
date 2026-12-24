@@ -47,6 +47,8 @@ export interface RevisionRow {
   readonly rowId: RowId;
   readonly name: string;
   readonly before: string;
+  /** The level's own key (Marking.levels). Null for none. */
+  readonly beforeKey: number | null;
   readonly after: string;
   /** Asked about, and not graded again yet. */
   readonly isToPick: boolean;
@@ -85,10 +87,13 @@ function byDay(day: unknown): string {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+const levelAt = ({ hasOwnLevels, levels }: Marking, level: number, plusMinus: number) =>
+  levels.find(at => at.level === level && (!hasOwnLevels || at.plusMinus === plusMinus));
+
 /** "Developing +", or a rubric's own name for it. */
 function levelWords(marking: Marking, level: number, plusMinus: number): string {
   if (!level) return '';
-  const own = marking.hasOwnLevels && marking.levels.find(at => at.level === level && at.plusMinus === plusMinus);
+  const own = marking.hasOwnLevels && levelAt(marking, level, plusMinus);
   return own ? own.name : textOf(scoreLevelText(level, plusMinus));
 }
 
@@ -96,17 +101,19 @@ function rowsOf(cell: Cell, asked: Fields): readonly RevisionRow[] {
   const marking = readMarking(cell.classId, cell.assessmentId);
   if (!marking) return [];
   const first = fieldsOf(asked['first_grade']);
-  const given = { ...fieldsOf(first['tags']), ...fieldsOf(first['criteria']) };
+  const all = { ...fieldsOf(first['tags']), ...fieldsOf(first['criteria']) };
   const named = listOf(asked['criterion_ids']).map(toRowId);
   const now = readMark(cell).levels;
   return marking.rows.map(({ id, name }) => {
-    const was = fieldsOf(Object.entries(given).find(([key]) => key === id)?.[1]);
-    const before = levelWords(marking, numberOf(was['value']) ?? 0, numberOf(was['modifier']) ?? 0);
+    const was = fieldsOf(Object.entries(all).find(([key]) => key === id)?.[1]);
+    const given = [numberOf(was['value']) ?? 0, numberOf(was['modifier']) ?? 0] as const;
+    const before = levelWords(marking, ...given);
     const isAsked = !named.length || named.includes(id);
     return {
       rowId: id,
       name,
       before,
+      beforeKey: levelAt(marking, ...given)?.key ?? null,
       after: levelWords(marking, now[id]?.level ?? 0, now[id]?.plusMinus ?? 0),
       isToPick: asked['state'] === 'sent' && before !== '' && isAsked,
     };

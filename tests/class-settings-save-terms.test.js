@@ -233,7 +233,8 @@ it('doesn’t save a class that came in after the question was worked out', asyn
   expect(termsOf(TWO)).toEqual(OLD);
 });
 
-it('saves nothing anywhere when the class itself isn’t saved, and names every one', async () => {
+// Today's page says the reason once, with no class: the same terms are refused for them all.
+it('saves nothing anywhere when the terms are refused, says why once, and names each other class', async () => {
   const wrong = [{ ...TYPED[0], ends: '2026-01-01' }];
   const answer = saveTerms(await planFor(wrong, [TWO, THREE]));
   expect(answer.saved).toEqual([]);
@@ -243,11 +244,12 @@ it('saves nothing anywhere when the class itself isn’t saved, and names every 
     [THREE, 'not tried'],
   ]);
   expect(termsSavedSays(answer)).toEqual([
-    'Not saved in Math 8. The terms have a problem.',
+    'Terms not saved: Fall ends before it starts.',
     'Not saved in Math 9.',
     'Not saved in Math 10.',
   ]);
   expect(patches()).toEqual([]);
+  expect(ALL.map(id => getCourseConfig(id).reportingTerms)).toEqual([OLD, OLD, OLD]);
 });
 
 it('keeps them on this device with no internet, as today', async () => {

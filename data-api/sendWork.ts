@@ -103,8 +103,8 @@ export async function sendPages(to: Cell, pages: readonly WorkPage[], how: HowAd
   if (!may(classId, 'edit')) return refused('not_saved');
   const why = how === 'replace' ? await whyNotReplace(cell, seen) : null;
   if (why) return refused(why);
-  // One held since the last try would go up beside this one.
-  await letUnansweredGo(cell, ({ held }) => Boolean(held));
+  // One that goes again by itself would go up beside this one. One kept stays until this one is in, or is kept in turn.
+  await letUnansweredGo(cell, ({ held, kept }) => Boolean(held) && !kept);
   const answer = fieldsOf(
     how === 'replace'
       ? await replaceStudentWorkPages(classId, studentId, assessmentId, unnamed(pages))
@@ -124,13 +124,22 @@ export async function sendPages(to: Cell, pages: readonly WorkPage[], how: HowAd
   return upload ? going(upload.batch) : IN;
 }
 
+/** Why, by what is in now: that may have changed since the server refused it. */
+function whyHeld({ classId, studentId, assessmentId }: Cell, { held }: Upload): WhyNotAdded {
+  const why = oneOf(held, REASONS) ?? 'not_saved';
+  if ((why !== 'already_sent' && why !== 'on_paper') || readWorkInState(classId) !== 'here') return why;
+  const work = readWorkIn(classId, studentId, assessmentId);
+  if (!work) return 'not_saved';
+  return work.isOnPaper ? 'on_paper' : 'already_sent';
+}
+
 /** What became of an upload the server hadn't answered. `hashes` are its pages': how it is known once it has been handed
  * in, when nothing else is left of it on this device. */
 export function readUpload(cell: Cell, upload: string, hashes: readonly string[]): Sent {
   const { classId, studentId, assessmentId } = cell;
   const own = Object.values(_workUploads()).find(({ batch }) => batch === upload);
   if (own?.server) return IN;
-  if (own?.held) return refused(own.held === 'class_full' ? 'class_full' : 'not_saved', 0, upload);
+  if (own?.held) return refused(whyHeld(cell, own), own.room ?? 0, upload);
   if (own || readWorkInState(classId) !== 'here') return going(upload);
   const files = listOf(fieldsOf(getStudentSubmission(classId, studentId, assessmentId))['files']);
   if (files.some(file => hashes.includes(textOf(fieldsOf(file)['sha256'])))) return IN;

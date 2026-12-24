@@ -1,6 +1,6 @@
 // A class's bulletins, who can read them, and asking the server for news of both. Only reads: nothing here reaches a
 // student. Writing them is in bulletinPosts.ts.
-import { kept, noteChoice } from './changes.ts';
+import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, BulletinFileId, BulletinId, ClassId } from './ids.ts';
 import { toAssessmentId, toBulletinFileId, toBulletinId, toClassId } from './ids.ts';
@@ -229,9 +229,12 @@ export function followBulletins(classId: ClassId): number {
   Promise.resolve(loadStudentPageOptions(classId))
     .then(() => tellNews(classId))
     .catch(reportError); // who is paused
+  // One deleted with no internet goes from the list once its delete is in the outbox, which only the saves say.
+  const stop = onChange(({ saving }) => saving && tellNews(classId));
   const timer = setInterval(ask, BULLETIN_REFRESH_MS);
   document.addEventListener('visibilitychange', ask);
   leave = () => {
+    stop();
     clearInterval(timer);
     document.removeEventListener('visibilitychange', ask);
   };

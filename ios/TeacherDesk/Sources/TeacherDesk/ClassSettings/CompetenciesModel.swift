@@ -41,7 +41,7 @@ final class CompetenciesModel {
 
   init(_ desk: Desk, _ classId: Door.ClassId, _ talk: SettingsTalk) {
     (self.desk, self.classId, self.talk) = (desk, classId, talk)
-    boxes.save = { [weak self] in await self?.save($1, in: $0) ?? "" }
+    boxes.save = { [weak self] in try await self?.save($1, in: $0) ?? "" }
   }
 
   var rules: Rules { desk.door.rules }
@@ -71,6 +71,13 @@ final class CompetenciesModel {
   }
 
   /// Asks first when it would move a grade. `then` runs once it is saved.
+  /// What a box says, which stays in the box when it can't be saved.
+  private func keeps(_ act: Rules.MapAct) async throws {
+    let asks = try await rules.askMapAct(classId, act: act)
+    guard asks == nil else { return await does(act) }
+    _ = try await rules.saveMapAct(classId, act: act)
+  }
+
   func does(_ act: Rules.MapAct, then: @escaping @MainActor () -> Void = {}) async {
     await talk.ask(try await rules.askMapAct(classId, act: act)) { [weak self] in
       guard let self, (try? await rules.saveMapAct(classId, act: act)) == true else { return }
@@ -130,21 +137,21 @@ final class CompetenciesModel {
 
   func competency(_ id: Door.CompetencyId) -> Door.ClassCompetency? { now?.map.competencies.first { $0.id == id } }
 
-  private func save(_ typed: String, in box: Box) async -> String {
+  private func save(_ typed: String, in box: Box) async throws -> String {
     let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
     switch box {
-    case .name(let id): await does(Self.act(.name, [id], text: text))
-    case .code(let id): await does(Self.act(.code, [id], text: text))
-    case .words(let id): await does(Self.act(.words, [id], text: text))
-    case .folder(let id): await does(Self.act(.folderName, folder: id, text: text))
-    case .subject(let id): await does(Self.act(.subjectName, subject: id, text: text))
+    case .name(let id): try await keeps(Self.act(.name, [id], text: text))
+    case .code(let id): try await keeps(Self.act(.code, [id], text: text))
+    case .words(let id): try await keeps(Self.act(.words, [id], text: text))
+    case .folder(let id): try await keeps(Self.act(.folderName, folder: id, text: text))
+    case .subject(let id): try await keeps(Self.act(.subjectName, subject: id, text: text))
     case .iCan(let id, let at):
       guard var lines = competency(id)?.iCan, lines.indices.contains(at) else { return "" }
       if text.isEmpty { lines.remove(at: at) } else { lines[at] = text }
-      await does(Self.act(.iCan, [id], lines: lines))
+      try await keeps(Self.act(.iCan, [id], lines: lines))
     case .newICan(let id):
       guard !text.isEmpty, let lines = competency(id)?.iCan else { return "" }
-      await does(Self.act(.iCan, [id], lines: lines + [text]))
+      try await keeps(Self.act(.iCan, [id], lines: lines + [text]))
     }
     try? await read()
     return ""

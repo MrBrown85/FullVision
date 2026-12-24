@@ -21,7 +21,8 @@ export interface Writing {
   readonly light: (key: string) => void;
   /** The box the teacher is in, whose sentences are coloured in the comment. */
   readonly picked: BoxKey | null;
-  readonly openBank: (part: BankPart, opener: HTMLElement) => void;
+  /** `step`: the Required part a sentence is wanted for. */
+  readonly openBank: (part: BankPart, step?: string) => void;
   readonly openGrader: (piece: AssessmentId, opener: HTMLElement) => void;
   /** Offers a sentence of the comment to My Bank, by its place. */
   readonly addToBank: (at: number) => void;

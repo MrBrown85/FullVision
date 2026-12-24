@@ -54,6 +54,16 @@ struct StoreTests {
     #expect(store.set("mark", "4") && store.get("mark") == "4")
   }
 
+  /// One that can't be begun, as on a full disk, is no store: work kept in it would not be there the next time.
+  @Test func aStoreThatCannotBeBegunDoesNotOpen() throws {
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data().write(to: url)
+    try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
+    #expect(Store(url: url, locksWithScreen: false) == nil)
+    try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+    #expect(Store(url: url, locksWithScreen: false)?.set("mark", "3") == true)
+  }
+
   /// Read as anyone with the Mac account's files could: SQLite leaves deleted rows in its files.
   @Test func noNameCanBeReadInTheFilesAfterSigningOut() throws {
     let name = "Zebediah Quill"

@@ -61,7 +61,11 @@ export function WorkList({ part, cut }: { readonly part: PartOf<'assessments'>; 
       <PartTitle of={part.key} title={part.title} isContinued={cut.from > 0} />
       {list.noneAsOf ? (
         <p className={css['group']}>
-          {LABELS.none} <span className={css['light']}>{list.noneAsOf}</span>
+          {/* `data-print-date`: another day alone is no change since the last print (reportCopies.ts, markOfPages). */}
+          {LABELS.none}{' '}
+          <span className={css['light']} data-print-date>
+            {list.noneAsOf}
+          </span>
         </p>
       ) : isTwoColumns ? (
         <div className={css['halves']}>

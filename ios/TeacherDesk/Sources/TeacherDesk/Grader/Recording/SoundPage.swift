@@ -34,7 +34,9 @@ final class SoundPage: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
       sound.opening = $0
       sound.view.loadFileURL(page, allowingReadAccessTo: page)
     }
-    guard isOpen, (try? await sound.run(text)) != nil else { return nil }
+    guard isOpen else { return nil }
+    // Its script answers nothing, which is no failure.
+    do { try await sound.run(text) } catch { return nil }
     return sound
   }
 

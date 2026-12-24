@@ -1,6 +1,7 @@
 // The Dashboard's middle row: how the Inbox, Bulletins and Competencies share the window, and what each shows in the room
 // it has. The web page sizes its own boxes with these; the Mac asks for the whole row at once (`readMiddleRow`).
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import { readInbox } from '../../../data-api/inbox.ts';
 import { takesSentWork } from '../../../data-api/recentWork.ts';
 import type { BulletinsTile } from './bulletins.ts';
 import { readBulletinsTile } from './bulletins.ts';
@@ -16,13 +17,12 @@ import {
   readTargets,
   readToGradeView,
 } from './inbox.ts';
-import { LABELS } from './labels.ts';
 import type { AskedLine } from './questions.ts';
 import { askedLine, moreQuestions } from './questions.ts';
 import type { RecentTile } from './recent.ts';
 import { readRecentTile } from './recent.ts';
-import type { RollShown } from './rollCall.ts';
-import { readRollShown, rollColumns } from './rollCall.ts';
+import type { RollCover, RollShown } from './rollCall.ts';
+import { coverFor, readRollShown, rollColumns } from './rollCall.ts';
 import type { BulletinsShape, InboxShape, StacksFit } from './rowFit.ts';
 import { fitRow, fitStacks, noteColumns, noteHeights, NOTES_FROM, questionLines } from './rowFit.ts';
 
@@ -165,7 +165,8 @@ interface InboxShown {
   readonly rollColumns: number;
   /** Where files let go anywhere on Roll Call go. Null for nowhere. */
   readonly dropOn: AssessmentId | null;
-  readonly dropWords: string;
+  /** What files held there are told. Null for nothing: they are refused by the pointer alone. */
+  readonly cover: RollCover | null;
 }
 
 interface MiddleRow {
@@ -223,12 +224,9 @@ function inboxShown(classId: ClassId, asked: RowAsked, room: Room, view: ToGrade
     roll,
     rollColumns: rollColumns(room.across),
     dropOn: dropOn?.id ?? null,
-    dropWords: dropOn ? dropWords(dropOn.title) : LABELS.nowhere,
+    cover: roll && coverFor(roll.now, readInbox(classId).taking),
   };
 }
-
-/** Said over Roll Call while files are held there. */
-export const dropWords = (title: string): string => `Drop to Add to ${title}`;
 
 /** One whose work is all graded has shut itself, and a quiz opens on its own page. */
 export const openNow = (view: ToGradeView, picked: AssessmentId | null): AssessmentId | null =>

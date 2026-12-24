@@ -188,9 +188,9 @@ function ReturnGrades({ classId, ask }: { readonly classId: ClassId; readonly as
         label={PAGE_LABELS.returnGrades}
         kind="toggles"
         segments={RETURN_WAYS}
-        chosen={returns ?? 'on_return'}
+        chosen={returns ?? ''}
         isOff={isBusy}
-        onChoose={way => way !== returns && change({ returns: way })}
+        onChoose={way => way && way !== returns && change({ returns: way })}
       />
       <Said words={said} />
       {!returns && <p className={parts['hint']}>{PAGE_LABELS.notChosen}</p>}
