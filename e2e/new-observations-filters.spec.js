@@ -170,6 +170,8 @@ test.describe('search', () => {
     await search(page).fill('respect');
     await expect(cards(page)).toHaveCount(1);
     await cards(page).getByRole('button', { name: /^Show/ }).click();
+    await search(page).fill('nothing like this');
+    await expect(cards(page)).toHaveCount(0); // so the next card is there for its words, not its tag
     await search(page).fill('left early');
     await expect(cards(page)).toContainText('Left early twice');
     // Hidden again it is no longer found, and the keyboard does not go with its card.
