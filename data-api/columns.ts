@@ -6,17 +6,12 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { RubricColumns } from './gradebook.ts';
 import type { AssessmentId, ClassId, CompetencyId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
-import {
-  _isUuid,
-  cssColor,
-  getSectionForTag,
-  getTagById,
-  rubricCriteriaForTag,
-  rubricCriterionColumns,
-  rubricWholeTagIds,
-  scoreKeyInfo,
-  scoreTagIds,
-} from './layer.ts';
+import './layer.ts';
+import { rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
+import { rubricCriterionColumns, scoreTagIds } from '../shared/constants.ts';
+import { getSectionForTag, getTagById } from '../shared/data-learning-map.ts';
+import { scoreKeyInfo } from '../shared/data-lookups.ts';
+import { _isUuid, cssColor } from '../shared/data-utilities.ts';
 import { pieceOf } from './piece.ts';
 
 export interface Column {

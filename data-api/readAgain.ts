@@ -1,13 +1,12 @@
 // Asking the server again for a class that didn't load. Every page's Try Again, and a click on the sync dot, ask here.
 import type { ClassId } from './ids.ts';
-import {
-  _handleExternalCourseUpdate,
-  ClassCopies,
-  initData,
-  isSupabaseDegraded,
-  retrySupabaseRecovery,
-  tellData,
-} from './layer.ts';
+import './layer.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
+import { initData } from '../shared/data-class-loading.ts';
+import { tellData } from '../shared/data-heard.ts';
+import { retrySupabaseRecovery } from '../shared/data-landing.ts';
+import { _handleExternalCourseUpdate } from '../shared/data-server-changes.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 
 /** Milliseconds a page waits for the answer, as today's "Checking for updates…" does. */
 const LONGEST = 30_000;
