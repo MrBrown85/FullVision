@@ -19,6 +19,9 @@
  * - s/quiz-picture.ts and the student's model and view: the picture from a reply, under the question's words, its
  *   Description as alt text through esc, and Demo Mode's sample.
  */
+import { newQuestion, newQuiz } from '../data-api/quizMade.ts';
+import { saveMadeQuiz } from '../data-api/quizMaking.ts';
+import { describePicture } from '../data-api/quizPictures.ts';
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { parseHTML } from 'linkedom';
@@ -536,6 +539,26 @@ describe('signed in: kept and sent', () => {
     expect(uploads.map(u => u.path)).toEqual([`${CID}/${AID}/${pid}.webp`]);
     expect(localStorage.getItem('gb-work-dropped')).toBeNull();
     QuizPictures.WAIT.ms = 3000;
+  });
+
+  it('from the new app’s form: a picture chosen offline waits on the device, and goes up once its quiz is saved (L8)', async () => {
+    let isOnline = false;
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => isOnline });
+    const id = QuizPictures.hold(new Blob(['x'], { type: 'image/webp' }), 'image/webp');
+    describePicture(CID, id, 'A graph.');
+    const question = { ...newQuestion('text', null), prompt: 'Read it', picture: { id, description: 'A graph.' } };
+    saveMadeQuiz(CID, AID, newQuiz(question), null);
+    await quiet();
+    expect([callsTo('save_quiz'), uploads]).toEqual([[], []]);
+    expect(store.count() + QuizPictures.unkept(), 'Sign Out counts it').toBe(1);
+    isOnline = true;
+    QuizPictures.resume();
+    await quiet();
+    const names = session.fake.calls.map(({ name }) => name);
+    expect(names.indexOf('save_quiz')).toBeGreaterThan(-1);
+    expect(names.indexOf('save_quiz')).toBeLessThan(names.indexOf('start_quiz_picture_upload'));
+    expect(uploads.map(({ path }) => path)).toEqual([`${CID}/${AID}/${id}.webp`]);
+    expect(store.count()).toBe(0);
   });
 
   it('Sign Out’s drain: the quiz’s save answers first, then the picture starts once, then its file goes up', async () => {

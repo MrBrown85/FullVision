@@ -18,6 +18,7 @@ const DRAWINGS = {
     shape: <path d="M1.5 2.5h13v3h-13z M2.5 5.5v8h11v-8M6.5 8.5h3" />,
   },
   arrowDown: { size: 14, on: 16, line: 1.8, shape: <path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" /> },
+  arrowUp: { size: 14, on: 16, line: 1.8, shape: <path d="M8 13.5v-11M3.5 7 8 2.5 12.5 7" /> },
   book: {
     size: 14,
     on: 24,

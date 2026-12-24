@@ -12,10 +12,12 @@ import { forgetMonth } from '../features/assignments/web/calendar/useCalendar.ts
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
+import { quizWords } from '../features/new-assessment/model/classes.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { addWorkAt, editAt, NEW_ASSESSMENT_PAGE, printAt, quizAt, STARTERS_PAGE, studentAt } from './pages.ts';
+import { useBackFromQuiz } from './leftQuiz.ts';
 import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
@@ -73,7 +75,10 @@ function ClassAssignments(props: {
   /** The work whose print box the link opens. */
   readonly print: AssessmentId | null;
 }) {
-  const { classId, open, show, over } = props;
+  const { classId, over } = props;
+  const back = useBackFromQuiz(classId);
+  const open = props.open ?? back?.assessmentId ?? null;
+  const show = props.show ?? Object.values(SHOWS).find(each => each === back?.show) ?? null;
   const { student, setStudent } = useOneStudent(classId, props.student);
   const { leads, beside } = useLeads(classId, {
     print: props.print,
@@ -203,7 +208,7 @@ function useLeads(classId: ClassId, linked: Linked) {
   );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   const { openResults } = results;
-  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, ...whole };
+  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, quizWords, ...whole };
   return { leads: { ...leads, openRubrics: bank.open }, beside };
 }
 

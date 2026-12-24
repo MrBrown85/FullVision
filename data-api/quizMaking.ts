@@ -53,7 +53,8 @@ export const offersNewQuiz = kept(
 
 /** Asks the server whether it keeps quizzes, and for the scores a quiz can't go over. */
 export async function lookForMaking(classId: ClassId): Promise<void> {
-  if (await probeQuizzes(classId)) await quizLoadFacts(classId);
+  // The scores may take a while. Until they are here quizBar says so, and nothing else waits for them.
+  if (await probeQuizzes(classId)) quizLoadFacts(classId).then(noteChoice, noteChoice);
   noteChoice();
 }
 
