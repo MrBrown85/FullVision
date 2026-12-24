@@ -3,7 +3,7 @@ import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
 import { NoClasses } from './NoClasses.tsx';
-import { WITHOUT_LIST } from './pages.ts';
+import { REPORTING_PAGE, WITHOUT_LIST } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { useRosterPanel } from './useRosterPanel.ts';
@@ -18,7 +18,7 @@ export function Frame() {
   const beside = hasList && (
     <>
       {classId && (
-        <div className={css['list']} data-open={list.isOpen}>
+        <div className={css['list']} data-open={list.isOpen} data-narrow={page === REPORTING_PAGE || undefined}>
           <Sidebar classId={classId} />
         </div>
       )}

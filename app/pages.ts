@@ -1,6 +1,7 @@
 // Every page has a row in one of these two lists, a component in its own file (app/DashboardPage.tsx) and a line in
 // routes.tsx. Until a page is built here, its file offers today's FullVision.
 
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 /** The six pages, in the page switcher's order. */
 export const PAGES = [
   { path: '/dashboard', name: 'Dashboard' },
@@ -53,3 +54,10 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   const query = new URLSearchParams(asks).toString();
   return TODAY + path + (query && `?${query}`);
 }
+
+/** Reporting at a class, one of its two tabs and, on Write Comments, a student. Today's FullVision has the same address,
+    so its names for the tabs are kept. */
+export const reportingAt = (course: ClassId, tab: 'questionnaire' | 'progress', student?: StudentId): string =>
+  `${REPORTING_PAGE}?${new URLSearchParams({ course, tab, ...(student && { student }) }).toString()}`;
+
+export const REPORTING_PAGE = '/reports';

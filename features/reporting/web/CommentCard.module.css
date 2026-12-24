@@ -1,0 +1,43 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.approved {
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.link {
+  color: var(--link);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 72ch;
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* As wide with either word. */
+.copy {
+  composes: outline from '../../../ui/Button.module.css';
+  gap: 6px;
+  min-width: 96px;
+  justify-content: center;
+}
