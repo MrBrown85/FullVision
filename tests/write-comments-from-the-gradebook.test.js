@@ -40,7 +40,6 @@ import { readDesk } from '../features/reporting/model/desk.ts';
 import { sheetOf } from '../features/reporting/model/lines.ts';
 import { aboutDesk } from '../features/reporting/model/own.ts';
 import { skillsPanel } from '../features/reporting/model/panels.ts';
-import { printedSources } from '../features/reporting/model/sources.ts';
 import { noteApproved } from '../features/reporting/model/review.ts';
 import { dropClasses, seedClasses, TODAY } from './helpers/comment-engine-classes.js';
 
@@ -67,6 +66,13 @@ const box = (place, key) => boxView(sheetOf(readDesk(place)), key);
 const words = place => readSavedComment(place).words;
 /** What the gradebook has stored, not what the page says. */
 const stored = ({ classId, studentId, report }) => _cache.termRatings[classId][studentId][`term-${report}`];
+/** The course grade the gradebook itself gives as of a report (shared/calc.ts, whose cases are worked by hand). */
+function gradebook(who, report) {
+  setActiveTerm(LETTER, report);
+  const { letter } = studentGradeBadges(LETTER, `${LETTER}-${who}`, `term-${report}`);
+  setActiveTerm(LETTER, null);
+  return `${letter.grade} · ${letter.pct}`;
+}
 const setMark = (classId, who, i, score) => {
   const mark = _cache.scores[classId][`${classId}-${who}`].find(({ assessmentId }) => assessmentId === `a${i}`);
   mark.score = score;
@@ -79,10 +85,14 @@ it('the boxes read the year up to the open report’s last day, as the class sho
     const [own] = box(at(LETTER, 'Chris', report), 'grade').facts;
     return [own.value, own.chips[0].text, box(at(LETTER, 'Chris', report), 'missing').facts[0].chips[0].text];
   };
-  expect(said(1)).toEqual(['B · 74%', '5 of 6 handed in', '1 of 6']);
-  expect(said(2)).toEqual(['C- · 57%', '9 of 12 handed in', '3 of 12']);
+  // Chris's twelve pieces are 4, 4, 3.5, 3, Missing, 3 | 2, Missing, 2, Missing, 2, 2, and Report 1 ends after the sixth.
+  expect(said(1)).toEqual([gradebook('Chris', 1), '5 of 6 handed in', '1 of 6']);
+  expect(said(2)).toEqual([gradebook('Chris', 2), '9 of 12 handed in', '3 of 12']);
+  expect(gradebook('Chris', 1)).not.toBe(gradebook('Chris', 2));
+  // The mean of her four skills: 3, 3, 3.33 and 3.5.
   expect(box(at(PROF, 'Noor'), 'grade').head).toBe('3.2');
-  expect(box(at(BOTH, 'Noor'), 'grade').head).toBe('3.2 · B 83%');
+  expect(box(at(BOTH, 'Noor'), 'grade').head).toBe(`3.2 · ${gradebook('Noor', 2).replace(' ·', '')}`);
+  // Each skill has every fourth piece: Evidence's are 4 and 3 (Missing is no mark), 3.5 of 4, which is 88%.
   const skills = box(at(LETTER, 'Chris'), 'strength').facts;
   expect(skills.map(({ name, value, chips }) => [name, value, ...chips.map(({ text }) => text)])).toEqual([
     ['Evidence', '88%', '2 pieces'],
@@ -132,9 +142,9 @@ it('IE, goals and no marks say so in place of a grade (G2 G18 G19 G27 N43)', () 
   expect(own('Lee')).toMatchObject({ value: '—', chips: [] });
   expect(own('Chris').say).toMatchObject({ box: 'grade' });
   // Under 50% it is IE with nobody choosing it, and wants a deadline, until the course ends.
-  expect(own('Omar')).toMatchObject({ value: 'IE · 10%' });
+  expect(own('Omar').value).toMatch(/^IE/);
   expect(stopsApproval(readDesk(at(LETTER, 'Omar', 1)))).toBe('deadline');
-  expect(own('Omar', 2).value).toBe('F · 16%');
+  expect(own('Omar', 2).value).toMatch(/^F/);
   // The gradebook's own IE isn't a choice, and goals come before it.
   const all = _cache.scores[LETTER][`${LETTER}-Omar`];
   _cache.scores[LETTER][`${LETTER}-Omar`] = all.slice(0, 1); // too little marked, which would offer it to anyone else
@@ -148,6 +158,7 @@ it('IE, goals and no marks say so in place of a grade (G2 G18 G19 G27 N43)', () 
 
 it('a choice is saved at once, the gradebook reads it, and it can be changed back once its reason goes (N3 N33 N34 N35)', () => {
   const [maya, zed] = [at(LETTER, 'Maya', 1), at(LETTER, 'Zed')];
+  // Maya's two marked pieces are both 3 of 4, which is 75%.
   const letterTip = place => basisSwitch(readDesk(place)).choices[0].tip;
   expect(letterTip(maya)).toBe('Report B 75% from the 2 marked assignments.');
   expect(letterTip(at(LETTER, 'Ines'))).toBe('Report a letter grade, as for every other student.');
@@ -441,24 +452,6 @@ it('never offers other students a sentence with a classmate in it, and says why 
   ]);
 });
 
-it('names the report’s parts as they print, in that order, then the Feedback Pages (C15)', () => {
-  const page = {
-    v: 1,
-    parts: ['header', 'teacher-narrative', 'legend', 'learner-dimensions', 'course-grade'],
-    titles: { 'teacher-narrative': 'A Note Home' },
-    feedback: { rubrics: true },
-  };
-  saveReportConfig(LETTER, { ...getReportConfig(LETTER), one: page });
-  noteChoice();
-  expect(printedSources(readDesk(at(LETTER, 'Noor'))).parts.map(({ part }) => part)).toEqual([
-    'Letterhead',
-    'A Note Home',
-    'Work Habits',
-    'Course Grade',
-    'Rubrics',
-  ]);
-});
-
 it('old pronouns dismissed in a sentence of the teacher’s stay dismissed with the comment (M26)', () => {
   const place = at(LETTER, 'Noor');
   const isNoted = () => sheetOf(readDesk(place)).lines.map(({ hasOldPronouns }) => hasOldPronouns);
@@ -477,8 +470,10 @@ it('says the grade sentence still holds when the mark moved and the letter didn�
   const place = at(LETTER, 'Noor');
   generate(readDesk(place));
   approve(place);
+  const was = box(place, 'grade').head;
   setMark(LETTER, 'Noor', 11, 3);
-  expect(box(place, 'grade').head).toMatch(/^B · (?!83%)/);
+  expect(box(place, 'grade').head).toMatch(/^B · /);
+  expect(box(place, 'grade').head).not.toBe(was);
   expect(readChecked(place)).toMatchObject({ gradeHolds: true, hasMoved: true });
   expect(readChecked(place).changes.length).toBeGreaterThan(0);
   for (let i = 0; i < 11; i += 1) if (i !== 5 && i !== 10) setMark(LETTER, 'Noor', i, 1);

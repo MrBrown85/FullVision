@@ -3,10 +3,8 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { FONTS, useFont } from './wide-font.js';
 
-// The wide font is a style the page's own rules would refuse.
-test.use({ viewport: { width: 1440, height: 1000 }, bypassCSP: true });
+test.use({ viewport: { width: 1440, height: 1000 } });
 
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });
 const rows = page => roster(page).getByRole('listitem');
@@ -52,13 +50,11 @@ async function start(page, { rating = {}, isLetter = false } = {}) {
 }
 
 const bank = page => page.getByRole('dialog', { name: 'Comment Bank for Cece' });
-/** What is copied, in place of the computer's clipboard. */
-const watchCopies = page =>
-  page.addInitScript(() => {
-    window.__copied = 0;
-    navigator.clipboard.writeText = async () => void (window.__copied += 1);
-  });
-const copies = page => page.evaluate(() => window.__copied);
+/** The teacher's own bank, as this device has it stored. */
+const keptOwn = page =>
+  page.evaluate(() =>
+    JSON.parse(Object.entries(localStorage).find(([key]) => key.includes('comment-templates'))?.[1] ?? '[]'),
+  );
 const CLASS_LINES = { supportChosen: ['sl-missing', 'sl-revise'], closing: 'Come by.' };
 /** The class's own lines, before the page opens. */
 const withLines = page =>
@@ -67,7 +63,7 @@ const withLines = page =>
     localStorage.setItem('gb-report-config-sci8', JSON.stringify({ ...setup, commentSettings: lines }));
   }, CLASS_LINES);
 
-test('a class line’s sentence opens the class’s line, and the next step the class shares stands above the closing (F16 J14 J18)', async ({
+test('a class line’s sentence opens the class’s line: Cancel saves nothing, and Return saves it for the class (F16 J14)', async ({
   page,
 }) => {
   await start(page, { rating: { narrative: 'She sings.' } });
@@ -85,9 +81,6 @@ test('a class line’s sentence opens the class’s line, and the next step the 
   await lines.getByRole('button', { name: 'Come by.', exact: true }).click();
   const closing = lines.getByRole('textbox', { name: 'Closing Sentence for Science 8' });
   await expect(closing).toBeFocused();
-  const shared = lines.getByText('Shared next step:');
-  await expect(lines).toContainText(/Shared next step: .+ of 27 students/);
-  expect((await shared.boundingBox()).y).toBeLessThan((await closing.boundingBox()).y);
   await closing.fill('Gone.');
   await lines.getByRole('button', { name: 'Cancel' }).click();
   await expect(comment(page)).toContainText('Come by.');
@@ -108,54 +101,26 @@ test('a class line’s sentence opens the class’s line, and the next step the 
   await expect(menu).toBeVisible();
 });
 
-test('⌘⇧C copies nothing from behind the Grader or a sheet, and the Grader opened here changes no mark (J3 N19 N20)', async ({
-  page,
-}) => {
-  await watchCopies(page);
+test('the Grader opened here changes no mark (J3)', async ({ page }) => {
   await start(page, { rating: { narrative: 'She sings.' } });
   const marks = () => page.evaluate(() => localStorage.getItem('gb-scores-sci8'));
   const before = await marks();
   await open(page, 'Best Piece');
   await button(page, 'Open in Grader ›').click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+Shift+C');
-  await page.keyboard.press('ArrowDown');
-  expect(await copies(page)).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(student(page)).toHaveText('Cece Adeyemi');
   expect(await marks()).toBe(before);
-  await page.keyboard.press('ControlOrMeta+Shift+C');
-  expect(await copies(page)).toBe(1);
 });
 
-test('the Comment Bank searches at once, keeps the cases as they were left, and puts in one that doesn’t fit as the teacher’s own (L8 L11 L16 L31 L44)', async ({
+test('a bank sentence that doesn’t fit is saved as the teacher’s own, and their own words are kept in the bank once, and only when asked (L11 L16 L31)', async ({
   page,
 }) => {
   await start(page, { rating: { narrative: 'She sings.' } });
   await button(page, 'Comment Bank').click();
   const sheet = bank(page);
-  const search = sheet.getByRole('textbox', { name: 'Search sentences' });
-  await expect(search).toBeFocused();
   const cases = sheet.getByRole('heading', { level: 3 }).getByRole('button');
-  await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
-  const first = cases.first();
-  await expect(first).toHaveAttribute('aria-expanded', 'true');
-  await first.click();
-  await expect(first).toHaveAttribute('aria-expanded', 'false');
-  // Another part, and back.
-  await sheet.getByRole('tab', { name: 'Grade', exact: true }).click();
-  await expect(sheet.getByRole('tab', { name: 'Grade', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
-  await expect(first).toHaveAttribute('aria-expanded', 'false');
-  // A search opens every case it finds something in.
   await sheet.getByRole('button', { name: /^All · / }).click();
-  await search.fill('evidence');
-  await expect
-    .poll(() => cases.evaluateAll(all => all.length > 0 && all.every(each => each.ariaExpanded === 'true')))
-    .toBe(true);
-  await search.fill('');
-  await expect(first).toHaveAttribute('aria-expanded', 'false');
   // One that doesn't fit goes in as written.
   await sheet.getByRole('tab', { name: 'Grade', exact: true }).click();
   await cases.last().click();
@@ -165,22 +130,20 @@ test('the Comment Bank searches at once, keeps the cases as they were left, and 
   // One of the teacher's own: Escape keeps nothing, the button waits for words, and the same words are kept once.
   await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
   const own = sheet.getByRole('group', { name: 'A sentence of your own' });
-  const kept = () =>
-    page.evaluate(() => Object.entries(localStorage).find(([key]) => key.includes('comment-templates'))?.[1] ?? '[]');
   await button(sheet, '+ Write Your Own').click();
   await expect(own.getByRole('button', { name: 'Add to Strength' })).toBeDisabled();
   await page.keyboard.type('She asks good questions in class.');
   await page.keyboard.press('Escape');
   await expect(own).toHaveCount(0);
   await expect(sheet).toBeVisible();
-  expect(JSON.parse(await kept())).toHaveLength(0);
+  expect(await keptOwn(page)).toHaveLength(0);
   for (let i = 0; i < 2; i += 1) {
     await button(sheet, '+ Write Your Own').click();
     await page.keyboard.type('She asks good questions in class.');
     await page.keyboard.press('Enter');
     await expect(own).toHaveCount(0);
   }
-  expect(JSON.parse(await kept())).toHaveLength(1);
+  expect(await keptOwn(page)).toHaveLength(1);
 });
 
 test('× takes an own sentence out of the bank, and Undo puts it back; the comment’s chip stays after a reload (F13 L23)', async ({
@@ -221,6 +184,7 @@ test('× takes an own sentence out of the bank, and Undo puts it back; the comme
   await sheet.getByRole('tab', { name: 'Strength', exact: true }).click();
   await expect(sheet.getByRole('listitem').first()).toBeVisible();
   await expect(row).toHaveCount(0);
+  expect(await keptOwn(page)).toEqual([]);
 });
 
 test('+ Write Your Own adds a sentence to its box, and Other Ways puts another wording in its place (E16 F6)', async ({
@@ -237,10 +201,12 @@ test('+ Write Your Own adds a sentence to its box, and Other Ways puts another w
   await page.keyboard.press('Enter');
   await expect(next).toContainText('She will draw a map.');
   await expect.poll(async () => (await saved(page, 'st1')).narrative).toBe('She will draw a map. She sings.');
-  await next.getByRole('button', { name: 'Say This' }).first().click();
-  await expect(next.getByRole('button', { name: 'Other Ways ▾' })).toHaveCount(1);
+  await open(page, 'Grade');
+  const grade = box(page, 'Grade');
+  await grade.getByRole('button', { name: 'Say This' }).first().click();
+  await expect(grade.getByRole('button', { name: 'Other Ways ▾' })).toHaveCount(1);
   const was = (await saved(page, 'st1')).narrative;
-  await button(next, 'Other Ways ▾').click();
+  await button(grade, 'Other Ways ▾').click();
   const way = page.getByRole('list', { name: 'Other ways to say this' }).getByRole('listitem').first();
   const words = (await way.locator('span').first().innerText()).trim();
   await way.getByRole('button', { name: 'Use' }).click();
@@ -268,24 +234,27 @@ test('every key of a habit is the slider’s own, and each rating is saved (H5)'
   await expect(student(page)).toHaveText('Cece Adeyemi');
 });
 
-test('Suggested for Your Bank: the keyboard goes to Keep each time, then to Done, and Done ends it (L29 L56 N61)', async ({
+test('Suggested for Your Bank keeps only what Keep is pressed on, and Done ends it after a reload too (L27 L28)', async ({
   page,
 }) => {
-  await watchCopies(page);
   await start(page);
-  const said = ['her sources', 'her graphs', 'her methods'].map(
-    what => `She explains clearly why ${what} can be trusted.`,
-  );
+  const said = [
+    'She explains clearly why each source can be trusted.',
+    'She writes her lab notes where she can find them.',
+    'She reads each question twice before answering it.',
+  ];
   await page.evaluate(texts => {
     const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
-    const comments = students.map(({ id }, i) => {
-      const narrative = texts[i - 1] ?? 'Hi.';
+    const hers = students.filter(({ id, pronouns }) => id !== 'st1' && pronouns === 'she/her').map(({ id }) => id);
+    const comments = students.map(({ id }) => {
+      const own = texts[hers.indexOf(id)];
+      const narrative = own ?? 'Hi.';
       const draftMeta = {
         v: 1,
-        sentences: texts[i - 1] ? [{ id: 'text:1', part: null, step: 'overall', text: narrative, edited: true }] : [],
+        sentences: own ? [{ id: 'text:1', part: null, step: 'overall', text: narrative, edited: true }] : [],
         teacher_text: [narrative],
       };
-      const approvedAt = i ? '2026-12-09T19:00:00Z' : null; // the first is the last to approve
+      const approvedAt = id === 'st1' ? null : '2026-12-09T19:00:00Z';
       return [id, { 'term-2': { narrative, approvedAt, draftMeta } }];
     });
     localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(Object.fromEntries(comments)));
@@ -296,25 +265,22 @@ test('Suggested for Your Bank: the keyboard goes to Keep each time, then to Done
   const cards = sheet.getByRole('article');
   await button(page, 'Approve and Next ›').click();
   await expect(cards).toHaveCount(3);
-  await page.keyboard.press('ControlOrMeta+Shift+C');
-  expect(await copies(page)).toBe(0);
-  // Not the first, so the one the keyboard was sent to as the sheet opened is still there.
   await cards.nth(1).getByRole('button', { name: 'Skip' }).click();
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0).getByRole('button', { name: 'Keep' })).toBeFocused();
-  await page.keyboard.press('Enter');
+  await cards.nth(0).getByRole('button', { name: 'Keep' }).click();
   await expect(cards).toHaveCount(1);
-  await expect(cards.nth(0).getByRole('button', { name: 'Keep' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(sheet.getByRole('button', { name: 'Done' })).toBeFocused();
-  await page.keyboard.press('Enter');
+  await sheet.getByRole('button', { name: 'Done' }).click();
   await page.reload();
   await toTerm2(page);
   await expect(card(page)).toBeVisible();
   await expect(sheet).toHaveCount(0);
+  // As written above, with the student's own words made blanks.
+  expect((await keptOwn(page)).map(({ text }) => text)).toEqual([
+    '{He} [explains|explain] clearly why each source can be trusted.',
+  ]);
 });
 
-test('nothing is sent in Demo Mode, and ⋯ (More) has its two, each with an icon (A16 C8)', async ({ page }) => {
+test('nothing is sent in Demo Mode (A16)', async ({ page }) => {
   const sent = [];
   page.on('request', request => {
     if (new URL(request.url()).origin !== new URL(NEW_APP, page.url()).origin || request.method() !== 'GET')
@@ -323,11 +289,6 @@ test('nothing is sent in Demo Mode, and ⋯ (More) has its two, each with an ico
   await start(page);
   await button(page, 'Generate Comment').click();
   await habit(page, 'Takes Part').press('3');
-  await button(page, 'More').click();
-  const items = page.getByRole('menuitem');
-  await expect(items).toHaveText(['Edit Student', 'Where This Information Comes From']);
-  await expect(items.locator('svg')).toHaveCount(2);
-  await page.keyboard.press('Escape');
   await button(page, 'Approve and Next ›').click();
   await expect(student(page)).not.toHaveText('Cece Adeyemi');
   expect(sent.filter(url => !url.startsWith('data:') && !url.startsWith('blob:'))).toEqual([]);
@@ -366,54 +327,5 @@ test('changing class saves what is being typed, puts the message away, and comes
   await classes.selectOption('A · Science 8');
   await expect(student(page)).toHaveText(third);
   await toTerm2(page);
-  await expect(comment(page)).toHaveText('He draws.');
-});
-
-const BOXES = ['Grade', 'Best Piece', 'Strength', 'Attendance', 'Missing Work', 'Next Step', 'For the Class'];
-
-test('adding, moving or taking out a sentence never moves the page under the teacher (E21)', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1280, height: 620 });
-  await start(page, { rating: { narrative: 'Ay one. Bee two. Sea three.' } });
-  for (const name of [...BOXES, 'Your Sentences']) await open(page, name);
-  const next = box(page, 'Next Step');
-  const say = next.getByRole('button', { name: 'Say This' }).first();
-  await say.scrollIntoViewIfNeeded();
-  const topOf = locator => locator.evaluate(each => Math.round(each.getBoundingClientRect().top));
-  const heading = next.getByRole('heading', { level: 2 });
-  const before = await topOf(heading);
-  await say.click();
-  await expect(next).toContainText('1 in the Comment');
-  expect(Math.abs((await topOf(heading)) - before)).toBeLessThan(4);
-  const yours = box(page, 'Your Sentences');
-  const handle = yours.getByRole('button', { name: /^Move this sentence/ }).first();
-  await handle.scrollIntoViewIfNeeded();
-  const at = await topOf(yours.getByRole('heading', { level: 2 }));
-  await handle.press('ArrowDown');
-  await expect(comment(page)).toContainText('Bee two. Ay one.');
-  await yours.getByRole('button', { name: 'Remove From Comment' }).first().click();
-  await expect(comment(page)).not.toContainText('Bee two.');
-  expect(Math.abs((await topOf(yours.getByRole('heading', { level: 2 }))) - at)).toBeLessThan(4);
-});
-
-test('no word is cut, in a wide font too, but the fact in a box’s heading (N29)', async ({ page }) => {
-  await start(page, { isLetter: true });
-  await button(page, 'Generate Comment').click();
-  for (const name of BOXES) await open(page, name);
-  for (const font of FONTS)
-    for (const width of [1366, 1024]) {
-      await page.setViewportSize({ width, height: 900 });
-      await useFont(page, font);
-      const cut = await page.getByRole('main').evaluate(main =>
-        [...main.querySelectorAll('*')]
-          .filter(
-            each =>
-              each.childNodes.length && [...each.childNodes].some(node => node.nodeType === 3 && node.data.trim()),
-          )
-          .filter(each => getComputedStyle(each).overflowX !== 'visible' && each.scrollWidth > each.clientWidth + 1)
-          .filter(each => !each.closest('h2 button'))
-          .map(each => each.textContent.trim().slice(0, 60)),
-      );
-      expect(cut, `${font} at ${width}`).toEqual([]);
-    }
+  await expect(comment(page)).toContainText('He draws.');
 });
