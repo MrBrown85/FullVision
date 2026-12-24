@@ -113,3 +113,10 @@ button.name:hover {
     gap: var(--space-3);
   }
 }
+
+/* This one is told from the earlier ones by its fill. */
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+  }
+}

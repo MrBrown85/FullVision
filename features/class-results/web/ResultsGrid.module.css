@@ -87,3 +87,10 @@
     clip-path: inset(50%);
   }
 }
+
+/* Without its colour a count needs an edge, to look like something to press. */
+@media (forced-colors: active) {
+  .cell > button {
+    border: 1px solid ButtonBorder;
+  }
+}
