@@ -4,7 +4,7 @@ import { Icon } from './Icon.tsx';
 const NAMES = [
   'sidebar', 'help', 'person', 'letter', 'chevron', 'chevronSmall', 'sort', 'eye', 'search', 'filter', 'onlyOne',
   'student', 'copy', 'opensList', 'close', 'next', 'tray', 'camera', 'revise', 'edit', 'clear', 'send', 'observe',
-  'undo', 'missing', 'excused', 'results', 'late', 'lock', 'link', 'pin',
+  'undo', 'missing', 'excused', 'results', 'late', 'lock', 'link', 'pin', 'warning', 'rubric',
 ] as const; // prettier-ignore
 
 const meta = { component: Icon, args: { name: 'person' } } satisfies Meta<typeof Icon>;

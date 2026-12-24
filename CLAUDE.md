@@ -37,7 +37,7 @@ Demo Mode (`/login.html?demo=1`) runs with no Supabase. Every feature must work 
 
 ## Rules
 
-1. **Never test a migration against `gradebook-prod`.** Use a Supabase branch or `begin … rollback`. Before any change to prod, tell Colin in plain words what it does, what happens to existing data, and whether it can be undone. Attach the SQL, and apply only on his OK (`docs/migrations.md`).
+1. **Never test a migration against `gradebook-prod`.** Use a Supabase branch or `begin … rollback`. Show Colin the SQL first, and apply to prod only on his OK (`docs/migrations.md`).
 2. **Grade math changes and anything that deletes data need Colin's review.** Say so in the PR.
 3. **Grades always follow the class's grading style** (Proficiency / Letter / Both) through `shared/calc.ts` (`formatLevel`, `studentGradeSummary`). Never `toFixed` a level or format a grade outside it.
 4. **Demo Mode is the only sample data.** No Welcome Class, no seeded rows for signed-in teachers.

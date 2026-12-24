@@ -7,6 +7,7 @@ import { DaySection } from '../../../ui/DaySection.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import type { Feed } from '../model/feed.ts';
 import { tagTicked, typeTicked } from '../model/filters.ts';
+import { Page } from '../../../ui/Page.tsx';
 import { LABELS } from '../model/labels.ts';
 import { FindBar } from './FindBar.tsx';
 import type { FilterBy } from './ObservationCard.tsx';
@@ -37,30 +38,27 @@ export function Observations(props: {
   /** Resting on Open Concerns: the cards it would hide fade (ObservationCard.module.css). */
   const [isPreviewing, setIsPreviewing] = useState(false);
   return (
-    <div className={css['page']}>
-      <div ref={cards} className={css['column']} data-preview={isPreviewing || undefined}>
-        <h1 className={css['title']}>{LABELS.observations}</h1>
-        <div className={css['bar']}>
-          <button type="button" className={css['add']} onClick={event => props.onAdd(event.currentTarget)}>
-            + {LABELS.addObservation}
-          </button>
-          <a className={css['today']} href={props.todayPage}>
-            {LABELS.searchAndEdit}
-          </a>
-        </div>
-        <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
-        <Empty empty={feed.empty} />
-        <Days days={feed.days} by={by} onToggle={toggle} />
-        {feed.more && (
-          <p className={css['more']}>
-            {feed.more}
-            <button type="button" className={css['button']} onClick={showAndGo}>
-              {LABELS.showMore}
-            </button>
-          </p>
-        )}
+    <Page ref={cards} title={LABELS.observations} isFading={isPreviewing}>
+      <div className={css['bar']}>
+        <button type="button" className={css['add']} onClick={event => props.onAdd(event.currentTarget)}>
+          + {LABELS.addObservation}
+        </button>
+        <a className={css['today']} href={props.todayPage}>
+          {LABELS.searchAndEdit}
+        </a>
       </div>
-    </div>
+      <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
+      <Empty empty={feed.empty} />
+      <Days days={feed.days} by={by} onToggle={toggle} />
+      {feed.more && (
+        <p className={css['more']}>
+          {feed.more}
+          <button type="button" className={css['button']} onClick={showAndGo}>
+            {LABELS.showMore}
+          </button>
+        </p>
+      )}
+    </Page>
   );
 }
 
