@@ -177,7 +177,8 @@ struct AssignmentsDeletingTests {
     try await until { box.spoken.canPress("Cancel") }
     try box.spoken.press("Cancel")
     try await Task.sleep(for: .milliseconds(300))
-    #expect(try await deletes == 0 && marks(model, all) == before)
+    #expect(deletes == 0)
+    #expect(try await marks(model, all) == before)
 
     try box.spoken.press("Delete Rubric")
     try await until { try await door.rules.readDeletion(classId, rubricId: row.id) == nil }
