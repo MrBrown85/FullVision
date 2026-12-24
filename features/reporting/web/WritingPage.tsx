@@ -23,7 +23,7 @@ import { ReviewSheet } from './ReviewSheet.tsx';
 import { goToSettle } from './settle.ts';
 import { SourcesSheet } from './SourcesSheet.tsx';
 import { Toolbar } from './Toolbar.tsx';
-import { useKeys } from './useKeys.ts';
+import { isUnderSheet, useKeys } from './useKeys.ts';
 import { useTelling } from './useTelling.tsx';
 import type { PageProps } from './WriteComments.tsx';
 import css from './WriteComments.module.css';
@@ -68,7 +68,7 @@ function Written(props: Props & { readonly desk: Desk; readonly place: CommentPl
     lit,
     light,
     picked,
-    openBank: (part: BankOpened['part']) => setSheet({ part, gap: null }),
+    openBank: (part: BankOpened['part'], step = '') => setSheet({ part, gap: null, step }),
     openGrader: props.openGrader,
     addToBank: setOwning,
     studentName: shown.student.firstName || shown.student.name,
@@ -88,7 +88,7 @@ function Written(props: Props & { readonly desk: Desk; readonly place: CommentPl
               reports={page.reports}
               tab={tab}
               onTab={setTab}
-              onBank={(part, gap) => setSheet({ part, gap })}
+              onBank={(part, gap) => setSheet({ part, gap, step: '' })}
             />
             <Keeping at={owning} onClose={() => setOwning(null)} />
           </div>
@@ -149,7 +149,7 @@ function useDoing(
   // An earlier report's comment is not the one that would be approved.
   useKeys(event => {
     if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || tab) return;
-    if (document.querySelector('[role="dialog"]')) return;
+    if (isUnderSheet()) return;
     event.preventDefault();
     if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
     onApprove();

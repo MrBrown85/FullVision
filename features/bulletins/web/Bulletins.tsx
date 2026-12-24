@@ -3,7 +3,7 @@ import { letGoOfPictures } from '../../../data-api/bulletinFiles.ts';
 import { refreshBulletins } from '../../../data-api/bulletins.ts';
 import { openPreview } from '../../../data-api/preview.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { DaySection } from '../../../ui/DaySection.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
@@ -31,6 +31,8 @@ export function Bulletins(props: {
   readonly classId: ClassId;
   readonly ways: Ways;
   readonly asks: BulletinsAsked | null;
+  /** The one selected in the class list. */
+  readonly student: StudentId | null;
 }) {
   const { classId, ways, asks } = props;
   const page = useBulletins(classId);
@@ -49,7 +51,7 @@ export function Bulletins(props: {
   return (
     <div className={css['page']}>
       <div ref={column} className={css['column']}>
-        <Head classId={classId} page={page} ways={ways} />
+        <Head classId={classId} page={page} ways={ways} student={props.student} />
         {state !== 'missing' && (
           <>
             <Composer classId={classId} ref={composer} onRefused={cards.tell} />
@@ -95,11 +97,16 @@ function Feed(props: {
   ));
 }
 
-function Head(props: { readonly classId: ClassId; readonly page: BulletinsPage; readonly ways: Ways }) {
+function Head(props: {
+  readonly classId: ClassId;
+  readonly page: BulletinsPage;
+  readonly ways: Ways;
+  readonly student: StudentId | null;
+}) {
   const { classId, page, ways } = props;
-  /** As the first student. */
+  /** As the student selected in the class list, or else the first. */
   const viewAs = async (opener: HTMLElement) => {
-    const student = readStudents(classId, 'lastName')[0]?.id;
+    const student = props.student ?? readStudents(classId, 'lastName')[0]?.id;
     if (student) await openPreview(classId, student, opener, 'bulletins');
   };
   return (

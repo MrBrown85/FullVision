@@ -151,6 +151,7 @@ export const SAMPLE = [
   },
   { area: 'bulletins', fn: 'delete_bulletin', sql: `public.delete_bulletin('\${b.bulletin}', ${KEY})` },
   { area: 'bulletins', fn: 'list_bulletins', sql: `public.list_bulletins('\${b.course}')` },
+  { area: 'bulletins', fn: 'list_bulletin_seen', sql: `public.list_bulletin_seen('\${b.bulletin}')` },
   // Quizzes
   {
     area: 'quizzes',
