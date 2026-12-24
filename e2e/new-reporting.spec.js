@@ -32,7 +32,7 @@ async function openWith(page, comments, address = '/reports') {
     localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(Object.fromEntries(made)));
   }, comments);
   await page.goto(NEW_APP + address);
-  await expect(student(page)).toBeVisible();
+  await expect(student(page)).not.toHaveText('Write Comments'); // the heading until there is a student
 }
 const pick = async (page, name) => report(page).selectOption({ label: name });
 const reports = page => report(page).locator('option').allTextContents();
@@ -228,6 +228,15 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByRole('heading', { name: 'Teacher Comment' })).toHaveCount(0);
   });
 
+  test('a class with no students says so, under a heading', async ({ page }) => {
+    await openDemo(page);
+    await page.evaluate(() => localStorage.setItem('gb-students-sci8', '[]'));
+    await page.goto(NEW_APP + '/reports');
+    await expect(page.getByText('No students', { exact: true })).toBeVisible();
+    await expect(student(page)).toHaveText('Write Comments');
+    await expect(page.getByText(/Ready|Loading the Comment/)).toHaveCount(0);
+  });
+
   test('leaves cleanly, and is sound for a screen reader (N27 N63)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openWith(page, { 0: { 1: { narrative: 'Words.', approvedAt: APPROVED }, 2: { narrative: 'More.' } } });
@@ -314,6 +323,8 @@ test.describe('signed in', () => {
     await classes.selectOption({ label: 'Class sci9' });
     await page.waitForFunction(() => window.__held.length > 0);
     await expect(page.getByText(/-sci8 in/)).toHaveCount(0);
+    await expect(student(page)).toHaveText('Write Comments');
+    await expect(page.getByText('Loading the Comment')).toBeVisible();
     await expect(page.getByText('No comment yet')).toHaveCount(0);
     await expect(roster(page).getByText('No Comment')).toHaveCount(0);
     // Back before it lands, then its answer comes.
@@ -371,9 +382,28 @@ test.describe('signed in', () => {
     await expect(page.getByText('0 of 2 Ready')).toBeVisible();
   });
 
+  test('with no internet, counts what this device has, beside the line that says so', async ({ page }) => {
+    const cid = 'c1a55e00-0000-4000-8000-0000000c0b1f';
+    await openSignedIn(page, '/reports', false, [cid]);
+    await expect(main(page)).toContainText(`ana-${cid} in 1`);
+    await page.waitForFunction(id => localStorage.getItem(`gb-bundle-meta-${id}`), cid);
+    // Opened again with the server out of reach. The page itself still loads.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'onLine', { get: () => false });
+      window.__e2eFailReads = true;
+    });
+    await page.reload();
+    await expect(main(page)).toContainText(`ana-${cid} in 1`);
+    await expect(page.getByRole('status').filter({ hasText: /^Offline\. / })).toBeVisible();
+    await expect(page.getByText('0 of 2 Ready')).toBeVisible();
+    await pick(page, 'Report 3');
+    await expect(main(page)).toContainText('No comment yet');
+  });
+
   test('says a class did not load, never that a comment was not written, and Try Again brings it', async ({ page }) => {
     await openSignedIn(page, '/reports', true);
     await expect(page.getByRole('alert')).toContainText('Comments Didn’t Load');
+    await expect(student(page)).toHaveText('Write Comments');
     await expect(page.getByText(/No Comment|No comment yet|No students|Ready/)).toHaveCount(0);
     await page.evaluate(() => (window.__e2eFailReads = false));
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();
