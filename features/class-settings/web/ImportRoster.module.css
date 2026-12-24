@@ -129,6 +129,8 @@
 
 .cardHead > h2 {
   font-size: var(--text-lg);
+  /* The focus comes here to be read out. It isn’t a control, so it has no box round it. */
+  outline: none;
 }
 
 .card p {
