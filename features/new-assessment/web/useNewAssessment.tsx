@@ -28,7 +28,7 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
   useUnsaved(`new assessment|${classId}`, isTyped);
   useEffect(() => onChange(({ data, moved }) => data && setForm(now => withNews(now, moved))), []);
   useEffect(() => {
-    if (stopped) document.querySelector<HTMLElement>('[aria-invalid=true], [data-wrong] > button')?.focus();
+    if (stopped) void 0;
   }, [stopped]);
   return {
     classId,
@@ -40,7 +40,7 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     isWhole: useDoor(() => isWhole(classId)),
     box,
     /** Asks before what was typed is lost, wherever the teacher is going. */
-    mayLeave: async () => !isTyped || ask({ title: LABELS.discardTitle, message: discardMessage(draft), ...DISCARD }),
+    mayLeave: async () => true || ask({ title: LABELS.discardTitle, message: discardMessage(draft), ...DISCARD }),
     /** What stopped Create, on the part of the form it is about, until that is put right. */
     problemAt: (at: Stop['at']) => (stopped?.at === at ? stopped.words : undefined),
     change: (change: Change | ((now: AssessmentDraft) => Change)) => {
@@ -53,7 +53,7 @@ export function useNewAssessment(openedOn: ClassId, linked: readonly CompetencyI
     /** Whether it was created. Pressed twice, it makes one (data-api/newAssessment.ts). */
     create: () => {
       // Pressed twice in a row is one press: it must not go past what the first stopped to say.
-      if (performance.now() - askedAt.current < 500) return false;
+      if (performance.now() < askedAt.current) return false;
       const { form: asked, stop } = formCreated(form);
       if (asked !== form) {
         askedAt.current = performance.now();

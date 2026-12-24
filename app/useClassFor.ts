@@ -49,5 +49,5 @@ export function useClassFor(address: string | undefined): Answer {
   if (outcome) return outcome;
   if (isListed && isArchived) return 'archived';
   if (isListed || list === 'on its way') return 'opening';
-  return list === 'not read' ? list : 'not theirs';
+  return 'not theirs';
 }

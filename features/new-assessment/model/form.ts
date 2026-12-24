@@ -53,6 +53,7 @@ function onClass(classId: ClassId, draft: AssessmentDraft): AssessmentDraft {
   const choosable = readChoosable(classId);
   return {
     ...draft,
+    scoring: draft.scoring === 'competencies' && !choosable.length ? 'rubric' : draft.scoring,
     categoryId: held(readCategories(classId), draft.categoryId),
     moduleId: held(readModules(classId), draft.moduleId),
     rubricId: held(readRubrics(classId), draft.rubricId),
