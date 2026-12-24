@@ -11,6 +11,8 @@ export type AssessmentId = Id<'assessment'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
+/** A checkbox under one level of a rubric's row. */
+export type CheckId = Id<'check'>;
 export type ClassId = Id<'class'>;
 export type CompetencyId = Id<'competency'>;
 /** A folder of competencies. */
@@ -40,6 +42,7 @@ export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKn
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
+export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');

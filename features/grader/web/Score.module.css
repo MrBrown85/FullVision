@@ -1,0 +1,55 @@
+.card {
+  composes: surface from './Cards.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.about {
+  flex: 1 1 240px;
+}
+
+.name {
+  composes: name from './Cards.module.css';
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 120px;
+  height: 56px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--text-3xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.outOf {
+  color: var(--text-2);
+  font-size: var(--text-xl);
+}
+
+/* Holds its room, so a score's first digit moves nothing. */
+.percent {
+  min-width: 5ch;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}

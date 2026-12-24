@@ -4,7 +4,7 @@ import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { ResultsLook } from '../model/look.ts';
 import { FIRST_LOOK } from '../model/look.ts';
 import type { BodyProps } from './body.ts';
-import type { Observe, Ways } from './ClassResults.tsx';
+import type { Grade, Observe, Ways } from './ClassResults.tsx';
 import { ClassResults } from './ClassResults.tsx';
 
 interface Shown {
@@ -31,6 +31,7 @@ export function useClassResults(props: {
   readonly classId: ClassId;
   readonly ways: Ways;
   readonly observe: Observe;
+  readonly grade: Grade;
   readonly onMarked: BodyProps['onMarked'];
 }): {
   readonly panel: ReactNode;

@@ -5,10 +5,14 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Told } from '../model/act.ts';
 import { toldBack, toldOf, toldStands } from '../model/act.ts';
 
-/** What was just done, for as long as it can be taken back. */
-export function useOffer(classId: ClassId) {
+/** What was just done, for as long as it can be taken back. `onTold` puts away another message. */
+export function useOffer(classId: ClassId, onTold: () => void) {
   /** `give` offers back what the page rules say was just done (model/act.ts). */
-  const [last, give] = useState<Told | null>(null);
+  const [last, setLast] = useState<Told | null>(null);
+  const give = (told: Told | null) => {
+    if (told) onTold();
+    setLast(told);
+  };
   // Undone another way, or changed since: there is nothing left to take back.
   const isOver = useDoor(() => last !== null && !toldStands(last));
   /** Offers back the change just made. */

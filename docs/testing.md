@@ -26,7 +26,7 @@ npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
 - A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
-- To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit> --fails "<title>"` also runs a commit without the fix, where each test named must fail (`.github/workflows/proof.yml`). Never for a branch that must stay private.
+- To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit> --fails "<title>"` also runs a commit without the fix, where each test named must fail (`.github/workflows/proof.yml`). On GitHub the run itself ends green even when tests fail, so a red meant to be red never shows as a failed check on `main` or a pull request. Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).
 - CI fails a pull request that raises any count in `npm run debt` over main's. New code exports a name and its readers import it; nothing new goes on `window`. If a count must rise, say why in the pull request and ask Colin.

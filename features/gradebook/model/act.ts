@@ -21,7 +21,7 @@ import type { Place, Way } from './moves.ts';
 import { moved, NAME, wayOf } from './moves.ts';
 import type { RowTyped } from './rowTyping.ts';
 import { rowEdited, rowTyped } from './rowTyping.ts';
-import { boxStart, clearedWords, digitTyped, NO_GRADER, numberTyped, refusedWords, scoreTyped } from './typing.ts';
+import { boxStart, clearedWords, digitTyped, isForGrader, numberTyped, refusedWords, scoreTyped } from './typing.ts';
 
 const DOOR = {
   readAssessment,
@@ -75,6 +75,8 @@ export interface Pressed {
   /** The key was the grid's: nothing else should act on it. */
   readonly isTaken: boolean;
   readonly box: Box | null;
+  /** Edit Score on work with no box here: the screen opens the Grader on it. */
+  readonly opensGrader: boolean;
   /** Said beside the cell: what to press, or why nothing was saved. */
   readonly words: string;
   readonly isRefusal: boolean;
@@ -83,8 +85,17 @@ export interface Pressed {
   readonly told: Told | null;
 }
 
-const NOTHING: Pressed = { isTaken: false, box: null, words: '', isRefusal: false, goesDown: false, told: null };
+const NOTHING: Pressed = {
+  isTaken: false,
+  box: null,
+  opensGrader: false,
+  words: '',
+  isRefusal: false,
+  goesDown: false,
+  told: null,
+};
 const TAKEN: Pressed = { ...NOTHING, isTaken: true };
+const GRADER: Pressed = { ...TAKEN, opensGrader: true };
 
 /** Offers back the change just made. */
 export function toldOf(cell: Pick<Cell, 'classId'>, words: string, door: Pick<Acts, 'lastChange'> = DOOR): Told | null {
@@ -128,6 +139,7 @@ function after(saved: Saved | null, goesDown: boolean): Pressed {
 
 /** In Scores a digit opens the box, or the cell says what to press. No key means Edit Score: the box opens on the score. */
 function inScores(cell: Cell, assessment: Assessment, key: string | null, door: Acts): Pressed {
+  if (key === null && isForGrader(assessment)) return GRADER;
   const digit = key ?? '1';
   if (!/^[0-9]$/.test(digit)) return NOTHING;
   const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
@@ -160,6 +172,7 @@ function saved(
 }
 
 function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: string | null, door: Acts): Pressed {
+  if (key === null && (row.takes === 'nothing' || assessment.scoring === 'dibels')) return GRADER;
   const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
   const typed = key === null ? rowEdited(assessment, row, shown) : rowTyped(key, assessment, row, shown);
   if (!typed) return NOTHING;
@@ -169,15 +182,15 @@ function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: st
   return 'clears' in typed ? clear(at, row, assessment, door) : saved(typed, at, row, door);
 }
 
-/** Return, until there is a grader to open: what to do here instead. '1' is a score on any work that can be typed. */
-function onReturn(cell: Cell, assessment: Assessment, row: Column | undefined, door: Acts): Pressed {
+/** Why a score takes no typing, for a column typed down from its title. '1' is a score on any work that can be typed. */
+function whyNoBox(cell: Cell, assessment: Assessment, row: Column | undefined, door: Acts): Pressed {
   const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
   const typed = row ? rowTyped('1', assessment, row, shown) : digitTyped('1', assessment, shown);
-  return { ...TAKEN, words: typed && 'tip' in typed ? typed.tip : NO_GRADER };
+  return { ...TAKEN, words: typed && 'tip' in typed ? typed.tip : '' };
 }
 
 /** A key on a score. `rowId` is its column's in Competencies. A null key is Edit Score, from the cell's menu. Return and
-    Space are the grader's. */
+    Space open the Grader, so the screen asks here only while a column is typed down: `words` say why this one has no box. */
 export function keyPressed(
   view: View,
   cell: Cell,
@@ -189,10 +202,10 @@ export function keyPressed(
   if (!assessment) return NOTHING;
   const isReturn = key === 'Enter' || key === ' ';
   if (view === 'scores')
-    return isReturn ? onReturn(cell, assessment, undefined, door) : inScores(cell, assessment, key, door);
+    return isReturn ? whyNoBox(cell, assessment, undefined, door) : inScores(cell, assessment, key, door);
   const [columns = []] = door.readColumns(cell.classId, [cell.assessmentId], door.readRubricColumns(cell.classId), []);
   const row = columns.find(column => column.rowId === rowId);
-  if (isReturn) return onReturn(cell, assessment, row, door);
+  if (isReturn) return whyNoBox(cell, assessment, row, door);
   return row ? inCompetencies(cell, assessment, row, key, door) : NOTHING;
 }
 

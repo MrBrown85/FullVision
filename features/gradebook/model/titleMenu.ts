@@ -1,7 +1,8 @@
 // The menu on an assessment's title: what it offers, and in what words. And the words of what it does.
 import { LABELS } from './labels.ts';
 
-export type TitleAction = 'return' | 'results' | 'edit' | 'print' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
+export type TitleAction =
+  'return' | 'grade' | 'results' | 'edit' | 'print' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
 
 export interface TitleMenuLine {
   readonly id: TitleAction;
@@ -33,6 +34,7 @@ export function titleMenu({ toReturn, returned, hasMarkedBlanks, prints }: About
   if (returned) blanks.push({ id: 'takeBack', name: 'Take Back Returned Work…' });
   const back: TitleMenuLine[] = toReturn ? [{ id: 'return', name: returnName(toReturn) }] : [];
   const work: TitleMenuLine[] = [
+    { id: 'grade', name: 'Grade This Assessment' },
     { id: 'results', name: LABELS.viewResults },
     { id: 'edit', name: 'Edit Assessment Details' },
   ];

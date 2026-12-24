@@ -10,6 +10,7 @@ import { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflec
 import { _classRevisions } from '../shared/data-revisions.ts';
 import { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
+import { courseDayOf } from '../shared/data.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import { GraderQuiz } from '../shared/grader-quiz.ts';
 import { GraderWork } from '../shared/grader.ts';
@@ -75,7 +76,9 @@ interface Question {
   readonly asked: string;
 }
 
-const shortDay = (time: unknown): string => textOf(formatShortDate(textOf(time).slice(0, 10)));
+/** The class's own day: an evening in BC is already the next day in the time the server keeps. */
+const shortDay = (classId: ClassId, time: unknown): string =>
+  textOf(formatShortDate(courseDayOf(classId, textOf(time))));
 
 /** Null while the class takes no questions. */
 const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
@@ -87,7 +90,7 @@ const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
     return {
       studentId: toStudentId(question['enrollment_id']),
       assessmentId: toAssessmentId(question['assessment_id']),
-      asked: shortDay(time),
+      asked: shortDay(classId, time),
     };
   });
 });
@@ -113,7 +116,7 @@ function cameIn(classId: ClassId, studentId: StudentId, assessmentId: Assessment
   const photos = listOf(work['files']).length;
   return {
     how: work['on_paper'] ? 'paper' : byTeacher,
-    day: shortDay(work['sent_at'] || work['created_at']),
+    day: shortDay(classId, work['sent_at'] || work['created_at']),
     photos,
     what: textOf(WritingWork.words(work, `${photos} ${photos === 1 ? 'photo' : 'photos'}`, 0)),
   };
