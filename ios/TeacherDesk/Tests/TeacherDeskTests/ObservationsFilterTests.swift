@@ -44,14 +44,14 @@ struct ObservationsFilterTests {
     let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     let secret = try #require(model.cards.first { $0.isCovered })
-    model.toggle(secret)
+    model.acts.toggle(secret)
     try await model.read()
     let words = try #require(model.cards.first { $0.key == secret.key }).text
     #expect(!words.isEmpty)
     model.search = words
     try await model.read()
     #expect(model.cards.contains { $0.key == secret.key })
-    model.toggle(secret)
+    model.acts.toggle(secret)
     try await model.read()
     #expect(!model.cards.contains { $0.key == secret.key })
   }
@@ -177,12 +177,12 @@ struct ObservationsFilterTests {
     model.flipConcerns()
     try await settled(model) { $0.openConcerns }
     let secret = try #require(model.cards.first)
-    model.toggle(secret)
+    model.acts.toggle(secret)
     try await model.read()
     model.search = try #require(model.cards.first { $0.key == secret.key }).text
     try await model.read()
     #expect(model.cards.contains { $0.key == secret.key } && model.cardsGone == 1)
-    model.toggle(secret)
+    model.acts.toggle(secret)
     try await until { model.cardsGone == 2 }
     #expect(!model.cards.contains { $0.key == secret.key })
   }
@@ -254,20 +254,21 @@ struct ObservationsFilterTests {
     #expect(model.noMatch == nil)
   }
 
-  @Test func theMenuLinesAreDimmedElsewhereAndWhileLocked() async throws {
+  // Add Observation is there on every page.
+  @Test func theMenuLineIsDimmedWhileLeaving() async throws {
     let desk = try await PageInWindow.demoDesk(mac, setUp: PageInWindow.fewNotes)
     desk.place = .page(.observations)
     let page = PageInWindow(desk, showing: Lines())
     defer { page.close() }
-    func isLit(_ line: String) -> Bool { page.spoken.canPress(line) }
-    let lines = [Labels.addObservation, Labels.searchAndEdit]
-    try await until { lines.allSatisfy(isLit) }
+    func isLit() -> Bool { page.spoken.canPress(Labels.addObservation) }
+    try await until { isLit() }
     desk.isLeaving = true
-    try await until { !lines.contains(where: isLit) }
+    try await until { !isLit() }
     desk.isLeaving = false
-    try await until { lines.allSatisfy(isLit) }
+    try await until { isLit() }
     desk.place = .page(.gradebook)
-    try await until { !lines.contains(where: isLit) }
+    try page.spoken.press(Labels.addObservation)
+    try await until { desk.observing != nil }
   }
 }
 

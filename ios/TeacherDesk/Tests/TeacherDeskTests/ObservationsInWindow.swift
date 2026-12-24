@@ -45,7 +45,7 @@ extension PageInWindow {
     let none = Rules.NoteFilters(
       search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
     return try await desk.door.rules.readObservations(
-      try #require(desk.classId), asked: Rules.FeedAsked(limit: limit, uncovered: [], filters: none))
+      try #require(desk.classId), asked: Rules.FeedAsked(limit: limit, uncovered: [], filters: none, staying: []))
   }
 }
 

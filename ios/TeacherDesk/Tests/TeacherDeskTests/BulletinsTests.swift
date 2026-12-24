@@ -37,22 +37,15 @@ struct BulletinsTests {
     #expect(page.spoken.window.title == "FullVision — Bulletins")
   }
 
-  /// What the page can't do yet opens today's FullVision, at this class and this bulletin.
-  @Test func leadsToTodaysPage() async throws {
+  @Test func leadsToTheClassAsAStudentSeesItAndToTheLinkedWork() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.bulletins))
     defer { page.close() }
     try await page.shows("Lab safety form")
+    try page.spoken.press(Labels.viewAsStudent)
+    #expect(page.opened == ["https://fullvision.ca/bulletins?course=sci8"])
     let first = try #require(try await page.bulletinsRules().feed.sections.first?.cards.first).bulletin
-    let work = try #require(first.work)
-    let presses = [
-      Labels.write: "/bulletins?course=sci8&write=1", Labels.viewAsStudent: "/bulletins?course=sci8",
-      Labels.change: "/bulletins?course=sci8&seen=\(first.id.rawValue)",
-      work.title: "/assignments?course=sci8&open=\(work.id.rawValue)",
-    ]
-    for (name, address) in presses {
-      try page.spoken.press(name)
-      #expect(page.opened.last == "https://fullvision.ca" + address)
-    }
+    try page.spoken.press(try #require(first.work).title)
+    #expect(page.desk.place == .page(.assignments))
   }
 
   /// Through the rules, and as they write it: one they don't give is no link.
@@ -95,10 +88,9 @@ struct BulletinsTests {
     try await page.shows(Labels.pageOff)
     let empty = try #require(try await page.bulletinsRules().feed.empty)
     #expect(page.has(empty.title))
-    #expect(page.spoken.canPress(Labels.viewAsStudent) && page.spoken.canPress(Labels.write))
+    #expect(page.spoken.canPress(Labels.viewAsStudent) && page.spoken.canPress(Labels.addLink))
     try page.spoken.press(Labels.classSettings)
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened == ["https://fullvision.ca/dashboard?course=\(course)&manage=student-page"])
+    #expect(page.desk.place == .classSettings(try #require(page.desk.classId), tab: "student-page"))
   }
 
   /// With none posted the link is there, and it goes with the class's own switch, not with what the server said of the page.
@@ -121,7 +113,7 @@ struct BulletinsTests {
     mac.server.hold("list_bulletins")
     let page = PageInWindow(try await mac.signedIn(), at: .page(.bulletins))
     defer { page.close() }
-    try await page.shows(Labels.write)
+    try await page.shows(Labels.addLink)
     #expect(try await page.bulletinsRules().state == .coming)
     #expect(!page.has(Shared.tryAgain) && page.spoken.canPress(Labels.viewAsStudent))
     mac.server.letGo("list_bulletins")
