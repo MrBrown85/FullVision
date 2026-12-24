@@ -435,7 +435,7 @@ test('words still being typed for a form are saved when Back, a link or a reload
   await expect(part(page, 'text-block')).toContainText('Photo day is Friday.');
   // Reloading the tab, or closing it, takes it as suddenly.
   await page.getByRole('button', { name: /^Your Own Text/ }).click();
-  await page.getByLabel('Text', { exact: true }).fill('Photo day is Monday.');
+  await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Photo day is Monday.');
   await visit(page);
   await expect(part(page, 'text-block')).toContainText('Photo day is Monday.');
 });
