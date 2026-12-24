@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { sendHeld } from '../../../data-api/heldSave.ts';
 import type { CompetencyId } from '../../../data-api/ids.ts';
 import type { LevelNumber } from '../../../data-api/marks.ts';
 import type { LevelByHand as ByHand } from '../../../data-api/setLevel.ts';
@@ -56,7 +57,7 @@ function useSetting(id: CompetencyId, set: ByHand['set'], onClose: () => void) {
   const clear = () => {
     const undo = clearLevel(classId, studentId, id);
     onClose();
-    if (undo) say(LABELS.clearOverride, undo);
+    if (undo) say(LABELS.clearOverride, undo, { onGone: sendHeld });
   };
   return { level, setLevel, reason, setReason, problem, save, clear };
 }

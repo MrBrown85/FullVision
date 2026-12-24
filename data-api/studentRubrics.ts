@@ -7,7 +7,7 @@ import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
 import './layer.ts';
-import { getAssessmentWeight, nearestScoreLevel, rubricCriterionLevel } from '../shared/calc.ts';
+import { nearestScoreLevel, rubricCriterionAverage, rubricCriterionLevel } from '../shared/calc.ts';
 import { getRubricById } from '../shared/data-rubrics.ts';
 import { pieceOf } from './piece.ts';
 import { readPieceGroups } from './pieceGroups.ts';
@@ -32,18 +32,6 @@ export interface RubricLevels {
   readonly criteria: readonly CriterionRow[];
 }
 
-/** The mean of the scored ones, each counted its Factor times, as every average of levels is. */
-function meanOf(values: readonly (number | null)[], factors: readonly number[]): number {
-  let [sum, total] = [0, 0];
-  values.forEach((value, at) => {
-    if (value === null) return;
-    const factor = factors[at] ?? 1;
-    sum += factor * value;
-    total += factor;
-  });
-  return total > 0 ? sum / total : 0;
-}
-
 export const readRubricLevels = kept((classId: ClassId, studentId: StudentId): readonly RubricLevels[] =>
   readPieceGroups(classId, studentId, 'rubric')
     .filter(({ id }) => id && fieldsOf(getRubricById(classId, id))['id'])
@@ -51,7 +39,6 @@ export const readRubricLevels = kept((classId: ClassId, studentId: StudentId): r
       const used = pieces
         .map(piece => pieceOf(classId, piece) ?? {})
         .sort((a, b) => textOf(a['date']).localeCompare(textOf(b['date'])));
-      const factors = used.map(piece => getAssessmentWeight(piece));
       const criteria = listOf(fieldsOf(getRubricById(classId, id))['criteria'])
         .filter(Boolean)
         .map(fieldsOf);
@@ -77,7 +64,7 @@ export const readRubricLevels = kept((classId: ClassId, studentId: StudentId): r
                 value === null ? [] : [{ date: textOf(used[at]?.['date']), score: value }],
               ),
             ),
-            average: levelOf(classId, meanOf(values, factors)),
+            average: levelOf(classId, rubricCriterionAverage(classId, studentId, used, criterion)),
           };
         }),
       };

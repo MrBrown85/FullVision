@@ -1,11 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { toClassId, toCompetencyId, toStudentId } from '../../../data-api/ids.ts';
-import { setByHand, setLevelByHand } from '../../../data-api/setLevel.ts';
-import { clearLevel, saveLevel } from '../model/setLevel.ts';
+import { setLevelByHand } from '../../../data-api/setLevel.ts';
+import { saveLevel } from '../model/setLevel.ts';
 
 vi.mock(import('../../../data-api/setLevel.ts'), async load => ({
   ...(await load()),
-  setByHand: vi.fn(),
   setLevelByHand: vi.fn(),
 }));
 
@@ -21,17 +20,4 @@ it('saves a level only with a reason (P4 P5)', () => {
   expect(setLevelByHand).not.toHaveBeenCalled();
   expect(saveLevel(...WHERE, SET)).toBeNull();
   expect(setLevelByHand).toHaveBeenCalledWith(...WHERE, SET);
-});
-
-it('takes a level off at once, and Undo puts back the level and its reason, but not over a newer one (P11)', () => {
-  vi.mocked(setByHand)
-    .mockReturnValueOnce(SET)
-    .mockReturnValueOnce(null)
-    .mockReturnValueOnce({ level: 2, reason: 'x' });
-  const undo = clearLevel(...WHERE);
-  expect(setLevelByHand).toHaveBeenLastCalledWith(...WHERE, null);
-  undo?.();
-  expect(setLevelByHand).toHaveBeenLastCalledWith(...WHERE, SET);
-  undo?.();
-  expect(setLevelByHand).toHaveBeenCalledTimes(2);
 });

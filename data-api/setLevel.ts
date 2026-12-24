@@ -6,12 +6,14 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';
 import { levelOf } from './competencyLevels.ts';
 import { meaningsOf } from './competencyScores.ts';
+import { holdSave } from './heldSave.ts';
 import type { ClassId, CompetencyId, StudentId } from './ids.ts';
 import { competencyIdNow, studentIdNow } from './ids.ts';
 import './layer.ts';
 import { getSectionOverride, getSectionProficiencyRaw, roundLevel, setSectionOverride } from '../shared/calc.ts';
 import { levelOrderFor, PROF_LABELS } from '../shared/constants.ts';
 import { getSections } from '../shared/data-learning-map.ts';
+import { getOverrides, saveOverrides } from '../shared/data-overrides.ts';
 import type { LevelNumber } from './marks.ts';
 import { readStudents } from './students.ts';
 
@@ -63,6 +65,19 @@ export const readLevelByHand = kept((classId: ClassId, studentId: StudentId, id:
   };
 });
 
+/** The ids they go by now. Null when the student or the competency is gone, or the teacher may not. */
+function placeOf(classId: ClassId, studentId: StudentId, id: CompetencyId) {
+  const [student, competency] = [studentIdNow(studentId), competencyIdNow(id)];
+  const isKnown =
+    readStudents(classId, 'lastName').some(each => each.id === student) &&
+    listOf(getSections(classId)).some(each => fieldsOf(each)['id'] === competency);
+  return may(classId, 'edit') && isKnown ? { student, competency } : null;
+}
+
+/** The one cleared a moment ago, which Undo can still bring back. */
+let cleared: { readonly student: StudentId; readonly competency: CompetencyId; readonly drop: () => boolean } | null =
+  null;
+
 /** Sets it, or with null takes it off, and the level the scores give comes back. False when it can't be: the student or
  * the competency is gone, there is no reason, or the teacher may not. */
 export function setLevelByHand(
@@ -71,12 +86,39 @@ export function setLevelByHand(
   id: CompetencyId,
   set: SetByHand | null,
 ): boolean {
-  const [student, competency] = [studentIdNow(studentId), competencyIdNow(id)];
-  const isKnown =
-    readStudents(classId, 'lastName').some(each => each.id === student) &&
-    listOf(getSections(classId)).some(each => fieldsOf(each)['id'] === competency);
-  if (!may(classId, 'edit') || !isKnown || (set && !set.reason.trim())) return false;
+  const place = placeOf(classId, studentId, id);
+  if (!place || (set && !set.reason.trim())) return false;
+  const { student, competency } = place;
+  if (cleared && studentIdNow(cleared.student) === student && competencyIdNow(cleared.competency) === competency) {
+    cleared.drop(); // this one is newer
+    cleared = null;
+  }
   // It is sent by the outbox, and the sync dot says if it can't be.
   setSectionOverride(classId, student, competency, set?.level ?? 0, set?.reason.trim() ?? '');
   return true;
+}
+
+/** This student's levels set by hand, with this one in its place or, with null, left out. On this device only. */
+function keepSet(classId: ClassId, student: StudentId, competency: CompetencyId, set: unknown): void {
+  const all = fieldsOf(getOverrides(classId));
+  const { [competency]: _gone, ...rest } = fieldsOf(all[student]);
+  saveOverrides(classId, { ...all, [student]: set ? { ...rest, [competency]: set } : rest });
+}
+
+/** Clears it at once. It is sent when its message goes (heldSave.ts, `sendHeld`), so the way back that this answers with
+ * keeps the date it was set, which says the reports it counts in. Null when there is none to clear. */
+export function clearLevelByHand(classId: ClassId, studentId: StudentId, id: CompetencyId): (() => void) | null {
+  const place = placeOf(classId, studentId, id);
+  const was = place && getSectionOverride(classId, place.student, place.competency);
+  if (!was) return null;
+  const drop = holdSave(() => setLevelByHand(classId, studentId, id, null));
+  keepSet(classId, place.student, place.competency, null);
+  cleared = { ...place, drop };
+  return () => {
+    if (!drop()) return;
+    cleared = null;
+    const [student, competency] = [studentIdNow(studentId), competencyIdNow(id)];
+    // One that has come from the server since stays.
+    if (!getSectionOverride(classId, student, competency)) keepSet(classId, student, competency, was);
+  };
 }

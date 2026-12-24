@@ -2399,6 +2399,28 @@ export function categoryCourseShares(cid: string, studentId: string) {
   return out;
 }
 
+/** One rubric criterion's level for a student over several assessments: the
+ * mean of its levels, each counted its assessment's Factor times. 0 when none
+ * is scored.
+ **/
+export function rubricCriterionAverage(
+  cid: string,
+  studentId: string,
+  assessments: CalcAssessment[],
+  criterion: CalcRubric,
+): number {
+  let sum = 0;
+  let factors = 0;
+  assessments.forEach(assessment => {
+    const level = rubricCriterionLevel(cid, studentId, assessment, criterion);
+    if (level == null) return;
+    const factor = getAssessmentWeight(assessment);
+    sum += factor * level;
+    factors += factor;
+  });
+  return factors > 0 ? sum / factors : 0;
+}
+
 /* One rubric criterion's level for a student on one assessment, on the
    0–4 scale (its points as a share of its top value), or null when the
    criterion has no score or the work is excused or not submitted. */
@@ -3213,10 +3235,14 @@ export function setSectionOverride(
   if (!overrides[studentId]) overrides[studentId] = {};
   if (level > 0 && reason) {
     const raw = getSectionProficiencyRaw(cid, studentId, sectionId);
+    const was = overrides[studentId][sectionId];
     overrides[studentId][sectionId] = {
       level: level,
       reason: reason,
-      date: typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10),
+      // It keeps its first date until the level itself changes (docs/decisions/2026-12-23-how-the-other-pages-work.md).
+      date:
+        (was && was.level === level && was.date) ||
+        (typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10)),
       // 0 when the section has no scored work: nothing was calculated.
       calculated: _oneDecimal(raw),
     };
