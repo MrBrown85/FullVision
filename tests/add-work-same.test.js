@@ -202,7 +202,9 @@ it('takes each short and long month for a date, and no name that only starts lik
 it('leaves out a student graded with a group, and never gives their file to a classmate (B5 G10)', async () => {
   const mine = await rebuilt(PILE, MINE.grouped);
   expect(mine.rows).toHaveLength(6);
-  expect(mine).toEqual(await todays(PILE, TODAYS.grouped));
+  // The new page says up front why some of the class isn't listed; today's says it only once a file names one of them.
+  const today = await todays(PILE, TODAYS.grouped);
+  expect(mine).toEqual({ ...today, about: `${today.about} · 2 are graded with a group on this assessment` });
 });
 
 it('has nobody to show for a draft, a reading benchmark, or a piece that isn’t there', () => {

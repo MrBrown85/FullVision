@@ -264,11 +264,12 @@ const note = shown => {
       REACHED.add(says.endsWith('needs a name.') ? 'no name' : says.replace(/^.* (needs|ends before|overlap).*/, '$1'));
 };
 
-/** The one other difference: Save Terms is not greyed when only Also Use In changed (class-settings-parity.md, "Bugs today, not to
+/** The other differences: the foot has the page's name as its tab does, Reporting, and Save Terms is not greyed when only Also Use In changed (class-settings-parity.md, "Bugs today, not to
     copy"). Everything today can save, the new one can. */
 function expectedOf(today, draft) {
   const isAlsoOnly = !draft.isChanged && today.also.some(([, , isOn]) => isOn);
-  return { ...today, canSave: isAlsoOnly ? today.foot !== '' && !today.rows.some(row => row[3]) : today.canSave };
+  const foot = today.foot.replace('the Reports page', 'the Reporting page');
+  return { ...today, foot, canSave: isAlsoOnly ? today.foot !== '' && !today.rows.some(row => row[3]) : today.canSave };
 }
 
 function seed(cid, saved, ratings) {

@@ -127,7 +127,8 @@ it(`does as today for two or three classes in one save, on ${RUNS} made-up saves
   initData = async () => {}; // these are only in memory. tests/class-settings-save-terms.test.js has the loading
   const several = fc.array(madeUpClass, { minLength: 2, maxLength: 3 });
   let saves = 0;
-  const same = fc.asyncProperty(several, fc.constantFrom(...Object.keys(TYPED)), async (made, typed) => {
+  const typing = fc.constantFrom(...Object.keys(TYPED));
+  const check = async (made, typed) => {
     const run = (saves += 1);
     const terms = typedOf(TYPED[typed]);
     const seeded = who => made.map((each, i) => (seedClass(`${who}${run}-${i}`, each), `${who}${run}-${i}`));
@@ -147,12 +148,20 @@ it(`does as today for two or three classes in one save, on ${RUNS} made-up saves
     expect(counts).toEqual(students.filter(Boolean));
     if (students.every(Boolean)) reached.add(`grades moving in each of ${made.length}`);
     if (students.some(Boolean) && !students.every(Boolean)) reached.add('grades moving in some');
-  });
+  };
+  const same = fc.asyncProperty(several, typing, check);
+  // Three classes that all move is rare by chance (about one save in 600): three of the same class move together.
+  const alike = fc.asyncProperty(
+    madeUpClass.map(one => [one, one, one]),
+    typing,
+    check,
+  );
   const wanted = ['grades moving in each of 2', 'grades moving in each of 3', 'grades moving in some'];
   try {
     await fc.assert(same, { numRuns: RUNS });
     const unreached = () => wanted.filter(name => !reached.has(name));
-    for (let more = 0; more < 10 && unreached().length; more++) await fc.assert(same, { numRuns: 100 });
+    for (let more = 0; more < 10 && unreached().length; more++)
+      await fc.assert(reached.has(wanted[1]) ? same : alike, { numRuns: 100 });
     expect(unreached()).toEqual([]);
   } finally {
     initData = load;

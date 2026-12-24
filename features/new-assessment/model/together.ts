@@ -104,12 +104,19 @@ export function withGroupCount(
   return { ...next, groups: [...together.groups, ...more].slice(0, groupCount) };
 }
 
-/** "2 groups of 7, 2 of 8 · 30 students" */
-export function sizeWords({ groupCount }: WorkTogether, students: number): string {
-  const each = Math.floor(students / groupCount);
-  const over = students % groupCount;
-  const first = `${countOf(groupCount - over, 'group')} of ${each}`;
-  return `${over ? `${first}, ${over} of ${each + 1}` : first} · ${countOf(students, 'student')}`;
+/** "2 groups of 7, 2 of 8 · 30 students": the groups made, or with nobody in one yet, what dealing them would make. */
+export function sizeWords({ groupCount, groups }: WorkTogether, students: number): string {
+  const made = groups.map(({ length }) => length).filter(Boolean);
+  const dealtOut = Array.from({ length: groupCount }, (_, at) => Math.floor((students + at) / groupCount));
+  const sizes = made.length ? made : dealtOut;
+  const said = [...new Set(sizes)]
+    .sort((a, b) => a - b)
+    .map((size, at) => {
+      const count = sizes.filter(each => each === size).length;
+      return `${at ? count : countOf(count, 'group')} of ${size}`;
+    });
+  const inAll = sizes.reduce((sum, size) => sum + size, 0);
+  return `${said.join(', ')} · ${countOf(inAll, 'student')}`;
 }
 
 export interface TeamCard {
