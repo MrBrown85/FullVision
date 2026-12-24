@@ -22,7 +22,7 @@ async function openWithQuiz(page) {
       window._supabase.rpc = async (name, params) => {
         const piece = params?.p_assessment_id;
         if (name === 'list_course_feedback') return ok({ markup: [], reflections: [] });
-        if (name.startsWith('list_quiz') && [quiz, plain].includes(piece))
+        if (['list_quiz', 'list_quiz_tries'].includes(name) && [quiz, plain].includes(piece))
           window.__asked.push(`${name} ${piece === quiz ? 'quiz' : 'plain'}`);
         if (name === 'list_quiz')
           return ok({ quiz: piece === quiz ? { tries: 1, counts: 'best' } : null, questions: [], archived: [] });
@@ -34,7 +34,7 @@ async function openWithQuiz(page) {
         return answer;
       };
       window.__answer = () =>
-        window.__answers.push({ enrollment_id: student, sent: 1, tries: [{ ...sent, answers: [] }] });
+        (window.__answers = [{ enrollment_id: student, sent: 1, tries: [{ ...sent, answers: [] }] }]);
     },
     [quiz, plain, seed.students[0].id],
   );
@@ -53,6 +53,9 @@ async function openWithQuiz(page) {
 test('left open, it counts a quiz answered since as the class changes (C8)', async ({ page }) => {
   const { answer, change } = await openWithQuiz(page);
   await answer();
+  // Not asked for yet, so not counted.
+  await change();
+  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade, /);
   await page.clock.fastForward(125_000);
   await change();
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^5 to grade, /);
