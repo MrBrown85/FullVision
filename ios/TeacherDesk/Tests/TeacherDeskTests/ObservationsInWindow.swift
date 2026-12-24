@@ -5,13 +5,16 @@ import Testing
 @testable import TeacherKit
 
 extension PageInWindow {
-  /// What the keyboard is on, by its name.
-  var keyboardOn: String? {
-    let part = spoken.window.accessibilityFocusedUIElement as? NSObject
-    let name = NSSelectorFromString("accessibilityLabel")
-    guard let part, part.responds(to: name) else { return nil }
-    return part.perform(name)?.takeUnretainedValue() as? String
+  /// Observations by itself, once its first notes are up, on a model the test holds.
+  static func filtering(_ mac: OneMac) async throws -> (PageInWindow, ObservationsModel) {
+    let desk = try await demoDesk(mac)
+    let model = ObservationsModel(desk, try #require(desk.classId))
+    let page = PageInWindow(desk, showing: ObservationsFeed(model: model))
+    try await page.shows(Rules.ObservationsLabels.showMore)
+    return (page, model)
   }
+
+  var keyboardOn: String? { spoken.window.keyboardOn }
 
   func putKeyboard(on name: String) throws {
     func named(_ part: NSObject) -> NSObject? {
@@ -29,5 +32,15 @@ extension PageInWindow {
       search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
     return try await desk.door.rules.readObservations(
       try #require(desk.classId), asked: Rules.FeedAsked(limit: limit, uncovered: [], filters: none))
+  }
+}
+
+extension NSWindow {
+  /// What the keyboard is on, by its name.
+  var keyboardOn: String? {
+    let part = accessibilityFocusedUIElement as? NSObject
+    let name = NSSelectorFromString("accessibilityLabel")
+    guard let part, part.responds(to: name) else { return nil }
+    return part.perform(name)?.takeUnretainedValue() as? String
   }
 }

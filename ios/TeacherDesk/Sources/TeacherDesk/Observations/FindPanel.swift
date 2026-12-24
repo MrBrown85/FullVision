@@ -23,6 +23,8 @@ struct FindPanel: View {
   @State private var lists: Rules.NoteLists?
   @State private var typed = ""
   @State private var chosen: Choice?
+  /// The keyboard is on From, To or a date: Space is theirs.
+  @FocusState private var isOnDay: Bool
 
   var body: some View {
     VStack(spacing: 0) {
@@ -30,7 +32,10 @@ struct FindPanel: View {
         .textFieldStyle(.roundedBorder)
         .accessibilityLabel(Labels.searchTags)
         .padding(Look.space2)
-      list
+      list.reads(Asked(typed: typed, version: model.desk.version)) {
+        let now = try await model.desk.door.rules.noteLists(model.classId, typed: typed)
+        if !Task.isCancelled { lists = now }
+      }
       Divider()
       HStack {
         Spacer()
@@ -42,10 +47,8 @@ struct FindPanel: View {
     .frame(width: 300)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.filter)
-    .task(id: Asked(typed: typed, version: model.desk.version)) {
-      let now = try? await model.desk.door.rules.noteLists(model.classId, typed: typed)
-      if let now, !Task.isCancelled { lists = now }
-    }
+    // The box chosen may have gone from the list, and Space would tick it unseen.
+    .onChange(of: typed) { chosen = nil }
   }
 
   private var list: some View {
@@ -58,8 +61,11 @@ struct FindPanel: View {
         Section(Labels.date) {
           ForEach(lists.dates, id: \.id) { box(.date($0.id), $0.name) }
           if model.filters.date == .custom {
-            DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
-            DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
+            Group {
+              DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
+              DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
+            }
+            .focused($isOnDay)
           }
         }
         Section(Labels.context) { ForEach(lists.contexts, id: \.id) { box(.context($0.id), $0.name) } }
@@ -71,7 +77,7 @@ struct FindPanel: View {
     // With the bar above it and the foot, this keeps it inside a window 600 points high.
     .frame(height: 320)
     .onKeyPress(.space) {
-      guard let chosen else { return .ignored }
+      guard !isOnDay, let chosen else { return .ignored }
       tick(chosen)
       return .handled
     }

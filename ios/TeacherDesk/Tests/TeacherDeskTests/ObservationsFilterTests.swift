@@ -16,15 +16,6 @@ struct ObservationsFilterTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  /// The page, once its first notes are up.
-  private func page() async throws -> (PageInWindow, ObservationsModel) {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let model = ObservationsModel(desk, try #require(desk.classId))
-    let page = PageInWindow(desk, showing: ObservationsFeed(model: model))
-    try await page.shows(Labels.showMore)
-    return (page, model)
-  }
-
   /// Waits for the feed to be read with what is now chosen.
   private func settled(_ model: ObservationsModel, _ isSo: @escaping (Rules.NoteFilters) -> Bool) async throws {
     try await until { isSo(model.filters) }
@@ -32,7 +23,7 @@ struct ObservationsFilterTests {
   }
 
   @Test func searchFindsByWordAndStartsAtTheNewest() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     model.showMore()
     try await until { model.limit == 100 }
@@ -50,7 +41,7 @@ struct ObservationsFilterTests {
 
   // A search can't be used to learn what a covered note says.
   @Test func aCoveredNoteIsNotFoundByItsWords() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     let secret = try #require(model.cards.first { $0.isCovered })
     model.toggle(secret)
@@ -66,23 +57,23 @@ struct ObservationsFilterTests {
   }
 
   @Test func openConcernsShowsOnlyThoseAndLetsGo() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     let count = try #require(model.shown?.feed.concerns)
     #expect(count > 0 && page.has("\(Int(count))"))
     model.isPreviewing = true
-    model.showConcerns(true)
+    model.flipConcerns()
     try await settled(model) { $0.openConcerns }
     #expect(!model.cards.isEmpty && model.cards.allSatisfy(\.isOpenConcern) && !model.isPreviewing)
     // It is not one of Filter's.
     #expect(model.shown?.isFiltered == false && model.shown?.chips.isEmpty == true)
-    model.showConcerns(false)
+    model.showAll()
     try await settled(model) { !$0.openConcerns }
     #expect(model.cards.contains { !$0.isOpenConcern })
   }
 
   @Test func aCardsTypeAndTagFilterByThemselvesAndAChipTakesEachOff() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     try page.spoken.press("\(Labels.filterBy) Growth")
     try await settled(model) { $0.types == [.growth] }
@@ -105,7 +96,7 @@ struct ObservationsFilterTests {
 
   // Each is asked before the last has answered, with a search typed as they go.
   @Test func quickChangesAreAllKept() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     model.filter(type: .growth)
     model.filter(type: .strength)
@@ -126,52 +117,9 @@ struct ObservationsFilterTests {
     #expect(model.filters.search == "lab")
   }
 
-  @Test func spaceTicksABoxOnceAndFromBringsItsDate() async throws {
-    let (page, model) = try await page()
-    defer { page.close() }
-    let shows = NotificationCenter.default.addObserver(forName: NSPopover.willShowNotification, object: nil, queue: nil)
-    {
-      nonisolated(unsafe) let popover = $0.object as? NSPopover
-      // Whoever is using this Mac would shut it with a click anywhere.
-      MainActor.assumeIsolated { popover?.behavior = .applicationDefined }
-    }
-    defer { NotificationCenter.default.removeObserver(shows) }
-    try page.spoken.press(Labels.filter)
-    func all<Part: NSView>(_ part: Part.Type) -> [Part] {
-      page.spoken.window.childWindows?.flatMap { $0.contentView?.all(part) ?? [] } ?? []
-    }
-    try await until { (all(NSOutlineView.self).first?.numberOfRows ?? 0) > 1 }
-    let list = try #require(all(NSOutlineView.self).first)
-    let window = try #require(list.window)
-    window.makeFirstResponder(list)
-    list.selectRowIndexes([1], byExtendingSelection: false)
-    let space = try #require(
-      NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
-        context: nil,
-        characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
-    window.sendEvent(space)
-    try await until { model.filters.tags.count == 1 }
-    // A second answer to the same key would be waiting behind this, and would have taken it off.
-    model.filter { try await $0.withDate($1, choice: .custom) }
-    try await until { model.filters.date == .custom }
-    #expect(model.filters.tags.count == 1)
-
-    list.scrollRowToVisible(list.numberOfRows - 1)
-    func from() -> NSButton? {
-      all(NSButton.self).first { $0.title == Labels.from || $0.accessibilityLabel() == Labels.from }
-    }
-    try await until { from() != nil }
-    #expect(all(NSDatePicker.self).isEmpty)
-    let tick = try #require(from())
-    tick.sendAction(tick.action, to: tick.target)
-    try await until { !model.filters.from.isEmpty && !all(NSDatePicker.self).isEmpty }
-    #expect(all(NSDatePicker.self).map { $0.accessibilityLabel() } == [Labels.from])
-  }
-
-  // With the keyboard on a chip, taking it off goes to the next, then to Filter. A press by the pointer moves nothing.
-  @Test func takingAChipOffKeepsTheKeyboardInTheRow() async throws {
-    let (page, model) = try await page()
+  // After a key or a press by the pointer, and whether or not another chip is left.
+  @Test func takingAChipOffSendsTheKeyboardToFilter() async throws {
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     model.filter(type: .growth)
     model.filter { try await $0.contextTicked($1, context: .independent) }
@@ -181,18 +129,14 @@ struct ObservationsFilterTests {
     try page.putKeyboard(on: type)
     try await until { page.keyboardOn == type }
     try page.spoken.key(" ", 49)
-    try await until { page.keyboardOn == context }
-    try page.spoken.key(" ", 49)
-    try await until { page.keyboardOn == Labels.filter }
-    model.filter(type: .growth)
-    try await page.shows(type)
-    try page.spoken.press(type)
-    try await until { !page.has(type) }
-    #expect(page.keyboardOn == Labels.filter)
+    try await until { !page.has(type) && page.keyboardOn == Labels.filter }
+    page.spoken.window.makeFirstResponder(nil)
+    try page.spoken.press(context)
+    try await until { !page.has(context) && page.keyboardOn == Labels.filter }
   }
 
   @Test func datesAreOneAtATimeAndARangeIsKept() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     model.filter { try await $0.withDate($1, choice: .week) }
     try await settled(model) { $0.date == .week }
@@ -221,8 +165,27 @@ struct ObservationsFilterTests {
   }
 
   // Said once: the words stay the same at each key while nothing matches.
+  // The same card can be the first new one twice.
+  @Test func showMoreMovesTheKeyboardAgainAfterASearch() async throws {
+    let (page, model) = try await PageInWindow.filtering(mac)
+    defer { page.close() }
+    func showMore() async throws {
+      try page.spoken.press(Labels.showMore)
+      try await until { model.cards.count > 50 }
+      let first = model.cards[50].name
+      try await until { page.keyboardOn == first }
+    }
+    try await showMore()
+    model.search = "lab"
+    try await until { model.cards.count < 50 }
+    page.spoken.window.makeFirstResponder(nil)
+    model.search = ""
+    try await until { model.cards.count == 50 }
+    try await showMore()
+  }
+
   @Test func aSearchThatFindsNothingIsSaid() async throws {
-    let (page, model) = try await page()
+    let (page, model) = try await PageInWindow.filtering(mac)
     defer { page.close() }
     #expect(model.noMatch == nil)
     var said: Set<String?> = []

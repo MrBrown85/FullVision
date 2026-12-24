@@ -70,26 +70,28 @@ struct FindBar: View {
         isOn: Binding {
           !hasConcernsOnly
         } set: { _ in
-          model.showConcerns(false)
+          model.showAll()
         })
       Toggle(
         isOn: Binding {
           hasConcernsOnly
-        } set: {
-          model.showConcerns($0)
+        } set: { _ in
+          model.flipConcerns()
         }
       ) {
         HStack(spacing: 6) {
           Text(Labels.openConcerns)
-          if let count = model.shown?.feed.concerns, count > 0 {
-            Text("\(Int(count))")
-              .font(.system(size: Look.textXs, weight: .bold))
-              .monospacedDigit()
-              .foregroundStyle(Look.demoPillText)
-              .padding(.horizontal, 5)
-              .frame(minWidth: 18, minHeight: 18)
-              .background(Look.demoPillBg, in: .capsule)
-          }
+          // Its room is kept when there are none, so the row stays still.
+          let count = model.shown?.feed.concerns ?? 0
+          Text("\(Int(count))")
+            .font(.system(size: Look.textXs, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(Look.demoPillText)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Look.demoPillBg, in: .capsule)
+            .opacity(count > 0 ? 1 : 0)
+            .accessibilityHidden(count == 0)
         }
       }
       .help(hasConcernsOnly ? Labels.showingConcerns : Labels.showConcerns)

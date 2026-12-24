@@ -10,7 +10,7 @@ struct ObservationsFeed: View {
   @State private var first: String?
   /// The card with the keyboard.
   @FocusState private var at: String?
-  /// Show More was pressed: how many cards there were.
+  /// Show More has asked for more: how many cards there were.
   @State private var before: Int?
 
   private static let width: CGFloat = 860
@@ -52,6 +52,11 @@ struct ObservationsFeed: View {
     }
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { Task { await model.added(note) } }
+    }
+    .onChange(of: model.limit) { was, now in
+      before = (now ?? 0) > (was ?? 0) ? model.cards.count : nil
+      // A search or a filter starts again at the newest, and Show More may bring the same card first.
+      if now == nil { first = nil }
     }
     .onChange(of: model.shown) {
       // The keyboard goes to the first of the new ones, on the answer to that press and no later one.
@@ -101,7 +106,6 @@ struct ObservationsFeed: View {
       HStack(spacing: Look.space3) {
         Text(feed.more).font(.system(size: Look.textSm)).foregroundStyle(Look.text3)
         Button(Labels.showMore) {
-          before = model.cards.count
           model.showMore()
         }
       }

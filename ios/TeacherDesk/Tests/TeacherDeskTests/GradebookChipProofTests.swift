@@ -58,6 +58,8 @@ struct GradebookChipProofTests {
     try await until { page.panel == nil }
     try page.click(NSPoint(x: page.chips[0].midX, y: page.chips[0].midY))
     try await until { page.sheet?.pieces.count == all && page.chips.isEmpty }
+    // On the web the keyboard goes to Filter after a click too.
+    try await until { page.grid?.window?.keyboardOn == Rules.GradebookLabels.filter }
   }
 
   // B12: a chip that doesn't fit is left off whole, never cut. One always shows, on a line below if it must.

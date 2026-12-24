@@ -91,7 +91,7 @@ final class ObservationsModel {
   /// didn't load says so itself.
   var noMatch: String? {
     guard filters != opened?.filters, let empty = shown?.feed.empty, !empty.canTryAgain else { return nil }
-    return "\(empty.title). \(empty.hint)"
+    return [empty.title, empty.hint].filter { !$0.isEmpty }.joined(separator: ". ")
   }
 
   /// What is typed. A new search starts again at the newest, as a new filter does.
@@ -121,12 +121,15 @@ final class ObservationsModel {
   func filter(type: Rules.ObservationType) { filter { try await $0.typeTicked($1, type: type) } }
   func filter(tag: Door.TagId) { filter { try await $0.tagTicked($1, id: tag) } }
 
-  /// Show: All, or only the open concerns.
-  func showConcerns(_ isOn: Bool) {
+  func showAll() { showConcerns { _ in false } }
+  /// Only the open concerns or, pressed again, everything.
+  func flipConcerns() { showConcerns { !$0 } }
+
+  private func showConcerns(_ change: @escaping @MainActor (Bool) -> Bool) {
     isPreviewing = false
     filter { _, now in
       var next = now
-      next.openConcerns = isOn
+      next.openConcerns = change(now.openConcerns)
       return next
     }
   }
