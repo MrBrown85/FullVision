@@ -19,6 +19,7 @@ const DARKER = [
   'LevelPill .pill',
   "Levels .levels button[data-on='suggested']",
   'LineRow .advice[data-level] b',
+  'LineRow .columns[data-stacked] .legend',
   'Links .tag[data-level]',
   'PieceMarks .score b[data-level]',
   'Readings .level',
