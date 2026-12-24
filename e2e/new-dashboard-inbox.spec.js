@@ -34,6 +34,7 @@ async function open(page, { submissions = [], questions = [], stopped = [], chan
       window.__bulletins = { bulletins: [note], can_see: 2, no_card: 0, paused: 0, page_on: true, more: false };
       window.__asks = [];
       window.__flags = [];
+      const onPaper = []; // kept, as the server keeps them, for every later read
       const ask = window._supabase.rpc;
       window._supabase.rpc = async (name, params) => {
         window.__asks.push(name);
@@ -41,10 +42,21 @@ async function open(page, { submissions = [], questions = [], stopped = [], chan
         if (name === 'list_course_feedback')
           return { data: { course: { reflect_on_feedback: true }, markup: [], reflections: questions }, error: null };
         if (name === 'list_bulletins') return { data: structuredClone(window.__bulletins), error: null };
+        if (name === 'mark_handed_in_paper') {
+          const { p_assessment_id: assessment_id, p_enrollment_ids: ids } = params;
+          const [sent_at, version] = [new Date().toISOString(), 1];
+          const made = ids.map(enrollment_id => ({
+            ...{ id: crypto.randomUUID(), assessment_id, enrollment_id, version, state: 'sent', sent_by: 'teacher' },
+            ...{ on_paper: true, is_late: false, note: null, created_at: sent_at, sent_at, files: [] },
+          }));
+          onPaper.push(...made);
+          return { data: { result: 'sent', marked: made.length, submissions: made }, error: null };
+        }
         const answer = await ask(name, params);
-        if (name === 'list_course_submissions_since')
-          for (const at of JSON.parse(sessionStorage.getItem('e2e-stopped')) ?? stopped)
-            answer.data.assessments[at].after_due = 'stop';
+        if (name !== 'list_course_submissions_since') return answer;
+        answer.data.submissions = [...answer.data.submissions, ...onPaper];
+        for (const at of JSON.parse(sessionStorage.getItem('e2e-stopped')) ?? stopped)
+          answer.data.assessments[at].after_due = 'stop';
         return answer;
       };
     },
@@ -199,8 +211,13 @@ test('Handed In on Paper from an open stack takes the name out of Not In and add
   await page.getByRole('menuitem', { name: 'Handed In on Paper' }).click();
   await expect(pages).toHaveCount(2);
   await expect(button(inbox(page), 'Bob Baker')).toHaveCount(0);
+  // From the server's own list, with nothing left here to send.
+  await expect.poll(() => page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
   const kept = await page.evaluate(
-    ([cid, sid, aid]) => getStudentSubmission(cid, sid, aid)?.on_paper,
+    async ([cid, sid, aid]) => {
+      await window.refreshStudentWork(cid, { force: true });
+      return getStudentSubmission(cid, sid, aid)?.on_paper;
+    },
     [CID, id(12), id(1000)],
   );
   expect(kept).toBe(true);
