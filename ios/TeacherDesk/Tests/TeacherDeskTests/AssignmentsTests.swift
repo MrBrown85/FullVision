@@ -57,24 +57,34 @@ struct AssignmentsTests {
   }
 
   // On the title, where the heading and VoiceOver's button are both under the pointer.
-  @Test func aClickOnATitleOpensItOnce() async throws {
+  @Test func aClickOnATitleCountsOnce() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
-    let card = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty }?.cards[0])
-    try await page.shows(card.title)
-    let (window, heading) = (page.spoken.window, try #require(page.spoken.places[card.title]))
-    let title = NSPoint(x: heading.minX + Look.space4 + 10, y: heading.maxY - Look.space3 - 10)
-    for (type, pressure) in [(NSEvent.EventType.leftMouseDown, 1), (.leftMouseUp, 0)] {
-      window.sendEvent(
-        try #require(
-          NSEvent.mouseEvent(
-            with: type, location: window.convertPoint(fromScreen: title), modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-            eventNumber: 0, clickCount: 1, pressure: Float(pressure))))
+    let folder = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty })
+    let card = folder.cards[0].title
+    try await page.shows(card)
+    for (name, down, opens) in [(card, 22.0, true), (folder.name, 15.0, false)] {
+      try page.click(name, down: down)
+      try await until { page.spoken.isOpen(name) == opens }
+      try await Task.sleep(for: .milliseconds(300))
+      #expect(page.spoken.isOpen(name) == opens)
     }
-    try await until { page.spoken.isOpen(card.title) == true }
-    try await Task.sleep(for: .milliseconds(300))
-    #expect(page.spoken.isOpen(card.title) == true)
+  }
+
+  // This Mac has the class from last time, and the server hasn't said whether it still has none.
+  @Test func aClassStillBeingCheckedCountsNothing() async throws {
+    try serve([], modules: ["Unit 1"])
+    let before = PageInWindow(try await mac.signedIn(), at: .page(.assignments))
+    try await before.shows("Unit 1")
+    before.close()
+    mac.server.hold("get_class_bundle")
+    let page = PageInWindow(try mac.desk(), at: .page(.assignments))
+    defer { page.close() }
+    try await page.shows(Labels.checking)
+    #expect(page.has("Unit 1") && !page.has("0 Assignments") && !page.has("No Assessments Yet"))
+    mac.server.letGo("get_class_bundle")
+    try await page.shows("No Assessments Yet")
+    #expect(page.has("0 Assignments") && !page.has(Labels.checking))
   }
 
   @Test func aClosedFolderIsStillClosedOnTheWayBack() async throws {
@@ -199,10 +209,16 @@ struct AssignmentsTests {
     let opening = Task { await page.desk.openClass(next) }
     try await until { page.desk.classId == next && !page.has("Only in the First") }
     #expect(!page.has("No Assessments Yet"))
+    // What is being typed in Search Students goes on there as the work comes.
+    page.spoken.window.makeFirstResponder(try #require(page.search))
+    try page.spoken.key("a", 0)
     mac.server.letGo("get_class_bundle")
     await opening.value
     try await page.shows("Only in the Second")
     #expect(!page.has("Only in the First"))
+    try page.spoken.key(" ", 49)
+    try page.spoken.key("b", 11)
+    #expect(page.search?.stringValue == "a b" && page.spoken.isOpen("Only in the Second") == false)
     // Offline, what this Mac has is still there to open.
     mac.goOffline()
     try await until { page.desk.isOffline }
@@ -234,7 +250,9 @@ struct AssignmentsTests {
   }
 
   /// The stand-in server's class with this work in no module, each piece scored for every student.
-  private func serve(_ titles: [String], students: Int? = nil, hasOther: Bool = false) throws {
+  private func serve(
+    _ titles: [String], modules: [String] = [], students: Int? = nil, hasOther: Bool = false
+  ) throws {
     var one = try OneClassChanged()
     let (work, people) = (try #require(one.list("assessments").first), one.list("students"))
     func id(_ group: Int, _ index: Int) -> String { String(format: "0a%06d-0000-4000-8000-%012d", group, index) }
@@ -246,6 +264,7 @@ struct AssignmentsTests {
       index < people.count
         ? people[index] : people[0].merging(["id": id(2, index), "enrollment_id": id(3, index)]) { $1 }
     }
+    one.book["modules"] = modules.enumerated().map { ["id": id(4, $0), "name": $1, "color": "#6366f1"] }
     one.book["tag_rows"] = [Any]()
     one.book["score_rows"] = (0..<count).flatMap { student in
       titles.indices.map { [student, $0, 3, NSNull(), ""] as [Any] }
@@ -260,6 +279,23 @@ extension PageInWindow {
   func workList(open: [Door.AssessmentId] = []) async throws -> Rules.WorkList {
     try await desk.door.rules.readWorkList(
       try #require(desk.classId), asked: Rules.WorkAsked(open: open, isUngroupedShown: false))
+  }
+
+  var search: NSTextField? {
+    spoken.window.contentView?.all(NSTextField.self).first { $0.placeholderString == "Search Students" }
+  }
+
+  /// Clicks a heading's title, so far down from its top, with the mouse.
+  func click(_ name: String, down: CGFloat) throws {
+    let (window, box) = (spoken.window, try #require(spoken.places[name]))
+    let at = window.convertPoint(fromScreen: NSPoint(x: box.minX + 60, y: box.maxY - down))
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      window.sendEvent(
+        try #require(
+          NSEvent.mouseEvent(
+            with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+    }
   }
 
   /// Presses a folder's or a card's heading, and waits for it to be open or closed.

@@ -39,11 +39,13 @@ struct FolderPart<Card: View>: View {
         .accessibilityAddTraits(.isHeader)
         .accessibilityHeading(.h2)
         .overlay { head.triangle(isOpen: folder.isOpen) }
-      Text(folder.count)
-        .font(.system(size: Look.textXs, weight: .semibold))
-        .padding(.horizontal, Look.space2)
-        .padding(.vertical, 2)
-        .background(colour == nil ? Look.overlayHover : Look.surface, in: .rect(cornerRadius: Look.radius))
+      if !folder.count.isEmpty {
+        Text(folder.count)
+          .font(.system(size: Look.textXs, weight: .semibold))
+          .padding(.horizontal, Look.space2)
+          .padding(.vertical, 2)
+          .background(colour == nil ? Look.overlayHover : Look.surface, in: .rect(cornerRadius: Look.radius))
+      }
       Spacer(minLength: 0)
     }
     .padding(.horizontal, Look.space1)
