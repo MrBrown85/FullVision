@@ -180,20 +180,21 @@ function chipsOf(work: Assignment, listed: WorkListed): readonly WorkChip[] {
     ...scoringChip(work),
     ...(factor ? [chip('outline', `Factor ${factor}`, counts, { means: counts })] : []),
     ...work.coreCompetencies.map(({ code, name, colour, words }) =>
-      chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words, means: `${code}: ${name}` }),
+      chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words, means: `${code}:\u00a0${name}` }),
     ),
     ...(work.together ? [chip('blue', work.together === 'pair' ? 'Pair' : 'Group')] : []),
     ...seenChip(work, listed),
   ];
 }
 
-/** One run of text: a space after a sentence, a dot after anything else. */
+/** One run of text: a space after a sentence, a dot after anything else. No line of it starts with the dot, nor ends
+    between a code and its name. */
 const meaningOf = (chips: readonly WorkChip[]): string =>
   chips
     .map(({ means }) => means)
     .filter(Boolean)
-    .join(' · ')
-    .replaceAll('. · ', '. ');
+    .join('\u00a0· ')
+    .replaceAll('.\u00a0· ', '. ');
 
 function countsOf({ counts }: Assignment): readonly WorkChip[] {
   const { missing, toGrade, toReturn, returned } = counts;

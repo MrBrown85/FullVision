@@ -103,7 +103,7 @@ it('says what an open card’s chips mean, in their order, and nothing of those 
   expect(cardOf(talk).means).toBe('');
   expect(cardOf(talk, {}, opened('Talk')).means).toBe(
     'Category worth 30% of the course grade. Counts 2 times as much as work at Factor 1×. ' +
-      'COM: Communicating · CT: Creative Thinking · CRT: Critical & Reflective Thinking',
+      'COM:\u00a0Communicating\u00a0· CT:\u00a0Creative Thinking\u00a0· CRT:\u00a0Critical & Reflective Thinking',
   );
   const plain = { name: 'No Category', fill: '', words: '', weight: null, isGone: false };
   const meansOf = (more: Partial<Assignment>) => cardOf(madeWork('Quiz', more), {}, opened('Quiz')).means;

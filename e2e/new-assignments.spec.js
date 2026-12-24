@@ -80,7 +80,7 @@ test.describe('in Demo Mode', () => {
     await expect(means).toHaveCount(0);
     await opener(page, title).click();
     await expect(means).toHaveText(
-      /^Category worth \d+% of the course grade\. COM: Communicating · CRT: Critical & Reflective Thinking · PAR: Personal Awareness & Responsibility$/,
+      /^Category worth \d+% of the course grade\. COM:\u00a0Communicating\u00a0· CRT:\u00a0Critical & Reflective Thinking\u00a0· PAR:\u00a0Personal Awareness & Responsibility$/,
     );
     await opener(page, title).click();
     await expect(means).toHaveCount(0);
