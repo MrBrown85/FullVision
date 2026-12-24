@@ -306,3 +306,51 @@ test('two loose cards held together make a module, and a module’s grip changes
   await page.reload();
   await expect.poll(async () => (await shown()).slice(0, 2)).toEqual([second, first]);
 });
+
+test('the + on a student’s work takes files and a link as that student’s work, and nobody else’s (G38)', async ({
+  page,
+}) => {
+  const LAB = 'Cell Microscope Lab';
+  const { id } = (await held(page, 'assessments')).find(({ title }) => title === LAB);
+  const sent = async () =>
+    (await held(page, 'student-work')).submissions
+      .filter(each => each.assessment_id === id && each.state === 'sent')
+      .map(({ enrollment_id: who, sent_by: by, files, links }) => [
+        who,
+        by,
+        files.length,
+        (links ?? []).map(l => l.url),
+      ]);
+  const before = await sent();
+  await opener(page, LAB).click();
+  const plus = card(page, LAB).getByRole('button', { name: /^Attach Work for / });
+  const [first, second] = await plus.evaluateAll(all => all.slice(0, 2).map(each => each.getAttribute('aria-label')));
+  const student = async label => {
+    const name = label.replace('Attach Work for ', '');
+    return (await held(page, 'students')).find(({ firstName, preferred }) => (preferred || firstName) === name).id;
+  };
+  const [one, two] = [await student(first), await student(second)];
+  const choose = async (label, line) => {
+    await card(page, LAB).getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('menuitem', { name: line }).click();
+  };
+  const picker = page.waitForEvent('filechooser');
+  await choose(first, 'Image or PDF…');
+  await (await picker).setFiles(['assets/sample-work/cell-lab-cece-1.jpg', 'assets/sample-work/cell-lab-cece-1.jpg']);
+  await expect(card(page, LAB).getByRole('button', { name: first, exact: true })).toHaveCount(0);
+  await choose(second, 'Link…');
+  const form = page.getByRole('form', { name: /^Attach a Link for / });
+  await form.getByLabel('Web Address').fill('not an address');
+  await form.getByRole('button', { name: 'Add Link' }).click();
+  await expect(form.getByRole('status')).not.toBeEmpty();
+  await form.getByLabel('Web Address').fill('https://www.example.com/cells');
+  await form.getByRole('button', { name: 'Add Link' }).click();
+  await expect(form).toHaveCount(0);
+  await page.reload();
+  // The two added, as stored: each under its own student, by the teacher, and all that was there still there.
+  expect(await sent()).toEqual([
+    ...before,
+    [one, 'teacher', 2, []],
+    [two, 'teacher', 0, ['https://www.example.com/cells']],
+  ]);
+});

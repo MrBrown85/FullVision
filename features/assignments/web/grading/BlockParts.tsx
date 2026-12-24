@@ -8,6 +8,7 @@ import { rowFilled } from '../../model/fill.ts';
 import type { BlockShown, CardGrading } from '../../model/grading.ts';
 import { LABELS } from '../../model/labels.ts';
 import { usePage } from '../pageContext.ts';
+import { AttachWork } from './AttachWork.tsx';
 import css from './Block.module.css';
 import { StatusSwitch } from './StatusSwitch.tsx';
 
@@ -67,26 +68,28 @@ export function SeparateNote({
   );
 }
 
-/** See the Work, or + where nothing is in. Each opens the Grader on the student, which shows the work and adds to it. */
+/** See the Work, which opens the Grader on it, or where nothing is in a + to attach some here. */
 export function WorkIcon(props: {
   readonly assessmentId: AssessmentId;
   readonly studentId: StudentId;
   readonly shown: BlockShown;
   readonly order: readonly StudentId[];
 }) {
-  const { openGrader } = usePage();
+  const { classId, openGrader } = usePage();
+  const { assessmentId, studentId } = props;
   const { work, called } = props.shown;
   if (!work) return null;
-  const name = work === 'see' ? LABELS.seeWork : `Attach Work for ${called}`;
+  if (work === 'attach') return <AttachWork cell={{ classId, assessmentId, studentId }} called={called} />;
   return (
     <button
       type="button"
       className={css['work']}
-      aria-label={work === 'see' ? `${name}, ${called}` : name}
-      title={name}
-      onClick={event => openGrader(props.assessmentId, props.order, props.studentId, event.currentTarget)}
+      data-work-of={studentId}
+      aria-label={`${LABELS.seeWork}, ${called}`}
+      title={LABELS.seeWork}
+      onClick={event => openGrader(assessmentId, props.order, studentId, event.currentTarget)}
     >
-      {work === 'see' ? <Icon name="tray" /> : '+'}
+      <Icon name="tray" />
     </button>
   );
 }
