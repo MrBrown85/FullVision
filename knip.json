@@ -7,6 +7,7 @@
     "ui/*.stories.tsx",
     "scripts/teacher-pack/door.mjs",
     "scripts/teacher-pack/rules.mjs",
+    "scripts/teacher-pack/report-page.mjs",
     "e2e-visual/gradebook-match/gradebook.match.js",
     "tests/gradebook-odd-*.test.js",
     "tests/class-results-odd-classes.test.js"

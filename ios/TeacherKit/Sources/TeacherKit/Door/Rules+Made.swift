@@ -478,6 +478,53 @@ extension Rules {
     public let margin: Double
   }
 
+  public struct PaperBlock: Codable, Hashable, Sendable {
+    public var title: String
+    public var text: String
+    public var heads: [String]
+    public var rows: [PaperRow]
+    public init(title: String, text: String, heads: [String], rows: [PaperRow]) {
+      self.title = title
+      self.text = text
+      self.heads = heads
+      self.rows = rows
+    }
+  }
+
+  public struct PaperPiece: Codable, Hashable, Sendable {
+    public var block: Double
+    public var from: Double
+    public var to: Double
+    public init(block: Double, from: Double, to: Double) {
+      self.block = block
+      self.from = from
+      self.to = to
+    }
+  }
+
+  public struct PaperReport: Codable, Hashable, Sendable {
+    public var name: String
+    public var blocks: [PaperBlock]
+    public init(name: String, blocks: [PaperBlock]) {
+      self.name = name
+      self.blocks = blocks
+    }
+  }
+
+  public struct PaperRow: Codable, Hashable, Sendable {
+    public var isHeading: Bool
+    public var cells: [String]
+    public init(isHeading: Bool, cells: [String]) {
+      self.isHeading = isHeading
+      self.cells = cells
+    }
+  }
+
+  public enum PaperSize: String, Codable, CaseIterable, Sendable {
+    case letter
+    case legal
+  }
+
   public struct Place: Codable, Hashable, Sendable {
     public var row: Double
     public var column: Double
@@ -1176,7 +1223,9 @@ extension Rules {
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
+  public func reportSheets(_ reports: [PaperReport], sides: [[[PaperPiece]]], size: PaperSize) async throws -> String { try await ask("reportSheets", reports, sides, size) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }
+  public func reportsToMeasure(_ reports: [PaperReport]) async throws -> String { try await ask("reportsToMeasure", reports) }
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }

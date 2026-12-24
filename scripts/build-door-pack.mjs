@@ -1,7 +1,8 @@
 // The door (data-api/) and the data layer behind it, packed into one file for the Mac and iPad app, whose engine is not a
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
-//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR
+//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html, report-page.html, report-page.js and
+//                                                  curriculum.json into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,8 +53,23 @@ ${css}
 </html>
 `;
 
+/** The page report sheets are measured on and printed from (features/print-reports/web/paper.ts). It loads and runs nothing
+ * of its own: the app runs report-page.js in it, apart from the page. */
+export const reportPage = css => `<!doctype html>
+<html lang="en-CA">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+  <title>Reports</title>
+  <style>
+${readFileSync(resolve(ROOT, 'app/base.css'), 'utf8')}
+${css}
+  </style>
+  <body></body>
+</html>
+`;
+
 if (process.argv[1] !== fileURLToPath(import.meta.url)) {
-  // Imported for packDoorForMac.
+  // Imported for packDoorForMac or reportPage.
 } else if (process.argv.includes('--browser')) {
   // The browser has the rest.
   process.stdout.write((await pack([DOOR])).text);
@@ -64,6 +80,8 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
+  writeFileSync(resolve(dir, 'report-page.html'), reportPage(css));
+  writeFileSync(resolve(dir, 'report-page.js'), (await pack(['scripts/teacher-pack/report-page.mjs'])).text);
   copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
   console.log(`wrote ${dir}/door-pack.js, ${Math.round(text.length / 1024)} KB`);
 }

@@ -23,6 +23,7 @@ import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
 import { classBadge, classHeader, classLine } from '../../features/class-settings/model/words.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
 import { keepPrintChoices, openPrintBox, readPrintBox } from '../../features/grades-print/web/printBox.ts';
+import { reportSheets, reportsToMeasure } from '../../features/print-reports/web/paper.ts';
 import { noteShown, offersAt, offerTook, starterTook } from '../../features/observations/model/box.ts';
 import {
   draftAdded,
@@ -69,6 +70,8 @@ globalThis.FullVisionRules = {
   openPrintBox,
   keepPrintChoices,
   readPrintBox,
+  reportsToMeasure,
+  reportSheets,
   changeTyped,
   keyOf,
   openDraft,

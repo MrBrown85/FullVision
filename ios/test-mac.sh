@@ -11,12 +11,17 @@ esac
 node scripts/build-door-pack.mjs --out ios/build/door-pack
 # The one class the tests' server knows (TeacherKitTests/OneClass.swift).
 node --input-type=module - <<'JS'
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { MADE_CLASS } from './features/print-reports/tests/made.ts';
 import { syntheticClass } from './tests/eval-fixture.js';
 const bundle = syntheticClass();
 const teacher = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 't@example.ca' };
 const answers = { bootstrap_teacher: teacher, list_teacher_courses: [bundle.gradebook.course], get_class_bundle: bundle };
 writeFileSync('ios/build/door-pack/answers.json', JSON.stringify(answers));
+// The class the report sheets are tried on, and what goes on each side of them in Chrome
+// (TeacherDeskTests/ReportPaperTests.swift).
+const sides = JSON.parse(readFileSync('features/print-reports/tests/sides.json', 'utf8'));
+writeFileSync('ios/build/door-pack/report-class.json', JSON.stringify({ reports: MADE_CLASS, sides }));
 JS
 # Four tests at once in a package. Each test runs the web's data layer in its own JavaScript engine, and with every
 # test's engine asking for memory at the same moment the system's JavaScript library stops the run inside its own
