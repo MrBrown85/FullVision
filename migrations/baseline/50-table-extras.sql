@@ -176,8 +176,8 @@ create policy response_via_enrollment on public.response as permissive for all t
   using (public.fv_owns_enrollment(enrollment_id))
   with check (public.fv_owns_enrollment(enrollment_id));
 create policy rubric_via_course on public.rubric as permissive for all to public
-  using (public.fv_owns_course(course_id))
-  with check (public.fv_owns_course(course_id));
+  using (((deleted_at IS NULL) AND public.fv_owns_course(course_id)))
+  with check (((deleted_at IS NULL) AND public.fv_owns_course(course_id)));
 create policy rubric_check_score_same_class on public.rubric_check_score as permissive for all to public
   using (public.fv_owns_score_cell(enrollment_id, assessment_id))
   with check (public.fv_owns_rubric_check_cell(enrollment_id, assessment_id, check_id));

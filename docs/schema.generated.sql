@@ -100,6 +100,7 @@ table public.assessment (rls on)
   CREATE TRIGGER grade_return_gone AFTER DELETE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._grade_return_gone()
   CREATE TRIGGER grade_return_mode AFTER UPDATE OF score_mode ON public.assessment FOR EACH ROW WHEN (((old.score_mode = 'dibels'::text) AND (new.score_mode IS DISTINCT FROM 'dibels'::text))) EXECUTE FUNCTION public._grade_return_mode_changed()
   CREATE TRIGGER grade_return_truncate AFTER TRUNCATE ON public.assessment FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_truncated()
+  CREATE TRIGGER rubric_not_deleted BEFORE INSERT OR UPDATE OF rubric_id ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._rubric_not_deleted()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF course_id, rubric_id, category_id, copy_group, module_id ON public.assessment FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('course_id:course', 'rubric_id:rubric', 'category_id:category', 'copy_group:assessment_copy_group', 'module_id:module')
   CREATE TRIGGER submission_gone AFTER DELETE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._submission_gone()
   CREATE TRIGGER submission_truncate AFTER TRUNCATE ON public.assessment FOR EACH STATEMENT EXECUTE FUNCTION public._submission_truncated()
@@ -1623,6 +1624,8 @@ table public.rubric (rls on)
   style text not null default 'standard'::text
   scale jsonb
   overall_comments jsonb not null default '[]'::jsonb
+  deleted_at timestamp with time zone
+  deleted_changed_at timestamp with time zone
   constraint rubric_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
   constraint rubric_overall_comments_is_list CHECK ((jsonb_typeof(overall_comments) = 'array'::text))
   constraint rubric_overall_comments_rule CHECK ((public._rubric_comment_list(overall_comments, false) = overall_comments))
@@ -1632,11 +1635,12 @@ table public.rubric (rls on)
   constraint rubric_style_check CHECK ((style = ANY (ARRAY['standard'::text, 'advanced'::text, 'single_point'::text])))
   CREATE INDEX rubric_copy_group_idx ON public.rubric USING btree (copy_group) WHERE (copy_group IS NOT NULL)
   CREATE INDEX rubric_course_idx ON public.rubric USING btree (course_id)
+  CREATE INDEX rubric_deleted_idx ON public.rubric USING btree (deleted_at) WHERE (deleted_at IS NOT NULL)
   CREATE UNIQUE INDEX rubric_pkey ON public.rubric USING btree (id)
   CREATE TRIGGER course_sync_cursor_rubric_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.rubric FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
   CREATE TRIGGER rubric_class_fixed BEFORE UPDATE OF course_id ON public.rubric FOR EACH ROW WHEN ((old.course_id IS DISTINCT FROM new.course_id)) EXECUTE FUNCTION public._class_is_fixed('rubric')
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF course_id, copy_group ON public.rubric FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('course_id:course', 'copy_group:rubric_copy_group')
-  policy rubric_via_course for all to public using (public.fv_owns_course(course_id)) with check (public.fv_owns_course(course_id))
+  policy rubric_via_course for all to public using (((deleted_at IS NULL) AND public.fv_owns_course(course_id))) with check (((deleted_at IS NULL) AND public.fv_owns_course(course_id)))
 table public.rubric_check_score (rls on)
   enrollment_id uuid not null
   assessment_id uuid not null
@@ -1660,6 +1664,17 @@ table public.rubric_check_score (rls on)
   CREATE TRIGGER rubric_check_score_class_parent AFTER INSERT OR UPDATE OF check_id, enrollment_id, course_id ON public.rubric_check_score FOR EACH ROW EXECUTE FUNCTION public._score_row_parent_class()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF enrollment_id, assessment_id, check_id ON public.rubric_check_score FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'check_id:criterion_check')
   policy rubric_check_score_same_class for all to public using (public.fv_owns_score_cell(enrollment_id, assessment_id)) with check (public.fv_owns_rubric_check_cell(enrollment_id, assessment_id, check_id))
+table public.rubric_deleted_mark (rls on)
+  rubric_id uuid not null
+  assessment_id uuid not null
+  was_on boolean not null
+  levels jsonb not null
+  ticks jsonb not null
+  constraint rubric_deleted_mark_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
+  constraint rubric_deleted_mark_pkey PRIMARY KEY (rubric_id, assessment_id)
+  constraint rubric_deleted_mark_rubric_id_fkey FOREIGN KEY (rubric_id) REFERENCES public.rubric(id) ON DELETE CASCADE
+  CREATE INDEX rubric_deleted_mark_assessment_idx ON public.rubric_deleted_mark USING btree (assessment_id)
+  CREATE UNIQUE INDEX rubric_deleted_mark_pkey ON public.rubric_deleted_mark USING btree (rubric_id, assessment_id)
 table public.rubric_print (rls on)
   enrollment_id uuid not null
   assessment_id uuid not null
@@ -2470,6 +2485,7 @@ function public._revision_json(p_request_id uuid) returns jsonb security definer
 function public._revision_settle(p_enrollment_id uuid, p_assessment_id uuid, p_returned boolean) returns integer security definer
 function public._revision_state(p_request_id uuid) returns jsonb security definer
 function public._rubric_comment_list(p_list jsonb, p_criterion boolean) returns jsonb
+function public._rubric_not_deleted() returns trigger security definer
 function public._score_row_class() returns trigger security definer
 function public._score_row_parent_class() returns trigger security definer
 function public._student_card_json(p_card_id uuid) returns jsonb security definer
@@ -2571,7 +2587,8 @@ function public.delete_push_subscription(p_endpoint text, p_idempotency_key uuid
 function public.delete_questionnaire(p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.delete_report_issue(p_issue_id uuid, p_idempotency_key uuid) returns jsonb
 function public.delete_report_template(p_id uuid, p_idempotency_key uuid) returns jsonb
-function public.delete_rubric(p_id uuid) returns void
+function public.delete_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer
+function public.delete_rubric_forever(p_id uuid, p_deleted_at timestamp with time zone, p_idempotency_key uuid) returns jsonb security definer
 function public.delete_section(p_id uuid) returns void
 function public.delete_subject(p_id uuid) returns void
 function public.delete_submission(p_submission_id uuid, p_idempotency_key uuid) returns jsonb security definer
@@ -2651,6 +2668,7 @@ function public.list_course_submissions(p_course_id uuid) returns jsonb security
 function public.list_course_submissions_since(p_course_id uuid, p_version text) returns jsonb
 function public.list_course_term_attendance(p_course_id uuid) returns jsonb
 function public.list_deleted_assessments(p_course_id uuid) returns jsonb
+function public.list_deleted_rubrics(p_course_id uuid) returns jsonb security definer
 function public.list_no_school_days(p_course_id uuid) returns jsonb
 function public.list_questionnaire_templates() returns jsonb
 function public.list_quiz(p_assessment_id uuid) returns jsonb security definer
@@ -2693,6 +2711,7 @@ function public.reorder_sections(p_ids uuid[]) returns void
 function public.reorder_subjects(p_ids uuid[]) returns void
 function public.reorder_tags(p_ids uuid[]) returns void
 function public.restore_assessment(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb
+function public.restore_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer
 function public.restore_section(p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.restore_teacher() returns void
 function public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer

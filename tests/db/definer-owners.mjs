@@ -48,6 +48,12 @@ export const ALLOWED = {
     'Returns one time, the same for every teacher: when 2026121608 was first applied. It takes no argument and reads no row of any teacher.',
   'fv_private.mark_rule_since()':
     'Returns one time, the same for every teacher: when 2026121801 was first applied. It takes no argument and reads no row of any teacher.',
+  'public.delete_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint)':
+    'Goes on only with the class fv_private.rubric_lock_first answers, which is null unless fv_owns_course says the rubric is the caller’s (2026122401). SAMPLE calls it with another teacher’s rubric.',
+  'public.restore_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint)':
+    'As delete_rubric: rubric_lock_first answers null for a rubric that is not the caller’s, and it then acts on nothing. Called with another teacher’s deleted rubric in section 2 of run.mjs.',
+  'public.delete_rubric_forever(p_id uuid, p_deleted_at timestamp with time zone, p_idempotency_key uuid)':
+    'As delete_rubric: rubric_lock_first answers null for a rubric that is not the caller’s, and it then acts on nothing. Called with another teacher’s deleted rubric in section 2 of run.mjs.',
   'public.rls_auto_enable()':
     'An event trigger that turns on row security for a new table; it cannot be called, only fired by CREATE TABLE.',
 };
@@ -111,6 +117,7 @@ export const SAMPLE = [
     fn: 'set_course_send_work',
     sql: `public.set_course_send_work('\${b.course}', '{"send_work": true}'::jsonb, ${KEY})`,
   },
+  { area: 'classes', fn: 'delete_rubric', sql: `public.delete_rubric('\${b.rubric}', ${KEY}, 0)` },
   // Students
   {
     area: 'students',
