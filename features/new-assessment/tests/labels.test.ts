@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
 import { LABELS } from '../model/labels.ts';
 
-const SMALL = new Set(['by', 'the', 'on', 'a', 'to', 'of', 'in', 'as', 'and']);
+const SMALL = new Set(['by', 'the', 'on', 'a', 'to', 'of', 'in', 'as', 'and', 'or']);
 const SENTENCES = new Set([
   'titleExample',
   'studentsRead',
   'kindExample',
+  'closeEarly',
+  'photoEach',
   'noStudents',
   'howTogether',
   'startPairs',

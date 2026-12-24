@@ -9,9 +9,12 @@ import type { Rubric } from '../../../data-api/newAssessment.ts';
 import { newAssessmentId, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import type { WorkAsked } from '../../../data-api/workAsked.ts';
+import { FIRST_WORK } from '../../../data-api/workAsked.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 import { readinessOf } from './ready.ts';
+import { isCloseEarly } from './studentWork.ts';
 
 export interface AssessmentDraft extends AssessmentChoices {
   /** The last day `assigned` held, which `due` follows. */
@@ -22,6 +25,8 @@ export interface AssessmentDraft extends AssessmentChoices {
   readonly points: string;
   /** The Factor while it is being typed, null when the box shows the one it has. */
   readonly factorTyped: string | null;
+  /** What students are asked to send. */
+  readonly work: WorkAsked;
 }
 
 /** What a link to the form already chose. Days as YYYY-MM-DD, '' for none. */
@@ -63,19 +68,20 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
     factorTyped: null,
     showsFactored: false,
     together: ALONE,
+    work: FIRST_WORK,
   };
 }
 
 /** The form for work that is already there. */
-export function draftOf({ outOf, ...work }: NewAssessment): AssessmentDraft {
-  const points = String((work.scoring === 'points' && outOf) || 100);
-  return { ...work, points, followed: work.assigned, isAsLast: false, factorTyped: null };
+export function draftOf({ outOf, ...choices }: NewAssessment, work: WorkAsked = FIRST_WORK): AssessmentDraft {
+  const points = String((choices.scoring === 'points' && outOf) || 100);
+  return { ...choices, points, followed: choices.assigned, isAsLast: false, factorTyped: null, work };
 }
 
 /** What the draft would be saved as. */
 export function workOf(draft: AssessmentDraft): NewAssessment {
-  const { points, isAsLast: _isAsLast, followed: _followed, factorTyped: _factorTyped, ...work } = draft;
-  return { ...work, outOf: pointsFrom(points) };
+  const { points, isAsLast: _asLast, followed: _followed, factorTyped: _typed, work: _work, ...choices } = draft;
+  return { ...choices, outOf: pointsFrom(points) };
 }
 
 /** The due date stays a week after, until the teacher sets one of their own. `mayFill`: one with none is given one. */
@@ -130,7 +136,7 @@ function isForNobody(classId: ClassId, { together }: AssessmentDraft): boolean {
 
 /** What stops a save, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'form';
+  readonly at: 'title' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'close' | 'form';
   readonly words: string;
 }
 
@@ -150,6 +156,7 @@ export function stopOf(classId: ClassId, draft: AssessmentDraft, opened: Assessm
     opened?.scoring === draft.scoring && isSame([...opened.competencyIds].sort(), [...draft.competencyIds].sort());
   if (draft.scoring === 'competencies' && !draft.competencyIds.length && !isAsOpened)
     return { at: 'competencies', words: 'Choose at least one competency to score.' };
+  if (isCloseEarly(draft)) return { at: 'close', words: LABELS.closeEarly };
   if (readinessOf(classId) !== 'ready') return { at: 'form', words: LABELS.notWhole };
   return null;
 }

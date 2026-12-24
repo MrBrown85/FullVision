@@ -6,6 +6,7 @@ import type { Move } from '../../../data-api/gradeMoves.ts';
 import { movesOf } from '../../../data-api/gradeMoves.ts';
 import type { ChangeId, ClassId } from '../../../data-api/ids.ts';
 import { createAssessment } from '../../../data-api/newAssessment.ts';
+import { saveWorkAsked } from '../../../data-api/workAsked.ts';
 import type { AssessmentDraft, Stop } from './draft.ts';
 import { stopOf, workOf } from './draft.ts';
 import type { AssessmentForm } from './form.ts';
@@ -54,9 +55,15 @@ export interface Saved {
 export function formSaved(form: AssessmentForm, as: SaveAs): Saved {
   const { classId, draft } = form;
   const edit = editOf(form, as);
-  if (!edit) return { stop: draftCreated(classId, draft, as === 'draft'), words: '', undo: null };
+  if (!edit) {
+    const stop = draftCreated(classId, draft, as === 'draft');
+    if (!stop) saveWorkAsked(classId, draft.id, draft.work, draft.together.way, { way: null, due: '' });
+    return { stop, words: '', undo: null };
+  }
   const words = gradeChanged(form.first.title, movesIn(form, as));
   const answer = saveEdit(classId, edit);
   if (answer.result !== 'saved') return { stop: { at: 'form', words: REFUSED[answer.result] }, words: '', undo: null };
+  const was = { way: form.first.together.way, due: form.first.due };
+  saveWorkAsked(classId, edit.id, draft.work, draft.together.way, was);
   return { stop: null, words, undo: answer.undo };
 }

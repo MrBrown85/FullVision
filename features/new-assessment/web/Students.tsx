@@ -5,6 +5,7 @@ import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
 import { chosenWords, WAYS } from '../model/together.ts';
 import { ChooseStudents } from './ChooseStudents.tsx';
+import { OwnGroups } from './OwnGroups.tsx';
 import css from './Students.module.css';
 import { Teams } from './Teams.tsx';
 import type { Form } from './useNewAssessment.tsx';
@@ -45,6 +46,7 @@ export function Students({ form }: { readonly form: Form }) {
       {isChoosing && (
         <ChooseStudents form={form} students={students} count={words.count} onDone={() => setIsChoosing(false)} />
       )}
+      <OwnGroups form={form} />
       {!isChoosing && together.way !== 'individual' && <Teams key={together.way} form={form} students={students} />}
     </div>
   );

@@ -10,6 +10,7 @@ import { Details } from './Details.tsx';
 import { Foot } from './Foot.tsx';
 import css from './NewAssessment.module.css';
 import { Scoring } from './Scoring.tsx';
+import { StudentWork } from './StudentWork.tsx';
 import type { Form } from './useNewAssessment.tsx';
 
 /** The form that makes an assessment, or changes one. */
@@ -44,6 +45,7 @@ export function NewAssessment(props: {
           <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
           <Scoring form={form} />
           <Competencies form={form} />
+          <StudentWork form={form} />
         </div>
       </div>
       <Foot form={form} onLeave={onLeave} onSave={save} />
