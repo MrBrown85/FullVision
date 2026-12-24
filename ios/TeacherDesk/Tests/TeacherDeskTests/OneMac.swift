@@ -64,8 +64,8 @@ final class Internet {
 }
 
 /// Waits for what is on its way, up to twenty seconds: a whole window takes several when every suite runs at once.
+/// `tries` are 20 ms apart: more of them for what waits on a Mac busy with other runs.
 @MainActor
-/// `tries`, 20 ms apart: more than 20 seconds for what waits on a Mac busy with other runs.
 func until(
   tries: Int = 1000, sourceLocation: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool
 ) async throws {
