@@ -30,7 +30,14 @@ final class ClassStudentsModel {
   let classId: Door.ClassId
   private(set) var withdrawn: [Left] = []
   /// What the last import did, until its panel is closed or the teacher leaves.
-  var imported: Rules.ImportDone? { didSet { isOnlyBlanks = false } }
+  var imported: Rules.ImportDone? {
+    didSet {
+      isOnlyBlanks = false
+      undone = nil
+    }
+  }
+  /// What Undo This Import did: how many were withdrawn, and who stays.
+  private(set) var undone: String?
   /// The table shows only those the import left a blank for.
   var isOnlyBlanks = false
   /// Add Student is open.
@@ -112,6 +119,27 @@ final class ClassStudentsModel {
       guard (try? await desk.door.withdraw(classId, studentId: row.id)) == true else { return }
       left = (row.id, (try? await desk.door.rules.withdrawnSays(row.fullName)) ?? "")
     }
+  }
+
+  /// Null when they aren't among the withdrawn any more.
+  func askToDelete(_ id: Door.StudentId) async -> Rules.StudentDeletion? {
+    (try? await desk.door.rules.askStudentDeleted(classId, studentId: id)) ?? nil
+  }
+
+  /// Everything of theirs in this class goes, for good.
+  func deleteForGood(_ id: Door.StudentId) {
+    Task {
+      _ = try? await desk.door.deleteStudent(classId, studentId: id)
+      try? await read()
+    }
+  }
+
+  /// Those the import added are withdrawn, all but any with a card or work by now.
+  func undoImport(_ done: Rules.ImportDone) async {
+    let says = try? await desk.door.rules.importUndone(classId, added: done.addedIds)
+    isOnlyBlanks = false
+    undone = says
+    try? await read()
   }
 
   func reenrol(_ id: Door.StudentId) {

@@ -4,18 +4,15 @@ import UniformTypeIdentifiers
 
 private typealias Labels = Rules.ClassSettingsLabels
 
-/// The ⋯ beside Open Gradebook (features/class-settings/web/ClassActions.tsx). Delete Class opens today's page, until
-/// Colin has looked at the delete here.
+/// The ⋯ beside Open Gradebook (features/class-settings/web/ClassActions.tsx).
 struct ClassActionsMenu: View {
   let desk: Desk
   let classId: Door.ClassId
   let talk: SettingsTalk
-  let today: URL
   @State private var menu: Rules.ClassMenu?
   @State private var asked: Rules.DuplicateBox?
   @State private var isMaking = false
   @Environment(\.savePanel) private var savePanel
-  @Environment(\.openURL) private var openURL
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -67,7 +64,18 @@ struct ClassActionsMenu: View {
     // This class stays on screen, though another becomes the open one.
     case .archive: _ = try? await desk.door.setArchived(classId, archived: true)
     case .unarchive: _ = try? await desk.door.setArchived(classId, archived: false)
-    case .delete: openURL(today)
+    case .delete: await delete()
+    }
+  }
+
+  /// Asks, then deletes it. The class stays when the server says no.
+  func delete() async {
+    let (desk, classId, talk) = (desk, classId, talk)
+    await talk.ask(try await desk.door.rules.askClassDeleted(classId), isDanger: true) {
+      guard (try? await desk.door.deleteClass(classId)) == true else { return talk.say(Labels.deleteFailed) }
+      let left = ((try? await desk.door.rules.readClassRows()) ?? []).map(\.details.id).filter { $0 != classId }
+      let open = desk.classId.flatMap { left.contains($0) ? $0 : nil } ?? left.first
+      desk.place = open.map { .classSettings($0, tab: "details") } ?? .page(.dashboard)
     }
   }
 

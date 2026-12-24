@@ -34,4 +34,5 @@ export {
 export { classBackup } from '../../../data-api/backup.ts';
 export { duplicateClass, setArchived } from '../../../data-api/classActions.ts';
 export { needsConnection } from '../../../data-api/makeClass.ts';
+export { deleteClass, deleteStudent } from '../../../data-api/deletes.ts';
 export { withdrawnRecords } from '../../../data-api/withdrawnRecords.ts';

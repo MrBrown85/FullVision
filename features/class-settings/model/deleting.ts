@@ -5,9 +5,9 @@ import type { ClassId, SubjectId } from '../../../data-api/ids.ts';
 import type { MapChange } from '../../../data-api/mapChanges.ts';
 import { mapMoves } from './competencies.ts';
 import { LABELS } from './labels.ts';
-import type { Question } from './moves.ts';
+import type { SettingsQuestion } from './moves.ts';
 
-export function askDeleteClass(name: string, hasPhotos: boolean): Question {
+export function askDeleteClass(name: string, hasPhotos: boolean): SettingsQuestion {
   const what = hasPhotos ? 'assessments, scores and photos of student work' : 'assessments, and scores';
   const words = `Permanently delete ${name} with all its students, ${what}? It disappears now and is erased for good after 30 days.`;
   return {
@@ -39,7 +39,7 @@ export function askDeleteSubject(
   state: ClassState,
   map: ClassMap,
   subject: SubjectId,
-): { readonly question: Question; readonly change: MapChange } | null {
+): { readonly question: SettingsQuestion; readonly change: MapChange } | null {
   const ids = map.competencies.filter(each => each.subject === subject).map(({ id }) => id);
   if (!ids.length) return null;
   const change = { kind: 'remove' as const, ids };
