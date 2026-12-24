@@ -4,7 +4,8 @@
   align-items: center;
   gap: var(--space-3);
   max-width: 440px;
-  margin: var(--space-3) auto;
+  align-self: center;
+  margin: var(--space-3);
   padding: var(--space-6);
   border-radius: 12px;
   background: var(--surface);
@@ -12,7 +13,17 @@
   text-align: center;
 }
 
+.words {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .text {
   font-size: 15px;
   font-weight: 600;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-base);
 }

@@ -4,12 +4,6 @@ import type { ClassDetails } from '../../../data-api/classDetails.ts';
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const line = (...parts: readonly (string | false)[]): string => parts.filter(Boolean).join(' · ');
 
-/** Why a class picked here shows nothing. */
-export const NOT_READ = {
-  offline: 'This class needs a connection to open the first time after the update.',
-  failed: 'This class could not be loaded.',
-} as const;
-
 /** On its picture: the block when it is short, or the first letters of its name. */
 export function classBadge(of: ClassDetails): string {
   const { name, block } = of;

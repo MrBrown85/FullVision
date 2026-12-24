@@ -480,6 +480,20 @@ test('Try Again that fails too says so again, and can be pressed again (A8)', as
   expect(await page.evaluate(() => window.asked)).toBe(1);
 });
 
+test('a class that didn’t load says so in the approved words, on a card clear of both edges of a phone (A8)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openFailed(page);
+  await expect(failure(page).locator('p')).toHaveText([
+    'This Class Didn’t Load',
+    'Check your internet connection, then try again. Nothing you saved is lost.',
+  ]);
+  const card = await failure(page).locator('..').boundingBox();
+  expect(card.x).toBeGreaterThanOrEqual(12);
+  expect(card.x + card.width).toBeLessThanOrEqual(400 - 12);
+});
+
 test('an answer to Try Again that comes after another class was picked leaves that class alone (A8)', async ({
   page,
 }) => {

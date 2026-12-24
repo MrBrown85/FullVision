@@ -11,9 +11,10 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../../../ui/labels.ts';
+import { CLASS_NOT_READ } from '../../../data-api/notRead.ts';
 import type { TabId } from '../model/tabs.ts';
 import { TABS, tabOf } from '../model/tabs.ts';
-import { classHeader, NOT_READ } from '../model/words.ts';
+import { classHeader } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
@@ -101,9 +102,13 @@ function NotRead({ of }: { readonly of: ClassDetails }) {
         Loading this class…
       </p>
     );
+  const { title, hint } = CLASS_NOT_READ[of.problem];
   return (
     <div role="alert" className={css['problem']}>
-      <p>{NOT_READ[of.problem]}</p>
+      <div className={css['why']}>
+        <p className={css['title']}>{title}</p>
+        {hint && <p>{hint}</p>}
+      </div>
       <button
         type="button"
         className={css['button']}

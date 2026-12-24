@@ -5,6 +5,7 @@ import type { ClassState, Term } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
+import { CHECK_INTERNET } from '../../../data-api/notRead.ts';
 import { contextName } from './kinds.ts';
 import { LABELS } from './labels.ts';
 
@@ -76,7 +77,7 @@ export interface Feed {
 
 const FAILED: Empty = {
   title: 'Observations Didn’t Load',
-  hint: 'Check your internet connection, then try again. Nothing you saved is lost.',
+  hint: CHECK_INTERNET,
   canTryAgain: true,
 };
 const NONE: Empty = {

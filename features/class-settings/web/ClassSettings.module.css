@@ -64,6 +64,19 @@
   margin-top: var(--space-2);
 }
 
+.why {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-base);
+}
+
+.title {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
 .button {
   composes: outline from '../../../ui/Button.module.css';
 }

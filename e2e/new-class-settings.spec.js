@@ -196,7 +196,10 @@ test('a class picked before it is read says it is loading, with nothing to edit 
 test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
   await signIn(page, { unread: [ART] });
   await row(page, 'Art 9').click();
-  await expect(page.getByRole('alert').locator('p')).toHaveText('This class could not be loaded.');
+  await expect(page.getByRole('alert').locator('p')).toHaveText([
+    'This Class Didn’t Load',
+    'Check your internet connection, then try again. Nothing you saved is lost.',
+  ]);
   await expect(row(page, 'Art 9')).toContainText('Not Loaded');
   await expect(description(page)).toHaveCount(0);
   await page.evaluate(() => {

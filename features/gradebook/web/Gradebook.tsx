@@ -57,7 +57,11 @@ export function Gradebook(props: Props) {
       </h1>
       <Toolbar {...props} page={page} view={view} onView={setView} onPreview={setPreview} />
       {page.empty ? (
-        <EmptyPage text={page.empty.text} failures={page.empty.wayOut === 'tryAgain' ? page.again.failures : undefined}>
+        <EmptyPage
+          text={page.empty.text}
+          hint={page.empty.hint}
+          failures={page.empty.wayOut === 'tryAgain' ? page.again.failures : undefined}
+        >
           <WayOut classId={classId} page={page} todayAt={todayAt} onGone={() => title.current?.focus()} />
         </EmptyPage>
       ) : (

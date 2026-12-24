@@ -18,10 +18,9 @@ import {
 import { tellData } from '../shared/data-heard.ts';
 import { COURSES } from '../shared/data.ts';
 import { hasSavedCopy } from './readAgain.ts';
+import type { NotRead } from './notRead.ts';
 import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
-
-type NotRead = 'offline' | 'failed';
 
 export interface ClassDetails {
   readonly id: ClassId;

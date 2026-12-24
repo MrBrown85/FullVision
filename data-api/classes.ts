@@ -5,7 +5,7 @@ import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
 import { courseGradeMode, getActiveTerm, setActiveTerm } from '../shared/calc.ts';
-import { _classStateText } from '../shared/class-state.ts';
+import { _classStateText, _classUnavailable } from '../shared/class-state.ts';
 import { _classBundleEnabled, _classFresh } from '../shared/data-class-bundle.ts';
 import { courseLoadFailed, isClassLoaded } from '../shared/data-class-loading.ts';
 import { isCourseArchived } from '../shared/data-course-list.ts';
@@ -15,6 +15,7 @@ import { _useSupabase } from '../shared/data-state.ts';
 import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { _isUuid } from '../shared/data-utilities.ts';
 import { COURSES } from '../shared/data.ts';
+import type { NotRead } from './notRead.ts';
 import { isLocked } from './open.ts';
 import { hasSavedCopy } from './readAgain.ts';
 import { isOffline } from './saving.ts';
@@ -49,8 +50,8 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
   };
 });
 
-/** Why the class could not be opened, which is not the same as empty. '' when it could. */
-export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
+/** Why the class could not be opened, which is not the same as empty. Null when it could. */
+export const readClassProblem = (classId: ClassId): NotRead | null => _classUnavailable[classId] ?? null;
 
 /** What is known of a class. A page shows what it has in every one of these, and only `here` and
  * `offline` may say there is none.
