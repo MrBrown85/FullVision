@@ -314,6 +314,95 @@ test('a comment changed on the page never prints until it is saved, and is saved
   expect((await saved())[id]['term-2'].narrative).toBe(before[id]['term-2'].narrative);
 });
 
+test('a comment being typed is on no way out of the page lost, and closing the tab asks first (X10 P11)', async ({
+  page,
+}) => {
+  const [asked, words] = [[], ' She leads the lab.'];
+  page.on('dialog', dialog => {
+    asked.push(dialog.type());
+    dialog.dismiss();
+  });
+  await open(page, ['header', 'teacher-narrative']);
+  await pick(page, 'Priya Kaur');
+  await button(page, 'Edit Priya’s comment').click();
+  await page.keyboard.type(words);
+  // With no press outside the editor, as Back or a key goes.
+  const go = locator => locator.evaluate(at => at.click());
+  const isKept = async () => {
+    await pick(page, 'Priya Kaur');
+    await expect(pages(page)).toContainText('Unsaved changes');
+    await expect(pages(page).locator('ins')).toHaveText(words);
+  };
+  await go(page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true }));
+  await expect(page.getByRole('article').first()).toBeVisible();
+  await go(page.getByRole('navigation').getByRole('link', { name: 'Reporting', exact: true }));
+  await go(page.getByRole('tab', { name: 'Print Reports' }));
+  await isKept();
+  await go(page.getByRole('tab', { name: 'Write Comments' }));
+  await expect(page.getByRole('heading', { name: 'Teacher Comment' })).toBeVisible();
+  await go(page.getByRole('tab', { name: 'Print Reports' }));
+  await isKept();
+  // Everyone doesn't ask.
+  await button(page, 'Everyone').click();
+  await expect(button(page, 'Everyone')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'One Student').click();
+  await isKept();
+  await expect(page.getByRole('group', { name: 'Save your changes to Priya’s comment?' })).toHaveCount(0);
+
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => asked).toEqual(['beforeunload']);
+  await isKept();
+  // Sign Out asks once, in FullVision.
+  await button(page, 'Account menu').click();
+  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sign Out Anyway' }).click();
+  await expect(page).toHaveURL(/login/);
+  expect(asked).toHaveLength(1);
+});
+
+test('a comment left unsaved stops Print Reports on its own student, picked or not (X8)', async ({ page }) => {
+  await open(page, ['header', 'teacher-narrative']);
+  await pick(page, 'Priya Kaur');
+  await button(page, 'Edit Priya’s comment').click();
+  await page.keyboard.type(' She leads.');
+  await pick(page, 'Liv Zhao');
+  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await bar(page).click();
+  const question = page.getByRole('group', { name: 'Save your changes to Priya’s comment?' });
+  await expect(question).toContainText('Save or discard before printing. 2 words added');
+  await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText('Priya Kaur');
+  await expect(box(page)).toHaveCount(0);
+});
+
+test('a new day alone is no change since the last print (Z4)', async ({ page }) => {
+  await open(page, ['header', 'assessments'], { options: { assessments: { missingOnly: true } } });
+  const asOf = pages(page).getByText(/^As of /);
+  for (const row of await roster(page).getByRole('listitem').getByRole('link').all()) {
+    await row.click();
+    await expect(row).toHaveAttribute('aria-current');
+    if (await asOf.count()) break;
+  }
+  const [name, before] = [await pages(page).getByRole('heading', { level: 1 }).innerText(), await asOf.innerText()];
+  await bar(page).click();
+  await box(page).getByRole('button', { name: 'Print 2 Pages' }).click();
+  await isPrinting(page);
+  await printed(page);
+
+  await page.clock.setFixedTime(Date.now() + 24 * 3600_000);
+  await visit(page);
+  await pick(page, name);
+  await expect(asOf).not.toHaveText(before);
+  // One who has never printed is the only change.
+  const other = roster(page).getByRole('listitem').filter({ hasNotText: name }).first();
+  await other.getByRole('link').click({ modifiers: ['Shift'] });
+  await bar(page).click();
+  await expect(box(page).getByLabel('Which Students').locator('option')).toHaveText([
+    /^This Student · /,
+    'All Students · 2',
+    /^Changed Since the Last Print · 1 · /,
+  ]);
+});
+
 test('the words of a reflection are typed over where they print, for the class (W1 W3 W5 W13)', async ({ page }) => {
   await open(page, ['header', 'student-reflection-learning']);
   await pick(page, 'Priya Kaur');
@@ -338,7 +427,7 @@ test('the words of a reflection are typed over where they print, for the class (
   expect((await savedSetup(page)).wording).toEqual({});
 });
 
-test('words still being typed for a form are saved when Back, or a link, takes the page away (W3 W13)', async ({
+test('words still being typed for a form are saved when Back, a link or a reload takes the page away (W3 W13)', async ({
   page,
 }) => {
   const leave = async () => {
@@ -358,6 +447,11 @@ test('words still being typed for a form are saved when Back, or a link, takes t
   await page.getByLabel('Text', { exact: true }).fill('Photo day is Friday.');
   await leave();
   await expect(part(page, 'text-block')).toContainText('Photo day is Friday.');
+  // Reloading the tab, or closing it, takes it as suddenly.
+  await page.getByRole('button', { name: /^Your Own Text/ }).click();
+  await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Photo day is Monday.');
+  await visit(page);
+  await expect(part(page, 'text-block')).toContainText('Photo day is Monday.');
 });
 
 for (const [name, tab, words] of [

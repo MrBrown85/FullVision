@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { leaveDemo, signOut } from '../data-api/account.ts';
 import { resetDemo } from '../data-api/open.ts';
+import { agreeToClose } from '../data-api/closing.ts';
 import { hasUnsaved } from '../data-api/saving.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
 import { goOut } from './goOut.ts';
@@ -14,9 +15,9 @@ const goToSignIn = async () => {
 };
 
 /** Signing out, signing in again, going to today's FullVision, leaving Demo Mode and resetting it. Each asks before anything is lost;
-    `box` is the question. The page takes no typing (`setIsLeaving`) until a leave has an answer, nor while the browser
+    `box` is the question. The page takes no typing (`onLeaving`) until a leave has an answer, nor while the browser
     goes. */
-export function useLeaving(setIsLeaving: (isLeaving: boolean) => void): {
+export function useLeaving(onLeaving: (isLeaving: boolean) => void): {
   readonly box: ReactNode;
   readonly signOut: () => void;
   readonly signIn: () => void;
@@ -26,6 +27,10 @@ export function useLeaving(setIsLeaving: (isLeaving: boolean) => void): {
   readonly resetDemo: () => void;
 } {
   const { box, ask } = useQuestion();
+  const setIsLeaving = (isLeaving: boolean) => {
+    agreeToClose(isLeaving);
+    onLeaving(isLeaving);
+  };
   const mayLoseTyped = async (title: string, yes: string) =>
     !hasUnsaved() || ask({ title, message: TYPED, yes, isDanger: true });
   const leave = async (title: string, yes: string, go: (force: boolean) => Promise<string | null>) => {
@@ -51,7 +56,12 @@ export function useLeaving(setIsLeaving: (isLeaving: boolean) => void): {
     box,
     signOut: () => void leave('Unsaved Changes', 'Sign Out Anyway', signOut).catch(reportError),
     signIn: () => void leave('Unsaved Changes', 'Sign In', goToSignIn).catch(reportError),
-    goToToday: event => goOut(event, () => mayLoseTyped('Unsaved Changes', 'Leave Anyway')),
+    goToToday: event =>
+      goOut(event, async () => {
+        const isLeaving = await mayLoseTyped('Unsaved Changes', 'Leave Anyway');
+        agreeToClose(isLeaving);
+        return isLeaving;
+      }),
     leaveDemo: address =>
       void leave('Unsent Changes', 'Leave Demo Mode', force => leaveDemo(address, force)).catch(reportError),
     resetDemo: () => void reset().catch(reportError),

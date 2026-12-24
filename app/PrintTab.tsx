@@ -58,7 +58,7 @@ export function PrintTab(props: {
         isHidden={isHidden}
         onHide={() => setIsHidden(!isHidden)}
         onStep={step}
-        onView={view => comments.before(() => page.setView(view))}
+        onView={page.setView}
       />
       {printing.boxes}
     </Reporting>
