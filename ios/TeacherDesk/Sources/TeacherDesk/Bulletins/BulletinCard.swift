@@ -56,11 +56,19 @@ struct BulletinCard: View {
 }
 
 extension Door.BulletinLink {
-  /// The address to open: the rules' own, letter for letter. Nil when Swift would write it another way, and then it is
-  /// shown and can't be pressed.
+  /// The address to open: the rules' own, letter for letter, once `|`, `[` and `]` after the site are in code. A browser
+  /// leaves those as they are and Swift does not take them. Nil when Swift would write it another way or go to another
+  /// site, and then it is shown and can't be pressed.
   var opens: URL? {
-    guard let url = URL(string: href, encodingInvalidCharacters: false), ["http", "https"].contains(url.scheme),
-      url.absoluteString == href
+    guard let start = href.range(of: "://")?.upperBound, let end = href[start...].firstIndex(of: "/") else {
+      return nil
+    }
+    let coded = [("|", "%7C"), ("[", "%5B"), ("]", "%5D")]
+    let rest = coded.reduce(String(href[end...])) { $0.replacing($1.0, with: $1.1) }
+    let address = String(href[..<end]) + rest
+    guard let url = URL(string: address, encodingInvalidCharacters: false), url.absoluteString == address,
+      ["http", "https"].contains(url.scheme), url.user == nil, url.password == nil,
+      let host = url.host(percentEncoded: true), site == host.trimmingPrefix("www.")
     else { return nil }
     return url
   }

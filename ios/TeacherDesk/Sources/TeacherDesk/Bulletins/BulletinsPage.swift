@@ -28,19 +28,20 @@ struct BulletinsPage: View {
       }
     }
     .foregroundStyle(Look.text)
+    .reads(desk.version) { try await read() }
     .focusedSceneValue(\.bulletins, shown)
-    .task(id: desk.version) {
-      guard !desk.isLocked, let now = try? await desk.door.rules.readBulletinsPage(classId), !Task.isCancelled else {
-        return
-      }
-      if shown != now { shown = now }
-    }
     .task(id: isShowing && !desk.isLocked) {
       guard isShowing, !desk.isLocked, let ticket = try? await desk.door.followBulletins(classId) else { return }
       // Until the page goes, the window can't be seen, or the class is locked.
       while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
       try? await desk.door.leaveBulletins(ticket)
     }
+  }
+
+  private func read() async throws {
+    guard !desk.isLocked else { return }
+    let now = try await desk.door.rules.readBulletinsPage(classId)
+    if !Task.isCancelled, shown != now { shown = now }
   }
 
   @ViewBuilder private func feed(_ page: Rules.BulletinsPage) -> some View {
