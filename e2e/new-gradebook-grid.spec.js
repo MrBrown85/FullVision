@@ -95,6 +95,38 @@ for (const view of ['Scores', 'Competencies'])
     await expect(cell).not.toHaveAccessibleName(says);
   });
 
+for (const view of ['Scores', 'Competencies'])
+  test(`${view}: the names and titles stay put as the scores scroll, in line with them (C1)`, async ({ page }) => {
+    await show(page, view);
+    /** Where the names and titles stand, the scores drawn now, and those out of line with their name or title. */
+    const look = () =>
+      grid(page).evaluate(all => {
+        const box = part => part.getBoundingClientRect();
+        const title = at =>
+          all.querySelector(`button[data-column="${at}"], [role=columnheader][aria-colindex="${at + 2}"]`);
+        const cells = [...all.querySelectorAll('[data-row][data-column]')];
+        const isOut = cell => {
+          const [own, over] = [box(cell), box(title(Number(cell.dataset.column)))];
+          const name = box(all.querySelector(`[role=row]:has([data-row="${cell.dataset.row}"]) [role=rowheader]`));
+          return Math.abs(own.x - over.x) > 1 || Math.abs(own.y - name.y) > 1 || Math.abs(own.height - name.height) > 1;
+        };
+        return {
+          stands: [box(all.querySelector('[role=rowheader]')).x, box(all.querySelector('[role=columnheader]')).y],
+          first: [cells[0].dataset.row, cells[0].dataset.column].map(Number),
+          count: cells.length,
+          out: cells.filter(isOut).map(cell => cell.getAttribute('aria-label')),
+        };
+      });
+    const before = await look();
+    expect(before).toMatchObject({ first: [0, 0], out: [] });
+    await grid(page).hover();
+    await page.mouse.wheel(1500, 500);
+    await expect.poll(async () => Math.min(...(await look()).first)).toBeGreaterThan(0);
+    const after = await look();
+    expect(after.count).toBeGreaterThan(50);
+    expect(after).toMatchObject({ stands: before.stands, out: [] });
+  });
+
 test('Newest First is on at first, orders both views, and is remembered (C3)', async ({ page }) => {
   const newestFirst = page.getByRole('button', { name: 'Newest First' });
   /** Each title's day, in the order they stand. A day with no year is this year's, or last year's if that is to come. */
