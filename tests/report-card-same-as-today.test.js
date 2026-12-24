@@ -1,428 +1,249 @@
 /**
  * What a printed report says of a student's grades (data-api/reportCard.ts, features/print-reports/model/) against
- * today's One Report, really drawn (teacher/report-one.ts): made-up classes, every student in every report. The same
- * words and figures in the same places. It goes when the old page does.
+ * today's One Report, really drawn (teacher/report-one.ts): made-up classes, every student in every report, and again
+ * after a real save. The same words and figures in the same places. FC_RUNS sets how many classes. It goes when the old
+ * page does. How a report reads while its class loads is tests/report-card-loading.test.js.
+ *
+ * Not built yet, so not compared: in the Proficiency part the earlier column, Change, Pieces of Work, and the Strongest
+ * Now and Next Focus lines. The test says so of every table it reads, and fails on a column or line it has no name for.
  */
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readReportCard } from '../data-api/reportCard.ts';
 import { firstReportChoices } from '../features/print-reports/model/choices.ts';
+import { LABELS } from '../features/print-reports/model/labels.ts';
 import { readReportParts } from '../features/print-reports/model/parts.ts';
+import { CHANGES, kindOf, makeChoices, makeClass, METHODS, STYLES } from './helpers/report-card-classes.js';
+import { drawToday, shown, text } from './helpers/report-card-drawn.js';
 
-const old = {};
+const RUNS = Number(process.env.FC_RUNS) || 150;
+const SEEDS = Array.from({ length: RUNS }, (_, i) => i + 1);
+const A_FEW = SEEDS.slice(0, 12);
+
+const old = { document: globalThis.document, isDemoMode: globalThis.isDemoMode };
 beforeAll(() => {
-  old.document = globalThis.document;
   globalThis.document = parseHTML('<html><body></body></html>').document;
+  globalThis.isDemoMode = () => true; // a quiz's answers are kept on this device
 });
 afterAll(() => {
   vi.useRealTimers();
-  globalThis.document = old.document;
+  Object.assign(globalThis, old);
+  localStorage.clear();
 });
-
-/** The same numbers every run, so a failure can be run again. */
-function chance(seed) {
-  let at = (seed * 48271 ** 2) % 2147483647;
-  const next = () => (at = (at * 48271) % 2147483647) / 2147483647;
-  const pick = list => list[Math.floor(next() * list.length)];
-  return { next, pick, some: (list, share) => list.filter(() => next() < share) };
-}
-
-const SCHOOL = REPORTING_TERM_PRESETS.schools.find(({ id }) => id === 'earlmarriott').terms;
-const TERMS = {
-  none: [],
-  own: [
-    { ordinal: 1, label: 'Fall', starts_on: '2026-09-08', ends_on: '2026-11-27' },
-    { ordinal: 2, label: 'Term 2', starts_on: '2026-11-30', ends_on: '2027-02-26' },
-    { ordinal: 3, label: 'Term 3', starts_on: '2027-03-01', ends_on: '2027-06-24' },
-  ],
-  school: SCHOOL.map(({ label, starts_on, ends_on }, i) => ({ ordinal: i + 1, label, starts_on, ends_on })),
-};
-const STYLES = ['proficiency', 'letter', 'both'];
-/** In the first term, the second, the third and after the year; and none. The last day of a term counts in it. */
-const DAYS = ['2026-09-20', '2026-10-15', '2026-11-27', '2026-12-10', '2027-01-20', '2027-04-02', '2027-07-01', ''];
-const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6'];
-const RUBRIC = {
-  id: 'R1',
-  name: 'Lab',
-  criteria: ['t1', 't4'].map((tag, i) => ({
-    id: `C${i}`,
-    name: tag,
-    competencyId: tag,
-    tagIds: [tag],
-    displayOrder: i,
-  })),
-};
-
-const sectionOf = (id, i, groupId) => ({
-  id,
-  subject: 'sub',
-  name: `Section ${id}`,
-  shortName: `Short ${id}`,
-  groupId,
-  // The last has no label of its own, so its section's name prints.
-  tags: [{ id: `t${i + 1}`, label: i === 5 ? '' : `Competency ${id}` }],
-});
-
-function makeWork({ pick }, i) {
-  const kind = pick(['level', 'level', 'rubric', 'points', 'points', 'complete', 'dibels']);
-  return {
-    id: `a${i}`,
-    title: `${pick(['Lab', 'Quiz', 'Essay'])} ${i}`,
-    date: pick(DAYS),
-    type: 'summative',
-    tagIds: kind === 'rubric' ? ['t1', 't4'] : [pick(['t1', 't2', 't3']), pick(['t4', 't5', 't6'])],
-    categoryId: pick(['c0', 'c1', 'c2', null, 'gone']),
-    scoreMode: { points: 'points', complete: 'complete', dibels: 'dibels' }[kind] ?? 'proficiency',
-    ...(kind === 'points' && { maxPoints: pick([7.5, 10, 20]) }),
-    ...(kind === 'rubric' && { rubricId: 'R1' }),
-  };
-}
-
-function entriesOf({ pick, next }, { id, date, scoreMode, rubricId, tagIds, maxPoints }) {
-  if (next() < 0.2) return [];
-  const own = scoreMode === 'points' && next() < 0.2 ? { outOf: 8 } : {};
-  const shared = scoreMode === 'complete' ? pick([0, 1]) : pick([0, 0.1, 0.45, 0.8, 1, 1.1]);
-  return (rubricId ? ['C0', 'C1'] : tagIds).map(tagId => {
-    const level = pick([1, 2, 3, 4]);
-    const score = { points: Math.round(shared * (maxPoints ?? 0) * 4) / 4, complete: shared }[scoreMode] ?? level;
-    const mod = scoreMode === 'proficiency' ? normalizeScoreMod(level, pick([-1, 0, 1])) : 0;
-    return { assessmentId: id, tagId, score, mod, date, type: 'summative', note: '', ...own };
-  });
-}
-
-let classes = 0;
-/** A new class each time, and new students: the door keeps what it has read until a change is told. */
-function makeClass(seed, terms, gradingSystem, made = {}) {
-  const CID = `card-${(classes += 1)}`;
-  const by = chance(seed);
-  const { pick, next, some } = by;
-  COURSES[CID] = { id: CID, name: 'Made Up 10', gradingSystem, gradeLevel: '10', block: pick(['A', '']) };
-  const hasFolders = next() < 0.7;
-  _cache.learningMaps[CID] = {
-    subjects: [{ id: 'sub', name: 'Science' }],
-    competencyGroups: hasFolders
-      ? ['g0', 'g1', 'g2', 'empty'].map((id, i) => ({
-          id,
-          name: `Folder ${id}`,
-          sortOrder: i,
-          countsAsOne: next() < 0.6,
-        }))
-      : [],
-    sections: SECTIONS.map((id, i) => sectionOf(id, i, hasFolders ? pick(['g0', 'g1', 'g2', null]) : null)),
-    _customized: true,
-    _version: 1,
-  };
-  const students = ['x', 'y', 'z'].map(id => `${CID}-${id}`);
-  _cache.students[CID] = students.map((id, i) => ({
-    id,
-    firstName: ['Anastasia', 'Ben', 'Cy'][i],
-    preferred: ['Ana', '', 'Cy'][i],
-    lastName: `Number ${i}`,
-    studentNumber: pick(['', '100200']),
-  }));
-  _cache.categories[CID] = ['Labs', 'Tests & Quizzes', 'Other'].map((name, i) => ({
-    id: `c${i}`,
-    name,
-    weight: [0, 40, 60][i],
-    calcMode: pick(['points', 'percent']),
-  }));
-  _cache.rubrics[CID] = [RUBRIC];
-  const work = Array.from({ length: made.work ?? 16 }, (_, i) => makeWork(by, i));
-  _cache.assessments[CID] = work;
-  _cache.statuses[CID] = {};
-  _cache.scores[CID] = {};
-  _cache.gradeReturns[CID] = {};
-  _cache.overrides[CID] = {};
-  _cache.termRatings[CID] = {};
-  for (const sid of students) {
-    // The last has no marks at all.
-    _cache.scores[CID][sid] = sid.endsWith('z') ? [] : work.flatMap(piece => entriesOf(by, piece));
-    if (sid.endsWith('z')) continue;
-    for (const { id } of work) {
-      const status = pick([null, null, null, null, 'NS', 'EXC', 'LATE']);
-      if (status) _cache.statuses[CID][`${sid}:${id}`] = status;
-    }
-    // Undated, before Report 1's last day, on it, and after it.
-    _cache.overrides[CID][sid] = Object.fromEntries(
-      some(SECTIONS, 0.3).map(id => [
-        id,
-        {
-          level: pick([1, 2, 3, 4]),
-          reason: `Private reason for ${sid}`,
-          date: pick(['', '2026-10-01', '2026-11-27', '2027-01-05']),
-        },
-      ]),
-    );
-    _cache.termRatings[CID][sid] = Object.fromEntries(
-      [1, 2].map(n => [`term-${n}`, { reportingBasis: pick(['grade', 'grade', 'ie', 'language_goals', 'iep_goals']) }]),
-    );
-  }
-  _cache.courseConfigs[CID] = {
-    calcMethod: pick(['average', 'mostRecent', 'highest']),
-    foldersCountAsOne: next() < 0.8,
-    reportingTerms: TERMS[terms],
-    ...(made.holds && { student_page_enabled: true, return_grades: 'on_return' }),
-  };
-  if (made.holds)
-    for (const { id } of work)
-      _cache.gradeReturns[CID][id] = Object.fromEntries(
-        some(students, 0.4).map(sid => [sid, { is_draft: true, returned_at: null, returned_copy: null }]),
-      );
-  clearProfCache();
-  return CID;
-}
-
-/** One way of setting up the parts, for both: today's own names for each choice, and the new ones. */
-function makeChoices(seed, CID) {
-  const { pick, next, some } = chance(seed);
-  const yes = share => next() < share;
-  const first = firstReportChoices();
-  const [rows, oldRows] = pick([
-    ['as graded', 'auto'],
-    ['folders', 'group'],
-    ['competencies', 'each'],
-  ]);
-  const [range, oldRange] = pick([
-    ['year', 'all'],
-    ['term', 'term'],
-    ['last 10', 'last10'],
-  ]);
-  const { sections, competencyGroups } = _cache.learningMaps[CID];
-  const competencies = {
-    rows,
-    order: pick(['curriculum', 'lowest first']),
-    withNoEvidence: yes(0.5),
-    overall: yes(0.8),
-    percent: yes(0.7),
-    leftOff: some(sections, 0.15).map(({ id }) => id),
-    foldersLeftOff: some(competencyGroups, 0.15).map(({ id }) => id),
-  };
-  const named = [
-    ...sections.filter(({ id }) => competencies.leftOff.includes(id)).map(({ name, tags }) => tags[0].label || name),
-    ...competencyGroups.filter(({ id }) => competencies.foldersLeftOff.includes(id)).map(({ name }) => name),
-  ];
-  const assessments = {
-    organize: pick(['list', 'category', 'month']),
-    order: pick(['oldest', 'newest']),
-    range,
-    notYetAssessed: yes(0.7),
-    onlyMissing: yes(0.2),
-    twoColumns: yes(0.3),
-    numbers: yes(0.5),
-    date: yes(0.8),
-    category: yes(0.8),
-    // Only a Letter class is offered Score. Left off on its own in any other, today's page drops the Result by mistake.
-    score: COURSES[CID].gradingSystem !== 'letter' || yes(0.8),
-    percent: yes(0.8),
-    categoryGrades: yes(0.7),
-    leftOff: some(_cache.assessments[CID], 0.15).map(({ id }) => id),
-  };
-  const letterhead = {
-    ...first.letterhead,
-    school: yes(0.7),
-    teacher: yes(0.7),
-    termDates: yes(0.7),
-    studentNumber: yes(0.7),
-    name: pick(['preferred', 'first']),
-    studentPageCode: yes(0.5),
-  };
-  const model = ReportOne.fromSetup('report-card');
-  model.options = {
-    header: {
-      school: letterhead.school,
-      teacher: letterhead.teacher,
-      dates: letterhead.termDates,
-      studentNumber: letterhead.studentNumber,
-      name: letterhead.name,
-      studentPage: letterhead.studentPageCode,
-    },
-    proficiency: {
-      rows: oldRows,
-      order: competencies.order === 'lowest first' ? 'lowest' : 'curriculum',
-      noEvidence: competencies.withNoEvidence ? 'show' : 'hide',
-      overall: competencies.overall,
-      score: competencies.percent,
-      word: false,
-    },
-    assessments: {
-      ...assessments,
-      range: oldRange,
-      ungraded: assessments.notYetAssessed,
-      missingOnly: assessments.onlyMissing,
-      columns: assessments.twoColumns ? 'two' : 'one',
-      catGrade: assessments.categoryGrades,
-    },
-  };
-  model.removed = { proficiency: named, assessments: assessments.leftOff };
-  return { choices: { letterhead, competencies, assessments }, model };
-}
-
-/* ── Today's page, read back from what it draws ── */
-
-const stage = () => ({
-  innerHTML: '',
-  firstChild: { offsetHeight: 50 },
-  querySelectorAll: () => [],
-});
-const text = el => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const texts = (el, selector) => [...el.querySelectorAll(selector)].map(text);
-const cells = row => [...row.children].map(text);
-
-function drawnRow(row) {
-  if (row.classList.contains('report-ct-group')) return `# ${text(row)}`;
-  const [name, , now] = [...row.children].map(text);
-  return `${name} | ${now}`;
-}
-
-function drawnStanding(box) {
-  const rows = [...box.querySelectorAll('table.report-prof tbody tr')];
-  if (!rows.length && !box.querySelector('table')) return null;
-  const overall = rows.find(row => row.classList.contains('report-prof-overall'));
-  return {
-    // A long table prints side by side, under two headings.
-    nameTitle: texts(box, 'thead th')[0],
-    overall: overall ? drawnRow(overall) : null,
-    rows: rows.filter(row => row !== overall).map(drawnRow),
-  };
-}
-
-function drawnList(box) {
-  if (!box.querySelector('.report-block-title')) return null;
-  const heads = [...box.querySelectorAll('.gr-ghead')];
-  const lines = [...box.querySelectorAll('.gr-ghead, .gr-row:not(.gr-head)')].map(el =>
-    heads.includes(el)
-      ? `# ${texts(el, 'span').join(' / ')}`
-      : [el.getAttribute('data-row'), el.classList.contains('gr-missing'), ...cells(el)],
-  );
-  return {
-    title: text(box.querySelector('.report-block-title')),
-    columns: box.querySelector('.gr-head') ? cells(box.querySelector('.gr-head')) : null,
-    none: text(box.querySelector('.gr-none')),
-    // The second column starts by repeating its group's heading, which is layout.
-    lines: lines.filter(line => !String(line).endsWith(' (continued)')),
-  };
-}
-
-function drawToday(CID, model, report, name) {
-  const ctx = { termId: `term-${report}`, termLabel: name };
-  return getStudents(CID).map(student => {
-    setActiveTerm(CID, report);
-    const box = key => {
-      const made = document.createElement('div');
-      made.innerHTML = ReportOne.partHtml(model, key, CID, student, ctx, stage());
-      return made;
-    };
-    const top = box('header');
-    const continued = document.createElement('div');
-    continued.innerHTML = ReportBlocks.renderContinuedLine(CID, student, model.options.header);
-    const grid = [...box('category-summary').querySelectorAll('.gr-row')].map(cells);
-    const drawn = {
-      title: text(top.querySelector('.report-course-title')),
-      name: text(top.querySelector('.report-student-name')),
-      details: texts(top, '.report-header-k + span'),
-      labels: texts(top, '.report-header-k'),
-      hasCode: top.querySelector('.report-code-qr') !== null,
-      continued: text(continued),
-      grade: texts(box('course-grade'), '.gr-term > span'),
-      categories: grid.length ? grid : null,
-      standing: drawnStanding(box('proficiency')),
-      list: drawnList(box('assessments')),
-    };
-    setActiveTerm(CID, null);
-    return drawn;
-  });
-}
-
-/* ── The new parts, in the same shape ── */
-
-function listShown(list) {
-  if (!list) return null;
-  const isEmpty = list.groups.length === 0;
-  return {
-    title: list.title,
-    columns: isEmpty ? null : list.columns.map(({ title }) => title),
-    none: isEmpty ? `None ${list.noneAsOf}` : '',
-    lines: list.groups.flatMap(({ heading, grade, rows }) => [
-      ...(heading ? [`# ${[heading, grade].filter(Boolean).join(' / ')}`] : []),
-      // Missing Work's rows can't be left off, so today's name no piece. Each title is only one piece's.
-      ...rows.map(row => [list.title === 'Missing Work' ? null : row.id, row.status === 'missing', ...row.cells]),
-    ]),
-  };
-}
-
-function shown({ parts }) {
-  const { letterhead, courseGrade, categories, competencies } = parts;
-  const heads = categories && ['Category', categories.hasWeights && 'Weight', 'Assessments', categories.gradeTitle];
-  return {
-    title: letterhead.title,
-    name: letterhead.name,
-    details: letterhead.details.map(({ value }) => value),
-    labels: letterhead.details.map(({ label }) => label),
-    hasCode: letterhead.hasStudentPageCode,
-    continued: parts.continuedLine,
-    grade: [courseGrade.label, courseGrade.grade],
-    categories: categories && [
-      heads.filter(Boolean),
-      ...categories.rows.map(row => [row.name, ...(row.weight ? [row.weight] : []), `${row.assessments}`, row.grade]),
-    ],
-    standing: competencies && {
-      nameTitle: competencies.nameTitle,
-      overall: competencies.overall && `Overall | ${competencies.overall}`,
-      rows: competencies.groups.flatMap(({ heading, rows }) => [
-        ...(heading ? [`# ${heading}`] : []),
-        ...rows.map(({ name, count, now }) => `${[name, count].filter(Boolean).join(' · ')} | ${now}`),
-      ]),
-    },
-    list: listShown(parts.assessments),
-  };
-}
 
 const REPORTS = [1, 2, 3];
-const at = day => vi.useFakeTimers({ now: new Date(`${day}T19:00:00Z`), toFake: ['Date'] });
+/** Inside the second term, and once the year is over, when IE turns to F. */
+const setTheDay = seed => {
+  const now = new Date(seed % 4 ? '2027-01-10T19:00:00Z' : '2027-07-05T19:00:00Z');
+  vi.useFakeTimers({ now, toFake: ['Date'] });
+};
 
-/** Both, for one class: every report, each under its own choices. Mine first: today's page saves some of what it draws. */
-function both(CID, seed) {
-  const setups = REPORTS.map(report => ({ report, ...makeChoices(seed * 10 + report, CID) }));
-  const students = getStudents(CID).map(({ id }) => id);
-  const read = setups.map(({ report, choices }) =>
-    students.map(id => shown(readReportParts(CID, id, report, `Term ${report}`, choices))),
-  );
-  const today = setups.map(({ report, model }) => drawToday(CID, model, report, `Term ${report}`));
-  return { read, today };
+/** Both, for one class: every report, each under its own choices. Each goes first in half the classes, so neither lives off
+ * what the other has read. The term another page left in view is still there after. */
+function both(CID, seed, setups) {
+  const names = getStudents(CID).map(({ id }) => id);
+  const inView = getActiveTerm(CID);
+  const read = () => {
+    const mine = setups.map(({ report, choices }) =>
+      names.map(id => shown(readReportParts(CID, id, report, `Term ${report}`, choices))),
+    );
+    expect(getActiveTerm(CID), 'the term in view').toEqual(inView);
+    return mine;
+  };
+  const draw = () => setups.map(({ report, model }) => drawToday(CID, model, report, `Term ${report}`));
+  const [mine, today] = seed % 2 ? [read(), draw()] : [draw(), read()].reverse();
+  return { mine, today };
 }
 
-const SEEDS = Array.from({ length: Number(process.env.CARD_SEEDS) || 12 }, (_, i) => i + 1);
-const KINDS = STYLES.flatMap(style => Object.keys(TERMS).map(terms => [style, terms]));
+/* ── What the made-up classes must reach between them, or the test proves less than it says. ── */
 
-describe('the same words and figures as today’s report', () => {
-  it.each(KINDS)(
-    '%s, terms %s (S1-S4 S6 S10-S12 S14 S19 S20 S22 S24 S31 S32 T1 T2 T5-T7 T10-T12 T24 T28-T31 T33 T35 T36 T38)',
-    (style, terms) => {
-      for (const seed of SEEDS) {
-        // Inside the second term, and once the year is over, when IE turns to F.
-        at(seed % 3 ? '2027-01-10' : '2027-07-05');
-        const CID = makeClass(seed, terms, style);
-        const { read, today } = both(CID, seed);
-        expect(read, `class ${seed}`).toEqual(today);
-      }
-    },
+const reached = new Set();
+const everyScore = CID => Object.values(getScores(CID)).flat();
+const isScored = (CID, key) => {
+  const [sid, aid] = key.split(':');
+  return getScores(CID)[sid]?.some(({ assessmentId }) => assessmentId === aid) ?? false;
+};
+const hasStatus = (CID, asked, scored) =>
+  Object.entries(getAssignmentStatuses(CID)).some(([key, was]) => was === asked && isScored(CID, key) === scored);
+
+/** Of the class itself. */
+const IN_THE_CLASS = {
+  'an empty class': CID => getStudents(CID).length === 0,
+  'a class of one': CID => getStudents(CID).length === 1,
+  'same last names': CID => getStudents(CID).filter(({ lastName }) => lastName === 'Same').length > 1,
+  'a withdrawn student': CID => getWithdrawnStudents(CID).length > 0,
+  'no categories': CID => getCategories(CID).length === 0,
+  'a pair': CID => getAssessments(CID).some(({ pairs }) => pairs),
+  'a group': CID => getAssessments(CID).some(({ groups }) => groups),
+  'a rubric': CID => getAssessments(CID).some(({ rubricId }) => rubricId),
+  'a term left in view': CID => getActiveTerm(CID) !== null,
+  'a + or a −': CID => everyScore(CID).some(({ mod }) => mod),
+  'a total of their own': CID => everyScore(CID).some(({ outOf }) => outOf),
+  '0 points': CID => everyScore(CID).some(({ score }) => score === 0),
+  'a level set by hand': CID => Object.values(getOverrides(CID)).some(all => Object.keys(all).length),
+  'a student with no mark': CID => getStudents(CID).some(({ id }) => !getScores(CID)[id].length),
+  'a level that rounds up': CID =>
+    courseGradeMode(CID) !== 'letter' &&
+    getStudents(CID).some(({ id }) =>
+      ['s1', 's2', 's3'].some(section => {
+        const level = getSectionProficiency(CID, id, section);
+        return level % 1 >= 0.5 && roundLevel(level) > level;
+      }),
+    ),
+  ...Object.fromEntries(
+    ['NS', 'EXC', 'LATE'].flatMap(status => [
+      [`${status} with a score`, CID => hasStatus(CID, status, true)],
+      [`${status} with no score`, CID => hasStatus(CID, status, false)],
+    ]),
+  ),
+  'a draft never returned, with a mark': CID => hasDraft(CID, row => !row.returned_copy),
+  'a draft over an earlier mark': CID => hasDraft(CID, row => row.returned_copy),
+};
+const hasDraft = (CID, isSo) =>
+  Object.entries(getGradeReturns(CID)).some(([aid, rows]) =>
+    Object.entries(rows).some(([sid, row]) => row.is_draft && isSo(row) && isScored(CID, `${sid}:${aid}`)),
   );
 
-  it.each(STYLES)('%s, in a class that holds grades: no draft in any of these parts', style => {
-    at('2027-01-10');
+/** Asked once a quiz has been read, which is a moment after it is first asked for. */
+const hasAnswersWaiting = (CID, sid) => Boolean(GraderQuiz.work(CID, getAssessments(CID)[0].id)?.waiting[sid]);
+
+/** Of what is printed. */
+const GRADES = {
+  'no grade': /^—$/,
+  IE: /^IE$/,
+  'IE and a figure': /^IE \d/,
+  'No Letter Grade': /^No Letter Grade/,
+  'F once the year is over': /^F \d/,
+  'a word and a letter': /^\w+ · [ABC]/,
+  'a letter alone': /^[ABC]\S* \d+/,
+};
+const WORDS = [
+  ...['Undated', 'No Category', 'Other Competencies', 'Missing', 'Excused', 'Late', 'None As of', '"Group"'],
+  ...['"Complete"', '"Incomplete"', ' / 8"', '"Developing +"', ' · 1 competency |', 'Earl Marriott'],
+];
+const NOT_BUILT = ['the earlier column', 'Change', 'Pieces of Work', 'Strongest now:', 'Next focus:'];
+const WANTED = [
+  'quiz answers waiting',
+  ...Object.keys(IN_THE_CLASS),
+  ...Object.keys(GRADES),
+  ...WORDS,
+  ...NOT_BUILT.map(name => `not built: ${name}`),
+  ...METHODS.map(method => `worked out by ${method}`),
+  ...Object.keys(CHANGES).map(name => `after a change: ${name}`),
+  'more than ten missing, with Last 10',
+  'a heading today’s page leaves with nothing under it',
+];
+
+function noteReached(CID, seed, today) {
+  for (const [name, isIn] of Object.entries(IN_THE_CLASS)) if (isIn(CID)) reached.add(name);
+  reached.add(`worked out by ${kindOf(seed).method}`);
+  const drawn = today.flat();
+  const printed = JSON.stringify(drawn.map(({ said }) => said));
+  for (const word of WORDS) if (printed.includes(word)) reached.add(word);
+  for (const { said, notBuilt, hasBareHeading } of drawn) {
+    if (hasBareHeading) reached.add('a heading today’s page leaves with nothing under it');
+    for (const [name, grade] of Object.entries(GRADES)) if (grade.test(said.grade[1])) reached.add(name);
+    for (const name of notBuilt) reached.add(`not built: ${name}`);
+  }
+  expect(printed).not.toContain('Private reason');
+}
+
+/** Reads both, and holds one to the other. The one difference is worked out and checked (missingWork, in the helper). */
+function compare(CID, seed, setups) {
+  const { mine, today } = both(CID, seed, setups);
+  expect(mine, `class ${seed}`).toEqual(today.map(report => report.map(({ said }) => said)));
+  for (const { missing } of today.flat()) {
+    if (!missing) continue;
+    expect(missing.cut, 'today’s page prints the ten newest').toEqual(missing.all.slice(-10));
+    if (missing.all.length > 10) reached.add('more than ten missing, with Last 10');
+  }
+  return today;
+}
+
+const WITHDRAWN = { state: 'not found', card: null };
+
+it(
+  `says what today’s report says, on ${RUNS} made-up classes (S1-S4 S6 S10-S12 S14 S19 S20 S22 S24 S31 S32 T1 T2 T5-T7 T10-T12 T24 T28-T31 T33 T35 T36 T38)`,
+  { timeout: 60000 + RUNS * 1500 },
+  async () => {
+    const changes = Object.keys(CHANGES);
     for (const seed of SEEDS) {
-      const CID = makeClass(seed, 'own', style, { holds: true });
-      const { read, today } = both(CID, seed);
-      expect(read, `class ${seed}`).toEqual(today);
+      setTheDay(seed);
+      const CID = makeClass(seed);
+      setActiveTerm(CID, [null, 1, 2, 3][seed % 4]);
+      const setups = REPORTS.map(report => ({ report, ...makeChoices(seed * 10 + report, CID) }));
+      const today = compare(CID, seed, setups);
+      noteReached(CID, seed, today);
+      for (const { student } of getWithdrawnStudents(CID))
+        expect(readReportCard(CID, student.id, 1)).toEqual(WITHDRAWN);
+      await null; // what today's page has read is dropped at the end of a turn
+
+      const [first] = getStudents(CID);
+      if (!first) continue;
+      const change = changes[Math.floor(seed / 2) % changes.length];
+      CHANGES[change](CID, first.id);
+      await null;
+      if (hasAnswersWaiting(CID, first.id)) reached.add('quiz answers waiting');
+      const after = compare(CID, seed, setups);
+      if (JSON.stringify(after) !== JSON.stringify(today)) reached.add(`after a change: ${change}`);
     }
+    expect(WANTED.filter(name => !reached.has(name))).toEqual([]);
+  },
+);
+
+/* ── Drafts ── */
+
+/** The class's reports, the last one, with no id of the class's in them. */
+const cardsOf = (seed, drafts) => {
+  const CID = makeClass(seed, { drafts, size: 3 });
+  return getStudents(CID).map(({ id }) => JSON.stringify(readReportCard(CID, id, 3).card.work));
+};
+
+describe('a grade not returned yet', () => {
+  /** In how many of the classes some student's report says something else. By chance one may have no mark to hold back. */
+  const differing = (one, two) =>
+    A_FEW.filter(seed => cardsOf(seed, one).some((work, i) => work !== cardsOf(seed, two)[i])).length;
+
+  it('is on no report: some student’s says something else once the drafts are taken away', () => {
+    setTheDay(1);
+    expect(differing('never returned', null)).toBeGreaterThan(9);
   });
+
+  it('leaves the mark it went home with before: neither the new one, nor none', () => {
+    setTheDay(1);
+    expect(differing('returned before', null)).toBeGreaterThan(9);
+    expect(differing('returned before', 'never returned')).toBeGreaterThan(9);
+  });
+});
+
+/* ── What the owner decided, and what each class prints ── */
+
+it('a report that says IE, or No Letter Grade, still prints its category grades and percents', () => {
+  setTheDay(1);
+  const kept = { ie: 'IE', language_goals: 'No Letter Grade' };
+  for (const style of ['letter', 'both'])
+    for (const [reportingBasis, said] of Object.entries(kept)) {
+      const CID = makeClass(2, { style, terms: 'own', size: 3, drafts: null });
+      const [{ id }] = getStudents(CID);
+      const first = firstReportChoices();
+      const grades = basis => {
+        _cache.termRatings[CID][id] = { 'term-2': { reportingBasis: basis } };
+        return readReportParts(CID, id, 2, 'Term 2', first).parts;
+      };
+      const parts = grades(reportingBasis);
+      expect(parts.courseGrade.grade).toContain(said);
+      const percents = parts.assessments.groups[0].rows.filter(({ cells }) => cells.some(cell => /^\d+%$/.test(cell)));
+      expect(percents.length).toBeGreaterThan(2);
+      const printed = parts.categories.rows.filter(({ grade }) => /\d%/.test(grade));
+      expect(printed.length).toBeGreaterThan(1);
+    }
 });
 
 it('gives the Ministry’s wording today’s legend prints, and none to a Letter class (S18)', () => {
   const box = document.createElement('div');
   for (const style of STYLES) {
-    const CID = makeClass(1, 'own', style);
+    const CID = makeClass(1, { style });
     const { parts } = readReportParts(CID, getStudents(CID)[0].id, 1, 'Term 1', firstReportChoices());
     box.innerHTML = ReportLegend.html({ descriptors: true }, CID);
     const today = [...box.querySelectorAll('.report-legend-item')].map(item => ({
@@ -431,12 +252,13 @@ it('gives the Ministry’s wording today’s legend prints, and none to a Letter
       meaning: text(item.querySelector('.report-legend-desc')).replace(/^\w+ /, ''),
     }));
     expect(parts.legend).toEqual(style === 'letter' ? [] : today);
+    if (style !== 'letter') expect(text(box.querySelector('.report-legend-title'))).toBe(LABELS.legend);
   }
 });
 
 it('gives a Proficiency class no percent, and no figure behind a word, in anything it answers', () => {
-  for (const seed of SEEDS) {
-    const CID = makeClass(seed, 'own', 'proficiency');
+  for (const seed of A_FEW) {
+    const CID = makeClass(seed, { style: 'proficiency' });
     for (const { id } of getStudents(CID)) {
       const { card } = readReportCard(CID, id, 2);
       expect(JSON.stringify(card)).not.toContain('%');
@@ -446,42 +268,23 @@ it('gives a Proficiency class no percent, and no figure behind a word, in anythi
   }
 });
 
-/* ── What the made-up classes hold: a comparison of nothing would pass too. */
-it('the classes above hold every case they are for', () => {
-  const said = [];
-  for (const [style, terms] of KINDS)
-    for (const seed of SEEDS) {
-      at(seed % 3 ? '2027-01-10' : '2027-07-05');
-      const CID = makeClass(seed, terms, style);
-      said.push(...both(CID, seed).read.flat());
-    }
-  const grades = said.map(({ grade }) => grade[1]);
-  const kinds = [/^—$/, /^IE$/, /^No Letter Grade$/, /^IE \d/, /^F \d/, /^\w+ · [ABC]/, /^[ABC]\S* \d+/];
-  expect(kinds.filter(kind => !grades.some(grade => kind.test(grade)))).toEqual([]);
-  const printed = JSON.stringify(said);
-  const words = ['Undated', 'No Category', 'Other Competencies', 'Missing', 'Excused', 'Late', 'None As of', '"Group"'];
-  const marks = ['"Complete"', '"Incomplete"', ' / 8"', '"Developing +"', ' · 1 competency |', 'Earl Marriott'];
-  expect([...words, ...marks].filter(each => !printed.includes(each))).toEqual([]);
-  expect(printed).not.toContain('Private reason');
-});
-
 describe('what the read answers when it can’t say', () => {
   const cardOf = (CID, id) => readReportCard(CID, id ?? getStudents(CID)[0].id, 1);
 
   it('two courses taught as one: nothing, and says so', () => {
-    const CID = makeClass(1, 'own', 'both');
+    const CID = makeClass(1, { terms: 'own' });
     _cache.learningMaps[CID] = { ..._cache.learningMaps[CID], subjects: [{ id: 'sub' }, { id: 'other' }] };
     clearProfCache();
     expect(cardOf(CID)).toEqual({ state: 'combined', card: null });
   });
 
   it('a student who isn’t in the class: nothing', () => {
-    const CID = makeClass(1, 'own', 'both');
+    const CID = makeClass(1, { terms: 'own' });
     expect(cardOf(CID, 'someone-else')).toEqual({ state: 'not found', card: null });
   });
 
   it('which grades are drafts not in yet: coming, never a report with no marks', () => {
-    const CID = makeClass(1, 'own', 'both', { holds: true });
+    const CID = makeClass(1, { drafts: 'both' });
     const real = window.getReturnedScores;
     window.getReturnedScores = () => {
       throw Object.assign(new Error('not loaded'), { code: 'RETURNED_NOT_LOADED' });
@@ -494,19 +297,8 @@ describe('what the read answers when it can’t say', () => {
     expect(cardOf(CID).state).toBe('here');
   });
 
-  it('a class that could not be loaded: failed, never a report with no marks', () => {
-    const CID = makeClass(1, 'own', 'both');
-    _loadError[CID] = true;
-    try {
-      expect(cardOf(CID)).toEqual({ state: 'failed', card: null });
-    } finally {
-      delete _loadError[CID];
-    }
-    expect(cardOf(CID).state).toBe('here');
-  });
-
   it('leaves the term in view, and the grade on screen, as they were', () => {
-    const CID = makeClass(1, 'own', 'both');
+    const CID = makeClass(1, { terms: 'own' });
     const [{ id }] = getStudents(CID);
     setActiveTerm(CID, 3);
     const before = studentGradeSummary(CID, id).text;

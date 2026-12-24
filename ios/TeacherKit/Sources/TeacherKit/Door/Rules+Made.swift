@@ -1335,6 +1335,21 @@ extension Rules {
     public static let checking = "Checking for updates…"
   }
 
+  public enum PrintReportsLabels {
+    public static let category = "Category"
+    public static let weight = "Weight"
+    public static let assessments = "Assessments"
+    public static let grade = "Grade"
+    public static let group = "Group"
+    public static let competency = "Competency"
+    public static let now = "Now"
+    public static let proficiency = "Proficiency"
+    public static let overall = "Overall"
+    public static let otherCompetencies = "Other Competencies"
+    public static let none = "None"
+    public static let legend = "BC Proficiency Scale"
+  }
+
   public enum ReportLabels {
     public static let title = "Report a Problem"
     public static let describe = "Describe the Problem"

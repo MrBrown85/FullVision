@@ -2,6 +2,7 @@
 import type { CategoryId } from '../../../data-api/ids.ts';
 import type { ReportCard } from '../../../data-api/reportCard.ts';
 import type { AssessmentChoices } from './choices.ts';
+import { LABELS } from './labels.ts';
 import { listedWork } from './listed.ts';
 
 export interface CourseGradeLine {
@@ -37,7 +38,7 @@ export function categoryTable(card: ReportCard, choices: AssessmentChoices): Cat
   const hasWeights = card.gradingStyle !== 'proficiency';
   const listed = listedWork(card, { ...choices, onlyMissing: false });
   return {
-    gradeTitle: hasWeights ? 'Grade' : 'Proficiency',
+    gradeTitle: hasWeights ? LABELS.grade : LABELS.proficiency,
     hasWeights,
     rows: card.categories.map(({ id, name, weight, grade }) => ({
       id,

@@ -26,7 +26,7 @@ interface ReportParts {
 
 export interface ReportPartsRead {
   readonly state: ReportCardState;
-  /** Null unless `here`. */
+  /** Null when there is nothing to print (data-api/reportCard.ts, ReportCardRead). */
   readonly parts: ReportParts | null;
 }
 

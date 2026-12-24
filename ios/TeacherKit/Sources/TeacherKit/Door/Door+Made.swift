@@ -586,8 +586,10 @@ extension Door {
   }
 
   public enum ReportCardState: String, Codable, CaseIterable, Sendable {
-    case here
     case coming
+    case here
+    case unchecked
+    case offline
     case failed
     case combined
     case notFound = "not found"

@@ -4,10 +4,10 @@
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { GradingStyle, Term } from './classes.ts';
-import { readTerms } from './classes.ts';
-import { readObservationsState, readToday } from './classObservations.ts';
+import { readClassState, readTerms } from './classes.ts';
+import { readToday } from './classObservations.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, FolderId, StudentId } from './ids.ts';
-import { toAssessmentId, toCategoryId, toCompetencyId, toFolderId } from './ids.ts';
+import { studentIdNow, toAssessmentId, toCategoryId, toCompetencyId, toFolderId } from './ids.ts';
 import {
   _assessmentDate,
   assessmentCellValue,
@@ -26,7 +26,6 @@ import {
   getSectionProficiency,
   getStudents,
   getSubjects,
-  isClassLoaded,
   isDibelsScored,
   levelFigure,
   levelWord,
@@ -40,7 +39,6 @@ import {
   studentLevelText,
   studentPointsReading,
 } from './layer.ts';
-import { openClassId } from './open.ts';
 import { headerOf } from './printGrades.ts';
 
 interface ReportHeader {
@@ -131,13 +129,14 @@ export interface ReportCard {
   readonly today: string;
 }
 
-/** here: read. coming, failed: the class's grades aren't in, which is not the same as having none. combined: two or more
- * courses taught as one, whose report stays in today's FullVision. not found: no such student. */
-export type ReportCardState = 'here' | 'coming' | 'failed' | 'combined' | 'not found';
+/** The class's own (`ClassState`, data-api/classes.ts), or why it has no such report. combined: two or more courses taught
+ * as one, whose report stays in today's FullVision. not found: no such student, said only once the class is known. */
+export type ReportCardState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed' | 'combined' | 'not found';
 
 export interface ReportCardRead {
   readonly state: ReportCardState;
-  /** Null unless `here`, so nothing can be printed of a class that hasn't loaded. */
+  /** Here whenever the class's grades are, the copy saved on this device included, as today. Null in any other, so nothing
+   * can be printed of a class that hasn't loaded. */
   readonly card: ReportCard | null;
 }
 
@@ -148,15 +147,17 @@ const studentOf = (classId: ClassId, studentId: StudentId): Fields | undefined =
     .map(fieldsOf)
     .find(row => row['id'] === studentId);
 
-function stateOf(classId: ClassId, studentId: StudentId): ReportCardState {
-  // Its marks load with its notes, and this is the door's only read of that so far.
-  const loaded = readObservationsState(classId);
-  if (loaded !== 'here') return loaded;
-  if (classId !== openClassId() && !isClassLoaded(classId)) return 'coming';
-  if (listOf(getSubjects(classId)).length > 1) return 'combined';
-  if (!studentOf(classId, studentId)) return 'not found';
+/** `holds`: whether there is a card to read. */
+function stateOf(classId: ClassId, studentId: StudentId): { state: ReportCardState; holds: 'card' | 'nothing' } {
+  const state = readClassState(classId);
+  if (state === 'coming') return { state, holds: 'nothing' };
+  if (listOf(getSubjects(classId)).length > 1) return { state: 'combined', holds: 'nothing' };
+  if (!studentOf(classId, studentId)) {
+    // A failed load leaves an empty class, and a copy still being checked may be missing a student just added.
+    return { state: state === 'here' || state === 'offline' ? 'not found' : state, holds: 'nothing' };
+  }
   // Which grades are drafts comes after the grades themselves.
-  return ReportScores.ready(classId) ? 'here' : 'coming';
+  return ReportScores.ready(classId) ? { state, holds: 'card' } : { state: 'coming', holds: 'nothing' };
 }
 
 function reportHeader(classId: ClassId, student: Fields, report: string): ReportHeader {
@@ -291,12 +292,20 @@ function returnedCard(classId: ClassId, studentId: StudentId, report: string, to
 
 /** `today`: work falls due, and IE turns to F, at midnight with nothing saved. */
 const readKept = kept(
-  (classId: ClassId, studentId: StudentId, report: string, state: ReportCardState, today: string): ReportCardRead => ({
-    state,
-    card: state === 'here' ? returnedCard(classId, studentId, report, today) : null,
-  }),
+  (
+    classId: ClassId,
+    studentId: StudentId,
+    report: string,
+    state: ReportCardState,
+    holds: 'card' | 'nothing',
+    today: string,
+  ): ReportCardRead => ({ state, card: holds === 'card' ? returnedCard(classId, studentId, report, today) : null }),
 );
 
-/** `report`: its number, the same as its term's. A class with no terms reads the year so far. */
-export const readReportCard = (classId: ClassId, studentId: StudentId, report: number): ReportCardRead =>
-  readKept(classId, studentId, String(report), stateOf(classId, studentId), readToday(classId));
+/** `report`: its number, the same as its term's. A class with no terms reads the year so far. A student just added may be
+ * asked for by the id they had first. */
+export function readReportCard(classId: ClassId, studentId: StudentId, report: number): ReportCardRead {
+  const id = studentIdNow(studentId);
+  const { state, holds } = stateOf(classId, id);
+  return readKept(classId, id, String(report), state, holds, readToday(classId));
+}

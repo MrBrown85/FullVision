@@ -26,6 +26,9 @@ it('Last 10 is the ten newest whichever way they are listed, and one left off st
   expect(listed({ range: 'last 10', leftOff: [work[5]?.id] })).toHaveLength(9);
 });
 
-it('Only Missing Work lists each missing piece, even one left off', () => {
+it('Only Missing Work lists each missing piece, even one left off, and all twelve with Last 10', () => {
   expect(listed({ onlyMissing: true, leftOff: [work[0]?.id] })).toEqual(['w1', 'w11']);
+  const missing = Array.from({ length: 12 }, (_, i) => madeWork(`m${i}`, { status: 'missing' }));
+  const choices = { ...first, onlyMissing: true, range: 'last 10' } as const;
+  expect(listedWork(madeCard({ work: missing }), choices)).toHaveLength(12);
 });

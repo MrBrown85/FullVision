@@ -1,7 +1,9 @@
-// The Proficiency part's rows: each competency or folder with where it stands Now, and the Overall.
+// The Proficiency part's rows: each competency or folder with where it stands Now, and the Overall. Not built yet: the
+// earlier column (Start of Term, or the last report's), Change, Pieces of Work, and the Strongest Now and Next Focus lines.
 import type { CompetencyId, FolderId } from '../../../data-api/ids.ts';
 import type { ReportCard, ReportCompetency, ReportFolder } from '../../../data-api/reportCard.ts';
 import type { CompetencyChoices } from './choices.ts';
+import { LABELS } from './labels.ts';
 
 interface StandingRow {
   /** One of the two: a competency's row, or a folder's own. */
@@ -79,9 +81,9 @@ export function standingTable(card: ReportCard, choices: CompetencyChoices): Sta
     }
   }
   endRun();
-  if (loose.length) groups.push(groupOf(card.folders.length ? 'Other Competencies' : '', loose, choices));
+  if (loose.length) groups.push(groupOf(card.folders.length ? LABELS.otherCompetencies : '', loose, choices));
   return {
-    nameTitle: isAllFolders ? 'Group' : 'Competency',
+    nameTitle: isAllFolders ? LABELS.group : LABELS.competency,
     overall: choices.overall ? card.overall || '—' : null,
     groups: groups.filter(({ rows }) => rows.length),
   };
