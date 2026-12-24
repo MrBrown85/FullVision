@@ -150,6 +150,7 @@ function Top(
           choices={KINDS.map(({ kind, name }) => ({ id: kind, name }))}
           chosen={question.kind}
           placement="bottom start"
+          isBoxed
           onChoose={kind => editor.onChange(withKind(question, kind))}
         >
           {kindName(question.kind)}
@@ -226,6 +227,7 @@ function Competency(props: { readonly editor: EditorOf; readonly competencies: r
       ]}
       chosen={String(named?.id ?? '')}
       placement="bottom start"
+      isBoxed
       onChoose={id => onChange({ ...question, competencyId: competencies.find(each => each.id === id)?.id ?? null })}
     >
       {named?.name ?? LABELS.noCompetency}

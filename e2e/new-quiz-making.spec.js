@@ -336,6 +336,77 @@ test('keeps the keyboard on what changed, and turns off what can’t be done (C9
   await expect(evidence).toBeFocused();
 });
 
+test('keeps a saved quiz’s descriptors whatever its competency, and Fractions Accepted once answered (C5 G5 K3)', async ({
+  page,
+}) => {
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=sci8-quiz-growth-explain`);
+  await quiz(page).locator('[data-row]').nth(3).click();
+  const text = editor(page, 4);
+  const levels = text.getByRole('textbox', { name: /descriptor$/ });
+  await expect(levels).toHaveCount(4);
+  const all = () => levels.evaluateAll(boxes => boxes.map(box => box.value));
+  const saved = await all();
+  const competency = text.getByRole('button', { name: /^Competency/ });
+  const was = await competency.innerText();
+  await competency.click();
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(was);
+  await expect(page.getByRole('menuitemradio').last()).toHaveText('No Competency');
+  await page.getByRole('menuitemradio', { checked: false }).first().click();
+  await expect(competency).not.toHaveText(was);
+  expect(await all()).toEqual(saved);
+
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=sci8-quiz-measuring`);
+  const rows = quiz(page).locator('[data-row]');
+  await expect(rows).toHaveCount(3);
+  const fractions = quiz(page).getByRole('switch', { name: 'Fractions Accepted', checked: true });
+  await rows.first().click();
+  if (!(await fractions.count())) {
+    await page.keyboard.press('Escape');
+    await rows.nth(1).click();
+  }
+  await fractions.click();
+  await expect(fractions).toBeVisible();
+});
+
+test('a photo goes on smaller, and without where it was taken (H11)', async ({ page }) => {
+  // The page can't read its own pictures' addresses, so what it makes each from is kept here.
+  await page.addInitScript(() => {
+    const { createObjectURL } = URL;
+    window.__blobs = {};
+    URL.createObjectURL = blob => {
+      const address = createObjectURL(blob);
+      window.__blobs[address] = blob;
+      return address;
+    };
+  });
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&quiz=1`);
+  const photo = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 2400, height: 1200 });
+    canvas.getContext('2d').fillRect(0, 0, 1200, 600);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
+    const bytes = [...new Uint8Array(await blob.arrayBuffer())];
+    const place = [...'Exif\0\0TAKEN-AT-49.1N-122.8W'].map(each => each.charCodeAt(0));
+    // After the file's first two bytes, where a camera puts it.
+    return [...bytes.slice(0, 2), 0xff, 0xe1, 0, place.length + 2, ...place, ...bytes.slice(2)];
+  });
+  const buffer = Buffer.from(photo);
+  expect(buffer.includes('TAKEN-AT')).toBe(true);
+  const first = editor(page, 1);
+  await first.getByRole('button', { name: 'Add Picture' }).click();
+  await first.locator('input[type=file]').setInputFiles({ name: 'tray.jpg', mimeType: 'image/jpeg', buffer });
+  const shown = first.locator('img');
+  await expect(shown).toBeVisible();
+  const made = await shown.evaluate(async img => {
+    await img.decode();
+    const bytes = new Uint8Array(await window.__blobs[img.src].arrayBuffer());
+    return { size: [img.naturalWidth, img.naturalHeight], text: new TextDecoder('latin1').decode(bytes) };
+  });
+  expect(made.size).toEqual([1600, 800]);
+  expect(made.text.length).toBeGreaterThan(100);
+  expect(made.text).not.toContain('TAKEN-AT');
+  expect(made.text).not.toContain('Exif');
+});
+
 /** What is kept of one assessment: its Max Points, its scores, its quiz and what students are asked to send. */
 const keptOf = (page, id) =>
   page.evaluate(id => {
@@ -365,7 +436,7 @@ test('leaves Max Points, and so every percent, alone once the piece has a score 
   expect(await keptOf(page, id)).toMatchObject({ maxPoints: 13, scores });
 });
 
-test('asks before a saved quiz comes off, then asks what students send, and saves both (A9 B2 B4)', async ({
+test('asks before a saved quiz comes off, then asks what students send, and saves both (A9 B2 B4 Z3)', async ({
   page,
 }) => {
   const id = 'sci8-quiz-data-patterns';
@@ -385,6 +456,8 @@ test('asks before a saved quiz comes off, then asks what students send, and save
   await expect(page.getByRole('alertdialog')).toContainText('10 questions and their right answers are removed');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Take It Off' }).click();
   await expect(work).toBeVisible();
+  const asks = page.getByRole('group', { name: 'Do Students Send You Their Work?' });
+  await expect(asks.getByRole('button').first()).toBeFocused();
   expect((await keptOf(page, id)).points).toHaveLength(10);
   await page
     .getByRole('group', { name: 'Do Students Send You Their Work?' })

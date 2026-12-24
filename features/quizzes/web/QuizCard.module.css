@@ -1,4 +1,7 @@
+/* Only a toolbar's controls are 32 px high (docs/design.md). */
 .page {
+  --control-h: 44px;
+
   display: flex;
   flex: 1;
   flex-direction: column;

@@ -43,7 +43,7 @@ export function StudentWork({ form, isQuizOff }: { readonly form: Form; readonly
   if (!offer.isOffered || (isQuiz && !isQuizOff)) return null;
   return (
     <Card title={LABELS.studentWork}>
-      <div className={css['body']}>
+      <div className={css['body']} data-student-work>
         <div className={css['list']}>
           <div className={css['group']}>
             <Ask icon="send" question={LABELS.asksWork}>

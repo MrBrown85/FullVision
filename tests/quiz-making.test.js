@@ -297,6 +297,23 @@ it('never gives an Ordering already in its right order (F6)', () => {
   }
 });
 
+it('saves a question whose competency left the assessment on No Competency, and no other (C5)', async () => {
+  const id = 'sci8-quiz-data-patterns';
+  const tagsOf = () => QuizData.get(CID, id).questions.map(({ tag_id: tag }) => tag);
+  const before = tagsOf();
+  const [gone] = before;
+  expect(new Set(before).size).toBeGreaterThan(1);
+  saveAssessments(
+    CID,
+    getAssessments(CID).map(each =>
+      each.id === id ? { ...each, tagIds: each.tagIds.filter(tag => tag !== gone) } : each,
+    ),
+  );
+  const { quiz, savedAt } = await openQuiz(CID, id);
+  saveMadeQuiz(CID, id, quiz, savedAt);
+  expect(tagsOf()).toEqual(before.map(tag => (tag === gone ? null : tag)));
+});
+
 it('leaves quizzes out of a class backup, and says so (L16)', async () => {
   const { text } = await classBackup(CID);
   const { questions } = QuizData.get(CID, 'sci8-quiz-plant-growth');
@@ -433,6 +450,32 @@ describe('signed in', () => {
     isOnline = true;
     await settleSends();
     expect(sent().map(({ p_quiz: quiz }) => quiz.questions[0].prompt)).toEqual(['Offline']);
+  });
+
+  it('sends a quiz after its new assessment, and waits for a new competency’s own id (L2)', async () => {
+    answer({ data: { quiz: null, questions: [], archived: [] }, error: null });
+    await QuizData.probe(CLASS);
+    const [LOCAL, SKILL] = ['t-local-1', U(42)];
+    seedClass(CLASS, {
+      students: [student],
+      assessments: [{ id: PIECE, title: 'Quiz', tagIds: [LOCAL], date: '2026-11-01' }],
+      courseConfigs: { student_page_enabled: true },
+    });
+    isOnline = false;
+    saveAssessments(CLASS, [{ ...getAssessments(CLASS)[0], title: 'New Title' }]);
+    const quiz = newQuiz({ ...newQuestion('text', LOCAL), prompt: 'New' });
+    saveMadeQuiz(CLASS, PIECE, quiz, null);
+    isOnline = true;
+    await settleSends();
+    expect(sent()).toEqual([]);
+    _learningMapIdRemap[CLASS] = { tag: { [LOCAL]: SKILL } };
+    window.v2Queue.push('note_course_opened', { p_course_id: CLASS }, {});
+    await settleSends();
+    expect(sent().map(({ p_quiz: made }) => made.questions[0].tag_id)).toEqual([SKILL]);
+    const names = session.fake.calls.map(({ name }) => name).filter(name => /assessment|save_quiz/.test(name));
+    expect(names.length).toBeGreaterThan(1);
+    expect(names.at(-1)).toBe('save_quiz');
+    delete _learningMapIdRemap[CLASS];
   });
 
   it('leaves a started quiz on when taking it off is refused, and says why each save was (B16 B18)', async () => {

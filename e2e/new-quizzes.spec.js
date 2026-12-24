@@ -315,6 +315,31 @@ test.describe('in Demo Mode', () => {
     await expect(toAssess.first().getByRole('textbox', { name: /^Points for/ })).toBeVisible();
   });
 
+  test('a Number with no unit has the points box, To Assess until it has some, and they stay (O6)', async ({
+    page,
+  }) => {
+    await openQuiz(page, 'sci8-quiz-measuring');
+    await expect(answers(page).first()).toBeVisible();
+    // Only what the key can't mark has the box. The sample's teacher has given these their points.
+    const box = answers(page)
+      .first()
+      .getByRole('textbox', { name: /^Points for Question 1/ });
+    for (const row of await list(page).getByRole('button').all()) {
+      await row.click();
+      if (await box.count()) break;
+    }
+    const student = await page.getByRole('heading', { level: 2 }).innerText();
+    await box.fill('');
+    await box.press('Enter');
+    await expect(answers(page).first()).toContainText('To Assess');
+    await box.fill('0.5');
+    await box.press('Enter');
+    await expect(answers(page).first()).toContainText('0.5 / 1');
+    await page.reload();
+    await who(page, student).click();
+    await expect(box).toHaveValue('0.5');
+  });
+
   test('Give Everyone Full Points asks, leaves the total alone, and no one’s own change is offered over it or a drop (O13 S1 S3)', async ({
     page,
   }) => {

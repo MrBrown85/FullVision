@@ -62,7 +62,7 @@ export function Picture(props: {
         <Box title={words || LABELS.viewFull} wide={720} onClose={close}>
           <img className={css['large']} src={address} alt={words} />
           <Foot>
-            <button type="button" className={links['button']} onClick={close}>
+            <button type="button" className={css['close']} onClick={close}>
               <Icon name="close" />
               {LABELS.close}
             </button>

@@ -73,7 +73,9 @@ function Head(props: Made & { readonly ask: Ask; readonly isPreview: boolean; re
   const sent = opened?.sent ?? 0;
   const mayTakeOff = sent === 0 && !opened?.answered.length;
   const remove = async () => {
-    if (!opened?.isSaved || (await ask(takeOffAsk(making.quiz)))) takeOff();
+    if (opened?.isSaved && !(await ask(takeOffAsk(making.quiz)))) return;
+    takeOff();
+    focusSoon('[data-student-work] button', '[data-title] input'); // Student Work takes its place
   };
   return (
     <header className={css['head']}>
@@ -87,7 +89,14 @@ function Head(props: Made & { readonly ask: Ask; readonly isPreview: boolean; re
         {mayTakeOff && (
           <ActionMenu
             label="More for this quiz"
-            actions={[{ name: LABELS.removeQuiz, isDanger: true, onChoose: () => void remove().catch(reportError) }]}
+            actions={[
+              {
+                name: LABELS.removeQuiz,
+                icon: 'trash',
+                isDanger: true,
+                onChoose: () => void remove().catch(reportError),
+              },
+            ]}
           />
         )}
       </span>

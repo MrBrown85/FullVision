@@ -12,3 +12,7 @@
 .link {
   composes: link from './Links.module.css';
 }
+
+.only > .link {
+  min-height: 44px;
+}
