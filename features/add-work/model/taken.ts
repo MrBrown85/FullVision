@@ -1,6 +1,6 @@
 // Which of the files dropped or chosen are read, and in what order.
 import { compareFileNames } from '../../../data-api/addWork.ts';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { Place } from '../../../data-api/sameAssessment.ts';
 import { matchIn } from './match.ts';
 
 /** A file before it is opened. */
@@ -16,7 +16,7 @@ export interface Taken {
   readonly places: readonly number[];
   /** What was left out. '' for nothing. */
   readonly said: string;
-  /** One PDF with no student's name: it may be the pile itself, to be split and never given to a student. */
+  /** One PDF that names no student for certain: it is taken for the pile itself, to be split. */
   readonly isScan: boolean;
 }
 
@@ -44,20 +44,14 @@ function leftOutWords(passed: number, isOver: boolean): string {
 }
 
 /** Files dropped off a student, or chosen for the class. The first 300 are taken as they came, then put in order. */
-export function takeFiles(
-  classId: ClassId,
-  assessmentId: AssessmentId,
-  offered: readonly Offered[],
-  isBusy: boolean,
-): Taken {
+export function takeFiles(places: readonly Place[], offered: readonly Offered[], isBusy: boolean): Taken {
   const seen = offered.map((file, place) => ({ ...file, place })).filter(({ path }) => !isHidden(path));
   const read = seen.filter(isRead);
   const said = leftOutWords(seen.length - read.length, read.length > MOST_FILES);
   const [only] = read;
-  if (only && read.length === 1 && !isBusy && isPdf(only)) {
-    const { doubt } = matchIn(classId, assessmentId, nameOf(only.path));
-    if (doubt === 'no_name' || doubt === 'unknown') return { places: [], said, isScan: true };
-  }
+  // Its name has to be certain, or it is the pile.
+  if (only && read.length === 1 && !isBusy && isPdf(only) && matchIn(places, nameOf(only.path)).kind !== 'one')
+    return { places: [only.place], said, isScan: true };
   const inOrder = read.slice(0, MOST_FILES).sort((a, b) => compareFileNames(nameOf(a.path), nameOf(b.path)));
   return { places: inOrder.map(({ place }) => place), said, isScan: false };
 }

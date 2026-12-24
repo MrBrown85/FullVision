@@ -21,6 +21,10 @@ const AS_WRITTEN = [
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',
+  // The sticker reader, asked for by address with the first scan of a class that has stickers (shared/scan-label-pool.ts).
+  'shared/scan-label-worker.js',
+  'shared/scan-label-look.js',
+  'vendor/jsqr/jsQR.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
   'favicon.svg',

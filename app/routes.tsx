@@ -7,7 +7,6 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router';
-import { AddWorkPage } from './AddWorkPage.tsx';
 import { AssignmentsPage } from './AssignmentsPage.tsx';
 import { BulletinsPage } from './BulletinsPage.tsx';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
@@ -56,7 +55,12 @@ const classSettings = createRoute({
 const quizzes = createRoute({ getParentRoute: () => root, path: QUIZZES_PAGE, component: QuizzesPage });
 // Outside the frame too: it has no student list.
 const starters = createRoute({ getParentRoute: () => root, path: STARTERS_PAGE, component: StartersPage });
-const addWork = createRoute({ getParentRoute: () => root, path: ADD_WORK_PAGE, component: AddWorkPage });
+const addWork = createRoute({
+  getParentRoute: () => root,
+  path: ADD_WORK_PAGE,
+  // Few visits need its scan and photo code.
+  component: lazyRouteComponent(() => import('./AddWorkPage.tsx'), 'AddWorkPage'),
+});
 
 /** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go elsewhere: New Class isn't built
     here yet. */

@@ -1,0 +1,51 @@
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--active-light);
+  box-shadow: 0 0 0 1px var(--divider-medium);
+  cursor: grab;
+}
+
+.picture {
+  composes: picture from './File.module.css';
+  width: 26px;
+  height: 34px;
+  padding: 0;
+}
+
+.move {
+  flex: none;
+}
+
+.name {
+  composes: name from './File.module.css';
+  min-width: 0;
+}
+
+.pages {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.for {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+@media (forced-colors: active) {
+  .file {
+    border: 1px solid CanvasText;
+  }
+}

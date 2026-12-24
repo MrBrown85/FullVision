@@ -14,6 +14,8 @@ export interface Dropped {
 /** A file of this page's own is marked as one, so a file from the computer is never taken for it, nor the other way. */
 const PLACED = 'application/x-fullvision-placed';
 const WAITING = 'application/x-fullvision-waiting';
+/** A page of the scan, which only Split the Scan takes. */
+export const SCAN_PAGE = 'application/x-fullvision-scan-page';
 
 /** The row the file held now came from: a browser tells what is dragged only once it is dropped. */
 let from: Element | null = null;
@@ -43,15 +45,21 @@ function overAt(event: DragEvent): Over | null {
 export const foundFrom = (files: readonly File[]): readonly Dropped[] =>
   files.map(file => ({ file, path: file.webkitRelativePath || file.name }));
 
+interface Takes {
+  /** Whether there are students to put files on, and nothing is being added. */
+  readonly mayTake: boolean;
+  readonly onFiles: (files: readonly Dropped[], studentId: StudentId | null) => void;
+  readonly onFile: (fileId: string, studentId: StudentId) => void;
+  /** A folder's files are being found, or have been. */
+  readonly onLooking: (isLooking: boolean) => void;
+}
+
 /** Listens to the whole window, so no file dropped anywhere opens in place of the page. */
-export function useDrops(
-  /** Whether the page has students to put files on. */
-  mayTake: boolean,
-  onFiles: (files: readonly Dropped[], studentId: StudentId | null) => void,
-  onFile: (fileId: string, studentId: StudentId) => void,
-): Over | null {
+export function useDrops({ mayTake, onFiles, onFile, onLooking }: Takes): Over | null {
   const [over, setOver] = useState<Over | null>(null);
   const look = useEffectEvent((event: DragEvent) => (mayTake ? overAt(event) : null));
+  // The page may have changed while a folder was looked through.
+  const found = useEffectEvent((files: readonly Dropped[]) => onFiles(files, null));
   const drop = useEffectEvent((event: DragEvent) => {
     const at = look(event);
     const data = event.dataTransfer;
@@ -63,12 +71,15 @@ export function useDrops(
     const entries = [...data.items].flatMap(item => item.webkitGetAsEntry() ?? []);
     if (!entries.some(entry => entry.isDirectory)) return onFiles(foundFrom([...data.files]), at.studentId);
     // A folder is never one student's, wherever it lands.
+    onLooking(true);
     filesIn(entries)
-      .then(files => onFiles(files, null))
-      .catch(reportError);
+      .then(found)
+      .catch(reportError)
+      .finally(() => onLooking(false));
   });
   useEffect(() => {
     const move = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes(SCAN_PAGE)) return;
       event.preventDefault();
       const now = look(event);
       if (event.dataTransfer && !now) event.dataTransfer.dropEffect = 'none';
