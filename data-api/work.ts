@@ -72,9 +72,8 @@ async function readParts(classId: ClassId): Promise<WorkLoad> {
   if (!hasCome(_workRead, classId) && hasPage(classId)) return 'failed';
   if (!hasPage(classId)) return 'off';
   const takesWork = GraderWork.workOnInClass(classId);
-  if (!takesWork) return 'off';
   const [hasQuizzes] = await Promise.all<unknown>([
-    readQuizAnswers(classId),
+    mayHaveQuiz(classId) || readQuizAnswers(classId),
     refreshCourseFeedback(classId, {}),
     _gradeReturnsLoaded(classId) || _refreshGradeReturnsSoon(classId),
   ]);
@@ -102,7 +101,6 @@ const quizzesReadAt = new Map<ClassId, number>();
 
 /** Whether pieces are still to be asked about, in a class whose work has come. */
 export const hasMoreToAsk = (classId: ClassId): boolean =>
-  GraderWork.workOnInClass(classId) &&
   !inDemoMode() &&
   (loads.get(classId) ?? 'reading') !== 'reading' &&
   hasCome(_workRead, classId) &&
