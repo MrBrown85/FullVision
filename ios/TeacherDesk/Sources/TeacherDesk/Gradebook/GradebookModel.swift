@@ -152,6 +152,8 @@ final class GradebookModel {
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     await readUndo()
     await results.read()
+    // Answers to a quiz don't come with the class. They come in later, and the page reads itself again.
+    try? await desk.door.lookForQuizzes(classId)
   }
 
   private func readUndo() async {
