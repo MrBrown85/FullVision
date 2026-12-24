@@ -74,6 +74,15 @@ it('takes one student off a note the server keeps as one, and leaves the otherâ€
   expect(rpc.mock.calls.map(([name]) => name)).not.toContain('delete_observation');
 });
 
+it('leaves a shared note alone in a class with a withdrawn student, who may be on it unseen', () => {
+  saveQuickObs(cid, { ana: [made('one')], ben: [made('one')] });
+  _saveWithdrawn(cid, [{ student: { id: 'cy' } }]);
+  deleteObservation({ classId: cid, studentId: 'ana', id: 'one' });
+  _saveWithdrawn(cid, []);
+  expect(readDeletedObservation()).toBeNull();
+  expect(shown()).toHaveLength(2);
+});
+
 it('adds, changes and deletes a follow-up, and Resolved closes a Concern (H3 H7 H10)', () => {
   saveQuickObs(cid, { ana: [made('one', { sentiment: 'concern' })] });
   const now = () => readClassObservations(cid)[0];
