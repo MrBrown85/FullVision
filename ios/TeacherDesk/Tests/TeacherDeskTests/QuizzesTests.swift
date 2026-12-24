@@ -54,7 +54,8 @@ struct QuizzesTests {
     #expect(model.page?.picks == before.picks)
   }
 
-  // Points typed for an answer are saved, held to what the question is worth, and words change nothing.
+  // Points typed for an answer are saved, held to what the question is worth and to the nearest half. Words change
+  // nothing, and an emptied box takes them away (O4).
   @Test func typedPointsAreHeldToWhatTheQuestionIsWorth() async throws {
     let model = try await open(try await PageInWindow.demoDesk(mac))
     let picks = try #require(model.page?.picks)
@@ -77,8 +78,12 @@ struct QuizzesTests {
     let worth = try #require(now()).worth
     try await type("\(worth + 50)")
     #expect(now().flatMap { Double($0.text) } == worth)
+    try await type("0,7")
+    #expect(now()?.text == "0.5")
     try await type("lots")
-    #expect(now().flatMap { Double($0.text) } == worth)
+    #expect(now()?.text == "0.5")
+    try await type("")
+    #expect(now()?.text.isEmpty == true)
   }
 
   // New Quiz: what is typed is saved with its assessment, whose points are its questions' own, and opens again as it was.
