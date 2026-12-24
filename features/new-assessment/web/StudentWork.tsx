@@ -189,7 +189,7 @@ function Late({ form, set }: { readonly form: Form; readonly set: SetWork }) {
             onChange={event => set(now => withClose(now, event.target.value))}
           />
           <span id={`${id}-said`} role="status" className={css[problem ? 'problem' : 'tag']}>
-            {problem ?? (term && LABELS.endOfTerm)}
+            {problem ?? (term ? LABELS.endOfTerm : work.late === 'term' && due && LABELS.noTerm)}
           </span>
         </Ask>
       )}

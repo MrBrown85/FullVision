@@ -25,3 +25,15 @@ it('is done only with nothing left on the page, and lists who is still Not In (S
   expect(readDone({ pile: fileReadFor(NO_FILES, file('a'), ash), run: one }, listed, PLACES)).toBeNull();
   expect(readDone({ pile: NO_FILES, run: { ...one, leftAlone: [ash] } }, listed, PLACES)?.still).toEqual([]);
 });
+
+it('gives the buttons back, and says why, when On Paper couldn’t be saved (S5)', () => {
+  const listed = STUDENTS.map(each => (each.studentId === ash ? each : { ...each, work: work() }));
+  const one = { ...run, added: [added(maple)] };
+  const paperOf = (more: Partial<Run>) => {
+    const done = readDone({ pile: NO_FILES, run: { ...one, ...more } }, listed, PLACES);
+    return [done?.still[0]?.paper, done?.lines.length];
+  };
+  const [none, plain] = paperOf({});
+  expect(paperOf({ paperNow: [{ studentId: ash, isSaved: false }] })).toEqual(['saving', plain]);
+  expect(paperOf({ isPaperLost: true })).toEqual([none, Number(plain) + 1]);
+});

@@ -286,6 +286,21 @@ function nextDue(taking: readonly Taking[], today: string): Taking | null {
   return due[0] ?? taking[0] ?? null;
 }
 
+/** Which assessment work is added to, where nothing waits. */
+export interface WorkChoices {
+  /** The three assigned last. */
+  readonly places: readonly WorkTarget[];
+  /** The one chosen until the teacher picks. Null when none takes work. */
+  readonly first: AssessmentId | null;
+}
+
+const MOST_CHOICES = 3;
+
+export const readWorkChoices = kept((classId: ClassId): WorkChoices => ({
+  places: readTargets(classId).slice(0, MOST_CHOICES),
+  first: nextDue(readInbox(classId).taking.slice(0, MOST_CHOICES), readToday(classId))?.assessmentId ?? null,
+}));
+
 /** What takes work next, where nothing waits. */
 export interface NextTaking {
   readonly assessmentId: AssessmentId;

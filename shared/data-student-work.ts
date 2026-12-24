@@ -1222,7 +1222,7 @@ export function _workServerView(cid: string): FvStoredWork {
     .map(function (k) {
       return uploads[k];
     })
-    .filter(u => u && u.cid === cid && !(u.held && keptWork.keep))
+    .filter(u => u && u.cid === cid && !u.kept && !(u.held && keptWork.keep))
     .sort(function (x, y) {
       return String(x.at).localeCompare(String(y.at));
     })

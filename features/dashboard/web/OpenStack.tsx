@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
@@ -10,6 +10,7 @@ import type { InboxActs } from './inboxActs.ts';
 import { NotInMenu } from './NotInMenu.tsx';
 import css from './OpenStack.module.css';
 import { Sheet } from './Sheet.tsx';
+import { useEscape } from './useEscape.ts';
 
 declare module 'react' {
   interface CSSProperties {
@@ -122,18 +123,4 @@ function Page(props: {
       </span>
     </button>
   );
-}
-
-/** Escape, unless a menu or the grader over the page has taken it. */
-function useEscape(close: () => void): void {
-  const press = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
-    close();
-  });
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => press(event);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
 }

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useEffect, useRef } from 'react';
 import { followBulletins, leaveBulletins } from '../../../data-api/bulletins.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
@@ -14,6 +15,7 @@ import { returnNow, returnQuestion } from '../model/returning.ts';
 import type { BulletinsShape, InboxShape } from '../model/rowFit.ts';
 import { fitRow, fitStacks, NOTES_FROM } from '../model/rowFit.ts';
 import { BulletinsTile } from './BulletinsTile.tsx';
+import type { Choosers } from './CaughtUp.tsx';
 import { Competencies } from './Competencies.tsx';
 import type { Ways } from './Dashboard.tsx';
 import { Inbox } from './Inbox.tsx';
@@ -26,12 +28,14 @@ import type { InboxState, OnAddWork } from './useInbox.ts';
 import { useInbox } from './useInbox.ts';
 import type { Room } from './useRoom.ts';
 import { useRoom } from './useRoom.ts';
+import { useWhenFree } from './useWhenFree.ts';
 
 export interface RowActs {
   readonly onGrade: (ask: GradeAsk, from: HTMLElement) => void;
   readonly onQuiz: (assessmentId: AssessmentId) => void;
   readonly onAddWork: OnAddWork;
   readonly onAnswer: OnAnswer;
+  readonly choosers: Choosers;
 }
 
 interface Props extends RowActs {
@@ -47,6 +51,9 @@ const shapeOf = ({ state }: Tile, across: number): BulletinsShape => {
 
 /** Heights where the tiles are one under another. */
 const STACKED = { inbox: 450, line: 64, bulletins: 300 };
+
+/** As often as today's asks. */
+const BULLETINS_EVERY_MS = 30_000;
 
 const NO_ROOM: Room = { windowHeight: 0, top: 0, across: 0, isStacked: false };
 
@@ -97,20 +104,35 @@ function useActs({ classId, ways, onGrade }: Props, state: InboxState) {
   return { acts, box };
 }
 
+/** Something in the row is open, the grader is over it, or a file is held over the Inbox: the row must not change shape. */
+const isInUse = (row: HTMLElement | null, { open, isAdding, over }: InboxState): boolean =>
+  Boolean(open || isAdding || over) ||
+  document.querySelector('[role="dialog"], [role="menu"]') !== null ||
+  row?.querySelector('[aria-expanded="true"]') !== null;
+
+/** They come into the row once it is not in use, and change on screen once the keyboard is not on them. */
+function useBulletins(classId: ClassId, slot: RefObject<HTMLElement | null>, isRowInUse: () => boolean): Tile {
+  useEffect(() => {
+    followBulletins(classId, BULLETINS_EVERY_MS);
+    return leaveBulletins;
+  }, [classId]);
+  const now = useCounted(() => readBulletinsTile(classId, new Date()), classId);
+  return useWhenFree(now, shown =>
+    shown.state === 'none' ? isRowInUse() : slot.current?.contains(document.activeElement) === true,
+  );
+}
+
 /** The row under the cards: the Inbox or Recent Assessments, Bulletins under it, and Competencies beside them. It fills
  * the window. */
 export function MiddleRow(props: Props) {
   const { classId, ways } = props;
   const row = useRef<HTMLDivElement>(null);
   const room = useRoom(row) ?? NO_ROOM;
-  useEffect(() => {
-    followBulletins(classId);
-    return leaveBulletins;
-  }, [classId]);
   const hasInbox = useDoor(() => takesSentWork(classId));
-  const bulletins = useCounted(() => readBulletinsTile(classId, new Date()), classId);
   const isWide = useCounted(() => isSpanCovered(classId), classId);
   const { view, state } = useInbox({ ...props, hasInbox });
+  const slot = useRef<HTMLDivElement>(null);
+  const bulletins = useBulletins(classId, slot, () => isInUse(row.current, state));
   const { acts, box } = useActs(props, state);
   const shape = shapeOf(bulletins, room.across);
   const fit = useFit(room, shape, view, state);
@@ -125,13 +147,15 @@ export function MiddleRow(props: Props) {
               {...tile}
               {...{ view, state, acts, across: room.across, fit: fit.stacks, isLine: fit.isLine }}
               onAnswer={props.onAnswer}
+              hasBulletins={shape !== 'none'}
+              choosers={props.choosers}
             />
           ) : (
             <Recent {...tile} />
           )}
         </div>
         {shape !== 'none' && (
-          <div className={css['slot']} style={{ height: fit.bulletinsHeight }}>
+          <div ref={slot} className={css['slot']} style={{ height: fit.bulletinsHeight }}>
             <BulletinsTile
               {...{ classId, ways, shape }}
               tile={bulletins}

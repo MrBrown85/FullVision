@@ -196,3 +196,9 @@ export function countUnsent(): number {
   const { queued, deadLettered } = fieldsOf(v2Queue.stats());
   return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);
 }
+
+/** The same as the app loads, once what waits has been read from this device. */
+export async function countUnsentAtStart(): Promise<number> {
+  await v2Queue.ready();
+  return countUnsent();
+}
