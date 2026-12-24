@@ -4,7 +4,8 @@ import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf } from './check.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
-import { getAssignedAssessments } from './layer.ts';
+import './layer.ts';
+import { getAssignedAssessments } from '../shared/data-assessments.ts';
 
 const piecesOf = kept(
   (classId: ClassId): ReadonlyMap<unknown, Fields> =>

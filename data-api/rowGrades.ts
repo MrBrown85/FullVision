@@ -3,18 +3,17 @@ import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
+import './layer.ts';
+import { competencyLevelFromCriteria, pointsPossibleFor, rubricCriteriaForTag } from '../shared/calc.ts';
 import {
-  competencyLevelFromCriteria,
   formatPoints,
   formatScoreLevel,
-  getPointsScore,
-  getScores,
   parsePointsInput,
   pointsPctHtml,
-  pointsPossibleFor,
-  rubricCriteriaForTag,
   scoreLevelText,
-} from './layer.ts';
+} from '../shared/constants.ts';
+import { getPointsScore } from '../shared/data-scoring.ts';
+import { getScores } from '../shared/data-shape-upgrades.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 

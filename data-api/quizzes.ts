@@ -8,16 +8,11 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, CompetencyId, QuestionId, StudentId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
-import {
-  isCompletionScored,
-  quizCompetencyEvidence,
-  quizLaterDay,
-  quizLaterOn,
-  quizLaterWord,
-  QuizModel,
-  scoreLevelText,
-  studentPointsReading,
-} from './layer.ts';
+import './layer.ts';
+import { quizCompetencyEvidence, studentPointsReading } from '../shared/calc.ts';
+import { isCompletionScored, scoreLevelText } from '../shared/constants.ts';
+import { quizLaterDay, quizLaterOn, quizLaterWord } from '../shared/data-quiz-later.ts';
+import { QuizModel } from '../shared/quiz-model.ts';
 import type { Status } from './marks.ts';
 import { statusFrom } from './marks.ts';
 import { pieceOf } from './piece.ts';

@@ -14,28 +14,21 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { readClassState } from './classes.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
-import {
-  _callRpcWithAuthGuard,
-  _isUuid,
-  _qtHeld,
-  _quizHeld,
-  _quizOnServer,
-  _quizProbe,
-  _rpcObject,
-  _safeLSSet,
-  _safeParseLS,
-  AppBadgeTeacher,
-  getAssessments,
-  getAssessmentStudentWork,
-  getQuiz,
-  GraderQuiz,
-  inDemoMode,
-  isClassLoaded,
-  isSupabaseDegraded,
-  probeQuizzes,
-  QuizPiece,
-  QuizWritten,
-} from './layer.ts';
+import './layer.ts';
+import { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
+import { isClassLoaded } from '../shared/data-class-loading.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
+import { _qtHeld } from '../shared/data-quiz-tries.ts';
+import { QuizWritten } from '../shared/data-quiz-written.ts';
+import { _quizHeld, _quizOnServer, _quizProbe, getQuiz, probeQuizzes } from '../shared/data-quizzes.ts';
+import { _callRpcWithAuthGuard } from '../shared/data-server-calls.ts';
+import { getAssessmentStudentWork } from '../shared/data-student-work.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { _isUuid, _rpcObject } from '../shared/data-utilities.ts';
+import { GraderQuiz } from '../shared/grader-quiz.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
 import { pieceOf } from './piece.ts';
 
 /** here: `readQuiz` has them.

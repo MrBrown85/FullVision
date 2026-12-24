@@ -1,5 +1,6 @@
 // The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
 // signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
+// A page adds what only it asks for in features/<page>/mac/door.ts, not here.
 import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
@@ -37,7 +38,7 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -72,8 +73,6 @@ import {
   readTags,
 } from '../../data-api/observations.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../data-api/overall.ts';
-import { loadQuizAnswers } from '../../data-api/quizLoads.ts';
-import { readQuiz } from '../../data-api/quizzes.ts';
 import {
   isTakingBack,
   keepReturned,
@@ -134,7 +133,6 @@ globalThis.FullVisionDoor = {
   isTooOld,
   keepReturned,
   lastChange,
-  loadQuizAnswers,
   lookForQuizzes,
   makeAllMyData,
   markBlankCells,
@@ -161,7 +159,6 @@ globalThis.FullVisionDoor = {
   readClassesIn,
   readClassFigure,
   readClassOverall,
-  readClassState,
   readColumns,
   readCompetencies,
   readCompletion,
@@ -181,7 +178,6 @@ globalThis.FullVisionDoor = {
   readOverall,
   readPicker,
   readPointsShown,
-  readQuiz,
   readResultRows,
   readReturned,
   readRoster,
@@ -244,6 +240,10 @@ globalThis.FullVisionDoor = {
   unmarkBlankCells,
   unmarkRowCells,
 };
+Object.assign(
+  globalThis.FullVisionDoor,
+  ...Object.values(import.meta.glob('../../features/*/mac/door.ts', { eager: true })),
+);
 
 onChange(news => {
   const host = globalThis.FullVisionHost;

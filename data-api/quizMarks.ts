@@ -4,16 +4,14 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { QuestionId } from './ids.ts';
 import { toQuestionId } from './ids.ts';
-import {
-  formatPoints,
-  QuizModel,
-  quizBlanksWords,
-  quizByLevel,
-  quizMatchWords,
-  quizNumberWords,
-  quizOrderWords,
-  scoreLevelText,
-} from './layer.ts';
+import './layer.ts';
+import { quizByLevel } from '../shared/calc.ts';
+import { formatPoints, scoreLevelText } from '../shared/constants.ts';
+import { quizBlanksWords } from '../shared/quiz-blanks.ts';
+import { quizMatchWords } from '../shared/quiz-match.ts';
+import { QuizModel } from '../shared/quiz-model.ts';
+import { quizNumberWords } from '../shared/quiz-number.ts';
+import { quizOrderWords } from '../shared/quiz-order.ts';
 
 const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
 /** level: a written answer given a level, not points. out: it doesn't count for this student, or for anyone. */

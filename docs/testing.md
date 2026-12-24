@@ -26,7 +26,7 @@ npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
 - A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
-- To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit>` also runs a commit without the fix, which must fail (`.github/workflows/proof.yml`). Never for a branch that must stay private.
+- To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit> --fails "<title>"` also runs a commit without the fix, where each test named must fail (`.github/workflows/proof.yml`). Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).
 - CI fails a pull request that raises any count in `npm run debt` over main's. New code exports a name and its readers import it; nothing new goes on `window`. If a count must rise, say why in the pull request and ask Colin.
@@ -60,6 +60,7 @@ One file per entry, so two pull requests never edit the same lines (`docs/decisi
 - A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
 - A file's size limits: `tests/size-baseline/<its path>.json`.
+- What the new app's pages share (the Mac's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
 - A spec that runs in WebKit: `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name.
 
 ### Layout and fit tests run in a wide font too
@@ -93,6 +94,10 @@ Specs run against `dist/`, the Vite build Netlify publishes.
 
 - A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
 - A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
+
+### The door's Swift
+
+It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-mac.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
 
 ### The student page
 
@@ -164,7 +169,7 @@ They and `e2e-real` share one live test account (`e2e-real/README.md`), so one r
 
 `scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, and refuses to skip or turn off the git hooks or to force-push to `main` or `production`.
 
-`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
+`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `post-checkout` and `post-merge` make the door's Swift again. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
 
 `scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one. Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in any worktree. Fix its errors before moving on.
 
@@ -172,13 +177,15 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone; `MAC_RUNNER` is for the others, and for `mac-app` without its own. With neither, they run on GitHub's Macs.
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner of each of Colin's Macs, so two can run at once, and if one Mac is off the other takes the work. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
 
 `mac-app` needs one of Colin's Macs: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
 
-- **M1** (`fullvision-m1`): one runner, `colins-m1`, one job at a time.
-- **M5** (`self-hosted`): five, `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+- **M1**: one runner, `colins-m1`, one job at a time, about ten minutes each. To send every Mac check to it alone: `gh variable set MAC_APP_RUNNER --body fullvision-m1`.
+- **M5**: five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 
 A job waits up to a day for a Mac that is off.
+
+After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs, the browser tests and the nightly run are never skipped this way.
 
 The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.

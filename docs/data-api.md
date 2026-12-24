@@ -1,42 +1,6 @@
 # The Door
 
-`data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`).
-
-| File                                                         | Holds                                                                                                                      |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `open.ts`                                                    | Starting, opening a class, Demo Mode                                                                                       |
-| `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
-| `readClassState` (`classes.ts`)                              | Whether a class has loaded, for every page. Only `here` and `offline` let one say there is none; the other three can't     |
-| `classDetails.ts`                                            | Every class, archived ones too, read without opening it: its details, and saving what is typed there                       |
-| `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
-| `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
-| `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |
-| `printGrades.ts`                                             | What Print Grades prints of a class, and how the teacher last printed it (the web only, so far)                            |
-| `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                                     |
-| `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
-| `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |
-| `typed.ts`                                                   | A score typed into the grid or cleared, and why it can't be saved                                                          |
-| `card.ts`                                                    | What the card on a student's name says                                                                                     |
-| `undo.ts`, `blanks.ts`, `rowMarks.ts`                        | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused                        |
-| `results.ts`, `resultRows.ts`, `scoreSpread.ts`, `copies.ts` | Class Results: an assessment's average, spread and lists; by rubric or competency; on points; in other classes             |
-| `benchmark.ts`                                               | A reading benchmark's windows, and who moved                                                                               |
-| `quizzes.ts`, `quizMarks.ts`, `quizLoads.ts`                 | Asking for a quiz's answers, how they are marked and what they suggest. Read only                                          |
-| `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                               |
-| `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
-| `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
-| `classObservations.ts`                                       | Everything noticed in a class, by the class's own days (the web only, so far)                                              |
-| `useUncovered.ts`                                            | Which private notes the teacher is showing (the web's screens)                                                             |
-| `changes.ts`                                                 | The one signal that something changed                                                                                      |
-| `saving.ts`                                                  | What the sync dot shows; no internet; keeping a new release out while typed words are unsaved (the web only)               |
-| `updated.ts`                                                 | The card for a copy too old to save, by today's own rules (`shared/app-old.ts`; the web only)                              |
-| `iconCount.ts`                                               | The App Icon Count: its switch, and loading every class so each is counted (the web only)                                  |
-| `access.ts`                                                  | What the person signed in may do in a class                                                                                |
-| `ids.ts`, `check.ts`                                         | An id type for each kind of thing; checking what the data layer gives                                                      |
-| `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); who is signed in, and signing out                                         |
-| `accountChanges.ts`                                          | Changing the teacher's own name, email and password, and hearing of a change made in another tab (the web only)            |
-| `allMyData.ts`                                               | Download All My Data: the Excel file of every class, made by `shared/all-my-data.ts` (the web only; loaded when asked for) |
-| `report.ts`                                                  | Report a Problem: a report, sent as a save is, and whether the server has it                                               |
-| `layer.ts`                                                   | The one file that imports `shared/`                                                                                        |
+`data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`). Each file's first comment says what it holds.
 
 ## How It Works
 
@@ -51,9 +15,11 @@
 
 The door grows with each page, because the rules fail unused code. A page adds what it reads and saves, in the file for that subject:
 
-1. Export the `shared/` function from `layer.ts`.
+1. Import `./layer.ts`, which starts `shared/`, then the function from the `shared/` file it is in.
 2. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
-3. Add it to `scripts/teacher-pack/door.mjs` for the Mac, run `node scripts/door-swift.mjs`, and add it to `tests/door.test.js`.
+3. For the Mac, add it to the page's `features/<page>/mac/door.ts` (`export { readSpan } from '../../../data-api/results.ts';`; two pages may list the same one), and add it to `tests/door.test.js`.
+
+A new kind of id goes in the file for its subject; export `Id` and `idOf` from `ids.ts` for the first one.
 
 Every value must cross to Swift as JSON: no `Map`, `Set` or `Date`.
 
@@ -68,6 +34,6 @@ There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the da
 
 The app keeps the session, in the Keychain, and asks Supabase Auth itself (`TeacherKit`'s `Account` and `Auth`, which the iPhone app uses too). The door does the rest: `readDeletionDay` and `restoreAccount` after signing in, `openSignedIn`, and `signOut`, which first says what would be lost. When the server ends a session, `forgetClasses` removes the classes kept on the Mac, and unsent changes stay for that teacher's next sign-in. Every sign-in and sign-out gets a fresh engine. The old one is stopped first, so nothing still on its way is written. Demo Mode has a store of its own, so trying it never touches a teacher's classes or unsent changes.
 
-Swift asks the door through `Door` (`ios/TeacherKit/`). Its types and calls are made from `data-api/` by `node scripts/door-swift.mjs`, and a test fails when they are out of date. So a read or save given to the Mac must name the type of everything it takes and gives. `bash ios/test-mac.sh` runs the door in the Mac's own engine.
+Swift asks the door through `Door` (`ios/TeacherKit/`). Its types and calls are made from `data-api/` by `node scripts/door-swift.mjs`. That Swift is never committed: `npm ci`, Xcode, `ios/test-mac.sh`, `ios/test.sh`, and a checkout, merge or pull make it; before a bare `swift build`, run the script. A read or save given to the Mac must name the type of everything it takes and gives, or the script stops and says where. `bash ios/test-mac.sh` runs the door in the Mac's own engine.
 
-**Page rules** cross the same way, so the Mac and the web can't drift apart. `scripts/teacher-pack/rules.mjs` packs the rules a Mac screen asks (`FullVisionRules`), and Swift asks them through `door.rules` (`Rules`, made into `Rules+Made.swift` by the same script). A page that draws many things at once gets one rule that answers the whole screen: the Gradebook's is `readSheet` (`features/gradebook/model/sheet.ts`), which gives every row, column, word and spoken label for the choices the teacher made. A page's labels and tips live in its `model/labels.ts`, which the web imports and the script makes into `Rules.<Page>Labels`. No Swift screen works out a grade, a count, an order or a word.
+**Page rules** cross the same way, so the Mac and the web can't drift apart. A page lists the rules its Mac screen asks in `features/<page>/mac/rules.ts`; `scripts/teacher-pack/rules.mjs` packs every page's (`FullVisionRules`), and Swift asks them through `door.rules` (`Rules`, made into `Rules+Made.swift` by the same script). A page that draws many things at once gets one rule that answers the whole screen: the Gradebook's is `readSheet` (`features/gradebook/model/sheet.ts`), which gives every row, column, word and spoken label for the choices the teacher made. A page's labels and tips live in its `model/labels.ts`, which the web imports and the script makes into `Rules.<Page>Labels`. No Swift screen works out a grade, a count, an order or a word.
