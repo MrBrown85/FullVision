@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -358,3 +359,43 @@ test('words still being typed for a form are saved when Back, or a link, takes t
   await leave();
   await expect(part(page, 'text-block')).toContainText('Photo day is Friday.');
 });
+
+for (const [name, tab, words] of [
+  ['Print Reports', 'progress', 'Alice Anderson'],
+  ['Write Comments', 'questionnaire', 'Teacher Comment'],
+])
+  test(`${name}, opened by its address, waits to hear which grades are returned`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await server(page, workSeed(1), 0);
+    await page.addInitScript(
+      ([cid, student, piece, tag]) => {
+        const score = { id: 'e1', assessmentId: piece, tagId: tag, score: 3, date: '2026-11-03', type: 'summative' };
+        localStorage.setItem(`gb-scores-${cid}`, JSON.stringify({ [student]: [score] }));
+        const { rpc } = window._supabase;
+        const heard = new Promise(done => (window.__hear = done));
+        if (!sessionStorage.getItem('e2e-holds')) window.__hear();
+        window._supabase.rpc = async (name, params) => {
+          if (name === 'list_course_grade_returns') await heard;
+          return rpc(name, params);
+        };
+      },
+      [CID, ALICE, id(1000), id(51)],
+    );
+    const main = page.getByRole('main');
+    const waits = async () => {
+      await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
+      await expect(main).toContainText('Loading');
+      await page.evaluate(() => window.__hear());
+      await expect(main).toContainText(words);
+      expect(errors).toEqual([]);
+    };
+    // A class opened before is drawn from its saved copy, before the server has said.
+    await page.goto(`${NEW_APP}/dashboard`);
+    await expect.poll(() => page.evaluate(cid => window._savedCopyUsable?.(cid), CID)).toBe(true);
+    await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'yes'));
+    await page.goto(`${NEW_APP}/reports?course=${CID}&tab=${tab}`);
+    await waits();
+    await page.reload();
+    await waits();
+  });
