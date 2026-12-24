@@ -106,7 +106,7 @@ export function ClassSettingsPage() {
   if (isNew)
     return (
       <Shell isWaiting={isWaiting}>
-        <Frame here="New Class">
+        <Frame here="Class Settings" whose="New Class">
           <NewClassPage
             onChoose={classId => go(classId, 'details')}
             onMade={classId => void settle(classId).catch(reportError)}

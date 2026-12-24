@@ -352,7 +352,7 @@ test('offline, a change shows at once and is sent later (A23)', async ({ page, c
   await expect.poll(async () => (await calls(page, 'update_course'))[0]?.p_patch.description).toBe('Room 12');
 });
 
-test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB3)', async ({ page }) => {
+test('one Tab stop for the tabs, and the arrows go round them (B13, B14, B15, AB1, AB3)', async ({ page }) => {
   await signIn(page);
   await tab(page, 'Details').focus();
   await page.keyboard.press('ArrowLeft');
@@ -363,6 +363,17 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
   await expect(tab(page, 'Details')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
+  // Another tab starts at its top, with the keyboard still on it.
+  await page.setViewportSize({ width: 1440, height: 400 });
+  await tab(page, 'Competencies').click();
+  const pane = page.locator('section', { has: page.locator('#class-settings-name') }).first();
+  await pane.evaluate(each => each.scrollTo(0, 100));
+  expect(await pane.evaluate(each => each.scrollTop)).toBeGreaterThan(0);
+  await tab(page, 'Grading').focus();
+  await tab(page, 'Grading').press('Enter');
+  await expect(tab(page, 'Grading')).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => pane.evaluate(each => each.scrollTop)).toBe(0);
+  await expect(tab(page, 'Grading')).toBeFocused();
 });
 
 const menu = async (page, item) => {

@@ -14,6 +14,10 @@ test.beforeEach(async ({ page }) => {
   await button(page, '+ New Class').click();
 });
 
+test('the path names New Class, under Class Settings (A5)', async ({ page }) => {
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText('Dashboard›Class SettingsNew Class');
+});
+
 test('two courses make one class, kept through a reload, and it opens on Students (K3-K5, K12-K19, K23, K26)', async ({
   page,
 }) => {

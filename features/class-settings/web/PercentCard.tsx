@@ -25,6 +25,8 @@ interface Props {
   readonly onCopy: () => void;
 }
 
+const firstName = () => document.querySelector<HTMLElement>(`input[aria-label="${LABELS.categoryName}"]`);
+
 /** How the letter grade and % come from points and proficiency. Locked until Edit. */
 export function PercentCard(props: Props) {
   const { classId, percent } = props;
@@ -32,7 +34,10 @@ export function PercentCard(props: Props) {
   const shown = draft ?? { ...saved, saved, moves: [] };
   const rules = percentRules(stepPercents(saved.scale)[STEPS.indexOf('3')] ?? 0);
   return (
-    <Card title={LABELS.coursePercent} beside={<EditButtons percent={percent} canChange={props.canChange} />}>
+    <Card
+      title={LABELS.coursePercent}
+      beside={<EditButtons percent={percent} canChange={props.canChange} first={firstName} />}
+    >
       <p className={parts['hint']}>{LABELS.aboutCoursePercent}</p>
       {!props.isUsed && <p className={parts['notice']}>{LABELS.percentNotUsed}</p>}
       <ChangedNotice classId={classId} typed={percent.lost?.categories ?? []} onDismiss={percent.dismiss} />

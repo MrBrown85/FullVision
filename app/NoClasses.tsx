@@ -1,3 +1,4 @@
+import { isDemo } from '../data-api/open.ts';
 import { countUnsent } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
@@ -34,8 +35,9 @@ export function NoClasses() {
         Create a Class
       </a>
       {/* The new app has no Demo Mode while it is tried. */}
-      {!isTrial() && (
+      {!isTrial() && !isDemo() && (
         <>
+          <h2 className={css['title']}>Try Demo Mode</h2>
           <p className={css['text']}>
             Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.
           </p>
