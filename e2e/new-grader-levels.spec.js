@@ -35,7 +35,8 @@ const words = page => grader(page).getByText('Correctly identifies independent, 
 const placesOutside = bar =>
   bar.evaluate(bar =>
     [...bar.closest('[role=dialog]').querySelectorAll('h2, h3, p, label, textarea, button')]
-      .filter(each => !bar.contains(each) && !each.closest('[role=alert]'))
+      // "Returned ▾" is words that open a menu, and goes when the grade is a Draft.
+      .filter(each => !bar.contains(each) && !each.closest('[role=alert], button[aria-haspopup]:is([role=status] *)'))
       .map(each => {
         // A line of words is where its words are: the box around them may take more or less of the row.
         const words = document.createRange();
@@ -176,7 +177,7 @@ test('each level’s words show under it when there is room, and Level Words in 
 }) => {
   await openGradebook(page);
   await openGrader(page, HANNAH, RUBRIC);
-  const more = grader(page).getByRole('button', { name: 'More' });
+  const more = grader(page).getByRole('button', { name: 'More', exact: true });
   const line = page.getByRole('menuitemcheckbox', { name: 'Level Words' });
   await expect(words(page)).toBeVisible();
   // The chosen level's are darker.
