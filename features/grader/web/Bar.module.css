@@ -115,7 +115,7 @@
     max-width: none;
   }
 
-  /* Still what the window is called. */
+  /* Still what the window is called. Hidden only in a narrow window, where `composes` can't take ui/Hidden.module.css. */
   .what {
     position: absolute;
     width: 1px;

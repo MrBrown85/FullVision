@@ -47,11 +47,26 @@ export async function openClass(classId: ClassId): Promise<boolean> {
   if (!may(classId, 'view')) return false;
   broken.delete(classId);
   try {
-    return await switchActiveCourse(classId);
+    return await arrive(classId);
   } catch (failure) {
     broken.add(classId);
     noteChoice();
     throw failure;
+  }
+}
+
+let arriving: symbol | null = null; // the last call to arrive, not its class: one class can be picked twice
+
+async function arrive(classId: ClassId): Promise<boolean> {
+  const call = Symbol();
+  arriving = call;
+  try {
+    return await switchActiveCourse(classId);
+  } finally {
+    if (arriving === call) {
+      arriving = null;
+      noteChoice();
+    }
   }
 }
 
@@ -68,11 +83,18 @@ export async function openDemo(): Promise<ClassId | null> {
     the saved class list first"). */
 export const isLocked = (): boolean => Object.values(_pageLocks).some(count => count > 0);
 
+/** Whether any class picked is still on its way. */
+export const isSwitching = (): boolean => (_pageLocks['switching'] ?? 0) > 0;
+
+/** Whether the class just picked is, with nothing of it to show. Not one picked before it: that may take as long as it
+    likes. */
+export const isArriving = (): boolean => arriving !== null;
+
 export const isDemo = (): boolean => inDemoMode();
 
 /** Puts the sample class back as it was. Does nothing outside Demo Mode. */
 export async function resetDemo(): Promise<void> {
   await resetDemoData();
   const first = openClassId();
-  if (first) await switchActiveCourse(first);
+  if (first) await arrive(first);
 }

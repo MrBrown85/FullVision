@@ -5,6 +5,7 @@ import { _resolveKnownId } from '../shared/data-pending-ids.ts';
 
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
+/** A checkbox under one level of a rubric's row. */
 
 export type AssessmentId = Id<'assessment'>;
 export type BulletinId = Id<'bulletin'>;

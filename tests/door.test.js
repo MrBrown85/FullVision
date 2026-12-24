@@ -1090,6 +1090,150 @@ describe('the student list beside every page', () => {
   });
 });
 
+describe('the work students sent', () => {
+  /** A class that takes work, with one piece of it in, and a quiz. */
+  function workServer() {
+    const made = syntheticClass();
+    Object.assign(made.gradebook.course, { student_page_enabled: true, return_grades: 'on_return', send_work: true });
+    // Nobody has a score on the first piece.
+    for (const rows of ['score_rows', 'tag_rows'])
+      made.gradebook[rows] = made.gradebook[rows].filter(([, assessment]) => assessment !== 0);
+    const [piece, quiz] = made.gradebook.assessments.map(({ id }) => id);
+    const kinds = made.gradebook.assessments.map(({ id }) => ({
+      id,
+      students_send: id === quiz ? 'nothing' : 'photos',
+    }));
+    const [{ enrollment_id }] = made.gradebook.students;
+    const sent = { id: 'sent-1', assessment_id: piece, enrollment_id, version: 1, state: 'sent', files: [] };
+    const host = serverWith(made);
+    return Object.assign(host, {
+      parts: {
+        list_course_submissions_since: () => ({
+          course: { send_work: true },
+          assessments: kinds,
+          submissions: [{ ...sent, sent_at: new Date().toISOString() }],
+          uploads: [],
+        }),
+        list_course_feedback: () => ({ markup: [], reflections: [] }),
+        list_course_grade_returns: () => ({}),
+        list_quiz: ({ p_assessment_id: id }) => ({ quiz: id === quiz ? {} : null, questions: [] }),
+        list_quiz_tries: () => ({ students: [] }),
+      },
+      asked: name => host.requests.filter(({ path }) => path.endsWith('/' + name)).length,
+    });
+  }
+  async function openOn(host, storage) {
+    const ctx = await run({ host, storage });
+    const door = ctx.FullVisionDoor;
+    const classId = await door.openFullVision();
+    const look = async () => {
+      await door.lookForWork(classId);
+      return [door.readWorkLoad(classId), door.readWorkSummary(classId)?.toGrade];
+    };
+    return { door, classId, look, setOnline: ctx.FullVisionTeacher.setOnline };
+  }
+
+  it.each(Object.keys(workServer().parts))('is ready only once %s has come, and stays so', async part => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts, { [part]: () => null });
+    const { door, classId, look } = await openOn(host);
+    expect(door.readWorkLoad(classId)).toBe('reading');
+    // Without some quiz answers there is still a count, of the rest.
+    expect(await look()).toEqual(part.includes('quiz') ? ['partial', 1] : ['failed', expect.anything()]);
+    Object.assign(host.answers, host.parts);
+    expect(await look()).toEqual(['ready', 1]);
+    host.online = false;
+    expect(await look()).toEqual(['ready', 1]);
+  });
+
+  it.each([
+    ['ready', 'has no quizzes', 404, 'PGRST202'],
+    ['partial', 'can’t say if it has', 500, 'XX000'],
+  ])('is %s when the server %s', async (load, _why, status, code) => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts);
+    const { request } = host;
+    host.request = (json, done, file) =>
+      json.includes('/rpc/list_quiz')
+        ? setTimeout(() => done(status, JSON.stringify({ code })), 0)
+        : request(json, done, file);
+    const { look } = await openOn(host);
+    expect(await look()).toEqual([load, 1]);
+  });
+
+  it('asks for each quiz once, however many look at the same time', async () => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts);
+    const { look } = await openOn(host);
+    expect(await Promise.all([look(), look()])).toEqual([
+      ['ready', 1],
+      ['ready', 1],
+    ]);
+    await settle(50);
+    // Whether the server keeps quizzes at all, then the one piece that may have one.
+    expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([2, 1]);
+  });
+
+  it('asks again about a piece marked “no quiz” a while ago, before it says all is caught up', async () => {
+    const [host, storage] = [workServer(), new Map()];
+    Object.assign(host.answers, host.parts, { list_quiz: () => ({ quiz: null, questions: [] }) });
+    const { classId, look } = await openOn(host, storage);
+    expect(await look()).toEqual(['ready', 1]);
+    expect(host.asked('list_quiz_tries')).toBe(0);
+    // Another device gives it a quiz. This one asks after three minutes, and not before.
+    Object.assign(host.answers, host.parts);
+    const key = `fv-quiz-seen-${classId}`;
+    const [[id]] = Object.entries(JSON.parse(storage.get(key)));
+    for (const [age, asked] of [
+      [170_000, 0],
+      [190_000, 1],
+    ]) {
+      storage.set(key, JSON.stringify({ [id]: [0, Date.now() - age] }));
+      expect(await (await openOn(host, storage)).look()).toEqual(['ready', 1]);
+      expect(host.asked('list_quiz_tries')).toBe(asked);
+    }
+  });
+
+  it('is off, not failed, for a class that takes no work, and ready once it does', async () => {
+    const host = workServer();
+    const { list_course_submissions_since: work } = host.parts;
+    Object.assign(host.answers, host.parts, {
+      list_course_submissions_since: () => ({ ...work(), course: { send_work: false } }),
+    });
+    const { look } = await openOn(host);
+    expect(await look()).toEqual(['off', undefined]);
+  });
+
+  it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {
+    const [host, storage] = [workServer(), new Map()];
+    Object.assign(host.answers, host.parts);
+    await openOn(host, storage);
+    host.online = false;
+    const { door, look, setOnline } = await openOn(host, storage);
+    expect(door.canLook()).toBe(false);
+    expect((await look())[0]).toBe('failed');
+    host.online = true;
+    setOnline(true);
+    await settle(100); // for the sign-in to be checked again
+    expect(door.canLook()).toBe(true);
+    expect(await look()).toEqual(['ready', 1]);
+  });
+
+  it('gives the class’s grade with its word, and what is Missing and Late', async () => {
+    const { FullVisionDoor: door } = await run({ host: serverWith(syntheticClass()) });
+    const classId = await door.openFullVision();
+    const { word, ...shown } = door.readClassGrade(classId);
+    expect([plain(shown), word]).toEqual([plain(door.readClassOverall(classId)), '']);
+    expect(door.readWorkSummary(classId)).toBe(null);
+    const [{ id: studentId }] = door.readStudents(classId, 'lastName');
+    const [{ id: assessmentId }] = door.readAssessments(classId);
+    door.setStatus({ classId, studentId, assessmentId }, 'late');
+    const { late } = door.readMissingLate(classId);
+    door.setStatus({ classId, studentId, assessmentId }, null);
+    expect(door.readMissingLate(classId).late).toBe(late - 1);
+  });
+});
+
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
 const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts'];
 

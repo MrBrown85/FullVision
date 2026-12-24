@@ -73,7 +73,8 @@
   white-space: nowrap;
 }
 
-/* Too narrow for the levels' names: the dots stay, and each name is still read out. */
+/* Too narrow for the levels' names: the dots stay, and each name is still read out. `composes` can't take
+   ui/Hidden.module.css inside a width rule. */
 @media (max-width: 640px) {
   .row {
     grid-template-columns: minmax(0, 1fr) repeat(4, 44px) 64px;

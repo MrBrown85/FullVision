@@ -1,0 +1,115 @@
+/* Three lines on one rhythm, so the titles, the numbers and what is under them each line up across the row. */
+.lines {
+  display: grid;
+  grid-template-rows: 20px 40px auto;
+  justify-items: start;
+}
+
+.inside {
+  composes: paper from './Dashboard.module.css';
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.plain {
+  composes: lines inside;
+}
+
+.link {
+  composes: plain;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  border-color: var(--divider-heavy);
+  background: color-mix(in srgb, var(--surface) 97%, var(--text));
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.title svg {
+  opacity: 0.55;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.link:hover svg {
+  transform: translateX(2px);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  align-self: end;
+  gap: var(--space-2);
+  max-width: 100%;
+  font-size: 30px; /* today's page: no token is this size */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 36px;
+  white-space: nowrap;
+}
+
+.word {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* Today's Dashboard colours, not --level-words. */
+.word[data-level='1'] {
+  color: var(--score-1-text);
+}
+
+.word[data-level='2'] {
+  color: var(--score-2-text);
+}
+
+.word[data-level='3'] {
+  color: var(--score-3-text);
+}
+
+.word[data-level='4'] {
+  color: var(--score-4-text);
+}
+
+.notes,
+.said {
+  font-size: 13.5px; /* today's page: no token is this size */
+  line-height: 20px;
+}
+
+/* Breaks between its parts, never inside one. */
+.note {
+  white-space: nowrap;
+}
+
+.note b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.note[data-old='true'] {
+  color: var(--notice-text);
+  font-weight: 600;
+}
+
+.said {
+  align-self: end;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link:hover svg {
+    transform: none;
+  }
+}

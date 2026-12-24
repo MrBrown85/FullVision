@@ -20,6 +20,12 @@
   min-height: 100vh;
 }
 
+/* In the page, under the top bar. */
+main > .opening {
+  flex: 1;
+  min-height: 0;
+}
+
 @keyframes appear {
   from {
     opacity: 0;

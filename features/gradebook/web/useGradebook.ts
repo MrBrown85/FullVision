@@ -28,7 +28,7 @@ function useChoices(classId: ClassId) {
   const [search, setSearch] = useState(FIRST_CHOICES.search);
   const [filters, setFilters] = useState<Filters>(() => linkedFilters(readLink(), classId, readCompetencies(classId)));
   const [chosen, setChosen] = useState<Show>(FIRST_CHOICES.show);
-  useLink(classId, filters.students);
+  useLink(classId, filters);
   return { order, setOrder, search, setSearch, filters, setFilters, chosen, setChosen };
 }
 

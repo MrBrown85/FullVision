@@ -127,14 +127,19 @@ final class GradebookModel {
     choose(
       filters: Rules.Filters(
         categories: categories ?? now.categories, competencies: competencies ?? now.competencies,
-        modules: modules ?? now.modules, students: students ?? now.students))
+        modules: modules ?? now.modules, students: students ?? now.students,
+        assessments: now.assessments))
   }
 
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
   func read() async {
     guard let classId = desk.classId else { return }
     let rules = desk.door.rules
-    if choices == nil { choices = try? await rules.firstChoices() }
+    if choices == nil, var first = try? await rules.firstChoices(), choices == nil {
+      if let asked = desk.narrowing, asked.classId == classId { first.filters = asked.filters }
+      desk.narrowing = nil
+      choices = first
+    }
     guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
     let kept = GridMeasure.Kept(
       names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())

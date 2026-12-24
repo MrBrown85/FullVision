@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { studentIdNow, toStudentId } from '../data-api/ids.ts';
-import { openClass } from '../data-api/open.ts';
+import { isSwitching, openClass } from '../data-api/open.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -57,9 +57,11 @@ function useShownStudent() {
   return { id: shown, tab: tabLinked(link.get('tab') ?? '', link.get('ob') ?? '') ?? '' };
 }
 
-/** The class, its students and the grade beside each. */
-export function Sidebar({ classId }: { readonly classId: ClassId }) {
-  const classes = useDoor(() => readPicker(classId));
+/** The class, its students and the grade beside each. While any class is on its way only the picker, which names the
+    one just `picked`, can be used: the students may still be the class before's. */
+export function Sidebar({ classId, picked }: { readonly classId: ClassId; readonly picked: ClassId }) {
+  const classes = useDoor(() => readPicker(picked));
+  const isWaiting = useDoor(isSwitching) || picked !== classId;
   const students = useDoor(() => readRoster(classId));
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
@@ -77,7 +79,7 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
         <Picker
           label="Select course"
           choices={classes}
-          chosen={classId}
+          chosen={picked}
           onChoose={id => void open(id).catch(reportError)}
         />
         <SearchBox
@@ -87,12 +89,12 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
           text={typed}
           onType={setTyped}
         />
-        <div className={css['choices']}>
+        <div className={css['choices']} inert={isWaiting}>
           <OrderMenu classId={classId} />
           <ShowMenu classId={classId} />
         </div>
       </div>
-      <ul className={css['list']}>
+      <ul className={css['list']} inert={isWaiting}>
         {found.map(student => (
           <StudentRow
             key={student.id}

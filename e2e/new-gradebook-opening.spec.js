@@ -155,6 +155,17 @@ test('a link opens its class on its students and its one competency, until they 
   await expect(names(page)).toHaveCount(3);
 });
 
+test('Clear Filters leaves a link’s students as they are, after a reload too (A2)', async ({ page }) => {
+  await openWith(page, LINKED);
+  await link(page, 'course=two&students=ava,dee');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  const panel = page.getByRole('group', { name: 'Filter', exact: true });
+  await panel.getByRole('checkbox').first().click();
+  await panel.getByRole('button', { name: 'Clear Filters' }).click();
+  await page.reload();
+  await expect(names(page)).toHaveText([/^Ava/, /^Dee/]);
+});
+
 test('a link to students no longer in the class says so, with Show All Students (A10)', async ({ page }) => {
   await openWith(page, LINKED);
   await link(page, 'course=two&students=cal,gone');

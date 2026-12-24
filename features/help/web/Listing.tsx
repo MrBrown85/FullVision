@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import hidden from '../../../ui/Hidden.module.css';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Article } from '../model/articles.ts';
 import { forPage, found, foundWords, gettingStarted } from '../model/articles.ts';
@@ -26,7 +27,7 @@ export function Listing(props: Props) {
   const hits = search ? found(articles, search) : null;
   return (
     <>
-      <p role="status" className={css[hits?.length === 0 ? 'none' : 'heard']}>
+      <p role="status" className={hits?.length === 0 ? css['none'] : hidden['heard']}>
         {hits && foundWords(hits.length)}
       </p>
       {hits ? (
