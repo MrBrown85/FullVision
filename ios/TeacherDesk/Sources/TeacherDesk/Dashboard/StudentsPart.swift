@@ -43,7 +43,7 @@ struct StudentsPart: View {
 
   private func controls(_ bar: Rules.StudentsBar) -> some View {
     @Bindable var kept = page.desk.dashboard
-    return Wrapping(across: 10, down: Look.space2) {
+    return Wrapping(across: 10, down: Look.space2, fillsLast: true) {
       Group {
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
           TileTitle(words: Labels.students)
@@ -76,7 +76,8 @@ struct StudentsPart: View {
           ForEach(bar.sorts) { Text($0.name).tag($0.id) }
         }
         .labelsHidden()
-        .frame(width: 210)
+        .fixedSize()
+        .frame(maxWidth: .infinity, alignment: .trailing)
       }
       .frame(minHeight: 26)
     }

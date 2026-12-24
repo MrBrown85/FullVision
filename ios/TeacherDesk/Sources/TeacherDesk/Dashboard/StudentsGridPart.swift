@@ -11,6 +11,9 @@ struct StudentsGridPart: View {
   let model: StudentsModel
   let page: DashboardModel
   @State private var over: Door.StudentId?
+  /// How tall the headings and the foot are: their tint is the box's own, and stays as the table scrolls under it.
+  @State private var headTall: CGFloat = 0
+  @State private var footTall: CGFloat = 0
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
@@ -18,6 +21,8 @@ struct StudentsGridPart: View {
         table
         ScrollView(.horizontal) { table }.fixedSize(horizontal: false, vertical: true)
       }
+      .background(alignment: .top) { Look.bg.frame(height: headTall) }
+      .background(alignment: .bottom) { Look.bg.frame(height: footTall) }
       .clipShape(.rect(cornerRadius: Look.radius))
       .modifier(Paper())
       if !grid.key.isEmpty { key }
@@ -31,7 +36,12 @@ struct StudentsGridPart: View {
       GridRow {
         ForEach(Array(grid.headings.enumerated()), id: \.element.id) { index, heading in
           GridTitle(heading: heading) { model.press(heading) }
-            .modifier(Cell(side: side(index), fill: Look.bg, edge: Look.dividerStrong, vertical: .bottom))
+            .modifier(Cell(side: side(index), fill: .clear, edge: Look.dividerStrong, vertical: .bottom))
+            .onGeometryChange(for: CGFloat.self) {
+              $0.size.height
+            } action: {
+              headTall = $0
+            }
         }
       }
       ForEach(grid.rows) { row in
@@ -40,11 +50,16 @@ struct StudentsGridPart: View {
           .onHover { isOn in if isOn { over = row.id } else if over == row.id { over = nil } }
       }
       GridRow {
-        Text(Labels.classAverageShort).modifier(Cell(side: .leading, fill: Look.bg, edge: .clear))
+        Text(Labels.classAverageShort).modifier(Cell(side: .leading, fill: .clear, edge: .clear))
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            footTall = $0
+          }
         ForEach(Array(grid.averages.enumerated()), id: \.offset) { average in
-          Text(average.element).fontDesign(.monospaced).modifier(Cell(side: .center, fill: Look.bg, edge: .clear))
+          Text(average.element).fontDesign(.monospaced).modifier(Cell(side: .center, fill: .clear, edge: .clear))
         }
-        Color.clear.frame(width: 1, height: 1).modifier(Cell(side: .trailing, fill: Look.bg, edge: .clear))
+        Color.clear.frame(width: 1, height: 1).modifier(Cell(side: .trailing, fill: .clear, edge: .clear))
       }
       .fontWeight(.bold)
       .foregroundStyle(Look.text2)
