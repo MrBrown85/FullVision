@@ -12,11 +12,13 @@ export function BasisBar({ basis }: { readonly basis: BasisSwitch }) {
   const [isPicking, setIsPicking] = useState(false);
   return (
     <div className={css['bar']}>
-      <div className={css['why']}>
-        {basis.why.map(each => (
-          <p key={each}>{each}</p>
-        ))}
-      </div>
+      {basis.why.length > 0 && (
+        <div className={css['why']}>
+          {basis.why.map(each => (
+            <p key={each}>{each}</p>
+          ))}
+        </div>
+      )}
       <div className={css['choices']} role="radiogroup" aria-label={basis.label}>
         {basis.choices.map(({ id, name, tip }) => (
           <button

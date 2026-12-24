@@ -23,7 +23,7 @@ export function ChangeCard(props: { readonly change: Change; readonly all: reado
         <span className={now ? css['now'] : css['none']}>{now || LABELS.bestLeftOut}</span>
       </p>
       <div className={css['foot']}>
-        <span className={css['note']}>{props.note}</span>
+        {props.note && <span className={css['note']}>{props.note}</span>}
         <button
           type="button"
           className={css['keep']}
