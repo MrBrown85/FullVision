@@ -106,8 +106,9 @@ public final class Account: EngineHost {
   /// Changes the teacher's name, email or password at the server (`json` as Supabase Auth takes it), and keeps who they
   /// now are. Nil once done.
   public func changeAccount(_ json: String) async -> Auth.Problem? {
-    if let session = current.get(), session.isEnding { _ = await refreshed() }
-    guard case .signedIn(let session) = state,
+    let asking = current.get()
+    if let asking, asking.isEnding { _ = await refreshed() }
+    guard case .signedIn(let session) = state, session.userID == asking?.userID,
       let change = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
     else { return Auth.noConnection }
     do throws(Auth.Problem) {
@@ -128,8 +129,11 @@ public final class Account: EngineHost {
   public nonisolated func sessionJSON() -> String? { current.get()?.json }
 
   public nonisolated func send(_ json: String, file: Data?) async -> (status: Int, text: String) {
-    if let session = current.get(), session.isEnding { _ = await refreshed() }
+    let asking = current.get()
+    if let asking, asking.isEnding { _ = await refreshed() }
     let session = current.get()
+    // Signed out meanwhile, or someone else signed in: it must not go as theirs.
+    guard session?.userID == asking?.userID else { return (0, "") }
     // Run out, and no new token to be had yet: the same as no internet, so the save waits and goes later.
     if let session, session.isOver, await !hasEnded { return (0, "") }
     return await Network.send(json, file: file, token: session?.accessToken, session: auth.server)

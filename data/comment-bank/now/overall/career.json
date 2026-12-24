@@ -1,0 +1,193 @@
+{
+  "group": "Overall",
+  "subjects": ["career"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n718",
+          "text": "{His} strongest skill is naming personal strengths and connecting them to a goal.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "self" }
+        },
+        {
+          "id": "n719",
+          "text": "When {he} [names|name] a personal strength, {he} can connect it to a future goal.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "self" }
+        },
+        {
+          "id": "n720",
+          "text": "{His} highest marks are for linking personal strengths to a goal.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "self" }
+        },
+        {
+          "id": "n721",
+          "text": "The skill marked highest so far is reflecting on a work or volunteer experience and what it taught.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "connecting" }
+        },
+        {
+          "id": "n722",
+          "text": "After a work or volunteer experience, {he} can say what it taught {him}.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n723",
+          "text": "The marks are highest for {his} reflections on work and volunteer experiences.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "connecting" }
+        },
+        {
+          "id": "n724",
+          "text": "Of {his} skills, the strongest is researching a career path and what it requires.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "exploring" }
+        },
+        {
+          "id": "n725",
+          "text": "When {he} [researches|research] a career, {he} [finds|find] what it requires.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "exploring" }
+        },
+        {
+          "id": "n726",
+          "text": "{His} highest marks are for research into career paths and their requirements.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "exploring" }
+        },
+        {
+          "id": "n727",
+          "text": "The skill {he} [has|have] shown most is setting a goal for after school and its steps.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "planning" }
+        },
+        {
+          "id": "n728",
+          "text": "When {he} [sets|set] a goal for after school, {he} [lists|list] the steps toward it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n729",
+          "text": "The highest marks so far are for goals for after school with the steps toward them.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "planning" }
+        }
+      ]
+    },
+    "strengths-more": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n820",
+          "text": "{He} can explain how family, friends and media shape a choice about the future.",
+          "when": { "topSkill": "influences" }
+        },
+        {
+          "id": "n821",
+          "text": "When {he} [looks|look] at a choice, {he} can name how family, friends and media shaped it.",
+          "when": { "topSkill": "influences" }
+        },
+        {
+          "id": "n822",
+          "text": "Explaining how family, friends and media shape a choice is a strength {he} [has|have] shown.",
+          "when": { "topSkill": "influences" }
+        },
+        {
+          "id": "n823",
+          "text": "{He} can show in a résumé or an interview how past experience fits a job posting.",
+          "when": { "topSkill": "interview" }
+        },
+        {
+          "id": "n824",
+          "text": "In a résumé or an interview, {he} [matches|match] past experience to what the job posting lists.",
+          "when": { "topSkill": "interview" }
+        },
+        {
+          "id": "n825",
+          "text": "Résumés and interviews are a strength: each experience is matched to the posting.",
+          "when": { "topSkill": "interview" }
+        },
+        {
+          "id": "n826",
+          "text": "{He} can make a simple budget and say what each spending choice leaves for the others.",
+          "when": { "topSkill": "budgeting" }
+        },
+        {
+          "id": "n827",
+          "text": "In a budget, {he} [shows|show] what each spending choice leaves for the others.",
+          "when": { "topSkill": "budgeting" }
+        },
+        {
+          "id": "n828",
+          "text": "Budgeting is a strength: each spending choice, and what it leaves for the others.",
+          "when": { "topSkill": "budgeting" }
+        },
+        {
+          "id": "n829",
+          "text": "{He} can compare two options for after graduation by cost, time and entry requirements.",
+          "when": { "topSkill": "postSecondary" }
+        },
+        {
+          "id": "n830",
+          "text": "When {he} [compares|compare] options for after graduation, cost, time and entry requirements are all weighed.",
+          "when": { "topSkill": "postSecondary" }
+        },
+        {
+          "id": "n831",
+          "text": "Post-secondary options are a strength: compared by cost, time and what each requires.",
+          "when": { "topSkill": "postSecondary" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n970",
+          "text": "{He} can name personal strengths and connect them to a future goal.",
+          "when": { "topSkill": "self" }
+        },
+        {
+          "id": "n971",
+          "text": "{His} reflections name personal strengths and link them to a future goal.",
+          "when": { "topSkill": "self" }
+        },
+        {
+          "id": "n972",
+          "text": "{He} can reflect on a work or volunteer experience and what it taught.",
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n973",
+          "text": "What a work or volunteer experience taught is something {he} can explain.",
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n974",
+          "text": "{He} can research a career path and what it requires.",
+          "when": { "topSkill": "exploring" }
+        },
+        {
+          "id": "n975",
+          "text": "A career path and what it requires is something {he} can research and explain.",
+          "when": { "topSkill": "exploring" }
+        },
+        {
+          "id": "n976",
+          "text": "{He} can set a goal for after school and the steps toward it.",
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n977",
+          "text": "A goal for after school, with the steps toward it, is a strength of {his} work.",
+          "when": { "topSkill": "planning" }
+        }
+      ]
+    }
+  }
+}

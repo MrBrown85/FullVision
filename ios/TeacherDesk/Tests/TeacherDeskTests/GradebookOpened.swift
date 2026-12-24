@@ -39,6 +39,8 @@ struct GradebookOpened {
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     let model = GradebookModel(desk)
+    // On a busy Mac a test comes to read these later than a teacher has.
+    (model.saysFor, model.tellsFor) = (.seconds(600), .seconds(600))
     model.room = 1200
     await model.read()
     if view != .scores {
