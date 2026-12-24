@@ -450,9 +450,7 @@ test('an average counts each student once, Excused never, and Missing by the gra
   expect(Math.abs(foot.x + foot.width - ben.x - ben.width)).toBeLessThan(2);
 });
 
-test('a quiz’s answers are counted once its class is here, and new ones while the page is open (B14)', async ({
-  page,
-}) => {
+test('a quiz’s answers are counted once its class is here, and new ones at the next change (B13)', async ({ page }) => {
   const [first, next, ava, ben, asked, essays, tag, question, right] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(
     n => `e2e00000-0000-4000-8000-00000000002${n}`,
   );
