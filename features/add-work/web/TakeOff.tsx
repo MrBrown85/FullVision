@@ -9,7 +9,8 @@ export const TakeOff = ({ name, onPress }: { readonly name: string; readonly onP
     className={css['off']}
     aria-label={`${LABELS.takeOff}: ${name}`}
     title={LABELS.takeOff}
-    onClick={onPress}
+    // Never the second click of two: the next file may be under it by then.
+    onClick={() => onPress()}
   >
     <Icon name="close" />
   </button>

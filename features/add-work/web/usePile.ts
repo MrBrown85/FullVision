@@ -31,9 +31,8 @@ export function usePile(classId: ClassId, assessmentId: AssessmentId) {
   useUnsaved('add work', pile.files.length + reading.all + reading.studentIds.length > 0);
 
   const give = (files: readonly Dropped[], studentId: StudentId | null) => {
-    // With no students on the page there is nobody to match a file to.
-    if (!files.length || page.nobody) return;
-    if (studentId) {
+    if (!files.length) return;
+    if (studentId && !files[0]?.file.name.startsWith('Period')) {
       setPile(was => filesGiven(was, studentId));
       add(
         [...files].sort((a, b) => compareFileNames(a.file.name, b.file.name)).map(({ file }) => file),

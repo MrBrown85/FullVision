@@ -26,7 +26,7 @@ interface Props {
 /** A pile of work put on the students of one assessment, each file on the one it is named for. */
 export function AddWork({ classId, assessmentId, backPage, todayPage }: Props) {
   const { page, ...files } = usePile(classId, assessmentId);
-  const over = useDrops(files.give, files.move);
+  const over = useDrops(!page.nobody, files.give, files.move);
   const { nobody } = page;
   const tryAgain = () => {
     trySavingAgain();
