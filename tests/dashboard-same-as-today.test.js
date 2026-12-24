@@ -315,7 +315,10 @@ it('says Groups only when all of it is group work, and counts work sent in again
   Grader.returnGrades(CID, 'essay', ['s2']);
   const asks = { what_to_fix: 'Add a reason.', revise_by: '2027-06-01', criterion_ids: [] };
   expect((await Grader.returnForRevision(CID, 's2', 'essay', asks, 'ask')).result).toBe('made');
+  // A minute on, as no student can send it in the moment it was returned: that would count as the one returned.
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60000 });
   sendStudentRevision(CID, 's2', 'essay', [{ path: 'a.jpg', thumb_path: 'a-thumb.jpg' }], 'Done.', 's2');
+  vi.useRealTimers();
   await null;
   noteChoice();
   expect(readWorkSummary(CID)).toMatchObject({ toGrade: 2, groups: 1, revised: 1 });
