@@ -4,15 +4,16 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
+import './layer.ts';
 import {
-  _isUuid,
   classCompetencyGrid,
   classRubricGrid,
   formatColumnAverageLevel,
-  getTagById,
   levelBands,
   roundLevel,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { getTagById } from '../shared/data-learning-map.ts';
+import { _isUuid } from '../shared/data-utilities.ts';
 import { pieceOf } from './piece.ts';
 import type { LevelCount } from './results.ts';
 import { idsOf } from './results.ts';
