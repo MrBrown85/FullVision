@@ -147,6 +147,8 @@ struct DashboardTests {
     #expect(!page.spoken.canPress(Labels.tryAgain))
     mac.server.letGo("list_course_submissions_since")
     try await page.shows(Labels.notLoaded)
+    // The Inbox says it too, and may say it before the card has its button.
+    try await until { page.spoken.canPress(Labels.tryAgain) }
     #expect(!page.has("caught up"))
     mac.server.allow("list_course_submissions_since")
     mac.server.hold("list_course_submissions_since")
