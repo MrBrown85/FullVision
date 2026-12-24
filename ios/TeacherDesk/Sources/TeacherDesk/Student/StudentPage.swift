@@ -29,8 +29,10 @@ struct StudentPage: View {
           Link(Labels.openToday, destination: StudentLinks.page(model.classId, studentId))
         }
       case .failed:
-        NothingToShow(title: Labels.failed, hint: Labels.failedWhy) { Task { try? await desk.door.trySavingAgain() } }
-          .frame(maxHeight: .infinity)
+        NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) {
+          Task { try? await desk.door.trySavingAgain() }
+        }
+        .frame(maxHeight: .infinity)
       case .coming, .closed: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .found, nil:
         StudentBar(model: model, shown: page?.shown)

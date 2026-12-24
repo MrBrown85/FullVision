@@ -19,13 +19,13 @@ struct PageReadsTests {
     try page.spoken.press("Open the Card")
     try await page.shows("The card is open")
     server.isDown = true
-    try await desk.door.showTerm(PageInWindow.studentClass, term: nil)
-    try await page.shows(Rules.StudentLabels.failed)
+    try await desk.door.showTerm(#require(desk.classId), term: nil)
+    try await page.shows(Shared.classFailed)
     #expect(!page.has("The card is open") && !page.spoken.canPress("Open the Card"))
     server.isDown = false
     try page.spoken.press(Shared.tryAgain)
     try await page.shows("The card is open")
-    #expect(page.spoken.canPress("Open the Card") && !page.has(Rules.StudentLabels.failed))
+    #expect(page.spoken.canPress("Open the Card") && !page.has(Shared.classFailed))
   }
 
   // The page stays up from one student to the next, and one's failure is never the next one's.
@@ -35,14 +35,14 @@ struct PageReadsTests {
     server.isDown = true
     let page = PageInWindow(desk, showing: OnePage(desk: desk, server: server))
     defer { page.close() }
-    try await page.shows(Rules.StudentLabels.failed)
+    try await page.shows(Shared.classFailed)
     server.isHeld = true
     server.student = "Second"
     try await page.shows("Second")
-    #expect(!page.has(Rules.StudentLabels.failed))
+    #expect(!page.has(Shared.classFailed))
     // Theirs shows when their own read has failed.
     server.isHeld = false
-    try await page.shows(Rules.StudentLabels.failed)
+    try await page.shows(Shared.classFailed)
   }
 
   @MainActor @Observable

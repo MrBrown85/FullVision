@@ -1,8 +1,6 @@
 import SwiftUI
 import TeacherKit
 
-private typealias Labels = Rules.StudentLabels
-
 extension View {
   /// Reads the page, and again whenever `asked` changes. When `read` throws, the page says that the class didn't load,
   /// and can be tried again. What the page rules know went wrong, they say themselves.
@@ -56,7 +54,7 @@ private struct PageReads<Asked: Equatable>: ViewModifier {
   private var message: some View {
     VStack(spacing: 0) {
       OfflineLine()
-      NothingToShow(title: Labels.failed, hint: Labels.failedWhy) {
+      NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) {
         failed = nil
         again()
         tries += 1

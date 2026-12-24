@@ -40,19 +40,19 @@ struct StudentOpeningTests {
       """)
     let page = PageInWindow(desk, showing: StudentPage(desk: desk, classId: next, studentId: id))
     defer { page.close() }
-    try await page.shows(Labels.failed)
-    #expect(page.has(Labels.failedWhy) && !page.has(Labels.notFound))
+    try await page.shows(Shared.classFailed)
+    #expect(page.has(Shared.classFailedWhy) && !page.has(Labels.notFound))
     _ = try await engine.call("void (switchActiveCourse = opens)")
     try page.spoken.press(Shared.tryAgain)
     try await page.shows(Labels.writeComments)
-    #expect(!page.has(Labels.failed))
+    #expect(!page.has(Shared.classFailed))
     _ = try await engine.call(
       """
       void (window.reads = FullVisionRules.readStudentPage,
         FullVisionRules.readStudentPage = () => { throw new Error('No room.'); })
       """)
     try await desk.door.showTerm(next, term: nil)
-    try await page.shows(Labels.failed)
+    try await page.shows(Shared.classFailed)
     _ = try await engine.call("void (FullVisionRules.readStudentPage = reads)")
     try page.spoken.press(Shared.tryAgain)
     try await page.shows(Labels.writeComments)
@@ -77,12 +77,12 @@ struct StudentOpeningTests {
     mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
     let page = PageInWindow(try await mac.signedIn(), at: .student(try first(of: one)))
     defer { page.close() }
-    try await page.shows(Labels.failed)
+    try await page.shows(Shared.classFailed)
     #expect(!page.has(Labels.notFound))
     mac.server.allow("get_class_bundle")
     try page.spoken.press(Shared.tryAgain)
     try await page.shows(Labels.writeComments)
-    #expect(!page.has(Labels.failed) && page.studentTabs.count >= 5)
+    #expect(!page.has(Shared.classFailed) && page.studentTabs.count >= 5)
   }
 
   @Test func aClassOnItsWaySaysNothingOfItYet() async throws {
@@ -93,7 +93,7 @@ struct StudentOpeningTests {
     defer { page.close() }
     try await until { mac.server.count("get_class_bundle") > loads }
     for _ in 0..<10 {
-      #expect(![Labels.notFound, Labels.failed, Labels.writeComments].contains(where: page.has))
+      #expect(![Labels.notFound, Shared.classFailed, Labels.writeComments].contains(where: page.has))
       try await Task.sleep(for: .milliseconds(20))
     }
     mac.server.letGo("get_class_bundle")
