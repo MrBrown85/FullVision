@@ -315,7 +315,8 @@ test('a class that didn’t load is not called one with no students, and Try Aga
   const cursor = await page.getByRole('alert').evaluate(element => {
     const dataTransfer = new DataTransfer();
     dataTransfer.items.add(new File([], 'a.jpg'));
-    dataTransfer.dropEffect = 'copy';
+    // Chrome ignores what is set on one a script made, so this one keeps it.
+    Object.defineProperty(dataTransfer, 'dropEffect', { value: 'copy', writable: true });
     element.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer }));
     return dataTransfer.dropEffect;
   });
