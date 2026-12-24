@@ -137,9 +137,13 @@ export function setLines(setup: SavedSetup, key: PartKey, count: number): SavedS
   return { ...setup, lines: { ...setup.lines, [key]: Math.max(least, Math.min(most, count)) } };
 }
 
-/** Whether these left-off rows have this one: by id, or by name where today's app saved last. */
-const hasRow = ({ removed, removedIds }: LeftOff, key: PartKey, { id, name }: RowRef): boolean =>
-  removedIds[key]?.includes(id) ?? (removed[key]?.includes(id) || removed[key]?.includes(name)) ?? false;
+/** The rows a list leaves off: by id, or by name where today's app saved last. One this student's report hasn't got stays. */
+function rowsIn({ removed, removedIds }: LeftOff, key: PartKey, known: readonly RowRef[]): readonly RowRef[] {
+  const names = removed[key] ?? [];
+  const ids = removedIds[key];
+  if (ids) return ids.map((id, i) => known.find(row => row.id === id) ?? { id, name: names[i] ?? id });
+  return names.map(name => known.find(row => row.id === name || row.name === name) ?? { id: name, name });
+}
 
 export interface RowsOff {
   readonly byClass: readonly RowRef[];
@@ -147,11 +151,12 @@ export interface RowsOff {
   readonly byStudent: readonly RowRef[];
 }
 
-/** Which of a part's rows are left off a student's report. */
-export function rowsOff(setup: SavedSetup, key: PartKey, rows: readonly RowRef[], studentId: StudentId): RowsOff {
+/** Which of a part's rows are left off a student's report. `known`: every row it could have. */
+export function rowsOff(setup: SavedSetup, key: PartKey, known: readonly RowRef[], studentId: StudentId): RowsOff {
   const own = setup.perStudent[studentId];
-  const byClass = rows.filter(row => hasRow(setup, key, row));
-  return { byClass, byStudent: own ? rows.filter(row => hasRow(own, key, row) && !byClass.includes(row)) : [] };
+  const byClass = rowsIn(setup, key, known);
+  const isClass = ({ id }: RowRef) => byClass.some(row => row.id === id);
+  return { byClass, byStudent: own ? rowsIn(own, key, known).filter(row => !isClass(row)) : [] };
 }
 
 /** `rows`: every row of the part that is left off now, by the class or by the student asked for. */
@@ -190,7 +195,7 @@ export function isChangedFor(setup: SavedSetup, key: string, studentId: StudentI
   return on.includes(key) || off.includes(key) || (removed[key]?.length ?? 0) > 0;
 }
 
-export const useClassSetting = (setup: SavedSetup, studentId: StudentId): SavedSetup =>
+export const toClassSetting = (setup: SavedSetup, studentId: StudentId): SavedSetup =>
   changeOwn(setup, studentId, NO_CHANGES);
 
 /** Changes the parts and their choices alone. Headings, wording, rows left off and changes for one student stay

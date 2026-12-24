@@ -1,0 +1,58 @@
+/* On the page only: nothing here is drawn on paper, or takes room there. */
+.takeOff {
+  position: absolute;
+  top: 50%;
+  left: -26px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--score-1);
+  color: var(--on-fill);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  opacity: 0;
+  translate: 0 -50%;
+}
+
+:is(tr, div):hover > * > .takeOff,
+:is(tr, div):hover > .takeOff,
+.takeOff:focus-visible {
+  opacity: 1;
+}
+
+.heading {
+  color: inherit;
+  cursor: text;
+  font: inherit;
+}
+
+.heading:hover,
+.words:hover {
+  background: color-mix(in srgb, var(--active) 10%, transparent);
+}
+
+.rename {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 320px;
+  color: inherit;
+  font: inherit;
+}
+
+.words {
+  display: inline-block;
+  min-width: 24px;
+  border-radius: 3px;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+.words:focus {
+  outline: 2px solid var(--active);
+  outline-offset: 1px;
+}
+
+.words:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.55;
+}

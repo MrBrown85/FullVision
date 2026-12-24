@@ -1,0 +1,19 @@
+.page {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.nothing {
+  margin: auto;
+  color: var(--text-2);
+  text-align: center;
+}

@@ -9,10 +9,10 @@ import { useDoor } from '../data-api/useDoor.ts';
 import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
 import { LABELS } from '../features/reporting/model/labels.ts';
 import { studentAsked } from '../features/reporting/model/page.ts';
-import { Reporting } from '../features/reporting/web/Reporting.tsx';
 import { useWriteComments } from '../features/reporting/web/useWriteComments.ts';
 import { NoStudent, WriteComments } from '../features/reporting/web/WriteComments.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
+import { PrintTab } from './PrintTab.tsx';
 import { REPORTING_PAGE, reportingAt, todayAt } from './pages.ts';
 import { ListOver } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
@@ -66,12 +66,7 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   useEffect(() => () => showReport(classId, null), [classId]);
 
   if (page.hasCourses) return <NotBuilt path={REPORTING_PAGE} name={LABELS.severalCourses} asks={{ tab }} />;
-  if (tab === 'progress')
-    return (
-      <Reporting tab={tab} onTab={onTab}>
-        <NotBuilt path={REPORTING_PAGE} name={LABELS.printReports} asks={{ tab }} />
-      </Reporting>
-    );
+  if (tab === 'progress') return <PrintTab classId={classId} onTab={onTab} />;
   return (
     <WriteComments
       classId={classId}

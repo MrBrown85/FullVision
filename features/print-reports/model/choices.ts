@@ -122,7 +122,8 @@ function competenciesChosen(...[setup, card, studentId]: Asked): CompetencyChoic
   const rows = chosen(setup, 'proficiency', 'rows');
   const leftOff = <T extends { readonly id: string; readonly name: string }>(all: readonly T[]): readonly T['id'][] => {
     const { byClass, byStudent } = rowsOff(setup, 'proficiency', all, studentId);
-    return all.filter(row => byClass.includes(row) || byStudent.includes(row)).map(({ id }) => id);
+    const off = [...byClass, ...byStudent].map(({ id }) => id);
+    return all.filter(({ id }) => off.includes(id)).map(({ id }) => id);
   };
   return {
     rows: rows === 'group' ? 'folders' : rows === 'each' ? 'competencies' : 'as graded',
@@ -143,7 +144,8 @@ function assessmentsChosen(...[setup, card, studentId]: Asked): AssessmentChoice
   const organize = chosen(setup, 'assessments', 'organize');
   const range = chosen(setup, 'assessments', 'range');
   const work = card.work.map(({ id }) => ({ id, name: id }));
-  const off = rowsOff(setup, 'assessments', work, studentId);
+  const { byClass, byStudent } = rowsOff(setup, 'assessments', work, studentId);
+  const off = [...byClass, ...byStudent].map(({ id }) => id);
   return {
     organize: organize === 'category' || organize === 'month' || organize === 'competency' ? organize : 'list',
     perCompetency: Number(chosen(setup, 'assessments', 'per')) || 5,
@@ -158,7 +160,7 @@ function assessmentsChosen(...[setup, card, studentId]: Asked): AssessmentChoice
     score: isOn('score'),
     percent: isOn('percent'),
     categoryGrades: isOn('catGrade'),
-    leftOff: work.filter(row => off.byClass.includes(row) || off.byStudent.includes(row)).map(({ id }) => id),
+    leftOff: work.filter(({ id }) => off.includes(id)).map(({ id }) => id),
   };
 }
 

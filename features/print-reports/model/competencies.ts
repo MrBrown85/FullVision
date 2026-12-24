@@ -5,7 +5,7 @@ import type { ReportCard, ReportCompetency, ReportFolder } from '../../../data-a
 import type { CompetencyChoices } from './choices.ts';
 import { LABELS } from './labels.ts';
 
-interface StandingRow {
+export interface StandingRow {
   /** One of the two: a competency's row, or a folder's own. */
   readonly competencyId: CompetencyId | null;
   readonly folderId: FolderId | null;

@@ -56,6 +56,8 @@ export interface FeedbackRow {
   readonly levelName: string;
   readonly comment: string;
   readonly wentBeyond: string;
+  /** What Proficient asks, on a single-point rubric. */
+  readonly standard: string;
 }
 
 export interface FeedbackRubric {
@@ -130,6 +132,8 @@ function gradeOf(classId: ClassId, studentId: StudentId, piece: Fields): string 
   return [word, textOf(fieldsOf(group)['letter'])].filter(Boolean).join(' · ');
 }
 
+const PROFICIENT = 3;
+
 /** The level a row was given, by the returned score. */
 function levelOn(entries: readonly Fields[], rowId: string) {
   const entry = entries.find(({ tagId }) => tagId === rowId);
@@ -165,6 +169,7 @@ function rowOf({ classId, studentId, id, entries }: Asked, marking: Marking, row
     })),
     plusMinus: marking.hasOwnLevels || !mod ? '' : mod > 0 ? '+' : '−',
     levelName: level > 0 ? textOf(scoreLevelText(level, mod)) : '',
+    standard: row.levels.find(({ key: at }) => at === PROFICIENT)?.words ?? '',
     comment: comment.map(textOf).filter(Boolean).join(' ').trim(),
     wentBeyond:
       marking.kind === 'singlePoint'
