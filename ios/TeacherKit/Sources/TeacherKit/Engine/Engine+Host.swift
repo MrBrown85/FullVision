@@ -16,6 +16,7 @@ extension Engine {
     installStorage()
     installTimers()
     installCrypto()
+    installNames()
     installHost()
     installLive()
     let env: [String: String] = ["SUPABASE_URL": Server.url.absoluteString, "SUPABASE_KEY": Server.key]
@@ -95,6 +96,15 @@ extension Engine {
   private func forget(_ key: String?) {
     guard !isStopped else { return }
     context.objectForKeyedSubscript("__lsForget").call(withArguments: [key ?? NSNull()])
+  }
+
+  /// A site's name in code, as browsers write one with letters outside a to z (window.mjs, URL). Null when it has none.
+  private func installNames() {
+    let write: @convention(block) (String) -> Any = { name in
+      URL(string: "https://\(name)/").map { String($0.absoluteString.dropFirst("https://".count).dropLast()) }
+        ?? NSNull()
+    }
+    define("__siteName", write)
   }
 
   private func installTimers() {

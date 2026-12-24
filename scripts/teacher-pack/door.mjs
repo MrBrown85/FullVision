@@ -37,7 +37,7 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -159,6 +159,7 @@ globalThis.FullVisionDoor = {
   readClassesIn,
   readClassFigure,
   readClassOverall,
+  readClassState,
   readColumns,
   readCompetencies,
   readCompletion,

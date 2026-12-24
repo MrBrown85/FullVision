@@ -1,0 +1,217 @@
+{
+  "group": "For the Family",
+  "subjects": ["career"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f17", "text": "At home, you can ask {him} about a job that interests {him} and why." },
+        { "id": "f18", "text": "At home, you can ask {him} what {he} would like to do after high school." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f71",
+          "text": "You can ask {him} what {he} [is|are] learning about {his} own strengths in {course} this term."
+        },
+        {
+          "id": "f72",
+          "text": "If a job is mentioned in conversation, ask {him} what the person who does it needs to know."
+        },
+        {
+          "id": "f73",
+          "text": "Ask {him} what {he} [is|are] good at outside school and how that could matter in a job."
+        },
+        {
+          "id": "f74",
+          "text": "When {he} [mentions|mention] a plan for after school, ask what the first step toward it is."
+        },
+        { "id": "f75", "text": "If there is a job you know well, ask {him} what {he} would like or dislike about it." },
+        {
+          "id": "f76",
+          "text": "Ask {him} which person {he} [knows|know] whose work interests {him} and what {he} would ask them."
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f272",
+          "text": "At home, you can ask {him} what {he} [does|do] well and how that could matter in a job.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "f273",
+          "text": "If {he} [mentions|mention] a future goal, ask which of {his} strengths fits it.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "f274",
+          "text": "Ask {him} what people who know {him} would say {he} [is|are] good at.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "f275",
+          "text": "When {he} [enjoys|enjoy] a task, you can ask what that says about the work {he} might like.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "f276",
+          "text": "One thing to try: ask {him} what task {he} would choose to do for a whole day.",
+          "when": { "nextSkill": "self" }
+        },
+        {
+          "id": "f277",
+          "text": "At home, you can ask {him} which career {he} would research first and what it needs.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "f278",
+          "text": "If {he} [names|name] a job, ask {him} what training or schooling it takes.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "f279",
+          "text": "Ask {him} to tell you about one career {he} had not heard of before this term.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "f280",
+          "text": "When {he} [names|name] a career, you can ask what {he} would want to know before choosing it.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "f281",
+          "text": "You could invite {him} to explain what a day of work looks like in one career {he} studied.",
+          "when": { "nextSkill": "exploring" }
+        },
+        {
+          "id": "f282",
+          "text": "At home, you can ask {him} what {he} [wants|want] to do after school and what the first step is.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f283",
+          "text": "If {he} [has|have] a goal, ask what {he} could do this year toward it.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f284",
+          "text": "Ask {him} what courses or experiences {he} would need for a plan {he} [has|have] in mind.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f285",
+          "text": "When a plan changes, you can ask {him} what {he} learned and what the new plan is.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f286",
+          "text": "It helps to ask {him} what {he} would need to know to choose between two plans.",
+          "when": { "nextSkill": "planning" }
+        },
+        {
+          "id": "f287",
+          "text": "If {he} [has|have] had a job or volunteer role, you can ask what it taught {him}.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f288",
+          "text": "If {he} [helps|help] anywhere outside school, ask what {he} [is|are] learning from it.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f289",
+          "text": "Ask {him} who {he} could talk to about work that interests {him}.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f290",
+          "text": "If {he} [does|do] something practical at home, you can ask what skills it uses that a job would need.",
+          "when": { "nextSkill": "connecting" }
+        },
+        {
+          "id": "f291",
+          "text": "One thing to try: ask {him} what {he} learned from helping someone this month.",
+          "when": { "nextSkill": "connecting" }
+        }
+      ]
+    },
+    "influences": {
+      "every": { "when": { "nextSkill": "influences" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f322", "text": "At home, you can ask {him} who {he} [talks|talk] to before making a big choice." },
+        { "id": "f323", "text": "Ask {him} what an ad {he} saw this week wanted {him} to do." },
+        {
+          "id": "f324",
+          "text": "If {he} [mentions|mention] a plan, ask what gave {him} the idea and who agrees with it."
+        },
+        {
+          "id": "f325",
+          "text": "You could invite {him} to name one person whose advice {he} [trusts|trust], and why."
+        },
+        { "id": "f326", "text": "One thing to try: ask {him} what {he} would decide if nobody else had an opinion." }
+      ]
+    },
+    "interview": {
+      "every": { "when": { "nextSkill": "interview" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f327",
+          "text": "At home, you can ask {him} to answer a practice interview question while you listen."
+        },
+        {
+          "id": "f328",
+          "text": "Ask {him} what {he} would say if an employer asked about a time {he} solved a problem."
+        },
+        {
+          "id": "f329",
+          "text": "If {he} [helps|help] at home or in the community, ask how it could appear on a résumé."
+        },
+        { "id": "f330", "text": "You could invite {him} to read {his} résumé aloud and say which line matters most." },
+        {
+          "id": "f331",
+          "text": "One thing to try: ask {him} what question {he} would ask an employer at the end of an interview."
+        }
+      ]
+    },
+    "budgeting": {
+      "every": { "when": { "nextSkill": "budgeting" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "f332", "text": "At home, you can ask {him} to price one recipe from a flyer." },
+        {
+          "id": "f333",
+          "text": "Ask {him} to explain the difference between a need and a want using something {he} bought."
+        },
+        {
+          "id": "f334",
+          "text": "If {he} [wants|want] something costly, ask how many hours at a part-time wage it would cost."
+        },
+        { "id": "f335", "text": "You could invite {him} to plan the budget for an outing, with every cost listed." },
+        { "id": "f336", "text": "One thing to try: ask {him} what a phone plan costs over a year, not just a month." }
+      ]
+    },
+    "postSecondary": {
+      "every": { "when": { "nextSkill": "postSecondary" }, "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f337",
+          "text": "At home, you can ask {him} which two options after graduation {he} [is|are] weighing."
+        },
+        { "id": "f338", "text": "Ask {him} what a program {he} [is|are] interested in costs and how long it takes." },
+        {
+          "id": "f339",
+          "text": "If {he} [mentions|mention] a job, ask what training it needs and where that training is offered."
+        },
+        {
+          "id": "f340",
+          "text": "You could invite {him} to tell you about one path after high school {he} had not considered before."
+        },
+        { "id": "f341", "text": "One thing to try: ask {him} what an apprenticeship is and who it might suit." }
+      ]
+    }
+  }
+}

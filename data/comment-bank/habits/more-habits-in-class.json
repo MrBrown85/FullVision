@@ -1,0 +1,29 @@
+{
+  "group": "More Habits in Class",
+  "note": "The second habits sentence, in the same voice as Habits in Class.",
+  "sets": {
+    "second": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        { "id": "hf21", "text": "{He} {habitsStrongMore}.", "needs": ["habitsStrongMore"] },
+        { "id": "hf22", "text": "{He} also {habitsStrongMore}.", "needs": ["habitsStrongMore"] },
+        { "id": "hf27", "text": "{He} always {habitsStrongMore}.", "needs": ["habitsStrongMore"] },
+        {
+          "id": "hf28",
+          "text": "Each day, {he} {habitsStrongMore}.",
+          "needs": ["habitsStrongMore"],
+          "generate": false
+        },
+        { "id": "hf24", "text": "{He} usually {habitsUsuallyMore}.", "needs": ["habitsUsuallyMore"] },
+        {
+          "id": "hf25",
+          "text": "{He} {habitsUsuallyMore} most days.",
+          "needs": ["habitsUsuallyMore", "habitsUsuallyMoreShort"]
+        },
+        { "id": "hf26", "text": "{He} also usually {habitsUsuallyMore}.", "needs": ["habitsUsuallyMore"] },
+        { "id": "hf29", "text": "{He} often {habitsUsuallyMore}.", "needs": ["habitsUsuallyMore"] },
+        { "id": "hf30", "text": "Most days, {he} {habitsUsuallyMore}.", "needs": ["habitsUsuallyMore"] }
+      ]
+    }
+  }
+}

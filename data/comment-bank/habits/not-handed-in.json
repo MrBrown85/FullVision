@@ -1,0 +1,39 @@
+{
+  "group": "Not Handed In",
+  "note": "One title, two titles, or a count, with the assignment group when there is one. \"Still to hand in\", \"still needs to hand in\" or \"not yet handed in\", and never \"this term\": the count is the year to date.",
+  "sets": {
+    "titles-and-counts": {
+      "every": { "claims": ["notHandedIn"], "src": "new" },
+      "sentences": [
+        { "id": "m01", "text": "{missingWork}", "needs": ["missingWork"] },
+        {
+          "id": "m22",
+          "text": "{He} [has|have] {missingCount} assignments still to hand in.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m23",
+          "text": "{He} still [needs|need] to hand in {missingCount} assignments.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m24",
+          "text": "{He} [has|have] not yet handed in {missingCount} assignments.",
+          "needs": ["missingCount", "missingMany"]
+        },
+        {
+          "id": "m25",
+          "text": "{He} [has|have] {missingCount} assignments still to hand in, including {missingGroup}.",
+          "needs": ["missingCount", "missingGroup"]
+        },
+        {
+          "id": "m26",
+          "text": "{He} still [needs|need] to hand in {missingCount} assignments, including {missingGroup}.",
+          "needs": ["missingCount", "missingGroup"]
+        },
+        { "id": "m27", "text": "{He} still [needs|need] to hand in {missingTitle}.", "needs": ["missingTitle"] },
+        { "id": "m28", "text": "{He} still [needs|need] to hand in {missingTitles}.", "needs": ["missingTitles"] }
+      ]
+    }
+  }
+}
