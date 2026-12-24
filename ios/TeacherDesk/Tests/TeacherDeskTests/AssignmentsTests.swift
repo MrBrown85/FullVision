@@ -209,9 +209,11 @@ struct AssignmentsTests {
     try serve(["Only in the Second"], hasOther: true)
     mac.server.hold("get_class_bundle")
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
+    // The class on screen stays until the next is ready (Colin, Dec 24 2026): never one's work under the other's name.
+    let asked = mac.server.count("get_class_bundle")
     let opening = Task { await page.desk.openClass(next) }
-    try await until { page.desk.classId == next && !page.has("Only in the First") }
-    #expect(!page.has("No Assessments Yet"))
+    try await until { mac.server.count("get_class_bundle") > asked }
+    #expect(page.desk.classId != next && page.has("Only in the First") && !page.has("No Assessments Yet"))
     // What is being typed in Search Students goes on there as the work comes.
     try await TypingTurn.take(page.spoken.window)
     defer { TypingTurn.end(page.spoken.window) }
@@ -219,6 +221,7 @@ struct AssignmentsTests {
     try page.spoken.key("a", 0)
     mac.server.letGo("get_class_bundle")
     await opening.value
+    #expect(page.desk.classId == next && !page.has("No Assessments Yet"))
     try await page.shows("Only in the Second")
     #expect(!page.has("Only in the First"))
     try page.spoken.key(" ", 49)

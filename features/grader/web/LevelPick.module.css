@@ -20,6 +20,11 @@
   color: var(--on-mark);
 }
 
+/* What it was given the first time. */
+.level[data-was] {
+  box-shadow: inset 0 0 0 2px var(--text-3);
+}
+
 .pick {
   display: flex;
   flex: 1;

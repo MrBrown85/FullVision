@@ -96,6 +96,7 @@ struct Sidebar: View {
 
   var body: some View {
     names
+      .disabled(desk.isWaiting)
       .listStyle(.sidebar)
       .safeAreaInset(edge: .top, spacing: 0) {
         if let classId = desk.classId { top(classId) }
@@ -113,25 +114,28 @@ struct Sidebar: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       ClassMenu(classId: classId).buttonSizing(.flexible)
       TextField("Search Students", text: $typed).textFieldStyle(.roundedBorder)
-      HStack {
-        OrderMenu(classId: classId, order: roster.order)
-        Spacer()
-        // Observations shows days beside each name, not a grade.
-        if desk.place != .page(.observations), notes == nil {
-          ShowMenu(classId: classId, show: roster.show, shows: roster.shows)
+      Group {
+        HStack {
+          OrderMenu(classId: classId, order: roster.order)
+          Spacer()
+          // Observations shows days beside each name, not a grade.
+          if desk.place != .page(.observations), notes == nil {
+            ShowMenu(classId: classId, show: roster.show, shows: roster.shows)
+          }
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .font(.system(size: Look.textXs))
+        .foregroundStyle(Look.text2)
+        if let observations, desk.place == .page(.observations), observations.overdue > 0 {
+          OverdueOnly(model: observations)
+        }
+        if desk.place == .page(.reporting), let report = printing?.report ?? comments?.page?.report {
+          GradesUntil(classId: classId, report: report)
+        }
+        if let comments, let notes, !notes.isEmpty { LookSwitch(model: comments, all: notes.count) }
       }
-      .menuStyle(.button)
-      .buttonStyle(.plain)
-      .font(.system(size: Look.textXs))
-      .foregroundStyle(Look.text2)
-      if let observations, desk.place == .page(.observations), observations.overdue > 0 {
-        OverdueOnly(model: observations)
-      }
-      if desk.place == .page(.reporting), let report = printing?.report ?? comments?.page?.report {
-        GradesUntil(classId: classId, report: report)
-      }
-      if let comments, let notes, !notes.isEmpty { LookSwitch(model: comments, all: notes.count) }
+      .disabled(desk.isWaiting)
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)

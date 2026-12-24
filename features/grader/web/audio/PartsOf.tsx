@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { RecordingCard, TalkTime } from '../../model/recording.ts';
 import { LABELS } from '../../model/labels.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
@@ -112,7 +111,7 @@ const Talker = ({ person, isSpeaking }: { readonly person: TalkTime; readonly is
 
 /** First Time and Sent Again, and playing only what changed. */
 export function Again({ session, card, showFirst }: Props & { readonly showFirst: (isFirst: boolean) => void }) {
-  const [again] = useState(card.again);
+  const { again } = card;
   if (!again) return null;
   const { versions, changed, from } = again;
   return (

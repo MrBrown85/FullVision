@@ -496,6 +496,86 @@ test.describe('in Demo Mode', () => {
   });
 });
 
+/** A signed-in class of one student and one assessment, with nothing in. */
+async function signedIn(page) {
+  const [cid, sid, aid] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  await mockAuth(page);
+  await page.addInitScript(
+    ([course, student, lab]) => {
+      localStorage.setItem('gb-courses', JSON.stringify({ [course.id]: course }));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: course.id }));
+      localStorage.setItem('gb-students-' + course.id, JSON.stringify([student]));
+      localStorage.setItem('gb-assessments-' + course.id, JSON.stringify([lab]));
+    },
+    [
+      { ...TEST_COURSE, id: cid },
+      { ...TEST_STUDENTS[0], id: sid },
+      { id: aid, title: 'Leaf Lab', date: '2026-10-20' },
+    ],
+  );
+  await page.goto(`${NEW_APP}/add-work?class=${cid}&assessment=${aid}`);
+  await expect(rows(page)).toHaveCount(1);
+  return { cid, sid, aid };
+}
+
+test('pages refused after the page was left are back on the student next time, and gone once taken off (U8)', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const ids = await signedIn(page);
+  // The server says nothing of the upload until it is told to. By then the student has handed in.
+  await page.evaluate(({ sid, aid }) => {
+    const { rpc } = window._supabase;
+    const submissions = [];
+    const answers = {
+      list_course_submissions_since: () => ({
+        course: {},
+        assessments: [],
+        submissions,
+        version: `v${submissions.length}`,
+      }),
+      start_work_upload: () =>
+        new Promise(done => {
+          window.__studentIsFirst = () => {
+            const at = '2026-10-21T17:00:00Z';
+            const files = [{ id: 'e2e00000-0000-4000-8000-000000000009', page: 1, added_by: 'student' }];
+            const own = {
+              assessment_id: aid,
+              enrollment_id: sid,
+              version: 1,
+              state: 'sent',
+              sent_by: 'student',
+              files,
+            };
+            submissions.push({ ...own, id: 'e2e00000-0000-4000-8000-000000000008', sent_at: at, created_at: at });
+            done({ result: 'already_sent' });
+          };
+        }),
+    };
+    window._supabase.rpc = async (name, params) =>
+      answers[name] ? { data: await answers[name](), error: null } : rpc(name, params);
+  }, ids);
+  await button(page, 'Try Again').click();
+  await expect(rows(page).first()).toContainText('Nothing in');
+  await drop(rows(page).first(), ['a.jpg']);
+  await button(page, 'Add Work for 1 Student').click();
+  await expect(rows(page).first()).toContainText('Adding…', { timeout: 15_000 });
+  await page.getByRole('link', { name: 'Assignments' }).click();
+  await expect(rows(page)).toHaveCount(0);
+  await page.evaluate(() => window.__studentIsFirst());
+  await page.goBack();
+  const first = TEST_STUDENTS[0].preferred || TEST_STUDENTS[0].firstName;
+  await expect(rows(page).first()).toContainText(`Not added. Work from ${first} came in first.`);
+  await expect(rows(page).first()).toContainText('1 Photo, ');
+  const placed = rows(page).first().locator('[data-placed]');
+  await expect(placed).toContainText('1 Page');
+  await expect.poll(() => placed.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  // Nothing goes until the teacher says what to do with it.
+  await expect(button(page, 'Add Work for 0 Students')).toBeDisabled();
+  await placed.getByRole('button', { name: /^Take this file off/ }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('gb-work-uploads'))).toBeNull();
+});
+
 test('a class that didn’t load is not called one with no students, and Try Again brings it', async ({ page }) => {
   // Server ids: only those are sent.
   const [cid, sid, aid] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);

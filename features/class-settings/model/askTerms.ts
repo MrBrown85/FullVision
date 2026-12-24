@@ -24,7 +24,7 @@ export function askTerms(plan: TermsPlan): SettingsQuestion | null {
 const WHY: Readonly<Record<TermsRefusal, string>> = {
   'not allowed': LABELS.cantChange,
   'not loaded': LABELS.termsNotLoaded,
-  'not taken': LABELS.termsWrong,
+  'not taken': '',
   'not tried': '',
 };
 
@@ -32,6 +32,8 @@ const WHY: Readonly<Record<TermsRefusal, string>> = {
 export function termsSavedSays(answer: TermsAnswer): readonly string[] {
   const { saved, notSaved } = answer;
   if (!notSaved.length) return [];
-  const missed = notSaved.map(({ classId, why }) => `Not saved in ${nameOf(classId)}. ${WHY[why]}`.trim());
+  const missed = notSaved.map(({ classId, why, problem }) =>
+    problem ? `Terms not saved: ${problem}` : `Not saved in ${nameOf(classId)}. ${WHY[why]}`.trim(),
+  );
   return saved.length ? [`Saved in ${saved.map(nameOf).join(', ')}.`, ...missed] : missed;
 }

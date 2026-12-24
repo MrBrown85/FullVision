@@ -7,6 +7,7 @@ struct ResultsPanel: View {
   let results: ClassResults
   /// The page its buttons act on. SwiftUI keeps a closed panel, and the page must not stay with it.
   weak let page: (any ResultsBeside)?
+  @Environment(Desk.self) private var desk
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
   @State private var isWide = false
@@ -77,8 +78,10 @@ struct ResultsPanel: View {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
           .buttonStyle(.borderedProminent)
           .disabled(page?.canGradeFromResults != true)
-        Link(Labels.edit, destination: work.details)
-        if !shown.prints.isEmpty { Link(shown.prints, destination: work.printed) }
+        Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
+        if !shown.prints.isEmpty {
+          Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
+        }
       }
       .buttonStyle(.bordered).controlSize(.large)
     }

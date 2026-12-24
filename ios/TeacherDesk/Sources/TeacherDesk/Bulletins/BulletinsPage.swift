@@ -192,23 +192,3 @@ struct StudentPageSettings: View {
       .fixedSize()
   }
 }
-
-/// A link among words.
-struct TextLink: View {
-  let words: String
-  let url: URL
-
-  init(_ words: String, _ url: URL) { (self.words, self.url) = (words, url) }
-
-  var body: some View {
-    Link(words, destination: url).foregroundStyle(Look.link).pointerStyle(.link)
-  }
-}
-
-extension Door.ClassId {
-  /// A page of today's FullVision at this class, which does what this page can't yet.
-  func today(_ path: String, _ asks: KeyValuePairs<String, String> = [:]) -> URL {
-    let course = URLQueryItem(name: "course", value: rawValue)
-    return Today.at(path, [course] + asks.map { URLQueryItem(name: $0.key, value: $0.value) })
-  }
-}

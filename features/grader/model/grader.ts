@@ -208,22 +208,26 @@ function barOf(
 
 const WORDS_SHOWN = { auto: 'whenWide', show: 'always', hide: 'never' } as const;
 
-/** Whose grade is open, and whose work is beside it. */
+/** Whose grade is open, and the place it is at. */
 interface Open {
+  readonly place: GraderPlace;
   readonly cell: Cell;
   readonly unit: GradeUnit;
   readonly students: readonly Student[];
   readonly student: Student;
-  readonly shownId: StudentId;
 }
 
 /** On group work graded two ways each row says whose it is. */
-function cardsFor({ cell, unit, students, student, shownId }: Open, marking: Marking, mark: Mark, door: GraderReads) {
+function cardsFor({ place, cell, unit, students, student }: Open, marking: Marking, mark: Mark, door: GraderReads) {
   const { classId, studentId, assessmentId } = cell;
   const rows = unit.group ? door.readRowsApart(classId, assessmentId) : null;
+  const shownId = worksOwner(place, unit);
   if (rows) return marking.rows.map(row => rowCard({ cell, unit, rows, marking, students, shownId }, row, door));
   const marked = door.readMarked(classId, studentId, assessmentId);
-  return cardsOf(marking, mark, marked, student.shortName, door.readRevision(classId, studentId, assessmentId));
+  // Beside a recording sent again, but not the first one looked back at.
+  const isOutlined = !place.isFirst && Boolean(door.readRecording(classId, studentId, assessmentId)?.first);
+  const revision = door.readRevision(classId, studentId, assessmentId);
+  return cardsOf(marking, mark, marked, student.shortName, revision, isOutlined);
 }
 
 /** The part that differs from one kind of work to the next. */
@@ -325,7 +329,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     checklistsOpen: !door.hidesChecklists(),
     ...WIDTHS,
     startsOnScore: piece.scoring === 'points' && !mark.locked,
-    ...gradingOf({ cell, unit, students, student, shownId: workCell.studentId }, piece, mark, door),
+    ...gradingOf({ place, cell, unit, students, student }, piece, mark, door),
     comment: isBenchmark
       ? null
       : {

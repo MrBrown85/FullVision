@@ -101,6 +101,7 @@ final class StudentModel {
     if let last = answeredFor, last != was, last != id {
       visit = StudentVisit(desk, classId)
       told = nil
+      sendHeld()
     }
     (answer, answeredFor) = (now, id)
   }
@@ -120,6 +121,9 @@ final class StudentModel {
 
   func say(_ words: String, undo: (@MainActor () -> Void)?) { told = Told(words: words, undo: undo) }
 
+  /// A goal taken off is saved once its message has gone (data-api/heldSave.ts): until then Undo brings it back as it was.
+  func sendHeld() { Task { [desk] in try? await desk.door.sendHeld() } }
+
   func takeBack() {
     let last = told
     told = nil
@@ -127,7 +131,11 @@ final class StudentModel {
   }
 
   /// Its time is up, unless another message has taken its place.
-  func forget(_ gone: Told) { if told?.id == gone.id { told = nil } }
+  func forget(_ gone: Told) {
+    guard told?.id == gone.id else { return }
+    told = nil
+    sendHeld()
+  }
 
   func go(to student: Door.Student?) {
     guard let student, let shown else { return }

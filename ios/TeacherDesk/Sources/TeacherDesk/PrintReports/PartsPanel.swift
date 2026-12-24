@@ -4,9 +4,11 @@ import UniformTypeIdentifiers
 
 private typealias Labels = Rules.PrintReportsLabels
 
-/// How the panel's sections and choices were left, until FullVision is closed.
+/// How the panel's sections and choices were left, until FullVision is closed, and the comments not saved.
 @MainActor @Observable
-final class PanelFolds {
+final class ReportsKept {
+  /// Comments changed on the pages and not saved.
+  @ObservationIgnored var drafts: [ReportPlace: [Rules.CommentDraft]] = [:]
   var folded: Set<String> = [Rules.PrintReportsLabels.addPart]
   /// Parts whose choices are open.
   var opened: Set<Rules.PartKey> = []
@@ -20,7 +22,7 @@ struct PartsPanel: View {
   /// The part whose handle has the keyboard.
   @FocusState private var onPart: Rules.PartKey?
 
-  private var folds: PanelFolds { model.desk.panelFolds }
+  private var folds: ReportsKept { model.desk.reportsKept }
 
   var body: some View {
     ScrollView {

@@ -24,12 +24,11 @@ export function readOpened(
 ): OpenedMoments {
   const kept = door.readMoments(cell.classId, owner, cell.assessmentId);
   if (!first) return { moments: kept, earlier: [], isMoved: false };
-  const was = door.readEarlier(cell, owner);
-  const isKnown = was?.sentAt === first.sentAt;
-  const original = isKnown ? was.moments : kept;
-  if (!isKnown) door.keepEarlier(cell, owner, { sentAt: first.sentAt, moments: original });
+  const { moments: original, areMoved } = door.readEarlier(cell, owner, first.sentAt);
   const earlier = original.map(({ id }) => id);
   if (isFirst) return { moments: original, earlier, isMoved: false };
-  const moved = isKnown ? kept : kept.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
-  return { moments: moved, earlier, isMoved: !isKnown };
+  if (areMoved) return { moments: kept, earlier, isMoved: false };
+  door.keepEarlier(cell, owner, first.sentAt, original);
+  const moments = original.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
+  return { moments, earlier, isMoved: moments.length > 0 };
 }

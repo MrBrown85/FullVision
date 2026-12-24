@@ -17,6 +17,10 @@ it('says which classes took the terms and which did not, and nothing when all di
     askAgain: null,
   });
   expect(none).toHaveLength(2);
+  const wrong = { classId: one, why: 'not taken', problem: 'Term 1 and Term 2 overlap.' } as const;
+  expect(termsSavedSays({ saved: [], notSaved: [wrong], askAgain: null })).toEqual([
+    'Terms not saved: Term 1 and Term 2 overlap.',
+  ]);
 });
 
 it('saves nothing to a class that isn’t theirs, nor to the others asked for with it', async () => {

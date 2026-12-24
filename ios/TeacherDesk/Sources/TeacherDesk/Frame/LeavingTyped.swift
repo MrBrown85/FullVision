@@ -66,13 +66,13 @@ extension Desk {
   /// (features/print-reports/web/commentDrafts.ts). Signing out and quitting ask while there are any.
   func keep(_ drafts: [Rules.CommentDraft], of classId: Door.ClassId, report: Double) {
     let place = ReportPlace(classId: classId, report: report)
-    guard reportDrafts[place] ?? [] != drafts else { return }
-    reportDrafts[place] = drafts.isEmpty ? nil : drafts
-    keepUnsaved("report-comment", isKept: !reportDrafts.isEmpty)
+    guard reportsKept.drafts[place] ?? [] != drafts else { return }
+    reportsKept.drafts[place] = drafts.isEmpty ? nil : drafts
+    keepUnsaved("report-comment", isKept: !reportsKept.drafts.isEmpty)
   }
 
   func drafts(of classId: Door.ClassId) -> [KeptDrafts] {
-    reportDrafts.filter { $0.key.classId == classId }.map { KeptDrafts(report: $0.key.report, drafts: $0.value) }
+    reportsKept.drafts.filter { $0.key.classId == classId }.map { KeptDrafts(report: $0.key.report, drafts: $0.value) }
   }
 }
 
