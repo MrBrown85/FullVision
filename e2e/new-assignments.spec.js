@@ -281,38 +281,49 @@ async function openSignedIn(page, parts, failing = false, server = null) {
   await page.goto(NEW_APP + '/assignments');
 }
 
-test('counts work students send while the class is open, as the page opens and as a card does (D14)', async ({
-  page,
-}) => {
+test('counts work sent since the class was read once a card is pressed (D14)', async ({ page }) => {
   const LAB = 'e2e00000-0000-4000-8000-000000000004';
   const ALICE = 'e2e00000-0000-4000-8000-000000000002';
-  await page.clock.install({ time: new Date('2026-10-16T19:00:00Z') });
-  await openSignedIn(page, {
+  const START = new Date('2026-10-16T19:00:00Z').getTime();
+  // The server's list of sent work: none until the test sends one.
+  const keepWork = lab => {
+    const { rpc } = window._supabase;
+    window.__sentWork = [];
+    window.__workReads = 0;
+    window._supabase.rpc = (name, params) => {
+      if (name !== 'list_course_submissions_since') return rpc(name, params);
+      window.__workReads += 1;
+      const assessments = [{ id: lab, students_send: 'photos', group_work: 'each' }];
+      const data = { course: { send_work: true }, assessments, submissions: window.__sentWork, uploads: [] };
+      return Promise.resolve({ data: structuredClone(data), error: null });
+    };
+  };
+  const reads = () => page.evaluate(() => window.__workReads);
+  await page.clock.install({ time: START });
+  const kept = {
     assessments: [work(LAB, 'Lab')],
     courseconfig: { student_page_enabled: true, return_grades: 'on_return', send_work: true },
     'bundle-meta': { studentPage: true },
-  });
+  };
+  await openSignedIn(page, kept, false, [keepWork, LAB]);
   await expect(card(page, 'Lab')).toBeVisible();
-  await expect(card(page, 'Lab')).not.toContainText('To Grade');
+  await expect.poll(reads).toBeGreaterThan(0);
+  await page.clock.runFor(2000); // what opening the class sets going is over
+  const before = await reads();
   await page.evaluate(
     ([lab, alice]) => {
-      const { rpc } = window._supabase;
       const at = '2026-10-16T18:00:00Z';
       const sent = { id: 'e2e00000-0000-4000-8000-000000000007', assessment_id: lab, enrollment_id: alice, version: 1 };
-      const data = {
-        course: { send_work: true },
-        assessments: [{ id: lab, students_send: 'photos', group_work: 'each' }],
-        submissions: [
-          { ...sent, state: 'sent', sent_by: 'student', on_paper: false, sent_at: at, created_at: at, files: [] },
-        ],
-        uploads: [],
-      };
-      window._supabase.rpc = (name, params) =>
-        name === 'list_course_submissions_since' ? Promise.resolve({ data, error: null }) : rpc(name, params);
+      window.__sentWork = [
+        { ...sent, state: 'sent', sent_by: 'student', on_paper: false, sent_at: at, created_at: at, files: [] },
+      ];
     },
     [LAB, ALICE],
   );
-  await page.clock.fastForward(31_000);
+  // Past the 30 seconds between reads, with no timer fired: only the press can ask.
+  await page.clock.setSystemTime(START + 60_000);
+  expect(await reads()).toBe(before);
+  await expect(card(page, 'Lab')).not.toContainText('To Grade');
   await opener(page, 'Lab').click();
   await expect(card(page, 'Lab')).toContainText('1 To Grade');
 });
