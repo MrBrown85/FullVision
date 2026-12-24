@@ -43,8 +43,7 @@ struct ReportPaperTests {
   }
 
   private func open(face: String) async throws -> (Rules, ReportPaper) {
-    let desk = try mac.desk()
-    await desk.open()
+    let desk = try await mac.signedIn()
     let paper = try #require(await ReportPaper.open(desk.resources))
     // Helvetica Neue is the sheets' own, so nothing is forced.
     if face == "Arial" { try await style("article { font-family: Arial !important; }", on: paper) }
