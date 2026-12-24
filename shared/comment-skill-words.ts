@@ -38,9 +38,31 @@ function say(text: unknown, pronouns?: Pronouns | null): string {
     .replace(VERB, (_, one: string, many: string) => (isOne ? one : many));
 }
 
-/** "QP2", "7.1.3", "custom_12": a competency's label that is a standard's code or an id, or has one among its words. */
-const isCodeLabel = (label: string): boolean =>
-  /[_{}[\]|]|(?:^|\s)(?:[A-Za-z]{0,5}\d+(?:[.-]\d+)+[a-z]?|[A-Z]{1,5}-?\d+[a-z]?)(?=\s|$)|^\d+$/.test(label.trim());
+/** The next steps that can be said. The skill stands in for one that can't. */
+const sayable = (steps: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(steps).filter(([, text]) => canSay(text)));
+
+const KEEPS_CAPITAL =
+  /^(Indigenous|First|Peoples|Canada|Canadian|Canadians|BC|British|Columbia|English|French|Spanish|Mandarin|Punjabi|Japanese|German|Latin|Aboriginal|Métis|Inuit|Earth|I)$/;
+/** "QP2", "7.1.3", "custom_12": a standard's code or an id, alone or among words. */
+const LABEL_CODE = /[_{}[\]|]|(?:^|\s)(?:[A-Za-z]{0,5}\d+(?:[.-]\d+)+[a-z]?|[A-Z]{1,5}-?\d+[a-z]?)(?=\s|$)|^\d+$/;
+
+/** A competency's own label as a comment can say it inside a sentence: lower case except names and initialisms
+    ("Questioning and Predicting" → "questioning and predicting"; "Indigenous Perspectives" keeps its capital). '' for a label
+    that reads as curriculum wording rather than a name: a sentence, longer than six words, or one with a code in it. */
+function plainLabel(name: string | null | undefined): string {
+  const label = String(name || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.:;]+$/, '');
+  if (!label || LABEL_CODE.test(label) || /[.:;?!]/.test(label) || label.split(' ').length > 6) return '';
+  const isPlain = (word: string) =>
+    !KEEPS_CAPITAL.test(word) && !/^[A-Z0-9]{2,}$/.test(word) && /^[A-Z][a-z’'-]*$/.test(word);
+  return label
+    .split(' ')
+    .map(word => (isPlain(word) ? word.toLowerCase() : word))
+    .join(' ');
+}
 
 /** The bank's words by how they read with the pronouns left out, for the course sets last read. */
 let known: { sets: unknown; pronouns: ReadonlySet<string>; words: Map<string, string> } | null = null;
@@ -76,4 +98,4 @@ function asInBank(
   return pairs.map(pair => pair.map(one).join(' and ')).find(pair => pair !== text) ?? text;
 }
 
-export const SkillWords = { isSkill, hasCode, canSay, say, isCodeLabel, asInBank };
+export const SkillWords = { isSkill, hasCode, canSay, say, sayable, plainLabel, asInBank };
