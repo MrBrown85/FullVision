@@ -32,8 +32,10 @@ extension PageInWindow {
   var searchBox: NSTextField? { spoken.window.contentView?.all(NSTextField.self).first { $0.isEditable } }
   var isTyping: Bool { searchBox?.currentEditor().map { $0 === spoken.window.firstResponder } == true }
 
-  /// Types at the end of Search, giving it the keyboard first if it hasn't got it.
-  func type(_ text: String) throws {
+  /// Types at the end of Search, giving it the keyboard first if it hasn't got it. No other test types until this page
+  /// is closed.
+  func type(_ text: String) async throws {
+    try await TypingTurn.take(spoken.window)
     let box = try #require(searchBox)
     if !isTyping { spoken.window.makeFirstResponder(box) }
     let editor = try #require(box.currentEditor() as? NSTextView)

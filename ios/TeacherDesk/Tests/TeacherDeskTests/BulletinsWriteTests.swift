@@ -102,7 +102,9 @@ struct BulletinsWriteTests {
 
   @Test("W1 W3 W4 W5: who has not seen it, and Remind for all or for the names picked")
   func seen() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.bulletins))
+    let desk = try await PageInWindow.demoDesk(mac)
+    // By itself: the student list has the same names.
+    let page = PageInWindow(desk, showing: BulletinsPage(desk: desk, classId: try #require(desk.classId)))
     defer { page.close() }
     try await page.shows("Lab safety form")
     let rules = try await page.bulletinsRules()
