@@ -26,6 +26,23 @@
   background: var(--overlay-hover);
 }
 
+.button[data-link] {
+  min-height: 24px;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.button[data-link]:hover {
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+  .button[data-link] {
+    padding-inline: var(--space-1);
+    border: 1px solid ButtonBorder;
+  }
+}
+
 /* The words shorten; an icon keeps its size. */
 .button svg {
   flex: none;
@@ -33,6 +50,7 @@
 
 .menu {
   min-width: 140px;
+  overflow: auto;
   padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
