@@ -177,8 +177,22 @@ extension Desk {
     openForm(NewAssessmentModel.Asked(edit: id, isAtClasses: atClasses))
   }
 
+  /// Add Categories: the form waits as it is while its class's Grading tab is open.
+  func addCategories(for form: NewAssessmentModel) {
+    (keptForm, making) = (form, nil)
+    place = .classSettings(form.classId, tab: "grading")
+  }
+
+  func openFormAgain() {
+    if case .classSettings = place { return }
+    guard making == nil, let form = keptForm, form.classId == classId else { return }
+    (making, keptForm) = (form, nil)
+    form.settle()
+  }
+
   private func openForm(_ asked: NewAssessmentModel.Asked) {
     guard making == nil, let classId else { return }
+    keptForm = nil  // The engine holds one form.
     Task {
       let model = await NewAssessmentModel.open(classId, asked, self)
       if making == nil, self.classId == classId { making = model }

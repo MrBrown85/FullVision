@@ -98,7 +98,15 @@ struct AddWorkHandsTests {
     try await Task.sleep(for: .milliseconds(300))
     #expect(at.waiting.count == 2)
     at.page.type("a", in: find)
+    try await Task.sleep(for: .milliseconds(500))
+    print(
+      "DEBUG find", at.page.box(find)?.stringValue as Any, at.page.spoken.window.firstResponder as Any,
+      at.page.spoken.words.suffix(40))
     try at.page.key("\r", 36)
+    try await Task.sleep(for: .milliseconds(500))
+    print(
+      "DEBUG after", at.page.box(find)?.stringValue as Any, at.page.spoken.window.firstResponder as Any,
+      at.waiting.count, at.page.spoken.words.suffix(12))
     try await at.page.shows("More than one student could fit. Choose one.")
     #expect(at.waiting.count == 2)
     at.page.type(at.two.name, in: find)
@@ -125,6 +133,14 @@ struct AddWorkHandsTests {
     try await until { at.model.shown?.scan?.split?.page.pieces.count == 3 }
     func piece(_ no: Int) -> Rules.PieceShown? { at.model.shown?.scan?.split?.page.pieces[no] }
     func name(_ no: Int) -> String { "Who is on piece \(no + 1)" }
+    try await Task.sleep(for: .seconds(2))
+    print(
+      "DEBUG boxes",
+      at.page.spoken.window.contentView!.all(NSTextField.self).filter(\.isEditable).map {
+        ($0.accessibilityLabel() ?? "nil", $0.placeholderString ?? "", $0.frame, $0.isEnabled)
+      })
+    print(
+      "DEBUG spoken", at.page.spoken.words.filter { $0.contains("piece") }, at.page.spoken.window.firstResponder as Any)
     try await until { at.page.box(name(0)) != nil }
     at.page.type(at.one.name, in: name(0))
     try await Task.sleep(for: .milliseconds(400))

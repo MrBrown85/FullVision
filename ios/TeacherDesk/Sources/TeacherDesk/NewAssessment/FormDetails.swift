@@ -28,7 +28,8 @@ struct FormDetails: View {
       if shown.hasNoCategories {
         HStack(spacing: Look.space1) {
           Text(Labels.noCategories).foregroundStyle(Look.text2)
-          TextLink(Labels.addCategories, Today.classSettings(model.classId, tab: "grading"))
+          Button(Labels.addCategories) { model.desk.addCategories(for: model) }
+            .buttonStyle(.plain).foregroundStyle(Look.link).pointerStyle(.link)
         }
         .font(.callout)
       }
