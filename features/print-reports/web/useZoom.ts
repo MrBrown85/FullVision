@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { keepOnDevice, readDevice } from '../../../data-api/devicePrefs.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { PaperSize } from '../model/sides.ts';
-import type { View, Zoom } from '../model/zoom.ts';
+import type { ReportsView, Zoom } from '../model/zoom.ts';
 import { held, scaleFor, sidesAcross, zoomFrom } from '../model/zoom.ts';
 
 type Pane = RefObject<HTMLElement | null>;
@@ -28,9 +28,9 @@ const EDGE = 24;
 /** How long after the last of a pinch before its percent is kept. */
 const REST = 250;
 
-const keyOf = (view: View) => (view === 'one' ? 'gb-report-zoom-one' : 'gb-report-zoom-all');
+const keyOf = (view: ReportsView) => (view === 'one' ? 'gb-report-zoom-one' : 'gb-report-zoom-all');
 
-export function useZoom(pane: Pane, view: View, paper: PaperSize, sides: number) {
+export function useZoom(pane: Pane, view: ReportsView, paper: PaperSize, sides: number) {
   const kept = useDoor(() => readDevice(keyOf(view)));
   const [pinched, setPinched] = useState<number | null>(null);
   const room = useRoom(pane);
