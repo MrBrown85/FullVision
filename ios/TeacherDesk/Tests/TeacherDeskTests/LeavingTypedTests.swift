@@ -78,6 +78,6 @@ struct LeavingTypedTests {
     level.setting?.level = 3
     let own = visit { $0.selfTyped = SelfTyped(core: "c", start: start, said: start) }
     own.selfTyped?.said.goal = "Listen"
-    #expect([goal, reflection, level, own].allSatisfy(\.isUnsaved))
+    #expect([goal, reflection, level, own].map(\.isUnsaved) == [true, true, true, true])
   }
 }
