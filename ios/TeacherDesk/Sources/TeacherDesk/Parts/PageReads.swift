@@ -24,27 +24,32 @@ private struct PageReads<Asked: Equatable>: ViewModifier {
   @State private var tries = 0
 
   func body(content: Content) -> some View {
-    VStack(spacing: 0) {
-      if hasFailed {
-        OfflineLine()
-        NothingToShow(title: Labels.failed, hint: Labels.failedWhy) {
-          hasFailed = false
-          tries += 1
-          Task { try? await desk.door.trySavingAgain() }
+    // The page stays under the message, as the teacher left it: what is open or half typed is there when a read works.
+    content
+      .opacity(hasFailed ? 0 : 1)
+      .disabled(hasFailed)
+      .accessibilityHidden(hasFailed)
+      .overlay { if hasFailed { message } }
+      .task(id: Try(asked: asked, count: tries)) {
+        do {
+          try await read()
+          if !Task.isCancelled { hasFailed = false }
+        } catch {
+          // A newer read has its own answer, and an engine that was stopped has another in its place.
+          if !Task.isCancelled, error as? Engine.Failure != .stopped { hasFailed = true }
         }
-        .frame(maxHeight: .infinity)
-      } else {
-        content
       }
-    }
-    .task(id: Try(asked: asked, count: tries)) {
-      do {
-        try await read()
-        if !Task.isCancelled { hasFailed = false }
-      } catch {
-        // A newer read has its own answer, and an engine that was stopped has another in its place.
-        if !Task.isCancelled, error as? Engine.Failure != .stopped { hasFailed = true }
+  }
+
+  private var message: some View {
+    VStack(spacing: 0) {
+      OfflineLine()
+      NothingToShow(title: Labels.failed, hint: Labels.failedWhy) {
+        hasFailed = false
+        tries += 1
+        Task { try? await desk.door.trySavingAgain() }
       }
+      .frame(maxHeight: .infinity)
     }
   }
 }
