@@ -102,6 +102,7 @@ export const LABELS = {
   nextTaking: 'Next taking work:',
   workWall: 'Work Wall →',
   nowhere: 'No assessment is taking work, so these files have nowhere to go.',
+  notTaking: 'This assessment isn’t taking work. Pick one that is.',
   filesHint: 'Photos or PDFs. Files are matched to students by name.',
   stopped: 'That assessment stopped taking work. Choose another.',
   stoppedFiles: 'That assessment stopped taking work, so the files were not added.',

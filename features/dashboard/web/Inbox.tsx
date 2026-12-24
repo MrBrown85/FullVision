@@ -62,7 +62,7 @@ export function Inbox(props: InboxProps) {
     >
       <Head {...props} addWork={title} />
       {!isLine && <Body {...props} onClose={close} />}
-      {state.mode === 'rollcall' && state.over && state.cover && <Cover {...state.cover} />}
+      {state.mode === 'rollcall' && state.over && <Cover {...state.cover} />}
       {state.mode === 'stacks' && state.over && !state.isAdding && !isAtRest(props) && (
         <div className={css['over']}>
           <Places {...props} isForFiles />

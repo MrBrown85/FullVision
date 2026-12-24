@@ -316,6 +316,33 @@ test('only the sign-in page’s own link starts Demo Mode, which wipes the devic
   expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
 });
 
+// Decided Dec 24 2026: with saves waiting to be sent, the Demo Mode link asks before it clears them.
+test('the Demo Mode link keeps a change not sent yet unless the teacher says to go on', async ({ page }) => {
+  await signedIn(page, 'waits@example.com');
+  await page.addInitScript(() => {
+    const ask = window._supabase.rpc;
+    window._supabase.rpc = (name, ...rest) =>
+      sessionStorage.getItem('e2e-holds') === name ? new Promise(() => {}) : ask(name, ...rest);
+  });
+  await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'update_course'));
+  await page.goto(NEW_APP + '/dashboard');
+  await expect(roster(page)).not.toHaveCount(0);
+  await page.evaluate(() => window.updateCourse(window.getActiveCourse(), { description: 'Room 12' }));
+  const waiting = () => page.evaluate(() => window.v2Queue.ready().then(() => window.v2Queue.stats().queued));
+  await expect.poll(waiting).toBe(1);
+
+  await page.goto(SIGN_IN + '?demo=1');
+  await expect(page.getByRole('alertdialog')).toContainText('1 change on this device has not been sent');
+  await button(page, 'Cancel').click();
+  await expect(page).toHaveURL(NEW_APP + '/dashboard');
+  expect(await waiting()).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
+
+  await page.goto(SIGN_IN + '?demo=1');
+  await button(page.getByRole('alertdialog'), 'Open Demo Mode').click();
+  await expect(button(page, 'Demo Mode')).toBeVisible();
+});
+
 test('a page the browser kept in memory is opened afresh', async ({ page }) => {
   await page.goto(SIGN_IN);
   await page.evaluate(() => {
