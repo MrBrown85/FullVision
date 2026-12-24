@@ -12,6 +12,7 @@ final class ObservationsModel {
     let limit: Double?
     let uncovered: Set<String>
     let filters: Rules.NoteFilters
+    let staying: Set<String>
   }
 
   let desk: Desk
@@ -23,11 +24,20 @@ final class ObservationsModel {
     search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
   /// The pointer or the keyboard rests on Open Concerns while it is off: the cards it would hide fade.
   var isPreviewing = false
-  /// The private notes the teacher is showing, by card.
-  private(set) var uncovered: Set<String> = []
-  /// Add Observation, while it is open.
-  var observing: Observing?
-  /// Who was flagged from it, said once it has closed.
+  /// What is done to the notes: private ones shown, changing, deleting and follow-ups.
+  let acts: NoteActs
+  /// The box at the top of the page, always open.
+  private(set) var note: Observing?
+  /// The concerns resolved while Open Concerns is on, by card. They stay until the feed is next filtered.
+  private(set) var staying: Set<String> = []
+  /// How long since each student was last observed, beside their name in the student list.
+  private(set) var observed: [Door.StudentId: Rules.LastObserved] = [:]
+  /// Only those not observed for three weeks are in the student list.
+  var isOverdueOnly = false
+  /// The card a link led to, by its key.
+  private(set) var revealed: String?
+  @ObservationIgnored private var seeking: Door.ObservationId?
+  /// Who was flagged from the box, while Undo is offered.
   private(set) var flagged: (students: [Door.Student], words: String)?
   /// What the page asks as it opens (model/feed.ts, openFeed).
   @ObservationIgnored private var opened: Rules.FeedAsked?
@@ -35,32 +45,39 @@ final class ObservationsModel {
   private(set) var cardsGone = 0
   /// The card pressed, and what was asked for then, until its own answer comes.
   @ObservationIgnored private var pressed: (card: String, asked: Asked)?
-  @ObservationIgnored private var isOpening = false
   @ObservationIgnored private var hasAskedForOlder = false
   @ObservationIgnored private var turn: Task<Void, Never>?
 
-  init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
+  init(_ desk: Desk, _ classId: Door.ClassId) {
+    (self.desk, self.classId, acts) = (desk, classId, NoteActs(desk, classId))
+    acts.heard = { [weak self] in self?.heard($0) }
+  }
 
   var asked: Asked { asked(at: desk.version) }
   private func asked(at version: Int) -> Asked {
-    Asked(version: version, limit: limit, uncovered: uncovered, filters: filters)
+    Asked(version: version, limit: limit, uncovered: acts.uncovered, filters: filters, staying: staying)
   }
-  /// This page in today's FullVision.
-  var today: URL { Today.at("/observations", [URLQueryItem(name: "course", value: classId.rawValue)]) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
   /// Throws when it can't be read, which the page says (Parts/PageReads.swift). What was on screen stays under that.
   func read() async throws {
     let rules = desk.door.rules
     try await askForOlder()
+    await acts.followNames()
+    if !staying.isEmpty, let names = try? await rules.keysNow(Array(staying)) { staying = Set(names) }
     let choice = asked(at: 0)
     let now = try await rules.readObservations(classId, asked: try await toAsk(rules))
     guard !Task.isCancelled else { return }
     if shown != now { shown = now }
+    let days = try await rules.readLastObserved(classId)
+    guard !Task.isCancelled else { return }
+    observed = Dictionary(days.map { ($0.studentId, $0) }) { first, _ in first }
+    if overdue == 0 { isOverdueOnly = false }
     if let pressed, pressed.asked != choice {
       self.pressed = nil
       if !cards.contains(where: { $0.key == pressed.card }) { cardsGone += 1 }
     }
+    seek()
   }
 
   /// Asks for the older notes this Mac may lack, once each visit, when the class is here (web/useFeed.ts, useOlder).
@@ -76,15 +93,9 @@ final class ObservationsModel {
   private func toAsk(_ rules: Rules) async throws -> Rules.FeedAsked {
     let first = if let opened { opened } else { try await rules.openFeed() }
     opened = first
-    return Rules.FeedAsked(limit: limit ?? first.limit, uncovered: Array(uncovered), filters: filters, staying: [])
+    return Rules.FeedAsked(
+      limit: limit ?? first.limit, uncovered: Array(acts.uncovered), filters: filters, staying: Array(staying))
   }
-
-  /// Covered until the teacher asks, and from the moment they press Hide, whatever the last answer held.
-  func isCovered(_ card: Rules.NoteCard) -> Bool {
-    card.isCovered || !card.privacy.isEmpty && !uncovered.contains(card.key)
-  }
-
-  func toggle(_ card: Rules.NoteCard) { press(card) { uncovered.formSymmetricDifference([card.key]) } }
 
   /// A button on a card, whose change may take the card away.
   func press(_ card: Rules.NoteCard, _ change: () -> Void) {
@@ -98,6 +109,39 @@ final class ObservationsModel {
       guard let now = try? await toAsk(rules), let more = try? await rules.showMore(now) else { return }
       // A search typed meanwhile starts at its own newest.
       if filters == now.filters { limit = more.limit }
+    }
+  }
+
+  private func heard(_ news: NoteActs.Heard) {
+    switch news {
+    case .followedUp(let key, let isResolved): if isResolved, filters.openConcerns { staying.insert(key) }
+    case .deleted: cardsGone += 1
+    }
+  }
+
+  // MARK: What it was opened for
+
+  /// Takes what a link here asks for.
+  func answer() {
+    guard let asked = desk.noteAsked else { return }
+    desk.noteAsked = nil
+    if let id = asked.studentId { pick([id], isAdding: false) }
+    if let id = asked.noteId {
+      seeking = id
+      seek()
+    }
+  }
+
+  /// Opens the card asked for to its follow-ups. More are shown until it is there; a class without it changes nothing.
+  private func seek() {
+    guard let seeking, let feed = shown?.feed else { return }
+    if let card = cards.first(where: { $0.id == seeking }) {
+      acts.openList(card.key)
+      (self.seeking, revealed) = (nil, card.key)
+    } else if !feed.more.isEmpty {
+      showMore()
+    } else if feed.empty == nil {
+      self.seeking = nil
     }
   }
 
@@ -118,7 +162,7 @@ final class ObservationsModel {
     get { filters.search }
     set {
       guard newValue != filters.search else { return }
-      (filters.search, limit) = (newValue, nil)
+      (filters.search, limit, staying) = (newValue, nil, [])
       // The keyboard is in the search box now, whatever becomes of the card.
       pressed = nil
     }
@@ -130,7 +174,7 @@ final class ObservationsModel {
     inTurn { [self] in
       guard var next = try? await change(desk.door.rules, filters) else { return pressed = nil }
       next.search = filters.search
-      if next != filters { (filters, limit) = (next, nil) }
+      if next != filters { (filters, limit, staying) = (next, nil, []) }
     }
   }
 
@@ -142,11 +186,26 @@ final class ObservationsModel {
     }
   }
 
-  /// Only these students' notes: the ones picked in the student list.
-  func pick(_ students: Set<Door.StudentId>) {
-    guard students != Set(filters.students) else { return }
-    (filters.students, limit) = (Array(students), nil)
+  // MARK: The student list
+
+  var overdue: Int { observed.values.count(where: \.isOverdue) }
+
+  /// Those picked stay in the list, so writing to one doesn't take their row away.
+  func isListed(_ id: Door.StudentId) -> Bool {
+    !isOverdueOnly || filters.students.contains(id) || observed[id]?.isOverdue == true
   }
+
+  /// Only these students' notes, and the box takes them: the ones just pressed in the student list. `isAdding`: with ⌘ or
+  /// ⇧, so those added in the box stay.
+  func pick(_ students: Set<Door.StudentId>, isAdding: Bool) {
+    let was = filters.students
+    guard students != Set(was) else { return }
+    let now = was.filter(students.contains) + students.filter { !was.contains($0) }
+    (filters.students, limit, staying) = (now, nil, [])
+    if let note { note.press(now, was: was, isAdding: isAdding) } else { unheard = now }
+  }
+  /// Pressed before the box was here.
+  @ObservationIgnored private var unheard: [Door.StudentId] = []
 
   func filter(type: Rules.ObservationType) { filter { try await $0.typeTicked($1, type: type) } }
   func filter(tag: Door.TagId) { filter { try await $0.tagTicked($1, id: tag) } }
@@ -164,30 +223,33 @@ final class ObservationsModel {
     }
   }
 
-  // MARK: Add Observation
+  // MARK: The box
 
-  private var about: Rules.Subject { Rules.Subject(classId: classId, studentIds: [], workId: nil, canChange: true) }
-
-  /// The second click of a double can come before the box is up.
-  func add() async {
-    guard !isOpening, observing == nil else { return }
-    isOpening = true
-    defer { isOpening = false }
-    flagged = nil
-    observing = await Observing.open(about, desk)
+  func openNote() async {
+    guard note == nil else { return }
+    let about = Rules.Subject(classId: classId, studentIds: [], workId: nil, canChange: true)
+    note = await Observing.open(about, desk, staysOpen: true)
+    if !unheard.isEmpty { note?.press(unheard, was: [], isAdding: false) }
+    unheard = []
   }
 
-  func added(_ note: Observing) async {
-    guard !note.flagged.isEmpty, let words = try? await desk.door.rules.flaggedWords(note.flagged) else { return }
-    flagged = (note.flagged, words)
+  /// Says who has been flagged from the box, with Undo.
+  func tellFlagged() async {
+    guard let students = note?.flagged, !students.isEmpty,
+      let words = try? await desk.door.rules.flaggedWords(students)
+    else { return }
+    flagged = (students, words)
   }
 
   /// Who to take the flag off is known at the press: the message can go before anything else runs.
   func unflag() {
     guard let students = flagged?.students else { return }
-    flagged = nil
+    forgetFlagged()
     Task { for student in students { try? await desk.door.setFlagged(classId, studentId: student.id, flagged: false) } }
   }
 
-  func forgetFlagged() { flagged = nil }
+  func forgetFlagged() {
+    flagged = nil
+    note?.forgetFlagged()
+  }
 }

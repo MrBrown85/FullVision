@@ -4,13 +4,16 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { readClassObservations, readToday } from '../../../data-api/classObservations.ts';
 import { readTerms } from '../../../data-api/classes.ts';
 import type { ClassId, ObservationId, StudentId } from '../../../data-api/ids.ts';
-import { observationIdNow, studentIdNow } from '../../../data-api/ids.ts';
-import type { NewStarter } from '../../../data-api/observations.ts';
-import { readMap } from '../../../data-api/observations.ts';
+import { observationIdNow, studentIdNow, toObservationId, toStudentId } from '../../../data-api/ids.ts';
+import type { NewStarter, TagGroup } from '../../../data-api/observations.ts';
+import { readMap, readTags } from '../../../data-api/observations.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import type { ContextNamed, TypeNamed } from './box.ts';
 import type { NoteCard } from './feed.ts';
 import { cardMaker } from './feed.ts';
-import { longDay } from './followUps.ts';
+import type { FollowUpNamed } from './followUps.ts';
+import { FOLLOW_UPS, longDay } from './followUps.ts';
+import { CONTEXTS, TYPES } from './kinds.ts';
 
 export interface OpenNote {
   readonly note: ClassObservation;
@@ -21,7 +24,7 @@ export interface OpenNote {
   /** "Fri, Oct 16 · 12:00 p.m." */
   readonly when: string;
   /** Said of one a report quotes, in two parts. Null for none. */
-  readonly notice: readonly [string, string] | null;
+  readonly notice: readonly string[] | null;
 }
 
 function noticeOf(quoted: string): OpenNote['notice'] {
@@ -49,6 +52,28 @@ export const readNote = kept(
 /** The key its card goes by now (`coverOf`), once the server has named it or its student. */
 export const keyNow = ({ studentId, id }: { readonly studentId: StudentId; readonly id: ObservationId }): string =>
   `${studentIdNow(studentId)}|${observationIdNow(id)}`;
+
+/** The same keys, once the server has named what they are of. */
+export const keysNow = (keys: readonly string[]): readonly string[] =>
+  keys.map(key => {
+    const [student, note] = key.split('|');
+    return student && note ? keyNow({ studentId: toStudentId(student), id: toObservationId(note) }) : key;
+  });
+
+/** What its window, and a follow-up's, are given to choose from. */
+interface EditChoices {
+  readonly types: readonly TypeNamed[];
+  readonly contexts: readonly ContextNamed[];
+  readonly tags: readonly TagGroup[];
+  readonly followUps: readonly FollowUpNamed[];
+}
+
+export const readEditChoices = kept((classId: ClassId): EditChoices => ({
+  types: TYPES.map(({ id, name }) => ({ id, name })),
+  contexts: CONTEXTS,
+  tags: readTags(classId),
+  followUps: FOLLOW_UPS,
+}));
 
 /** What can be changed of it. */
 export const changeable = ({ text, type, context, tags }: ClassObservation): NewStarter => ({

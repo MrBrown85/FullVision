@@ -72,7 +72,11 @@ struct CompetencyInsidePart: View {
       .boxed(fill: Look.surface)
       .accessibilityElement(children: .contain)
       .accessibilityLabel("Evidence for \(row.name), newest first")
-      Button(Labels.addObservation) { model.observe(inside.mapLineId) }.disabled(inside.mapLineId == nil)
+      let note = model.visit.notes[inside.id]
+      if let note { NoteBoxPart(note: note, model: model) }
+      // One button is both, so the keyboard is back on it after Done.
+      Button(note == nil ? Labels.addObservation : Labels.done) { Task { await model.toggleBox(inside) } }
+        .disabled(inside.mapLineId == nil)
     }
   }
 

@@ -61,22 +61,26 @@ extension StudentModel {
     say(told.words, undo: told.change.map { change in { grader.takeBack(change) } })
   }
 
-  /// Add Observation, about this student and, when it is given, one competency.
-  func observe(_ line: Door.RowId? = nil) {
-    guard !isOpening, observing == nil, let id = student?.id else { return }
-    isOpening = true
-    Task {
-      defer { isOpening = false }
-      let about = Rules.Subject(classId: classId, studentIds: [id], workId: nil, canChange: false)
-      let note = await Observing.open(about, desk, on: line)
-      if desk.place == .student(id) { observing = note }
-    }
+  /// A box to write observations of this student in and, when it is given, of one competency.
+  func noteBox(on line: Door.RowId? = nil) async -> Observing? {
+    guard let id = student?.id else { return nil }
+    let about = Rules.Subject(classId: classId, studentIds: [id], workId: nil, canChange: false)
+    return await Observing.open(about, desk, staysOpen: true, on: line)
   }
 
-  /// Says who was flagged from a note, with Undo.
-  func observed(_ note: Observing) async {
+  /// Opens the box in a competency's row, or puts it away. What is typed in it waits.
+  func toggleBox(_ inside: Rules.OpenCompetency) async {
+    let visit = visit
+    if visit.notes.removeValue(forKey: inside.id) != nil { return }
+    visit.notes[inside.id] = await noteBox(on: inside.mapLineId)
+    visit.notes[inside.id]?.takeKeyboard()
+  }
+
+  /// Says who has been flagged from a box, with Undo.
+  func tellFlagged(_ note: Observing) async {
     let flagged = note.flagged
     guard !flagged.isEmpty, let words = try? await rules.flaggedWords(flagged) else { return }
+    note.forgetFlagged()
     say(words) { [desk, classId] in
       Task {
         for one in flagged { try? await desk.door.setFlagged(classId, studentId: one.id, flagged: false) }

@@ -22,6 +22,8 @@ final class StudentVisit {
 
   // Competencies.
   var open: [Door.CompetencyId] = []
+  /// The boxes open in them to write an observation in.
+  var notes: [Door.CompetencyId: Observing] = [:]
   /// The one whose level is being set by hand, and what is typed for it.
   var setting: LevelTyped?
 
@@ -31,9 +33,10 @@ final class StudentVisit {
   // Work.
   var picks = Rules.WorkPicks(competency: "", category: "", show: .all, sort: .new)
 
-  // Observations: what narrows them, and the cards' own state, the private notes showing with it.
+  // Observations: what narrows them, what is done to one and which private ones show, and the box for the next.
   var asks = Rules.NoteAsks(type: .all, line: "", search: "")
-  let cards: ObservationsModel
+  let acts: NoteActs
+  var note: Observing?
 
   // The Learner Profile.
   /// Nil for the term today is in.
@@ -48,7 +51,7 @@ final class StudentVisit {
   /// The private notes showing, by key, on Competencies.
   private(set) var uncovered: Set<String> = []
 
-  init(_ desk: Desk, _ classId: Door.ClassId) { cards = ObservationsModel(desk, classId) }
+  init(_ desk: Desk, _ classId: Door.ClassId) { acts = NoteActs(desk, classId) }
 
   func toggle(note key: String) { uncovered.formSymmetricDifference([key]) }
   func toggle(row id: Door.CompetencyId) {

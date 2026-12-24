@@ -25,13 +25,12 @@ struct NotesPart: View {
   var body: some View {
     let tab = read.shown
     VStack(alignment: .leading, spacing: Look.space4) {
-      HStack {
-        PartTitle(Labels.observations)
-        Spacer()
-        Button("+ \(Rules.ObservationsLabels.addObservation)") { model.observe() }
-          .buttonStyle(.borderedProminent)
-          .accessibilityLabel(Rules.ObservationsLabels.addObservation)
+      PartTitle(Labels.observations)
+      // What its shorthand offers lies over what is under it.
+      VStack {
+        if let note = visit.note { NoteBoxPart(note: note, model: model) } else { ProgressView().frame(height: 150) }
       }
+      .zIndex(1)
       TimelinePart(timeline: tab.timeline) { id in Task { await show(id) } }
       if !tab.seen.isEmpty { seen(tab) }
       bar(tab)
@@ -39,17 +38,8 @@ struct NotesPart: View {
       PartFoot(words: Labels.notesFoot, icon: "lock")
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
-    // A press on a card's type or on one of its tags narrows this list, as it does the Observations page's.
-    .onChange(of: visit.cards.filters) { _, now in
-      if let type = now.types.first {
-        visit.asks.type = Rules.NoteFilter(rawValue: type.rawValue) ?? .all
-      } else if let tag = now.tags.first {
-        visit.asks.search = read.cards.values.flatMap(\.tags).first { $0.id == tag }?.name ?? ""
-      } else {
-        return
-      }
-      visit.cards.filter { try await $0.cleared($1) }
-    }
+    .task { if visit.note == nil { visit.note = await model.noteBox() } }
+    .noteWindows(visit.acts)
     // One that a link or another tab names, once it is here.
     .task(id: isHere) {
       guard isHere, let id = model.asked else { return }
@@ -70,7 +60,7 @@ struct NotesPart: View {
   /// Goes to a note, clearing whatever hides it, and highlights it a moment.
   private func show(_ id: Door.ObservationId) async {
     let asks = try? await model.desk.door.rules.asksToShow(
-      model.classId, studentId: studentId, id: id, asks: visit.asks, uncovered: Array(visit.cards.uncovered))
+      model.classId, studentId: studentId, id: id, asks: visit.asks, uncovered: Array(visit.acts.uncovered))
     if let asks, asks != visit.asks {
       visit.asks = asks
       // The list is read again before the note is in it.
@@ -126,6 +116,13 @@ struct NotesPart: View {
     }
   }
 
+  /// A press on a card's type, or on one of its tags, narrows this list.
+  private var by: CardFilters {
+    CardFilters(
+      type: { _, type in visit.asks.type = Rules.NoteFilter(rawValue: type.rawValue) ?? .all },
+      tag: { card, tag in visit.asks.search = card.tags.first { $0.id == tag }?.name ?? "" })
+  }
+
   @ViewBuilder private func list(_ tab: Rules.NotesShown) -> some View {
     ForEach(tab.months, id: \.name) { month in
       VStack(alignment: .leading, spacing: Look.space2) {
@@ -133,12 +130,10 @@ struct NotesPart: View {
         ForEach(month.notes) { note in
           if let card = read.cards[note.key] {
             // Every note here is the same student's: its day tells them apart.
-            ObservationCard(card: card, model: visit.cards, heading: note.day)
-              .overlay {
-                if found == note.id { RoundedRectangle(cornerRadius: Look.radius).stroke(Look.active, lineWidth: 3) }
-              }
-              .animation(.easeOut(duration: 0.2), value: found)
-              .id(note.id)
+            ObservationCard(
+              card: card, acts: visit.acts, by: by, heading: note.day, isRevealed: found == note.id
+            )
+            .id(note.id)
           }
         }
       }
@@ -150,5 +145,23 @@ struct NotesPart: View {
       }
       .padding(.vertical, Look.space5)
     }
+  }
+}
+
+/// The Observations page's own box, for one student.
+struct NoteBoxPart: View {
+  let note: Observing
+  let model: StudentModel
+
+  var body: some View {
+    NoteStrip(note: note)
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, 10)
+      .background(Look.surface, in: .rect(cornerRadius: Look.radius))
+      .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
+      .zIndex(1)
+      .onChange(of: note.flagged) { Task { await model.tellFlagged(note) } }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(Labels.addObservation)
   }
 }

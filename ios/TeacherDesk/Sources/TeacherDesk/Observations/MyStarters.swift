@@ -74,6 +74,11 @@ struct MyStarters: View {
       OfflineLine()
       ScrollView {
         VStack(alignment: .leading, spacing: Look.space4) {
+          if desk.place == .starters {
+            Button(Labels.observations, systemImage: "chevron.left") { desk.place = .page(.observations) }
+              .buttonStyle(.plain)
+              .foregroundStyle(Look.link)
+          }
           head
           if let shown = model.shown { page(shown) }
         }

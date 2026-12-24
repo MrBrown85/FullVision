@@ -65,8 +65,9 @@ struct StudentTabPart: View {
   }
 
   private var notes: some View {
-    let (asks, uncovered) = (model.visit.asks, model.visit.cards.uncovered)
+    let (asks, uncovered) = (model.visit.asks, model.visit.acts.uncovered)
     return TabRead(asked: [asks, uncovered, model.isWhole], model: model) {
+      await model.visit.acts.followNames()
       let shown = try await rules.readNotesShown(
         model.classId, studentId: id, asks: asks, isWhole: model.isWhole, uncovered: Array(uncovered))
       return NotesRead(shown: shown, cards: try await cards(uncovered))

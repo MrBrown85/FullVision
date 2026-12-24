@@ -28,7 +28,6 @@ final class StudentModel {
   private(set) var told: Told?
   /// What is open over the page.
   var grading: Grader?
-  var observing: Observing?
   var flipping: FlipPlace?
   var previewing: StudentPreview?
   /// How big the page is, for the Grader over it.
