@@ -84,6 +84,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cards.changed(name(in:))
       tips.close()
       averages.close()
+      showNewest()
     }
     var marked = marks
     (marked.preview, marked.openOn) = (over.preview, over.openOn)
@@ -95,6 +96,15 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       chose(marks.place)
     }
     lay(over)
+  }
+
+  /// An assessment just made is brought into view once, wherever the sort puts it.
+  private func showNewest() {
+    guard let made = model.desk.newest,
+      let column = shown.layout.columns.firstIndex(where: { shown.sheet.pieces[$0.piece].assessment.id == made })
+    else { return }
+    model.desk.newest = nil
+    reveal(row: nil, column: column)
   }
 
   /// Puts every part where the layout says.

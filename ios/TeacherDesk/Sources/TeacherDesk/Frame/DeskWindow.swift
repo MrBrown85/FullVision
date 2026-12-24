@@ -117,6 +117,7 @@ struct Frame: View {
     } content: {
       ReportSheet()
     }
+    .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
     .onGeometryChange(for: Bool.self) {
       $0.size.width < PageSwitcher.room
     } action: {

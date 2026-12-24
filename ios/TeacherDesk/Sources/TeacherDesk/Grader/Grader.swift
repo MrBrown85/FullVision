@@ -85,6 +85,8 @@ final class Grader: Identifiable {
   var editor: NSTextView? { window?.firstResponder as? NSTextView }
 
   let desk: Desk
+  /// What the student handed in, beside the grading.
+  let work: StudentWork
   /// Undo and Redo go back no further than this: the change before it would go unseen.
   let since: Double
   @ObservationIgnored private var turn: Task<Void, Never>?
@@ -98,12 +100,16 @@ final class Grader: Identifiable {
     guard let place = try? await rules.openOn(place, studentId: place.studentId),
       let shown = try? await rules.readGrader(place), let since = try? await desk.door.beginUndo()
     else { return nil }
-    Task { try? await desk.door.lookForQuizzes(place.classId) }
+    Task {
+      try? await desk.door.lookForHandIns(place.classId)
+      try? await desk.door.lookForQuizzes(place.classId)
+    }
     return Grader(place, shown, since: since, desk)
   }
 
   private init(_ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk) {
     (self.place, self.shown, self.since, self.desk) = (place, shown, since, desk)
+    work = StudentWork(desk.door, shown)
   }
 
   var isInComment: Bool { if case .box(let box) = focus { box.isComment } else { false } }
@@ -132,6 +138,7 @@ final class Grader: Identifiable {
       // A comment is one student's own. The next keys must not go in the next one's, nor grade her.
       if page.cell != shown.cell, isInComment { focus = .page }
       (place, shown) = (next, page)
+      work.follow(page, at: next)
       // Show has run out, and stays on All when another grade waits.
       if let on = page.show?.on { place.show = on }
     } catch {}  // The engine has stopped: the page is going.

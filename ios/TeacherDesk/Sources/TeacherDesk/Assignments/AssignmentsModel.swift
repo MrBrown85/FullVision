@@ -76,7 +76,7 @@ final class AssignmentsModel {
 
   func today(open card: Rules.WorkCard) -> URL { today(URLQueryItem(name: "open", value: card.id.rawValue)) }
   /// None while the class may not make one: the page and the Class menu both go by this.
-  var newAssessment: URL? { shown?.mayMake == true ? today(URLQueryItem(name: "new", value: "1")) : nil }
+  var mayMake: Bool { shown?.mayMake == true }
   var newQuiz: URL { today() }
 
   private func today(_ more: URLQueryItem...) -> URL {

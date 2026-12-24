@@ -1,9 +1,9 @@
 // The door (data-api/) and the data layer behind it, packed into one file for the Mac and iPad app, whose engine is not a
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
-//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR
+//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html, curriculum.json and the sample work into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pack } from './build-teacher-pack.mjs';
@@ -72,5 +72,8 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
+  // Demo Mode's work, which the Grader shows.
+  for (const name of readdirSync(resolve(ROOT, 'assets')).filter(each => each.startsWith('sample-')))
+    cpSync(resolve(ROOT, 'assets', name), resolve(dir, 'assets', name), { recursive: true });
   console.log(`wrote ${dir}/door-pack.js, ${Math.round(text.length / 1024)} KB`);
 }

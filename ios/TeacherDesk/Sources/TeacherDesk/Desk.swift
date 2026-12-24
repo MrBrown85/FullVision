@@ -35,6 +35,10 @@ public final class Desk {
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
+  /// New Assessment is open, over whichever page.
+  var making: NewAssessmentModel?
+  /// The assessment just made, until the Gradebook has shown its column.
+  @ObservationIgnored var newest: Door.AssessmentId?
   /// Report a Problem is open.
   var isReporting = false
   /// What is typed in it, kept while a teacher whose session ended signs in again.
@@ -182,6 +186,7 @@ public final class Desk {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
+    (making, newest) = (nil, nil)
     finish = {}
     stopIconCount()
   }

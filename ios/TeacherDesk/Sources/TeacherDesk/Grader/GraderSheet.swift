@@ -23,15 +23,24 @@ struct GraderSheet: View {
     VStack(spacing: 0) {
       GraderTop(grader: grader)
       Divider()
-      grading.overlayPreferenceValue(KeptClear.self) {
-        GraderMessage(grader: grader, clear: $0, covered: covered)
+      HStack(spacing: 0) {
+        if grader.work.isBeside {
+          StudentWorkPane(shown: shown, work: grader.work).frame(maxWidth: .infinity)
+          Divider()
+        }
+        VStack(spacing: 0) {
+          grading.overlayPreferenceValue(KeptClear.self) {
+            GraderMessage(grader: grader, clear: $0, covered: covered)
+          }
+          Divider()
+          GraderFoot(grader: grader, focus: $focus, covers: $covered)
+        }
+        .frame(maxWidth: .infinity)
       }
-      Divider()
-      GraderFoot(grader: grader, focus: $focus, covers: $covered)
     }
     .focusEffectDisabled(false)
     // As tall as the page for every student, so Return & Next is always in the same place.
-    .frame(width: min(960, max(room.width - 48, 704)), height: room.height - 16)
+    .frame(width: min(grader.work.wasBeside ? 1600 : 960, max(room.width - 48, 704)), height: room.height - 16)
     .foregroundStyle(Look.text)
     .background(Look.surface)
     .background(GraderKeys(grader: grader))
@@ -88,6 +97,10 @@ private struct GraderTop: View {
           .layoutPriority(1)
           .help(bar.name)
           .accessibilityAddTraits(.isHeader)
+        if !bar.count.isEmpty {
+          Text(bar.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
+        }
+        if let work = grader.shown.work { WorkChips(says: work, work: grader.work) }
         if bar.needsCategory {
           // Whole or not at all, as on the web: the name comes first in a narrow window.
           ViewThatFits(in: .horizontal) {
@@ -107,7 +120,7 @@ private struct GraderTop: View {
       .lineLimit(1)
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
-        if grader.shown.offersLevelWords { more }
+        if grader.shown.offersLevelWords || grader.shown.print != nil { more }
         Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
       }
       .frame(maxWidth: .infinity, alignment: .trailing)
@@ -128,13 +141,20 @@ private struct GraderTop: View {
 
   private var more: some View {
     Menu {
-      Toggle(
-        Labels.levelWords,
-        isOn: Binding {
-          grader.shown.levelWords != .never
-        } set: {
-          grader.showLevelWords($0)
-        })
+      if grader.shown.offersLevelWords {
+        Toggle(
+          Labels.levelWords,
+          isOn: Binding {
+            grader.shown.levelWords != .never
+          } set: {
+            grader.showLevelWords($0)
+          })
+      }
+      if let print = grader.shown.print {
+        Link(
+          print.label, destination: Today.at(print.page, print.asks.map(URLQueryItem.init).sorted { $0.name < $1.name })
+        )
+      }
     } label: {
       Text(Image(systemName: "ellipsis"))
     }

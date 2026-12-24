@@ -13,29 +13,33 @@ public struct DeskCommands: Commands {
       ForEach(Array(Page.allCases.enumerated()), id: \.element) { index, page in
         Button(page.name) { desk.place = .page(page) }.keyboardShortcut(key(index))
       }
-      .disabled(desk.phase != .open)
+      .disabled(desk.phase != .open || desk.making != nil)
       GradebookViewActions(desk: desk)
       Divider()
     }
     CommandMenu("Class") {
-      ForEach(Array(desk.classes.enumerated()), id: \.element.id) { index, choice in
-        let isOpen = Binding {
-          choice.id == desk.classId
-        } set: { _ in
-          Task { await desk.openClass(choice.id) }
+      Group {
+        ForEach(Array(desk.classes.enumerated()), id: \.element.id) { index, choice in
+          let isOpen = Binding {
+            choice.id == desk.classId
+          } set: { _ in
+            Task { await desk.openClass(choice.id) }
+          }
+          if index < 9 {
+            Toggle(choice.name, isOn: isOpen).keyboardShortcut(key(index), modifiers: [.command, .control])
+          } else {
+            Toggle(choice.name, isOn: isOpen)
+          }
         }
-        if index < 9 {
-          Toggle(choice.name, isOn: isOpen).keyboardShortcut(key(index), modifiers: [.command, .control])
-        } else {
-          Toggle(choice.name, isOn: isOpen)
-        }
+        DashboardActions(desk: desk)
+        AssignmentsActions(desk: desk)
+        BulletinsActions(desk: desk)
+        ObservationsActions(desk: desk)
+        ReportingActions(desk: desk)
+        StudentActions(desk: desk)
       }
-      DashboardActions(desk: desk)
-      AssignmentsActions(desk: desk)
-      BulletinsActions(desk: desk)
-      ObservationsActions(desk: desk)
-      ReportingActions(desk: desk)
-      StudentActions(desk: desk)
+      // It is for the class it was opened on, and would be lost with the page under it.
+      .disabled(desk.making != nil)
     }
     CommandGroup(replacing: .importExport) {
       DownloadAllMyData().environment(desk).disabled(desk.phase != .open)

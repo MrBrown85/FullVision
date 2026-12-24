@@ -4,17 +4,10 @@ import TeacherKit
 /// Assignments' lines in the Class menu. The first one comes with a divider over it.
 struct AssignmentsActions: View {
   let desk: Desk
-  @FocusedValue(\.newAssessment) private var new
 
   var body: some View {
-    if let new {
-      Divider()
-      Link(Rules.AssignmentsLabels.newAssessment, destination: new)
-    }
+    Divider()
+    Button("\(Rules.AssignmentsLabels.newAssessment)…") { desk.makeAssessment() }
+      .disabled(desk.phase != .open || desk.classId == nil || desk.isLocked)
   }
-}
-
-extension FocusedValues {
-  /// Where the class on screen has its New Assessment, while Assignments is open and may make one.
-  @Entry var newAssessment: URL?
 }

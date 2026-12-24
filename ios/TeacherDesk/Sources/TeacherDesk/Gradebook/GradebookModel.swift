@@ -143,6 +143,8 @@ final class GradebookModel {
     guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
     let kept = GridMeasure.Kept(
       names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())
+    // The server may have named the one just made since.
+    if let made = desk.newest { desk.newest = (try? await desk.door.assessmentIdNow(made)) ?? made }
     let chips = await chips(for: asked.filters)
     guard asked == choices, classId == desk.classId else { return }
     self.chips = chips

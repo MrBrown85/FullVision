@@ -23,6 +23,8 @@ struct GraderBody: View {
       }
       if !shown.note.isEmpty { GraderNote(words: shown.note) }
       if shown.notHere.isEmpty { grading } else { GraderNote(words: shown.notHere) }
+      // Under the cards, so it moves none of them as it comes and goes.
+      if !shown.workFailed.isEmpty { WorkSaid(words: shown.workFailed, again: grader.work.tryAgain) }
     }
     .padding(Look.space4)
     .modifier(FadesToNext(cell: shown.cell))

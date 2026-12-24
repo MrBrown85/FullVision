@@ -35,7 +35,6 @@ struct AssignmentsPage: View {
     .reads(model.asked) { try await model.read() }
     .foregroundStyle(Look.text)
     .background(Look.bg)
-    .focusedSceneValue(\.newAssessment, model.newAssessment)
   }
 
   /// Every heading in the order they are down the page.
@@ -77,8 +76,8 @@ struct AssignmentsPage: View {
   }
 
   @ViewBuilder private var newAssessment: some View {
-    if let new = model.newAssessment {
-      Link("+ \(Labels.newAssessment)", destination: new).buttonStyle(.borderedProminent)
+    if model.mayMake {
+      Button("+ \(Labels.newAssessment)") { model.desk.makeAssessment() }.buttonStyle(.borderedProminent)
     }
   }
 }

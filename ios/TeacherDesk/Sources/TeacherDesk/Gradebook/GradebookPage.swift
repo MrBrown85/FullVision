@@ -112,12 +112,11 @@ struct GradebookPage: View {
         if let sheet = model.sheet, !sheet.shows.isEmpty {
           ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
         }
-        if let classId = desk.classId {
-          let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
+        if desk.classId != nil {
           HStack(spacing: Look.space2) {
             FilterChips(chips: chips) { isOnFilter = true }
             more
-            Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
+            Button(Labels.newAssessment) { desk.makeAssessment() }
               .buttonStyle(.borderedProminent)
               .fixedSize()
           }
