@@ -619,6 +619,7 @@ test('fits at every width, in a wide font too, with Create always in view', asyn
   const box = async part => (await part.boundingBox()) ?? {};
   const [cancel, make] = [await box(button(page, 'Cancel')), await box(create(page))];
   expect(cancel.y).toBe(make.y);
+  expect(make.x + make.width).toBeCloseTo(400 - 16, 0); // at the right, less the page's edge
   const [name, rubric] = [await box(title(page)), await box(part(page, 'Rubric'))];
   expect(rubric.width).toBeLessThanOrEqual(name.width);
   await expect(create(page)).toBeInViewport({ ratio: 1 });
