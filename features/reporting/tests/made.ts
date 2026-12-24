@@ -110,6 +110,7 @@ export function madeDesk({ facts: more = {}, rows = [], habits = {}, record, isA
     path: engine().CommentBank.reportPath(facts),
     answers: [],
     oldPronouns: null,
+    readAt: 0,
     rows,
     seed: null,
     isOrdered: false,

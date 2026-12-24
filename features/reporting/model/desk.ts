@@ -1,7 +1,7 @@
 // One student's comment for one report, as Write Comments works on it: its sentences, the facts they rest on, and how a
 // change to them is saved. The sentences are kept here while the page is open, and read back from what is saved when it
 // opens, or when another device has saved something newer.
-import { kept } from '../../../data-api/changes.ts';
+import { dataVersion, kept } from '../../../data-api/changes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import type { Context, Facts, Pronouns } from '../../../data-api/commentEngine.ts';
 import { commentBank } from '../../../data-api/commentEngine.ts';
@@ -48,6 +48,8 @@ export interface Desk extends Work {
   readonly answers: readonly Answer[];
   /** The pronouns the bank's sentences still say, when they aren't the student's now. `settlePronouns` puts them right. */
   readonly oldPronouns: Pronouns | null;
+  /** When it was read. The boxes also show what isn't in it, such as the teacher's bank, so any change draws them again. */
+  readonly readAt: number;
 }
 
 const works = new Map<string, Work>();
@@ -95,6 +97,7 @@ const readKept = kept((classId: ClassId, studentId: StudentId, report: string, _
     path: commentBank().reportPath(facts),
     answers: readAnswers(classId, studentId),
     oldPronouns: isOld && !isTold ? work.pronouns : null,
+    readAt: dataVersion(),
   };
 });
 
