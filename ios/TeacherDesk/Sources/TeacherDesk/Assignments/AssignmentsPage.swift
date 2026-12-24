@@ -36,7 +36,6 @@ struct AssignmentsPage: View {
     .background(Look.bg)
     .focusedSceneValue(\.newAssessment, model.shown?.mayMake == true ? model.newAssessment : nil)
     .task(id: model.desk.version) { await model.read() }
-    .onChange(of: heads.first) { was, first in if was == nil { at = first } }
   }
 
   /// Every heading in the order they are down the page.
@@ -106,6 +105,11 @@ struct FoldHead: ViewModifier {
       .id(key)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(name)
+  }
+
+  /// The heading for VoiceOver. The pointer goes through it to the heading, or one click would fold and open again.
+  func triangle(isOpen: Bool) -> some View {
+    FoldButton(name: name, isOpen: isOpen, press: press).allowsHitTesting(false)
   }
 
   private func go(_ way: Int) -> KeyPress.Result {

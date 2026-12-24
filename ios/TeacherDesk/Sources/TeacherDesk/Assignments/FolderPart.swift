@@ -38,7 +38,7 @@ struct FolderPart<Card: View>: View {
         .font(.system(size: Look.textMd, weight: .bold))
         .accessibilityAddTraits(.isHeader)
         .accessibilityHeading(.h2)
-        .overlay { FoldButton(name: head.name, isOpen: folder.isOpen, press: head.press) }
+        .overlay { head.triangle(isOpen: folder.isOpen) }
       Text(folder.count)
         .font(.system(size: Look.textXs, weight: .semibold))
         .padding(.horizontal, Look.space2)

@@ -35,7 +35,7 @@ struct WorkCardPart: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(level)
-          .overlay { FoldButton(name: head.name, isOpen: card.isOpen, press: head.press) }
+          .overlay { head.triangle(isOpen: card.isOpen) }
         Wrapping(across: Look.space2, down: Look.space2) {
           ForEach(card.chips, id: \.self) { ChipPart(chip: $0) }
           if !card.dates.isEmpty { Text(card.dates).font(.system(size: Look.textSm)).frame(minHeight: 20) }
