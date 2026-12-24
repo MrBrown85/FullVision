@@ -1140,6 +1140,7 @@ extension Rules {
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
     public static let tryAgain = "Try Again"
+    public static let tryingAgain = "Trying Again…"
     public static let updated = "FullVision Was Updated"
   }
 }
