@@ -1,0 +1,76 @@
+.case + .case {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 9px var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-align: left;
+}
+
+.head:hover {
+  background: var(--overlay-hover);
+}
+
+.head svg {
+  transform: rotate(-90deg);
+  transition: transform calc(150ms * var(--move, 1)) var(--ease-out);
+}
+
+.head[aria-expanded='true'] svg {
+  transform: none;
+}
+
+.head > :nth-child(2) {
+  flex: 1;
+}
+
+.count {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.lines {
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 7px var(--space-3) 7px var(--space-6);
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.line[data-in] {
+  background: var(--active-light);
+}
+
+.text {
+  flex: 1 1 260px;
+}
+
+.use {
+  composes: button from './SentenceLine.module.css';
+  margin: 0;
+}
+
+.drop {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: var(--text-lg);
+}
+
+.drop:hover {
+  background: var(--overlay-hover);
+}

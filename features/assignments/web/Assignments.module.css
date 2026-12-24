@@ -79,6 +79,12 @@
   box-shadow: inset 0 0 0 1px var(--divider-medium);
 }
 
+@media (prefers-color-scheme: dark) {
+  .folder {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+}
+
 /* Work in no module sits under a plain heading. With none, the heading is faded. */
 .folder:not([data-look='tinted']) {
   padding: var(--space-2) 0 0;

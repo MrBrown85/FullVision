@@ -1,0 +1,142 @@
+.line {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: 6px;
+  padding: 5px 6px 5px var(--space-3);
+  border-radius: 9px;
+  background: var(--active-light);
+  transition:
+    box-shadow var(--duration-micro),
+    background-color var(--duration-micro);
+}
+
+.line[data-lit] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--active-fill) 45%, transparent);
+}
+
+.line[data-added] {
+  box-shadow: 0 0 0 2px var(--score-3);
+}
+
+.line[data-flag] {
+  background: var(--notice-bg);
+}
+
+/* Lifted by its handle it follows the pointer, over the others. */
+.line[data-lifted] {
+  position: relative;
+  z-index: 20;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  cursor: grabbing;
+  transition: none;
+}
+
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-2);
+}
+
+.main > span {
+  margin-top: 4px;
+}
+
+.grip {
+  flex: none;
+  width: 20px;
+  height: 28px;
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: 6px;
+  background: radial-gradient(circle, var(--text-3) 1.4px, transparent 1.6px) center / 5px 5px content-box no-repeat;
+  background-size: 5px 5px;
+  background-repeat: repeat;
+  background-clip: content-box;
+  padding: 6px 5px 7px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.text {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 3px 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.edit {
+  border: 0;
+  outline: none;
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 3px var(--space-2);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--active-fill);
+  font-size: var(--text-md);
+  font-family: inherit;
+  line-height: 1.45;
+  resize: none;
+  overflow: hidden;
+}
+
+.button {
+  flex: none;
+  height: 26px;
+  margin-top: 2px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: var(--control-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.button:hover,
+.out:hover {
+  filter: brightness(0.93);
+}
+
+.out {
+  composes: button;
+  width: 26px;
+  padding: 0;
+}
+
+.ways {
+  margin-left: var(--space-3);
+  list-style: none;
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 0;
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.wayText {
+  flex: 1;
+}
+
+.pronouns {
+  color: var(--score-2-text);
+  font-size: var(--text-xs);
+}
+
+.dismiss {
+  color: inherit;
+  font-weight: 600;
+}
+
+.dismiss:hover {
+  text-decoration: underline;
+}

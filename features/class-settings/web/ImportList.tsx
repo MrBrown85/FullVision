@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Picker } from '../../../ui/Picker.tsx';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
 import type { Added } from '../model/importPlan.ts';
-import { nameSaid } from '../model/importPlan.ts';
+import { nameSaid } from '../model/importMatch.ts';
 import css from './Import.module.css';
 import parts from './Parts.module.css';
 import type { Importing } from './useImport.ts';

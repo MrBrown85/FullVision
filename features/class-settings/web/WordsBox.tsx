@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import css from './Reflect.module.css';
+import { useSavedAsItGoes } from './useSavedOnLeaving.ts';
 
 /** Words that save as the box is left. One emptied goes back when `onSave` keeps nothing. */
 export function WordsBox(props: {
@@ -14,6 +15,7 @@ export function WordsBox(props: {
     if (isFirst || (typed !== null && typed !== words)) onSave(typed ?? '');
     setTyped(null);
   };
+  useSavedAsItGoes(() => typed !== null && leave());
   return (
     <textarea
       className={css['words']}

@@ -27,6 +27,7 @@ export const Closed: Story = {};
 export const Open: Story = {
   play: ({ canvasElement }) => canvasElement.querySelector('button')?.click(),
 };
+export const More: Story = { args: { label: 'More', children: undefined } };
 export const LongName: Story = { args: { children: account('Mrs. Alexandra Featherstonehaugh-Ramirez') } };
 export const SwitchOff: Story = {
   ...Open,

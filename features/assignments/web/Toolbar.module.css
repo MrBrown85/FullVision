@@ -71,21 +71,6 @@
   margin-right: var(--space-2);
 }
 
-/* Filled and square, like the controls beside it. */
-.more button {
-  justify-content: center;
-  width: var(--control-h);
-  height: var(--control-h);
-  padding: 0;
-  border: 0;
-  background: var(--control-fill);
-  color: var(--text);
-}
-
-.more button:hover {
-  background: color-mix(in srgb, var(--text) 8%, var(--control-fill));
-}
-
 .new {
   composes: main from '../../../ui/Button.module.css';
   gap: 5px;

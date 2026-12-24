@@ -14,3 +14,24 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.top {
+  margin-bottom: var(--space-5);
+}
+
+/* A short window scrolls it away, or it would leave no room for the rest. */
+@media (min-height: 640px) {
+  .top {
+    position: sticky;
+    z-index: 7;
+    top: 0;
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    background: var(--bg);
+  }
+
+  /* What the keyboard goes to stops under it, not behind it. */
+  .top ~ * :is(a, button, article) {
+    scroll-margin-top: 240px;
+  }
+}

@@ -34,7 +34,7 @@ const LIST = ['ana', 'ben', 'cy'];
 const door = (more: Partial<Reads> = {}): Reads => ({
   readClassState: () => 'here',
   readHasCourses: () => false,
-  readRoster: () => LIST.map(person),
+  readReportRoster: () => LIST.map(person),
   readLastStudent: () => '',
   readReports: () => [1, 2].map(number => ({ number, name: `Report ${number}` })),
   readReportShown: () => 2,
@@ -73,7 +73,7 @@ it('never shows another student in place of one who can’t be found', () => {
 it('shows nobody else when the student on screen is taken out of the class', () => {
   const shown = { readLastStudent: () => 'ben' };
   expect(page('ben', shown).shown?.student.id).toBe('ben');
-  const after = page('ben', { ...shown, readRoster: () => [person('ana'), person('cy')] });
+  const after = page('ben', { ...shown, readReportRoster: () => [person('ana'), person('cy')] });
   expect(after).toMatchObject({ shown: null, isMissing: true, isSettled: false });
 });
 
@@ -82,7 +82,7 @@ it('puts nobody in place of the student asked for until the whole list is here',
     const waiting = page('new', { readClassState: () => state });
     expect(waiting).toMatchObject({ shown: null, isSettled: false });
     expect(waiting.isMissing).toBe(false);
-    expect(waiting.empty.title).toBe(state === 'failed' ? 'This Class Didn’t Load' : 'Loading the Comment');
+    expect(waiting.empty.title).toBe(state === 'failed' ? 'This Class Didn’t Load' : 'Loading this class…');
     expect(page('ben', { readClassState: () => state }).shown?.student.id).toBe('ben');
   }
   expect(page('', { readClassState: () => 'coming' }).shown).toBeNull();
@@ -96,7 +96,7 @@ it('counts who is ready only in a class that is all here, or with no internet in
 });
 
 it('says a class has no students only once that is known', () => {
-  const nobody = { readRoster: () => [], readComments: () => [] };
+  const nobody = { readReportRoster: () => [], readComments: () => [] };
   expect(page('ana', nobody)).toMatchObject({
     shown: null,
     ready: null,

@@ -1,0 +1,60 @@
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.search > :first-child {
+  flex: 1;
+}
+
+.month {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+/* It stays at the top while its month goes by. */
+.name {
+  position: sticky;
+  top: calc(-1 * var(--space-4));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  background: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.name span {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.month article {
+  background: var(--surface);
+}
+
+.report {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.report::before,
+.report::after {
+  flex: 1;
+  border-top: 1px solid var(--border);
+  content: '';
+}
+
+.all {
+  color: var(--link);
+  font-weight: 600;
+}

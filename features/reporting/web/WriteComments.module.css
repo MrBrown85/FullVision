@@ -1,79 +1,47 @@
-/* The page scrolls inside itself, so the bar stays. */
+/* The boxes and the comment, each with its own scroll, so the comment stays in view. */
 .page {
-  flex: 1;
-  max-width: calc(860px + 2 * var(--space-6));
-  min-height: 0;
-  padding: var(--space-6);
-  overflow: auto;
-}
-
-.today {
-  margin-left: auto;
-  color: var(--link);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.ready {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.ready progress {
-  width: 64px;
-  height: 6px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 3px;
-  background: var(--seg-track);
-  color: var(--active-fill);
-  appearance: none;
-}
-
-/* Chrome and Safari draw a track over that one. Firefox has its own name for the fill. */
-.ready progress::-webkit-progress-bar {
-  background: none;
-}
-
-.ready progress::-webkit-progress-value {
-  background: currentcolor;
-}
-
-.ready progress::-moz-progress-bar {
-  background: currentcolor;
-}
-
-.ready[data-all] {
-  color: var(--score-3-text);
-}
-
-.ready[data-all] progress {
-  color: var(--score-3);
-}
-
-.head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  margin-bottom: var(--space-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
+  flex: 1;
+  gap: var(--space-5);
+  min-height: 0;
+  padding-right: var(--space-6);
 }
 
-.head a {
-  color: var(--link);
+.comment {
+  display: flex;
+  flex: 0 0 540px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-6) 0;
+  overflow-y: auto;
 }
 
-.name {
-  color: var(--text);
-  font-size: var(--text-xl);
-  font-weight: 700;
+.wait {
+  flex: 1;
+  padding: var(--space-6);
+}
+
+/* Where a press that was stopped has come to. */
+.page :global([data-settle]) {
+  border-radius: 8px;
+  outline: 2px solid var(--active);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1280px) {
+  .page {
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    overflow-y: auto;
+  }
+
+  .comment {
+    flex: none;
+    padding: var(--space-4);
+    overflow: visible;
+  }
 }
 
 /* Said to a screen reader. The tab names the page on screen. */

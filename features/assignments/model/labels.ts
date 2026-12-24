@@ -65,6 +65,8 @@ export const LABELS = {
   benchmarkNote: 'DIBELS scores count toward no grade.',
   printClassSheet: 'Print Class Sheet',
   viewAsStudent: 'View as Student',
+  changeGroups: 'Change Groups',
+  workWall: 'Work Wall',
   addWork: 'Add Work for the Class',
   byCompetencies: 'Grade by Competencies',
   byRubric: 'Grade by Rubric',

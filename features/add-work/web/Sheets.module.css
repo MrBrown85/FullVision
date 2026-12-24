@@ -84,8 +84,6 @@
 .menu > button {
   width: 26px;
   height: 26px;
-  padding: 0;
-  background: var(--surface);
 }
 
 .turn[aria-disabled] {
