@@ -11,6 +11,7 @@ import { toAssessmentId, toCompetencyId } from './ids.ts';
 import './layer.ts';
 import {
   assessmentCellValue,
+  courseGradeMode,
   formatPointsPercent,
   getOverallProficiency,
   pieceTotal,
@@ -63,6 +64,8 @@ export interface StudentOutlook {
   /** Null in a Proficiency class, and with nothing to give one. */
   readonly now: CourseLetter | null;
   readonly level: CompetencyLevel;
+  /** A Letter class shows no level. */
+  readonly showsLevel: boolean;
   /** The grade with all the missing work in, when that would raise it, and how much less it is now, in percent. */
   readonly withAll: (CourseLetter & { readonly cost: number }) | null;
   /** Work is missing, and too little is assessed to say where the grade is headed. */
@@ -108,6 +111,7 @@ export const readOutlook = kept((classId: ClassId, studentId: StudentId): Studen
   return {
     now,
     level: levelOf(classId, getOverallProficiency(classId, studentId)),
+    showsLevel: courseGradeMode(classId) !== 'letter',
     withAll: withAll && { ...withAll, cost },
     isThin,
     assigned: assigned.length,

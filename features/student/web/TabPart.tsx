@@ -6,6 +6,8 @@ import { Competencies } from './Competencies.tsx';
 import { useCompetencyView } from './useCompetencyView.ts';
 import { Grades } from './Grades.tsx';
 import { useGradesView } from './useGradesView.ts';
+import { Overview } from './Overview.tsx';
+import { useOverviewView } from './useOverviewView.ts';
 import { useWorkView } from './useWorkView.ts';
 import { useWays } from './ways.ts';
 import { useFirstPictures, Work } from './Work.tsx';
@@ -17,6 +19,8 @@ export function TabPart({ tab, children }: { readonly tab: StudentTabId; readonl
   const grades = useGradesView(studentId);
   const work = useWorkView(studentId);
   useFirstPictures(useDoor(() => readHandIns(classId, studentId)));
+  const overview = useOverviewView(studentId);
+  if (tab === 'overview') return <Overview view={overview} />;
   if (tab === 'work') return <Work view={work} />;
   if (tab === 'grades') return <Grades view={grades} />;
   if (tab === 'comps') return <Competencies view={competencies} />;
