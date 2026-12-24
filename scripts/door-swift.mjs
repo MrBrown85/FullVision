@@ -395,7 +395,10 @@ export function madeSwift() {
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
   const ruleCalls = swift.calls(pagesOwn('rules'));
-  const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
+  const borrowed = [...swift.borrowed]
+    .filter(name => swift.made.get(name)?.kind) // one that is only another name for a number has no type of its own
+    .sort()
+    .map(name => `  public typealias ${name} = Door.${name}`);
   const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
     '// swift-format-ignore-file',
