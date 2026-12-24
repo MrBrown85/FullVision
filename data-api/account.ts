@@ -2,17 +2,14 @@
 import { noteChoice } from './changes.ts';
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
-import {
-  _removeLocalKeys,
-  ClassCopies,
-  formatDeletionDeadline,
-  inDemoMode,
-  isSupabaseDegraded,
-  leaveDemoMode,
-  leaveDemoUnsentText,
-  session,
-  v2Queue,
-} from './layer.ts';
+import './layer.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
+import { inDemoMode, leaveDemoMode, leaveDemoUnsentText } from '../shared/data-demo.ts';
+import { _removeLocalKeys } from '../shared/data-landing.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { session } from '../shared/session-calls.ts';
+import { formatDeletionDeadline } from '../shared/sign-in.ts';
 import { openFullVision } from './open.ts';
 import { takeBackNow } from './returns.ts';
 

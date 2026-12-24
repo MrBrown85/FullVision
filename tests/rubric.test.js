@@ -109,6 +109,21 @@ describe('rubric-bank-stats', () => {
       expect(s.overall[4] + s.overall[3]).toBe(1);
     });
 
+    it('leaves a Draft with marks out of the criterion counts and the overall count alike', () => {
+      const stats = () => RubricBank.classStats(CID, getRubricById(CID, 'r-custom'));
+      const without = stats();
+      const talk = getAssessments(CID).find(a => a.id === 'as-talk');
+      saveAssessments(CID, [...getAssessments(CID), { ...talk, id: 'as-draft', title: 'Next Talks', isDraft: true }]);
+      saveScores(CID, {
+        ...getScores(CID),
+        [S1]: [...getScores(CID)[S1], entry('as-draft', 'c-content', 1), entry('as-draft', 'c-voice', 1)],
+      });
+      expect(stats()).toEqual(without);
+      expect(without).toMatchObject({ assessments: 1, scores: 4, overallCount: 2 });
+      // Still where the rubric is used.
+      expect(RubricBank.usesOf(CID, 'r-custom').map(a => a.id)).toContain('as-draft');
+    });
+
     it('draws the pie and its label in the class level order, skipping empty levels', () => {
       var counts = { 4: 1, 3: 3, 2: 0, 1: 0 };
       expect(RubricBank.pieBackground(CID, counts)).toBe(
