@@ -1,7 +1,6 @@
 // The Assignments page's fixed words. The web and the Mac app both take them from here (Rules+Made.swift, `AssignmentsLabels`).
 export const LABELS = {
   assignments: 'Assignments',
-  openInTodays: 'Open in Today’s FullVision',
   ungrouped: 'Ungrouped Assignments',
   emptyModule: 'Drop assignments here or create a new one',
   noUngrouped: 'Drop an assignment here to take it out of its module',
@@ -44,6 +43,7 @@ export const LABELS = {
   collapseAll: 'Collapse All',
   rubrics: 'Rubrics',
   recentlyDeleted: 'Recently Deleted',
+  rubric: 'Rubric',
   grading: 'Grading:',
   showAllStudents: 'Show All Students',
   noMatch: 'No Matching Assessments',

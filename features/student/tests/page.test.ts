@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { may } from '../../../data-api/access.ts';
 import { noteChoice } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import { readClass, readClassState } from '../../../data-api/classes.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import { toClassId, toStudentId } from '../../../data-api/ids.ts';
 import { openClassId } from '../../../data-api/open.ts';
 import { readLastTab, readStudentFigures } from '../../../data-api/studentPage.ts';
@@ -13,7 +13,6 @@ import { FIGURES, studentCalled } from './made.ts';
 vi.mock(import('../../../data-api/access.ts'), () => ({ may: vi.fn(), accessTo: vi.fn() }));
 vi.mock(import('../../../data-api/classes.ts'), async load => ({
   ...(await load()),
-  readClass: vi.fn(),
   readClassState: vi.fn(),
 }));
 vi.mock(import('../../../data-api/open.ts'), async load => ({ ...(await load()), openClassId: vi.fn() }));
@@ -31,7 +30,6 @@ const page = (id = 'ben', link = LINK) => readStudentPage(CLASS, toStudentId(id)
 
 beforeEach(() => {
   vi.mocked(may).mockReturnValue(true);
-  vi.mocked(readClass).mockReturnValue(null);
   vi.mocked(readClassState).mockReturnValue('here');
   vi.mocked(openClassId).mockReturnValue(CLASS);
   vi.mocked(readStudents).mockReturnValue([ana, ben, cy]);
@@ -66,7 +64,7 @@ it('says a student isn’t there only once the class is known to be whole (A5)',
   expect(page('ben').state).toBe('found'); // what there is shows in every one
 });
 
-it('reads no student of a class that is not theirs, archived or not open (A1)', () => {
+it('reads no student of a class that is not theirs or not open (A1)', () => {
   vi.mocked(openClassId).mockReturnValue(toClassId('math'));
   expect(page()).toEqual({
     classId: CLASS,

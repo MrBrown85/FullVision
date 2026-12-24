@@ -1,3 +1,4 @@
+export { deleteRubricForever, readDeletedRubrics, restoreRubric } from '../../../data-api/deletedRubrics.ts';
 export { setAssignView } from '../../../data-api/assignView.ts';
 export { askForSentWork, keepFolderClosed } from '../../../data-api/classAssignments.ts';
 export { lookForAsking } from '../../../data-api/groupsAsking.ts';

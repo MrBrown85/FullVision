@@ -151,7 +151,6 @@ function useChoose(id: AssessmentId, opener: { readonly current: HTMLElement | n
     moveTo: at => moveWorkTo(classId, [id], at === UNGROUPED ? null : toModuleId(at)),
     unassign: () => void unassign(classId, id),
     takeBack: () => void takeBack().catch(reportError),
-    today: () => ways.go(ways.todayPage(id)),
     delete: () => void deleteCard(page, id, opener.current).catch(reportError),
   };
   return (line: MenuLine) => does[line.does](line.id.slice(line.id.indexOf(':') + 1));

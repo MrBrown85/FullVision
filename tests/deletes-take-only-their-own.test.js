@@ -7,6 +7,7 @@
 import './setup.js';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { deleteForever, deleteWork, readDeleted, restoreDeleted } from '../data-api/recentlyDeleted.ts';
+import { readDeletedRubrics, restoreRubric } from '../data-api/deletedRubrics.ts';
 import { deleteRubric } from '../data-api/rubricDelete.ts';
 import { undoChange } from '../data-api/undo.ts';
 import { deleteModule } from '../data-api/workOrder.ts';
@@ -108,6 +109,19 @@ it('deleting an assessment takes it, its marks and its linked observations, and 
   expect(left.map(({ id }) => id)).toEqual(expect.arrayContaining([`on-second|${aid}`, `on-none|${aid}`]));
 });
 
+/** In one order, for lists that keep none. */
+const inOrder = held => {
+  const sorted = (record, by) =>
+    Object.fromEntries(Object.entries(record).map(([sid, list]) => [sid, [...list].sort(by)]));
+  const { scores, observations, checks, ...rest } = tidy(held);
+  return {
+    ...rest,
+    scores: sorted(scores, (a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    observations: sorted(observations, (a, b) => String(a.id).localeCompare(String(b.id))),
+    checks: sorted(checks),
+  };
+};
+
 it('Undo, and Restore from the list, put back all of it, with every student’s grade as it was (N25 N26 J7)', async () => {
   const aid = markedWork();
   const [was, before] = [whole(), grades()];
@@ -115,25 +129,10 @@ it('Undo, and Restore from the list, put back all of it, with every student’s 
   expect(differences(before, grades()).length).toBeGreaterThan(0);
   undoChange(change);
   expect(differences(before, grades())).toEqual([]);
-  const sorted = held => ({
-    ...tidy(held),
-    scores: Object.fromEntries(
-      Object.entries(held.scores).map(([sid, list]) => [
-        sid,
-        [...list].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
-      ]),
-    ),
-    observations: Object.fromEntries(
-      Object.entries(tidy(held).observations).map(([sid, list]) => [
-        sid,
-        [...list].sort((a, b) => String(a.id).localeCompare(String(b.id))),
-      ]),
-    ),
-  });
-  expect(sorted(whole())).toEqual(sorted(was));
+  expect(inOrder(whole())).toEqual(inOrder(was));
   deleteWork(cid, aid);
   expect(await restoreDeleted(cid, aid)).toBe(true);
-  expect(sorted(whole())).toEqual(sorted(was));
+  expect(inOrder(whole())).toEqual(inOrder(was));
   expect(differences(before, grades())).toEqual([]);
 });
 
@@ -164,6 +163,47 @@ it('deleting a module keeps all of its work, which moves out of it, and moves no
   );
   expect(whole()).toEqual({ ...was, modules: was.modules.filter(({ id }) => id !== gone.id), assessments });
   expect(differences(before, grades())).toEqual([]);
+});
+
+it('restoring an assessment brings back its rubric when that was deleted after it, with every score', async () => {
+  const aid = markedWork();
+  const { rubricId } = getAssessments(cid).find(({ id }) => id === aid);
+  const [was, before] = [whole(), grades()];
+  deleteWork(cid, aid);
+  deleteRubric(cid, rubricId);
+  expect(await readDeletedRubrics(cid)).toMatchObject([{ id: rubricId, isNeeded: true }]);
+  await restoreDeleted(cid, aid);
+  expect(inOrder(whole())).toEqual(inOrder(was));
+  expect(differences(before, grades())).toEqual([]);
+  expect(await readDeletedRubrics(cid)).toEqual([]);
+});
+
+it('a deleted rubric’s own Restore puts back its assessments, scores and grades', async () => {
+  const aid = markedWork();
+  const { rubricId } = getAssessments(cid).find(({ id }) => id === aid);
+  const [was, before] = [whole(), grades()];
+  deleteRubric(cid, rubricId);
+  expect(differences(before, grades()).length).toBeGreaterThan(0);
+  expect(await restoreRubric(cid, rubricId)).toBe(true);
+  expect(inOrder(whole())).toEqual(inOrder(was));
+  expect(differences(before, grades())).toEqual([]);
+});
+
+it('a rubric past its 30 days stays while an assessment there needs it, and goes after its Delete Forever', async () => {
+  const aid = markedWork();
+  const { rubricId } = getAssessments(cid).find(({ id }) => id === aid);
+  deleteRubric(cid, rubricId);
+  await restoreRubric(cid, rubricId);
+  deleteWork(cid, aid);
+  deleteRubric(cid, rubricId);
+  const key = `gb-deleted-rubrics-${cid}`;
+  const held = JSON.parse(localStorage.getItem(key));
+  localStorage.setItem(key, JSON.stringify(held.map(each => ({ ...each, at: each.at - 31 * 864e5 }))));
+  expect(await readDeletedRubrics(cid)).toMatchObject([{ id: rubricId, isNeeded: true }]);
+  // Earlier tests left others there that may be on it too.
+  for (const row of await readDeleted(cid)) await deleteForever(cid, row);
+  expect(await readDeletedRubrics(cid)).toEqual([]);
+  expect(localStorage.getItem(key)).toBeNull();
 });
 
 it('deleting a rubric takes it and its link from each assessment, which stay with every other mark (O24)', () => {

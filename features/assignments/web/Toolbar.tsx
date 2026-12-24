@@ -152,6 +152,7 @@ function ShowControl(props: {
     <Segments
       label={LABELS.show}
       kind="toggles"
+      wraps
       segments={show.choices.map(({ id, name, tip, count }) => ({
         id,
         name,

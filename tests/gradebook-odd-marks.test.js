@@ -276,7 +276,8 @@ function expectMarksLost(cid, atRisk) {
 const entrySays = (cid, aid, e) =>
   JSON.stringify(e && (isScoreEntered(pieceOf(cid, aid), e) || e.note) ? [e.score, e.mod || 0, e.note || ''] : null);
 /** ⌘Z on today's side, which has none, when `sid`'s status `code` came off a mark of their own: the status, each row the
-    change altered as it was, and nothing else. Made before the change; the answer is given what it left. */
+    change altered as it was, and nothing else: a score it left alone, and newer by now, stays though its comment goes back
+    (tests/typed-mark-save.test.js, "keeps a row changed since, and puts the comment back"). Made before the change; the answer is given what it left. */
 function backUnder(cid, sid, aid, code) {
   const own = () => (getScores(cid)[sid] || []).filter(e => e.assessmentId === aid);
   const at = (rows, tag) => rows.find(e => e.tagId === tag);
@@ -287,7 +288,10 @@ function backUnder(cid, sid, aid, code) {
     Grader.setStatus(cid, sid, aid, code);
     const isBack = tag => says(had, tag) === says(now, tag) || says(had, tag) !== says(left, tag);
     const tags = [...new Set([...had, ...now].map(e => e.tagId))];
-    const rows = structuredClone(tags.flatMap(tag => at(isBack(tag) ? had : now, tag) ?? []));
+    const score = (rows, tag) => JSON.stringify(JSON.parse(says(rows, tag) ?? 'null')?.slice(0, 2));
+    const isNewer = tag => score(had, tag) === score(left, tag) && score(now, tag) !== score(left, tag);
+    const back = tag => (isNewer(tag) && at(now, tag) ? { ...at(now, tag), note: at(had, tag)?.note } : at(had, tag));
+    const rows = structuredClone(tags.flatMap(tag => (isBack(tag) ? back(tag) : at(now, tag)) ?? []));
     const others = getScores(cid)[sid].filter(e => e.assessmentId !== aid);
     _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: [...others, ...rows] }), []);
     saveAssessments(
@@ -328,12 +332,13 @@ function wholeBack(cid) {
   };
 }
 /** Taking a status back by hand copies the partner's mark, with its day. ⌘Z gives back the day `sid`'s own mark had, if
-    its score and comment are still what they were. Made before the change. */
+    its score is still what it was, whatever its comment says by now. Made before the change. */
 function daysBack(cid, sid, aid) {
   const had = structuredClone((getScores(cid)[sid] || []).filter(e => e.assessmentId === aid));
   const dayOf = e => {
     const was = had.find(each => each.tagId === e.tagId);
-    return was && entrySays(cid, aid, was) === entrySays(cid, aid, e) ? was.date : e.date;
+    const isSame = was && entrySays(cid, aid, { ...was, note: '' }) === entrySays(cid, aid, { ...e, note: '' });
+    return isSame ? was.date : e.date;
   };
   return () => {
     const rows = (getScores(cid)[sid] || []).map(e => (e.assessmentId === aid ? { ...e, date: dayOf(e) } : e));
@@ -518,6 +523,18 @@ function leaveNewerRowsOut(undo) {
   const [ids, entries, states] = [tagIds, prevEntries, after].map(list => list.filter((_, i) => kept[i]));
   Object.assign(undo, { tagIds: ids, prevEntries: entries, after: JSON.stringify(states) });
 }
+/** The same item: "Undo looks only at the score that was edited." Today's page looks at the comment beside it too, and gives a
+    cleared score back to nobody once that has changed. That one ⌘Z is left out on both sides. */
+function leaveNewerCommentsOut(undo, rebuilt) {
+  if (!undo?.tagIds || isScoreLocked(undo.cid, undo.sid, undo.aid)) return;
+  const { cid, sid, aid, tagIds } = undo;
+  const now = tagIds.map(tagId => getScores(cid)[sid].find(e => e.assessmentId === aid && e.tagId === tagId));
+  const left = JSON.parse(undo.after).map(each => each ?? [null, 0, '']);
+  const scoreOf = e => (e && isScoreEntered(pieceOf(cid, aid), e) ? [Number(e.score), e.mod || 0] : [null, 0]);
+  const isSameScore = now.every((e, i) => JSON.stringify(scoreOf(e)) === JSON.stringify(left[i].slice(0, 2)));
+  const isSameComment = now.every((e, i) => (e?.note || '') === left[i][2]);
+  if (isSameScore && !isSameComment) dropChange((oldUndos.pop(), lastChange(rebuilt)));
+}
 /** Steps the two sides are known to take differently. Each is for the owner to settle, then comes out of here. */
 function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, classId) {
   // Clear Score on Missing or Excused work: today's page clears the score kept under it (Colin, Dec 22: refused).
@@ -582,11 +599,11 @@ function sameWords(rebuilt) {
     expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
   }
 }
-/** What is saved, with one cell's dates left out. */
-const undated = (state, { studentId, assessmentId }) => ({
+/** What is saved, with the dates left out of one cell, and of its partners', who share its grade. */
+const undated = (state, { classId, studentId, assessmentId }) => ({
   ...state,
   scores: state.scores.map((rows, i) =>
-    STUDENTS[i] !== studentId
+    STUDENTS[i] !== studentId && !isLinkedGroupMember(classId, assessmentId, STUDENTS[i])
       ? rows
       : rows.map(row => {
           const [aid, tagId, score, mod, , ...rest] = JSON.parse(row);
@@ -594,38 +611,56 @@ const undated = (state, { studentId, assessmentId }) => ({
         }),
   ),
 });
+/** What is saved, with each student's Overall Comment on a piece said once: it is one comment, whichever of the piece's rows
+    hold it. Which do is held by tests of their own, above and in tests/typed-mark-save.test.js. */
+function read(cid) {
+  const { scores, ...rest } = saved(cid);
+  const all = scores.map(rows => rows.map(row => JSON.parse(row)));
+  return {
+    ...rest,
+    scores: all.map(rows =>
+      rows.filter(([, , score]) => score !== null).map(row => JSON.stringify(row.toSpliced(6, 1))),
+    ),
+    comments: all.map(rows => Object.fromEntries(rows.filter(row => row[6]).map(row => [row[0], row[6]]))),
+  };
+}
 const same = fc.property(madeUp, made =>
   inBoth(made, (old, rebuilt) => {
-    expect(saved(rebuilt)).toEqual(saved(old));
+    expect(read(rebuilt)).toEqual(read(old));
     const setElsewhere = new Set();
     const steps = made.steps.map(({ piece: p, ...each }) => ({ ...each, aid: 'a' + (p % made.pieces.length) }));
     for (const { does, student, again, ...more } of steps) {
       const where = { sid: STUDENTS[student], row: 0, ...more };
       if (leftOut(does, where, rebuilt)) continue;
       if (does === 'elsewhere') setElsewhere.add(`${where.aid} ${where.sid}`);
-      const was = JSON.stringify(saved(old));
+      const was = JSON.stringify(read(old));
       const shared = sharedIn(rebuilt);
       const at = { undos: oldUndos.length, change: lastChange(rebuilt) };
-      const before = saved(rebuilt);
-      if (does === 'undo' || does === 'row') leaveNewerRowsOut(oldUndos.at(-1));
+      const before = read(rebuilt);
+      if (does === 'undo' || does === 'row') {
+        leaveNewerCommentsOut(oldUndos.at(-1), rebuilt);
+        leaveNewerRowsOut(oldUndos.at(-1));
+      }
       const atRisk = [old, rebuilt].map(marksAtRisk);
       const isTaken = bothDo(does, where, old, rebuilt);
       if (does !== 'status') [old, rebuilt].forEach((cid, i) => expectMarksLost(cid, atRisk[i]));
-      expect(saved(rebuilt), does).toEqual(saved(old));
+      expect(read(rebuilt), does).toEqual(read(old));
       const redone = isTaken && again && redoLast(rebuilt);
       if (redone) {
         // A column or a name marks only who is still blank, and a grade goes to all who share it by then: neither is as
         // before when partners had two grades.
         const { cell } = redone;
         // A score set on another device carries that day's date. Redo gives back the change's own score, dated as it was.
-        const isDated = cell && !setElsewhere.has(`${cell.assessmentId} ${cell.studentId}`);
+        const isShared = cell && isLinkedGroupMember(rebuilt, cell.assessmentId, cell.studentId);
+        const sharing = isShared ? STUDENTS : [cell?.studentId];
+        const isDated = cell && !sharing.some(sid => setElsewhere.has(`${cell.assessmentId} ${sid}`));
         const as = state => (isDated ? state : undated(state, cell));
         if (cell && !isApart(shared, cell.assessmentId, cell.studentId))
-          expect(as(saved(rebuilt)), 'redo').toEqual(as(before));
+          expect(as(read(rebuilt)), 'redo').toEqual(as(before));
         undoLast(rebuilt);
-        expect(saved(rebuilt), 'undo after redo').toEqual(saved(old));
-      } else expect(saved(rebuilt), 'no redo').toEqual(saved(old));
-      const isIdle = JSON.stringify(saved(old)) === was;
+        expect(read(rebuilt), 'undo after redo').toEqual(read(old));
+      } else expect(read(rebuilt), 'no redo').toEqual(read(old));
+      const isIdle = JSON.stringify(read(old)) === was;
       const sharing = sharedIn(rebuilt);
       const isTheirs =
         does === 'status'
@@ -1031,6 +1066,20 @@ it('⌘Z of Clear Score puts back one criterion though the other was scored sinc
   const read = cid => levels(cid).filter(([, score]) => score).sort(); // prettier-ignore
   const found = afterBoth([work({ kind: 'rubric', marks: [none, none, none, none] })], steps, read);
   expect(found).toEqual([[['C2', 1]], [['C1', 1], ['C2', 1]]]); // prettier-ignore
+});
+
+it('⌘Z gives back a cleared Incomplete though its comment has changed since, where today’s does nothing', () => {
+  const incomplete = { ...TWO, score: 0, note: 'Say more.' };
+  const piece = work({ kind: 'complete', tagIds: [], marks: [incomplete, NONE, NONE, NONE] });
+  inBoth({ gradingSystem: 'proficiency', pieces: [piece] }, (old, rebuilt) => {
+    bothDo('key', { ...FIRST, key: '0' }, old, rebuilt);
+    // As another device leaves it.
+    for (const cid of [old, rebuilt]) Grader.setOverallComment(cid, 's0', 'a0', 'Better.');
+    const row = cid => rowsOf(cid, 's0', 'a0').map(each => [JSON.parse(each)[2], JSON.parse(each)[6]]);
+    expect([old, rebuilt].map(row)).toEqual([[[null, 'Better.']], [[null, 'Better.']]]);
+    bothDo('undo', FIRST, old, rebuilt);
+    expect([old, rebuilt].map(row)).toEqual([[[null, 'Better.']], [[0, 'Better.']]]);
+  });
 });
 
 it('⌘Z of Missing, with the partner Missing too, leaves no copy of a grade that is then cleared', () => {

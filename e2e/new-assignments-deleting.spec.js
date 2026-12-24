@@ -95,6 +95,32 @@ test('a module goes and its work stays, and so does a rubric’s work (F12 O21 O
   await expect(card(page)).toBeVisible();
 });
 
+test('a rubric waits in Recently Deleted, and comes back with an assessment that needs it (O22 O24)', async ({
+  page,
+}) => {
+  const name = 'Lab Investigation Rubric';
+  await deleteLab(page);
+  await ask(page, `Delete “${LAB}”?`).getByRole('button', { name: 'Delete' }).click();
+  await openMore(page, 'Rubrics');
+  const bank = page.getByRole('dialog', { name: 'Rubric Bank' });
+  await bank.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await bank.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Delete Rubric' }).click();
+  const box = page.getByRole('dialog', { name: `Delete ${name}?` });
+  await expect(box).toContainText('You can restore it there for 30 days.');
+  await box.getByRole('button', { name: 'Delete Rubric' }).click();
+  await bank.getByRole('button', { name: 'Close' }).click();
+  await openMore(page, 'Recently Deleted');
+  const list = page.getByRole('dialog', { name: 'Recently Deleted' });
+  await expect(list).toContainText('Rubric · Deleted');
+  await expect(list.getByRole('button', { name: `Delete Forever: ${LAB}` })).toBeVisible();
+  await expect(list.getByRole('button', { name: `Delete Forever: ${name}` })).toHaveCount(0); // the assessment needs it
+  await list.getByRole('button', { name: 'Restore' }).last().click();
+  await list.getByRole('button', { name: 'Done' }).click();
+  await expect(card(page)).toContainText('27 Returned');
+  await expect(card(page)).toContainText(name);
+});
+
 test('the calendar deletes the same way, and its own Undo has nothing of it (Z8)', async ({ page }) => {
   await page
     .getByRole('button', { name: 'View: Assess' })

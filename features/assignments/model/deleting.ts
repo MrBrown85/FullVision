@@ -3,6 +3,7 @@
 import { readAssignments } from '../../../data-api/classAssignments.ts';
 import { readDeleteWords } from '../../../data-api/deleteWords.ts';
 import type { AssessmentId, ClassId, ModuleId } from '../../../data-api/ids.ts';
+import type { DeletedRubric } from '../../../data-api/deletedRubrics.ts';
 import type { DeletedWork } from '../../../data-api/recentlyDeleted.ts';
 import { deleteWork } from '../../../data-api/recentlyDeleted.ts';
 import type { Told } from './told.ts';
@@ -31,6 +32,13 @@ export function workDeleted(classId: ClassId, id: AssessmentId): Told | null {
 export const askForever = (work: DeletedWork): DeleteQuestion => ({
   title: `Delete “${work.title}” Forever?`,
   message: 'Its scores, comments and the work students sent can’t come back.',
+  yes: 'Delete Forever',
+  isDanger: true,
+});
+
+export const askRubricForever = (rubric: DeletedRubric): DeleteQuestion => ({
+  title: `Delete “${rubric.title}” Forever?`,
+  message: 'Its scores and comments can’t come back.',
   yes: 'Delete Forever',
   isDanger: true,
 });

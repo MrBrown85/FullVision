@@ -1,6 +1,6 @@
 import Foundation
-import TeacherKitTesting
 import SQLite3
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherKit

@@ -16,6 +16,8 @@ import { ratingOf } from './habits.ts';
 import { isNoteSettled, TOO_ALIKE } from './notes.ts';
 
 const NEXT_STEPS = ['nextStep', 'goWords', 'home'];
+/** An IE comment's plan is its next step (docs/decisions/2026-12-24-an-ie-plan-is-the-next-step.md). */
+const IE_NEXT_STEPS = ['iePlan'];
 
 /** Each student's classmate with five or more of the same sentences, by first name. */
 const readAlike = kept((classId: ClassId, report: string): Readonly<Record<string, string>> => {
@@ -48,7 +50,8 @@ function reasonsOf(place: CommentPlace): Reasons {
   ];
   // Approving a comment is the teacher's word that it is done without one.
   const isFromBank = rows.some(({ sentence }) => sentence !== null);
-  const hasStep = rows.some(({ step }) => NEXT_STEPS.includes(step ?? ''));
+  const steps = path === 'ie' ? IE_NEXT_STEPS : NEXT_STEPS;
+  const hasStep = rows.some(({ step }) => steps.includes(step ?? ''));
   const isWithout = isFromBank && !isApproved && !hasStep;
   return { first: reasons.find(Boolean) || '', last: isWithout ? 'No Next Step' : '' };
 }

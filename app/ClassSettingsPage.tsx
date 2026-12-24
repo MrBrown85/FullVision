@@ -11,14 +11,15 @@ import { tabOf } from '../features/class-settings/model/tabs.ts';
 import { ClassSettings, NewClassPage } from '../features/class-settings/web/ClassSettings.tsx';
 import { Breadcrumb } from '../ui/Breadcrumb.tsx';
 import css from './ClassSettingsPage.module.css';
+import { useLeftForm } from './leftForm.ts';
 import { NoClasses } from './NoClasses.tsx';
 import { CLASS_SETTINGS_PAGE, STUDENT_PAGE, todayAt } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { useTitle } from './useTitle.ts';
 
 const placeOf = (search: unknown): string => {
-  const { class: of, manage } = fieldsOf(search);
-  return `${textOf(of)}|${textOf(manage)}`;
+  const { course, manage } = fieldsOf(search);
+  return `${textOf(course)}|${textOf(manage)}`;
 };
 
 type MayLeave = (() => Promise<boolean>) | null;
@@ -42,7 +43,7 @@ function useGuard(): (mayLeave: MayLeave) => void {
 const Frame = (props: { readonly here: string; readonly whose?: string | undefined; readonly children: ReactNode }) => (
   <div className={css['page']}>
     <div className={css['path']}>
-      <Breadcrumb dashboard="/dashboard" here={props.here} whose={props.whose} />
+      <Breadcrumb dashboard="/dashboard" here={props.here} from={useLeftForm()} whose={props.whose} />
     </div>
     {props.children}
   </div>
@@ -66,28 +67,27 @@ function useOpening(go: (classId: ClassId, tab: TabId) => void) {
 
 /** The class and tab the address names. */
 function usePlace() {
-  const asked: { readonly manage?: unknown; readonly class?: unknown; readonly step?: unknown } = useSearch({
-    strict: false,
-  });
+  const asked = useSearch({ from: CLASS_SETTINGS_PAGE });
   const classes = useDoor(readEveryClass);
   const open = useDoor(openClassId);
   const navigate = useNavigate();
-  const named = classes.find(({ id, firstId }) => id === asked.class || firstId === asked.class);
+  const named = classes.find(({ id, firstId }) => id === asked.course || firstId === asked.course);
   const of = named ?? classes.find(({ id }) => id === open);
   const tab = tabOf(asked.manage);
   const go = (classId: ClassId, manage: TabId) =>
-    void navigate({ to: CLASS_SETTINGS_PAGE, search: { manage, class: classId }, replace: true }).catch(reportError);
+    void navigate({ to: CLASS_SETTINGS_PAGE, search: { manage, course: classId }, replace: true }).catch(reportError);
   // The server has named the class in the address.
-  const newId = named && named.id !== asked.class ? named.id : null;
+  const newId = named && named.id !== asked.course ? named.id : null;
   const follow = useEffectEvent((classId: ClassId) => go(classId, tab));
   useEffect(() => {
     if (newId) follow(newId);
   }, [newId]);
-  const step = Number(asked.step) === 2 ? (2 as const) : (1 as const);
+  const step = asked.step ? (2 as const) : (1 as const);
   const goToStep = (to: 1 | 2) =>
-    void navigate({ to: CLASS_SETTINGS_PAGE, search: { manage: 'new', ...(to === 2 && { step: to }) } }).catch(
-      reportError,
-    );
+    void navigate({
+      to: CLASS_SETTINGS_PAGE,
+      search: { manage: 'new', ...(to === 2 && { step: '2' as const }) },
+    }).catch(reportError);
   return { isNew: asked.manage === 'new', of, open, tab, go, step, goToStep };
 }
 
@@ -134,7 +134,7 @@ export function ClassSettingsPage() {
               if (now) go(now, 'details');
             }}
             onNew={startNew}
-            todayAt={todayAt}
+            site={todayAt('')}
           />
         </Frame>
       ) : (

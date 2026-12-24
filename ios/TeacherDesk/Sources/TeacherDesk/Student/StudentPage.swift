@@ -27,10 +27,6 @@ struct StudentPage: View {
         notice(Labels.notFound, Labels.notFoundWhy) {
           Button(Labels.toDashboard) { desk.place = .page(.dashboard) }
         }
-      case .archived:
-        notice(nil, Labels.archived) {
-          Link(Labels.openToday, destination: Today.page(page?.today ?? ""))
-        }
       case .failed:
         NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) {
           Task { try? await desk.door.trySavingAgain() }

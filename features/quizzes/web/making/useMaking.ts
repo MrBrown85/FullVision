@@ -22,15 +22,22 @@ import type { MadeOn } from '../../model/problems.ts';
 /** What the assessment's form says, for the quiz on it. */
 export type FormSays = Omit<MadeOn, 'answered'>;
 
-/** Reads the saved quiz, once. */
-function useHeld(classId: ClassId, assessmentId: AssessmentId | null) {
-  const [held, setHeld] = useState<HeldQuiz>(assessmentId ? READING : NO_QUIZ);
+/** The quiz as it was when its form was left for a moment. */
+export interface KeptQuiz {
+  readonly held: HeldQuiz;
+  readonly started: MadeQuiz | null;
+}
+
+/** Reads the saved quiz, once, or goes on with the one kept. */
+function useHeld(classId: ClassId, assessmentId: AssessmentId | null, was: KeptQuiz | null) {
+  const [isRead] = useState(Boolean(was?.held.opened));
+  const [held, setHeld] = useState<HeldQuiz>(isRead && was ? was.held : assessmentId ? READING : NO_QUIZ);
   const show = useEffectEvent(setHeld);
   useEffect(() => {
     let isCurrent = true;
     const read = async () => {
       await lookForMaking(classId);
-      if (!assessmentId) return;
+      if (!assessmentId || isRead) return;
       const found = await readHeld(classId, assessmentId);
       if (isCurrent) show(found);
     };
@@ -38,17 +45,17 @@ function useHeld(classId: ClassId, assessmentId: AssessmentId | null) {
     return () => {
       isCurrent = false;
     };
-  }, [classId, assessmentId]);
+  }, [classId, assessmentId, isRead]);
   return [held, setHeld] as const;
 }
 
 /** The quiz on an assessment's form. `making` is null while the assessment has none. */
-export function useMaking(says: FormSays, assessmentId: AssessmentId | null) {
+export function useMaking(says: FormSays, assessmentId: AssessmentId | null, was: KeptQuiz | null = null) {
   const { classId } = says;
-  const [held, setHeld] = useHeld(classId, assessmentId);
+  const [held, setHeld] = useHeld(classId, assessmentId, was);
   const { opened, making } = held;
   const [note, setNote] = useState('');
-  const [started, setStarted] = useState<MadeQuiz | null>(null);
+  const [started, setStarted] = useState<MadeQuiz | null>(was?.started ?? null);
   const isOffered = useDoor(() => mayMakeQuiz(classId));
   const on: MadeOn = { ...says, answered: answeredOf(held) };
   // A new quiz as it opened is nothing to lose.
@@ -78,6 +85,8 @@ export function useMaking(says: FormSays, assessmentId: AssessmentId | null) {
     update,
     start,
     mayBeSaved,
+    /** To go on with later. */
+    asItIs: { held, started } satisfies KeptQuiz,
     /** Saves the quiz after its assessment, which may have just been made. */
     save: (id: AssessmentId) => setHeld(savedHeld(classId, id, held)),
     /** Changed on another computer: whose questions to go on with. */

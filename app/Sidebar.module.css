@@ -70,14 +70,20 @@
   outline-offset: -1px;
 }
 
-/* Beside a letter and a percentage a long name takes a second line, in the same row height. */
-.name {
+.who {
   flex: 1;
   min-width: 0;
+  line-height: 1.25;
+}
+
+/* One line, cut at its end where there is no room. */
+.name {
+  display: block;
+  overflow: hidden;
   font-size: var(--text-base);
   font-weight: 500;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row:has(.note) {

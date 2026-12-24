@@ -100,14 +100,10 @@ struct ClassSettingsPage: View {
       }
       Spacer(minLength: 0)
       if !desk.isListOpen { ClassSettingsMenu(classId: details.id, tab: tab) }
-      if details.archived {
-        Link(Labels.openGradebook, destination: details.id.today("/gradebook")).buttonStyle(.bordered)
-      } else {
-        Button(Labels.openGradebook) {
-          Task {
-            await desk.openClass(details.id)
-            desk.place = .page(.gradebook)
-          }
+      Button(Labels.openGradebook) {
+        Task {
+          await desk.openClass(details.id)
+          desk.place = .page(.gradebook)
         }
       }
       ClassActionsMenu(desk: desk, classId: model.classId, talk: talk)

@@ -226,7 +226,9 @@ describe('makeReporter', () => {
     ]);
     expect(t.sent[1].event.exception.values).toEqual([{ type: 'Error', value: 'student-submit page: error' }]);
     expect(t.sent[1].event.tags).not.toHaveProperty('sqlstate');
-    expect(t.sent.map(s => s.raw).join('')).not.toMatch(/Maya|Okafor|2012|supabase\.co|6543/);
+    // An event's id is 32 random hex digits, which now and then hold "2012" or "6543" by chance: it is left out.
+    const said = t.sent.map(s => s.raw.replace(/"event_id":"[0-9a-f]{32}"/g, '')).join('');
+    expect(said).not.toMatch(/Maya|Okafor|2012|supabase\.co|6543/);
   });
 
   it('keeps a made-up route or error class out of the event', async () => {

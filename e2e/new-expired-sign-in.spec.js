@@ -154,6 +154,41 @@ test('a class never opened here says it needs a connection, not that it has no s
   await expect(student(page)).toBeVisible({ timeout: 15_000 });
 });
 
+test('a class first opened while a mark was being sent opens on a plane too, once the mark has gone', async ({
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+  network = 'up';
+  let send;
+  const isSent = new Promise(done => (send = done));
+  const serve = server.supabase;
+  server.supabase = async (name, asks) => {
+    if (name === 'set_score_status') await isSent;
+    // Asked with the version it has, the real server says only that nothing has changed.
+    const isKnown = name === 'get_class_bundle' && asks.p_if_version != null;
+    return isKnown && network === 'up' ? { json: { not_modified: true } } : serve(name);
+  };
+  const page = await context.newPage();
+  await page.goto(server.site + '/gradebook');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
+  await markMissing(page);
+  const classes = page.getByRole('combobox', { name: 'Select course' });
+  await classes.selectOption(NEVER_OPENED);
+  await expect(student(page)).toBeVisible();
+  const kept = () => page.evaluate(id => localStorage.getItem('gb-bundle-meta-' + id), NEVER_OPENED);
+  await expect.poll(kept).toContain('savedAt');
+  expect(await kept()).not.toContain('store');
+  send();
+  await expect.poll(kept, { timeout: 15_000 }).toContain('store');
+
+  network = 'none';
+  await context.setOffline(true);
+  await page.reload();
+  await expect(classes).toHaveValue(NEVER_OPENED);
+  await expect(student(page)).toBeVisible({ timeout: 8000 });
+});
+
 test('a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in', async ({ context }) => {
   network = 'up';
   const page = await context.newPage();

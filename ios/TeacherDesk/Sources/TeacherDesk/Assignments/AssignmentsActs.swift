@@ -8,8 +8,8 @@ extension AssignmentsModel {
     change { [weak self] in try await $0.openOnly($1, open: isOpen ? self?.cards.map(\.id) ?? [] : []) }
   }
 
-  /// A line of a card's menu. Answers the page of today's FullVision it opens.
-  func choose(_ line: String, on card: Rules.WorkCard) -> URL? {
+  /// A line of a card's menu.
+  func choose(_ line: String, on card: Rules.WorkCard) {
     switch line {
     case "results": results(of: card.id)
     case "print":
@@ -27,11 +27,9 @@ extension AssignmentsModel {
     case "byRubric": change { try await $0.pressByCompetency($1, id: card.id) }
     case "edit": desk.editAssessment(card.id)
     case "copy": desk.editAssessment(card.id, atClasses: true)
-    case "today": return today(open: card)
     case "delete": delete(card.id)
     default: act { [classId] in try await $0.cardMenuChose(classId, id: card.id, line: line, isSure: $1) }
     }
-    return nil
   }
 
   /// As the student picked in the class list, or the first.
@@ -122,13 +120,6 @@ extension AssignmentsModel {
     }
   }
 
-  // MARK: Today's FullVision, for what isn't built here yet
-
-  func today(open card: Rules.WorkCard) -> URL { today(URLQueryItem(name: "open", value: card.id.rawValue)) }
-
-  private func today(_ more: URLQueryItem...) -> URL {
-    Today.at("/assignments", [URLQueryItem(name: "course", value: classId.rawValue)] + more)
-  }
 }
 
 /// The page Class Results is beside, for its buttons.

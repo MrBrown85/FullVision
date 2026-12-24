@@ -1,9 +1,7 @@
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { use, useEffect, useRef } from 'react';
-import { textOf } from '../data-api/check.ts';
-import { classIdNow } from '../data-api/classes.ts';
 import type { AssessmentId, ClassId, QuestionId, StudentId } from '../data-api/ids.ts';
-import { assessmentIdNow, toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
+import { assessmentIdNow } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -17,19 +15,11 @@ import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import {
-  ADD_WORK_PAGE,
-  editAt,
-  NEW_ASSESSMENT_PAGE,
-  printAt,
-  quizAt,
-  STARTERS_PAGE,
-  studentAt,
-  todayAt,
-} from './pages.ts';
+import { addWorkAt, editAt, NEW_ASSESSMENT_PAGE, printAt, quizAt, STARTERS_PAGE, studentAt } from './pages.ts';
 import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
+import { useLinkedClass } from './useLinkedClass.ts';
 import { useMessages } from './useMessages.ts';
 import { forWork, usePrintRubrics } from './usePrintRubrics.tsx';
 import { usePicking } from './usePicked.tsx';
@@ -40,49 +30,34 @@ import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
 import { useWorkWall } from './useWorkWall.tsx';
 
-/** The words another page, and today's FullVision, put in the address: `?open=<id>`, `?student=<id>`, `?show=tograde`. With
-    `open`, `wall=1` has its Work Wall open, and `groups=1` the groups asking on it. */
-const SHOWS: Readonly<Record<string, WorkShow>> = {
+/** Show, by the words an address has for it. */
+const SHOWS = {
   tograde: 'toGrade',
   submitted: 'submitted',
   notin: 'notIn',
   toreturn: 'toReturn',
-};
+} as const satisfies Readonly<Record<string, WorkShow>>;
 
 /** The Assignments of the open class. Another class, or another link, starts it afresh. */
 export function AssignmentsPage() {
-  const asked: Readonly<Record<string, unknown>> = useSearch({ strict: false });
-  const edit = textOf(asked['edit']);
+  const { course, open, show, student, print, edit, wall, groups } = useSearch({ from: '/frame/assignments' });
   const classId = useDoor(openClassId);
   useTitle('FullVision — Assignments');
   // The calendar keeps its month from class to class, until the page is left.
   useEffect(() => forgetMonth, []);
-  const [course, open, show, student, print, wall, groups] = [
-    'course',
-    'open',
-    'show',
-    'student',
-    'print',
-    'wall',
-    'groups',
-  ].map(name => textOf(asked[name]));
-  useEffect(() => {
-    if (!course) return;
-    const named = classIdNow(toClassId(course));
-    if (named !== openClassId()) openClass(named).catch(reportError);
-  }, [course]);
+  useLinkedClass(course);
   // A link to the work's form, as today's pages write it.
-  if (edit) return <Navigate to={NEW_ASSESSMENT_PAGE} search={{ edit, ...(course && { course }) }} replace />;
+  if (edit) return <Navigate to={NEW_ASSESSMENT_PAGE} search={{ edit, course }} replace />;
   return (
     classId && (
       <ClassAssignments
         key={[classId, open, show, student, print, wall, groups].join('|')}
         classId={classId}
-        open={open ? assessmentIdNow(toAssessmentId(open)) : null}
-        show={SHOWS[show ?? ''] ?? null}
-        student={student ? toStudentId(student) : null}
+        open={open ? assessmentIdNow(open) : null}
+        show={show ? SHOWS[show] : null}
+        student={student ?? null}
         over={wall ? 'wall' : groups ? 'groups' : null}
-        print={print ? assessmentIdNow(toAssessmentId(print)) : null}
+        print={print ? assessmentIdNow(print) : null}
       />
     )
   );
@@ -246,10 +221,9 @@ function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
     newPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId }).toString()}`,
     quizPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, quiz: '1' }).toString()}`,
     editPage: edit => editAt(classId, edit),
-    // Its form has the classes to copy it to.
-    copyPage: edit => editAt(classId, edit),
-    addWorkPage: assessment => `${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`,
-    todayPage: open => todayAt('/assignments', { course: classId, open }),
+    // Its form, at the classes to copy it to.
+    copyPage: edit => `${editAt(classId, edit)}&copy=1`,
+    addWorkPage: assessment => addWorkAt(classId, assessment),
     go: href => (href.startsWith('/') ? go(href) : location.assign(href)),
   };
 }

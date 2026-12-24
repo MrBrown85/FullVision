@@ -43,16 +43,39 @@
 }
 
 .pick {
+  display: flex;
   flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   min-width: 0;
   height: 32px;
-  padding: 0 var(--space-2);
-  overflow: hidden;
+  padding: 0 var(--space-1);
   border-radius: 7px;
   font-size: var(--text-base);
   font-weight: 500;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Where it doesn't fit (useShortNames.ts). A rubric's own level has no short name: its number stands alone. */
+.name[data-short] {
+  overflow: visible;
+  font-size: 0;
+}
+
+.name[data-short]::after {
+  font-size: var(--text-base);
+  content: attr(data-name);
+}
+
+/* On a phone even a short name with its − and + needs more than its quarter. */
+.level[data-level]:has([data-short]) {
+  min-width: max-content;
 }
 
 .pick:disabled {

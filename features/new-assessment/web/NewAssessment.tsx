@@ -35,8 +35,8 @@ export function NewAssessment(props: {
   /** The quiz on it, in place of what students send. */
   readonly quiz: QuizOn;
   readonly categoriesPage: string;
-  /** A press on a link to today's FullVision. */
-  readonly onOut: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** A press on the link there. The form is kept for the way back. */
+  readonly onCategories: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { form, onLeave, onSaved, quiz } = props;
   const page = useRef<HTMLElement>(null);
@@ -48,9 +48,9 @@ export function NewAssessment(props: {
       .catch(reportError);
   };
   useFormKeys(page, isMore => save(form.editing ? 'save' : isMore ? 'another' : 'create'), onLeave);
-  const out = (href: string, words: string) => (
-    <a className={css['link']} href={href} onClick={props.onOut}>
-      {words}
+  const addCategories = (
+    <a className={css['link']} href={props.categoriesPage} onClick={props.onCategories}>
+      {LABELS.addCategories}
     </a>
   );
   return (
@@ -58,7 +58,7 @@ export function NewAssessment(props: {
       <div className={css['scroll']}>
         <div className={css['form']}>
           <Head form={form} />
-          <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
+          <Details form={form} addCategories={addCategories} />
           <Scoring form={form} pointsSetBy={quiz.pointsSetBy} />
           <Competencies form={form} />
           {quiz.card ?? <StudentWork form={form} />}

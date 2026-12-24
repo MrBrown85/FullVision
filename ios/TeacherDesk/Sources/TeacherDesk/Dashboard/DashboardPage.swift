@@ -50,6 +50,8 @@ struct DashboardPage: View {
       }
     }
     .reads(desk.version) { try await model.read() }
+    // It never shows an archived class, which a student's page may have opened.
+    .task(id: desk.classId) { try? await desk.door.leaveArchived() }
     .foregroundStyle(Look.text)
     .overlay(alignment: .bottom) {
       if model.grading == nil, let grader = model.graded, let told = grader.told {

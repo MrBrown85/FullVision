@@ -1539,6 +1539,58 @@ describe('the work students sent', () => {
     expect([door.readWorkLoad(classId), host.asked('list_quiz')]).toEqual(['more', 21]);
   });
 
+  it('looks again by itself once the server gives the work again, slower each time it refuses', async () => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts, { list_course_submissions_since: () => null });
+    const { ctx, door, classId, look } = await openOn(host);
+    // The waits of the work alone, let go by hand: a class is asked for at the same pace.
+    const waits = [];
+    const { setTimeout: later } = ctx;
+    ctx.setTimeout = (run, ms, ...rest) =>
+      ms >= 15_000 && new Error().stack.includes('askLater') ? waits.push({ run, ms }) : later(run, ms, ...rest);
+    expect((await look())[0]).toBe('failed');
+    const said = [];
+    door.onChange(() => said.push(door.readWorkLoad(classId)));
+    const paces = [];
+    for (let i = 0; i < 5; i++) {
+      await until(() => waits.length === 1);
+      const asked = host.asked('list_course_submissions_since');
+      const [{ run, ms }] = waits.splice(0);
+      paces.push(ms / 1000);
+      // The last time it is allowed again. Nothing else changes, and nobody presses Try Again.
+      if (i === 4) Object.assign(host.answers, host.parts);
+      run();
+      await until(() => host.asked('list_course_submissions_since') === asked + 1);
+    }
+    expect(paces).toEqual([15, 30, 60, 120, 120]);
+    await until(() => door.readWorkLoad(classId) === 'ready');
+    // The page never went back to “loading” meanwhile, which would take Try Again from under the teacher.
+    expect(said).not.toContain('reading');
+    await settle(50);
+    expect(waits).toEqual([]);
+  });
+
+  it('is ready though the class is read again during the look, which puts the returned grades away', async () => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts);
+    const { ctx, door, classId } = await openOn(host);
+    const { request } = host;
+    const waiting = [];
+    host.request = (json, done, file) =>
+      json.includes('/rpc/list_quiz') ? waiting.push([json, done, file]) : request(json, done, file);
+    const said = [];
+    door.onChange(() => said.push(door.readWorkLoad(classId)));
+    const looked = door.lookForWork(classId);
+    await until(() => waiting.length > 0 && ctx._gradeReturnsLoaded(classId));
+    // The class's new scores have come, and their returned grades have not.
+    ctx._gradeScoresLoaded(classId);
+    host.request = request;
+    for (const each of waiting) request(...each);
+    await looked;
+    expect(said).not.toContain('failed');
+    expect(door.readWorkLoad(classId)).toBe('ready');
+  });
+
   it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {
     const [host, storage] = [workServer(), new Map()];
     Object.assign(host.answers, host.parts);

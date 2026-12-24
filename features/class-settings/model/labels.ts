@@ -14,8 +14,6 @@ export const LABELS = {
   failed: 'This Class Didn’t Load',
   tryAgain: 'Try Again',
   tryingAgain: 'Trying Again…',
-  notBuilt: 'This tab isn’t in the new FullVision yet.',
-  openInToday: 'Open It in Today’s FullVision',
 
   duplicateClass: 'Duplicate Class',
   downloadBackup: 'Download Class Backup',

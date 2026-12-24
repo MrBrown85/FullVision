@@ -35,7 +35,7 @@ export {
 export { readClassSheet } from '../web/macSheet.ts';
 export { cardNumberLeft } from './benchmark.ts';
 export { cardOrder, readOpenCard } from './card.ts';
-export { askForever } from '../model/deleting.ts';
+export { askForever, askRubricForever } from '../model/deleting.ts';
 export { cardMenuChose, moduleDeleteChosen } from './menu.ts';
 export { openWork, readWorkPage } from './page.ts';
 export { bringFrom, bringStarted, bringTicked, readBringShown, workBrought } from './bringIn.ts';

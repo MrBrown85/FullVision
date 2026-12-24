@@ -5,7 +5,6 @@ import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import { noteOpened, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { Card } from '../../../ui/Card.tsx';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -27,8 +26,7 @@ import { StudentsTab } from './StudentsTab.tsx';
 import type { Looking, Say, TabProps } from './TabProps.ts';
 import { TermsTab } from './TermsTab.tsx';
 
-/** The tabs built here. The others say so, and open today's. */
-const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = {
+const PANELS: Record<TabId, (props: TabProps) => ReactNode> = {
   details: DetailsTab,
   students: StudentsTab,
   'student-page': StudentPageTab,
@@ -52,17 +50,17 @@ interface Props {
   readonly onNew: () => void;
   /** The class on screen was taken away again: back to the open one. */
   readonly onGone: () => void;
-  readonly todayAt: (path: string, asks?: Readonly<Record<string, string>>) => string;
+  /** Where students open their page, and the help site is: "https://fullvision.ca". */
+  readonly site: string;
 }
 
 /** Class Settings, on one class. Looking at a class here opens it nowhere else. */
-export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
+export function ClassSettings({ of, tab, onGo, site, ...props }: Props) {
   const all = useDoor(() => String(readEveryClass().map(({ id }) => id)));
   // Again when the server's list brings a class this device didn't have.
   useEffect(() => {
     readClassesIn(of.id).catch(reportError);
   }, [of.id, all]);
-  const today = todayAt('/dashboard', { manage: tab, class: of.id });
   useEffect(() => noteOpened(of.id), [of.id]);
   const [looking, onLook] = useState<Looking>({ find: '', order: 'lastName' });
   const [isRestoring, setIsRestoring] = useState(false);
@@ -72,7 +70,7 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
   const onOpenStudent = (id: StudentId) => props.onOpenStudent(of.id, id);
   const onTab = (to: TabId) => onGo(of.id, to);
   const { onGuard, onStep } = props;
-  const given = { of, today, looking, onLook, ask, say, onOpenStudent, onTab, onGuard, onStep };
+  const given = { of, site, looking, onLook, ask, say, onOpenStudent, onTab, onGuard, onStep };
   return (
     <div className={css['page']}>
       <ClassList
@@ -186,7 +184,7 @@ function Line({ of }: { readonly of: ClassDetails }) {
 }
 
 function ClassTabs({ tab, ...given }: TabProps & { readonly tab: TabId }) {
-  const Built = BUILT[tab];
+  const Panel = PANELS[tab];
   return (
     <Tabs selectedKey={tab} onSelectionChange={key => given.onTab(tabOf(key))}>
       <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>
@@ -197,16 +195,7 @@ function ClassTabs({ tab, ...given }: TabProps & { readonly tab: TabId }) {
         ))}
       </TabList>
       <TabPanel id={tab} className={css['panel'] ?? ''} data-wide={WIDE.includes(tab) || undefined}>
-        {Built ? (
-          <Built {...given} />
-        ) : (
-          <Card title={classTabs().find(({ id }) => id === tab)?.name ?? ''}>
-            <p>{LABELS.notBuilt}</p>
-            <a className={css['link']} href={given.today}>
-              {LABELS.openInToday}
-            </a>
-          </Card>
-        )}
+        <Panel {...given} />
       </TabPanel>
     </Tabs>
   );

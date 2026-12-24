@@ -126,13 +126,13 @@ struct WorkCardPart: View {
         }
       }
       if let returns = leads?.returns {
-        Button(returns.label, systemImage: "paperplane") { _ = model.choose("return", on: card) }
+        Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
           .help(returns.tip)
           .accessibilityLabel("\(returns.label), \(card.title)")
       }
       if !card.asking.isEmpty, !card.isDraft { Button(card.asking) { model.over = .asking(card.id) } }
       if card.isDraft {
-        Button(Labels.assign) { _ = model.choose("assign", on: card) }
+        Button(Labels.assign) { model.choose("assign", on: card) }
           .buttonStyle(.borderedProminent)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
@@ -172,7 +172,7 @@ struct WorkCardPart: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       if card.isDraft {
-        Button(Labels.editAssessment) { _ = model.choose("edit", on: card) }
+        Button(Labels.editAssessment) { model.choose("edit", on: card) }
       } else {
         CardGrading(card: card, model: model)
       }
@@ -186,7 +186,6 @@ struct CardMenu: View {
   let card: Rules.WorkCard
   let groups: [[Rules.CardMenuLine]]
   let model: AssignmentsModel
-  @Environment(\.openURL) private var openURL
 
   private static let symbols = [
     "results": "chart.bar", "print": "printer", "viewAs": "eye", "addWork": "plus.rectangle.on.folder",
@@ -194,7 +193,7 @@ struct CardMenu: View {
     "workWall": "square.grid.2x2",
     "edit": "pencil",
     "duplicate": "plus.square.on.square", "copy": "doc.on.doc", "takeBack": "arrow.uturn.backward",
-    "assign": "paperplane", "unassign": "eye.slash", "today": "arrow.up.forward.app", "delete": "trash",
+    "assign": "paperplane", "unassign": "eye.slash", "delete": "trash",
   ]
 
   var body: some View {
@@ -212,7 +211,7 @@ struct CardMenu: View {
 
   private func button(_ line: Rules.CardMenuLine) -> some View {
     Button(role: line.isDanger ? .destructive : nil) {
-      if let page = model.choose(line.id, on: card) { openURL(page) }
+      model.choose(line.id, on: card)
     } label: {
       if let symbol = Self.symbols[line.id] { Label(line.name, systemImage: symbol) } else { Text(line.name) }
     }

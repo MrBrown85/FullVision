@@ -2,7 +2,7 @@
 // of it is the student's own words. An answer meant only for the teacher is `note`, and never among the rest.
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsIfAny, fieldsOf, listIfAny, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { CORE_COMPETENCIES } from '../shared/constants.ts';
@@ -85,7 +85,7 @@ const kindOf = (item: Fields): string => textOf(fieldsOf(item['q'])['kind']);
 /** An answer as the ready-made questionnaires keep it: words, or a list of choices. */
 function plainWords(value: unknown): string {
   const { text, json } = fieldsOf(value);
-  return textOf(text).trim() ? textOf(text) : listOf(json).map(textOf).join(', ');
+  return textOf(text).trim() ? textOf(text) : listIfAny(json).map(textOf).join(', ');
 }
 const saidIn = (item: unknown): string => plainWords(fieldsOf(item)['v']);
 
@@ -129,7 +129,7 @@ const PART: ReflectionPart = { heading: '', under: '', answers: [], steps: [] };
 /** A few short answers together, such as a Personal Shield, with the blanks shown. */
 function shieldOf(item: Fields): ReflectionPart {
   const labels = listOf(fieldsOf(fieldsOf(item['q'])['options'])['labels']).map(textOf);
-  const values = listOf(fieldsOf(item['v'])['json']).map(textOf);
+  const values = listIfAny(fieldsOf(item['v'])['json']).map(textOf);
   const heading = /shield/i.test(promptOf(item)) ? 'Personal Shield' : promptOf(item);
   const names = labels.length ? labels : values.map((_, at) => `Answer ${at + 1}`);
   return {
@@ -141,7 +141,7 @@ function shieldOf(item: Fields): ReflectionPart {
 
 function stepsOf(item: Fields): ReflectionPart {
   const { json, num } = fieldsOf(item['v']);
-  const { levels, why } = fieldsOf(json);
+  const { levels, why } = fieldsIfAny(json);
   const cores = listOf(fieldsOf(item['q'])['core_ids']).map(textOf);
   const one = (core: string): StepChosen => {
     const said = typeof why === 'object' ? textOf(fieldsOf(why)[core]) : textOf(why) || (core ? '' : saidIn(item));

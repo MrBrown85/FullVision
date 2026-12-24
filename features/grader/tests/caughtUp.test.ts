@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import { toAssessmentId } from '../../../data-api/ids.ts';
 import { caughtUp, runReturned } from '../model/caughtUp.ts';
-import type { GraderPlace, WhoShown } from '../model/queue.ts';
+import type { GraderPlace } from '../model/queue.ts';
 import { pieceBeside, stepsShown } from '../model/show.ts';
 import { ana, ben, cy, madeWork, madeDoor, madePlace } from './made.ts';
 
@@ -13,8 +13,8 @@ const door = (toGrade = [ana.id, ben.id, cy.id]) =>
     readAssessment: (_class, id) => (id === GONE ? null : { ...madeWork(), id, title: title(id) }),
     readReturnLists: () => ({ toReturn: [], returned: [], notIn: [], takesWork: true, toGrade }),
   });
-const run = {
-  show: 'toGrade' as WhoShown,
+const run: GraderPlace['run'] = {
+  show: 'toGrade',
   pieces: [
     { assessmentId: ESSAY, studentIds: [ana.id, ben.id] },
     { assessmentId: GONE, studentIds: [ana.id] },

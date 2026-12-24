@@ -76,7 +76,10 @@ test('shows a class from its saved copy at once, while the server says nothing (
     await page.reload();
     await expect(card(page, 'To Grade')).toContainText('To Grade4');
     await open();
-    await expect(page.locator('main a[href*="manage=details"]')).toHaveAttribute('href', new RegExp(`class=${other}$`));
+    await expect(page.locator('main a[href*="manage=details"]')).toHaveAttribute(
+      'href',
+      new RegExp(`course=${other}$`),
+    );
     await expect(roster(page).getByRole('listitem')).toHaveText([/Zane/]);
     expect(await page.locator('main').evaluate(main => main.inert)).toBe(true);
   }
@@ -306,7 +309,7 @@ for (const [when, picks, answers] of LATE)
       await expect(chosen(page)).toHaveValue(last.cid);
       await expect(main.locator('a[href^="/class-settings"]')).toHaveAttribute(
         'href',
-        new RegExp(`class=${last.cid}$`),
+        new RegExp(`course=${last.cid}$`),
       );
     };
     const comesAt = answers.lastIndexOf(picks.at(-1));
