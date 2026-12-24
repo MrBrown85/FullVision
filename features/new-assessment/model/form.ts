@@ -20,6 +20,7 @@ import { readHandouts } from '../../../data-api/handouts.ts';
 import { readWorkAsked } from '../../../data-api/workAsked.ts';
 import type { AssessmentDraft, FormLink, Stop } from './draft.ts';
 import { draftOf, firstDraft, NO_LINK, stopOf } from './draft.ts';
+import { isEachHeld, NOT_LOADED } from './each.ts';
 import { isWhole } from './ready.ts';
 import { rubricsFor } from './rubricChosen.ts';
 
@@ -125,6 +126,7 @@ function withMoved(draft: AssessmentDraft, now: (id: string) => string): Assessm
   const people = (ids: AssessmentDraft['together']['leftOut']) => ids.map(id => toStudentId(now(id)));
   return {
     ...draft,
+    each: Object.fromEntries(Object.entries(draft.each).map(([row, isOn]) => [now(row), isOn])),
     together: {
       ...together,
       leftOut: people(together.leftOut),
@@ -192,6 +194,7 @@ export const goneWords = (gone: readonly string[]): string =>
     (docs/decisions/2026-12-23-new-assessment-form.md). */
 export function stopOfForm(form: AssessmentForm): Stop | null {
   const stop = stopOf(form.classId, form.draft, form.editing && form.first);
+  if (!stop && isEachHeld(form)) return { at: 'each', words: NOT_LOADED };
   if (stop || !form.isRubricLost || form.draft.scoring !== 'rubric') return stop;
   return { at: 'rubric', words: goneWords(form.gone) };
 }

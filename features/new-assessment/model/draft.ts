@@ -1,6 +1,6 @@
 // An assessment as it is filled in: what it starts with, what each choice changes and what stops a save.
 import { readCategories } from '../../../data-api/assessments.ts';
-import type { AssessmentChoices, NewAssessment } from '../../../data-api/assessmentFields.ts';
+import type { WorkChoices, NewAssessment } from '../../../data-api/assessmentFields.ts';
 import { ALONE, FIRST_KIND } from '../../../data-api/assessmentFields.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
 import { readClass } from '../../../data-api/classes.ts';
@@ -9,7 +9,7 @@ import type { Rubric } from '../../../data-api/newAssessment.ts';
 import { newAssessmentId, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { WorkAsked } from '../../../data-api/workAsked.ts';
+import type { HandInAsked } from '../../../data-api/workAsked.ts';
 import { FIRST_WORK } from '../../../data-api/workAsked.ts';
 import type { Handout } from '../../../data-api/handouts.ts';
 import type { HandoutsDraft } from './handouts.ts';
@@ -21,7 +21,7 @@ import type { BlankRubric, MadeRubric } from './rubricChosen.ts';
 import { isWritten } from './rubricChosen.ts';
 import { isCloseEarly } from './studentWork.ts';
 
-export interface AssessmentDraft extends AssessmentChoices {
+export interface AssessmentDraft extends WorkChoices {
   /** The last day `assigned` held, which `due` follows. */
   readonly followed: string;
   /** Still on the scoring the last assessment had. */
@@ -31,7 +31,7 @@ export interface AssessmentDraft extends AssessmentChoices {
   /** The Factor while it is being typed, null when the box shows the one it has. */
   readonly factorTyped: string | null;
   /** What students are asked to send. */
-  readonly work: WorkAsked;
+  readonly work: HandInAsked;
   readonly handouts: HandoutsDraft;
   /** A rubric made for this work, saved with it. It is chosen while `rubricId` is its own. */
   readonly made: MadeRubric | null;
@@ -91,7 +91,7 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
 /** The form for work that is already there. */
 export function draftOf(
   { outOf, ...choices }: NewAssessment,
-  work: WorkAsked = FIRST_WORK,
+  work: HandInAsked = FIRST_WORK,
   list: readonly Handout[] = [],
 ): AssessmentDraft {
   const points = String((choices.scoring === 'points' && outOf) || 100);
@@ -125,8 +125,13 @@ export function isFilledIn(draft: AssessmentDraft, first: AssessmentDraft): bool
   return !isSame({ ...draft, isAsLast, followed, factorTyped, blank, handouts: { ...draft.handouts, link } }, first);
 }
 
+export interface DiscardQuestion {
+  readonly title: string;
+  readonly message: string;
+}
+
 /** Before it is left. `isEdit`: only the changes are lost. */
-export function discardQuestion(draft: AssessmentDraft, isEdit: boolean) {
+export function discardQuestion(draft: AssessmentDraft, isEdit: boolean): DiscardQuestion {
   const title = draft.title.trim();
   if (isEdit)
     return { title: LABELS.discardChanges, message: `Your changes to ${title || 'this assessment'} aren’t saved.` };
@@ -163,7 +168,8 @@ function isForNobody(classId: ClassId, { together }: AssessmentDraft): boolean {
 
 /** What stops a save, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'handouts' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'close' | 'form';
+  readonly at:
+    'title' | 'handouts' | 'students' | 'category' | 'rubric' | 'points' | 'each' | 'competencies' | 'close' | 'form';
   readonly words: string;
 }
 

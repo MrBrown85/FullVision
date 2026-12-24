@@ -20,13 +20,14 @@ export interface RubricLevel {
 export const MOST_LEVELS = RubricScale.MAX;
 export const LEAST_LEVELS = RubricScale.MIN;
 
-const nameOf = (level: number): string => PROF_LABELS[level] ?? '';
+/** Of the four every class has: "Proficient". */
+export const levelName = (level: number): string => PROF_LABELS[level] ?? '';
 
 /** In the class's own order, Extending first unless it says otherwise. Single-Point has one, for Proficient. */
 export function levelsOf(classId: ClassId, rubric: WholeRubric): readonly RubricLevel[] {
   const order = levelOrderFor(classId);
-  if (rubric.style === 'single_point') return [{ k: 3, name: nameOf(3), tone: 3, countsAs: '' }];
-  if (!rubric.levels) return order.map(k => ({ k, name: nameOf(k), tone: k, countsAs: '' }));
+  if (rubric.style === 'single_point') return [{ k: 3, name: levelName(3), tone: 3, countsAs: '' }];
+  if (!rubric.levels) return order.map(k => ({ k, name: levelName(k), tone: k, countsAs: '' }));
   const stored = toStored(rubric);
   return RubricScale.keys(stored, order).map(k => ({
     k,

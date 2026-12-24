@@ -2,7 +2,8 @@
 // The teacher's own is kept for them, in every class.
 import { noteChoice } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, LinkedTagId } from './ids.ts';
+import { toLinkedTagId } from './ids.ts';
 import './layer.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { getTagById } from '../shared/data-learning-map.ts';
@@ -12,19 +13,19 @@ import {
   saveCompetencyDescriptors,
 } from '../shared/data-rubrics.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
-import type { ByLevel, WholeRubric } from './wholeRubric.ts';
+import type { WholeRubric, WordsByLevel } from './wholeRubric.ts';
 import { toStored } from './wholeRubric.ts';
 
 const LEVELS = [4, 3, 2, 1] as const;
 
-const tagOf = (classId: ClassId, tagId: string) => fieldsOf(getTagById(classId, tagId));
+const tagOf = (classId: ClassId, tagId: LinkedTagId) => fieldsOf(getTagById(classId, tagId));
 
 /** A save that fails shows on the sync dot. */
 const send = (entries: Parameters<typeof saveCompetencyDescriptors>[0]): void =>
   void Promise.resolve<unknown>(saveCompetencyDescriptors(entries)).catch(() => {});
 
 /** Its words at each of the four levels. `tagId` is what the competency is stored as. */
-export function wordsFor(classId: ClassId, tagId: string): ByLevel<string> {
+export function wordsFor(classId: ClassId, tagId: LinkedTagId): WordsByLevel {
   const tag = tagOf(classId, tagId);
   return Object.fromEntries(LEVELS.map(level => [level, textOf(CompetencyWording.levelWording(tag, level).text)]));
 }
@@ -37,7 +38,7 @@ export interface OwnWords {
   readonly bank: string;
 }
 
-export function readOwnWords(classId: ClassId, tagId: string): readonly OwnWords[] {
+export function readOwnWords(classId: ClassId, tagId: LinkedTagId): readonly OwnWords[] {
   const tag = tagOf(classId, tagId);
   const own = fieldsOf(getCompetencyDescriptor(RubricDraft.competencyKey(tag)));
   return LEVELS.map(level => ({
@@ -50,7 +51,7 @@ export function readOwnWords(classId: ClassId, tagId: string): readonly OwnWords
 /** Empty words go back to the bank's. */
 export function saveOwnWords(
   classId: ClassId,
-  written: readonly { readonly tagId: string; readonly level: number; readonly text: string }[],
+  written: readonly { readonly tagId: LinkedTagId; readonly level: number; readonly text: string }[],
 ): void {
   const entries = written.map(({ tagId, level, text }) => ({
     key: RubricDraft.competencyKey(tagOf(classId, tagId)),
@@ -63,7 +64,7 @@ export function saveOwnWords(
 
 /** A rubric teaches the next one: the teacher's own words in a row with one competency are kept for it. */
 export function learnFrom(classId: ClassId, rubric: WholeRubric): void {
-  send(RubricDraft.savedEntries(toStored(rubric), id => tagOf(classId, id), getCompetencyDescriptor));
+  send(RubricDraft.savedEntries(toStored(rubric), id => tagOf(classId, toLinkedTagId(id)), getCompetencyDescriptor));
 }
 
 /** Fetches the bank's words and the teacher's own, once each. The words change when they come. */

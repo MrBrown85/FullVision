@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { readCategories } from '../../../data-api/assessments.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
-import { toCategoryId, toClassId, toCompetencyId, toRubricId } from '../../../data-api/ids.ts';
+import { toCategoryId, toClassId, toCompetencyId, toRubricId, toLinkedTagId } from '../../../data-api/ids.ts';
 import type { FormStart, Rubric } from '../../../data-api/newAssessment.ts';
 import { readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import {
@@ -45,7 +45,7 @@ beforeEach(() => {
   ]);
   vi.mocked(readClass).mockReturnValue({ id: CLASS, name: 'Science 8', gradingStyle: 'both', archived: false });
   vi.mocked(readChoosable).mockReturnValue(
-    [plan, ask].map(id => ({ id, storedAs: id, code: id, name: id, wording: '', colour: '' })),
+    [plan, ask].map(id => ({ id, storedAs: toLinkedTagId(id), code: id, name: id, wording: '', colour: '' })),
   );
 });
 

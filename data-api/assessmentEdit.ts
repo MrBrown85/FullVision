@@ -5,8 +5,7 @@ import { readWork, storedFrom, storedPiece, writePiece } from './assessmentField
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
-import { undoGrading } from './gradeMoves.ts';
-import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId } from './ids.ts';
 import './layer.ts';
 import { isDibelsScored, isPointsScored, isUnlinkedTag, scoreTagIds } from '../shared/constants.ts';
 import { hasScoreOrFeedback } from '../shared/data-scoring.ts';
@@ -65,24 +64,21 @@ function assignedToday(classId: ClassId, draft: Fields): Fields {
   return assigned.slice(0, 10) < today ? { ...piece, date: today, dateAssigned: today } : piece;
 }
 
-export type Edited =
-  | { readonly result: 'not allowed' | 'not found' }
-  /** `undo` takes back what moved grades. Null when nothing did. */
-  | { readonly result: 'saved'; readonly undo: ChangeId | null };
+export type Edited = 'saved' | 'not allowed' | 'not found';
 
 /** Saves it. The teacher has already been asked about any grade it moves (gradeMoves.ts). */
 export function saveEdit(classId: ClassId, edit: Edit): Edited {
-  if (!may(classId, 'edit')) return { result: 'not allowed' };
+  if (!may(classId, 'edit')) return 'not allowed';
   const before = storedPiece(classId, edit.id);
   const after = editedPiece(classId, edit);
-  if (!before || !after || !hasAll(classId, edit.now)) return { result: 'not found' };
+  if (!before || !after || !hasAll(classId, edit.now)) return 'not found';
   const held = structuredClone(before);
   if (!isSame(held, after)) {
     const { successCriteria: _old, ...written } = after;
     writePiece(classId, edit.id, written);
     carryOverall(classId, held, after);
   }
-  return { result: 'saved', undo: undoGrading(classId, held, after) };
+  return 'saved';
 }
 
 /** Work graded with one Overall level, then given competencies: a leftover Overall counts for nothing (calc.ts), so each

@@ -2,19 +2,26 @@
 import type { Edit } from '../../../data-api/assessmentEdit.ts';
 import { editedPiece, saveEdit } from '../../../data-api/assessmentEdit.ts';
 import { storedPiece } from '../../../data-api/assessmentFields.ts';
-import type { Move } from '../../../data-api/gradeMoves.ts';
-import { movesOf } from '../../../data-api/gradeMoves.ts';
-import { saveHandouts } from '../../../data-api/handouts.ts';
-import type { ChangeId, ClassId } from '../../../data-api/ids.ts';
+import type { AlsoNew } from '../../../data-api/newAssessment.ts';
 import { createAssessment } from '../../../data-api/newAssessment.ts';
+import { setEachRows } from '../../../data-api/eachStudent.ts';
+import type { Move } from '../../../data-api/gradeMoves.ts';
+import { movesOf, undoGrading } from '../../../data-api/gradeMoves.ts';
+import { saveHandouts } from '../../../data-api/handouts.ts';
+import type { AssessmentId, ChangeId, ClassId } from '../../../data-api/ids.ts';
+import { moveScoresTo, saveRubric, saveRubricBehind } from '../../../data-api/rubricSave.ts';
+import type { WholeRubric } from '../../../data-api/wholeRubric.ts';
 import { saveWorkAsked } from '../../../data-api/workAsked.ts';
 import type { AssessmentDraft, Stop } from './draft.ts';
 import { stopOf, workOf } from './draft.ts';
+import { eachQuestion, eachSettings, eachTicks, eachWords, hasEach } from './each.ts';
 import type { AssessmentForm } from './form.ts';
+import { withDraft } from './form.ts';
 import { withLink } from './handouts.ts';
 import { LABELS } from './labels.ts';
 import type { SaveQuestion } from './questions.ts';
-import { gradeChanged, gradeQuestion } from './questions.ts';
+import { gradeChanged, gradeQuestion, rubricQuestion } from './questions.ts';
+import { isBlankSaved, withBlankKept } from './rubricChosen.ts';
 
 /** The buttons at its foot. A Draft is only the teacher's until it is assigned. */
 export type SaveAs = 'create' | 'draft' | 'another' | 'save' | 'assign';
@@ -22,31 +29,47 @@ export type SaveAs = 'create' | 'draft' | 'another' | 'save' | 'assign';
 const REFUSED = { 'not found': LABELS.notFound, 'not allowed': LABELS.notAllowed } as const;
 
 /** Creates it, or says what stopped it. */
-export function draftCreated(classId: ClassId, draft: AssessmentDraft, isDraft = false): Stop | null {
+export function draftCreated(classId: ClassId, draft: AssessmentDraft, more: AlsoNew = {}): Stop | null {
   const stop = stopOf(classId, draft);
   if (stop) return stop;
-  const answer = createAssessment(classId, workOf(draft), { isDraft });
+  const answer = createAssessment(classId, workOf(draft), more);
   return answer === 'created' ? null : { at: 'form', words: REFUSED[answer] };
 }
 
 const editOf = ({ editing, first, draft }: AssessmentForm, as: SaveAs): Edit | null =>
   editing && { id: editing.id, was: workOf(first), now: workOf(draft), assigns: as === 'assign' };
 
-function movesIn(form: AssessmentForm, as: SaveAs): readonly Move[] {
+/** The work as it is stored, and as the save would leave it. Null for a new one. */
+function piecesOf(form: AssessmentForm, as: SaveAs) {
   const edit = editOf(form, as);
   const before = edit && storedPiece(form.classId, edit.id);
   const after = edit && editedPiece(form.classId, edit);
-  return before && after ? movesOf(form.classId, before, after) : [];
+  return before && after ? { before, after } : null;
 }
 
-/** What to ask before it is saved, one after another. A No to any writes nothing at all. */
-export function questionsBefore(form: AssessmentForm, as: SaveAs): readonly SaveQuestion[] {
-  const question = gradeQuestion(form.first.title, movesIn(form, as));
-  return question ? [question] : [];
+function movesIn(form: AssessmentForm, as: SaveAs): readonly Move[] {
+  const pieces = piecesOf(form, as);
+  return pieces ? movesOf(form.classId, pieces.before, pieces.after) : [];
+}
+
+/** The form a save goes by: a rubric being written is its own now. */
+export const settled = (form: AssessmentForm): AssessmentForm =>
+  isBlankSaved(form.draft) ? withDraft(form, withBlankKept(form.draft)) : form;
+
+/** What to ask before it is saved, one after another. A No to any writes nothing at all. `form` is settled. */
+export function questionsBefore(form: AssessmentForm, was: AssessmentForm, as: SaveAs): readonly SaveQuestion[] {
+  const pieces = piecesOf(form, as);
+  const isNewRubric = form.draft.rubricId !== was.draft.rubricId;
+  return [
+    isNewRubric && rubricQuestion(form),
+    pieces && eachQuestion(form, pieces.after),
+    gradeQuestion(form.first.title, movesIn(form, as)),
+  ].flatMap(question => question || []);
 }
 
 export interface Saved {
   readonly stop: Stop | null;
+  readonly id: AssessmentId;
   /** What it did to grades. '' for nothing. */
   readonly words: string;
   /** Takes back what moved grades, and not the rest of the save. */
@@ -55,25 +78,60 @@ export interface Saved {
   readonly lost: Promise<readonly string[]>;
 }
 
-const NOTHING_LOST = Promise.resolve([]);
-const stopped = (stop: Stop): Saved => ({ stop, words: '', undo: null, lost: NOTHING_LOST });
+/** A rubric written here starts pair and group work as this work does. A copy keeps what it was copied with. */
+function rubricToSave(form: AssessmentForm): WholeRubric | null {
+  const { made, rubricId, scoring } = form.draft;
+  if (!made || scoring !== 'rubric' || made.rubric.id !== rubricId) return null;
+  if (made.keepsEach || !hasEach(form)) return made.rubric;
+  const on = eachTicks(form).filter(({ isOn }) => isOn);
+  return {
+    ...made.rubric,
+    rows: made.rubric.rows.map(row => ({ ...row, isEach: on.some(({ id }) => id === row.id) })),
+  };
+}
 
-/** Saves it, once every question is answered. */
-export function formSaved(form: AssessmentForm, as: SaveAs): Saved {
-  const { classId, draft } = form;
-  const edit = editOf(form, as);
-  const id = edit?.id ?? draft.id;
-  const keepHandouts = () => saveHandouts(classId, id, form.first.handouts.list, withLink(draft.handouts).list);
-  if (!edit) {
-    const stop = draftCreated(classId, draft, as === 'draft');
-    if (stop) return stopped(stop);
-    saveWorkAsked(classId, id, draft.work, draft.together.way, { way: null, due: '' });
-    return { stop, words: '', undo: null, lost: keepHandouts() };
+/** Saves the rubric made for it. Scores that follow a copy need the server's ids, so only then is it waited for: any other
+    goes behind, and the work takes its lasting id when that comes. */
+async function withRubricSaved(form: AssessmentForm): Promise<{ form: AssessmentForm; saved: WholeRubric | null }> {
+  const { classId, draft, editing } = form;
+  const rubric = rubricToSave(form);
+  if (!rubric) return { form, saved: null };
+  if (!draft.made?.from || !editing?.scored) {
+    saveRubricBehind(classId, rubric);
+    return { form, saved: null };
   }
-  const words = gradeChanged(form.first.title, movesIn(form, as));
-  const answer = saveEdit(classId, edit);
-  if (answer.result !== 'saved') return stopped({ at: 'form', words: REFUSED[answer.result] });
-  const was = { way: form.first.together.way, due: form.first.due };
-  saveWorkAsked(classId, id, draft.work, draft.together.way, was);
-  return { stop: null, words, undo: answer.undo, lost: keepHandouts() };
+  const saved = await saveRubric(classId, rubric);
+  return { form: { ...form, draft: { ...draft, rubricId: saved.id } }, saved };
+}
+
+/** Saves it, once every question is answered. `form` is settled. */
+export async function formSaved(form: AssessmentForm, as: SaveAs, more: AlsoNew = {}): Promise<Saved> {
+  const { classId, draft, first, editing } = form;
+  const id = editing?.id ?? draft.id;
+  const stopped = (stop: Stop): Saved => ({ stop, id, words: '', undo: null, lost: Promise.resolve([]) });
+  const stop = stopOf(classId, draft, editing && first);
+  if (stop) return stopped(stop);
+  const [settings, ticks] = [eachSettings(form), eachTicks(form)];
+  const { form: ready, saved } = await withRubricSaved(form);
+  const pieces = piecesOf(ready, as);
+  const edit = editOf(ready, as);
+  if (edit) {
+    const answer = saveEdit(classId, edit);
+    if (answer !== 'saved') return stopped({ at: 'form', words: REFUSED[answer] });
+    if (saved && draft.made?.from)
+      moveScoresTo(classId, id, { rubric: draft.made.rubric, from: draft.made.from }, saved);
+  } else {
+    const refused = draftCreated(classId, ready.draft, { ...more, isDraft: as === 'draft' });
+    if (refused) return stopped(refused);
+  }
+  const rows = setEachRows(classId, id, settings);
+  saveWorkAsked(classId, id, draft.work, draft.together.way, {
+    way: editing && first.together.way,
+    due: editing ? first.due : '',
+  });
+  const moves = pieces ? movesOf(classId, pieces.before, pieces.after) : [];
+  const words = [gradeChanged(first.title, moves), eachWords(classId, rows.back, ticks)].filter(Boolean).join(' ');
+  const undo = pieces && words ? undoGrading(classId, pieces.before, pieces.after, rows.takeBack) : null;
+  const lost = saveHandouts(classId, id, first.handouts.list, withLink(draft.handouts).list);
+  return { stop: null, id, words, undo, lost };
 }

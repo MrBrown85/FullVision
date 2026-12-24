@@ -22,6 +22,8 @@ import {
 } from './helpers/pin-save-paths.js';
 import { noteChoice } from '../data-api/changes.ts';
 import { readGrade } from '../data-api/grades.ts';
+import { copyRubric, moveScoresTo } from '../data-api/rubricSave.ts';
+import { readWholeRubric } from '../data-api/wholeRubric.ts';
 import { undoChange } from '../data-api/undo.ts';
 import { createAssessment, readFormStart } from '../data-api/newAssessment.ts';
 import { withAssigned } from '../features/new-assessment/model/draft.ts';
@@ -509,13 +511,13 @@ function editToday(choices) {
   byToday(choices);
 }
 /** The same by the new one, for a teacher who says yes to whatever it asks. Answers with what it asked. */
-function editNew(choices) {
+async function editNew(choices) {
   let form = openEdit(CID, OLD);
   if (choices.assigned !== undefined) form = withDraft(form, withAssigned(form.draft, choices.assigned, false));
   const { assigned: _assigned, ...rest } = choices;
   form = withDraft(form, { ...form.draft, ...rest });
-  const asked = questionsBefore(form, 'save');
-  const saved = formSaved(form, 'save');
+  const asked = questionsBefore(form, form, 'save');
+  const saved = await formSaved(form, 'save');
   expect(saved.stop).toBeNull();
   return { asked, saved };
 }
@@ -536,7 +538,7 @@ describe.each(['proficiency', 'both'])('in a %s class, changing work already sco
       openToday(style);
       await settle();
       session.since();
-      make();
+      await make();
       await settle();
       const sent = session.since().filter(([name]) => name !== 'patch_teacher_preferences');
       const result = JSON.parse(JSON.stringify({ ...all(), sent }));
@@ -559,14 +561,53 @@ function gradesNow() {
   return STUDENTS.map(({ id }) => [studentGradeSummary(CID, id), getOverallProficiency(CID, id)]);
 }
 
-it('takes back only what moved grades, and leaves the rest of the save', () => {
+it('takes back only what moved grades, and leaves the rest of the save', async () => {
   openToday('both');
   const before = gradesNow();
-  const { asked, saved } = editNew({ title: 'Lab 2', factor: 3, categoryId: TASKS });
+  const { asked, saved } = await editNew({ title: 'Lab 2', factor: 3, categoryId: TASKS });
   expect(asked[0].title).toBe('Change How This Counts?');
   expect(getAssessments(CID)[0]).toMatchObject({ title: 'Lab 2', weight: 3, categoryId: TASKS });
   undoChange(saved.undo);
   expect(getAssessments(CID)[0]).toMatchObject({ title: 'Lab 2', categoryId: TESTS });
   expect(getAssessments(CID)[0].weight).toBeUndefined();
   expect(gradesNow()).toEqual(before);
+});
+
+it('moves an assessment’s marks to the copy made for it, and leaves other work on the first rubric (T24)', async () => {
+  const other = {
+    id: U(35),
+    title: 'Other',
+    tagIds: [P1, L1],
+    categoryId: TESTS,
+    date: '2026-09-11',
+    rubricId: SCORED,
+  };
+  const mark = (assessmentId, tagId, score) => ({ id: uid(), assessmentId, tagId, score, date: '2026-09-10' });
+  const [A, B] = [U(91), U(92)];
+  const rubrics = [{ id: SCORED, name: 'Lab Report', criteria: [criterion(A, [P1]), criterion(B, [L1])] }];
+  const work = { id: OLD, title: 'Lab', tagIds: [P1, L1], categoryId: TESTS, date: '2026-09-10', rubricId: SCORED };
+  const [ava] = STUDENTS;
+  const scores = { [ava.id]: [mark(OLD, A, 3), mark(OLD, B, 2), mark(U(35), A, 4)] };
+  openToday('both', {}, { rubrics, assessments: [work, other], scores });
+  await settle();
+  const { rubric, from } = copyRubric(readWholeRubric(CID, SCORED), 'Lab Report · Lab');
+  const kept = { ...rubric, rows: [...rubric.rows].reverse() };
+  let form = openEdit(CID, OLD);
+  form = withDraft(form, { ...form.draft, made: { rubric: kept, from, keepsEach: true }, rubricId: rubric.id });
+  // The server's names for the copy's rows, which the test's stand-in for it doesn't read back.
+  const ids = { [kept.rows[0].id]: U(95), [kept.rows[1].id]: U(96) };
+  const { rows } = kept;
+  moveScoresTo(
+    CID,
+    OLD,
+    { rubric: kept, from },
+    { ...kept, id: U(97), rows: rows.map(row => ({ ...row, id: ids[row.id] })) },
+  );
+  const marks = getScores(CID)[ava.id].map(({ assessmentId, tagId, score }) => [assessmentId, tagId, score]);
+  expect(marks).toEqual([
+    [OLD, U(96), 3],
+    [OLD, U(95), 2],
+    [U(35), A, 4],
+  ]);
+  expect(form.draft.competencyIds).toEqual([SEC_P, SEC_L]);
 });

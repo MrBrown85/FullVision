@@ -30,7 +30,7 @@ export interface WorkTogether {
 }
 
 /** Everything the form fills in but Max Points, which it holds as typed. */
-export interface AssessmentChoices {
+export interface WorkChoices {
   /** From `newAssessmentId`, once for each form. */
   readonly id: AssessmentId;
   readonly title: string;
@@ -55,7 +55,7 @@ export interface AssessmentChoices {
   readonly together: WorkTogether;
 }
 
-export interface NewAssessment extends AssessmentChoices {
+export interface NewAssessment extends WorkChoices {
   /** For points alone. */
   readonly outOf: number | null;
 }
@@ -66,7 +66,7 @@ export const FIRST_KIND = 'written';
 export const ALONE: WorkTogether = { way: 'individual', leftOut: [], pairs: [], groups: [], groupCount: 4 };
 
 /** Showing the factored score means something only for points that count other than once. */
-export const mayShowFactored = ({ scoring, factor }: Pick<AssessmentChoices, 'scoring' | 'factor'>): boolean =>
+export const mayShowFactored = ({ scoring, factor }: Pick<WorkChoices, 'scoring' | 'factor'>): boolean =>
   scoring === 'points' && factor !== 1;
 
 function scoredAs({ scoring, outOf }: NewAssessment): Fields {

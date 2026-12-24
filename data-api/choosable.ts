@@ -2,8 +2,8 @@
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { readCompetencies } from './competencies.ts';
-import type { ClassId, CompetencyId } from './ids.ts';
-import { toCompetencyId } from './ids.ts';
+import type { ClassId, CompetencyId, LinkedTagId } from './ids.ts';
+import { toCompetencyId, toLinkedTagId } from './ids.ts';
 import './layer.ts';
 import { getSections } from '../shared/data-learning-map.ts';
 import { cssColor } from '../shared/data-utilities.ts';
@@ -11,8 +11,7 @@ import { cssColor } from '../shared/data-utilities.ts';
 /** A competency an assessment can be linked to, in its folder's order. */
 export interface Choosable {
   readonly id: CompetencyId;
-  /** The tag an assessment stores for it, which is not always its own id. */
-  readonly storedAs: string;
+  readonly storedAs: LinkedTagId;
   readonly code: string;
   readonly name: string;
   readonly wording: string;
@@ -28,7 +27,7 @@ export const readChoosable = kept((classId: ClassId): readonly Choosable[] => {
     if (!tag['id']) return [];
     return {
       id: toCompetencyId(id),
-      storedAs: textOf(tag['id']),
+      storedAs: toLinkedTagId(tag['id']),
       code: textOf(tag['code']) || textOf(tag['id']),
       name: textOf(tag['label']) || textOf(tag['shortName']) || name,
       wording: textOf(tag['text']) || textOf(tag['source_text']) || textOf(section['name']),

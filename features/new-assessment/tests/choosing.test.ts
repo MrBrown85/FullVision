@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
-import { toCompetencyId, toFolderId } from '../../../data-api/ids.ts';
+import { toCompetencyId, toFolderId, toLinkedTagId } from '../../../data-api/ids.ts';
 import type { Choosable } from '../../../data-api/choosable.ts';
 import { chosenWords, foldersShown } from '../model/choosing.ts';
 
@@ -8,9 +8,16 @@ const plan = toCompetencyId('plan');
 const ask = toCompetencyId('ask');
 const listen = toCompetencyId('listen');
 const ALL: readonly Choosable[] = [
-  { id: plan, storedAs: 'PL', code: 'PL', name: 'Plan', wording: 'Choose how to investigate.', colour: '' },
-  { id: ask, storedAs: 'QU', code: 'QU', name: 'Ask', wording: 'Ask questions.', colour: '' },
-  { id: listen, storedAs: 'LI', code: 'LI', name: 'Listen', wording: 'Hear others out.', colour: '' },
+  {
+    id: plan,
+    storedAs: toLinkedTagId('PL'),
+    code: 'PL',
+    name: 'Plan',
+    wording: 'Choose how to investigate.',
+    colour: '',
+  },
+  { id: ask, storedAs: toLinkedTagId('QU'), code: 'QU', name: 'Ask', wording: 'Ask questions.', colour: '' },
+  { id: listen, storedAs: toLinkedTagId('LI'), code: 'LI', name: 'Listen', wording: 'Hear others out.', colour: '' },
 ];
 const IN_FOLDERS: ClassCompetencies = {
   folders: [

@@ -1,18 +1,16 @@
-import { useId, useRef } from 'react';
-import { readFormStart, readRubrics } from '../../../data-api/newAssessment.ts';
-import type { RubricId } from '../../../data-api/ids.ts';
+import { useId } from 'react';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Field } from '../../../ui/Field.tsx';
-import { Labelled } from '../../../ui/Labelled.tsx';
-import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { factorStepped, factorTyped } from '../model/factor.ts';
 import { LABELS } from '../model/labels.ts';
 import { pointsFrom } from '../model/points.ts';
-import { rubricName, scoringWays } from '../model/scoring.ts';
+import { scoringWays } from '../model/scoring.ts';
 import css from './NewAssessment.module.css';
+import { CompetencyRubric } from './rubric/CompetencyRubric.tsx';
+import { RubricPart } from './rubric/RubricPart.tsx';
 import own from './Scoring.module.css';
 import type { Form } from './useNewAssessment.tsx';
 import { Worth } from './Worth.tsx';
@@ -40,7 +38,10 @@ export function Scoring({ form }: { readonly form: Form }) {
       }
     >
       {draft.isAsLast && <p className={css['hint']}>{LABELS.asLast}</p>}
-      {draft.scoring === 'rubric' && <RubricChoice form={form} />}
+      {(draft.scoring === 'competencies' || (draft.scoring === 'rubric' && !draft.rubricId)) && (
+        <CompetencyRubric form={form} />
+      )}
+      {draft.scoring === 'rubric' && <RubricPart form={form} />}
       {draft.scoring === 'points' && <Points form={form} />}
       {draft.scoring === 'competencies' && <p className={css['hint']}>{LABELS.eachScored}</p>}
       {draft.scoring === 'dibels' && <p className={css['hint']}>{LABELS.aboutDibels}</p>}
@@ -66,50 +67,6 @@ function Factor({ form }: { readonly form: Form }) {
         onLeave={() => change({ factorTyped: null })}
         onStep={by => change(now => factorStepped(now, by))}
       />
-    </div>
-  );
-}
-
-function RubricChoice({ form }: { readonly form: Form }) {
-  const { classId, draft, change } = form;
-  const rubrics = useDoor(() => readRubrics(classId));
-  const { lastRubricId } = useDoor(() => readFormStart(classId));
-  const box = useRef<HTMLDivElement>(null);
-  const last = rubrics.find(({ id }) => id === lastRubricId);
-  const choose = (id: RubricId | '') => change({ rubricId: id || null });
-  const takeLast = (id: RubricId) => {
-    choose(id);
-    box.current?.querySelector('select')?.focus(); // the button goes, and the keyboard with it
-  };
-  const again = last && !draft.rubricId && (
-    <p className={css['hint']}>
-      {LABELS.lastUsed} <b>{last.name}</b>{' '}
-      <button type="button" className={css['link']} onClick={() => takeLast(last.id)}>
-        {LABELS.useAgain}
-      </button>
-    </p>
-  );
-  return (
-    <div ref={box} className={own['settings']}>
-      <Labelled
-        label={LABELS.rubric}
-        problem={form.problemAt('rubric')}
-        hint={form.isWhole && !rubrics.length && LABELS.noRubrics}
-      >
-        {said => (
-          <Picker<RubricId | ''>
-            {...said}
-            label={LABELS.rubric}
-            choices={[
-              { id: '', name: LABELS.noRubric },
-              ...rubrics.map(each => ({ id: each.id, name: rubricName(each) })),
-            ]}
-            chosen={draft.rubricId ?? ''}
-            onChoose={choose}
-          />
-        )}
-      </Labelled>
-      {again}
     </div>
   );
 }

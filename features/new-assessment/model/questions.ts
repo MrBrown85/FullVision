@@ -12,7 +12,7 @@ export interface SaveQuestion {
   readonly yes: string;
 }
 
-const MOVES_GRADES = 'This changes students’ grades. You can undo it.';
+export const MOVES_GRADES = 'This changes students’ grades. You can undo it.';
 
 const TITLES: Readonly<Record<Move['what'], string>> = {
   factor: 'Change the Factor?',
@@ -72,7 +72,12 @@ export function scoringQuestion(form: AssessmentForm, next: NewScoring): SaveQue
   const { scoring, rubricId } = form.draft;
   const keepsScores =
     next === scoring || (isByLevel(next) && isByLevel(scoring) && !(scoring === 'rubric' && rubricId));
-  if (!form.editing?.scored || keepsScores) return null;
+  return keepsScores ? null : toRubricQuestion(form);
+}
+
+/** Before work scored by competency is given a rubric of its own rows. */
+export function toRubricQuestion(form: AssessmentForm): SaveQuestion | null {
+  if (!form.editing?.scored) return null;
   return {
     title: 'Change the Scoring?',
     message: `${titleOf(form)} has scores for ${countOf(form.editing.scored, 'student')}. They were given in the current scoring and count differently once you save a new one.`,
