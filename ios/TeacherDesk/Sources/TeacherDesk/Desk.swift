@@ -76,6 +76,7 @@ public final class Desk {
     account: Account, store: Store, demo: Store, resources: Bundle = .main,
     connection: AsyncStream<Bool> = Desk.connection()
   ) {
+    BoxKeeper.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     makeEngine = { store in
       Engine(

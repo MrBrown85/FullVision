@@ -10,7 +10,7 @@ Every line, and the facts in the questions, had a second reading against the cod
 
 **Its tests:** `e2e/new-grader*.spec.js`, `features/grader/tests/*.ts`, `tests/grader-same-as-today.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/Grader*.swift`.
 
-**Not fixed on the Mac, and first to fix before any Mac build reaches a teacher:** typing in the Grader can lose a letter or put it in another window. With another window holding the keyboard, the first key is lost (10 of 10 in `GraderLostKeysTests`). Once in three runs beside other suites, a letter typed in the Grader landed in another window's box that a test had opened. Whether a teacher can meet either is not known yet.
+**Fixed on the Mac, and still to be tried by hand before any Mac build reaches a teacher:** after a box in another window had the keyboard, the first key typed in the Grader was lost. When a window comes back to the front, the box that had the keyboard now has it again, on every page, with the caret where it was (`ios/TeacherDesk/Sources/TeacherDesk/Frame/BoxKeeper.swift`; `GraderLostKeysTests`). Once in three runs beside other suites, a letter typed in the Grader landed in another window's box that a test had opened. That has been seen since only when a test's windows are never told they are in front, so it is taken for a fault of the tests. The tests' app is never truly in front, so Colin's own try, in his first real build, is still to come.
 
 A class **holds grades** when its students have their page and Return Grades is When I Return Them. The other choice is As Soon As I Save.
 
