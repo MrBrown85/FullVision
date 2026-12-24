@@ -5,7 +5,11 @@ import { kept, rowKeyOf } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { studentIdNow, toStudentId } from './ids.ts';
-import { BC_DESIGNATIONS, fullName, getStudents, PRONOUNS_OPTIONS, saveStudents, sortStudents } from './layer.ts';
+import './layer.ts';
+import { BC_DESIGNATIONS, PRONOUNS_OPTIONS } from '../shared/constants.ts';
+import { getStudents, saveStudents } from '../shared/data-roster.ts';
+import { sortStudents } from '../shared/data-shape-upgrades.ts';
+import { fullName } from '../shared/data-utilities.ts';
 import type { Designation } from './students.ts';
 import { toDesignations } from './students.ts';
 

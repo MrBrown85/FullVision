@@ -3,6 +3,8 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, BulletinId, ClassId } from './ids.ts';
 import { toAssessmentId, toBulletinId } from './ids.ts';
+import './layer.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
 import {
   _bltOnServer,
   BULLETIN_REFRESH_MS,
@@ -10,15 +12,13 @@ import {
   bulletinReactionText,
   bulletinSeenText,
   bulletinsState,
-  getAssessments,
   getBulletins,
   getBulletinsMeta,
-  getReturnSettings,
-  getStudentPageOptions,
-  getTodayStr,
-  loadStudentPageOptions,
   refreshBulletins as askServer,
-} from './layer.ts';
+} from '../shared/data-bulletins.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getStudentPageOptions, loadStudentPageOptions } from '../shared/data-reflect.ts';
+import { getTodayStr } from '../shared/data-utilities.ts';
 import { isSame } from './same.ts';
 import { readStudents } from './students.ts';
 

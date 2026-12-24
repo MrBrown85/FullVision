@@ -3,14 +3,10 @@ import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import {
-  DIBELS_LEVELS,
-  DIBELS_PERIOD_NAMES,
-  DIBELS_PERIODS,
-  dibelsClassResults,
-  formatPoints,
-  levelBands,
-} from './layer.ts';
+import './layer.ts';
+import { dibelsClassResults, levelBands } from '../shared/calc.ts';
+import { DIBELS_LEVELS, DIBELS_PERIOD_NAMES, formatPoints } from '../shared/constants.ts';
+import { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';
 

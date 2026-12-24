@@ -3,20 +3,15 @@ import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from './ids.ts';
 import { toCheckId, toRowId } from './ids.ts';
-import {
-  _isUuid,
-  getRubricById,
-  getRubricCheckIds,
-  getTagById,
-  Grader,
-  levelOrderFor,
-  normalizeScoreMod,
-  PROF_CODES,
-  RubricChecks,
-  rubricStyle,
-  RubricScale,
-  scoreKeyInfo,
-} from './layer.ts';
+import './layer.ts';
+import { levelOrderFor, normalizeScoreMod, PROF_CODES } from '../shared/constants.ts';
+import { getTagById } from '../shared/data-learning-map.ts';
+import { scoreKeyInfo } from '../shared/data-lookups.ts';
+import { getRubricById, getRubricCheckIds, rubricStyle } from '../shared/data-rubrics.ts';
+import { _isUuid } from '../shared/data-utilities.ts';
+import { Grader } from '../shared/grader.ts';
+import { RubricChecks } from '../shared/rubric-checks.ts';
+import { RubricScale } from '../shared/rubric-scale.ts';
 import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setLevel } from './marks.ts';
 import { readAssessment } from './assessments.ts';
