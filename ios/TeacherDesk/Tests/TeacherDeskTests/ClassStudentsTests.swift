@@ -32,12 +32,12 @@ struct ClassStudentsTests {
     let list = ClassListFile(model.desk, model.classId)
     await list.take(
       try file(
-        "Student Number,First Name,Last Name\n\(known.number),Renamed,\(known.lastName)\n99001,Priya,Kaur\n99002,Leo,Martin\n"
+        "Student Number,First Name,Last Name\n\(known.number),Renamed,\(known.lastName)\n99001,Zephyrine,Quill\n99002,Barnaby,Finch\n"
       ))
     let review = try #require(list.review)
     await review.read()
     let shown = try #require(review.shown)
-    #expect(shown.added.map(\.firstName) == ["Priya", "Leo"] && shown.renamed.map(\.was) == [known.fullName])
+    #expect(shown.added.map(\.firstName) == ["Zephyrine", "Barnaby"] && shown.renamed.map(\.was) == [known.fullName])
     #expect(shown.missing.count == rows.count - 1 && shown.missing.allSatisfy { !$0.isOn })
     review.tick([try #require(shown.added.last).key], false)
     try await until { review.shown?.added.last?.isOn == false }
@@ -47,8 +47,8 @@ struct ClassStudentsTests {
     model.imported = try #require(await review.save())
     try await model.read()
     let now = try #require(model.shown?.rows)
-    #expect(now.count == rows.count + 1 && now.contains { $0.firstName == "Priya" && model.isNew($0) })
-    #expect(!now.contains { $0.firstName == "Leo" } && now.first { $0.key == known.key }?.firstName == "Renamed")
+    #expect(now.count == rows.count + 1 && now.contains { $0.firstName == "Zephyrine" && model.isNew($0) })
+    #expect(!now.contains { $0.firstName == "Barnaby" } && now.first { $0.key == known.key }?.firstName == "Renamed")
     // A second press saves nothing more.
     #expect(model.imported?.addedIds.count == 1)
   }
@@ -77,17 +77,19 @@ struct ClassStudentsTests {
   func aGradeLevelThatMovesAGradeAsks() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let classId = try #require(desk.classId)
+    // Whose grades move is the rules' to say (tests/class-settings-moves.test.js). The sample class's never do by this.
     _ = try await desk.door.engine.call(
-      "saveCourseConfig('sci8', { ...getCourseConfig('sci8'), gradingSystem: 'letter' })")
+      """
+      globalThis.FullVisionRules = { ...FullVisionRules,
+        askGradeLevel: () => ({ title: 'Asks', words: ['3 students’ grades would change.'], yes: 'Change' }) }
+      """)
     let model = ClassSettingsModel(desk, classId)
     try await model.read()
     let was = try #require(model.details?.grade)
-    // Only a change that moves a grade proves anything.
-    let asks = try #require(try await desk.door.rules.askGradeLevel(classId, typed: "11"))
     model.boxes.binding(to: .grade, saved: was).wrappedValue = "11"
     await model.boxes.finish()
     try await model.read()
-    #expect(model.askingGrade?.asks == asks && model.details?.grade == was)
+    #expect(model.askingGrade?.asks.title == "Asks" && model.details?.grade == was)
     model.changeGrade(to: "11")
     try await until { model.details?.grade == "11" }
   }
