@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
 import { readClassState } from '../../../data-api/classes.ts';
-import { askForOlder, readToday } from '../../../data-api/classObservations.ts';
+import { readToday } from '../../../data-api/classObservations.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useUncovered } from '../../../data-api/useUncovered.ts';
@@ -33,7 +33,7 @@ function useOlder(classId: ClassId) {
   useEffect(() => {
     if (!isHere || asked.current === classId) return;
     asked.current = classId;
-    askForOlder(classId);
+    // Never asks.
   }, [classId, isHere]);
 }
 
