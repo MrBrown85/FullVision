@@ -304,8 +304,9 @@ extension GradebookFrameProofTests {
     }
   }
 
-  // A6: so is a score typed just as the page is left, before its box is up. Nothing here keeps the grid.
-  @Test func savesAScoreTypedAsThePageIsLeft() async throws {
+  // A6: so is a score typed just as the page is left, or the tab changed, before its box is up. Nothing here keeps
+  // the grid.
+  @Test(arguments: ["page", "view"]) func savesAScoreTypedAsThePageIsLeft(when changed: String) async throws {
     let page = try await demo()
     defer { page.close() }
     let (desk, classId) = (page.desk, try #require(page.desk.classId))
@@ -319,10 +320,12 @@ extension GradebookFrameProofTests {
     }
     #expect(try await level() != 1)
     page.grid?.choose(Rules.Place(row: 0, column: Double(column)))
-    // The key has its turn only once the page has gone.
-    page.grid?.model.inTurn { try? await until { page.grid == nil } }
+    // The key has its turn only once the page has gone, or the tab has been pressed.
+    var isPressed = false
+    page.grid?.model.inTurn { try? await until { changed == "page" ? page.grid == nil : isPressed } }
     page.grid?.send(GridKey(name: "1"))
-    desk.place = .page(.dashboard)
+    if changed == "page" { desk.place = .page(.dashboard) } else { page.show(.competencies) }
+    isPressed = true
     try await until { try await level() == 1 }
   }
 }
