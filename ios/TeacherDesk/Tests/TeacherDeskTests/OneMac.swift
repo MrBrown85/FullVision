@@ -20,6 +20,7 @@ struct OneMac {
   let internet = Internet()
 
   init() throws {
+    _ = MainLoop.kept
     // With the screen off, the animations of a window opening and closing never finish, and each holds a thread. At 76
     // held, nothing else got one and the tests stopped for good (Dec 23 2026).
     UserDefaults.standard.register(defaults: ["NSAutomaticWindowAnimationsEnabled": false])
