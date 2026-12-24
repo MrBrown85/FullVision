@@ -27,7 +27,7 @@ async function askServer(classId: ClassId): Promise<void> {
 const asking = new Map<ClassId, Promise<void>>();
 
 function ask(classId: ClassId): Promise<void> {
-  const now = asking.get(classId) ?? askServer(classId).finally(() => asking.delete(classId));
+  const now = askServer(classId).finally(() => asking.delete(classId));
   asking.set(classId, now);
   return now;
 }

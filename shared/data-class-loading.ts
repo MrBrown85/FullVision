@@ -98,7 +98,6 @@ export async function initData(cid: string) {
 
 export async function _initClassData(cid: string) {
   // Avoid duplicate concurrent loads for same course
-  if (_initPromise && _initPromise._cid === cid) return _initPromise;
 
   // Saved copy first: show the copy this device has, then ask the server
   // whether it changed. Not while a refresh is running: that is the check.

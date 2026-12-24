@@ -9,7 +9,6 @@ export function useTryAgain(classId: ClassId) {
   const [isTrying, setIsTrying] = useState(false);
   const [failures, setFailures] = useState(1);
   const readAgain = async () => {
-    if (isTrying) return;
     setIsTrying(true);
     await readClassAgain(classId).finally(() => {
       setIsTrying(false);
