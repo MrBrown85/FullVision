@@ -4,7 +4,11 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { readClass } from './classes.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { toAssessmentId, toClassId } from './ids.ts';
-import { COURSES, inDemoMode, listAssessmentCopies, loadClass } from './layer.ts';
+import './layer.ts';
+import { loadClass } from '../shared/data-class-loading.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { listAssessmentCopies } from '../shared/data-rpc-wrappers.ts';
+import { COURSES } from '../shared/data.ts';
 import { pieceOf } from './piece.ts';
 
 /** A copy, in a class that is now loaded: its results can be read. */

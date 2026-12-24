@@ -9,6 +9,9 @@
 # they run after the merge, on main, and every night; a red run there is fixed next, as with the browser tests
 # (Colin, Dec 22 2026: "do both", the short check and his own Mac).
 #
+# After a merge the Mac app's check runs again only if the files differ from those the pull request's passed on
+# (Colin, Dec 23 2026: "Yes, the Mac job only"): iphone-app keeps the tree's name, scripts/mac-repeat.mjs looks for it.
+#
 # Where the Mac jobs run is the repository variable MAC_RUNNER: `self-hosted` is Colin's own Mac, registered as a
 # runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
 # so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
@@ -40,9 +43,15 @@ jobs:
   ios-changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       students: ${{ steps.diff.outputs.students }}
       teacher: ${{ steps.diff.outputs.teacher }}
+      tree: ${{ steps.diff.outputs.tree }}
+      mac: ${{ steps.repeat.outputs.mac || steps.diff.outputs.teacher }}
+      stands_on: ${{ steps.repeat.outputs.stands_on }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -66,10 +75,19 @@ jobs:
             pull_request | push) git diff --name-only HEAD^1 HEAD | node scripts/ios-changes.mjs ;;
             *) printf 'students=true\nteacher=true\n' ;;
           esac | tee -a "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Did the pull request's Mac job pass on these very files?
+        id: repeat
+        if: github.event_name == 'push' && steps.diff.outputs.teacher == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/mac-repeat.mjs | tee -a "$GITHUB_OUTPUT"
 
   mac-app:
     needs: ios-changes
-    if: needs.ios-changes.outputs.teacher == 'true'
+    if: needs.ios-changes.outputs.mac == 'true'
     runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_APP_RUNNER || vars.MAC_RUNNER || 'macos-26' }}
     # Getting ready, the longest wait for a turn, and the tests: each step's own limit ends one that hangs.
     # The time a job waits for a free runner is not in it.
@@ -208,15 +226,33 @@ jobs:
         env:
           STUDENTS: ${{ needs.ios-changes.outputs.students }}
           TEACHER: ${{ needs.ios-changes.outputs.teacher }}
+          MAC: ${{ needs.ios-changes.outputs.mac }}
+          STANDS_ON: ${{ needs.ios-changes.outputs.stands_on }}
         run: |
           echo '${{ toJSON(needs) }}'
           test "${{ needs.ios-changes.result }}" = success
           ran() { if [ "$1" = true ]; then echo success; else echo skipped; fi; }
           test "${{ needs.students-app.result }}" = "$(ran "$STUDENTS")"
-          test "${{ needs.mac-app.result }}" = "$(ran "$TEACHER")"
+          test "${{ needs.mac-app.result }}" = "$(ran "$MAC")"
+          if [ "$MAC" != "$TEACHER" ]; then
+            test -n "$STANDS_ON"
+            echo "::notice::mac-app did not run again: it passed on these very files in $STANDS_ON"
+          fi
           quick=$TEACHER
           [ "${{ github.event_name }}" = pull_request ] || quick=false
           all=$TEACHER
           [ "${{ github.event_name }}" = pull_request ] && all=false
           test "${{ needs.teachers-app.result }}" = "$(ran "$quick")"
           test "${{ needs.teachers-app-all.result }}" = "$(ran "$all")"
+
+      # What main's run looks for after the merge.
+      - name: Keep the name of the files the Mac job passed on
+        if: github.event_name == 'pull_request' && needs.mac-app.result == 'success'
+        run: echo "${{ needs.ios-changes.outputs.tree }}" > tree.txt
+      - if: github.event_name == 'pull_request' && needs.mac-app.result == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-app-passed-${{ needs.ios-changes.outputs.tree }}
+          path: tree.txt
+          overwrite: true

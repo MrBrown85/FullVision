@@ -35,8 +35,8 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      # The account has 40 machines at once and pull requests need them first: scripts/proof.mjs keeps to four runs.
-      max-parallel: 3
+      # The account has 40 machines at once and pull requests need them first: scripts/proof.mjs keeps to eight runs.
+      max-parallel: 2
       matrix:
         file: ${{ fromJSON(inputs.files) }}
     # What a person typed reaches a shell only through these.
@@ -46,6 +46,7 @@ jobs:
       FILE: ${{ matrix.file }}
       GREP: ${{ inputs.grep }}
       NO_COLOR: 1
+      PLAYWRIGHT_JSON_OUTPUT_NAME: ran.json
     defaults:
       run:
         shell: bash
@@ -78,10 +79,19 @@ jobs:
       - name: Run the tests
         run: |
           if [ "$KIND" = unit ]; then
-            npx vitest run --maxWorkers=1 ${FILE:+"$FILE"} ${GREP:+--testNamePattern="$GREP"} 2>&1 | tee ran.txt
+            npx vitest run --maxWorkers=1 ${FILE:+"$FILE"} ${GREP:+--testNamePattern="$GREP"} \
+              --reporter=default --reporter=json --outputFile.json=ran.json 2>&1 | tee ran.txt
           else
-            npx playwright test --project=chromium --retries=0 ${FILE:+"$FILE"} ${GREP:+--grep="$GREP"} 2>&1 | tee ran.txt
+            npx playwright test --project=chromium --retries=0 ${FILE:+"$FILE"} ${GREP:+--grep="$GREP"} \
+              --reporter=list,json 2>&1 | tee ran.txt
           fi
       - name: Check that a test ran
         if: ${{ !cancelled() }}
         run: grep -qE '[1-9][0-9]* (passed|failed)' ran.txt
+      # Every test by name, for scripts/proof.mjs.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ran-${{ strategy.job-index }}
+          path: ran.json
+          retention-days: 1

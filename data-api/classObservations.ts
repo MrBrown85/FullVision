@@ -4,20 +4,13 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
-import {
-  _loadOlderObservations,
-  _localDayOf,
-  _olderObservationsLoading,
-  olderOwedFrom,
-  COURSES,
-  courseToday,
-  getAllQuickObs,
-  getTermRatings,
-  isOpenConcern,
-  isPrivateObservation,
-  isReflectionObservation,
-  REFLECTION_OBS_CONTEXT,
-} from './layer.ts';
+import './layer.ts';
+import { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
+import { getAllQuickObs, isOpenConcern } from '../shared/data-observations.ts';
+import { getTermRatings } from '../shared/data-term-ratings.ts';
+import { _localDayOf } from '../shared/data-utilities.ts';
+import { COURSES, courseToday } from '../shared/data.ts';
+import { _loadOlderObservations, _olderObservationsLoading, olderOwedFrom } from '../shared/older-observations.ts';
 import type { ObservationContext, ObservationType, Tag } from './observations.ts';
 import { CONTEXTS, toTag, TYPES } from './observations.ts';
 

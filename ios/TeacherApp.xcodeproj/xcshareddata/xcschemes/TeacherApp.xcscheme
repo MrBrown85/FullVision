@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion="2660" version="1.7">
   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+      <PreActions>
+         <ExecutionAction ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title = "Make the Door&apos;s Swift" scriptText = "export PATH=&quot;/opt/homebrew/bin:/usr/local/bin:$HOME/.volta/bin:$PATH&quot;&#10;[ -s &quot;$HOME/.nvm/nvm.sh&quot; ] &amp;&amp; . &quot;$HOME/.nvm/nvm.sh&quot; &gt;/dev/null 2&gt;&amp;1 || true&#10;cd &quot;$SRCROOT/..&quot; &amp;&amp; node scripts/door-swift.mjs&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="FB0000000000000000000020" BuildableName="TeacherApp.app" BlueprintName="TeacherApp" ReferencedContainer="container:TeacherApp.xcodeproj"/>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
     <BuildActionEntries>
       <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="FB0000000000000000000020" BuildableName="TeacherApp.app" BlueprintName="TeacherApp" ReferencedContainer="container:TeacherApp.xcodeproj"/></BuildActionEntry>
     </BuildActionEntries>
