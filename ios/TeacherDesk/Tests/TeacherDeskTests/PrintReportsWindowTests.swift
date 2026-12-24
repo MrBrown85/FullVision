@@ -184,12 +184,17 @@ struct PrintReportsWindowTests {
     let row = try #require(opened.page.spoken.places(of: name).first)
     let at = window.convertPoint(fromScreen: NSPoint(x: row.midX, y: row.midY))
     let drop = Dropped("course-grade", at: at, in: window)
-    // SwiftUI's own view takes every drop on what it draws.
-    let view = try #require(window.contentView)
+    // SwiftUI puts a view of its own behind each part that takes one.
+    func views(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(views) }
+    let view = try #require(
+      views(try #require(window.contentView)).last {
+        !$0.registeredDraggedTypes.isEmpty && $0.bounds.contains($0.convert(at, from: nil))
+      })
     _ = view.draggingEntered(drop)
     _ = view.draggingUpdated(drop)
     try await picture(opened, "part-over")
     #expect(view.prepareForDragOperation(drop) && view.performDragOperation(drop))
+    view.concludeDragOperation(drop)
     try await until { order() == ["header", "course-grade", "assessments", "category-summary"] }
     try await until {
       try await opened.desk.door.engine.value(String.self, "getReportConfig('sci8').one.parts.join()")
