@@ -30,7 +30,7 @@ interface Row {
   readonly name: string;
 }
 
-type Together = 'pair' | 'group';
+export type Together = 'pair' | 'group';
 
 export interface Assessment {
   readonly id: AssessmentId;
@@ -79,7 +79,7 @@ export interface Category {
   readonly weight: number;
 }
 
-function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
+export function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
   if (isDibelsScored(piece)) return 'dibels';
   if (isCompletionScored(piece)) return 'complete';
   return isPointsScored(piece) ? 'points' : 'levels';
