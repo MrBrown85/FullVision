@@ -290,6 +290,30 @@ test('the key says the levels and the marks, and the rest only where the class u
   for (const words of rest) await expect(key.getByText(words)).toHaveCount(0);
 });
 
+for (const colorScheme of ['light', 'dark'])
+  test(`the Question waiting dot shows in High Contrast, in the key and a cell (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, forcedColors: 'active' });
+    await page.getByRole('button', { name: /^Questions/ }).click(); // so one is in view
+    const inKey = page.getByRole('group', { name: 'Key' }).getByText('Question waiting').locator('span:empty');
+    const inCell = grid(page)
+      .getByRole('gridcell', { name: /question waiting$/ })
+      .first()
+      .locator('span:empty');
+    for (const dot of [inKey, inCell]) {
+      await dot.scrollIntoViewIfNeeded();
+      const [fill, words, behind] = await dot.evaluate(element => {
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.cssText = 'forced-color-adjust: none; color: CanvasText; background: Canvas';
+        const { color, backgroundColor } = getComputedStyle(probe);
+        const found = [getComputedStyle(element).backgroundColor, color, backgroundColor];
+        probe.remove();
+        return found;
+      });
+      expect(words).not.toBe(behind);
+      expect(fill).toBe(words);
+    }
+  });
+
 test('a score writes only to what it changes, and a scroll leaves what is drawn alone (C15)', async ({ page }) => {
   /** From here on, notes each cell, name and average on the page that is written to. */
   const watch = () =>
