@@ -238,6 +238,34 @@ test('nothing typed leaves at once; otherwise every way out asks first', async (
   expect(pathname + search).toBe('/assignments?course=sci8&new=1');
 });
 
+test('a double click on Create makes one, and its second click opens nothing in the Gradebook', async ({ page }) => {
+  await openForm(page);
+  // In a window this short, the second click lands on a score.
+  await page.setViewportSize({ width: 1440, height: 690 });
+  const before = (await works(page)).length;
+  const twice = async (name, isSlow) => {
+    await title(page).fill(name);
+    await part(page, 'Category').selectOption('Labs & Investigations');
+    await scoring(page, 'Complete/Incomplete').click();
+    const { x, y, width, height } = await create(page).boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    for (const clickCount of [1, 2]) {
+      await page.mouse.down({ clickCount });
+      await page.mouse.up({ clickCount });
+      if (isSlow) await expect(column(page, name)).toBeVisible();
+    }
+    await expect(column(page, name)).toBeVisible();
+    await expect(page).toHaveURL(/\/gradebook$/);
+    await expect(page.locator('[role=dialog], [role=menu], [role=listbox], [role=grid] input')).toHaveCount(0);
+  };
+  await twice('Pond Life Study', false);
+  expect(await works(page)).toHaveLength(before + 1);
+  await plus(page).click();
+  await twice('Pond Life Report', true);
+  expect(await works(page)).toHaveLength(before + 2);
+  await expect(page.getByRole('gridcell', { selected: true })).toHaveCount(1); // where the second click landed
+});
+
 test('what leaves the class is taken off the form, by name, and the form still makes it', async ({ page }) => {
   await openForm(page);
   await title(page).fill('Pond Life Study');
@@ -616,11 +644,11 @@ test('fits at every width, in a wide font too, with Create always in view', asyn
         .map(el => el.className),
     );
   expect(past).toEqual([]);
-  const box = async part => (await part.boundingBox()) ?? {};
-  const [cancel, make] = [await box(button(page, 'Cancel')), await box(create(page))];
+  await expect(button(page, 'Cancel')).toBeInViewport({ ratio: 1 });
+  const boxes = [button(page, 'Cancel'), create(page), title(page), part(page, 'Rubric')];
+  const [cancel, make, name, rubric] = await Promise.all(boxes.map(each => each.boundingBox()));
   expect(cancel.y).toBe(make.y);
   expect(make.x + make.width).toBeCloseTo(400 - 16, 0); // at the right, less the page's edge
-  const [name, rubric] = [await box(title(page)), await box(part(page, 'Rubric'))];
   expect(rubric.width).toBeLessThanOrEqual(name.width);
   await expect(create(page)).toBeInViewport({ ratio: 1 });
 });
