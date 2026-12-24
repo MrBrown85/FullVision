@@ -32,6 +32,8 @@ function widthsOf({ columns, groups }: AssessmentList, isTwoColumns: boolean): s
         return `${Math.max(22, px)}px`;
       case 'date':
         return `${Math.max(48, px)}px`;
+      case 'word':
+        return `${Math.max(70, px)}px`;
       case 'result':
       case 'score':
         return `${Math.max(title === 'Result' ? 80 : 48, px)}px`;
@@ -45,7 +47,7 @@ function widthsOf({ columns, groups }: AssessmentList, isTwoColumns: boolean): s
   return columns.map(wide).join(' ');
 }
 
-const LEFT: readonly Column['key'][] = ['date', 'title', 'category', 'result', 'note'];
+const LEFT: readonly Column['key'][] = ['date', 'title', 'category', 'result', 'word', 'note'];
 
 /** Assessments, or Missing Work. */
 export function WorkList({ part, cut }: { readonly part: PartOf<'assessments'>; readonly cut: Cut }) {

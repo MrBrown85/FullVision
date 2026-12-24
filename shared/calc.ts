@@ -3872,6 +3872,50 @@ export function levelWord(cid: string, value: number | null | undefined) {
   return PROF_LABELS[roundLevel(value) as 0 | 1 | 2 | 3 | 4] || '';
 }
 
+/* The proficiency word for any level, in any class: a Letter class prints it
+   beside a figure when its Proficiency Word is on (levelWord gives such a
+   class none). The level's printed figure rounded, never past Emerging or
+   Extending. */
+export function anyLevelWord(value: number) {
+  return value > 0 ? PROF_LABELS[_wordLevel(value) as 0 | 1 | 2 | 3 | 4] : '';
+}
+
+/* How far a Letter class's course % moved between two reports: the
+   difference of the two %s to one decimal ("+4.3%", "\u22121%", "0%"). "—"
+   when either report had none. */
+export function coursePercentChange(before: number | null, after: number | null) {
+  if (before == null || after == null) return '\u2014';
+  var d = Math.round((after - before) * 10) / 10;
+  return (d > 0 ? '+' : d < 0 ? '\u2212' : '') + Math.abs(d) + '%';
+}
+
+/* Which competency a report follows when the teacher picked none: the one
+   whose level moved most, up or down, by the printed tenths; of those that
+   moved alike, the lowest now, then the first. One with no earlier level
+   comes last. `moved` is false when none did, so it is only the lowest now.
+   Takes only competencies with a level now; null for none. */
+export function biggestLevelChange<T extends { before: number; now: number }>(rows: readonly T[]) {
+  var tenths = (v: number) => Math.round(printedLevel(v) * 10);
+  var change = (r: T) => (r.before > 0 ? Math.abs(tenths(r.now) - tenths(r.before)) : -1);
+  var first = rows.slice().sort((a, b) => change(b) - change(a) || a.now - b.now)[0];
+  return first ? { row: first, moved: change(first) > 0 } : null;
+}
+
+/* A competency's mark on each piece of work, by the piece's id. A competency
+   can hold several standards: each has its own mark on the piece
+   (tagMarksByAssessment), and where they disagree the highest is the
+   competency's. */
+export function competencyMarksByAssessment(cid: string, studentId: string, tagIds: readonly string[]) {
+  var best: Record<string, number> = {};
+  tagIds.forEach(function (tagId) {
+    tagMarksByAssessment(cid, studentId, tagId).forEach(function (s) {
+      var score = s.score as number;
+      if (score > 0 && (best[s.assessmentId] == null || score > best[s.assessmentId])) best[s.assessmentId] = score;
+    });
+  });
+  return best;
+}
+
 /* A student's or competency's level (an average) as the class describes it
    on its own: the proficiency word, or the level's % in a Letter class,
    which doesn't use proficiency words. `empty` (default '') with no level.
