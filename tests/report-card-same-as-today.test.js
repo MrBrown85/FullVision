@@ -397,7 +397,7 @@ const KINDS = STYLES.flatMap(style => Object.keys(TERMS).map(terms => [style, te
 
 describe('the same words and figures as today’s report', () => {
   it.each(KINDS)(
-    '%s, terms %s (S1-S4 S6 S10-S12 S14 S19 S20 S22 S24 S31-S34 T1-T3 T5-T8 T10-T14 T23 T24 T28-T31 T33 T35 T36 T38)',
+    '%s, terms %s (S1-S4 S6 S10-S12 S14 S19 S20 S22 S24 S31 S32 T1 T2 T5-T7 T10-T12 T24 T28-T31 T33 T35 T36 T38)',
     (style, terms) => {
       for (const seed of SEEDS) {
         // Inside the second term, and once the year is over, when IE turns to F.
@@ -409,7 +409,7 @@ describe('the same words and figures as today’s report', () => {
     },
   );
 
-  it.each(STYLES)('%s, in a class that holds grades (S23)', style => {
+  it.each(STYLES)('%s, in a class that holds grades: no draft in any of these parts', style => {
     at('2027-01-10');
     for (const seed of SEEDS) {
       const CID = makeClass(seed, 'own', style, { holds: true });
@@ -417,6 +417,33 @@ describe('the same words and figures as today’s report', () => {
       expect(read, `class ${seed}`).toEqual(today);
     }
   });
+});
+
+it('gives the Ministry’s wording today’s legend prints, and none to a Letter class (S18)', () => {
+  const box = document.createElement('div');
+  for (const style of STYLES) {
+    const CID = makeClass(1, 'own', style);
+    const { parts } = readReportParts(CID, getStudents(CID)[0].id, 1, 'Term 1', firstReportChoices());
+    box.innerHTML = ReportLegend.html({ descriptors: true }, CID);
+    const today = [...box.querySelectorAll('.report-legend-item')].map(item => ({
+      level: text(item.querySelector('.report-legend-word')),
+      key: text(item.querySelector('.report-legend-key')),
+      meaning: text(item.querySelector('.report-legend-desc')).replace(/^\w+ /, ''),
+    }));
+    expect(parts.legend).toEqual(style === 'letter' ? [] : today);
+  }
+});
+
+it('gives a Proficiency class no percent, and no figure behind a word, in anything it answers', () => {
+  for (const seed of SEEDS) {
+    const CID = makeClass(seed, 'own', 'proficiency');
+    for (const { id } of getStudents(CID)) {
+      const { card } = readReportCard(CID, id, 2);
+      expect(JSON.stringify(card)).not.toContain('%');
+      const levels = [...card.loose, ...card.folders, ...card.folders.flatMap(({ competencies }) => competencies)];
+      expect(levels.every(({ sortsBy }) => sortsBy === null || Number.isInteger(sortsBy))).toBe(true);
+    }
+  }
 });
 
 /* ── What the made-up classes hold: a comparison of nothing would pass too. */
@@ -463,6 +490,17 @@ describe('what the read answers when it can’t say', () => {
       expect(cardOf(CID)).toEqual({ state: 'coming', card: null });
     } finally {
       window.getReturnedScores = real;
+    }
+    expect(cardOf(CID).state).toBe('here');
+  });
+
+  it('a class that could not be loaded: failed, never a report with no marks', () => {
+    const CID = makeClass(1, 'own', 'both');
+    _loadError[CID] = true;
+    try {
+      expect(cardOf(CID)).toEqual({ state: 'failed', card: null });
+    } finally {
+      delete _loadError[CID];
     }
     expect(cardOf(CID).state).toBe('here');
   });

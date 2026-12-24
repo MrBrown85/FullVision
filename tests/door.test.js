@@ -711,7 +711,7 @@ describe('typing in the Gradebook', () => {
 
   it('says what a student’s printed report says, and says it again once a mark changes', () => {
     const [student] = door.readStudents(classId, 'lastName');
-    const read = () => plain(door.readReportCard(classId, student.id, 1));
+    const read = () => plain(door.readReportCard(classId, student.id, 3));
     const missing = ({ card }) => card.work.filter(({ status }) => status === 'missing').length;
     const before = read();
     expect(before.state).toBe('here');

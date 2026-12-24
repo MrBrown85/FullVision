@@ -204,6 +204,7 @@ export {
   studentGroupGradeText,
   studentLevelText,
 } from '../shared/calc.ts';
+export { ReportScores } from '../shared/report-scores.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
 export {
@@ -324,7 +325,6 @@ export { GraderQuiz } from '../shared/grader-quiz.ts';
 export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
-export { ReportScores } from '../shared/report-scores.ts';
 export { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 export { session } from '../shared/session-calls.ts';
 export {
