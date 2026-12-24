@@ -109,7 +109,8 @@ function latestOf(classId: ClassId, last: Entry | undefined): LatestScore | null
   };
 }
 
-function movedOf(classId: ClassId, entries: readonly Entry[]): CompetencyStanding['moved'] {
+/** Where a run of scores began, and where it is now. */
+export function movedOver(classId: ClassId, entries: readonly Entry[]): CompetencyStanding['moved'] {
   const scores = entries.map(({ date, score }) => ({ t: _dayNum(textOf(date)), v: numberOf(score) ?? 0 }));
   const run = startAndNow(scores.filter(({ t }) => !Number.isNaN(t))); // an undated one has no place in time
   return run && { from: levelOf(classId, run.start), to: levelOf(classId, run.now) };
@@ -136,7 +137,7 @@ function standingOf(classId: ClassId, studentId: StudentId, section: unknown): C
     wording: label === name ? '' : textOf(label),
     hasWording: tag !== '',
     now: levelOf(classId, getSectionProficiency(classId, studentId, sectionId)),
-    moved: movedOf(classId, entries),
+    moved: movedOver(classId, entries),
     scores: entries.length,
     observations: about.length,
     latest: latestOf(classId, entries.at(-1)),

@@ -30,6 +30,8 @@ export function CompetencyInside({ row, view }: { readonly row: CompetencyRow; r
       <div className={css['column']}>
         <Facts of={row.facts} />
         {inside.byType.length > 0 && <WhereItShows byType={inside.byType} />}
+      </div>
+      <div className={css['whole']}>
         <LevelByHand
           id={row.id}
           byHand={inside.byHand}

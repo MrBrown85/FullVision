@@ -13,6 +13,12 @@
   min-width: 0;
 }
 
+.whole {
+  grid-column: 1 / -1;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
 .now {
   display: grid;
   gap: var(--space-1);

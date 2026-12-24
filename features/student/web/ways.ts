@@ -16,8 +16,8 @@ export interface Ways {
   readonly observationsPage: string;
   /** Class Settings, at one of its tabs. */
   readonly settingsPage: (tab: string) => string;
-  /** The Grader on one piece, for this student only. */
-  readonly grade: (id: AssessmentId, opener: HTMLElement) => void;
+  /** The Grader on one piece, for this student only. With no `opener` to go back to, `onClosed` says where to. */
+  readonly grade: (id: AssessmentId, opener: HTMLElement | null, onClosed?: () => void) => void;
   /** Add Observation, about this student and, when it is given, one competency. */
   readonly observe: (mapLineId: RowId | null, opener: HTMLElement) => void;
   readonly showTab: (tab: StudentTabId, observation?: ObservationId) => void;

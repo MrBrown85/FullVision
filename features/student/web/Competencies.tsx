@@ -24,7 +24,7 @@ export function Competencies({ view }: { readonly view: CompetencyView }) {
         <span className={css['quiet']} aria-hidden>
           {LABELS.sort}
         </span>
-        <Segments label={LABELS.sort} kind="tabs" segments={SORTS} chosen={sort} onChoose={view.onSort} />
+        <Segments label={LABELS.sort} kind="toggles" segments={SORTS} chosen={sort} onChoose={view.onSort} />
       </div>
       {tab.isEmpty ? (
         <p className={css['foot']}>{LABELS.noCompetencies}</p>

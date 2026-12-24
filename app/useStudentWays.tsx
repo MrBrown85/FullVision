@@ -17,7 +17,7 @@ export function useStudentWays(
   const navigate = useNavigate();
   const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const grading = useGrading(classId, useTold());
-  const back = (opener: HTMLElement) => () => opener.focus({ preventScroll: true });
+  const back = (opener: HTMLElement | null) => () => opener?.focus({ preventScroll: true });
   const ways: Ways = {
     classId,
     studentId: student.id,
@@ -28,13 +28,13 @@ export function useStudentWays(
     gradebookPage: '/gradebook',
     observationsPage: '/observations',
     settingsPage: manage => `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage, class: classId }).toString()}`,
-    grade: (assessmentId, opener) =>
+    grade: (assessmentId, opener, onClosed = back(opener)) =>
       grading.grade({
         assessmentId,
         students: [student],
         row: 0,
-        from: opener.getBoundingClientRect(),
-        onClosed: back(opener),
+        from: opener?.getBoundingClientRect() ?? null,
+        onClosed,
       }),
     observe: (mapLineId, opener) => observe({ students: [student], assessment: null, mapLineId }, back(opener)),
     showTab: (tab, ob) =>
