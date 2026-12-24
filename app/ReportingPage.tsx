@@ -1,14 +1,13 @@
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { readClass } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { toClassId } from '../data-api/ids.ts';
 import { loadAnswers } from '../data-api/commentVoice.ts';
 import { loadAttendance } from '../data-api/commentSaved.ts';
 import { loadCommentEngine } from '../data-api/commentEngine.ts';
 import { loadOwn } from '../data-api/ownSentences.ts';
 import { readReportRoster } from '../data-api/reportRoster.ts';
-import { openClass, openClassId } from '../data-api/open.ts';
+import { openClassId } from '../data-api/open.ts';
 import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
 import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -23,8 +22,9 @@ import { NoStudent, WriteComments } from '../features/reporting/web/WriteComment
 import { EditStudent } from '../features/student/web/EditStudent.tsx';
 import { Said } from '../features/student/web/Said.tsx';
 import { PrintTab } from './PrintTab.tsx';
-import { CLASS_SETTINGS_PAGE, REPORTING_PAGE, reportingAt, studentAt } from './pages.ts';
+import { REPORTING_PAGE, reportingAt, settingsAt, studentAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
+import { useLinkedClass } from './useLinkedClass.ts';
 import { useLookFilter } from './useLookFilter.tsx';
 import { ListOver } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
@@ -32,44 +32,49 @@ import { useTitle } from './useTitle.ts';
 /** Reporting. The address says the class, the tab and the student, so a reload or a saved link opens the same one. */
 export function ReportingPage() {
   useTitle('FullVision — Reporting');
-  // Null once the teacher has gone to another page, while this one is still being put away.
-  const asks = useLocation({ select: ({ pathname, searchStr }) => (pathname === REPORTING_PAGE ? searchStr : null) });
+  const link = useSearch({ from: `/frame${REPORTING_PAGE}` });
+  // Not once the teacher has gone to another page, while this one is still being put away.
+  const isHere = useLocation({ select: ({ pathname }) => pathname === REPORTING_PAGE });
   const classId = useDoor(openClassId);
-  const isOpening = useClassAsked(new URLSearchParams(asks ?? '').get('course'), classId);
-  if (asks === null || !classId) return null;
+  const isOpening = useClassAsked(link.course, classId);
+  if (!isHere || !classId) return null;
   if (isOpening) return <NoStudent empty={emptyOf('coming', NO_STUDENTS)} />;
-  return <OfClass key={classId} classId={classId} asks={asks} />;
+  return <OfClass key={classId} classId={classId} link={link} />;
 }
 
 /** A link to another of the teacher's classes opens it, once: a class picked after that is the one to show, and the
     address follows it. True until it is open. */
-function useClassAsked(course: string | null, open: ClassId | null): boolean {
-  const [answered, setAnswered] = useState<string | null>(null);
+function useClassAsked(course: ClassId | undefined, open: ClassId | null): boolean {
+  const [answered, setAnswered] = useState<ClassId | null>(null);
   if (course && course === open && course !== answered) setAnswered(course);
-  const wanted = course && course !== open && course !== answered ? toClassId(course) : null;
+  const wanted = course && course !== open && course !== answered ? course : null;
   const opening = wanted && readClass(wanted) ? wanted : null;
-  useEffect(() => {
-    if (opening) openClass(opening).catch(reportError);
-  }, [opening]);
+  useLinkedClass(opening);
   return opening !== null;
 }
 
-function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: string }) {
-  const link = new URLSearchParams(asks);
-  const tab = link.get('tab') === 'progress' ? 'progress' : 'questionnaire';
+interface Linked {
+  readonly course?: ClassId | undefined;
+  readonly tab?: 'questionnaire' | 'progress' | undefined;
+  readonly student?: StudentId | undefined;
+}
+
+function OfClass({ classId, link }: { readonly classId: ClassId; readonly link: Linked }) {
+  const tab = link.tab ?? 'questionnaire';
   const navigate = useNavigate();
   const go = (href: string) => void navigate({ href, replace: true }).catch(reportError);
   const onTab = (next: typeof tab) => go(reportingAt(classId, next));
-  const asked = studentAsked(classId, link.get('course') ?? '', link.get('student') ?? '');
+  const asked = studentAsked(classId, link.course ?? '', link.student ?? '');
   const page = useWriteComments(classId, asked);
   const student = page.shown?.student.id;
   const at = reportingAt(classId, tab, tab === 'questionnaire' ? student : undefined);
+  const written = link.course && link.tab && reportingAt(link.course, link.tab, link.student);
   const settle = useEffectEvent(() => {
     if (!page.isSettled) return;
-    if (REPORTING_PAGE + asks !== at) go(at);
+    if (written !== at) go(at);
     if (student) keepLastStudent(classId, student);
   });
-  useEffect(() => settle(), [page.isSettled, asks, at]);
+  useEffect(() => settle(), [page.isSettled, written, at]);
   const openList = useEffectEvent(useContext(ListOver));
   useEffect(() => {
     if (page.isMissing && tab === 'questionnaire') openList();
@@ -151,7 +156,7 @@ const Editing = (props: {
 
 const waysFor = (classId: ClassId, student: StudentId | undefined): Omit<Ways, 'editStudent'> => ({
   dashboard: student ? studentAt(classId, student) : '',
-  questionnaires: `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'questionnaires', class: classId }).toString()}`,
+  questionnaires: settingsAt(classId, 'questionnaires'),
 });
 
 /** What only this page needs, asked for as it opens: the sentences, the students' answers, their attendance and the

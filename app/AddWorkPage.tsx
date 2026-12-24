@@ -1,9 +1,8 @@
 import { useBlocker, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { textOf } from '../data-api/check.ts';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
-import { assessmentIdNow, toAssessmentId, toClassId } from '../data-api/ids.ts';
+import { assessmentIdNow, toAssessmentId } from '../data-api/ids.ts';
 import { isLocked, openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -12,35 +11,31 @@ import { AddWork } from '../features/add-work/web/AddWork.tsx';
 import { useAddWork } from '../features/add-work/web/useAddWork.ts';
 import { handedFiles } from './handedFiles.ts';
 import { NoClasses } from './NoClasses.tsx';
+import { ADD_WORK_PAGE } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { useGrading } from './useGrading.tsx';
+import { useLinkedClass } from './useLinkedClass.ts';
 import { useMessages } from './useMessages.ts';
 import { useTitle } from './useTitle.ts';
 
 /** Add Work for the Class, in place of the page it opens from. The address says which class and assessment. */
 export function AddWorkPage() {
-  const asked: { readonly class?: unknown; readonly assessment?: unknown } = useSearch({ strict: false });
+  const { course, assessment } = useSearch({ from: ADD_WORK_PAGE });
   const open = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
   useTitle('FullVision — Add Work for the Class');
-  const classAsked = textOf(asked.class);
   // Either may still go by the id it had before the server named it.
-  const known = useDoor(readEveryClass).find(({ id, firstId }) => id === classAsked || firstId === classAsked);
-  const named = known?.id ?? (classAsked ? toClassId(classAsked) : open);
-  const assessmentId = useDoor(() => assessmentIdNow(toAssessmentId(textOf(asked.assessment) || 'none')));
+  const known = useDoor(readEveryClass).find(({ id, firstId }) => id === course || firstId === course);
+  const named = known?.id ?? course ?? open;
+  const assessmentId = useDoor(() => assessmentIdNow(assessment ?? toAssessmentId('none')));
   /** Opened once: grading the second class's papers opens that one, and this must not take it back. */
   const [opened, setOpened] = useState<ClassId | null>(null);
   const toOpen = named === open || named === opened ? null : named;
-  useEffect(() => {
-    if (toOpen)
-      openClass(toOpen)
-        .then(() => setOpened(toOpen))
-        .catch(reportError);
-  }, [toOpen]);
+  useLinkedClass(toOpen, () => outcome => outcome !== 'failed' && setOpened(toOpen));
   return (
     <Shell isWaiting={isWaiting}>
       {named ? (
-        <ForAssessment key={`${classAsked}|${textOf(asked.assessment)}`} classId={named} assessmentId={assessmentId} />
+        <ForAssessment key={`${course}|${assessment}`} classId={named} assessmentId={assessmentId} />
       ) : (
         <NoClasses />
       )}

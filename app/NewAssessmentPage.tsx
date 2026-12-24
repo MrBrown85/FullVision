@@ -2,7 +2,7 @@ import { Navigate, useBlocker, useRouter, useSearch } from '@tanstack/react-rout
 import { useEffect, useRef } from 'react';
 import { readOpened } from '../data-api/assessmentEdit.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
-import { assessmentIdNow, toAssessmentId, toCompetencyId } from '../data-api/ids.ts';
+import { assessmentIdNow, toCompetencyId } from '../data-api/ids.ts';
 import { fieldsOf } from '../data-api/check.ts';
 import { readClassProblem } from '../data-api/classes.ts';
 import { readRubrics } from '../data-api/newAssessment.ts';
@@ -52,7 +52,7 @@ export function NewAssessmentPage() {
     ...(quiz && { quizScoring: quizStartsOnPoints(classId) ? ('points' as const) : ('competencies' as const) }),
   };
   if (!edit) return <ForClass key={classId} classId={classId} link={link} edit={null} />;
-  return <ToEdit key={`${classId}|${edit}`} classId={classId} id={toAssessmentId(edit)} />;
+  return <ToEdit key={`${classId}|${edit}`} classId={classId} id={edit} />;
 }
 
 /** Work to change, once its class is here. One no longer in the class goes to the class's list. */

@@ -2,9 +2,10 @@ import { useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import type { Student } from '../data-api/students.ts';
+import { tabOf } from '../features/class-settings/model/tabs.ts';
 import { useTold } from '../features/grader/web/useTold.ts';
 import type { Ways } from '../features/student/web/ways.ts';
-import { CLASS_SETTINGS_PAGE, studentAt } from './pages.ts';
+import { settingsAt, studentAt } from './pages.ts';
 import { useNoteCards } from './useNoteCards.tsx';
 import { useGrading } from './useGrading.tsx';
 
@@ -27,7 +28,7 @@ export function useStudentWays(
       `/assignments?${new URLSearchParams({ course: classId, open, student: student.id }).toString()}`,
     gradebookPage: '/gradebook',
     observationsPage: '/observations',
-    settingsPage: manage => `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage, class: classId }).toString()}`,
+    settingsPage: manage => settingsAt(classId, tabOf(manage)),
     grade: (assessmentId, opener, onClosed = back(opener)) =>
       grading.grade({
         assessmentId,

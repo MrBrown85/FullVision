@@ -138,7 +138,7 @@ test.describe('in Demo Mode', () => {
     await comeBack(page);
     await expect(main(page)).toContainText('Nothing Posted YetWrite the first bulletin above.');
     await expect(main(page)).toContainText('Students cannot see Bulletins until the Student Page is turned on.');
-    const settings = '/class-settings?manage=student-page&class=sci8';
+    const settings = '/class-settings?manage=student-page&course=sci8';
     await expect(link(main(page), 'Class Settings →')).toHaveAttribute('href', settings);
     await expect(viewAs(page)).toHaveCount(0);
   });
