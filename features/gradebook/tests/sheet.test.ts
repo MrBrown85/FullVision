@@ -31,8 +31,9 @@ const OVERALL = { [zed.id]: 2.1, [young.id]: 3.6, [xu.id]: 3.0 };
 /** A class of three, with a lab marked on two competencies and a quiz on points. */
 function door(more: Partial<Reads> = {}): Reads {
   return {
-    readClassProblem: () => '',
+    readClassProblem: () => null,
     readClassState: () => 'here',
+    canTryAgain: () => true,
     readTermShown: () => null,
     showTerm: () => undefined,
     readStudents: () => [zed, young, xu],
@@ -127,7 +128,7 @@ it('leaves the rows the search finds, and says so when it finds none', () => {
   ]);
   const none = readSheet(CLASS, { ...SCORES, search: 'nobody' }, door());
   expect(none.rows).toEqual([]);
-  expect(none.empty).toEqual({ text: 'No students match “nobody”.', wayOut: 'clearSearch' });
+  expect(none.empty).toEqual({ text: 'No students match “nobody”.', hint: '', wayOut: 'clearSearch' });
 });
 
 it('sorts by Overall, and says what each sort button does next', () => {

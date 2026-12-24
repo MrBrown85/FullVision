@@ -22,6 +22,7 @@ import {
   scoreBox,
   status,
   step,
+  withNoWork,
 } from './new-grader.js';
 
 const FIRST = 'Variable Identification';
@@ -117,16 +118,25 @@ test('⌘Z puts back points, a status and a comment, and shows whose it was (U5)
 test('the arrows go to the next student and the next criterion, but not from a checklist box (T1 T7 C13)', async ({
   page,
 }) => {
-  await openGradebook(page);
+  await openGradebook(page, withNoWork);
   await openGrader(page, CECE, CHECKLISTS);
+  await expect(grader(page).getByRole('region', { name: 'Student Work' })).toHaveCount(0);
   await page.setViewportSize({ width: 1024, height: 600 });
   await expect(card(page, 'Scientific Inquiry')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(card(page, 'Communication')).toBeFocused();
   await expect(card(page, 'Communication')).toBeInViewport({ ratio: 0.9 });
+  await page.evaluate(() => {
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (frames, options) {
+      window.__faded = [frames[0].opacity, frames[1].opacity, options.duration, this.contains(document.activeElement)];
+      return animate.call(this, frames, options);
+    };
+  });
   await page.keyboard.press('ArrowRight');
   await expect(nameShown(page)).toHaveText(NOOR);
+  expect(await page.evaluate(() => window.__faded)).toEqual([0, 1, 150, true]);
   // The next student opens at the top, and the same criterion keeps the keyboard.
   await expect(card(page, 'Scientific Inquiry')).toBeInViewport({ ratio: 0.9 });
   await expect(card(page, 'Communication')).toBeFocused();

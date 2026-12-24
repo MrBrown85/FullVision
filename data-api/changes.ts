@@ -8,7 +8,7 @@ import { v2Queue } from '../shared/offline-queue.ts';
 import { isSame } from './same.ts';
 
 /** A new item's local id is now the server's. A screen that holds the old id takes the new one. */
-interface Moved {
+export interface Moved {
   readonly from: string;
   readonly to: string;
 }
@@ -120,9 +120,17 @@ export const keptForStudent = <A extends readonly [ClassId, StudentId, ...string
     ids => Math.max(classAt, studentAt.get(ids[1]) ?? 0),
   );
 
+const keys = new Map<string, string>();
+
+/** What a list calls its row for this thing: the first id this page knew it by. It stays when the server names a new item,
+ * so the row does too, with the cursor and the words being typed in it. Saves take the item's own id. */
+export const rowKeyOf = (id: string): string => keys.get(id) ?? id;
+
 hearData((what, onlyStudent) => note(what === 'data' ? { data: true, onlyStudent } : { saving: true }));
 v2Queue.subscribe(() => note({ saving: true }));
 document.addEventListener('fv:id-rekeyed', event => {
-  const { from, to } = fieldsOf('detail' in event ? event.detail : null);
-  note({ data: true, moved: { from: textOf(from), to: textOf(to) } });
+  const detail = fieldsOf('detail' in event ? event.detail : null);
+  const [from, to] = [textOf(detail['from']), textOf(detail['to'])];
+  keys.set(to, rowKeyOf(from));
+  note({ data: true, moved: { from, to } });
 });

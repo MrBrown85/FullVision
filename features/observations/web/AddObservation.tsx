@@ -3,11 +3,13 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
+import { AddChip } from '../../../ui/AddChip.tsx';
+import { PickedChip } from '../../../ui/PickedChip.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import css from './AddObservation.module.css';
 import { LABELS } from '../model/labels.ts';
 import { aboutWords } from '../model/note.ts';
-import { AddChip, Parting, PickedChip, RowName } from './Chips.tsx';
+import { Parting, RowName } from './Chips.tsx';
 import { StudentList } from './lists.tsx';
 import { NoteBox } from './NoteBox.tsx';
 import { NoteDetails } from './NoteDetails.tsx';
@@ -71,21 +73,31 @@ function Strip({ classId, about, startersPage, onFlag, onClose }: Props) {
   );
 }
 
-/** Whom it is about, and what type it is. */
-function Who({ writing }: { readonly writing: Writing }) {
-  const { who, note, set, focus } = writing;
+/** Where the list of students opens: under its button, which goes along the row, and down it, as names are added. */
+function useListPlace({ isPicking, students }: Writing['who']) {
   const row = useRef<HTMLDivElement>(null);
   const add = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState({ left: 0, top: 0 });
-  // Under its button, which goes along the row, and down it, as names are added.
   useLayoutEffect(() => {
     const [on, box] = [add.current?.getBoundingClientRect(), row.current?.getBoundingClientRect()];
-    if (who.isPicking && on && box) setAt({ left: on.left - box.left, top: on.bottom - box.top + 4 });
-  }, [who.isPicking, who.students]);
+    if (isPicking && on && box) setAt({ left: on.left - box.left, top: on.bottom - box.top + 4 });
+  }, [isPicking, students]);
+  return { row, add, at };
+}
+
+/** Whom it is about, and what type it is. */
+function Who({ writing }: { readonly writing: Writing }) {
+  const { who, note, set, focus } = writing;
+  const { row, add, at } = useListPlace(who);
+  const toAdd = () => add.current?.querySelector('button')?.focus();
   const close = (to: 'note' | 'button' | null) => {
     who.setIsPicking(false);
     if (to === 'note') focus();
-    if (to === 'button') add.current?.querySelector('button')?.focus();
+    if (to === 'button') toAdd();
+  };
+  const remove = (student: Student) => {
+    who.toggle(student);
+    toAdd(); // the × that had the keyboard goes
   };
   return (
     <div ref={row} className={css['who']}>
@@ -96,7 +108,7 @@ function Who({ writing }: { readonly writing: Writing }) {
           kind="student"
           name={student.name}
           picture={<StudentPicture {...student} isSmall />}
-          {...(who.canChange && { onRemove: () => who.toggle(student) })}
+          {...(who.canChange && { onRemove: () => remove(student) })}
         />
       ))}
       {who.canChange && (

@@ -37,9 +37,9 @@ export function Work(props: WorkProps) {
   );
 }
 
+/** A group has no statuses, and keeps their room. */
 function Head({ grading, shown }: WorkProps) {
   const { cell, benchmark, statuses } = shown;
-  if (!shown.heading && !benchmark && !statuses.length) return null;
   return (
     <div className={css['head']}>
       {benchmark ? (

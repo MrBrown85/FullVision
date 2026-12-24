@@ -42,9 +42,6 @@ export const withStarter = (note: Note, { text, type, context, tags }: Starter):
   sentence: text,
 });
 
-export const toggled = (tagIds: readonly TagId[], id: TagId): readonly TagId[] =>
-  tagIds.includes(id) ? tagIds.filter(each => each !== id) : [...tagIds, id];
-
 /** The latest due, or else given, first: the work an observation is most often about. */
 export const newestWork = <Work extends Pick<Assessment, 'due' | 'assigned'>>(
   assessments: readonly Work[],

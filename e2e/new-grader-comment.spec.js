@@ -127,6 +127,7 @@ test('one status at a time, and Missing or Excused takes no level by key or clic
   await expect(foot(page)).toContainText('Excused · Proficient (3.0)');
   await level(page, 'Variable Identification', 'Emerging').click({ force: true });
   await expect(page.getByRole('alert')).toContainText('Take off Missing or Excused');
+  await expect(card(page, 'Variable Identification').locator('../..')).toHaveCSS('opacity', '0.45');
   await card(page, 'Variable Identification').focus();
   await page.keyboard.press('1');
   expect(await saved(page, CECE, RUBRIC)).toMatchObject({ scores: [3, 3, 3], status: 'EXC' });

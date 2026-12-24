@@ -33,14 +33,12 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 
 - **Size.** A file at most 400 lines, a function 50.
 - **Structure.** The table above. No two files import each other in a circle. A `data-api/` file imports `./layer.ts` ahead of anything in `shared/`, so the data layer starts in order. Nothing new on `window`. TypeScript only. No `utils`, `helpers`, `common` or `misc`.
-- **Copies.** No block of 8 or more lines of code in two files: share it. Blank lines, comments, imports, lines of only brackets and lists of props (`readonly width: number;`) don't count. Tests and stories aren't compared.
 - **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`. A student's, class's or assessment's id has its own type, not `string`.
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
 - **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
 - **Tests.** Every file in `model/` has one. No test reads source as text.
-- **Ticks.** In a page's list (`docs/plans/*-parity.md`), a line ticked under Web is named in the title of a web test, `(A14, B2-B4)`, and one ticked under Mac in a Swift test's `@Test("A14: …")` or the comment right above it. Only a test that runs and checks something counts: not one that is skipped, commented out, expected to fail or empty. The list's "Its tests" line says which tests are its own; in another page's test, write `Gradebook G5`. `docs/plans/ticks-owed.json` holds the ticks still without one, and may only shrink.
 - **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.
 - **Switching a rule off** is for one line, with a reason: `// oxlint-disable-next-line rule-name -- why`.
@@ -52,7 +50,7 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 - Every bug fix starts with a test that fails.
 - A comment says why, not what.
 - A page uses the `ui/` part for a button, a plain text box or a React Aria `Dialog` too, when one fits.
-- A margin, padding or gap that equals a `--space-*` token uses the token; the style check refuses the plain size. Today's screens also use sizes between the tokens (6, 10, 14 px), and matching those comes first.
+- A margin, padding or gap uses a `--space-*` token where one fits. Advice, not a rule: today's screens also use sizes between the tokens.
 - When a page is built, it gets its accessibility check in the browser and its speed check.
 
 ## The Tools

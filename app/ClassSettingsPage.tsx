@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useEffectEvent } from 'react';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import type { ClassId } from '../data-api/ids.ts';
@@ -7,6 +7,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 import type { TabId } from '../features/class-settings/model/tabs.ts';
 import { tabOf } from '../features/class-settings/model/tabs.ts';
 import { ClassSettings } from '../features/class-settings/web/ClassSettings.tsx';
+import { Breadcrumb } from '../ui/Breadcrumb.tsx';
 import css from './ClassSettingsPage.module.css';
 import { NoClasses } from './NoClasses.tsx';
 import { CLASS_SETTINGS_PAGE, todayAt } from './pages.ts';
@@ -40,11 +41,9 @@ export function ClassSettingsPage() {
     <Shell isWaiting={isWaiting}>
       {of ? (
         <div className={css['page']}>
-          <nav className={css['path']} aria-label="Breadcrumb">
-            <Link to="/dashboard">Dashboard</Link>
-            <span aria-hidden="true">›</span>
-            <span aria-current="page">Class Settings</span>
-          </nav>
+          <div className={css['path']}>
+            <Breadcrumb dashboard="/dashboard" here="Class Settings" />
+          </div>
           <ClassSettings
             of={of}
             tab={tab}

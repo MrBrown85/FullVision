@@ -3,9 +3,13 @@
   flex: none;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--side);
   border-top: 1px solid var(--divider-strong);
   background: var(--surface);
+}
+
+.comment > div + div {
+  margin-top: var(--space-2);
 }
 
 .label {
@@ -15,50 +19,12 @@
   font-weight: 600;
 }
 
-/* As tall as its words, up to 72px. The words are laid out again under the box, which takes their height. */
-.grows {
-  display: grid;
-  max-height: 72px;
-  font-size: var(--text-base);
-  line-height: 20px;
-}
-
-.grows::after {
-  grid-area: 1 / 1;
-  height: max-content;
-  max-height: 72px;
-  padding: 7px var(--space-3);
-  border: 1px solid transparent;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  visibility: hidden;
-  white-space: pre-wrap;
-  content: attr(data-text) ' ';
-}
-
-.comment {
-  composes: edge from '../../../ui/TextBox.module.css';
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  padding: 7px var(--space-3);
-  border-radius: 10px;
-  color: var(--text);
-  font: inherit;
-  overflow-wrap: anywhere;
-  resize: none;
-}
-
-.comment::placeholder {
-  color: var(--text-2);
-}
-
 .grade {
   display: flex;
   gap: var(--space-2);
   color: var(--text-2);
   font-size: var(--text-md);
-  line-height: 24px;
+  line-height: var(--control-h);
 }
 
 .grade > span {
@@ -72,4 +38,116 @@
 
 .grade > [data-tone='muted'] {
   color: var(--text-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  /* The button at the bottom of the page, however tall what is beside or over it is. */
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--control-h);
+}
+
+/* Room for two lines beside the button, one with the dashed line, whoever has them. */
+.row[data-returns] {
+  min-height: 42px;
+}
+
+.stands {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  /* By its button, so a longer grade moves neither. */
+  justify-content: flex-end;
+  text-align: right;
+  gap: 0 var(--space-2);
+  min-width: min-content;
+  min-height: var(--control-h);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+/* Words, not a button: they only hold the keyboard's place (Foot.tsx). */
+.stands:focus {
+  outline: none;
+}
+
+/* The Gradebook's dashed line, for a grade not returned. */
+.mark {
+  padding: 1px var(--space-2);
+  border: 1.5px dashed var(--mark-3);
+  border-radius: var(--radius-xs);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.return {
+  display: flex;
+  margin-left: auto;
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+/* A narrow foot, by its own width: beside the student's work it is 559 px until the window is too narrow for that. Where the
+   grade stands has a line of its own, and the button stays on the last row. */
+@container (width < 559px) {
+  .stands {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    text-align: left;
+    order: -1;
+    min-height: 0;
+  }
+}
+
+/* On a page as tall as what is in it, room for all a student can have: a long comment, and a long name that still sees the
+   grade it was given. */
+.foot[data-short] {
+  --comment-h: 72px;
+}
+
+.foot[data-short] > .row[data-returns] {
+  align-content: flex-end;
+}
+
+@container (width < 900px) {
+  .foot[data-short] > .row[data-returns] {
+    min-height: 82px;
+  }
+
+  .foot[data-short] .stands {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    text-align: left;
+    order: -1;
+    min-height: 0;
+  }
+
+  .foot[data-short] .grade {
+    flex: 1 1 0;
+    align-items: center;
+    min-height: var(--control-h);
+    line-height: 20px;
+  }
+}
+
+@container (width < 559px) {
+  .foot[data-short] > .row[data-returns] {
+    min-height: 108px;
+  }
+}
+
+/* With no button on the row, there is room for the words beside the grade. */
+@container (width < 559px) {
+  .row:not(:has(.return)) > .stands {
+    flex: 1;
+    justify-content: flex-end;
+    order: 0;
+  }
 }

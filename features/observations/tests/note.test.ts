@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toAssessmentId } from '../../../data-api/ids.ts';
+import { toggled } from '../model/filters.ts';
 import {
   aboutWords,
   blankNote,
@@ -7,7 +8,6 @@ import {
   forWhom,
   newestWork,
   refusedWords,
-  toggled,
   withPicks,
   withStarter,
 } from '../model/note.ts';

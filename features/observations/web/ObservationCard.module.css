@@ -1,12 +1,18 @@
 .card {
+  composes: surface from '../../../ui/Card.module.css';
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);
   border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  transition: opacity var(--duration-micro) ease 120ms;
+}
+
+/* While the pointer or the keyboard rests on Open Concerns, the cards that are not open concerns fade. The wait keeps
+   the feed still as the pointer crosses the bar. */
+[data-preview] .card:not([data-open]) {
+  opacity: 0.35;
 }
 
 /* A fixed width, so the names line up. */
@@ -14,6 +20,15 @@
   composes: type from './StarterLook.module.css';
   width: 74px;
   height: 22px;
+}
+
+button.type:hover {
+  filter: brightness(0.94);
+}
+
+button.tag:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .main {

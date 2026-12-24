@@ -47,3 +47,11 @@
     padding-top: var(--space-1);
   }
 }
+
+/* No score has its level's colour here, so there is none to explain. */
+@media (forced-colors: active) {
+  .entry[data-mark^='level'],
+  .gap {
+    display: none;
+  }
+}

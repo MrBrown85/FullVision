@@ -11,53 +11,6 @@
   background: var(--surface);
 }
 
-.class {
-  max-width: 100%;
-}
-
-/* The room between Show and + New Assessment, one line high. A chip that doesn't fit goes to a second line, out of
-   sight: it is left off whole, never cut mid-word. */
-.chips {
-  display: flex;
-  flex: 1 1 0;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  min-width: 0;
-  height: 24px;
-  margin: 0 -8px;
-  overflow: hidden;
-}
-
-.chips::before {
-  content: '';
-  flex: 0 0 8px;
-  height: 24px;
-}
-
-.chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  margin-right: 6px;
-  padding: 0 var(--space-2) 0 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--active) 10%, transparent);
-  color: var(--link);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.chip:hover {
-  background: color-mix(in srgb, var(--active) 18%, transparent);
-}
-
-.chip:focus-visible {
-  outline-offset: -2px;
-}
-
 .more {
   flex: none;
   margin-left: auto;

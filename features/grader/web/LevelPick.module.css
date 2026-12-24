@@ -1,7 +1,5 @@
 .bar {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  display: flex;
   padding: 2px;
   border-radius: 10px;
   background: var(--seg-track);
@@ -10,6 +8,8 @@
 .level {
   position: relative;
   display: flex;
+  flex: 1 1 0;
+  align-items: center;
   min-width: 0;
   border-radius: var(--radius-sm);
 }
@@ -35,24 +35,20 @@
   white-space: nowrap;
 }
 
-/* Its short name is drawn over the whole one, which stays to be measured (useSize.ts). */
 .name {
-  position: relative;
   min-width: 0;
   overflow: hidden;
 }
 
+/* All as wide as the widest, so a level chosen takes the same room as the last one did, and its edges stay round the press. */
 .name[data-short] {
-  overflow: visible;
-  visibility: hidden;
+  min-width: 35px;
+  font-size: 0;
+  text-align: center;
 }
 
 .name[data-short]::after {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  justify-content: center;
-  visibility: visible;
+  font-size: var(--text-base);
   content: attr(data-name);
 }
 
@@ -60,14 +56,34 @@
   background: var(--overlay-hover);
 }
 
+/* On a phone even a short name with its − and + needs more than its quarter. */
+.level[data-level]:has(> .signs):has([data-short]) {
+  min-width: max-content;
+}
+
 .signs {
   display: flex;
   flex: none;
   align-items: center;
-  padding-right: var(--space-1);
+  padding-right: 1px;
+}
+
+/* Beside a short name, one at each side: a second press in the same place is on the name again. */
+.level:has([data-short]) > .signs {
+  display: contents;
+}
+
+.level:has([data-short]) .sign:first-child {
+  order: -1;
+  margin-left: 1px;
+}
+
+.level:has([data-short]) .sign:last-child {
+  margin-right: 1px;
 }
 
 .sign {
+  flex: none;
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -90,6 +106,15 @@
   background: none;
   opacity: 0.45;
   cursor: default;
+}
+
+/* With them beside it, its name needs no edge on that side. */
+.pick:not(:last-child) {
+  padding-right: 0;
+}
+
+.pick:not(:last-child):has([data-short]) {
+  padding-left: 0;
 }
 
 .level :focus-visible {

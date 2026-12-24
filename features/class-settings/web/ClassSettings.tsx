@@ -1,24 +1,25 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import { readAssessments } from '../../../data-api/assessments.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
-import { readClassAgain, readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
-import { readCompetencies } from '../../../data-api/competencies.ts';
+import { readClassesIn, readEveryClass } from '../../../data-api/classDetails.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { TabId } from '../model/tabs.ts';
-import { TABS, tabOf } from '../model/tabs.ts';
-import { classHeader, NOT_READ } from '../model/words.ts';
+import { classTabs, tabOf } from '../model/tabs.ts';
+import { readClassHeader } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
-import type { TabProps } from './TabProps.ts';
+import { NotRead } from './NotRead.tsx';
+import { StudentsTab } from './StudentsTab.tsx';
+import type { Looking, TabProps } from './TabProps.ts';
 
 /** The tabs built here. The others say so, and open today's. */
-const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = { details: DetailsTab };
+const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = { details: DetailsTab, students: StudentsTab };
 
 interface Props {
   readonly of: ClassDetails;
@@ -36,6 +37,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
     readClassesIn(of.id).catch(reportError);
   }, [of.id, all]);
   const today = todayAt('/dashboard', { manage: tab, class: of.id });
+  const [looking, onLook] = useState<Looking>({ find: '', order: 'lastName' });
   return (
     <div className={css['page']}>
       <ClassList chosen={of.id} onChoose={id => onGo(id, tab)} todayAt={todayAt} />
@@ -45,29 +47,26 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
             <h1 id="class-settings-name" className={css['name']}>
               {of.name}
             </h1>
-            {of.students === null ? <NotRead key={of.id} of={of} /> : <Line of={of} />}
+            {of.students === null ? <NotRead key={of.id} classId={of.id} problem={of.problem} /> : <Line of={of} />}
           </div>
-          {of.archived ? (
-            <a className={css['button']} href={todayAt('/gradebook', { course: of.id })}>
-              Open Gradebook
+          <div className={css['actions']}>
+            {of.archived ? (
+              <a className={css['button']} href={todayAt('/gradebook', { course: of.id })}>
+                {LABELS.openGradebook}
+              </a>
+            ) : (
+              <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
+                {LABELS.openGradebook}
+              </button>
+            )}
+            {/* TEMPORARY until 2027-06-30: Class Actions' own menu takes the link's place. */}
+            <a className={css['more']} href={today} aria-label={LABELS.classActions} title={LABELS.classActionsTip}>
+              <Icon name="more" />
             </a>
-          ) : (
-            <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
-              Open Gradebook
-            </button>
-          )}
-          {/* TEMPORARY until 2027-06-30: Class Actions' own menu takes the link's place. */}
-          <a
-            className={css['more']}
-            href={today}
-            aria-label="Class Actions"
-            title="Class Actions, in Today’s FullVision"
-          >
-            <Icon name="more" />
-          </a>
+          </div>
         </header>
         {of.students !== null && (
-          <ClassTabs key={of.firstId} of={of} tab={tab} onTab={next => onGo(of.id, next)} today={today} />
+          <ClassTabs key={of.firstId} {...{ of, tab, today, looking, onLook }} onTab={next => onGo(of.id, next)} />
         )}
       </section>
     </div>
@@ -75,42 +74,12 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
 }
 
 function Line({ of }: { readonly of: ClassDetails }) {
-  const assessments = useDoor(() => readAssessments(of.id)).length;
-  const { folders, loose } = useDoor(() => readCompetencies(of.id));
-  const competencies = folders.reduce((sum, folder) => sum + folder.competencies.length, loose.length);
+  const line = useDoor(() => readClassHeader(of.id));
   return (
     <p className={css['line']}>
-      {classHeader(of, assessments, competencies)}
-      {of.archived && <span className={css['archived']}>Archived</span>}
+      {line}
+      {of.archived && <span className={css['archived']}>{LABELS.archived}</span>}
     </p>
-  );
-}
-
-function NotRead({ of }: { readonly of: ClassDetails }) {
-  const [isTrying, setIsTrying] = useState(false);
-  const readAgain = async () => {
-    if (isTrying) return;
-    setIsTrying(true);
-    await readClassAgain(of.id).finally(() => setIsTrying(false));
-  };
-  if (!of.problem)
-    return (
-      <p role="status" className={css['line']}>
-        Loading this class…
-      </p>
-    );
-  return (
-    <div role="alert" className={css['problem']}>
-      <p>{NOT_READ[of.problem]}</p>
-      <button
-        type="button"
-        className={css['button']}
-        aria-disabled={isTrying}
-        onClick={() => void readAgain().catch(reportError)}
-      >
-        {isTrying ? 'Trying Again…' : 'Try Again'}
-      </button>
-    </div>
   );
 }
 
@@ -118,21 +87,21 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
   const Built = BUILT[tab];
   return (
     <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))}>
-      <TabList className={css['tabs'] ?? ''} aria-label="Class Settings">
-        {TABS.map(({ id, name }) => (
+      <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>
+        {classTabs().map(({ id, name }) => (
           <Tab key={id} id={id} className={css['tab'] ?? ''}>
             {name}
           </Tab>
         ))}
       </TabList>
-      <TabPanel id={tab}>
+      <TabPanel id={tab} className={css['panel'] ?? ''} data-wide={tab === 'students' || undefined}>
         {Built ? (
           <Built {...given} />
         ) : (
-          <Card title={TABS.find(({ id }) => id === tab)?.name ?? ''}>
-            <p>This tab isn’t in the new FullVision yet.</p>
+          <Card title={classTabs().find(({ id }) => id === tab)?.name ?? ''}>
+            <p>{LABELS.notBuilt}</p>
             <a className={css['link']} href={given.today}>
-              Open It in Today’s FullVision
+              {LABELS.openInToday}
             </a>
           </Card>
         )}

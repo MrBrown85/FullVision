@@ -10,7 +10,8 @@ import { useGradebook } from '../features/gradebook/web/useGradebook.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { todayAt } from './pages.ts';
+import { useNewest } from './justMade.ts';
+import { NEW_ASSESSMENT_PAGE, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -25,19 +26,27 @@ export function GradebookPage() {
 
 /** Where Class Results leads. */
 const waysFrom = (classId: ClassId): Ways => ({
-  studentPage: id => todayAt('/student', { id, course: classId }),
+  studentPage: id => studentAt(classId, id),
   editPage: edit => todayAt('/assignments', { course: classId, edit }),
   printPage: print => todayAt('/assignments', { course: classId, print }),
   observationsPage: '/observations',
 });
 
+/** As the title's menu does: from the first row, and down them. */
+const fromFirst = (opener: HTMLElement) => ({
+  row: 0,
+  from: opener.getBoundingClientRect(),
+  onClosed: () => opener.focus({ preventScroll: true }),
+});
+
 /** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
-  const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
+  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const page = useGradebook(classId);
   const { offer, telling } = useMessages(classId);
   const grading = useGrading(classId, telling);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
+  const newest = useNewest();
   const help = useHelp();
   const hasSide = help.at === null;
   const { panel, ...results } = useClassResults({
@@ -45,15 +54,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
     ways: waysFrom(classId),
     observe: (students, assessment, opener) =>
       observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
-    // As the title's menu does: from the first row, and down them.
-    grade: (assessmentId, opener) =>
-      grading.grade({
-        assessmentId,
-        students: page.students,
-        row: 0,
-        from: opener.getBoundingClientRect(),
-        onClosed: () => opener.focus({ preventScroll: true }),
-      }),
+    grade: (assessmentId, opener) => grading.grade({ assessmentId, students: page.students, ...fromFirst(opener) }),
     onMarked: (count, status) => offer.tell(blanksWords(count, status)),
   });
   /** Class Results takes the side from Help. Help closed any other way leaves it as it was. */
@@ -61,17 +62,19 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
     help.show(null);
     results.open(work, opener);
   };
-  const behindHelp = { openOn: null, open, toggle: open };
   return (
     <>
       <Gradebook
         classId={classId}
         page={page}
         todayAt={todayAt}
+        studentPage={id => studentAt(classId, id)}
+        newAssessment={`${NEW_ASSESSMENT_PAGE}?course=${classId}`}
+        newest={newest}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         onGrade={grading.grade}
         offer={offer}
-        results={hasSide ? results : behindHelp}
+        results={hasSide ? results : { openOn: null, open, toggle: open }}
         onPrint={shown => setPrinting({ shown })}
       />
       {hasSide && panel}

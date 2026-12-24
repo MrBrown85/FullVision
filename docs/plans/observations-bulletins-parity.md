@@ -221,6 +221,7 @@ Already in both new apps: typing with `@` for a student, `#` for a tag, `!` for 
 | K14 | Each of the six carries a type and a tag: five Strength, and Needed additional support is Growth                                                                                                                                                                | None found                                                          |     |     |
 | K15 | When this device can't keep it: "Couldn’t save on this device. Its storage is full."                                                                                                                                                                            | None found                                                          |     |     |
 | K16 | One starter is edited at a time. Pressing Edit or Add Starter on another, or leaving the page, drops the unsaved one without asking                                                                                                                             | None found                                                          |     |     |
+| K17 | Starters: Add Starter shows once the list has loaded; today's page offers it even when the list didn't load.                                                                                                                                                    | New                                                                 |     |     |
 
 ## Observations: Keyboard, Screen Readers, iPad and Dark Mode
 
@@ -253,6 +254,10 @@ Already in both new apps: typing with `@` for a student, `#` for a tag, `!` for 
 | M9  | Until the first answer the feed is blank. If it fails: "Bulletins could not be read. Try again in a moment."                       | None found                                       |     |     |
 | M10 | A server without bulletins says "Bulletins are not available yet." and shows no box                                                | `u/bulletins-data` (that nothing is offered)     |     |     |
 | M11 | With none: "Nothing posted yet. Write the first bulletin above."                                                                   | None found                                       |     |     |
+
+Bulletins: a failed load says "Bulletins Didn't Load" on the new page (Colin's title rule, Dec 23: "Comments Didn't Load"). Under it, "Try again in a moment." is not his: he has not been asked about it.
+
+Bulletins: with none, the new page's title is "Nothing Posted Yet"; today's page says "Nothing posted yet." It follows the project's Title Case rule for headings.
 
 ## The Header
 

@@ -6,7 +6,7 @@ import type { Tip } from './useTip.ts';
 
 const GAP = 6;
 
-/** A few words under a cell, or over it: a refusal, or where there is no room below. */
+/** A few words under a cell, or over it: a refusal, or where there is no room below. Sheet tells a screen reader. */
 export function CellTip(props: {
   readonly tip: Tip;
   readonly box: RefObject<HTMLElement | null>;
@@ -31,7 +31,7 @@ export function CellTip(props: {
     bubble.style.top = `${hasRoom ? top + row + GAP : top - GAP - bubble.offsetHeight}px`;
   }, [box, centre, head, row, place, words, isRefusal]);
   return (
-    <div ref={tip} role="status" className={css['tip']}>
+    <div ref={tip} data-tip className={css['tip']}>
       {words}
     </div>
   );

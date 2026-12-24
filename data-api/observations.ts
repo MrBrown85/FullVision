@@ -81,7 +81,7 @@ export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
   return groups.filter(({ keys }) => keys.length).map(({ name, keys }) => ({ name, tags: keys.map(toTag) }));
 });
 
-function toStarter(row: unknown): Starter {
+export function toStarter(row: unknown): Starter {
   const { id, text, sentiment, context, dims } = fieldsOf(row);
   return {
     id: toStarterId(id),

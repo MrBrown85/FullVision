@@ -125,7 +125,7 @@ const allOut = fc
     ];
   });
 // The whole work cleared, or given one level, which leaves a row it was blank on, or at that level, as it was. That row is
-// scored elsewhere, then ⌘Z.
+// scored elsewhere, then ⌘Z, then ⌘⇧Z.
 const newerRow = fc
   .record({
     ...at,
@@ -137,7 +137,7 @@ const newerRow = fc
     { does: 'elsewhere', ...work, row: 0, level },
     clears ? { does: 'cell', ...work, line: 'clear' } : { does: 'type', ...work, digit: `${level}`, text: null },
     { does: 'elsewhere', ...work, row: clears ? 1 : 0, level: newer },
-    { does: 'undo', again: false },
+    { does: 'undo', again: true },
   ]);
 const madeUp = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
@@ -479,7 +479,7 @@ const same = fc.property(madeUp, made =>
         if (cell && !isApart(shared, cell.assessmentId, cell.studentId)) expect(saved(rebuilt), 'redo').toEqual(before);
         undoLast(rebuilt);
         expect(saved(rebuilt), 'undo after redo').toEqual(saved(old));
-      }
+      } else expect(saved(rebuilt), 'no redo').toEqual(saved(old));
       const isIdle = JSON.stringify(saved(old)) === was;
       const sharing = sharedIn(rebuilt);
       const isTheirs =
@@ -549,6 +549,22 @@ it('⌘Z takes back one competency’s level though another on the work has chan
   });
 });
 
+it.each([
+  { does: 'key', key: '0' },
+  { does: 'cell', line: 'clear' },
+])('⌘Z leaves a comment on the one row it was on (%o)', step => {
+  const said = work({ kind: 'points', maxPoints: 10, marks: [{ ...TWO, note: 'Say more.' }, TWO, TWO, TWO] });
+  const read = cid =>
+    getScores(cid)
+      .s0.map(({ tagId, score, note }) => [tagId, score, note])
+      .sort();
+  const whole = [
+    ['T1', 2, 'Say more.'],
+    ['T2', 2, ''],
+  ];
+  expect(afterBoth([said], [step, { does: 'undo' }], read)).toEqual([whole, whole]);
+});
+
 /* Pairs: s0 and s1 share the grade. */
 const pair = (...statuses) =>
   work({ together: 2, marks: [0, 1, 2, 3].map(i => ({ ...TWO, status: statuses[i] ?? null })) });
@@ -599,6 +615,19 @@ it('⌘Z of Missing gives back the day of the mark, though the partner’s same 
     typeStatus({ classId: rebuilt, studentId: 's0', assessmentId: 'a0' }, 'missing');
     undoLast(rebuilt);
     expect(read()).toEqual(had);
+  });
+});
+
+it('Redo of the same score typed again leaves a newer one, though typing it split the student off', () => {
+  const marks = [{ ...TWO, score: 1 }, TWO, TWO, TWO];
+  inBoth({ gradingSystem: 'proficiency', pieces: [work({ together: 2, isOwn: true, marks })] }, (_, rebuilt) => {
+    const cell = { classId: rebuilt, studentId: 's1', assessmentId: 'a0' };
+    const { rowId } = columnOf(rebuilt, 'a0', 0);
+    keyPressed('competencies', cell, rowId, '2');
+    giveElsewhere(rebuilt, { sid: 's1', aid: 'a0', row: 0, level: 4 });
+    undoLast(rebuilt);
+    redoLast(rebuilt);
+    expect(both(rebuilt)[1][0]).toBe(4);
   });
 });
 

@@ -30,4 +30,16 @@ export const TogglesWithCounts: Story = {
     ],
   },
 };
+/** With none, the badge is hidden and keeps its room. */
+export const ACountOfNone: Story = {
+  args: {
+    label: 'Show',
+    kind: 'toggles',
+    chosen: 'all',
+    segments: [
+      { id: 'all', name: 'All' },
+      { id: 'concerns', name: 'Open Concerns', badge: { count: 0, look: 'amber', hidesNone: true } },
+    ],
+  },
+};
 export const Off: Story = { args: { kind: 'toggles', isOff: true } };

@@ -31,6 +31,13 @@
   background: var(--bg-secondary);
 }
 
+/* Write Comments wants the room. */
+@media (max-width: 1280px) {
+  .list[data-narrow] {
+    --sidebar-w: 220px;
+  }
+}
+
 /* Reduce Motion: a fade, and the page takes the room once it is over. */
 @media (prefers-reduced-motion: reduce) {
   .list {

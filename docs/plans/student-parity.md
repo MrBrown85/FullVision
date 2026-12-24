@@ -35,6 +35,8 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 | B5  | On a phone's width the name takes its own line and the buttons go under it; nothing runs off the side                                              | `e/phone-width-desktop-pages` (that it fits) |     |     |
 | B6  | In a wide font the two buttons still fit at 1440 px                                                                                                | `e/view-as-student`                          |     |     |
 
+Student: View as Student and Edit Student open today's FullVision for now.
+
 ## The Header
 
 | #   | What it does                                                                                                                                                                         | Today's proof                             | Web | Mac |
@@ -67,6 +69,12 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 | D11 | Learner Profile says "2 Goals", counting the student's own and the competency goals                                                                                  | `e/student-tabs`                       |     |     |
 | D12 | With Reflect on Feedback on, it says "3 Reflections" once there are any, and "1 to Answer" as a blue badge while a question waits                                    | `u/reflect-teacher-places`             |     |     |
 | D13 | Under 900 px the tabs scroll sideways; on an iPad held upright nothing is cut off                                                                                    | `e/ipad-portrait`                      |     |     |
+
+Work and Learner Profile show no figure until it has been read, and "Not Loaded" if the server refuses; today's page says 0. Learner Profile also has no figure when a student has answered a questionnaire but their answers haven't come, or when no goals are found and the class has no questionnaires. Today's page counts what it has.
+
+With Send Work off, the Work tab is left out when the server refuses the work, as on today's page.
+
+When the class didn't load, or is still being checked, the page says so above the student and leaves out "0 Missing", "Not Scored", "No Evidence" and other zeros; today's page shows them as fact.
 
 ## Overview: The Grade
 

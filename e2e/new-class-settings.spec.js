@@ -82,6 +82,8 @@ test('opens on the open class and Details, and the address keeps the class and t
 }) => {
   await signIn(page);
   await expect(page).toHaveTitle('FullVision — Class Settings');
+  const switcher = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(switcher.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
   await expect(heading(page, 'Science 8')).toBeVisible();
   await expect(page.getByText(/^Block A · Grade 8 · 2 Students · 0 Assessments · \d+ Competenc(y|ies)$/)).toBeVisible();
   await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
@@ -104,11 +106,14 @@ test('opens on the open class and Details, and the address keeps the class and t
   await expect(page).toHaveTitle('FullVision — Dashboard');
 });
 
-test('old links to sentence starters and New Class go to today’s pages (A4)', async ({ page }) => {
+test('an old link to sentence starters goes to its new page, and one to New Class to today’s (A4)', async ({
+  page,
+}) => {
   await page.route('https://fullvision.ca/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await signIn(page);
   await page.goto(`${NEW_APP}/dashboard?manage=starters`);
-  await expect(page).toHaveURL('https://fullvision.ca/observations/starters');
+  // Until My Sentence Starters was built here, this went to today's page. It changed on purpose.
+  await expect(page).toHaveURL(`${NEW_APP}/observations/starters`);
   await page.goto(`${NEW_APP}/dashboard?manage=new`);
   await expect(page).toHaveURL('https://fullvision.ca/dashboard?manage=new');
 });
@@ -196,7 +201,10 @@ test('a class picked before it is read says it is loading, with nothing to edit 
 test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
   await signIn(page, { unread: [ART] });
   await row(page, 'Art 9').click();
-  await expect(page.getByRole('alert').locator('p')).toHaveText('This class could not be loaded.');
+  await expect(page.getByRole('alert').locator('p')).toHaveText([
+    'This Class Didn’t Load',
+    'Check your internet connection, then try again. Nothing you saved is lost.',
+  ]);
   await expect(row(page, 'Art 9')).toContainText('Not Loaded');
   await expect(description(page)).toHaveCount(0);
   await page.evaluate(() => {
@@ -369,11 +377,14 @@ test.describe('in Demo Mode', () => {
     await expect(description(page)).toBeVisible();
   });
 
-  test('keeps a change on this device (A12, AB10)', async ({ page }) => {
+  test('keeps a change on this device, with nothing sent (A12, AB10)', async ({ page }) => {
+    const sent = [];
+    page.on('request', request => /^http(?!:..localhost)/.test(request.url()) && sent.push(request.url()));
     await description(page).fill('Room 204');
     await description(page).blur();
     await page.reload();
     await expect(description(page)).toHaveValue('Room 204');
+    expect(sent).toEqual([]);
   });
 
   for (const colorScheme of ['light', 'dark'])

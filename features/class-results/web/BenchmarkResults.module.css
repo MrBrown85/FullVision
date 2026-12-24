@@ -84,3 +84,12 @@
     padding-left: 0;
   }
 }
+
+/* Without its colour a count needs an edge, to look like something to press. It takes no room, and gives way to the
+   keyboard's ring. */
+@media (forced-colors: active) {
+  .part:not(:focus-visible) {
+    outline: 1px solid ButtonBorder;
+    outline-offset: -1px;
+  }
+}

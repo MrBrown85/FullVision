@@ -3,13 +3,15 @@
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import { toAssessmentId, toChangeId, toCheckId, toClassId, toRowId, toStudentId } from '../../../data-api/ids.ts';
-import type { Marking, MarkingLevel } from '../../../data-api/marking.ts';
+import type { Marked, Marking, MarkingLevel } from '../../../data-api/marking.ts';
 import type { Mark } from '../../../data-api/marks.ts';
 import type { Readings } from '../../../data-api/readings.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { GraderActs } from '../model/act.ts';
 import type { GraderReads } from '../model/grader.ts';
+import type { OfferDoor } from '../model/offers.ts';
 import type { GraderPlace } from '../model/queue.ts';
+import type { ReturnDoor } from '../model/returning.ts';
 
 const student = (id: string, shortName: string, lastName: string): Student => ({
   id: toStudentId(id),
@@ -81,6 +83,7 @@ export const madeMarking = (more: Partial<Marking> = {}): Marking => ({
       })),
     },
   ],
+  takesComments: true,
   ...more,
 });
 
@@ -106,6 +109,8 @@ export const madeMark = (more: Partial<Mark> = {}): Mark => ({
   comment: '',
   ...more,
 });
+
+export const madeMarked = (more: Partial<Marked> = {}): Marked => ({ keys: {}, ticked: [], comments: {}, ...more });
 
 export const madeReadings = (more: Partial<Readings> = {}): Readings => ({
   windows: [
@@ -142,22 +147,39 @@ export const cell = { classId: toClassId('c1'), assessmentId: toAssessmentId('es
 
 const saved = () => ({ saved: true }) as const;
 
-export const madeDoor = (more: Partial<GraderReads & GraderActs> = {}): GraderReads & GraderActs => ({
+type Door = GraderReads & GraderActs & OfferDoor & ReturnDoor;
+export const madeDoor = (more: Partial<Door> = {}): Door => ({
   hasQuiz: () => false,
   hasRowsApart: () => false,
   hidesChecklists: () => false,
+  keepComment: saved,
   lookForReadings: () => undefined,
   readAssessment: () => madeWork(),
   readCountsAs: () => '',
   readGiven: () => null,
   readGradeUnits: () => null,
+  readKeptComments: () => null,
+  readLastComment: () => null,
   readLevelWords: () => 'auto',
   readMark: () => madeMark(),
-  readMarked: () => ({ keys: {}, ticked: [] }),
+  readMarked: () => madeMarked(),
   readMarking: () => madeMarking(),
   readReadings: () => madeReadings(),
+  readReturned: () => ({ students: [], names: [] }),
+  readReturnLists: () => null,
+  readReturnState: () => null,
+  readToReturn: () => null,
+  returnWords: count => ({ label: `Return ${count} Graded`, question: `Return ${count} Grades Now?` }),
+  returnGrade: () => true,
+  returnGrades: () => true,
+  takeBackGrades: () => undefined,
+  takeBackSoon: () => undefined,
   readScoreBox: () => ({ text: '', outOf: '10', percent: '', factored: '' }),
   readStudents: () => [ana, ben, cy],
+  giveRowComment: saved,
+  readStudentWork: () => null,
+  didWorkFail: () => false,
+  whatIsIn: () => 'nothing',
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),

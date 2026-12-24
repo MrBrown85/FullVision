@@ -38,8 +38,10 @@ export function Score(props: {
           disabled={isLocked}
         />
         <span className={css['outOf']}>/ {score.outOf}</span>
-        <span className={css['percent']}>{score.percent}</span>
-        {score.factored && <span className={css['hint']}>{score.factored}</span>}
+        <div className={css['comes']}>
+          <span className={css['percent']}>{score.percent}</span>
+          {score.factored && <span className={css['hint']}>{score.factored}</span>}
+        </div>
       </div>
     </div>
   );

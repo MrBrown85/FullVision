@@ -93,7 +93,7 @@ export const COPIES: CopyRow[] = [
   {
     part: 'bundle-meta',
     of: 'class',
-    load: 'written with each load of the class: owner, schema, settings, version, savedAt',
+    load: 'written with each load of the class: owner, schema, settings, version, savedAt, olderFrom',
     has: 'dirty, lastOpenedAt, and noSendUp: the lock a discarded save leaves until the class is read again',
   },
   { part: 'grade-returns', of: 'class', load: 'list_course_grade_returns' },

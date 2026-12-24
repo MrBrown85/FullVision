@@ -1,6 +1,7 @@
 // Every page has a row in one of these two lists, a component in its own file (app/DashboardPage.tsx) and a line in
 // routes.tsx. Until a page is built here, its file offers today's FullVision.
 
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 /** The six pages, in the page switcher's order. */
 export const PAGES = [
   { path: '/dashboard', name: 'Dashboard' },
@@ -20,6 +21,10 @@ export const CLASS_SETTINGS_PAGE = '/class-settings';
 /** One student. */
 export const STUDENT_PAGE = '/student';
 
+/** A student's page here, at this tab. With none named it opens on the tab last opened on this device. */
+export const studentAt = (classId: ClassId, id: StudentId, tab?: string): string =>
+  `${STUDENT_PAGE}?${new URLSearchParams({ id, course: classId, ...(tab && { tab }) }).toString()}`;
+
 /** Reached from + New Assessment, on whichever page. */
 export const NEW_ASSESSMENT_PAGE = '/assignments/new';
 
@@ -28,6 +33,15 @@ export const QUIZZES_PAGE = '/quizzes';
 
 /** Reached from an assessment: `?class=<id>&assessment=<id>`. */
 export const ADD_WORK_PAGE = '/add-work';
+
+/** Each address that lights a tab, with the tab: its own, or the one another page is under. */
+const LIGHTS: readonly (readonly [address: string, tab: string])[] = [
+  ...PAGES.map(({ path }) => [path, path] as const),
+  [CLASS_SETTINGS_PAGE, '/dashboard'],
+  [STUDENT_PAGE, '/dashboard'],
+  [ADD_WORK_PAGE, '/assignments'],
+  [QUIZZES_PAGE, '/assignments'],
+];
 
 /** The pages that are not tabs. */
 export const OTHER_PAGES = [
@@ -53,3 +67,16 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   const query = new URLSearchParams(asks).toString();
   return TODAY + path + (query && `?${query}`);
 }
+
+/** My Sentence Starters. Reached from Edit My Starters… in any observation box, not a tab. */
+export const STARTERS_PAGE = '/observations/starters';
+
+/** The tab to light at an address, or at one below it: none in Settings. */
+export const tabOf = (address: string): string | undefined =>
+  LIGHTS.find(([start]) => address === start || address.startsWith(`${start}/`))?.[1];
+/** Reporting at a class, one of its two tabs and, on Write Comments, a student. Today's FullVision has the same address,
+    so its names for the tabs are kept. */
+export const reportingAt = (course: ClassId, tab: 'questionnaire' | 'progress', student?: StudentId): string =>
+  `${REPORTING_PAGE}?${new URLSearchParams({ course, tab, ...(student && { student }) }).toString()}`;
+
+export const REPORTING_PAGE = '/reports';

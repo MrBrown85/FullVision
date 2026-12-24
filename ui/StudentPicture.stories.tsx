@@ -10,3 +10,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Full: Story = {};
 export const Small: Story = { args: { isSmall: true } };
+export const Large: Story = { args: { isLarge: true } };

@@ -1,0 +1,53 @@
+.chip,
+.late {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: 9px;
+  background: var(--divider-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.chip[aria-expanded]:hover {
+  background: var(--overlay-pressed);
+}
+
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip svg {
+  flex: none;
+}
+
+.late {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+/* Over the page, which is over everything else. */
+.line {
+  z-index: 10003;
+}
+
+@media (max-width: 600px) {
+  /* Beside the count, in the room that is left (Bar.module.css). A tap gives all of it. */
+  .chip {
+    grid-row: 2;
+    grid-column: 3;
+    overflow: hidden;
+    max-width: 100%;
+  }
+
+  .late {
+    display: none;
+  }
+}

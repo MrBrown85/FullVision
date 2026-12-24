@@ -162,7 +162,7 @@ test('a rubric’s competency is not typed on, and → goes on to the next row (
   const cell = await choose(page, 0, 0);
   const shown = await cell.innerText();
   await page.keyboard.press('1');
-  await expect(page.getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
+  await expect(page.getByRole('grid').getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
   await expect(cell).toHaveText(shown);
   await choose(page, 0, (await codes(page).count()) - 1);
   await page.keyboard.press('ArrowRight');
@@ -224,7 +224,7 @@ test('a score has the menu it has in Scores (H16)', async ({ page }) => {
   await pick(cell, 'Undo Missing');
   await expect(cell).toHaveText('3');
   await pick(cell, 'Edit Score');
-  await expect(page.getByText('Type a level from 1 to 4.')).toBeVisible();
+  await expect(page.getByRole('grid').getByText('Type a level from 1 to 4.')).toBeVisible();
   await expect(grid(page)).toBeFocused();
   await page.keyboard.press('2');
   await expect(cell).toHaveText('2');

@@ -22,7 +22,8 @@ describe('which specs need today’s app', () => {
       'new-download-all-my-data.spec.js',
       'new-gradebook-scores.spec.js',
       'new-gradebook-titles.spec.js',
-      'new-gradebook-toolbar.spec.js',
+      'new-grader-levels.spec.js',
+      'new-student.spec.js',
     ]);
   });
 

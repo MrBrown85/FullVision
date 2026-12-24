@@ -5,9 +5,10 @@ import { _resolveKnownId } from '../shared/data-pending-ids.ts';
 
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
-/** A question of a quiz. */
+/** A checkbox under one level of a rubric's row. */
 
 export type AssessmentId = Id<'assessment'>;
+export type BulletinId = Id<'bulletin'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
@@ -17,11 +18,17 @@ export type ClassId = Id<'class'>;
 export type CompetencyId = Id<'competency'>;
 /** A folder of competencies. */
 export type FolderId = Id<'folder'>;
+/** One time work was handed in. */
+export type HandInId = Id<'hand-in'>;
 export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
+/** A page of what was handed in. */
+export type PageId = Id<'page'>;
+/** A question of a quiz. */
 export type QuestionId = Id<'question'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
+export type RubricId = Id<'rubric'>;
 /** A sentence starter. */
 export type StarterId = Id<'starter'>;
 export type StudentId = Id<'student'>;
@@ -36,20 +43,27 @@ function idOf<K extends string>(value: unknown, what: K): Id<K> {
 }
 
 export const assessmentIdNow = (id: AssessmentId): AssessmentId => toAssessmentId(_resolveKnownId('assessment', id));
+export const categoryIdNow = (id: CategoryId): CategoryId => toCategoryId(_resolveKnownId('category', id));
+export const competencyIdNow = (id: CompetencyId): CompetencyId => toCompetencyId(_resolveKnownId('section', id));
+export const moduleIdNow = (id: ModuleId): ModuleId => toModuleId(_resolveKnownId('module', id));
 
 /** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
+export const toBulletinId = (value: unknown): BulletinId => idOf(value, 'bulletin');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
 export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
+export const toHandInId = (value: unknown): HandInId => idOf(value, 'hand-in');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
+export const toPageId = (value: unknown): PageId => idOf(value, 'page');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
+export const toRubricId = (value: unknown): RubricId => idOf(value, 'rubric');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toStudentId = (value: unknown): StudentId => idOf(value, 'student');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');

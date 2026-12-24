@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Icon } from './Icon.tsx';
 import css from './SearchBox.module.css';
 
@@ -11,13 +11,19 @@ export function SearchBox(props: {
   readonly clearLabel: string;
   readonly text: string;
   readonly onType: (text: string) => void;
+  /** Has the cursor when it appears. */
+  readonly isFirst?: boolean;
+  readonly onEnter?: () => void;
   /** Escape closes something else first. */
   readonly keepsOnEscape?: boolean;
   /** A button inside its right end. */
   readonly children?: ReactNode;
 }) {
-  const { text, onType } = props;
+  const { text, onType, isFirst } = props;
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (isFirst) input.current?.focus();
+  }, [isFirst]);
   const clear = () => {
     onType('');
     input.current?.focus();
@@ -37,20 +43,17 @@ export function SearchBox(props: {
         onChange={event => onType(event.target.value)}
         onKeyDown={event => {
           if (event.key === 'Escape' && !props.keepsOnEscape && text) clear();
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) props.onEnter?.();
         }}
       />
-      {text && (
-        <button
-          type="button"
-          className={css['clear']}
-          aria-label={props.clearLabel}
-          title={props.clearLabel}
-          onClick={clear}
-        >
-          ×
-        </button>
-      )}
+      {text && <Clear label={props.clearLabel} onPress={clear} />}
       {props.children}
     </div>
   );
 }
+
+const Clear = ({ label, onPress }: { readonly label: string; readonly onPress: () => void }) => (
+  <button type="button" className={css['clear']} aria-label={label} title={label} onClick={onPress}>
+    ×
+  </button>
+);

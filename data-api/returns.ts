@@ -3,16 +3,77 @@
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { readAssessment } from './assessments.ts';
+import { gradedWith } from './groups.ts';
+import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
-import { displayNameFirst } from '../shared/data-utilities.ts';
+import { displayNameFirst, formatShortDate } from '../shared/data-utilities.ts';
+import { courseDayOf } from '../shared/data.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import { Grader, GraderWork } from '../shared/grader.ts';
 import { QuizPiece } from '../shared/quiz-piece.ts';
-import { draftsAmong, holdsGrades } from './waiting.ts';
+import type { Cell } from './marks.ts';
+import { pieceOf } from './piece.ts';
+import { dropChange, lastChange, remember } from './undo.ts';
+import { draftsAmong, holdsGrades, takesWork } from './waiting.ts';
+
+/** "Nov 3", by the class's own day: an evening in BC is already the next day in the time the server keeps. */
+const classDay = (classId: ClassId, time: string): string => textOf(formatShortDate(courseDayOf(classId, time)));
+
+const STANDS = ['empty', 'draft', 'returned', 'revising', 'revised'] as const;
+
+/** Where one grade stands with the student, or the group it is given to. */
+export interface ReturnState {
+  /** empty: nothing graded. draft: it waits for a Return. revising: sent back, and nothing in. revised: in again, and not
+      graded yet. */
+  readonly stands: (typeof STANDS)[number];
+  /** "Nov 3", when it was last returned. '' when that isn't known, or never was. */
+  readonly day: string;
+  /** Under a draft, they still see the grade given before it. */
+  readonly isGiven: boolean;
+  /** A quiz's answer is still to assess, so Return asks first. */
+  readonly isUnassessed: boolean;
+  readonly canTakeBack: boolean;
+}
+
+/** Null where there is nothing to return or say: the students see each save, there is only a status, or it is a reading
+    benchmark. */
+export const readReturnState = kept(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): ReturnState | null => {
+    const students = [...gradedWith({ classId, studentId, assessmentId })];
+    const piece = pieceOf(classId, assessmentId);
+    const area = fieldsOf(GraderWork.returnArea(classId, piece, studentId, students, { revisions: true }));
+    const stands = STANDS.find(each => each === area['kind']);
+    if (!stands) return null;
+    const isGiven = Boolean(area['given']);
+    const at = textOf(isGiven ? fieldsOf(area['given'])['returnedAt'] : area['returnedAt']);
+    const unassessed = QuizPiece.assessing(classId, assessmentId);
+    return {
+      stands,
+      day: at && classDay(classId, at),
+      isGiven,
+      isUnassessed: students.some(id => unassessed[id]),
+      canTakeBack: !area['revision'] && readReturned(classId, assessmentId, students).students.length > 0,
+    };
+  },
+);
+
+/** Who in the class has a grade to return on this work, and who has theirs. */
+export interface ReturnLists {
+  readonly toReturn: readonly StudentId[];
+  readonly returned: readonly StudentId[];
+}
+
+/** Null where neither is asked: a class that holds no grades, on work nobody hands in, or a reading benchmark. */
+export const readReturnLists = kept((classId: ClassId, assessmentId: AssessmentId): ReturnLists | null => {
+  if (readAssessment(classId, assessmentId)?.scoring === 'dibels') return null;
+  if (!holdsGrades(classId) && !takesWork(classId, assessmentId)) return null;
+  const { ids } = GraderWork.workCounts(classId, assessmentId);
+  return { toReturn: listOf(ids['toreturn']).map(toStudentId), returned: listOf(ids['returned']).map(toStudentId) };
+});
 
 /** The grades a Return gives. */
 export interface ToReturn {
@@ -44,15 +105,36 @@ export const readToReturn = kept(
   },
 );
 
+/** What a Return of this many is called, and what it asks first. */
+export const returnWords = (count: number) => ({
+  label: textOf(GradeState.returnNGraded(count)), // "Return 3 Graded"
+  question: textOf(GradeState.returnQuestion(count)), // "Return 3 Grades Now?"
+});
+
+/** One of these on its way back stays returned: the Return is the newer choice. One waiting on another student goes
+    on, now, since this Return is what Undo reaches next. */
+function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
+  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]))['enrollment_ids'];
+  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
+  else takeBackNow();
+}
+
+/** Returns the one grade that is open, with its group's, and answers whether it was waiting. Returned so, a quiz goes even
+    with an answer still to assess: the teacher has been asked. */
+export function returnGrade(cell: Cell): boolean {
+  const { classId, studentId, assessmentId } = cell;
+  if (!may(classId, 'edit') || readReturnState(classId, studentId, assessmentId)?.stands !== 'draft') return false;
+  give(classId, assessmentId, gradedWith(cell));
+  return true;
+}
+
 /** Returns the drafts these students hold on the work. They are counted again first, so an answer given late returns what is
  * waiting now. One on its way back stays returned. Answers whether there was any. */
 export function returnGrades(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean {
   if (!may(classId, 'edit') || !holdsGrades(classId)) return false;
   const waiting = GraderWork.draftsIn(classId, assessmentId, [...studentIds]);
   if (!waiting.length) return false;
-  const students = GradeState.returnTogether(classId, assessmentId, waiting);
-  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, students))['enrollment_ids'];
-  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
+  give(classId, assessmentId, GradeState.returnTogether(classId, assessmentId, waiting).map(toStudentId));
   return true;
 }
 
@@ -83,9 +165,11 @@ export function takeBackGrades(classId: ClassId, assessmentId: AssessmentId, stu
   if (may(classId, 'edit')) takeBackReturn(classId, assessmentId, [...studentIds]);
 }
 
-const TO_UNDO = 6000;
+/** How long a grade on its way back can still be kept, in milliseconds. */
+export const TO_UNDO = 6000;
 let onItsWay: {
   readonly grade: string;
+  readonly change: ChangeId | null;
   readonly send: () => void;
   readonly timer: ReturnType<typeof setTimeout>;
 } | null = null;
@@ -98,11 +182,26 @@ export const isTakingBack = kept(
     onItsWay?.grade === gradeOf(classId, assessmentId, studentId),
 );
 
-/** Takes one student's grade back in six seconds, unless `keepReturned` comes first. One already on its way goes now. */
+/** Takes one student's grade back in six seconds, unless it is undone or `keepReturned` comes first. One
+    already on its way goes now. */
 export function takeBackSoon(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): void {
   takeBackNow();
+  remember({
+    classId,
+    cell: { classId, studentId, assessmentId, rowId: null },
+    stands: () => isTakingBack(classId, assessmentId, studentId),
+    takeBack: () => {
+      keepReturned();
+      return () => {
+        const isReturned = readReturned(classId, assessmentId, [studentId]).students.length > 0;
+        if (isReturned) takeBackSoon(classId, assessmentId, studentId);
+        return isReturned;
+      };
+    },
+  });
   onItsWay = {
     grade: gradeOf(classId, assessmentId, studentId),
+    change: lastChange(classId),
     send: () => takeBackGrades(classId, assessmentId, [studentId]),
     timer: setTimeout(takeBackNow, TO_UNDO),
   };
@@ -111,9 +210,10 @@ export function takeBackSoon(classId: ClassId, assessmentId: AssessmentId, stude
 
 function stopWaiting(): (() => void) | null {
   if (!onItsWay) return null;
-  const { send, timer } = onItsWay;
+  const { send, timer, change } = onItsWay;
   clearTimeout(timer);
   onItsWay = null;
+  if (change) dropChange(change); // kept or gone, there is no more to undo
   noteChoice();
   return send;
 }
