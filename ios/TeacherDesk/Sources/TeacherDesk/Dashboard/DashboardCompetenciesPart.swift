@@ -4,7 +4,7 @@ import TeacherKit
 private typealias Labels = Rules.DashboardLabels
 
 /// What the class's work has covered: Curricular and Core, two pages in one tile (features/dashboard/web/Competencies.tsx).
-struct CompetenciesPart: View {
+struct DashboardCompetenciesPart: View {
   let page: DashboardModel
   @State private var tile: Rules.CompetenciesTile?
   @Environment(\.accessibilityReduceMotion) private var isStill

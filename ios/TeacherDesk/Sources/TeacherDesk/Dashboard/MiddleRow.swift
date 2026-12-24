@@ -56,7 +56,7 @@ struct MiddleRow: View {
           first(shown)
           if shown.bulletinsShape != .none { BulletinsPart(row: shown, page: row.page) }
         }
-        CompetenciesPart(page: row.page)
+        DashboardCompetenciesPart(page: row.page)
           .frame(width: shown.height == nil ? nil : shown.sideWidth)
           .frame(height: shown.height ?? Self.sideStacked)
       }

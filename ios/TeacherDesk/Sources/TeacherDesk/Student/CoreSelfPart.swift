@@ -123,7 +123,7 @@ struct CoreSelfPart: View {
       ForEach(those, id: \.by) { answer in
         let isYours = answer.by == .teacher && row.answers.count > 1
         let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
-        Text(isYours ? Labels.you : model.name)
+        Text(isYours ? Labels.setByYou : model.name)
           .font(.system(size: Look.textSm, weight: .bold))
           .foregroundStyle(isYours ? Look.text : Look.surface)
           .lineLimit(1)

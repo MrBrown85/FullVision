@@ -181,7 +181,7 @@ private struct NoteEvidence: View {
           HStack(spacing: Look.space2) {
             if !line.title.isEmpty { Text(line.title).bold().fixedSize() }
             if line.isPrivate {
-              Text(Labels.private).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize()
+              Text(Labels.privateTag).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize()
             }
             Text(words)
           }
@@ -190,7 +190,7 @@ private struct NoteEvidence: View {
       .buttonStyle(.plain)
       .help(isCovered ? "" : line.text)
       .accessibilityLabel(
-        [line.title, line.isPrivate ? Labels.private : "", words, line.day].filter { !$0.isEmpty }
+        [line.title, line.isPrivate ? Labels.privateTag : "", words, line.day].filter { !$0.isEmpty }
           .joined(separator: ", "))
       if line.isPrivate {
         let does = isCovered ? Shared.show : Shared.hide
