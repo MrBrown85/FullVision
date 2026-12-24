@@ -125,17 +125,16 @@ struct AssignmentsTests {
     let page = try await PageInWindow.demo(mac, at: .page(.assignments))
     defer { page.close() }
     let folder = try #require(try await page.workList().folders.first { $0.isOpen && $0.cards.count > 1 })
-    try await page.shows(folder.cards[1].title)
-    let model = AssignmentsModel(page.desk, try #require(page.desk.classId))
-    await model.read()
-    func now() -> Rules.WorkFolder? { model.shown?.folders.first { $0.key == folder.key } }
-    model.press(folder.cards[0])
-    model.press(folder.cards[1])
-    try await until { now()?.cards.filter(\.isOpen).count == 2 }
+    let (first, second) = (folder.cards[0].title, folder.cards[1].title)
+    try await page.shows(second)
+    try page.spoken.press(first)
+    try page.spoken.press(second)
+    try await until { page.spoken.isOpen(first) == true && page.spoken.isOpen(second) == true }
     // Closed, then open again: the second press is not a second closing.
-    model.press(folder)
-    model.press(folder)
-    try await until { now()?.isOpen == true && now()?.cards.contains(where: \.isOpen) == false }
+    try page.spoken.press(folder.name)
+    try page.spoken.press(folder.name)
+    try await until { page.spoken.isOpen(first) == false && page.spoken.isOpen(second) == false }
+    #expect(page.spoken.isOpen(folder.name) == true)
   }
 
   // Made on this Mac a moment ago, it has an id of its own until the server answers.

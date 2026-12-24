@@ -35,7 +35,7 @@ struct AssignmentsPage: View {
     .foregroundStyle(Look.text)
     .background(Look.bg)
     .focusedSceneValue(\.newAssessment, model.shown?.mayMake == true ? model.newAssessment : nil)
-    .task(id: model.desk.version) { await model.read() }
+    .task(id: model.asked) { try? await model.read() }
   }
 
   /// Every heading in the order they are down the page.

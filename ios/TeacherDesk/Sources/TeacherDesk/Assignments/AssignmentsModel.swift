@@ -6,16 +6,26 @@ import TeacherKit
 /// one answer. Another visit or another class has a model of its own, with every card closed.
 @MainActor @Observable
 final class AssignmentsModel {
+  /// What the page is read for. A change in it reads again.
+  struct Asked: Hashable {
+    let version: Int
+    let presses: Int
+  }
+  private enum Press { case card(String), folder(String) }
+
   let desk: Desk
   let classId: Door.ClassId
   private(set) var shown: Rules.WorkList?
+  private var presses = 0
+  /// The headings pressed and not yet folded, by key.
+  @ObservationIgnored private var waiting: [Press] = []
   /// What the teacher has opened on this visit.
-  @ObservationIgnored private var asked = Rules.WorkAsked(open: [], isUngroupedShown: false)
-  @ObservationIgnored private var reads = ReadOrder()
-  /// The last press, until what it does is on screen.
-  @ObservationIgnored private var last: Task<Void, Never>?
+  @ObservationIgnored private var open = Rules.WorkAsked(open: [], isUngroupedShown: false)
+  @ObservationIgnored private var last: Task<Void, any Error>?
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
+
+  var asked: Asked { Asked(version: desk.version, presses: presses) }
 
   /// The class's work is on its way.
   var isComing: Bool {
@@ -23,35 +33,39 @@ final class AssignmentsModel {
     return shown.empty == nil && shown.folders.isEmpty && shown.loose.isEmpty
   }
 
-  func read() async {
-    let read = reads.start()
-    guard let now = try? await desk.door.rules.readWorkList(classId, asked: asked), reads.take(read) else { return }
-    if shown != now { shown = now }
+  func press(_ card: Rules.WorkCard) { press(.card(card.key)) }
+  func press(_ folder: Rules.WorkFolder) { press(.folder(folder.key)) }
+  private func press(_ press: Press) {
+    waiting.append(press)
+    presses += 1
   }
 
-  func press(_ card: Rules.WorkCard) {
-    inTurn { [self] in
-      // As it is now: the server may have named it, or the press before closed it.
-      let cards = (shown?.folders.flatMap(\.cards) ?? []) + (shown?.loose ?? [])
-      guard let card = cards.first(where: { $0.key == card.key }) else { return }
-      asked = try await desk.door.rules.pressCard(asked, id: card.id)
+  /// One read at a time, and each press on what the last one left, so two quick ones both count.
+  func read() async throws {
+    let read = Task { [last] in
+      _ = await last?.result
+      repeat {
+        if !waiting.isEmpty { try await fold(waiting.removeFirst()) }
+        let now = try await desk.door.rules.readWorkList(classId, asked: open)
+        if shown != now { shown = now }
+      } while !waiting.isEmpty
     }
+    last = read
+    try await read.value
   }
 
-  func press(_ folder: Rules.WorkFolder) {
-    inTurn { [self] in
-      guard let folder = shown?.folders.first(where: { $0.key == folder.key }) else { return }
-      asked = try await desk.door.rules.pressFolder(asked, folder: folder)
-      try await desk.door.keepFolderClosed(classId, key: folder.key, isClosed: folder.isOpen)
-    }
-  }
-
-  /// One press at a time, each on what the last one left, so two quick ones both count.
-  private func inTurn(_ act: @escaping @MainActor () async throws -> Void) {
-    last = Task { [last] in
-      await last?.value
-      try? await act()
-      await read()
+  private func fold(_ press: Press) async throws {
+    guard let shown else { return }
+    let rules = desk.door.rules
+    switch press {
+    case .card(let key):
+      let cards = shown.folders.flatMap(\.cards) + shown.loose
+      guard let card = cards.first(where: { $0.key == key }) else { return }
+      open = try await rules.pressCard(open, id: card.id)
+    case .folder(let key):
+      guard let folder = shown.folders.first(where: { $0.key == key }) else { return }
+      open = try await rules.pressFolder(open, folder: folder)
+      try await desk.door.keepFolderClosed(classId, key: key, isClosed: folder.isOpen)
     }
   }
 
