@@ -205,11 +205,12 @@ const fitsItsWork = page =>
     return work.scrollHeight === work.clientHeight && under <= 17;
   });
 
-/** For `openGradebook`: students can send work for POINTS. Nobody has. */
+/** For `openGradebook`: students can send work for POINTS and COMPLETE. Nobody has. */
 function withWorkFor() {
   const work = JSON.parse(localStorage.getItem('gb-student-work-sci8'));
   work.course.send_work = true;
-  work.assessments.push({ id: 'sci8q12', students_send: 'photos', after_due: 'keep', accept_until: null });
+  for (const id of ['sci8q12', 'sci8a13'])
+    work.assessments.push({ id, students_send: 'photos', after_due: 'keep', accept_until: null });
   localStorage.setItem('gb-student-work-sci8', JSON.stringify(work));
 }
 
@@ -232,20 +233,21 @@ for (const [work, change] of [
     expect(low.page).toBe(low.window);
   });
 
-test('a score with work to show fills the window, for students with nothing in too', async ({ page }) => {
-  await openGradebook(page, withWorkFor);
-  await openGrader(page, CECE, POINTS);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  for (const who of [CECE, NOOR]) {
-    await expect(nameShown(page)).toHaveText(who);
-    const side = grader(page).getByRole('region', { name: 'Student Work' });
-    await expect(side).toBeVisible();
-    await expect(side.getByRole('figure')).toHaveCount(0);
-    const { window, page: tall } = await heights(page);
-    expect(tall).toBe(window);
-    await step(page, 'Next').click();
-  }
-});
+for (const work of [POINTS, COMPLETE])
+  test(`with work to show it fills the window, for students with nothing in too, on ${work}`, async ({ page }) => {
+    await openGradebook(page, withWorkFor);
+    await openGrader(page, CECE, work);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const who of [CECE, NOOR]) {
+      await expect(nameShown(page)).toHaveText(who);
+      const side = grader(page).getByRole('region', { name: 'Student Work' });
+      await expect(side).toBeVisible();
+      await expect(side.getByRole('figure')).toHaveCount(0);
+      const { window, page: tall } = await heights(page);
+      expect(tall).toBe(window);
+      await step(page, 'Next').click();
+    }
+  });
 
 test('levels with no work to show fill the window', async ({ page }) => {
   await openGradebook(page, withNoWork);
@@ -255,7 +257,7 @@ test('levels with no work to show fill the window', async ({ page }) => {
   expect(tall).toBe(window);
 });
 
-/** For `openGradebook`: on POINTS, which counts twice, Noor and Mateo are a group. Hannah's name is long everywhere. */
+/** For `openGradebook`: on POINTS, which counts twice, and on COMPLETE, Noor and Mateo are a group. Hannah's name is long everywhere. */
 function withLongAndGroup() {
   const read = key => JSON.parse(localStorage.getItem(key));
   const students = read('gb-students-sci8');
@@ -266,70 +268,79 @@ function withLongAndGroup() {
   );
   localStorage.setItem('gb-students-sci8', JSON.stringify(students));
   const works = read('gb-assessments-sci8');
-  Object.assign(
-    works.find(each => each.title === 'Data Reading Quiz'),
-    { weight: 2, collaboration: 'group', groups: [[idOf('Al-Rashid'), idOf('Cruz')]] },
-  );
+  for (const title of ['Data Reading Quiz', 'Periodic Table Scavenger Hunt'])
+    Object.assign(
+      works.find(each => each.title === title),
+      { weight: 2, collaboration: 'group', groups: [[idOf('Al-Rashid'), idOf('Cruz')]] },
+    );
   works.find(each => each.title === 'Scientific Method Quiz').scoreMode = 'dibels';
   localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
 }
 const LONG = 'Hannah-Alexandrina Berg';
 const SIZES = [[1280, 'page'], [768, 'page'], ...FONTS.map(font => [400, font])];
 
-for (const [width, font] of SIZES) {
-  test(`a score’s page and its Return stay where they are from student to student, ${width} wide, ${font} font`, async ({
-    page,
-  }) => {
-    await openGradebook(page, withLongAndGroup);
-    await openGrader(page, CECE, POINTS);
-    await page.setViewportSize({ width, height: 900 });
-    await useFont(page, font);
-    const height = async () => (await heights(page)).page;
-    /** The right and bottom edges of Return, and of the ▾ on it. */
-    const returns = () =>
-      foot(page)
-        .getByRole('button')
-        .last()
-        .evaluate(each => [each.getBoundingClientRect().right, each.getBoundingClientRect().bottom]);
-    const waits = () => expect(foot(page)).toContainText('Saved. Not returned yet.');
-    const next = () => step(page, 'Next').click();
+/** Each grades the student on the page, with something new. '' is no grade. */
+const GRADES = {
+  [POINTS]: async (page, score) => {
+    await scoreBox(page).fill(score);
+    await scoreBox(page).press('Tab');
+  },
+  [COMPLETE]: (page, score) =>
+    grader(page).getByRole('group', { name: 'Mark' }).getByRole('button', { pressed: !score }).first().click(),
+};
 
-    // Scored, with a long comment.
-    await scoreBox(page).fill('7.5');
-    await comment(page).fill('A comment of several lines. '.repeat(20));
-    await comment(page).press('Tab');
-    await waits();
-    const [tall, at] = [await height(), await returns()];
-    expect(tall).toBeLessThan(876);
-    // A group, with no comment and no statuses.
-    await next();
-    await expect(nameShown(page)).toHaveText('Group 1');
-    await expect(status(page, 'Late')).toHaveCount(0);
-    await scoreBox(page).fill('10');
-    await scoreBox(page).press('Tab');
-    await waits();
-    expect(await height()).toBe(tall);
-    expect(await returns()).toEqual(at);
-    // A long name, returned and changed since.
-    await next();
-    await expect(nameShown(page)).toHaveText(LONG);
-    expect(await height()).toBe(tall);
-    await scoreBox(page).fill('8.25');
-    await scoreBox(page).press('Tab');
-    await expect(foot(page)).toContainText('Hannah-Alexandrina still sees the grade you returned');
-    expect(await height()).toBe(tall);
-    expect(await returns()).toEqual(at);
-    // No score, with the message and its Undo.
-    await scoreBox(page).fill('');
-    await scoreBox(page).press('Tab');
-    await expect(page.getByRole('alert').getByRole('button', { name: 'Undo' })).toBeVisible();
-    await expect(foot(page)).toContainText('Not Graded');
-    expect(await height()).toBe(tall);
-    // Missing, which has no Return.
-    await status(page, 'Missing').click();
-    await expect(foot(page)).toContainText('Missing');
-    expect(await height()).toBe(tall);
-  });
+for (const [width, font] of SIZES) {
+  for (const [work, grade] of Object.entries(GRADES))
+    test(`the page and its Return stay where they are from student to student, on ${work}, ${width} wide, ${font} font`, async ({
+      page,
+    }) => {
+      await openGradebook(page, withLongAndGroup);
+      await openGrader(page, CECE, work);
+      await page.setViewportSize({ width, height: 900 });
+      await useFont(page, font);
+      const height = async () => (await heights(page)).page;
+      /** The right and bottom edges of Return, and of the ▾ on it. */
+      const returns = () =>
+        foot(page)
+          .getByRole('button')
+          .last()
+          .evaluate(each => [each.getBoundingClientRect().right, each.getBoundingClientRect().bottom]);
+      const waits = () => expect(foot(page)).toContainText('Saved. Not returned yet.');
+      const next = () => step(page, 'Next').click();
+
+      // Scored, with a long comment.
+      await grade(page, '7.5');
+      await comment(page).fill('A comment of several lines. '.repeat(20));
+      await comment(page).press('Tab');
+      await waits();
+      const [tall, at] = [await height(), await returns()];
+      expect(tall).toBeLessThan(876);
+      // A group, with no comment and no statuses.
+      await next();
+      await expect(nameShown(page)).toHaveText('Group 1');
+      await expect(status(page, 'Late')).toHaveCount(0);
+      await grade(page, '9');
+      await waits();
+      expect(await height()).toBe(tall);
+      expect(await returns()).toEqual(at);
+      // A long name, returned and changed since.
+      await next();
+      await expect(nameShown(page)).toHaveText(LONG);
+      expect(await height()).toBe(tall);
+      await grade(page, '8.25');
+      await expect(foot(page)).toContainText('Hannah-Alexandrina still sees the grade you returned');
+      expect(await height()).toBe(tall);
+      expect(await returns()).toEqual(at);
+      // No grade, and for a score the message with its Undo.
+      await grade(page, '');
+      await expect(page.getByRole('alert').getByRole('button', { name: 'Undo' })).toHaveCount(work === POINTS ? 1 : 0);
+      await expect(foot(page)).toContainText('Not Graded');
+      expect(await height()).toBe(tall);
+      // Missing, which has no Return.
+      await status(page, 'Missing').click();
+      await expect(foot(page)).toContainText('Missing');
+      expect(await height()).toBe(tall);
+    });
 
   test(`a benchmark’s page stays as tall from student to student, ${width} wide, ${font} font`, async ({ page }) => {
     await openGradebook(page, withLongAndGroup);
