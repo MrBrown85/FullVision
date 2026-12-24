@@ -251,13 +251,13 @@ interface BankDrawn {
 }
 
 /** `gap`: -1 for each sentence's usual place. */
-export function readBankSheet(place: CommentPlace, name: string, ask: BankAsk, gap: number): BankDrawn | null {
+export function readBankSheet(place: CommentPlace, name: string, wanted: BankAsk, gap: number): BankDrawn | null {
   const desk = readDesk(place);
   if (!desk) return null;
   const course = readCourseName(place.classId);
-  const { cases, fit, all } = readBank(desk, ask, course);
-  const isSearch = ask.search.trim() !== '';
-  const elsewhere = !cases.length && isSearch ? foundElsewhere(desk, ask) : [];
+  const { cases, fit, all } = readBank(desk, wanted, course);
+  const isSearch = wanted.search.trim() !== '';
+  const elsewhere = !cases.length && isSearch ? foundElsewhere(desk, wanted) : [];
   return {
     goes: gap < 0 ? '' : whereItGoes(desk.rows, gap),
     fits: fitsName(name, fit),
@@ -270,9 +270,9 @@ export function readBankSheet(place: CommentPlace, name: string, ask: BankAsk, g
     })),
     takeOutTip: takeOutTip(name),
     firstCase: cases[0]?.id ?? '',
-    nothing: cases.length ? '' : nothingIn(ask, name, course),
+    nothing: cases.length ? '' : nothingIn(wanted, name, course),
     elsewhere,
-    nowhere: !cases.length && isSearch && !elsewhere.length ? nowhereIn(ask.search) : '',
+    nowhere: !cases.length && isSearch && !elsewhere.length ? nowhereIn(wanted.search) : '',
   };
 }
 

@@ -71,7 +71,7 @@ struct BankSheet: View {
       // The list follows once typing rests.
       if !ask.search.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
       guard !Task.isCancelled else { return }
-      let read = try? await model.rules.readBankSheet(place, name: model.studentName, ask: ask, gap: gap)
+      let read = try? await model.rules.readBankSheet(place, name: model.studentName, wanted: ask, gap: gap)
       if !Task.isCancelled, let read { shown = read }
     }
   }
