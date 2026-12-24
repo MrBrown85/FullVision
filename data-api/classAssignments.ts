@@ -6,31 +6,29 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, ModuleId, StudentId } from './ids.ts';
 import { toAssessmentId, toModuleId } from './ids.ts';
+import './layer.ts';
+import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
 import {
-  _safeParseLS,
-  assessmentNeedsCategory,
   categoryTintByIndex,
   CORE_COMPETENCIES,
   formatFactor,
   formatPoints,
-  formatShortDate,
-  getAssessments,
-  getAssessmentWeight,
-  getAssignmentStatus,
-  getCategories,
-  getDashboardPrefs,
-  getReturnSettings,
-  getRubricById,
-  GraderWork,
-  GradeState,
   isDibelsScored,
   NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
-  pieceTotal,
-  refreshStudentWork,
-  saveDashboardPrefs,
   tintText,
-} from './layer.ts';
+} from '../shared/constants.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
+import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { _safeParseLS } from '../shared/data-local-copies.ts';
+import { getRubricById } from '../shared/data-rubrics.ts';
+import { getAssignmentStatus } from '../shared/data-scoring.ts';
+import { refreshStudentWork } from '../shared/data-student-work.ts';
+import { getDashboardPrefs, saveDashboardPrefs } from '../shared/data-term-ratings.ts';
+import { formatShortDate } from '../shared/data-utilities.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { GraderWork } from '../shared/grader.ts';
 import { isLocked } from './open.ts';
 import { everyone } from './students.ts';
 import { holdsGrades, lookForQuizzes } from './waiting.ts';

@@ -7,18 +7,14 @@ import type { Scoring } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
-import {
-  getAssignmentStatus,
-  getCompletionMark,
-  getPointsScore,
-  getScoreComment,
-  getSaveProblem,
-  getScores,
-  Grader,
-  isScoreLocked,
-  pointsPossibleFor,
-  refusedPointsText,
-} from './layer.ts';
+import './layer.ts';
+import { pointsPossibleFor } from '../shared/calc.ts';
+import { getScoreComment } from '../shared/data-report-notes.ts';
+import { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
+import { getScores } from '../shared/data-shape-upgrades.ts';
+import { getSaveProblem } from '../shared/data-sync-status.ts';
+import { Grader } from '../shared/grader.ts';
+import { refusedPointsText } from '../shared/points-typed.ts';
 import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 

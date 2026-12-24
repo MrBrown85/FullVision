@@ -3,7 +3,9 @@ import { kept } from './changes.ts';
 import { textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import { _groupRowSplit, collabGroupLabel, groupGradingUnits } from './layer.ts';
+import './layer.ts';
+import { _groupRowSplit } from '../shared/data-group-rows.ts';
+import { collabGroupLabel, groupGradingUnits } from '../shared/data-scoring.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';
 
