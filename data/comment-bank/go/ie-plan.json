@@ -1,0 +1,111 @@
+{
+  "group": "IE Plan",
+  "sets": {
+    "approved": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "ie04",
+          "text": "To earn a grade, {he} [needs|need] to submit the missing work.",
+          "when": { "path": "ie", "ieProblem": "missing" },
+          "claims": ["ie", "notHandedIn"]
+        },
+        {
+          "id": "ie05",
+          "text": "To earn a grade, {he} [needs|need] to complete the work that has no mark yet.",
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie10",
+          "text": "To earn a grade, {he} [needs|need] to complete the work that has no mark yet.",
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie06",
+          "text": "To earn a grade, {he} [needs|need] to show more of the learning in {his} work.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        }
+      ]
+    },
+    "more": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "ie21",
+          "text": "The plan is for {him} to submit the missing work, so a grade can replace the IE.",
+          "when": { "path": "ie", "ieProblem": "missing" },
+          "claims": ["ie", "notHandedIn"]
+        },
+        {
+          "id": "ie22",
+          "text": "{He} can replace this IE with a grade by submitting the missing work.",
+          "when": { "path": "ie", "ieProblem": "missing" },
+          "claims": ["ie", "notHandedIn"]
+        },
+        {
+          "id": "ie23",
+          "text": "Submitting the missing work is what {he} [needs|need] to do to earn a grade.",
+          "when": { "path": "ie", "ieProblem": "missing" },
+          "claims": ["ie", "notHandedIn"]
+        },
+        {
+          "id": "ie24",
+          "text": "To replace the IE with a grade, {he} [needs|need] to complete the work that has no mark yet.",
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie25",
+          "text": "{He} can replace this IE with a grade by completing the work that has no mark yet.",
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie26",
+          "text": "Completing the work that has no mark yet is what {he} [needs|need] to do to earn a grade.",
+          "when": { "path": "ie", "ieProblem": "marks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie27",
+          "text": "To replace the IE with a grade, {he} [needs|need] to complete the work that has no mark yet.",
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie28",
+          "text": "{He} can replace this IE with a grade by completing the work that has no mark yet.",
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie29",
+          "text": "Completing the work that has no mark yet is what {he} [needs|need] to do to earn a grade.",
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie30",
+          "text": "To replace the IE with a grade, {he} [needs|need] to show more of the learning in {his} work.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        },
+        {
+          "id": "ie31",
+          "text": "{He} can replace this IE with a grade by showing more of the learning in {his} work.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        },
+        {
+          "id": "ie32",
+          "text": "Showing more of the learning in {his} work is what {he} [needs|need] to do to earn a grade.",
+          "when": { "path": "ie", "ieProblem": "low" },
+          "claims": ["ie", "lowMarks"]
+        }
+      ]
+    }
+  }
+}

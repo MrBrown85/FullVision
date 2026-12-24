@@ -1,0 +1,52 @@
+{
+  "group": "For the Family",
+  "note": "One invitation a family can take at the kitchen table. Nothing to supervise or enforce, no homework, and no time, devices, knowledge of the subject or home language assumed. A sentence for a skill helps with the next step the comment names; the general ones serve a student with no next step in the table.",
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f01", "text": "At home, you can ask {him} to explain one idea from {course} in {his} own words." },
+        { "id": "f02", "text": "At home, you can ask {him} what {he} [is|are] learning in {course} this week." }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f19",
+          "text": "You can ask {him} to explain one idea from {course} in whatever language is easiest at home."
+        },
+        {
+          "id": "f20",
+          "text": "If {he} [mentions|mention] {course}, ask what the class is doing and what {he} [thinks|think] of it."
+        },
+        {
+          "id": "f21",
+          "text": "When a piece of work comes home, you can ask {him} which part of it {he} [likes|like] most."
+        },
+        {
+          "id": "f22",
+          "text": "Ask {him} to teach you one thing from {course}; explaining it is a way of learning it."
+        },
+        { "id": "f23", "text": "A short talk about what happened in {course} this week is one way to help." },
+        {
+          "id": "f24",
+          "text": "When a new piece of work in {course} is mentioned, ask what it is about and how to begin it."
+        },
+        {
+          "id": "f25",
+          "text": "If {he} [brings|bring] home a marked piece, you can look at the feedback together and ask what it means."
+        },
+        {
+          "id": "f26",
+          "text": "Ask {him} which part of {course} makes the most sense right now and which part does not yet."
+        },
+        {
+          "id": "f27",
+          "text": "Listening while {he} [explains|explain] something from {course} helps, even when the topic is new to you."
+        },
+        { "id": "f28", "text": "It helps to ask {him} what question {he} would like to ask the teacher." }
+      ]
+    }
+  }
+}

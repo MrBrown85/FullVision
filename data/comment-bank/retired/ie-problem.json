@@ -1,0 +1,58 @@
+{
+  "group": "IE Problem",
+  "sets": {
+    "as-worded": {
+      "every": { "claims": ["ie", "marks"], "src": "new" },
+      "sentences": [
+        {
+          "id": "ie02",
+          "text": "{He} [has|have] a mark on {markedMine} of the {markedClass} assignments marked this term.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" }
+        },
+        {
+          "id": "ie09",
+          "text": "{He} [has|have] no marks yet on the {markedClass} assignments marked this term.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" }
+        },
+        {
+          "id": "ie11",
+          "text": "This term, {markedClass} assignments have been marked, and {he} [has|have] a mark on {markedMine} of them.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" }
+        },
+        {
+          "id": "ie12",
+          "text": "Of the {markedClass} assignments marked this term, {he} [has|have] a mark on {markedMine}.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" }
+        },
+        {
+          "id": "ie13",
+          "text": "{His} marks cover {markedMine} of the {markedClass} assignments marked this term.",
+          "needs": ["markedMine", "markedClass"],
+          "when": { "path": "ie", "ieProblem": "marks" }
+        },
+        {
+          "id": "ie14",
+          "text": "This term, {markedClass} assignments have been marked, and {he} [has|have] no mark on any of them.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" }
+        },
+        {
+          "id": "ie15",
+          "text": "Of the {markedClass} assignments marked this term, none has a mark for {him}.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" }
+        },
+        {
+          "id": "ie16",
+          "text": "{He} [does|do] not yet have a mark on any of the {markedClass} assignments marked this term.",
+          "needs": ["markedClass"],
+          "when": { "path": "ie", "ieProblem": "noMarks" }
+        }
+      ]
+    }
+  }
+}

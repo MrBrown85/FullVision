@@ -6,27 +6,26 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { readCompetencies } from './competencies.ts';
 import { readGrade } from './grades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import './layer.ts';
 import {
   assessmentCellValue,
   classColumnAverage,
-  COURSES,
   courseGradeMode,
   formatColumnAverageLevel,
   formatCoursePercent,
   formatLevel,
   formatLevelAs,
-  formatPoints,
   getCourseLetterData,
   getGroupProficiency,
   getOverallProficiency,
   getSectionProficiency,
-  getSections,
-  isCompletionScored,
-  isPointsScored,
   levelToPercent,
   oneDecimal,
   wholePercent,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { formatPoints, isCompletionScored, isPointsScored } from '../shared/constants.ts';
+import { getSections } from '../shared/data-learning-map.ts';
+import { COURSES } from '../shared/data.ts';
 import { pieceOf } from './piece.ts';
 import { everyone, readStudents } from './students.ts';
 

@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { NEW_APP_PORT } from './e2e/new-app.js';
+import { runsNewAppAlone } from './scripts/new-app-only.mjs';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
 const PORT = Number(process.env.PORT) || 8347;
@@ -14,6 +15,11 @@ const projectsNamed = process.argv.flatMap((a, i, all) =>
   a.startsWith('--project=') ? [a.slice(10)] : a === '--project' && all[i + 1] ? [all[i + 1]] : [],
 );
 if (projectsNamed.length && projectsNamed.every(p => p.startsWith('webkit'))) process.env.FV_WEBKIT_ONLY = '1';
+
+/* A run of new-app specs alone doesn't build today's app. Its address is then one that never answers, so a test that
+   did open it fails and says why. Workers can't see what was asked for, so they inherit this too. */
+if (!process.env.TEST_WORKER_INDEX) process.env.FV_NEW_APP_ALONE = runsNewAppAlone(process.argv) ? '1' : '';
+const newAppAlone = !!process.env.FV_NEW_APP_ALONE;
 
 /* The specs each WebKit project runs: one small file a spec in e2e/webkit/<project>/, holding the spec's name on its
    line (a pattern like student-card-[\w-]+ is fine). A new spec adds a file, so no two pull requests edit one line
@@ -59,7 +65,7 @@ export default defineConfig({
   use: {
     // The browser's clock reads BC time, on the Mac and on GitHub alike (vitest.config.js says why).
     timezoneId: 'America/Vancouver',
-    baseURL: 'http://localhost:' + PORT,
+    baseURL: newAppAlone ? 'http://todays-app-was-not-built.invalid' : 'http://localhost:' + PORT,
     headless: true,
     screenshot: 'only-on-failure',
   },
@@ -116,7 +122,7 @@ export default defineConfig({
       : []),
   ],
   webServer: [
-    {
+    !newAppAlone && {
       // Build dist/ with dummy credentials, then serve it through the
       // production edge function (scripts/e2e-server.mjs) so every page gets
       // the live site's nonce CSP: a handler the CSP blocks in production is
@@ -137,5 +143,5 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI && !process.env.PORT,
       timeout: 60_000,
     },
-  ],
+  ].filter(server => !!server),
 });

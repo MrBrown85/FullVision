@@ -1,26 +1,24 @@
+// A class's assessments and its categories, as every screen lists them: read only.
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
+import './layer.ts';
+import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
 import {
-  assessmentNeedsCategory,
   categoryTintByIndex,
-  cssColor,
   formatFactor,
-  formatShortDate,
-  getAssessmentWeight,
-  getAssessments,
-  getAssignedAssessments,
-  getCategories,
-  getRubricById,
-  getSectionForTag,
   isCompletionScored,
   isDibelsScored,
   isPointsScored,
-  pieceTotal,
-  scoreKeyInfo,
   scoreTagIds,
-} from './layer.ts';
+} from '../shared/constants.ts';
+import { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
+import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
+import { getSectionForTag } from '../shared/data-learning-map.ts';
+import { scoreKeyInfo } from '../shared/data-lookups.ts';
+import { getRubricById } from '../shared/data-rubrics.ts';
+import { cssColor, formatShortDate } from '../shared/data-utilities.ts';
 
 /** levels: 1 to 4 on each row. points: out of a total. complete: Complete or Incomplete. dibels: a reading benchmark. */
 export type Scoring = 'levels' | 'points' | 'complete' | 'dibels';
