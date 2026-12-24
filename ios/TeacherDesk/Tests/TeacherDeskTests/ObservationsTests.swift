@@ -142,6 +142,8 @@ struct ObservationsTests {
     try await until { !page.has("Observations Didn’t Load") }
     desk.place = Self.here
     try await until { asks == 3 }
+    // Refused: an ask made while it was still out would join it.
+    try await page.shows("Observations Didn’t Load")
     // A visit of its own, read again and again.
     let visit = ObservationsModel(desk, try #require(desk.classId))
     for _ in 0..<4 {
@@ -236,12 +238,12 @@ struct ObservationsTests {
     try await until { page.spoken.canPress(flag) }
     try page.spoken.press(flag)
     try await until { window.attachedSheet == nil }
+    try await page.shows(try await page.desk.door.rules.flaggedWords([student]))
+    try page.spoken.press(Shared.undo)
     #expect(try await page.rules().feed.days.first?.cards.first?.name == student.name)
     // It is a concern, so its words wait too.
     try await until { page.spoken.canPress("\(Shared.show) Note About \(student.name)") }
     #expect(!page.has("Lent a hand."))
-    try await page.shows(try await page.desk.door.rules.flaggedWords([student]))
-    try page.spoken.press(Shared.undo)
     try await until {
       try await page.desk.door.readStudents(classId, order: .lastName).first { $0.id == student.id }?.flagged == false
     }

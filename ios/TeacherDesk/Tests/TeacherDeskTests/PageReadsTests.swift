@@ -46,7 +46,7 @@ struct PageReadsTests {
   }
 
   @MainActor @Observable
-  private final class Server {
+  final class Server {
     var student = "First"
     @ObservationIgnored var isDown = false
     @ObservationIgnored var isHeld = false
