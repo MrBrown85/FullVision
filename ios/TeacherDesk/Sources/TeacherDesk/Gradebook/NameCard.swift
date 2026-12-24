@@ -43,7 +43,7 @@ struct NameCard: View {
   private static func colour(_ level: Double) -> Color { Look.level(level, none: Look.text3) }
 
   /// ▲ 5% Since Oct 26, green going up and red going down.
-  private func moved(_ move: Door.GradeMove) -> some View {
+  private func moved(_ move: Door.CardMove) -> some View {
     HStack(spacing: 4) {
       Image(systemName: move.isUp ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 8))
       Text(move.words)

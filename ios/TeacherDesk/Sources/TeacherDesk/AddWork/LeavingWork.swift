@@ -3,12 +3,14 @@ import TeacherKit
 /// Add Work for the Class holds files that are nowhere else, so leaving it asks first, however it is left.
 extension Desk {
   /// Where the teacher is now is next. Add Work opens over the page it was opened from.
-  func go(to next: Place) {
+  func go(to next: Place, fromWall: Bool = false) {
     guard next != placed else { return }
     Task {
       guard await mayLeaveWork() else { return }
       let from = placed
-      if case .addWork(let id) = next, let classId { work = AddWorkModel(self, classId, id, from: from) }
+      if case .addWork(let id) = next, let classId {
+        work = AddWorkModel(self, classId, id, from: from, isFromWall: fromWall)
+      }
       placed = next
     }
   }
@@ -26,13 +28,15 @@ extension Desk {
     work = nil
   }
 
-  /// Back to the page underneath, drawn again. Assignments opens on the card it was opened from.
+  /// Back to the page underneath, drawn again. Assignments opens on the card it was opened from, with its Work
+  /// Wall open if that is where Add Work was.
   func backFromWork() {
     guard let left = work else { return }
     Task {
       guard await mayLeaveWork() else { return }
       if left.from == .page(.assignments) {
-        openWork(WorkLink(classId: left.classId, open: left.assessmentId))
+        openWork(
+          WorkLink(classId: left.classId, open: left.assessmentId, wall: left.isFromWall ? .afterAddWork : nil))
       } else {
         place = left.from
       }

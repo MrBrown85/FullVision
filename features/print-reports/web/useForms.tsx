@@ -13,7 +13,13 @@ import type { PrintReportsPage } from './usePrintReports.ts';
 import { UseElsewhere } from './UseElsewhere.tsx';
 
 /** Putting a form's words back as they were first, and using them in the teacher's other classes. */
-export function useForms(page: PrintReportsPage): FormActs & { readonly box: ReactNode } {
+/** The app's own way to use a form's words in other classes: on the Mac the pages know of this class alone. */
+export interface Elsewhere {
+  readonly hasOthers: boolean;
+  readonly open: (key: WordedKey) => void;
+}
+
+export function useForms(page: PrintReportsPage, elsewhere: Elsewhere | null): FormActs & { readonly box: ReactNode } {
   const { classId, setup, change, kind } = page;
   const others = useDoor(() => readOtherClasses(classId));
   const [asked, setAsked] = useState<{ readonly key: WordedKey; readonly isRead: boolean } | null>(null);
@@ -34,10 +40,11 @@ export function useForms(page: PrintReportsPage): FormActs & { readonly box: Rea
         .map(({ id, name }) => ({ id, name, isOwn: readSetup(id).wording[asked.key] !== undefined }))
     : null;
   return {
-    hasOtherClasses: others.length > 0,
+    hasOtherClasses: elsewhere ? elsewhere.hasOthers : others.length > 0,
     isOwn,
     reset: key => change(setWording(setup, key, null), `Put back the original wording of ${nameOf(key, kind)}`),
     useElsewhere: key => {
+      if (elsewhere) return elsewhere.open(key);
       setAsked({ key, isRead: false });
       // Their setups are saved whole, so each class is read before anything can be put in it.
       readClassesIn(classId).then(() => setAsked(now => now && { ...now, isRead: true }), reportError);

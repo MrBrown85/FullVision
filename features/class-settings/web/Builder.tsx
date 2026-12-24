@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { saveOwn } from '../../../data-api/reflections.ts';
 import type { OwnKind } from '../../../data-api/reflectQuestions.ts';
 import { todayFor } from '../../../data-api/termDates.ts';
-import type { Draft, Problems } from '../model/builder.ts';
+import type { ReflectDraft, Problems } from '../model/builder.ts';
 import {
   draftProblems,
   dropCard,
@@ -28,7 +28,7 @@ import { useDraft } from './useDraft.ts';
 import { useGlide } from './useGlide.ts';
 
 interface Props extends TabProps {
-  readonly start: Draft;
+  readonly start: ReflectDraft;
   /** Saved, or thrown away. */
   readonly onClose: () => void;
 }
@@ -88,7 +88,7 @@ const AddRow = ({ onAdd }: { readonly onAdd: (kind: OwnKind) => void }) => (
 );
 
 /** The draft as students would see it. Nothing is sent. */
-const Preview = ({ draft, onClose }: { readonly draft: Draft; readonly onClose: () => void }) => (
+const Preview = ({ draft, onClose }: { readonly draft: ReflectDraft; readonly onClose: () => void }) => (
   <Box title={draft.title || REFLECT_LABELS.previewAs} wide={520} onClose={onClose}>
     <div className={css['phone']}>
       <p>{draft.about}</p>
@@ -184,7 +184,7 @@ const Between = ({ onAdd }: { readonly onAdd: (kind: OwnKind | null) => void }) 
 );
 
 interface FootProps extends Props {
-  readonly draft: Draft;
+  readonly draft: ReflectDraft;
   readonly problems: Problems | null;
   readonly onTry: () => void;
   readonly children: ReactNode;

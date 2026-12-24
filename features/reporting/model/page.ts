@@ -14,7 +14,7 @@ import {
 import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { ReadyCount } from './comments.ts';
-import { noteOf, readyOf } from './comments.ts';
+import { readyOf } from './comments.ts';
 import type { NothingToRead } from './empty.ts';
 import { emptyOf, NO_STUDENTS, NOT_FOUND } from './empty.ts';
 
@@ -111,21 +111,3 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
     empty: emptyOf(state, isMissing ? NOT_FOUND : NO_STUDENTS),
   };
 }
-
-interface StudentNote {
-  readonly studentId: StudentId;
-  /** "Needs Approval", or ''. */
-  readonly words: string;
-  /** Approved. */
-  readonly isReady: boolean;
-}
-
-/** Where each student's comment stands, for the student list on the Mac. Null for a class with two or more courses, which
-    this page doesn't show. */
-export const readStudentNotes = (classId: ClassId): readonly StudentNote[] | null =>
-  readHasCourses(classId)
-    ? null
-    : readComments(classId, readReportShown(classId)).map(comment => ({
-        studentId: comment.studentId,
-        ...noteOf(comment),
-      }));

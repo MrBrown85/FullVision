@@ -38,12 +38,15 @@ Object.assign(g, {
   loadQuizTries: (_, id) => held('loadQuizTries', id),
 });
 
-/** Opens it, at a piece of work when `work` names one. ×, Escape and a click outside close it, which the app is told. */
-g.openPreviewHere = (memory, classId, studentId, work) => {
+/** Opens it, at a piece of work when `work` names one. `tab` is 'bulletins', or 'learning' for My Learning as it would be
+ * with Show Overall Grade on, or '' for their page's own start. ×, Escape and a click outside close it, which the app is
+ * told. */
+g.openPreviewHere = (memory, classId, studentId, work, tab) => {
   givePreview(memory);
-  const isOpen = work
-    ? openPreviewAt(classId, studentId, null, work)
-    : PreviewStudent.open(classId, studentId, null, undefined);
+  const isOpen =
+    work || tab === 'bulletins'
+      ? openPreviewAt(classId, studentId, null, work)
+      : PreviewStudent.open(classId, studentId, null, undefined, tab === 'learning' && { tab, learning: true });
   if (!isOpen) return false;
   new MutationObserver(() => {
     if (!PreviewStudent.isOpen()) app().postMessage({ name: 'closed', asked: '[]' });

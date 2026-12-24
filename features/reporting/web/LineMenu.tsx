@@ -5,6 +5,7 @@ import { readCourseName } from '../../../data-api/commentFacts.ts';
 import type { LineKind } from '../../../data-api/classLines.ts';
 import type { LineChoice, LineMenu as Lines } from '../model/classLines.ts';
 import { addForClass, pickForStudent, tickForClass } from '../model/classLines.ts';
+import { aboutLine, lineIn, linesHead, onlyFor } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './LineMenu.module.css';
 import { LineEditor } from './LineEditor.tsx';
@@ -67,7 +68,7 @@ function Choices(props: {
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrows go through its buttons
     <div onKeyDown={onKey}>
       <Ticked kind={kind} menu={menu} onPicked={props.onPicked} />
-      <h3 className={css['head']}>{`${kind === 'support' ? 'Lines you will do in' : 'Lines you use in'} ${course}`}</h3>
+      <h3 className={css['head']}>{linesHead(kind, course)}</h3>
       {menu.choices.map(({ id, text, isOn }) => (
         <label key={id} className={css['line']}>
           <input type="checkbox" checked={isOn} onChange={() => tickForClass(desk, kind, id, !isOn)} />
@@ -99,7 +100,7 @@ function Ticked(props: { readonly kind: LineKind; readonly menu: Lines; readonly
         <span className={css['tick']}>{menu.isLeftOut && '✓'}</span>
         <span>
           {LABELS.leaveOut}
-          <span className={css['fits']}>{`For ${studentName} only`}</span>
+          <span className={css['fits']}>{onlyFor(studentName)}</span>
         </span>
       </button>
       <hr className={css['parting']} />
@@ -108,8 +109,8 @@ function Ticked(props: { readonly kind: LineKind; readonly menu: Lines; readonly
 }
 
 function Pick({ choice, onPick }: { readonly choice: LineChoice; readonly onPick: () => void }) {
-  const { text, isUsed, fits } = choice;
-  const about = isUsed ? `In use${fits && ` · fits ${fits}`}` : fits && `Fits ${fits}`;
+  const { text, isUsed } = choice;
+  const about = aboutLine(choice);
   return (
     <button type="button" className={css['pick']} aria-pressed={isUsed} onClick={onPick}>
       <span className={css['tick']}>{isUsed && '✓'}</span>
@@ -133,7 +134,7 @@ function WriteLine(props: { readonly kind: LineKind; readonly course: string; re
   }
   return (
     <LineEditor
-      label={`${props.name} for ${props.course}`}
+      label={lineIn(props.name, props.course)}
       text=""
       onSave={text => addForClass(desk, props.kind, text)}
       onClose={() => setIsOpen(false)}

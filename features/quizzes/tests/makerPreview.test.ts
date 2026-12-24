@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { toClassId, toQuestionId } from '../../../data-api/ids.ts';
-import type { MadeQuestion, QuestionKind } from '../../../data-api/quizMade.ts';
+import type { MadeQuestion, QuizQuestionKind } from '../../../data-api/quizMade.ts';
 import { newQuestion, newQuiz } from '../../../data-api/quizMade.ts';
 import { questionAfter } from '../mac/makerDoes.ts';
 import { previewOf } from '../mac/makerPreview.ts';
@@ -8,7 +8,7 @@ import type { MadeOn } from '../model/problems.ts';
 
 const classId = toClassId('c1');
 const on: MadeOn = { classId, scoring: 'points', competencyIds: [], isAlone: true, due: '', answered: [] };
-const made = (kind: QuestionKind, more: Partial<MadeQuestion>) => ({ ...newQuestion(kind, null), ...more });
+const made = (kind: QuizQuestionKind, more: Partial<MadeQuestion>) => ({ ...newQuestion(kind, null), ...more });
 const base = newQuestion('choice', null);
 
 it('shows a student no right answer in the preview (O)', () => {

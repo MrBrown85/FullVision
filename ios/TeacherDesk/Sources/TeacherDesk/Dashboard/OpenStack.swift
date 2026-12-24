@@ -20,7 +20,7 @@ struct OpenStack: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: 10) {
         Button {
-          row.page.openAssignment(says.assessmentId)
+          row.page.openWall(says.assessmentId)
         } label: {
           UnderlinedWords(words: says.title)
         }

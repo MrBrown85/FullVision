@@ -11,7 +11,7 @@ import { getCompetencyDescriptor, saveCompetencyDescriptors } from '../shared/da
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
 
-export interface LevelWords {
+export interface LevelMeaning {
   readonly level: number;
   /** "Developing" */
   readonly name: string;
@@ -22,11 +22,16 @@ export interface LevelWords {
   readonly without: string;
 }
 
+export interface LevelTyped {
+  readonly level: number;
+  readonly words: string;
+}
+
 const LEVELS = [1, 2, 3, 4];
 const tagFor = (classId: ClassId, id: CompetencyId): Fields =>
   tagOf(fieldsOf(rowsIn(mapOf(classId), 'sections').find(section => section['id'] === id)));
 
-export function readLevelWords(classId: ClassId, id: CompetencyId): readonly LevelWords[] {
+export function readLevelWords(classId: ClassId, id: CompetencyId): readonly LevelMeaning[] {
   const tag = tagFor(classId, id);
   return LEVELS.map(level => {
     const { word, descriptor, next } = fieldsOf(CompetencyWording.lines(tag, level));
@@ -42,11 +47,7 @@ export async function askForLevelWords(): Promise<void> {
 }
 
 /** Saves the levels the teacher changed. Emptied, or typed as they would be without, a level goes back. */
-export function saveLevelWords(
-  classId: ClassId,
-  id: CompetencyId,
-  typed: readonly { readonly level: number; readonly words: string }[],
-): boolean {
+export function saveLevelWords(classId: ClassId, id: CompetencyId, typed: readonly LevelTyped[]): boolean {
   const key = textOf(RubricDraft.competencyKey(tagFor(classId, id)));
   if (!may(classId, 'manage') || !key) return false;
   const now = readLevelWords(classId, id);

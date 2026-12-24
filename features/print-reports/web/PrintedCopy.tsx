@@ -77,7 +77,7 @@ export function CopyShown(props: {
 /** Everyone in the copy, for the printer. */
 export const CopyPaper = ({ copy }: { readonly copy: Copy }) =>
   createPortal(
-    <div className={css['paper']} data-paper-size={copy.paper}>
+    <div className={css['paper']} data-paper-size={copy.paper} data-copy-paper>
       {copy.students.map(({ studentId, html }) => (
         <Pages key={studentId} copy={copy} html={html} />
       ))}

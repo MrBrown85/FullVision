@@ -19,6 +19,8 @@ final class ClassSettingsModel {
   private(set) var otherBlock = ""
   private(set) var blockOn = ""
   private(set) var isTrying = false
+  /// A new grade level that would move a grade, until it is answered.
+  var askingGrade: (typed: String, asks: Rules.SettingsQuestion)?
   let boxes = SavedBoxes<Door.TypedDetail>()
   @ObservationIgnored private var longestBlock = 0
 
@@ -34,7 +36,15 @@ final class ClassSettingsModel {
       blocks = try await rules.blockChoices()
       longestBlock = Int(try await rules.longestBlock())
     }
-    guard let now = try await door.readClassDetails(classId) else { return isGone = true }
+    guard let now = try await door.readClassDetails(classId) else {
+      // A class just made was given its own id by the server.
+      let rows = try await rules.readClassRows()
+      guard let named = rows.first(where: { $0.details.firstId == classId.rawValue })?.details.id else {
+        return isGone = true
+      }
+      if case .classSettings(classId, let tab) = desk.place { desk.place = .classSettings(named, tab: tab) }
+      return
+    }
     let line = try await rules.readClassHeader(classId)
     let access = try await door.accessTo(classId)
     let other = try await rules.otherBlock(now.block)
@@ -71,9 +81,21 @@ final class ClassSettingsModel {
     Task { _ = await save(block, as: .block) }
   }
 
+  /// The teacher said yes. Until then the saved one is back in its box.
+  func changeGrade(to typed: String) {
+    Task {
+      _ = try? await desk.door.saveClassDetail(classId, detail: .grade, typed: typed)
+      try? await read()
+    }
+  }
+
   private func save(_ typed: String, as detail: Door.TypedDetail) async -> String {
     let text = detail == .block ? String(typed.prefix(longestBlock)) : typed
     do {
+      if detail == .grade, let asks = try await desk.door.rules.askGradeLevel(classId, typed: text) {
+        askingGrade = (text, asks)
+        return ""
+      }
       switch try await desk.door.saveClassDetail(classId, detail: detail, typed: text) {
       case .blankName: return Labels.needsName
       case .notAllowed: return Labels.cantChange

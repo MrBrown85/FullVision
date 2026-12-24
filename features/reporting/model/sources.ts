@@ -5,12 +5,12 @@ import { readReflections, readReportParts } from '../../../data-api/reportParts.
 import type { Desk } from './desk.ts';
 import { countRated } from './habits.ts';
 
-type Who = 'FullVision' | 'You' | 'Student' | 'Family';
+type CommentWho = 'FullVision' | 'You' | 'Student' | 'Family';
 
 export interface Source {
   readonly part: string;
   readonly from: string;
-  readonly who: Who;
+  readonly who: CommentWho;
 }
 
 const GRADE = 'Your gradebook: the year to date to this report’s end, with your category weights.';
@@ -46,7 +46,7 @@ export const screenSources = (desk: Desk): readonly Source[] => [
 const FOCUS = 'The Focus Area: the competency that changed most since the last report.';
 const STUDENT_WRITES = 'Nothing to fill in. The student writes on the printed page.';
 
-const PRINTED: Readonly<Record<string, readonly [string, Who]>> = {
+const PRINTED: Readonly<Record<string, readonly [string, CommentWho]>> = {
   header: ['Nothing to fill in. Comes from Class Settings.', 'FullVision'],
   proficiency: ['Nothing to fill in. Comes from scores.', 'FullVision'],
   legend: ['Nothing to fill in. Same for everyone.', 'FullVision'],
@@ -67,7 +67,7 @@ const PRINTED: Readonly<Record<string, readonly [string, Who]>> = {
   'fb-observations': ['Nothing to fill in. Your observations this term, on pages after the report.', 'You'],
 };
 
-function printedFrom(desk: Desk, classId: ClassId, key: string): readonly [string, Who] {
+function printedFrom(desk: Desk, classId: ClassId, key: string): readonly [string, CommentWho] {
   if (key === 'learner-dimensions') return [habitsFrom(desk), 'You'];
   if (key === 'self-assessment') {
     const asked = readReflections(classId);

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
-import { LABELS } from '../model/labels.ts';
-import { count } from '../model/panel.ts';
+import { LABELS, WORDS } from '../model/labels.ts';
+import { asItIs, useInClasses } from '../model/panel.ts';
 import css from './UseElsewhere.module.css';
 
 export interface OtherClass {
@@ -23,7 +23,7 @@ export function UseElsewhere(props: {
   const [ticked, setTicked] = useState<readonly ClassId[]>([]);
   return (
     <Box title={LABELS.useElsewhere} onClose={onClose}>
-      <p className={css['about']}>{props.part}, as it is in this class now.</p>
+      <p className={css['about']}>{asItIs(props.part)}</p>
       <div className={css['classes']}>
         {classes?.map(({ id, name, isOwn }) => (
           <label key={id}>
@@ -36,7 +36,7 @@ export function UseElsewhere(props: {
             />
             <span>
               {name}
-              {isOwn && <small>Has its own wording. This replaces it.</small>}
+              {isOwn && <small>{WORDS.replacesTheirs}</small>}
             </span>
           </label>
         ))}
@@ -46,7 +46,7 @@ export function UseElsewhere(props: {
           {LABELS.cancel}
         </button>
         <button type="button" className={css['use']} disabled={!ticked.length} onClick={() => onUse(ticked)}>
-          Use in {count(ticked.length, 'Class', 'Classes')}
+          {useInClasses(ticked.length)}
         </button>
       </Foot>
     </Box>

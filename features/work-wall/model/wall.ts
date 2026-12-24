@@ -15,10 +15,12 @@ export const WALL_SORTS: readonly { readonly id: WallSort; readonly name: string
   { id: 'level', name: 'Level' },
 ];
 
-/** One level, by its number, or how the work stands. */
-export type WallShow = 'all' | 'toGrade' | 'notIn' | `${number}`;
+/** One level, or how the work stands. */
+export type WallShow = 'all' | 'toGrade' | 'notIn' | 'level1' | 'level2' | 'level3' | 'level4';
+const LEVEL_SHOWS: Readonly<Partial<Record<WallShow, number>>> = { level4: 4, level3: 3, level2: 2, level1: 1 };
+const SHOW_OF: Readonly<Record<number, WallShow>> = { 4: 'level4', 3: 'level3', 2: 'level2', 1: 'level1' };
 
-interface WallChip {
+export interface WallChip {
   readonly id: WallShow;
   readonly name: string;
   readonly count: number;
@@ -51,13 +53,20 @@ interface WallGroup {
   readonly cards: readonly WallCard[];
 }
 
+interface WallChoice {
+  readonly id: string;
+  readonly name: string;
+}
+
+interface WallBy {
+  readonly label: string;
+  readonly choices: readonly WallChoice[];
+}
+
 export interface Wall {
   readonly chips: readonly WallChip[];
   /** What the work can be looked at by, the whole of it first. Null when there is only that. */
-  readonly by: {
-    readonly label: string;
-    readonly choices: readonly { readonly id: string; readonly name: string }[];
-  } | null;
+  readonly by: WallBy | null;
   readonly groups: readonly WallGroup[];
   /** Those shown, in the order shown: the Grader steps through them so. */
   readonly order: readonly StudentId[];
@@ -80,7 +89,7 @@ function shownOf(rows: readonly WallRow[], show: WallShow): readonly WallRow[] {
   if (show === 'all') return rows;
   if (show === 'toGrade') return onePerGroup(rows.filter(({ state }) => state === 'toGrade'));
   if (show === 'notIn') return rows.filter(({ state }) => state === 'notIn');
-  return rows.filter(({ level }) => level === Number(show));
+  return rows.filter(({ level }) => level === LEVEL_SHOWS[show]);
 }
 
 /** Where a row goes: a lower one is first, and those alike by the level they have, then by name. */
@@ -165,11 +174,11 @@ export const readWall = kept((classId: ClassId, id: AssessmentId, sort: WallSort
     count: shownOf(rows, chipId).length,
   });
   const shown = sorted(shownOf(rows, show), sort);
-  const groups = groupsOf(shown, sort === 'level' || Number(show) > 0, cardOf);
+  const groups = groupsOf(shown, sort === 'level' || show in LEVEL_SHOWS, cardOf);
   return {
     chips: [
       chip('all', LABELS.all),
-      ...WALL_LEVELS.map(({ level, name }) => chip(`${level}`, name, level)),
+      ...WALL_LEVELS.map(({ level, name }) => chip(SHOW_OF[level] ?? 'all', name, level)),
       chip('toGrade', LABELS.toGrade),
       chip('notIn', LABELS.notIn),
     ],

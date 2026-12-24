@@ -75,7 +75,7 @@ final class Listening {
     }
     let door = desk.door
     sound.file = { part in
-      let part = Door.PartId(rawValue: part)
+      let part = Door.SoundPartId(rawValue: part)
       guard let address = (try? await door.openSound(cell, isFirst: now.isFirst, partId: part)) ?? nil else {
         return nil
       }
@@ -139,11 +139,11 @@ final class Listening {
 
   func jump(_ way: Double) { go(to: at + way * (ways?.jump ?? 0), plays: false) }
 
-  func start(of part: Door.PartId) -> Double {
+  func start(of part: Door.SoundPartId) -> Double {
     let parts = shown?.card?.parts ?? []
     return parts.prefix { $0.id != part }.reduce(0) { $0 + $1.length }
   }
-  func play(_ part: Door.PartId) { go(to: start(of: part), plays: true) }
+  func play(_ part: Door.SoundPartId) { go(to: start(of: part), plays: true) }
   /// The place of the part it is at.
   var partAt: Int {
     let parts = shown?.card?.parts ?? []

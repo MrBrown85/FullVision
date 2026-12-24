@@ -1,0 +1,164 @@
+import SwiftUI
+import TeacherKit
+import WebKit
+
+/// The pages of Print Reports, and all that is done on them: the web's own (features/print-reports/web/OnMac.tsx), in a
+/// web view given what the engine holds of the class (data-api/previewMemory.ts). It has no network. What it saves the
+/// engine saves, and what it hasn't got the engine reads.
+@MainActor
+final class ReportCanvas: NSObject {
+  let view: WKWebView
+  /// What the pages say of themselves after each change.
+  var told: @MainActor (Rules.PrintPageState) -> Void = { _ in }
+  /// The Mac ended the process the pages are drawn in, or they couldn't be opened.
+  var lost: @MainActor () -> Void = {}
+  private let desk: Desk
+  private let classId: Door.ClassId
+  private var loaded: CheckedContinuation<Bool, Never>?
+  /// How many of the pages' saves the engine has done.
+  private var saved = 0
+  private var isOpen = false
+
+  private static let page = "report-canvas"
+
+  init(_ desk: Desk, _ classId: Door.ClassId) {
+    (self.desk, self.classId) = (desk, classId)
+    let set = WKWebViewConfiguration()
+    // Nothing of it stays on this Mac.
+    set.websiteDataStore = .nonPersistent()
+    // The class is laid out while the pages are behind something, and no slower.
+    set.preferences.inactiveSchedulingPolicy = .none
+    view = WKWebView(frame: .zero, configuration: set)
+    super.init()
+    // The page behind the sheets is the app's own.
+    view.underPageBackgroundColor = .clear
+    set.userContentController.addScriptMessageHandler(Hearing(self), contentWorld: .page, name: "reports")
+    view.navigationDelegate = self
+  }
+
+  func open(_ asked: Rules.ReportsAsked) async {
+    guard let page = desk.resources.url(forResource: Self.page, withExtension: "html"),
+      let file = desk.resources.url(forResource: Self.page, withExtension: "js"),
+      let script = try? String(contentsOf: file, encoding: .utf8), await load(page),
+      let memory = try? await desk.door.takePreview(classId)
+    else { return lost() }
+    do {
+      // The data layer reads these as it starts.
+      try await call("for (const key in copies) localStorage.setItem(key, copies[key])", ["copies": copies])
+      _ = try await view.evaluateJavaScript(script + "\n;0")
+      try await call(
+        "openReports(JSON.parse(memory), classId, JSON.parse(asked))",
+        ["memory": memory, "classId": classId.rawValue, "asked": text(asked)])
+      isOpen = true
+    } catch { lost() }
+  }
+
+  /// The engine has changed. Not while a save of the pages' own is on its way there: that says so again once it is in.
+  func refresh() async {
+    guard isOpen, let sent = try? await call("return sentSoFar()") as? Int, sent == saved,
+      let memory = try? await desk.door.takePreview(classId)
+    else { return }
+    _ = try? await call("giveReports(JSON.parse(memory), sent)", ["memory": memory, "sent": sent])
+  }
+
+  func ask(_ asked: Rules.ReportsAsked) async {
+    guard isOpen else { return }
+    _ = try? await call("askReports(JSON.parse(asked))", ["asked": text(asked)])
+  }
+
+  /// A printed copy in place of the reports as they are now. '' goes back to them.
+  func show(copy: String) async {
+    _ = try? await call("showCopy(copy ? JSON.parse(copy) : null)", ["copy": copy])
+  }
+
+  /// Does one thing on the pages (web/macDoing.ts).
+  @discardableResult
+  func does(_ name: String, _ asked: [String] = []) async -> String? {
+    guard isOpen else { return nil }
+    let answer = try? await call("return String(doReports(name, asked) ?? '')", ["name": name, "asked": asked])
+    return answer as? String
+  }
+
+  @discardableResult
+  private func call(_ script: String, _ arguments: [String: Any] = [:]) async throws -> Any? {
+    try await view.callAsyncJavaScript(script, arguments: arguments, contentWorld: .page)
+  }
+
+  private func text(_ asked: Rules.ReportsAsked) -> String {
+    (try? JSONEncoder().encode(asked)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "{}"
+  }
+
+  /// What this Mac keeps of the class, and nothing of another's.
+  private var copies: [String: String] {
+    let others = desk.classes.map(\.id.rawValue).filter { $0 != classId.rawValue }
+    return desk.store.all(startingWith: "").filter { copy in
+      (copy.key.hasPrefix("gb-") || copy.key.hasPrefix("fv-")) && !others.contains { copy.key.contains($0) }
+    }
+  }
+
+  private func load(_ page: URL) async -> Bool {
+    await withCheckedContinuation {
+      loaded = $0
+      view.loadFileURL(page, allowingReadAccessTo: page)
+    }
+  }
+
+  private func answerLoad(_ isLoaded: Bool) {
+    loaded?.resume(returning: isLoaded)
+    loaded = nil
+  }
+
+  fileprivate func hear(_ kind: String, _ name: String, _ asked: String) async -> String? {
+    switch kind {
+    case "state":
+      if let state = try? JSONDecoder().decode(Rules.PrintPageState.self, from: Data(asked.utf8)) { told(state) }
+      return nil
+    case "save":
+      try? await desk.door.savedOnPages(name, asked: asked)
+      saved += 1
+      return nil
+    default: return (try? await desk.door.readForPages(classId, name: name, asked: asked)) ?? "null"
+    }
+  }
+}
+
+/// The page holds what answers it, which must not hold the pages.
+private final class Hearing: NSObject, WKScriptMessageHandlerWithReply {
+  weak var canvas: ReportCanvas?
+
+  init(_ canvas: ReportCanvas) { self.canvas = canvas }
+
+  func userContentController(
+    _ controller: WKUserContentController, didReceive message: WKScriptMessage
+  ) async -> (Any?, String?) {
+    guard let body = message.body as? [String: String], let kind = body["kind"], let name = body["name"],
+      let asked = body["asked"]
+    else { return (nil, nil) }
+    return (await canvas?.hear(kind, name, asked), nil)
+  }
+}
+
+extension ReportCanvas: WKNavigationDelegate {
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation) { answerLoad(true) }
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation, withError error: any Error) { answerLoad(false) }
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation, withError error: any Error
+  ) { answerLoad(false) }
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    answerLoad(false)
+    isOpen = false
+    lost()
+  }
+
+  /// It goes nowhere but its own page.
+  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+    action.request.url?.isFileURL == true ? .allow : .cancel
+  }
+}
+
+struct CanvasShown: NSViewRepresentable {
+  let canvas: ReportCanvas
+
+  func makeNSView(context: Context) -> WKWebView { canvas.view }
+  func updateNSView(_ view: WKWebView, context: Context) {}
+}

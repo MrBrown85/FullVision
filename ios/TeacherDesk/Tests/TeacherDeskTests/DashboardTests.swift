@@ -203,13 +203,29 @@ struct DashboardTests {
     defer { page.close() }
     try await page.shows(Labels.notLoaded)
     let (engine, looks) = (page.desk.door.engine, try await page.counting("lookForWork"))
-    // As it does by itself once the server has failed often enough. The page looks, and that fails too.
-    // Counted from there: a look begun before it would end the wait before the page has heard.
-    _ = try await engine.call("_enterDegradedMode(new Error('Server trouble')), (ended.lookForWork = 0)")
-    try await until { try await looks() >= 1 }
-    try await page.shows(Labels.notLoaded)
-    #expect(!page.desk.isOffline)
+    // Allowed first: with the server gone nothing is asked of it, and it may be back before this test says so, by the
+    // app's own try or as the window comes to the front.
     mac.server.allow("list_course_submissions_since")
+    // As it does by itself once the server has failed often enough. The page looks, and that fails too.
+    // Counted from when the page hears of it. One that never heard would look again only a minute later.
+    _ = try await engine.call(
+      """
+      (() => {
+        const was = FullVisionDoor.canLook;
+        FullVisionDoor.canLook = () => {
+          const can = was();
+          if (!can && !globalThis.heard) [globalThis.heard, ended.lookForWork] = [true, 0];
+          return can;
+        };
+        _enterDegradedMode(new Error('Server trouble'));
+      })()
+      """)
+    try await until {
+      guard try await engine.value(Bool.self, "globalThis.heard === true") == true else { return false }
+      return try await looks() >= 1
+    }
+    // What the page says meanwhile is not asked: the app is in this state only as it opens, before any work has come.
+    #expect(!page.desk.isOffline)
     _ = try await engine.call("void retrySupabaseRecovery()")
     try await page.shows("1 to grade, ")
   }

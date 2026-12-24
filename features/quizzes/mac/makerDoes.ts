@@ -1,6 +1,6 @@
 // What each press and each box of a quiz being made does, by its name. What is typed or picked comes as text, and `at` is
 // the choice, pair or place it is about.
-import type { MadeQuestion, MadeSpelling, QuestionKind } from '../../../data-api/quizMade.ts';
+import type { MadeQuestion, MadeSpelling, QuizQuestionKind } from '../../../data-api/quizMade.ts';
 import { newChoice, newPair } from '../../../data-api/quizMade.ts';
 import { madePoints } from '../../../data-api/quizMadeSave.ts';
 import { readLevelWording } from '../../../data-api/quizWording.ts';
@@ -59,7 +59,7 @@ type Part = Partial<Readonly<Record<QuestionDoes, Does>>>;
 
 const isOn = (text: string): boolean => text === 'on';
 const unsure = (text: string) => (text === 'wrong' ? 'wrong' : 'assess');
-export const kindOf = (text: string): QuestionKind => KINDS.find(({ kind }) => kind === text)?.kind ?? 'choice';
+export const kindOf = (text: string): QuizQuestionKind => KINDS.find(({ kind }) => kind === text)?.kind ?? 'choice';
 
 const reworded = <T extends { readonly id: string }>(list: readonly T[], id: string, to: Partial<T>): readonly T[] =>
   list.map(each => (each.id === id ? { ...each, ...to } : each));

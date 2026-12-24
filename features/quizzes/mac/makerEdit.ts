@@ -1,6 +1,6 @@
 // The open question or passage, with what its kind has to fill in, for the Mac.
 import type { PictureId, QuestionId } from '../../../data-api/ids.ts';
-import type { MadePassage, MadeQuestion, MadeSpelling, QuestionKind } from '../../../data-api/quizMade.ts';
+import type { MadePassage, MadeQuestion, MadeSpelling, QuizQuestionKind } from '../../../data-api/quizMade.ts';
 import { isMadeByLevel, madePoints, matchesOf, takesExplanation } from '../../../data-api/quizMadeSave.ts';
 import type { QuizCompetency } from '../../../data-api/quizMaking.ts';
 import { fractionsOf, takesByLevel } from '../../../data-api/quizMaking.ts';
@@ -83,7 +83,7 @@ export interface QuestionEdit {
   readonly key: string;
   readonly id: QuestionId | null;
   readonly number: number;
-  readonly kind: QuestionKind;
+  readonly kind: QuizQuestionKind;
   readonly kindName: string;
   /** A student has answered it: its kind and choices can't change. */
   readonly isLocked: boolean;

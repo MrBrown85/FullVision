@@ -1,6 +1,6 @@
 // The transcript under a recording: whose it is, its lines by part and speaker, the line being spoken, and how far one being
 // made has got.
-import type { MomentId, PartId } from '../../../data-api/ids.ts';
+import type { MomentId, SoundPartId } from '../../../data-api/ids.ts';
 import type { Moment, RecordingPart, RecordingPerson } from '../../../data-api/recordings.ts';
 import { clock } from '../../../data-api/recordings.ts';
 import type { Making, TranscriptLine, Transcripts } from '../../../data-api/transcripts.ts';
@@ -28,7 +28,7 @@ interface ShownLine {
 
 /** The lines of one part. */
 interface TranscriptPart {
-  readonly id: PartId;
+  readonly id: SoundPartId;
   /** "What Plates Are · Priya Kaur", in its speaker's colour. */
   readonly name: string;
   readonly soft: string;
@@ -69,7 +69,7 @@ export function transcriptShown(
   moments: readonly Moment[],
 ): TranscriptShown {
   const kind = kindOf(transcripts, picked);
-  const has = (id: PartId) => parts.some(part => part.id === id);
+  const has = (id: SoundPartId) => parts.some(part => part.id === id);
   const lines = [...((kind && transcripts[kind]) ?? [])]
     .filter(({ part, text }: TranscriptLine) => has(part) && text.trim())
     .sort((a, b) => a.at - b.at);

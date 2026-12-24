@@ -7,6 +7,7 @@ import { plainText } from './commentShown.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
 import './layer.ts';
+import { passOn } from './passOn.ts';
 import {
   getStudentTermRating,
   getTermAttendance,
@@ -24,7 +25,7 @@ export interface CommentPlace {
 
 export const BASES = ['grade', 'ie', 'language_goals', 'iep_goals'] as const;
 /** What the student is reported on: a letter grade, IE, or goals in place of one. */
-export type Basis = (typeof BASES)[number];
+export type Basis = 'grade' | 'ie' | 'language_goals' | 'iep_goals';
 
 /** What a comment was built from, kept with it, and what the teacher settled about it. */
 export type CommentRecord = Partial<CbMeta> & {
@@ -90,6 +91,7 @@ export interface CommentChange {
 /** Saves only what is given, so a rating made here undoes no comment typed on another device. False when it may not. */
 export function saveCommentChange({ classId, studentId, report }: CommentPlace, change: CommentChange): boolean {
   if (!may(classId, 'edit')) return false;
+  passOn('saveCommentChange', { classId, studentId, report }, change);
   const { words, approvedAt, habits, basis, deadline, piece, record } = change;
   const before = dataVersion();
   upsertTermRating(classId, studentId, termOf(report), {
