@@ -34,29 +34,31 @@ final class ObservationsModel {
   var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
-  func read() async {
+  /// Throws when it can't be read: what is on screen stays, which the page's read says (Parts/PageReads.swift, on its way).
+  func read() async throws {
     let rules = desk.door.rules
-    if typeNames.isEmpty { await readTypes(rules) }
-    await askForOlder()
+    if typeNames.isEmpty { try await readTypes(rules) }
+    try await askForOlder()
     let none = Rules.NoteFilters(
       search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
     let asked = Rules.FeedAsked(limit: limit, uncovered: Array(uncovered), filters: none)
-    guard let now = try? await rules.readObservations(classId, asked: asked), !Task.isCancelled else { return }
-    if shown != now { shown = now }
+    let now = try await rules.readObservations(classId, asked: asked)
+    if !Task.isCancelled, shown != now { shown = now }
   }
 
   /// Asks for the older notes this Mac may lack, once each visit, when the class is here (web/useFeed.ts, useOlder).
-  private func askForOlder() async {
-    guard !hasAskedForOlder, (try? await desk.door.readClassState(classId)) == .here, !Task.isCancelled else { return }
+  private func askForOlder() async throws {
+    guard !hasAskedForOlder, try await desk.door.readClassState(classId) == .here, !Task.isCancelled else { return }
     hasAskedForOlder = true
-    try? await desk.door.askForOlder(classId)
+    do { try await desk.door.askForOlder(classId) } catch {
+      hasAskedForOlder = false
+      throw error
+    }
   }
 
   /// A card has its type's id. The names are Add Observation's.
-  private func readTypes(_ rules: Rules) async {
-    guard let blank = try? await rules.openDraft(about, kept: nil), let box = try? await rules.noteShown(blank) else {
-      return
-    }
+  private func readTypes(_ rules: Rules) async throws {
+    let box = try await rules.noteShown(try await rules.openDraft(about, kept: nil))
     typeNames = Dictionary(uniqueKeysWithValues: box.types.map { ($0.id, $0.name) })
   }
 

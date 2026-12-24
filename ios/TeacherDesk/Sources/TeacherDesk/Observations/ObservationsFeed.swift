@@ -42,7 +42,7 @@ struct ObservationsFeed: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { Task { await model.added(note) } }
     }
-    .task(id: model.asked) { await model.read() }
+    .task(id: model.asked) { try? await model.read() }
     .onChange(of: model.shown) {
       // The keyboard goes to the first of the new ones, on the answer to that press and no later one.
       if let before, model.cards.count > before { at = model.cards[before].key }
