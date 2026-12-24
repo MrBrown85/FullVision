@@ -6,6 +6,7 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
+import './layer.ts';
 import {
   assessmentCellValue,
   assessmentCourseShare,
@@ -21,12 +22,12 @@ import {
   completionCounts,
   courseGradeMode,
   earlierInCategory,
-  formatShortDate,
   levelBands,
   levelBarPercent,
   levelWord,
   studentPointsReading,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { formatShortDate } from '../shared/data-utilities.ts';
 import { readClassAverage } from './overall.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';

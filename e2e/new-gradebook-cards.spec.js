@@ -43,6 +43,8 @@ test('the card lists new missing work, and a menu puts it away (D5)', async ({ p
 
 test('the arrow keys open the card on a name at once, and Escape closes it (D4)', async ({ page }) => {
   await grid(page).focus();
+  // The grid chooses its first cell a moment after the keyboard comes to it.
+  await expect(grid(page)).toHaveAttribute('aria-activedescendant', 'score-0-0');
   await page.keyboard.press('ArrowLeft');
   await expect(card(page)).toBeVisible();
   const first = await card(page).innerText();

@@ -1,7 +1,12 @@
 // What a student has been given of a grade, in a class that holds grades until they are returned. Undo asks (held.ts): a
 // change made before a Return, here or on another device, is not taken back after it.
 import { fieldsOf, listOf, textOf } from './check.ts';
-import { _gradeOf, cellEntries, getGradeReturn, getRubricCheckIds, GradeState } from './layer.ts';
+import './layer.ts';
+import { cellEntries } from '../shared/cell-copy.ts';
+import { getGradeReturn } from '../shared/data-draft-returned.ts';
+import { getRubricCheckIds } from '../shared/data-rubrics.ts';
+import { _gradeOf } from '../shared/data-server-rows.ts';
+import { GradeState } from '../shared/grade-state.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { holdsGrades } from './waiting.ts';

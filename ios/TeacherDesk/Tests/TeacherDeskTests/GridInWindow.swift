@@ -149,7 +149,13 @@ struct Drawn: Equatable {
 
   init(_ part: NSView, _ box: NSRect) throws {
     appearance = part.effectiveAppearance
-    let screen = try #require(part.bitmapImageRepForCachingDisplay(in: box))
+    // Two dots to a point whatever screen this Mac has: the counts in the tests are of those.
+    let (wide, high) = (Int(box.width.rounded(.up)) * 2, Int(box.height.rounded(.up)) * 2)
+    let blank = NSBitmapImageRep(
+      bitmapDataPlanes: nil, pixelsWide: wide, pixelsHigh: high, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+      isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+    let screen = try #require(blank?.retagging(with: .sRGB))
+    screen.size = box.size
     part.cacheDisplay(in: box, to: screen)
     scale = max(1, Int((CGFloat(screen.pixelsWide) / box.width).rounded()))
     let made = try #require(screen.converting(to: .sRGB, renderingIntent: .relativeColorimetric))
