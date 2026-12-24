@@ -35,6 +35,10 @@
   white-space: nowrap;
 }
 
+.for select {
+  max-width: 170px;
+}
+
 .for {
   display: flex;
   align-items: center;

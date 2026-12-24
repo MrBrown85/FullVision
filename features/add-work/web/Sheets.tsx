@@ -2,6 +2,7 @@ import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { PieceShown, SheetShown } from '../model/split.ts';
+import { holdPage } from './DropPage.tsx';
 import { SCAN_PAGE } from './drops.ts';
 import { Picture } from './Picture.tsx';
 import type { PieceActs } from './usePieceActs.ts';
@@ -14,7 +15,6 @@ interface Props {
   readonly piece: PieceShown | null;
   readonly split: Split;
   readonly acts: PieceActs;
-  readonly onDrag: (no: number | null) => void;
 }
 
 /** A piece's pages, with the blank ones left out dimmed in their places. */
@@ -46,7 +46,7 @@ export const Sheets = (props: Props) => (
 );
 
 function SheetOf(props: Props & { readonly piece: PieceShown; readonly sheet: SheetShown }) {
-  const { sheet, split, acts, onDrag } = props;
+  const { sheet, split, acts } = props;
   const { turning, pages } = split;
   const { no } = sheet;
   return (
@@ -58,9 +58,9 @@ function SheetOf(props: Props & { readonly piece: PieceShown; readonly sheet: Sh
       onDragStart={event => {
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData(SCAN_PAGE, `${no}`);
-        onDrag(no);
+        holdPage(no);
       }}
-      onDragEnd={() => onDrag(null)}
+      onDragEnd={() => holdPage(null)}
     >
       <Picture of={pages.get(no)?.thumb} />
       <span className={css['no']}>{no}</span>

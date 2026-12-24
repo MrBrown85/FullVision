@@ -1,6 +1,5 @@
 import { MOST_PAGES } from '../../../data-api/addWork.ts';
 import { Switch } from 'react-aria-components';
-import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
 import { blanksLeftOut, perStudentSet } from '../model/scan.ts';
 import css from './SplitSide.module.css';
@@ -87,23 +86,23 @@ const BlanksAndTurning = ({ split: { page, scan, change, turning } }: { readonly
   </>
 );
 
-const ORDERS = [
-  { id: 'list', name: LABELS.listOrder },
-  { id: 'typed', name: LABELS.noOrder },
-] as const;
-
 function Order({ split: { page, scan, change, mayBeInOrder } }: { readonly split: Split }) {
+  const order = (words: string, isInListOrder: boolean) => (
+    <button
+      type="button"
+      className={css['button']}
+      aria-pressed={scan.isInListOrder === isInListOrder}
+      onClick={() => change({ ...scan, isInListOrder })}
+    >
+      {words}
+    </button>
+  );
   return (
     <section className={css['part']}>
       <h2 className={css['title']}>{LABELS.pileIsIn}</h2>
-      <div className={css['order']}>
-        <Segments
-          label={LABELS.pileIsIn}
-          kind="toggles"
-          segments={ORDERS.filter(({ id }) => mayBeInOrder || id === 'typed')}
-          chosen={scan.isInListOrder ? 'list' : 'typed'}
-          onChoose={id => change({ ...scan, isInListOrder: id === 'list' })}
-        />
+      <div className={css['order']} role="group" aria-label={LABELS.pileIsIn}>
+        {mayBeInOrder && order(LABELS.listOrder, true)}
+        {order(LABELS.noOrder, false)}
       </div>
       {!mayBeInOrder && <p className={css['hint']}>{LABELS.twoClassesTyped}</p>}
       <p className={css['hint']} data-wrong={page.isOrderWrong || undefined}>

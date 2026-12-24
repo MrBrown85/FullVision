@@ -1,10 +1,10 @@
-import type { DragEvent, KeyboardEvent } from 'react';
-import { useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { useRef } from 'react';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import { nameLetGo } from '../model/scan.ts';
 import type { PieceShown } from '../model/split.ts';
-import { SCAN_PAGE } from './drops.ts';
+import { DropPage } from './DropPage.tsx';
 import { NameBox } from './NameBox.tsx';
 import { Picture } from './Picture.tsx';
 import css from './PieceCard.module.css';
@@ -18,37 +18,26 @@ export function PieceCard(props: {
   readonly split: Split;
   readonly acts: PieceActs;
   readonly top: Blob | undefined;
-  readonly dragged: number | null;
-  readonly onDrag: (no: number | null) => void;
 }) {
-  const { piece, split, acts, dragged, onDrag } = props;
+  const { piece, split, acts } = props;
   const { at } = piece;
   const card = useRef<HTMLDivElement>(null);
-  const drop = useDropPage(piece, split, dragged, onDrag);
   const buttons = () => [...(card.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [])];
   /** Up from the first button is the piece's name. */
   const onKey = (event: KeyboardEvent) => stepAmong(buttons(), event, () => acts.onPiece(at));
   return (
-    <div
-      ref={card}
-      className={css['card']}
-      role="listitem"
-      data-piece={at}
-      data-twice={piece.isTwice || undefined}
-      data-over={drop.isOver || undefined}
-      onKeyDownCapture={onKey}
-      {...drop.on}
-    >
-      <div className={css['top']}>
-        <Picture of={props.top} alt={`Top of page ${piece.first}`} />
-        <span className={css['range']}>{piece.title}</span>
+    <DropPage piece={piece} isOff={split.turning.isTurningEvery} onPage={no => split.movePage(no, at)}>
+      <div ref={card} className={css['card']} role="presentation" onKeyDownCapture={onKey}>
+        <div className={css['top']}>
+          <Picture of={props.top} alt={`Top of page ${piece.first}`} />
+          <span className={css['range']}>{piece.title}</span>
+        </div>
+        <NameBox piece={piece} split={split} acts={acts} onButtons={() => buttons()[0]?.focus()} />
+        <Sticker piece={piece} split={split} />
+        <Sheets sheets={piece.sheets} piece={piece} split={split} acts={acts} />
+        <Size piece={piece} acts={acts} />
       </div>
-      <NameBox piece={piece} split={split} acts={acts} onButtons={() => buttons()[0]?.focus()} />
-      <Sticker piece={piece} split={split} />
-      {drop.isOver && <p className={css['drop']}>{`Drop to ${piece.makeIt}`}</p>}
-      <Sheets sheets={piece.sheets} piece={piece} split={split} acts={acts} onDrag={onDrag} />
-      <Size piece={piece} acts={acts} />
-    </div>
+    </DropPage>
   );
 }
 
@@ -106,31 +95,3 @@ const Size = ({ piece, acts }: { readonly piece: PieceShown; readonly acts: Piec
     </button>
   </div>
 );
-
-/** Takes a page of this scan dragged from another piece, and nothing else: a file, a picture or words do nothing. */
-function useDropPage(piece: PieceShown, split: Split, dragged: number | null, onDrag: (no: number | null) => void) {
-  const [isOver, setIsOver] = useState(false);
-  const mayTake = dragged !== null && !piece.pages.includes(dragged) && !piece.isFull && !split.turning.isTurningEvery;
-  return {
-    isOver: isOver && mayTake,
-    on: {
-      onDragOver: (event: DragEvent) => {
-        if (!mayTake || !event.dataTransfer.types.includes(SCAN_PAGE)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        setIsOver(true);
-      },
-      onDragLeave: (event: DragEvent) => {
-        const to = event.relatedTarget;
-        if (!(to instanceof Node) || !event.currentTarget.contains(to)) setIsOver(false);
-      },
-      onDrop: (event: DragEvent) => {
-        setIsOver(false);
-        const no = Number(event.dataTransfer.getData(SCAN_PAGE));
-        if (!mayTake || no !== dragged) return;
-        split.movePage(no, piece.at);
-        onDrag(null);
-      },
-    },
-  };
-}

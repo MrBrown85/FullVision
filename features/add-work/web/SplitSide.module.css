@@ -69,8 +69,9 @@
 }
 
 .order {
-  max-width: 100%;
-  overflow-x: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .tally {

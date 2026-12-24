@@ -15,8 +15,6 @@ export function Pieces({ split }: { readonly split: Split }) {
   const { page, scan, pages } = split;
   const list = useRef<HTMLDivElement>(null);
   const [viewed, setViewed] = useState<Viewed | null>(null);
-  /** The page being dragged. */
-  const [dragged, setDragged] = useState<number | null>(null);
   const topOf = useTops(page.pieces.map(({ first }) => pages.get(first)));
   const acts = usePieceActs(list, split, setViewed);
   useGlide(list, '[data-sheet]', '[data-piece]');
@@ -24,15 +22,7 @@ export function Pieces({ split }: { readonly split: Split }) {
     <div className={css['scroll']}>
       <div ref={list} className={css['grid']} role="list" aria-label={LABELS.pieces}>
         {page.pieces.map(piece => (
-          <PieceCard
-            key={piece.first}
-            piece={piece}
-            split={split}
-            acts={acts}
-            top={topOf(pages.get(piece.first))}
-            dragged={dragged}
-            onDrag={setDragged}
-          />
+          <PieceCard key={piece.first} piece={piece} split={split} acts={acts} top={topOf(pages.get(piece.first))} />
         ))}
         {!page.pieces.length && (
           <div className={css['none']} role="listitem">
@@ -42,7 +32,6 @@ export function Pieces({ split }: { readonly split: Split }) {
               piece={null}
               split={split}
               acts={acts}
-              onDrag={setDragged}
             />
           </div>
         )}

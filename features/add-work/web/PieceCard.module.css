@@ -3,19 +3,6 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--divider-medium);
-}
-
-.card[data-twice] {
-  box-shadow: 0 0 0 2px var(--danger);
-}
-
-.card[data-over] {
-  background: var(--active-light);
-  box-shadow: 0 0 0 2px var(--active);
 }
 
 /* The left of the page's top, as wide as the card, where the name is written. */
@@ -62,12 +49,6 @@
   font-size: var(--text-xs);
 }
 
-.drop {
-  color: var(--link);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
 .size {
   display: flex;
   align-items: center;
@@ -94,14 +75,4 @@
 
 .fewer svg {
   transform: rotate(180deg);
-}
-
-@media (forced-colors: active) {
-  .card {
-    border: 1px solid CanvasText;
-  }
-
-  .card[data-twice] {
-    border-width: 3px;
-  }
 }
