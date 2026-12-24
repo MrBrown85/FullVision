@@ -135,6 +135,12 @@ final class Grader: Identifiable {
   private init(_ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk) {
     (self.place, self.shown, self.since, self.desk) = (place, shown, since, desk)
     work = StudentWork(desk, shown)
+    // At a recording's end the keyboard goes to the first criterion with no level, unless the teacher is typing.
+    work.listening.hasEnded = { [weak self] in
+      guard let self, editor == nil, !work.isWriting else { return }
+      let next = self.shown.cards.first { !$0.levels.contains { $0.isChosen } }
+      if let next { focus = .card(next.rowId) }
+    }
   }
 
   var isInComment: Bool { if case .box(let box) = focus { box.isComment } else { false } }
