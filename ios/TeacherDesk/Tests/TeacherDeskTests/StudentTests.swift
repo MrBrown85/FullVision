@@ -94,9 +94,9 @@ struct StudentTests {
     try await page.open(studentTab: "Work")
     _ = try await page.desk.door.engine.call(
       """
-      saveDemoStudentWork('sci8', { course: { send_work: false }, assessments: [], submissions: [] }),
-      setActiveTerm('sci8', null)
+      saveDemoStudentWork('sci8', { course: { send_work: false }, assessments: [], submissions: [] })
       """)
+    try await page.desk.door.showTerm(PageInWindow.studentClass, term: nil)
     try await until { page.isOn(studentTab: "Overview") }
     #expect(page.studentTabs.count == 5 && !page.studentTabs.contains { $0.words.hasPrefix("Work") })
   }

@@ -19,7 +19,7 @@ struct PageReadsTests {
     try page.spoken.press("Open the Card")
     try await page.shows("The card is open")
     server.isDown = true
-    _ = try await desk.door.engine.call("setActiveTerm('sci8', null)")
+    try await desk.door.showTerm(PageInWindow.studentClass, term: nil)
     try await page.shows(Rules.StudentLabels.failed)
     #expect(!page.has("The card is open") && !page.spoken.canPress("Open the Card"))
     server.isDown = false

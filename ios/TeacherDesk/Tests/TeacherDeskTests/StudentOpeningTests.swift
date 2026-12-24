@@ -43,8 +43,9 @@ struct StudentOpeningTests {
     _ = try await engine.call(
       """
       void (window.reads = FullVisionRules.readStudentPage,
-        FullVisionRules.readStudentPage = () => { throw new Error('No room.'); }, setActiveTerm('sci8b', null))
+        FullVisionRules.readStudentPage = () => { throw new Error('No room.'); })
       """)
+    try await desk.door.showTerm(other, term: nil)
     try await page.shows(Labels.failed)
     _ = try await engine.call("void (FullVisionRules.readStudentPage = reads)")
     try page.spoken.press(Shared.tryAgain)
