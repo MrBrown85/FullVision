@@ -16,7 +16,8 @@ final class WorkPointer {
   init(_ sheets: WorkDocument) { self.sheets = sheets }
 
   func down(_ event: NSEvent) {
-    if sheets.pane?.isWriting != true { sheets.takeKeyboard() }
+    // Another note's box takes the keyboard from the work, not from the last one's box, which goes as it opens.
+    if sheets.pane?.isWriting != true || (look.isDown && !look.isHand && look.tool == .note) { sheets.takeKeyboard() }
     let place = sheets.convert(event.locationInWindow, from: nil)
     let sheet = sheets.pages.last { $0.frame.contains(place) }
     if let sheet, look.isDown, !look.isHand {

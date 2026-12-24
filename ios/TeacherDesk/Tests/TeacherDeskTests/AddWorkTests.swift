@@ -143,10 +143,10 @@ struct AddWorkTests {
     let list = try await desk.door.rules.readWorkPage(model.classId, asked: .nothing).list
     let other = try #require(
       (list.folders.flatMap(\.cards) + list.loose).first { $0.title == "Light Refraction Lab" })
-    model.give([try file("long.pdf", Array(repeating: "Lab", count: 12))], to: nil)
-    try await until { model.page?.reading.isEmpty == false }
+    model.give(try (1...30).map { try file("scan \($0).jpg", ["Lab"]) }, to: nil)
     desk.place = .addWork(other.id)
     try await until { model.leaving != nil }
+    #expect(model.page?.reading.isEmpty == false)
     model.answer(try #require(model.leaving), true)
     try await until { desk.work != nil && desk.work !== model && desk.work?.page?.rows.isEmpty == false }
     let next = try #require(desk.work)
