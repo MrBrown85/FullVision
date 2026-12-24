@@ -58,6 +58,8 @@
   min-height: 0;
   padding: var(--space-4) var(--side);
   overflow-y: auto;
+  /* Chrome's own would sometimes move the cards when a pick adds a line to the foot. */
+  overflow-anchor: none;
 }
 
 /* Where the message is while this is open: UndoMessage is fixed, and a transform makes this what it is fixed to. It is over
