@@ -7,6 +7,7 @@ import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
+import { IMPORT_LABELS } from '../model/importLabels.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Refused, StudentBox, StudentChange } from '../model/students.ts';
 import { refusalSays, refusalsAfter, refusalsLeft, says, studentBoxes } from '../model/students.ts';
@@ -38,17 +39,19 @@ interface Props {
   readonly onSort: (order: StudentSort) => void;
   readonly sideways: ReturnType<typeof useSideways>;
   readonly canChange: boolean;
+  /** Just added by an import. */
+  readonly isNew: (row: StudentRow) => boolean;
   /** Open Student Page, and Withdraw. */
   readonly onOpen: (row: StudentRow) => void;
   readonly onWithdraw: (row: StudentRow) => void;
 }
 
 /** The class list. Every box saves as it is left. */
-export function StudentsTable({ classId, rows, says: words, canChange, onOpen, onWithdraw, ...table }: Props) {
+export function StudentsTable({ classId, rows, says: words, canChange, isNew, onOpen, onWithdraw, ...table }: Props) {
   return (
     <WideTable columns={COLUMNS} isReadOnly={!canChange} {...table}>
       {rows.map(row => (
-        <Row key={row.key} {...{ classId, row, onOpen, onWithdraw }} />
+        <Row key={row.key} {...{ classId, row, onOpen, onWithdraw }} isNew={isNew(row)} />
       ))}
       {words && <p className={css['none']}>{words}</p>}
       <datalist id={PRONOUN_LIST}>
@@ -93,9 +96,15 @@ const More = ({ row, onOpen, onWithdraw }: Acts & { readonly row: StudentRow }) 
   </ActionMenu>
 );
 
+interface RowProps {
+  readonly classId: ClassId;
+  readonly row: StudentRow;
+  readonly isNew: boolean;
+}
+
 /** A student. When a change is refused, the row says so until it is saved or taken back, and typed words stay in their
     box. A blank first name's words go when its box is next entered. */
-function Row({ classId, row, ...acts }: Acts & { readonly classId: ClassId; readonly row: StudentRow }) {
+function Row({ classId, row, isNew, ...acts }: Acts & RowProps) {
   const [refusals, setRefusals] = useState<readonly Refused[]>([]);
   const why = useId();
   const refused = refusalsLeft(refusals, row);
@@ -109,7 +118,8 @@ function Row({ classId, row, ...acts }: Acts & { readonly classId: ClassId; read
   return (
     <WideRow>
       {studentBoxes().map(box => (
-        <span key={box.id}>
+        <span key={box.id} className={isNew && box.id === 'lastName' ? css['new'] : undefined}>
+          {isNew && box.id === 'lastName' && <span className={css['tag']}>{IMPORT_LABELS.isNew}</span>}
           <Box
             row={row}
             of={box}

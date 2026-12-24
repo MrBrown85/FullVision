@@ -1,14 +1,16 @@
-import type { DragEvent, ReactNode, RefObject } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from '../model/labels.ts';
+import { ImportReview } from './ImportReview.tsx';
 import css from './ImportRoster.module.css';
 import type { Read } from './listReader.ts';
 import { listReader } from './listReader.ts';
+import type { Imported } from './useImport.ts';
 import template from './roster-template.csv?url&no-inline';
 
-/** The class list a teacher chooses or drops. It is read on this device and goes nowhere: only what is said of it is
-    held, and only while it is on screen. */
+/** The class list a teacher chooses or drops. It is read on this device, and held only while it is on screen. */
 export function useClassList() {
   const [read, setRead] = useState<Read | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -52,6 +54,13 @@ export function useClassList() {
   };
 }
 type ClassList = ReturnType<typeof useClassList>;
+
+interface ImportProps {
+  readonly classId: ClassId;
+  readonly list: ClassList;
+  readonly today: string;
+  readonly onDone: (imported: Imported) => void;
+}
 
 /** Where a class list can be dropped. It lights while a file is over it, and takes the first one. */
 function DropPlace(props: { readonly list: ClassList; readonly look: 'big' | 'strip'; readonly children: ReactNode }) {
@@ -123,16 +132,9 @@ const MyEdSteps = ({ today }: { readonly today: string }) => (
 );
 
 /** In place of the table, in a class with no students. */
-export function ImportFirst({
-  list,
-  today,
-  onType,
-}: {
-  readonly list: ClassList;
-  readonly today: string;
-  readonly onType: () => void;
-}) {
-  if (list.read) return <Card read={list.read} list={list} today={today} />;
+export function ImportFirst(props: ImportProps & { readonly onType: () => void }) {
+  const { list, today, onType } = props;
+  if (list.read) return <Chosen key={list.read.turn} {...props} read={list.read} />;
   return (
     <section className={css['first']} aria-label={LABELS.addYourStudents}>
       <DropPlace list={list} look="big">
@@ -162,10 +164,11 @@ export function ImportFirst({
 }
 
 /** Under the bar, in a class with students. */
-export function ImportAgain({ list, today }: { readonly list: ClassList; readonly today: string }) {
+export function ImportAgain(props: ImportProps) {
+  const { list, today } = props;
   const choose = useRef<HTMLButtonElement>(null);
   useEffect(() => choose.current?.focus(), []);
-  if (list.read) return <Card read={list.read} list={list} today={today} />;
+  if (list.read) return <Chosen key={list.read.turn} {...props} read={list.read} />;
   return (
     <section className={css['again']} aria-label={LABELS.importRoster}>
       <DropPlace list={list} look="strip">
@@ -187,26 +190,40 @@ export function ImportAgain({ list, today }: { readonly list: ClassList; readonl
   );
 }
 
-/** What the file is, and what to do next. TEMPORARY until 2027-06-30: choosing the names' column and adding the students
-    open today's page (`today`), until the review is here. */
-function Card({ read, list, today }: { readonly read: Read; readonly list: ClassList; readonly today: string }) {
-  const { kind, title, before, after, hint } = read.card;
-  const heading = useRef<HTMLHeadingElement>(null);
-  const another = useRef<HTMLButtonElement>(null);
-  const isProblem = kind !== 'read' && kind !== 'no names';
-  useEffect(() => {
-    const to: RefObject<HTMLElement | null> = isProblem ? another : heading;
-    to.current?.focus();
-  }, [read, isProblem]);
+/** The file chosen: checked before anything is saved, or why it can't be read. */
+function Chosen({ classId, list, read, onDone }: ImportProps & { readonly read: Read }) {
+  const [isNaming, setIsNaming] = useState(false);
+  const { kind } = read.card;
+  if (read.list && (kind === 'read' || isNaming))
+    return (
+      <ImportReview
+        classId={classId}
+        fileName={read.fileName}
+        list={read.list}
+        onAnother={list.choose}
+        onCancel={list.cancel}
+        onDone={imported => {
+          list.cancel();
+          onDone(imported);
+        }}
+      />
+    );
+  return <Card read={read} list={list} onNames={kind === 'no names' ? () => setIsNaming(true) : null} />;
+}
+
+/** Why the file isn't read, and the ways on. */
+function Card(props: { readonly read: Read; readonly list: ClassList; readonly onNames: (() => void) | null }) {
+  const { read, list, onNames } = props;
+  const { title, before, after, hint } = read.card;
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), []);
   return (
-    <section className={css['card']} role={isProblem ? 'alert' : undefined} aria-label={title}>
+    <section className={css['card']} role="alert" aria-label={title}>
       <div className={css['cardHead']}>
-        <span className={css['mark']} data-kind={kind} aria-hidden="true">
-          {kind === 'read' ? '✓' : '!'}
+        <span className={css['mark']} aria-hidden="true">
+          !
         </span>
-        <h2 ref={heading} tabIndex={-1}>
-          {title}
-        </h2>
+        <h2>{title}</h2>
       </div>
       <p>
         {before}
@@ -215,13 +232,18 @@ function Card({ read, list, today }: { readonly read: Read; readonly list: Class
       </p>
       <p className={css['hint']}>{hint}</p>
       <div className={css['answers']}>
-        {!isProblem && (
-          <a className={css['main']} href={today}>
-            {kind === 'read' ? LABELS.openInToday : LABELS.chooseNames}
-          </a>
+        {onNames && (
+          <button ref={first} type="button" className={css['main']} onClick={onNames}>
+            {LABELS.chooseNames}
+          </button>
         )}
-        <button ref={another} type="button" className={css[isProblem ? 'main' : 'button']} onClick={list.choose}>
-          {kind === 'read' ? LABELS.differentFile : LABELS.anotherFile}
+        <button
+          ref={onNames ? undefined : first}
+          type="button"
+          className={css[onNames ? 'button' : 'main']}
+          onClick={list.choose}
+        >
+          {LABELS.anotherFile}
         </button>
         <button type="button" className={css['button']} onClick={list.cancel}>
           {LABELS.cancel}

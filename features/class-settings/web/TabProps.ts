@@ -2,6 +2,7 @@ import type { Ask } from '../../../ui/useQuestion.tsx';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import type { StudentSort } from '../../../data-api/classStudents.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
+import type { TabId } from '../model/tabs.ts';
 
 /** How the Students table is looked at. It stays through the other tabs and classes, as long as the page is open. */
 export interface Looking {
@@ -23,5 +24,7 @@ export interface TabProps {
   readonly say: Say;
   /** Leaving the tab, the class or the page waits for this to say yes. Null lets it go. */
   readonly onGuard: (mayLeave: (() => Promise<boolean>) | null) => void;
+  /** Another of the class's tabs. */
+  readonly onTab: (tab: TabId) => void;
   readonly onOpenStudent: (studentId: StudentId) => void;
 }

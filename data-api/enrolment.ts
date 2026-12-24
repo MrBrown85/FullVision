@@ -26,7 +26,7 @@ export interface NewStudent {
 }
 
 /** A new row for the class list, under an id of this device's own until the server names it. */
-function rowOf(classId: ClassId, typed: NewStudent) {
+export function rowOf(classId: ClassId, typed: NewStudent) {
   const [firstName, lastName] = [typed.firstName.trim(), typed.lastName.trim()];
   return {
     id: uid(),

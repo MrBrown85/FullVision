@@ -68,7 +68,8 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
   const { message, say } = useMessage();
   const open = (id: ClassId) => onGo(id, 'details');
   const onOpenStudent = (id: StudentId) => props.onOpenStudent(of.id, id);
-  const given = { of, today, looking, onLook, ask, say, onOpenStudent, onGuard: props.onGuard };
+  const onTab = (to: TabId) => onGo(of.id, to);
+  const given = { of, today, looking, onLook, ask, say, onOpenStudent, onTab, onGuard: props.onGuard };
   return (
     <div className={css['page']}>
       <ClassList
@@ -92,7 +93,7 @@ export function ClassSettings({ of, tab, onGo, todayAt, ...props }: Props) {
             <ClassActions key={of.firstId} {...{ of, today, say }} onStay={() => onGo(of.id, tab)} onOpen={open} />
           </div>
         </header>
-        {of.students !== null && <ClassTabs key={of.firstId} tab={tab} {...given} onTab={next => onGo(of.id, next)} />}
+        {of.students !== null && <ClassTabs key={of.firstId} tab={tab} {...given} />}
       </section>
       {isRestoring && (
         <RestoreBox onOpen={open} onRefused={props.onGone} say={say} onClose={() => setIsRestoring(false)} />
@@ -164,10 +165,10 @@ function Line({ of }: { readonly of: ClassDetails }) {
   );
 }
 
-function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; readonly onTab: (tab: TabId) => void }) {
+function ClassTabs({ tab, ...given }: TabProps & { readonly tab: TabId }) {
   const Built = BUILT[tab];
   return (
-    <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))}>
+    <Tabs selectedKey={tab} onSelectionChange={key => given.onTab(tabOf(key))}>
       <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>
         {classTabs().map(({ id, name }) => (
           <Tab key={id} id={id} className={css['tab'] ?? ''}>
