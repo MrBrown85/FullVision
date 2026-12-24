@@ -262,3 +262,58 @@ test('long writing is never lost when the sign-in ends: it is sent after signing
     .poll(writing, { timeout: 15_000 })
     .toEqual(['create_observation', 'create_observation', 'submit_support_report']);
 });
+
+const expired = page => page.getByRole('dialog', { name: 'Session Expired' });
+const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name });
+
+test('what was half-typed as the sign-in ended is what Copy Draft gives back, for the page it was typed on (J6 C11)', async ({
+  context,
+}) => {
+  test.slow();
+  network = 'up';
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = async text => void (window.copied = text);
+  });
+  await page.goto(server.site + '/reports?tab=questionnaire');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
+  // A comment is saved as typing rests, so its own save is refused.
+  await page.getByRole('button', { name: /^No comment yet/ }).click();
+  network = 'refused';
+  await page.getByRole('textbox', { name: 'Teacher comment' }).fill('Alice asks careful questions');
+  await expect(expired(page)).toContainText('Enter your password to keep working without losing this draft.');
+  await expect(expired(page).getByLabel('Email')).toHaveValue(TEACHER.email);
+  network = 'up';
+  asked.length = 0;
+  await expired(page).getByLabel('Password').fill('test-password');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Session restored.')).toBeVisible();
+  await expect(expired(page)).toHaveCount(0);
+  await expect.poll(() => asked).toContain('save_term_rating');
+  await expect(page.locator('main')).toContainText('Alice asks careful questions');
+
+  // A mark is refused while a note is written over the Gradebook.
+  await tab(page, 'Gradebook').click();
+  let answer;
+  const isAnswered = new Promise(done => (answer = done));
+  const serve = server.supabase;
+  server.supabase = async name => {
+    if (name === 'set_score_status') await isAnswered;
+    return serve(name);
+  };
+  await markMissing(page);
+  await addObservation(page, 'Helped a classmate with the la');
+  network = 'refused';
+  answer();
+  await expired(page).getByRole('button', { name: 'Not now' }).click();
+  const offer = page.getByRole('alert').filter({ hasText: 'Session expired. Copy your draft before it is lost.' });
+  await expect(offer).toBeVisible();
+  // It can be pressed over the box the note is in, and once that page is left it is still the note.
+  await offer.getByRole('button', { name: 'Copy Draft' }).click({ trial: true });
+  await page.getByRole('dialog', { name: 'Add Observation' }).getByRole('button', { name: 'Close' }).click();
+  await tab(page, 'Dashboard').click();
+  await expect(page).toHaveURL(server.site + '/dashboard');
+  await offer.getByRole('button', { name: 'Copy Draft' }).click();
+  await expect(page.getByText('Draft copied to clipboard.')).toBeVisible();
+  expect(await page.evaluate(() => window.copied)).toBe('Helped a classmate with the la');
+});

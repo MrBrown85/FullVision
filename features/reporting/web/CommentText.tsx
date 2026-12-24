@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { keepUnsaved } from '../../../data-api/saving.ts';
+import { useWritingKept } from '../../../data-api/useDoor.ts';
 import { dropTyped, endTyping, saveTyped } from '../model/act.ts';
 import type { Desk } from '../model/desk.ts';
 import { LABELS } from '../model/labels.ts';
@@ -88,6 +89,7 @@ function Typing(props: { readonly from: number; readonly onCaret: (at: number) =
   const [begun] = useState(desk);
   const [text, setText] = useState(begun.words);
   const box = useTypingBox(props.from, text);
+  useWritingKept('comment', text);
   const isOver = useRef(false);
   const end = (isKept: boolean) => {
     if (isOver.current) return;
