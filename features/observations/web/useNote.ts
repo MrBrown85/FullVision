@@ -21,7 +21,8 @@ import {
   withNewTag,
 } from '../model/draft.ts';
 import type { Note } from '../model/note.ts';
-import { refusedWords, toggled } from '../model/note.ts';
+import { toggled } from '../model/filters.ts';
+import { refusedWords } from '../model/note.ts';
 import type { Token } from '../model/shorthand.ts';
 import type { Suggestion } from '../model/suggestions.ts';
 

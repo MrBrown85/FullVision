@@ -9,13 +9,17 @@ import type { NoteFilters } from '../model/filters.ts';
 import {
   chips,
   cleared,
+  contextTicked,
   dateRange,
   hasFilters,
   NO_FILTERS,
   picked,
+  tagTicked,
   titled,
   toggled,
+  typeTicked,
   withDate,
+  withoutChip,
   withRange,
 } from '../model/filters.ts';
 import { ana, ben, collaboration, cy, madeNote, resilience, respect } from './made.ts';
@@ -284,10 +288,15 @@ describe('the chips', () => {
 
   it('a chip’s × takes off that kind alone, the range with the date (D24)', () => {
     const ranged: NoteFilters = { ...ALL, date: 'custom', from: '2026-11-02' };
-    for (const { key, without } of chips(ranged, [ana, ben])) {
+    for (const { key } of chips(ranged, [ana, ben])) {
       const gone = key === 'date' ? { date: null, from: '' } : { [key]: [] };
-      expect(without).toEqual({ ...ranged, ...gone });
+      expect(withoutChip(ranged, key)).toEqual({ ...ranged, ...gone });
     }
+    expect(chips(withoutChip(withoutChip(ranged, 'tags'), 'types'), [ana, ben]).map(({ key }) => key)).toEqual([
+      'students',
+      'contexts',
+      'date',
+    ]);
   });
 });
 
@@ -311,5 +320,13 @@ describe('the bar', () => {
       'Custom Tags',
     ]);
     expect(toggled(toggled(['a'], 'b'), 'a')).toEqual(['b']);
+  });
+
+  it('puts a choice on or takes it off, and leaves the rest as they are (D20 F9 F10)', () => {
+    const some = { ...NO_FILTERS, search: 'kit', tags: [respect.id] };
+    expect(tagTicked(some, resilience.id)).toEqual({ ...some, tags: [respect.id, resilience.id] });
+    expect(tagTicked(some, respect.id)).toEqual({ ...some, tags: [] });
+    expect(typeTicked(some, 'concern')).toEqual({ ...some, types: ['concern'] });
+    expect(contextTicked(contextTicked(some, 'discussion'), 'discussion')).toEqual(some);
   });
 });

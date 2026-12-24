@@ -69,6 +69,7 @@ export function useFeed(
   const page = usePage(classId, limit, uncovered, filters);
   return {
     ...page,
+    classId,
     limit,
     showMore: () => setLimit(limit + STEP),
     toggle,

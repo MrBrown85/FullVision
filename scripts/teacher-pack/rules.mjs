@@ -34,8 +34,19 @@ import {
   starterOf,
   withNewTag,
 } from '../../features/observations/model/draft.ts';
+import { openFeed, showMore } from '../../features/observations/model/feed.ts';
+import {
+  cleared,
+  contextTicked,
+  tagTicked,
+  typeTicked,
+  withDate,
+  withoutChip,
+  withRange,
+} from '../../features/observations/model/filters.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
 import { readObservations } from '../../features/observations/model/page.ts';
+import { noteLists } from '../../features/observations/model/panel.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -85,7 +96,17 @@ globalThis.FullVisionRules = {
   starterKept,
   refusedWords,
   flaggedWords,
+  openFeed,
+  showMore,
   readObservations,
+  tagTicked,
+  typeTicked,
+  contextTicked,
+  withDate,
+  withRange,
+  withoutChip,
+  cleared,
+  noteLists,
   reportTyped,
   report,
 };

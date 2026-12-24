@@ -6,8 +6,8 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { NoteFilters } from './filters.ts';
-import { dayFrom, passing } from './filters.ts';
-import { contextName } from './kinds.ts';
+import { dayFrom, NO_FILTERS, passing } from './filters.ts';
+import { contextName, typeName } from './kinds.ts';
 import { LABELS } from './labels.ts';
 
 /** How many show at first, and how many more each time. */
@@ -38,6 +38,10 @@ export interface FeedAsked {
   readonly filters: NoteFilters;
 }
 
+/** What the page asks as it opens, and once Show More is pressed. */
+export const openFeed = (): FeedAsked => ({ limit: STEP, uncovered: [], filters: NO_FILTERS });
+export const showMore = (asked: FeedAsked): FeedAsked => ({ ...asked, limit: asked.limit + STEP });
+
 export interface NoteCard {
   readonly key: string;
   readonly name: string;
@@ -45,6 +49,8 @@ export interface NoteCard {
   readonly others: string;
   readonly time: string;
   readonly type: ObservationType | null;
+  /** "Concern", or '' with none. */
+  readonly typeName: string;
   /** A Concern with no Resolved follow-up. */
   readonly isOpenConcern: boolean;
   /** Why it never leaves the teacher. '' when it can. */
@@ -168,6 +174,7 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Feed
       others: othersWords([...others].map(each => names.get(each) ?? '')),
       time,
       type,
+      typeName: type ? typeName(type) : '',
       isOpenConcern: note.isOpenConcern,
       privacy: privacyOf(note),
       ...coverOf(note, showing),

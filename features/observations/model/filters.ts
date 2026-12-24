@@ -42,15 +42,29 @@ export const hasFilters = ({ students, tags, types, contexts, date }: NoteFilter
   students.length + tags.length + types.length + contexts.length > 0 || date !== null;
 
 /** Clear Filters keeps the search and Open Concerns. */
-export const cleared = ({ search, openConcerns }: NoteFilters): NoteFilters => ({
+export const cleared = (filters: NoteFilters): NoteFilters => ({
   ...NO_FILTERS,
-  search,
-  openConcerns,
+  search: filters.search,
+  openConcerns: filters.openConcerns,
 });
 
 /** `items` with `item` put in, or taken out if it was there. */
 export const toggled = <T>(items: readonly T[], item: T): readonly T[] =>
   items.includes(item) ? items.filter(other => other !== item) : [...items, item];
+
+/** A choice in one of the panel's lists, or a press on a card's tag or type: on, or off if it was on. */
+export const tagTicked = (filters: NoteFilters, id: TagId): NoteFilters => ({
+  ...filters,
+  tags: toggled(filters.tags, id),
+});
+export const typeTicked = (filters: NoteFilters, type: ObservationType): NoteFilters => ({
+  ...filters,
+  types: toggled(filters.types, type),
+});
+export const contextTicked = (filters: NoteFilters, context: ObservationContext): NoteFilters => ({
+  ...filters,
+  contexts: toggled(filters.contexts, context),
+});
 
 /** A click on a name picks that student alone. With Shift it adds them, or takes them off. */
 export const picked = (students: readonly StudentId[], id: StudentId, isAdding: boolean): readonly StudentId[] =>
@@ -63,7 +77,7 @@ export function withDate(filters: NoteFilters, choice: DateChoice): NoteFilters 
 }
 
 /** A day typed into From or To. Either may stay empty. */
-export function withRange(filters: NoteFilters, side: 'from' | 'to', day: string): NoteFilters {
+export function withRange(filters: NoteFilters, side: RangeSide, day: string): NoteFilters {
   const next = { ...filters, [side]: day };
   return { ...next, date: next.from || next.to ? 'custom' : next.date };
 }
@@ -137,6 +151,9 @@ export function passing(
   );
 }
 
+/** The first or the last of Custom Dates' two boxes. */
+type RangeSide = 'from' | 'to';
+
 export const DATES = [
   { id: 'week', name: 'This Week' },
   { id: 'term', name: 'This Term' },
@@ -153,12 +170,16 @@ function dateWords({ date, from, to }: NoteFilters): string {
   return DATES.find(({ id }) => id === date)?.name ?? '';
 }
 
+export type ChipKey = 'students' | 'tags' | 'types' | 'contexts' | 'date';
+
 export interface NoteChip {
-  readonly key: 'students' | 'tags' | 'types' | 'contexts' | 'date';
+  readonly key: ChipKey;
   readonly text: string;
-  /** The filters once its × is pressed. */
-  readonly without: NoteFilters;
 }
+
+/** The filters once a chip's × is pressed. They are the ones on now, so two pressed quickly both go. */
+export const withoutChip = (filters: NoteFilters, key: ChipKey): NoteFilters =>
+  key === 'date' ? { ...filters, date: null, from: '', to: '' } : { ...filters, [key]: [] };
 
 /** One chip for each kind that is on, in the panel's order: the one choice by name, or how many. */
 export function chips(filters: NoteFilters, students: readonly Student[]): readonly NoteChip[] {
@@ -170,16 +191,14 @@ export function chips(filters: NoteFilters, students: readonly Student[]): reado
     student && {
       key: 'students' as const,
       text: count(filters.students, students.find(({ id }) => id === student)?.name, 'student'),
-      without: { ...filters, students: [] },
     },
-    tag && { key: 'tags', text: count(tags, toTag(tag).name, 'tag'), without: { ...filters, tags: [] } },
-    type && { key: 'types', text: count(types, typeName(type), 'type'), without: { ...filters, types: [] } },
+    tag && { key: 'tags', text: count(tags, toTag(tag).name, 'tag') },
+    type && { key: 'types', text: count(types, typeName(type), 'type') },
     context && {
       key: 'contexts',
       text: count(contexts, titled(contextName(context)), 'context'),
-      without: { ...filters, contexts: [] },
     },
-    filters.date && { key: 'date', text: dateWords(filters), without: { ...filters, date: null, from: '', to: '' } },
+    filters.date && { key: 'date', text: dateWords(filters) },
   ];
   return all.filter(chip => !!chip);
 }
