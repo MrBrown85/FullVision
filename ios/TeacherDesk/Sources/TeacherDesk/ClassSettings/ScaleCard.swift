@@ -102,7 +102,7 @@ struct ScaleCard: View {
     let rows =
       isNarrow
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-      : AnyLayout(GridLayout(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 10))
+      : AnyLayout(SwiftUI.GridLayout(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 10))
     rows {
       ForEach(now.presets) { preset in
         GridRow {
