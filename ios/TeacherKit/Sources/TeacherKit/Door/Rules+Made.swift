@@ -1488,7 +1488,7 @@ extension Rules {
     public static let workOpening = "Opening the work…"
     public static let workFailed = "Work Didn’t Load"
     public static let nothingIn = "Nothing handed in."
-    public static let othersIn = "Others in this group have work in. See it in today’s FullVision."
+    public static let othersIn = "Others in this group have work in. See their work in today’s FullVision."
     public static let onPaper = "Handed in on paper. Grade it from the paper."
     public static let hasOther = "Some of this work isn’t here yet. See it in today’s FullVision."
     public static let mayBeOther = "Recordings and links aren’t here yet. Look for one in today’s FullVision."

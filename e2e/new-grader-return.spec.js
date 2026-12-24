@@ -158,8 +158,11 @@ for (const [width, height] of [
   [400, 720],
   [800, 600],
   [768, 1024],
+  [901, 700],
+  [1024, 768],
+  [1440, 900],
 ])
-  test(`under the work there is room for a level bar, whatever the comment, ${width} by ${height}`, async ({
+  test(`with work showing there is room for a level bar, whatever the comment, ${width} by ${height}`, async ({
     page,
   }) => {
     await openGrader(page, HANNAH, CHECKLISTS);
@@ -176,8 +179,11 @@ for (const [width, height] of [
         );
         return name.top >= top && bar.bottom <= bottom;
       });
+    // With no scroll, for a comment of one line.
     expect(await isInView()).toBe(true);
     const work = await place(workSide(page));
+    await comment(page).fill('One line.');
+    expect(await isInView()).toBe(true);
     await comment(page).fill('One line.\nA second.\nA third.');
     expect(await place(workSide(page))).toEqual(work);
     await card(page, INQUIRY)
@@ -186,9 +192,11 @@ for (const [width, height] of [
     expect(await isInView()).toBe(true);
     // The message with Undo is over the work, and over no level.
     await level(page, INQUIRY, 'Emerging').click();
-    const [message, bar] = [await place(page.getByRole('alert')), await place(level(page, INQUIRY, 'Emerging'))];
+    const message = await place(page.getByRole('alert'));
+    expect(message.top).toBeGreaterThanOrEqual(work.top);
     expect(message.bottom).toBeLessThanOrEqual(work.bottom);
-    expect(message.bottom).toBeLessThan(bar.top);
+    expect(message.right).toBeLessThanOrEqual(work.right);
+    expect(message.left).toBeGreaterThanOrEqual(work.left);
   });
 
 test('beside the name is where the student comes among those ‹ and › go through, read out with the name', async ({
@@ -241,6 +249,9 @@ for (const [width, font] of SIZES)
     const undo = page.getByRole('alert').getByRole('button', { name: 'Undo' });
     const [message, below] = [await page.getByRole('alert').boundingBox(), await foot(page).boundingBox()];
     expect(message.y + message.height).toBeLessThan(below.y);
+    expect(message.y).toBeGreaterThan(0);
+    expect(message.x).toBeGreaterThanOrEqual(below.x);
+    expect(message.x + message.width).toBeLessThanOrEqual(below.x + below.width);
     await comment(page).focus();
     await page.keyboard.press('Shift+Tab');
     await expect(undo).toBeFocused();

@@ -76,6 +76,7 @@
 
 .grading {
   container-type: inline-size;
+  position: relative;
   flex-direction: column;
 }
 
@@ -86,6 +87,14 @@
   flex: none;
   width: min(clamp(560px, 42vw, 760px), 100% - 540px);
   border-left: 1px solid var(--divider-strong);
+}
+
+/* The message with Undo is over the end of the work, beside Return and clear of the levels. */
+.card[data-with-work] .told {
+  position: absolute;
+  right: 100%;
+  bottom: 0;
+  width: 420px;
 }
 
 /* One over the other. */
@@ -105,11 +114,10 @@
     border-left: 0;
   }
 
-  /* The message with Undo is over the end of the work, clear of the levels. */
   .card[data-with-work] .told {
-    position: absolute;
     top: 0;
     right: 0;
-    left: 0;
+    bottom: auto;
+    width: 100%;
   }
 }

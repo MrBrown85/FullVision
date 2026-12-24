@@ -89,8 +89,8 @@
   composes: main from '../../../ui/Button.module.css';
 }
 
-/* A narrow foot, by its own width: beside the student's work it is 559 px at the least, and as above. Where the grade stands
-   has a line of its own, and the button stays on the last row. */
+/* A narrow foot, by its own width: beside the student's work it is 559 px until the window is too narrow for that. Where the
+   grade stands has a line of its own, and the button stays on the last row. */
 @container (width < 559px) {
   .stands {
     flex: 1 0 100%;

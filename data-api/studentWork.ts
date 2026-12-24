@@ -81,8 +81,12 @@ export interface StudentWork {
   readonly daysLate: number;
   /** "Oct 30", or ''. */
   readonly due: string;
-  /** A recording or a link is in, or students may send one: neither shows here, so nothing sent is not nothing in. */
-  readonly mayHaveOther: boolean;
+  /** A recording or a link is in, which doesn't show here. With nothing sent, it is all there is. */
+  readonly isOtherIn: boolean;
+  /** Students may send one, so it may be in. */
+  readonly takesOther: boolean;
+  /** One hand-in is the whole group's. */
+  readonly isTogether: boolean;
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -99,13 +103,18 @@ function loadOf(classId: ClassId): StudentWorkLoad {
 /** The list of work didn't come, so work may be in that no screen can show. */
 export const didWorkFail = (classId: ClassId): boolean => loadOf(classId) === 'failed';
 
-/** Asks the server for the class's work, however lately it was read. For the Grader, as it opens, and for Try Again. */
-export function lookForHandIns(classId: ClassId): void {
+/** Asks the server for the class's work, however lately it was read. Done once it has answered, or hasn't: never fails. */
+export async function lookAgain(classId: ClassId): Promise<void> {
   const asked: Promise<unknown> = refreshStudentWork(classId, { force: true });
   // The data layer says when work arrives, and not when it is asked for or fails to come.
   noteChoice();
   const come = () => noteChoice();
-  asked.then(come, come);
+  await asked.then(come, come);
+}
+
+/** For the Grader, as it opens, and for Try Again. */
+export function lookForHandIns(classId: ClassId): void {
+  lookAgain(classId).then(undefined, noteChoice);
 }
 
 const isTogether = ({ classId, studentId, assessmentId }: Cell): boolean =>
@@ -227,7 +236,9 @@ export const readStudentWork = kept(
       sent: handInOf(cell, dueDay),
       daysLate: Math.max(0, past),
       due: dueDay && textOf(formatShortDate(dueDay)),
-      mayHaveOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']) || hasRecording(cell),
+      isOtherIn: hasRecording(cell),
+      takesOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
+      isTogether: isTogether(cell),
     };
   },
 );

@@ -67,7 +67,7 @@ export const LABELS = {
   workOpening: 'Opening the work…',
   workFailed: 'Work Didn’t Load',
   nothingIn: 'Nothing handed in.',
-  othersIn: 'Others in this group have work in. See it in today’s FullVision.',
+  othersIn: 'Others in this group have work in. See their work in today’s FullVision.',
   onPaper: 'Handed in on paper. Grade it from the paper.',
   hasOther: 'Some of this work isn’t here yet. See it in today’s FullVision.',
   mayBeOther: 'Recordings and links aren’t here yet. Look for one in today’s FullVision.',

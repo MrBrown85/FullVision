@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
+import type { Side } from '../web/useSide.ts';
 import { sideNow } from '../web/useSide.ts';
 
-const opened = (isBeside: boolean, mayChange = false) => ({ key: 'ana', isBeside, mayChange });
+const opened = (isBeside: boolean, tryAgain: Side['tryAgain'] = 'none') => ({ key: 'ana', isBeside, tryAgain });
 
 it('keeps the halves it opened with when the list of work comes, until another grade', () => {
   expect(sideNow(opened(true), 'ana', false).isBeside).toBe(true);
@@ -10,8 +11,13 @@ it('keeps the halves it opened with when the list of work comes, until another g
   expect(sideNow(opened(false), 'ben', true).isBeside).toBe(true);
 });
 
-it('makes room once for work that Try Again found', () => {
-  // Still looking: nothing to make room for.
-  expect(sideNow(opened(false, true), 'ana', false)).toEqual(opened(false, true));
-  expect(sideNow(opened(false, true), 'ana', true)).toEqual(opened(true));
+it('makes room for work that Try Again brings, and not for work that comes after its answer', () => {
+  // Still looking.
+  expect(sideNow(opened(false, 'asked'), 'ana', false)).toEqual(opened(false, 'asked'));
+  expect(sideNow(opened(false, 'asked'), 'ana', true)).toEqual(opened(true));
+  // The answer and its work can come at once.
+  expect(sideNow(opened(false, 'answered'), 'ana', true)).toEqual(opened(true));
+  const nothing = sideNow(opened(false, 'answered'), 'ana', false);
+  expect(nothing).toEqual(opened(false));
+  expect(sideNow(nothing, 'ana', true).isBeside).toBe(false);
 });
