@@ -26,6 +26,10 @@
   flex: none;
 }
 
+.more {
+  composes: more from './Button.module.css';
+}
+
 .joined {
   display: grid;
   place-items: center;

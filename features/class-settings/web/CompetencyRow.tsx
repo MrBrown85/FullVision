@@ -2,7 +2,6 @@ import type { DragEvent } from 'react';
 import type { ClassCompetency } from '../../../data-api/classMap.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
-import { Icon } from '../../../ui/Icon.tsx';
 import { stepPlace } from '../model/competencies.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Competencies.module.css';
@@ -66,9 +65,7 @@ export function CompetencyRow(props: Props) {
             ...(isEdited ? [restore] : []),
             { name: LABELS.removeFromClass, isDanger: true, onChoose: props.onRemove },
           ]}
-        >
-          <Icon name="more" />
-        </ActionMenu>
+        />
       </div>
       {isOpen && <CompetencyCard {...{ classId, competency, editor }} isNew={props.isNew} />}
     </div>

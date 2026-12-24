@@ -32,9 +32,7 @@ export function CardMenu({ bulletin, on }: { readonly bulletin: Bulletin; readon
   return (
     <span className={css['menu']}>
       {isCopied && <span role="status">{LABELS.copied}</span>}
-      <ActionMenu label={LABELS.more} actions={actions}>
-        ⋯
-      </ActionMenu>
+      <ActionMenu label={LABELS.more} actions={actions} />
     </span>
   );
 }

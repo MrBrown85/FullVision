@@ -86,9 +86,7 @@ function Head(props: Made & { readonly ask: Ask; readonly isPreview: boolean; re
           <ActionMenu
             label="More for this quiz"
             actions={[{ name: LABELS.removeQuiz, isDanger: true, onChoose: () => void remove().catch(reportError) }]}
-          >
-            <Icon name="more" />
-          </ActionMenu>
+          />
         )}
       </span>
     </header>

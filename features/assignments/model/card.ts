@@ -1,7 +1,7 @@
 // One card of the Assignments page: its chips, its dates, its counts, and what an open one says. The words are today's
 // (teacher/assign-dibels.ts, assign-form-tips.ts, assign-draft.ts).
 import type { Assignment } from '../../../data-api/classAssignments.ts';
-import { NEEDS_CATEGORY, shortDay } from '../../../data-api/classAssignments.ts';
+import { longDay, NEEDS_CATEGORY, shortDay } from '../../../data-api/classAssignments.ts';
 import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { AssessmentId, CategoryId, StudentId } from '../../../data-api/ids.ts';
 import type { CopyThere } from '../../../data-api/otherClasses.ts';
@@ -183,10 +183,7 @@ export function toCard(work: Assignment, makes: CardMakes): WorkCard {
     isDraft: work.isDraft,
     isOpen,
     chips,
-    dates: [work.assigned, work.due]
-      .filter(Boolean)
-      .map(day => shortDay(day, today))
-      .join(' → '),
+    dates: [work.assigned, work.due].filter(Boolean).map(longDay).join(' → '),
     counts: countsOf(work, makes),
     body: isOpen ? bodyOf(work, today) : '',
     means: isOpen ? meaningOf(chips) : '',

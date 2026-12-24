@@ -208,8 +208,8 @@ function Tools(props: {
 /** What the rubric says at each level, under its button. */
 const Words = ({ line }: { readonly line: Line }) => (
   <div className={css['columns']}>
-    {line.levels.map(({ key, words, isChosen }) => (
-      <p key={key} data-chosen={isChosen || undefined}>
+    {line.levels.map(({ key, level, words, isChosen }) => (
+      <p key={key} data-level={level} data-chosen={isChosen || undefined}>
         {words}
       </p>
     ))}
@@ -219,8 +219,8 @@ const Words = ({ line }: { readonly line: Line }) => (
 /** A column of boxes under each level. */
 const Checklist = (props: { readonly line: Line; readonly onTick: (id: Tick, isOn: boolean) => void }) => (
   <div className={css['columns']}>
-    {props.line.levels.map(({ key, name, checks, isChosen }) => (
-      <fieldset key={key} data-chosen={isChosen || undefined} disabled={props.line.isLocked}>
+    {props.line.levels.map(({ key, level, name, checks, isChosen }) => (
+      <fieldset key={key} data-level={level} data-chosen={isChosen || undefined} disabled={props.line.isLocked}>
         <legend className={css['legend']}>{name}</legend>
         {checks.map(({ id, words, isTicked }) => (
           <label key={id} className={css['check']}>

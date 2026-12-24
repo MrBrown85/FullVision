@@ -4,7 +4,6 @@ import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/
 import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
-import { Icon } from '../../../ui/Icon.tsx';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
@@ -91,9 +90,7 @@ const More = ({ row, onOpen, onWithdraw }: Acts & { readonly row: StudentRow }) 
       { name: LABELS.openStudentPage, onChoose: () => onOpen(row) },
       { name: LABELS.withdraw, onChoose: () => onWithdraw(row) },
     ]}
-  >
-    <Icon name="more" />
-  </ActionMenu>
+  />
 );
 
 interface RowProps {

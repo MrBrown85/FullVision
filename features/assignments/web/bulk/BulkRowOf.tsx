@@ -41,12 +41,14 @@ export function BulkRowOf(
       <td>{!bulk.sort && <Handle {...props} name={name} />}</td>
       <TickCell page={page} row={row} isTicked={isTicked} name={name} />
       <td className={css['titleCell']}>
-        {row.isDraft && <span className={css['draft']}>{LABELS.draft}</span>}
-        <TitleBox
-          id={`title|${row.key}|${refused}`}
-          title={row.title}
-          onLeave={title => changeRow(row, 'title', title)}
-        />
+        <span className={css['titled']}>
+          {row.isDraft && <span className={css['draft']}>{LABELS.draft}</span>}
+          <TitleBox
+            id={`title|${row.key}|${refused}`}
+            title={row.title}
+            onLeave={title => changeRow(row, 'title', title)}
+          />
+        </span>
       </td>
       <Sorted {...props} />
       <DatesAndFactor page={page} row={row} />

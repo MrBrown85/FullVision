@@ -31,7 +31,7 @@ import { getScores } from '../shared/data-shape-upgrades.ts';
 import { getModuleById } from '../shared/data-student-records.ts';
 import { refreshStudentWork } from '../shared/data-student-work.ts';
 import { getDashboardPrefs, saveDashboardPrefs } from '../shared/data-term-ratings.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatDate, formatShortDate } from '../shared/data-utilities.ts';
 import { GradeState } from '../shared/grade-state.ts';
 import { GraderWork } from '../shared/grader.ts';
 import { isLocked } from './open.ts';
@@ -231,3 +231,6 @@ export const readStudentsHavePage = (classId: ClassId): boolean => Boolean(getRe
 
 /** "Nov 20", with the year in another school year than `today`'s. Both as YYYY-MM-DD. */
 export const shortDay = (day: string, today: string): string => textOf(formatShortDate(day, today));
+
+/** "Nov 20, 2026", for a day as YYYY-MM-DD. */
+export const longDay = (day: string): string => textOf(formatDate(day));

@@ -52,6 +52,7 @@ const ICONS: Readonly<Partial<Record<MenuDoes, IconName>>> = {
   print: 'print',
   viewAs: 'observe',
   edit: 'edit',
+  duplicate: 'copy',
   copy: 'copy',
   takeBack: 'undo',
 };

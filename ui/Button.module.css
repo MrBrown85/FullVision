@@ -58,6 +58,23 @@
   background: var(--overlay-hover);
 }
 
+/* ⋯, for more there is to do. Every one on the site is this. */
+.more {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--radius-sm);
+  background: var(--control-fill);
+  color: var(--text);
+}
+
+.more:hover,
+.more[aria-expanded='true'] {
+  background: var(--control-fill-hover);
+}
+
 .main:active:where(:not(:disabled)) {
   transform: scale(0.97);
 }

@@ -1,6 +1,5 @@
 import type { ClassId } from '../../../data-api/ids.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
-import { Icon } from '../../../ui/Icon.tsx';
 import { exportFile } from '../model/exportFile.ts';
 import { LABELS } from '../model/labels.ts';
 
@@ -22,8 +21,6 @@ export function MoreMenu({ classId, onPrint }: { readonly classId: ClassId; read
         { name: 'Print Grades', onChoose: onPrint },
         { name: LABELS.export, onChoose: () => saveExport(classId) },
       ]}
-    >
-      <Icon name="more" />
-    </ActionMenu>
+    />
   );
 }
