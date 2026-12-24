@@ -74,7 +74,13 @@ struct StudentTabs<Panel: View>: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .accessibilityLabel(tab.figure.isEmpty ? tab.name : "\(tab.name), \(tab.figure)")
+        // A tab to VoiceOver, which is a radio button on the Mac: SwiftUI says only that a button in a tab bar is a button.
+        .accessibilityRepresentation {
+          Picker("", selection: Binding(get: { isOpen }, set: { if $0 { choose(tab.id) } })) {
+            Text(tab.figure.isEmpty ? tab.name : "\(tab.name), \(tab.figure)").tag(true)
+          }
+          .pickerStyle(.radioGroup)
+        }
         .accessibilityAddTraits(isOpen ? .isSelected : [])
       }
     }

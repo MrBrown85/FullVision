@@ -120,7 +120,7 @@ struct StudentOpeningTests {
       try page.spoken.press(Shared.tryAgain)
     }
     try await until { !page.has(why) }
-    #expect(page.studentTabs.first?.words.contains(Shared.missing) == true)
+    try await until { page.studentTabs.first?.words.contains(Shared.missing) == true }
     await opening.value
   }
 
