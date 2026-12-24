@@ -68,7 +68,7 @@ const QUIZ_EVERY_MS = 120_000;
  * it is called. Sent work needs no asking, as it is read again with the class. */
 export function lookForQuizAnswers(classId: ClassId): void {
   if (readWorkLoad(classId) !== 'ready') return;
-  GraderQuiz.load(classId, noteChoice);
+  if (Date.now() - (quizzesReadAt.get(classId) ?? 0) >= QUIZ_EVERY_MS) GraderQuiz.load(classId, noteChoice);
 }
 
 async function look(classId: ClassId): Promise<void> {

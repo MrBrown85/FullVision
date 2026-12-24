@@ -93,6 +93,27 @@ function rebuilt(cid = CID) {
   return [card(average), card(toGrade), card(missingLate)];
 }
 
+/** The one difference on purpose (the lead, Dec 23 2026): with Send Work off, a waiting quiz still shows on the new page.
+ * It says what today's says of a class with its quizzes alone and Send Work on, but Not Returned is the whole class's. */
+function quizzesWithSendWorkOff(cid, isQuiz) {
+  const [work, pieces] = [getCourseSubmissions(cid), _cache.assessments[cid]];
+  const isOn = work.course.send_work;
+  const setTo = (send_work, assessments) => {
+    _cache.assessments[cid] = assessments;
+    saveDemoStudentWork(cid, { ...work, course: { ...work.course, send_work } });
+  };
+  setTo(
+    true,
+    pieces.filter(({ id }) => isQuiz(id)),
+  );
+  const [, card] = todays(cid);
+  setTo(true, pieces);
+  const notReturned = /\d+ Not Returned/;
+  const [whole] = notReturned.exec(todays(cid)[1].line) ?? [];
+  setTo(isOn, pieces);
+  return Number(card.value) ? { ...card, line: card.line.replace(notReturned, whole) } : null;
+}
+
 const same = () => {
   noteChoice();
   const now = rebuilt();
@@ -121,6 +142,15 @@ describe.each(['proficiency', 'letter', 'both'])('in a %s class', style => {
 
   it('says what today’s say of a class with no scores, no students or no Send Work (C1 A17)', () => {
     sendAt(at => at, false);
+    noteChoice();
+    const isQuiz = id => Boolean(GraderQuiz.work(CID, id));
+    const [average, , missing] = todays();
+    expect(todays()[1]).toBe(null);
+    expect(rebuilt()).toEqual([average, quizzesWithSendWorkOff(CID, isQuiz), missing]);
+    expect(Number(rebuilt()[1].value)).toBeGreaterThan(0);
+    // With no quiz there is no such difference, though other work is in.
+    _cache.assessments[CID] = getAssessments(CID).filter(({ id }) => !isQuiz(id));
+    expect(getCourseSubmissions(CID).submissions.length).toBeGreaterThan(0);
     expect(same()[1]).toBe(null);
     _clearCourseLocalState(CID);
     COURSES[CID] = { id: CID, name: 'New', gradingSystem: style };
@@ -182,17 +212,23 @@ it('counts the days work has waited by the class’s days, not UTC’s (C8)', ()
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
 const reached = new Set();
+const OFF = 'quiz answers waiting with Send Work off';
 let classes = 0;
 
 /** Both pages' cards, whichever is read first, and where grading starts. */
-function compare(cid, isNewFirst) {
+function compare(cid, isNewFirst, { hasQuiz, takesWork }) {
   const reads = [rebuilt, todays].map(read => () => read(cid));
   const inTerm = read => {
     setActiveTerm(cid, 1); // left in view by a report
     return read();
   };
   const [now, before] = isNewFirst ? reads.map(inTerm) : reads.reverse().map(inTerm).reverse();
-  expect(now).toEqual(before);
+  if (hasQuiz && !takesWork) {
+    expect(before[1]).toBe(null);
+    const quiz = quizzesWithSendWorkOff(cid, id => id === 'p2');
+    if (quiz) reached.add(OFF);
+    expect(now).toEqual([before[0], quiz, before[2]]);
+  } else expect(now).toEqual(before);
   const [first] = before[1] ? DashInboxQueue.order(cid) : [];
   const start = first ? { assessmentId: first.aid, studentIds: first.studentIds } : null;
   expect(readWorkSummary(cid)?.start ?? null).toEqual(start);
@@ -215,18 +251,19 @@ const isSameClass = fc.asyncProperty(
       .mockImplementation((c, aid) => (made.hasQuiz && c === cid && aid === 'p2' ? quiz : work(c, aid)));
     try {
       await null; // what today's page has read is dropped at the end of a turn
-      const before = compare(cid, isNewFirst);
+      const before = compare(cid, isNewFirst, made);
       for (const [name, isIn] of Object.entries(REACHED)) if (isIn(made, cid, before[0])) reached.add(name);
       if (!made.cells.length) return;
       CHANGES[change](cid);
       await null;
-      if (JSON.stringify(compare(cid, isNewFirst)) !== JSON.stringify(before)) reached.add('after a change: ' + change);
+      if (JSON.stringify(compare(cid, isNewFirst, made)) !== JSON.stringify(before))
+        reached.add('after a change: ' + change);
     } finally {
       asQuiz.mockRestore();
     }
   },
 );
-const WANTED = [...Object.keys(REACHED), ...Object.keys(CHANGES).map(name => 'after a change: ' + name)];
+const WANTED = [OFF, ...Object.keys(REACHED), ...Object.keys(CHANGES).map(name => 'after a change: ' + name)];
 const unreached = () => WANTED.filter(name => !reached.has(name));
 
 it(
