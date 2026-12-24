@@ -249,7 +249,7 @@ extension DashboardTests {
     #expect(await Grader.open(place, desk) != nil)
     var saves = 0
     desk.finish = { saves += 1 }
-    await model.openGrader(start)
+    await model.openGrader(start.assessmentId, try #require(start.studentIds.first), order: start.studentIds)
     await desk.finish()
     #expect(model.grading == nil && saves == 1)
   }
