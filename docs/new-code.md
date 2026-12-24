@@ -31,7 +31,7 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 
 ## What Is Checked
 
-- **Size.** A file at most 500 lines.
+- **Size.** A file at most 400 lines, a function 50 (`docs/DECISIONS.md`, "Size limits for new code").
 - **Structure.** The table above. No two files import each other in a circle. A `data-api/` file imports `./layer.ts` ahead of anything in `shared/`, so the data layer starts in order. Nothing new on `window`. TypeScript only.
 - **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`.
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.

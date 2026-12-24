@@ -27,10 +27,16 @@ export const UNUSED_PACKAGE = { 'left-over-package': '*' };
 export const PLANTS = [
   // Structure
   plant(
-    'a file over 500 lines',
+    'a file over 400 lines',
     'ui/Long.ts',
-    lines(501, i => `export const n${i} = ${i};`),
+    lines(401, i => `export const n${i} = ${i};`),
     'max-lines)',
+  ),
+  plant(
+    'a function over 50 lines',
+    'ui/longFunction.ts',
+    `export function long(): number {\n  let n = 0;\n${lines(50, () => '  n += 1;')}  return n;\n}\n`,
+    'max-lines-per-function',
   ),
   plant(
     'a screen that reaches past the door',
