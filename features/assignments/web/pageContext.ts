@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { createContext, use } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Ask } from '../../../ui/useQuestion.tsx';
@@ -34,6 +35,8 @@ export interface PageShared {
   readonly ways: Ways;
   readonly openGrader: OpenGrader;
   readonly openResults: (id: AssessmentId, opener: HTMLElement) => void;
+  /** On a quiz's card, how its answers stand, which leads to them. */
+  readonly quizLine: (id: AssessmentId) => ReactNode;
   readonly openPrint: (id: AssessmentId) => void;
   readonly openClass: (classId: ClassId, id: AssessmentId | null) => void;
 }

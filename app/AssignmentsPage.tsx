@@ -15,8 +15,18 @@ import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.t
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
+import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { ADD_WORK_PAGE, NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
+import {
+  ADD_WORK_PAGE,
+  editAt,
+  NEW_ASSESSMENT_PAGE,
+  printAt,
+  quizAt,
+  STARTERS_PAGE,
+  studentAt,
+  todayAt,
+} from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -107,6 +117,8 @@ const graderFor =
       onClosed: () => opener.focus({ preventScroll: true }),
     });
 
+const check: Leads['check'] = plans => checkCopies(plans, 'Add');
+
 /** What the page opens: the Grader over it, Class Results beside it, and the other pages. */
 function useLeads(classId: ClassId, printed: AssessmentId | null) {
   const navigate = useNavigate();
@@ -149,10 +161,12 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
       {bank.box}
     </>
   );
-  const check: Leads['check'] = plans => checkCopies(plans, 'Add');
+  const quizLine: Leads['quizLine'] = id => (
+    <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, onlyChanged)} />
+  );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   return {
-    leads: { ways, openGrader, openResults, openClass: openOther, print, check, openRubrics: bank.open },
+    leads: { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, openRubrics: bank.open },
     beside,
   };
 }
@@ -166,14 +180,14 @@ const resultWays = (classId: ClassId, { editPage }: Ways) => ({
 });
 
 function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
-  const today = (asks: Readonly<Record<string, string>>) => todayAt('/assignments', { course: classId, ...asks });
   return {
     newPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId }).toString()}`,
-    quizPage: today({}),
-    editPage: edit => `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, edit }).toString()}`,
-    copyPage: edit => today({ edit }),
+    quizPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, quiz: '1' }).toString()}`,
+    editPage: edit => editAt(classId, edit),
+    // Its form has the classes to copy it to.
+    copyPage: edit => editAt(classId, edit),
     addWorkPage: assessment => `${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`,
-    todayPage: open => today({ open }),
+    todayPage: open => todayAt('/assignments', { course: classId, open }),
     go: href => (href.startsWith('/') ? go(href) : location.assign(href)),
   };
 }

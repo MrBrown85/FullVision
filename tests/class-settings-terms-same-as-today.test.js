@@ -322,7 +322,9 @@ it(
         }
       },
     );
-    await fc.assert(same, { numRuns: RUNS });
+    // Chance rarely adds six, so one run always does.
+    const toSix = ['typed', RATINGS[0], '2026-10-20', { is: 'edit' }, Array(6).fill({ is: 'add' })];
+    await fc.assert(same, { numRuns: RUNS, examples: [toSix] });
     const all = ['part', 'start', 'pick', 'use', 'add', 'edit', 'new', 'cancel', 'remove', 'type', 'also', 'tiles'];
     const more = ['own dates', 'overlap', 'a report hidden', 'a report moved', 'preview', 'school hint', 'can save'];
     const last = ['six terms', 'numbers with a gap', 'no terms', 'no name', 'needs', 'ends before'];

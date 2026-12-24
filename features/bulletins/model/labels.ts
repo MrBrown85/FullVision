@@ -3,7 +3,7 @@ export const LABELS = {
   bulletins: 'Bulletins',
   pageOff: 'Students cannot see Bulletins until the Student Page is turned on.',
   classSettings: 'Class Settings →',
-  viewAsStudent: 'Find View as Student in Today’s FullVision',
+  viewAsStudent: 'View as Student',
   writeTo: 'Write to',
   addFile: 'Add a File',
   addLink: 'Add a Link',

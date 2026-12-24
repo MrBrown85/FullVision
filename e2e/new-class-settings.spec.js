@@ -273,7 +273,7 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
 test('the Dashboard opens this page (P1)', async ({ page }) => {
   await signIn(page);
   await page.goto(`${NEW_APP}/dashboard`);
-  await page.locator('main').getByRole('link', { name: 'Class Settings' }).click();
+  await page.locator('main').getByRole('link', { name: 'Class Settings', exact: true }).click();
   await expect(heading(page, 'Science 8')).toBeVisible();
 });
 

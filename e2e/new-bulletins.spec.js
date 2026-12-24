@@ -14,9 +14,6 @@ const main = page => page.getByRole('main');
 const link = (within, name) => within.getByRole('link', { name });
 const tab = (page, name) => link(page.getByRole('navigation'), name);
 
-/** An address in today's FullVision, at the sample class. */
-const today = path => `https://fullvision.ca${path}?course=sci8`;
-
 /** Reads them again, as coming back to the tab does. */
 const comeBack = page => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
@@ -47,7 +44,7 @@ test.describe('in Demo Mode', () => {
     await expect(list.getByRole('link').first()).toHaveAttribute('href', /\/student\?id=/);
 
     await expect(main(page).getByRole('banner').or(main(page).locator('header').first())).toHaveText(
-      'BulletinsFind View as Student in Today’s FullVision',
+      'BulletinsView as Student',
     );
     await expect(days(page).first()).toHaveText('Pinned');
     await expect(cards(page)).toHaveCount(3);
@@ -59,10 +56,14 @@ test.describe('in Demo Mode', () => {
     await expect(card(page, 'Seen by All 27')).toContainText('Photo');
   });
 
-  test('leads to the linked work, the link and each picture, and to today’s page for View as Student (N4 T3 T5 T6 T10)', async ({
+  test('leads to the linked work, the link and each picture, and to the student’s own Bulletins (N4 T3 T5 T6 T10)', async ({
     page,
   }) => {
-    await expect(link(main(page), 'View as Student')).toHaveAttribute('href', today('/bulletins'));
+    const viewAs = main(page).getByRole('button', { name: 'View as Student' });
+    await viewAs.click();
+    await expect(page.locator('.ps-screen')).toContainText('Lab safety form');
+    await page.keyboard.press('Escape');
+    await expect(viewAs).toBeFocused();
     const [form, reading] = [card(page, 'Lab safety form'), card(page, 'Read the Cell Theory')];
     const lab = '/assignments?course=sci8&open=sci8a1';
     await expect(link(form, 'Cell Microscope Lab')).toHaveAttribute('href', lab);
