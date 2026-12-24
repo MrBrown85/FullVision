@@ -261,7 +261,8 @@ const shortDate = (day: string): string => dueDay(day).split(', ')[1] ?? '';
 export const readChips = kept((classId: ClassId): readonly WorkTarget[] =>
   readTargets(classId)
     .filter(({ notIn }) => notIn)
-    .slice(0, 2),
+    .slice(0, 2)
+    .map(chip => ({ ...chip, spoken: `${chip.title}, ${chip.notIn}. See Who.` })),
 );
 
 /** The next one due of those taking work, else the one assigned last. */

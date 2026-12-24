@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import SwiftUI
@@ -11,10 +12,16 @@ final class DashboardModel {
   let classId: Door.ClassId
   /// Nil until the class has loaded: before that it would say there is nothing in it.
   private(set) var shown: Rules.Dashboard?
+  /// The classes whose photos will soon be deleted.
+  private(set) var photos: Rules.PhotosWarning?
   /// The Grader, while it is open.
   var grading: Grader?
   /// The one that has closed, for what it still has to say: a score typed and refused as it closed.
   private(set) var graded: Grader?
+  /// Returning a pile asks first.
+  var asked: MenuQuestion?
+  /// Goes up when To Grade has nothing to open: the page goes to the Inbox, and rings it.
+  private(set) var toInbox = 0
   @ObservationIgnored private var isOpening = false
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
@@ -30,6 +37,9 @@ final class DashboardModel {
     if shown == nil { try await desk.door.showYear(classId) }
     let now = try await desk.door.rules.readDashboard(classId)
     if !Task.isCancelled, shown != now { shown = now }
+    if let now = try? await desk.door.rules.readPhotosWarning(classId), !Task.isCancelled, photos != now {
+      photos = now
+    }
   }
 
   /// Asks the server for the work the counts are made of.
@@ -38,47 +48,58 @@ final class DashboardModel {
     try? await desk.door.lookForWork(classId)
   }
 
+  /// Left open, the page goes on asking for new quiz answers, at the door's own pace. Work that didn't load is asked for
+  /// again too: the server can be gone and back between two reads, and the page never hears of it.
+  func keepLooking() async {
+    guard !desk.isLocked, canLook else { return }
+    try? await desk.door.lookForOldPhotos()
+    while !Task.isCancelled {
+      try? await desk.door.lookForQuizAnswers(classId)
+      try? await Task.sleep(for: .seconds(60))
+      if !Task.isCancelled, shown?.toGrade?.load == .failed { await look() }
+    }
+  }
+
   /// Reads a class that didn't load.
   func tryAgain() { Task { try? await desk.door.trySavingAgain() } }
-
-  /// The Gradebook, on all of the class. What an earlier press asked for may not have been read.
-  func openGradebook() {
-    desk.narrowing = nil
-    desk.place = .page(.gradebook)
-  }
-
-  /// The Gradebook, on only the students and assessments that are Missing or Late: all of it when none are.
-  func openMissing() {
-    openGradebook()
-    guard let card = shown?.missingLate, !card.students.isEmpty else { return }
-    let filters = Rules.Filters(
-      categories: [], competencies: [], modules: [], students: card.students, assessments: card.assessments)
-    desk.narrowing = (classId, filters)
-  }
 
   /// The cards are there, not why they can't be.
   var hasCards: Bool { shown?.problem.isEmpty == true }
   /// To Grade has a number, which opens something.
   var canGrade: Bool { [.ready, .partial, .more, .off].contains(shown?.toGrade?.load) }
 
-  /// Opens the Grader on the first of the work waiting, or today's Assignments when there is none to start on.
+  // MARK: Grading
+
+  /// Opens the Grader on the first of the work waiting, or the first quiz when only quizzes wait. With nothing to grade it
+  /// shows the Inbox, where what is left to return is. With ⌘, or in a class with no Inbox, To Grade is Assignments' own.
   func grade(_ open: OpenURLAction) {
-    if let start = shown?.toGrade?.start {
-      Task { await openGrader(start) }
+    guard shown?.toGrade?.hasInbox == true, !NSEvent.modifierFlags.contains(.command) else { return open(toGrade) }
+    Task { await startGrading(open) }
+  }
+
+  func startGrading(_ open: OpenURLAction) async {
+    guard let first = try? await desk.door.rules.readFirstWaiting(classId) else { return }
+    if let ask = first.ask {
+      await openGrader(ask)
+    } else if let quiz = first.quiz {
+      open(assignment(quiz))
     } else {
-      let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "show", value: "tograde")]
-      open(Today.at("/assignments", asks))
+      toInbox += 1
     }
   }
 
+  func openGrader(_ ask: Rules.GradeAsk) async {
+    await openGrader(ask.assessmentId, ask.studentId, order: ask.studentIds)
+  }
+
   /// The second click of a double can come before the Grader is up.
-  func openGrader(_ start: Rules.GradingStart) async {
-    guard !isOpening, grading == nil, let first = start.studentIds.first else { return }
+  func openGrader(_ assessmentId: Door.AssessmentId, _ studentId: Door.StudentId, order: [Door.StudentId]) async {
+    guard !isOpening, grading == nil else { return }
     isOpening = true
     defer { isOpening = false }
     let place = Rules.GraderPlace(
-      classId: classId, assessmentId: start.assessmentId, studentId: first, order: start.studentIds, byGroup: false,
-      opened: nil, show: .all)
+      classId: classId, assessmentId: assessmentId, studentId: studentId, order: order, byGroup: false, opened: nil,
+      show: .all)
     guard let grader = await Grader.open(place, desk) else { return }
     // The teacher may have gone on meanwhile, and the page they are on now has its own box to save.
     guard desk.place == .page(.dashboard), desk.classId == classId else { return }
@@ -90,5 +111,32 @@ final class DashboardModel {
   func closed(_ grader: Grader) async {
     graded = grader
     await grader.finish()
+  }
+
+  /// Opens the Grader on the student and the assessment asked about, and nobody else. A question from another class opens
+  /// that class first, whose own page goes on from here.
+  func answer(_ question: Rules.StudentQuestion) {
+    guard question.classId == classId else {
+      desk.dashboard.answering = question
+      Task { await desk.openClass(question.classId) }
+      return
+    }
+    Task { await openGrader(question.assessmentId, question.studentId, order: [question.studentId]) }
+  }
+
+  /// The question this class was opened for.
+  func answerAsked() {
+    guard !desk.isLocked, let question = desk.dashboard.answering else { return }
+    desk.dashboard.answering = nil
+    if question.classId == classId { answer(question) }
+  }
+
+  /// Asks, then returns one pile, or with nil every one.
+  func giveBack(_ pile: Door.AssessmentId?) {
+    let (rules, classId) = (desk.door.rules, classId)
+    Task {
+      guard let says = (try? await rules.returnQuestion(classId, assessmentId: pile)) ?? nil else { return }
+      asked = MenuQuestion(question: says) { try? await rules.returnNow(classId, assessmentId: pile) }
+    }
   }
 }

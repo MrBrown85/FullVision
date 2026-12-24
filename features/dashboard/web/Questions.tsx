@@ -1,7 +1,6 @@
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { StudentQuestion } from '../../../data-api/asking.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
-import { colourOf } from '../../../data-api/students.ts';
 import { LABELS } from '../model/labels.ts';
 import { askedLine, moreQuestions } from '../model/questions.ts';
 import css from './Questions.module.css';
@@ -61,7 +60,7 @@ export function QuestionsCard(props: { readonly questions: readonly StudentQuest
       <ul>
         {questions.map(question => (
           <li key={keyOf(question)}>
-            <StudentPicture initials={question.initials} colour={colourOf(question.studentId)} />
+            <StudentPicture initials={question.initials} colour={askedLine(question, question.classId).colour} />
             <div>
               <p>
                 <b>{question.student}</b>{' '}

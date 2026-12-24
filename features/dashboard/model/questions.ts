@@ -1,6 +1,7 @@
 // What students ask, as a line of the Inbox or in full, and the line under those shown.
 import type { StudentQuestion } from '../../../data-api/asking.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
+import { colourOf } from '../../../data-api/students.ts';
 
 export interface AskedLine {
   readonly question: StudentQuestion;
@@ -8,6 +9,8 @@ export interface AskedLine {
   readonly asked: string;
   /** "Light Lab · Science 8 · Nov 3" */
   readonly about: string;
+  /** Of the student's picture. */
+  readonly colour: string;
 }
 
 export function askedLine(question: StudentQuestion, classId: ClassId): AskedLine {
@@ -17,6 +20,7 @@ export function askedLine(question: StudentQuestion, classId: ClassId): AskedLin
     question,
     asked: ` asked on ${title}${elsewhere}: “${words}”`,
     about: [title, className, day].filter(Boolean).join(' · '),
+    colour: colourOf(question.studentId),
   };
 }
 

@@ -132,14 +132,8 @@ function Chips({ classId, onPick }: { readonly classId: ClassId; readonly onPick
   const chips = useDoor(() => readChips(classId));
   return (
     <span className={css['chips']}>
-      {chips.map(({ assessmentId, title, notIn }) => (
-        <button
-          key={assessmentId}
-          type="button"
-          title={title}
-          aria-label={`${title}, ${notIn}. See Who.`}
-          onClick={() => onPick(assessmentId)}
-        >
+      {chips.map(({ assessmentId, title, notIn, spoken }) => (
+        <button key={assessmentId} type="button" title={title} aria-label={spoken} onClick={() => onPick(assessmentId)}>
           <span>{title}</span> <b>{notIn}</b>
         </button>
       ))}

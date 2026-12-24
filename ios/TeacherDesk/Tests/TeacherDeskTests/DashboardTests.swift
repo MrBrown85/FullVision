@@ -8,7 +8,7 @@ import Testing
 
 private typealias Labels = Rules.DashboardLabels
 
-/// The Dashboard on the Mac, its first step: the cards at the top (docs/plans/dashboard-parity.md).
+/// The Dashboard on the Mac: the cards at the top (docs/plans/dashboard-parity.md).
 @MainActor
 struct DashboardTests {
   private let mac: OneMac
@@ -25,13 +25,15 @@ struct DashboardTests {
     defer { page.close() }
     let says = try await page.rules()
     let work = try #require(says.toGrade)
-    let average = "\(Labels.classAverage), \(says.average.value), \(says.average.word)"
-    for words in [average, work.spoken, says.missingLate.spoken] {
+    let start = "\(Labels.classAverage), \(says.average.value), \(says.average.word)"
+    try await page.shows(start)
+    let average = try #require(page.spoken.words.first { $0.hasPrefix(start) })
+    for words in [average, work.spoken, says.missingLate.spoken, says.nextReport.spoken] {
       try await page.shows(words)
       #expect(page.spoken.canPress(words))
     }
     #expect(!says.average.word.isEmpty && work.spoken.hasSuffix("start grading"))
-    #expect(page.has(Labels.elsewhere) && page.has(Labels.glance))
+    #expect(page.has(Labels.glance))
     // All of the class, whatever an earlier press asked of the Gradebook that it never read.
     page.desk.narrowing = (try #require(page.desk.classId), Self.one)
     try page.spoken.press(average)
@@ -118,18 +120,18 @@ struct DashboardTests {
     try await page.shows(left.spoken)
   }
 
-  // C9: nothing waiting says so. With nothing to start on, the number opens today's Assignments.
-  @Test func allCaughtUpOpensAssignments() async throws {
+  // C9 and C10: nothing waiting says so. With nothing to start on, the number shows the Inbox and leads nowhere else.
+  @Test func allCaughtUpShowsTheInbox() async throws {
     var one = try OneClassChanged()
     try one.takeWork(mac, isSent: false)
     one.serve(mac)
     let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
-    let words = "0 to grade, all caught up, 0 returned this week: open Assignments"
+    let words = "0 to grade, all caught up, 0 returned this week: go to the Inbox"
     try await page.shows(words)
     try page.spoken.press(words)
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&show=tograde"])
+    try await page.shows(Labels.allCaughtUp)
+    #expect(page.opened.isEmpty && page.desk.place == .page(.dashboard))
   }
 
   // The work didn't load: it says so, never that all is caught up, and Try Again reads it.
@@ -200,7 +202,8 @@ struct DashboardTests {
     try await page.shows(Labels.notLoaded)
     let (engine, looks) = (page.desk.door.engine, try await page.counting("lookForWork"))
     // As it does by itself once the server has failed often enough. The page looks, and that fails too.
-    _ = try await engine.call("_enterDegradedMode(new Error('Server trouble'))")
+    // Counted from there: a look begun before it would end the wait before the page has heard.
+    _ = try await engine.call("_enterDegradedMode(new Error('Server trouble')), (ended.lookForWork = 0)")
     try await until { try await looks() >= 1 }
     try await page.shows(Labels.notLoaded)
     #expect(!page.desk.isOffline)
@@ -359,8 +362,6 @@ extension DashboardTests {
     defer { page.close() }
     try await page.shows(Labels.noStudents)
     let classId = try #require(page.desk.classId)
-    try page.spoken.press(Labels.openToday)
-    #expect(page.opened == ["https://fullvision.ca/dashboard?course=\(classId.rawValue)"])
     try page.spoken.press(Labels.addStudents)
     #expect(page.desk.place == .classSettings(classId, tab: "students"))
   }
