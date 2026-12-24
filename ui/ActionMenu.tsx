@@ -4,6 +4,7 @@ import css from './ActionMenu.module.css';
 
 export interface Action {
   readonly name: string;
+  readonly icon?: ReactNode;
   /** Ends or erases something: it is red. */
   readonly isDanger?: boolean;
   /** It is a switch, and this is where it stands. The menu stays open on it. */
@@ -50,7 +51,7 @@ export function ActionMenu(props: {
   );
 }
 
-function Item({ name, isDanger, isOn, note, onChoose }: Action) {
+function Item({ name, icon, isDanger, isOn, note, onChoose }: Action) {
   const isSwitch = isOn !== undefined;
   return (
     <MenuItem
@@ -59,9 +60,11 @@ function Item({ name, isDanger, isOn, note, onChoose }: Action) {
       className={css['action'] ?? ''}
       data-danger={isDanger || undefined}
       data-switch={isSwitch || undefined}
+      data-icon={icon ? '' : undefined}
       shouldCloseOnSelect={!isSwitch}
       onAction={onChoose}
     >
+      {icon}
       <Text slot="label">{name}</Text>
       {note && (
         <Text slot="description" className={css['note'] ?? ''}>

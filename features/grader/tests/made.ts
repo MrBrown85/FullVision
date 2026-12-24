@@ -148,9 +148,14 @@ export const cell = { classId: toClassId('c1'), assessmentId: toAssessmentId('es
 const saved = () => ({ saved: true }) as const;
 
 type Door = GraderReads & GraderActs & OfferDoor & ReturnDoor;
-export const madeDoor = (more: Partial<Door> = {}): Door => ({
+/** Nothing in, nothing returned, and every save goes. */
+const QUIET: Door = {
   hasQuiz: () => false,
-  hasRowsApart: () => false,
+  readRowsApart: () => null,
+  keepsMarks: () => true,
+  readWhoSees: () => 'onReturn',
+  readGroupOf: () => null,
+  readOwnWork: () => null,
   hidesChecklists: () => false,
   keepComment: saved,
   lookForReadings: () => undefined,
@@ -164,10 +169,18 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   readMark: () => madeMark(),
   readMarked: () => madeMarked(),
   readMarking: () => madeMarking(),
+  readPaperLevels: () => [],
+  readSamePhoto: () => [],
+  readUnsubmit: () => null,
+  setFromPaper: saved,
   readReadings: () => madeReadings(),
   readReturned: () => ({ students: [], names: [] }),
   readReturnLists: () => null,
   readReturnState: () => null,
+  readRevision: () => null,
+  readReflection: () => null,
+  readReportNote: () => null,
+  mayRevise: () => false,
   readToReturn: () => null,
   returnWords: count => ({ label: `Return ${count} Graded`, question: `Return ${count} Grades Now?` }),
   returnGrade: () => true,
@@ -189,5 +202,11 @@ export const madeDoor = (more: Partial<Door> = {}): Door => ({
   typeReading: saved,
   typeStatus: saved,
   typeTick: saved,
-  ...more,
-});
+};
+export const madeDoor = (more: Partial<Door> = {}): Door => ({ ...QUIET, ...more });
+
+/** A group's work whose rubric hasn't come, so whose each row is can't be told. */
+export const UNKNOWN_ROWS = {
+  readGradeUnits: () => [group('Group 1', ana, ben, cy)],
+  readRowsApart: () => ({ isUnknown: true, each: [], apart: {} }),
+};

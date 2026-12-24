@@ -88,6 +88,9 @@ function typeWords({ rowId, ...cell }: RowCell, which: string, write: () => Save
 export const typeComment = (cell: Cell, comment: string): Saved =>
   typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment));
 
+/** The Note for the Report. */
+export const typeNote = (cell: Cell, write: () => Saved): Saved => typeWords({ ...cell, rowId: null }, 'report', write);
+
 /** A comment on one row. Missing and Excused work takes none. */
 export const typeRowComment = (cell: Cell, rowId: RowId, which: string, write: () => Saved): Saved =>
   typeWords({ ...cell, rowId }, which, write);

@@ -4,11 +4,14 @@ import type { HandInId, PageId, StudentId } from '../../../data-api/ids.ts';
 import type { Cell, Mark } from '../../../data-api/marks.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import { readReturnLists } from '../../../data-api/returns.ts';
+import type { PaperLevel } from '../../../data-api/handIn.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { HandIn, StudentWork, StudentWorkLoad } from '../../../data-api/studentWork.ts';
 import { readStudentWork } from '../../../data-api/studentWork.ts';
+import type { KeptWorkFile, WorkLink } from '../../../data-api/workFiles.ts';
 import { LABELS } from './labels.ts';
+import type { MarkUpShown } from './markUp.ts';
 import type { GraderPlace } from './queue.ts';
 import { stepsShown } from './show.ts';
 
@@ -39,6 +42,42 @@ interface WorkNote {
   readonly text: string;
 }
 
+/** A card for a file read in its own app. */
+interface WorkFile extends KeptWorkFile {
+  /** "It can’t be marked up in FullVision. Download it to read it in Pages." */
+  readonly line: string;
+}
+
+/** With nothing in: Add Work, and a level for every empty row of work graded from paper. */
+interface AddWork {
+  /** "Add Work for Dee". */
+  readonly title: string;
+  /** "Set Dee To". '' where there are no levels to set. */
+  readonly setTo: string;
+  readonly levels: readonly PaperLevel[];
+}
+
+/** One of a group where each hands in their own. */
+interface WhoseWork {
+  readonly studentId: StudentId;
+  readonly name: string;
+}
+
+/** Someone with a page that is exactly one of these. */
+interface SamePhoto {
+  readonly studentId: StudentId;
+  /** "Same Photo as Mia K." */
+  readonly words: string;
+  readonly tip: string;
+}
+
+/** New and First: which try's work shows. */
+interface WorkVersion {
+  readonly isFirst: boolean;
+  /** "First · Oct 30". */
+  readonly name: string;
+}
+
 export interface GraderWorkSide {
   /** reading, failed: the class's work isn't here, and `said` says so over whatever is. */
   readonly load: StudentWorkLoad;
@@ -54,6 +93,19 @@ export interface GraderWorkSide {
   readonly writings: readonly ShownWriting[];
   readonly pages: readonly ShownPage[];
   readonly note: WorkNote | null;
+  readonly files: readonly WorkFile[];
+  readonly links: readonly WorkLink[];
+  readonly add: AddWork | null;
+  /** The one that shows is `isFirst`'s, which is only to look at. Empty with one version. */
+  readonly versions: readonly WorkVersion[];
+  readonly isFirst: boolean;
+  /** Null where the pages take no marks: none is in, the first try is only to look at, or the class keeps none. */
+  readonly markUp: MarkUpShown | null;
+  /** The writing takes comments pinned to it. */
+  readonly takesPins: boolean;
+  /** Whose can be shown. Empty for the only one. */
+  readonly whose: readonly WhoseWork[];
+  readonly samePhotos: readonly SamePhoto[];
 }
 
 /** A sheet of paper, for a page of no known size. */
@@ -69,6 +121,16 @@ interface Whose {
   readonly isInGroup: boolean;
   /** A group where each hands in their own: this is one member's, and another has work in too. */
   readonly areOthersIn: boolean;
+  /** Another of the group has sent its one hand-in: this student is Not In, and not late with it. */
+  readonly isSentByOther?: boolean;
+  /** The group's members, there. */
+  readonly each: readonly StudentId[];
+  /** Null where the class keeps no marks. */
+  readonly markUp: MarkUpShown | null;
+  /** What Add Work calls them: "Dee", or "Group 1". */
+  readonly addFor: string;
+  readonly paperLevels: readonly PaperLevel[];
+  readonly samePhotos: readonly StudentId[];
 }
 
 const find = ({ students }: Whose, id: StudentId | null): Student | undefined => students.find(one => one.id === id);
@@ -110,8 +172,12 @@ const mayHaveOther = ({ isOtherIn, takesOther }: StudentWork): boolean => isOthe
 
 /** With nothing in. Null when it may only be that it isn't here, or when the line says another of the group has work in:
     the bar names the group, and this is one member's. */
-function chipOut(work: StudentWork, status: Mark['status'], { areOthersIn }: Whose): HandInChip | null {
-  if (areOthersIn && work.load === 'ready') return null;
+function chipOut(
+  work: StudentWork,
+  status: Mark['status'],
+  { areOthersIn, isSentByOther = false }: Whose,
+): HandInChip | null {
+  if (areOthersIn && !isSentByOther && work.load === 'ready') return null;
   if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
   if (status !== 'missing' && (work.load !== 'ready' || mayHaveOther(work))) return null;
   const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
@@ -124,16 +190,29 @@ function lateOf({ sent, daysLate: days }: StudentWork, chip: HandInChip | null, 
   return chip && status !== 'excused' ? daysLate(days, 'Day Late', 'Days Late') : '';
 }
 
-function saidOf(work: StudentWork, { areOthersIn }: Whose): string {
+function saidOf(work: StudentWork): string {
   const { load, sent } = work;
   if (load === 'failed') return LABELS.workFailed;
   if (load === 'reading') return LABELS.workOpening;
-  if (areOthersIn) return LABELS.othersIn;
-  if (!sent) return mayHaveOther(work) ? LABELS.mayBeOther : LABELS.nothingIn;
+  if (!sent) return mayHaveOther(work) ? LABELS.mayBeOther : '';
   if (sent.hasOther) return LABELS.hasOther;
-  if (sent.pages.length || sent.writings.length) return '';
-  return sent.how === 'paper' ? LABELS.onPaper : LABELS.hasOther;
+  if (sent.pages.length || sent.writings.length || sent.files.length || sent.links.length) return '';
+  return LABELS.onPaper;
 }
+
+/** Null when it may only be that the work isn't here. */
+function addOf({ load, sent, isOtherIn }: StudentWork, { addFor, paperLevels: levels }: Whose): AddWork | null {
+  if (load !== 'ready' || sent || isOtherIn) return null;
+  return { title: `Add Work for ${addFor}`, setTo: levels.length ? `Set ${addFor} To` : '', levels };
+}
+
+const sameOf = (whose: Whose): readonly SamePhoto[] =>
+  whose.samePhotos.flatMap(id => {
+    const student = find(whose, id);
+    if (!student) return [];
+    const tip = `A page of this work is the same photo, byte for byte, as one of ${student.name}’s.`;
+    return [{ studentId: id, words: `Same Photo as ${shortNameOf(student)}`, tip }];
+  });
 
 function noteOf(sent: HandIn, whose: Whose): WorkNote | null {
   if (!sent.note) return null;
@@ -141,29 +220,51 @@ function noteOf(sent: HandIn, whose: Whose): WorkNote | null {
   return { title: `${by}’s Note, Sent ${sent.forGroup ? 'for the Group' : 'With the Work'}`, text: sent.note };
 }
 
-/** The work's side of the Grader. */
-export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose): GraderWorkSide {
-  const { load, sent } = work;
+const versionsOf = (first: HandIn, sent: HandIn): readonly WorkVersion[] => [
+  { isFirst: false, name: joined(['New', sent.day], ' · ') },
+  { isFirst: true, name: joined(['First', first.day], ' · ') },
+];
+
+/** What of a hand-in shows. */
+const contentsOf = (sent: HandIn | null, whose: Whose) => ({
+  writings: (sent?.writings ?? []).map(({ id, studentId }, _at, all) => ({
+    id,
+    by: all.length > 1 ? `${find(whose, studentId)?.name ?? LABELS.aStudent}’s Writing` : '',
+  })),
+  pages: (sent?.pages ?? []).map(({ id, shape }, at, all) => ({
+    id,
+    name: `Page ${at + 1} of ${all.length}`,
+    shape: shape ?? LETTER,
+  })),
+  files: (sent?.files ?? []).map(file => ({
+    ...file,
+    line: `It can’t be marked up in FullVision. Download it to read it in ${file.app}.`,
+  })),
+  links: sent?.links ?? [],
+});
+
+/** The work's side of the Grader. `isFirst`: the first try's, while a second is in. */
+export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose, isFirst = false): GraderWorkSide {
+  const { load, sent, first } = work;
   const chip = sent ? chipIn(sent, whose) : chipOut(work, status, whose);
-  const writings = sent?.writings ?? [];
-  const pages = sent?.pages ?? [];
+  const shown = isFirst && first ? first : sent;
   return {
     load,
     isIn: sent !== null,
     chip,
-    late: lateOf(work, chip, status),
-    said: saidOf(work, whose),
+    late: !sent && whose.isSentByOther ? '' : lateOf(work, chip, status),
+    said: shown === first && first ? '' : saidOf(work),
     offersAgain: load === 'failed',
-    writings: writings.map(({ id, studentId }) => ({
-      id,
-      by: writings.length > 1 ? `${find(whose, studentId)?.name ?? LABELS.aStudent}’s Writing` : '',
-    })),
-    pages: pages.map(({ id, shape }, at) => ({
-      id,
-      name: `Page ${at + 1} of ${pages.length}`,
-      shape: shape ?? LETTER,
-    })),
-    note: sent && noteOf(sent, whose),
+    ...contentsOf(shown, whose),
+    // A revision's note is on its card, over the grading.
+    note: shown && !shown.isRevision ? noteOf(shown, whose) : null,
+    add: addOf(work, whose),
+    versions: sent && first ? versionsOf(first, sent) : [],
+    isFirst: shown !== null && shown === first,
+    markUp: shown?.pages.length && shown !== first ? whose.markUp : null,
+    takesPins: Boolean(shown?.writings.length) && shown !== first && whose.markUp !== null,
+    whose: whose.each.map(id => ({ studentId: id, name: find(whose, id)?.shortName ?? '' })),
+    samePhotos: sameOf(whose),
   };
 }
 

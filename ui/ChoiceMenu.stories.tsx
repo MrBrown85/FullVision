@@ -62,6 +62,14 @@ export const Counts: Story = {
       { id: 'all', name: 'All', count: 26 },
     ],
     chosen: 'all',
+    names: {
+      title: 'Students to Grade',
+      names: [
+        { id: 'avery', name: 'Avery Lee', isHere: true },
+        { id: 'mia', name: 'Mia Kaur', isHere: false },
+      ],
+      onChoose: () => {},
+    },
     action: { name: 'Return 3 Graded', tip: '3 drafts: Avery, Mia and Sam can’t see them yet.', onChoose: () => {} },
     children: button('All 26'),
   },

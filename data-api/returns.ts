@@ -23,11 +23,12 @@ import { draftsAmong, holdsGrades, takesWork } from './waiting.ts';
 /** "Nov 3", by the class's own day: an evening in BC is already the next day in the time the server keeps. */
 const classDay = (classId: ClassId, time: string): string => textOf(formatShortDate(courseDayOf(classId, time)));
 
-const STANDS = ['empty', 'draft', 'returned', 'revising', 'revised'] as const;
+const STANDS = ['empty', 'draft', 'marks', 'returned', 'revising', 'revised'] as const;
 
 /** Where one grade stands with the student, or the group it is given to. */
 export interface ReturnState {
-  /** empty: nothing graded. draft: it waits for a Return. revising: sent back, and nothing in. revised: in again, and not
+  /** empty: nothing graded. draft: it waits for a Return. marks: the grade is returned, and marks made on the work since
+      are not. revising: sent back, and nothing in. revised: in again, and not
       graded yet. */
   readonly stands: (typeof STANDS)[number];
   /** "Nov 3", when it was last returned. '' when that isn't known, or never was. */
@@ -45,7 +46,7 @@ export const readReturnState = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): ReturnState | null => {
     const students = [...gradedWith({ classId, studentId, assessmentId })];
     const piece = pieceOf(classId, assessmentId);
-    const area = fieldsOf(GraderWork.returnArea(classId, piece, studentId, students, { revisions: true }));
+    const area = fieldsOf(GraderWork.returnArea(classId, piece, studentId, students, { revisions: true, marks: true }));
     const stands = STANDS.find(each => each === area['kind']);
     if (!stands) return null;
     const isGiven = Boolean(area['given']);
@@ -61,18 +62,30 @@ export const readReturnState = kept(
   },
 );
 
-/** Who in the class has a grade to return on this work, and who has theirs. */
+/** Who in the class is where on this work. */
 export interface ReturnLists {
   readonly toReturn: readonly StudentId[];
   readonly returned: readonly StudentId[];
+  /** Work is in and not graded, and nothing is in. Empty while the piece takes none. */
+  readonly toGrade: readonly StudentId[];
+  readonly notIn: readonly StudentId[];
+  readonly takesWork: boolean;
 }
 
 /** Null where neither is asked: a class that holds no grades, on work nobody hands in, or a reading benchmark. */
 export const readReturnLists = kept((classId: ClassId, assessmentId: AssessmentId): ReturnLists | null => {
   if (readAssessment(classId, assessmentId)?.scoring === 'dibels') return null;
-  if (!holdsGrades(classId) && !takesWork(classId, assessmentId)) return null;
+  const takes = takesWork(classId, assessmentId);
+  if (!holdsGrades(classId) && !takes) return null;
   const { ids } = GraderWork.workCounts(classId, assessmentId);
-  return { toReturn: listOf(ids['toreturn']).map(toStudentId), returned: listOf(ids['returned']).map(toStudentId) };
+  const those = (state: string) => listOf(ids[state]).map(toStudentId);
+  return {
+    toReturn: those('toreturn'),
+    returned: those('returned'),
+    toGrade: those('tograde'),
+    notIn: those('notin'),
+    takesWork: takes,
+  };
 });
 
 /** The grades a Return gives. */
@@ -114,16 +127,24 @@ export const returnWords = (count: number) => ({
 /** One of these on its way back stays returned: the Return is the newer choice. One waiting on another student goes
     on, now, since this Return is what Undo reaches next. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
-  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]))['enrollment_ids'];
-  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
+  const {
+    enrollment_ids: grades,
+    marks_enrollment_ids: marks,
+    comments_given: comments,
+  } = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]));
+  noteChoice(); // the data layer doesn't say it of marks alone
+  // Comments on writing don't say whose they were.
+  const given = [...listOf(grades), ...listOf(marks), ...(comments ? students : [])];
+  if (given.some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
   else takeBackNow();
 }
 
-/** Returns the one grade that is open, with its group's, and answers whether it was waiting. Returned so, a quiz goes even
+/** Returns the one grade that is open, with its group's, and the marks on its work, and answers whether any was waiting. Returned so, a quiz goes even
     with an answer still to assess: the teacher has been asked. */
 export function returnGrade(cell: Cell): boolean {
   const { classId, studentId, assessmentId } = cell;
-  if (!may(classId, 'edit') || readReturnState(classId, studentId, assessmentId)?.stands !== 'draft') return false;
+  const stands = readReturnState(classId, studentId, assessmentId)?.stands;
+  if (!may(classId, 'edit') || (stands !== 'draft' && stands !== 'marks')) return false;
   give(classId, assessmentId, gradedWith(cell));
   return true;
 }

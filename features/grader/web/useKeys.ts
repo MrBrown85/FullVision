@@ -5,12 +5,13 @@ import { undoKey } from '../../../ui/undoKey.ts';
 import { levelPicked, plusMinusPicked } from '../model/act.ts';
 import type { GraderFocus } from '../model/keys.ts';
 import { graderKeyDoes, isReturnKey } from '../model/keys.ts';
+import { keyTarget } from '../model/members.ts';
 import type { Grading } from './useGrader.ts';
 
 /** What `data-keys` on a part can say, for what the keys do in it. */
 const PARTS: readonly GraderFocus[] = ['card', 'score', 'comment', 'number', 'check', 'question'];
 
-function focusOf(target: Element, page: HTMLElement): GraderFocus {
+export function focusOf(target: Element, page: HTMLElement): GraderFocus {
   // A menu or a question is drawn over the page, outside it.
   if (target !== document.body && !page.contains(target)) return 'question';
   const part = target.closest<HTMLElement>('[data-keys]')?.dataset['keys'];
@@ -28,6 +29,16 @@ function goToCard(card: HTMLElement | undefined): void {
   card?.focus({ preventScroll: true });
   card?.scrollIntoView({ block: 'nearest' });
 }
+
+/** Where ↓ and ↑ stop: each criterion's card, and in it the line of each student graded there on their own. `by`: how many
+    from the one the keyboard is in, 0 for that one. */
+function stopFrom(page: HTMLElement, target: Element, by: -1 | 0 | 1): HTMLElement | undefined {
+  const stops = [...page.querySelectorAll<HTMLElement>('[data-keys="card"], [data-stop]')];
+  const own = target.closest('[data-member]')?.querySelector('[data-stop]') ?? target.closest('[data-keys="card"]');
+  return stops[stops.findIndex(stop => stop === own) + by];
+}
+
+const memberAt = (target: Element): string => target.closest<HTMLElement>('[data-member]')?.dataset['member'] ?? '';
 
 /** The card the keyboard was last on. */
 function useLastCard(): RefObject<HTMLElement | null> {
@@ -64,12 +75,11 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
     if (does !== 'nothing') event.preventDefault();
     if (does === 'nothing' || does === 'taken') return;
     const cards = [...page.current.querySelectorAll<HTMLElement>('[data-keys="card"]')];
-    const at = cards.findIndex(card => card.contains(target));
-    const row = shown.cards[at]?.rowId;
+    const card = shown.cards[cards.findIndex(each => each.contains(target))];
     if (does === 'previous') goTo(shown.bar.previous.studentId);
     else if (does === 'next' || does === 'saveNext') goTo(shown.bar.next.studentId);
-    else if (does === 'cardAbove') goToCard(cards[at - 1]);
-    else if (does === 'cardBelow') goToCard(cards[at + 1]);
+    else if (does === 'cardAbove') goToCard(stopFrom(page.current, target, -1));
+    else if (does === 'cardBelow') goToCard(stopFrom(page.current, target, 1));
     else if (does === 'close') close();
     else if (does === 'undo') undo();
     else if (does === 'redo') redo();
@@ -78,12 +88,14 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
       if (does === 'putBack') flushSync(typed.drop);
       // To a card, so a level can be given at once. Work with none leaves it on the page.
       goToCard((lastCard.current?.isConnected ? lastCard.current : cards[0]) ?? page.current);
-    } else if (row) {
+    } else if (card) {
+      const studentId = keyTarget(card, memberAt(target), shown.cell.studentId, shown.workCell.studentId);
       // − and + go with the level they are on, and would take the keyboard with them.
-      cards[at]?.focus({ preventScroll: true });
-      tell(
-        does === 'level' ? levelPicked(shown.cell, row, level) : plusMinusPicked(shown.cell, row, sign === 1 ? 1 : -1),
-      );
+      stopFrom(page.current, target, 0)?.focus({ preventScroll: true });
+      if (!studentId) return;
+      const cell = { ...shown.cell, studentId };
+      const { rowId } = card;
+      tell(does === 'level' ? levelPicked(cell, rowId, level) : plusMinusPicked(cell, rowId, sign === 1 ? 1 : -1));
     }
   });
   useEffect(() => {

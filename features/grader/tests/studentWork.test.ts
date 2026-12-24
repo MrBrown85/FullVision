@@ -4,9 +4,8 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Mark } from '../../../data-api/marks.ts';
 import type { HandIn, StudentWork } from '../../../data-api/studentWork.ts';
 import { readGrader } from '../model/grader.ts';
-import type { GraderReads } from '../model/grader.ts';
 import { nearPages } from '../model/studentWork.ts';
-import { ana, ben, cy, group, madeDoor, madeMark, madePlace } from './made.ts';
+import { ana, ben, cy, group, madeDoor, madeMark, madePlace, UNKNOWN_ROWS } from './made.ts';
 
 const page = (id: string, shape: number | null = 0.75) => ({ id: toPageId(id), shape });
 const madeHandIn = (more: Partial<HandIn> = {}): HandIn => ({
@@ -22,12 +21,15 @@ const madeHandIn = (more: Partial<HandIn> = {}): HandIn => ({
   writings: [],
   note: '',
   noteBy: null,
+  files: [],
+  links: [],
   hasOther: false,
   ...more,
 });
 const madeStudentWork = (more: Partial<StudentWork> = {}): StudentWork => ({
   load: 'ready',
   sent: null,
+  first: null,
   daysLate: 0,
   due: '',
   isOtherIn: false,
@@ -51,7 +53,7 @@ const said = (work: ReturnType<typeof side>) => work && [work.chip?.words, work.
 
 it('has no side where there is no work to show, or the grading is not here either (A7)', () => {
   expect(readGrader(madePlace(), madeDoor())?.work).toBe(null);
-  const apart = madeDoor({ hasRowsApart: () => true, readStudentWork: () => madeStudentWork() });
+  const apart = madeDoor({ ...UNKNOWN_ROWS, readStudentWork: () => madeStudentWork() });
   expect(readGrader(madePlace(), apart)?.work).toBe(null);
 });
 
@@ -90,7 +92,7 @@ it('says Not In, Missing or Excused with nothing in, and how late it is or when 
   expect(said(side({ due: 'Oct 30', daysLate: 1 }))).toEqual(['Not In', 'Not In · 1 day late', '1 Day Late']);
   expect(said(side({ daysLate: 7 }, 'missing'))).toEqual(['Missing', 'Missing · 7 days late', '7 Days Late']);
   expect(said(side({ daysLate: 7 }, 'excused'))).toEqual(['Excused', 'Excused', '']);
-  expect(side({})?.said).toBe('Nothing handed in.');
+  expect(side({})?.add?.title).toBe('Add Work for Ben');
 });
 
 it('never reads a list that has not come, or didn’t load, as Not In', () => {
@@ -113,19 +115,18 @@ it('never reads a list that has not come, or didn’t load, as Not In', () => {
   });
 });
 
-it('never reads a recording or a link it can’t show as Not In, or as paper', () => {
+it('never reads a recording it can’t show as Not In, or as paper', () => {
   for (const other of [{ takesOther: true }, { isOtherIn: true }])
     expect(side({ ...other, daysLate: 7 })).toMatchObject({
       chip: null,
       late: '',
-      said: 'Recordings and links aren’t here yet. Look for one in today’s FullVision.',
+      said: 'Recordings aren’t here yet. Look for one in today’s FullVision.',
     });
-  expect(sent({ pages: [], what: '' })?.said).toMatch('Some of this work isn’t here yet.');
   expect(sent({ hasOther: true })?.said).toMatch('Some of this work isn’t here yet.');
   expect(sent()?.said).toBe('');
 });
 
-it('says when another of the group has work in, where each hands in their own', () => {
+it('lets the teacher choose whose work shows, where each hands in their own', () => {
   const shown = (whoSent: readonly StudentId[], forGroup = false, opened = ana.id) =>
     readGrader(
       madePlace({ studentId: opened }),
@@ -138,45 +139,20 @@ it('says when another of the group has work in, where each hands in their own', 
           }),
       }),
     )?.work;
-  const words = 'Others in this group have work in. See their work in today’s FullVision.';
-  expect(shown([ana.id, cy.id])).toMatchObject({ said: words, note: { title: 'Ana’s Note, Sent With the Work' } });
-  expect(shown([cy.id])).toMatchObject({ said: words, chip: null, late: '', pages: [] });
+  const whose = [{ name: 'Ana' }, { name: 'Ben' }, { name: 'Cy' }];
+  expect(shown([ana.id, cy.id])).toMatchObject({ whose, note: { title: 'Ana’s Note, Sent With the Work' } });
+  // The bar names the group, so it doesn't say Not In of one.
+  expect(shown([cy.id])).toMatchObject({ whose, chip: null, late: '', pages: [], add: { title: 'Add Work for Ana' } });
   // Opened on Cy, it is Cy's own, and says so: the bar names only the group.
   expect(shown([ana.id, cy.id], false, cy.id)).toMatchObject({
     chip: { words: 'Sent by Cy C. Oct 30', line: 'Sent by Cy C., Oct 30, 8:41 pm · 2 photos' },
     note: { title: 'Cy’s Note, Sent With the Work' },
   });
   // Opened on Ben, who sent none: nobody else's pages.
-  expect(shown([ana.id, cy.id], false, ben.id)).toMatchObject({ said: words, chip: null, late: '', pages: [] });
+  expect(shown([ana.id, cy.id], false, ben.id)).toMatchObject({ chip: null, late: '', pages: [] });
   // With nothing in from anyone, it is true of the whole group.
-  expect(shown([])).toMatchObject({ said: 'Nothing handed in.', chip: { words: 'Not In' } });
-  expect(shown([ana.id])?.said).toBe('');
-  expect(shown([ana.id, cy.id], true)?.said).toBe('');
-});
-
-it('says in the grading that work didn’t load, where it has no side', () => {
-  const shown = (more: Parameters<typeof madeDoor>[0]) => readGrader(madePlace(), madeDoor(more))?.workFailed;
-  expect(shown({ didWorkFail: () => true })).toBe('Work Didn’t Load');
-  expect(shown({})).toBe('');
-  expect(shown({ didWorkFail: () => true, readStudentWork: () => madeStudentWork({ load: 'failed' }) })).toBe('');
-});
-
-it('says nothing was handed in where the page kept room for work, once that is known', () => {
-  const shown = (is: ReturnType<GraderReads['whatIsIn']>, more: Parameters<typeof madeDoor>[0] = {}) =>
-    readGrader(
-      madePlace({ studentId: ana.id }),
-      madeDoor({
-        readGradeUnits: () => [group('Group 1', ana, cy)],
-        whatIsIn: ({ studentId }) => (studentId === cy.id ? is : 'nothing'),
-        ...more,
-      }),
-    )?.noWork;
-  expect(shown('nothing')).toBe('Nothing handed in.');
-  expect(shown('recording')).toMatch('Recordings and links aren’t here yet.');
-  expect(shown('unknown')).toBe('');
-  // Work that is here speaks for itself, and so does work that can't be graded here.
-  expect(shown('nothing', { readStudentWork: () => madeStudentWork() })).toBe('');
-  expect(shown('nothing', { hasRowsApart: () => true })).toBe('');
+  expect(shown([])).toMatchObject({ chip: { words: 'Not In' } });
+  expect(shown([ana.id, cy.id], true)?.whose).toEqual([]);
 });
 
 it('knows whether theirs is in, whatever of it shows', () => {
@@ -226,7 +202,13 @@ it('knows the pages of the student before and the student after, each under thei
     ['cy', 'cy-1'],
   ]);
   // Only of those Show is on, as ‹ and › are.
-  const readReturnLists = () => ({ toReturn: [ben.id, cy.id], returned: [ana.id] });
+  const readReturnLists = () => ({
+    toReturn: [ben.id, cy.id],
+    returned: [ana.id],
+    toGrade: [],
+    notIn: [],
+    takesWork: true,
+  });
   const waiting = nearPages(madePlace({ show: 'toReturn' }), madeDoor({ readStudentWork, readReturnLists }));
   expect(waiting.map(({ id }) => id)).toEqual(['cy-1']);
 });
@@ -245,7 +227,7 @@ it('goes by the status of the student whose work it is, not of the one the group
   expect([lateFor(ana.id, ben.id), lateFor(ben.id, ben.id)]).toEqual(['', 'Late']);
 });
 
-it('says another of the group has work in when all it is is a recording, though the piece takes none now', () => {
+it('says nothing of the group’s one when another’s recording is in, though the piece takes none now', () => {
   const work = (more: Partial<StudentWork>, isOtherIn = true, status: Mark['status'] = null) =>
     readGrader(
       madePlace({ studentId: ana.id }),
@@ -255,12 +237,9 @@ it('says another of the group has work in when all it is is a recording, though 
         readStudentWork: (_class, id) => madeStudentWork({ ...more, isOtherIn: isOtherIn && id === cy.id }),
       }),
     )?.work;
-  expect(work({})).toMatchObject({
-    chip: null,
-    said: 'Others in this group have work in. See their work in today’s FullVision.',
-  });
+  expect(work({})?.chip).toBe(null);
   // Only that one may be, which is not that one is.
-  expect(work({ takesOther: true }, false)?.said).toMatch('Recordings and links aren’t here yet.');
+  expect(work({ takesOther: true }, false)?.said).toMatch('Recordings aren’t here yet.');
   // While the list is not here the line can't be said, so a status keeps its chip.
   expect(work({ load: 'failed' }, true, 'missing')).toMatchObject({
     chip: { words: 'Missing' },
