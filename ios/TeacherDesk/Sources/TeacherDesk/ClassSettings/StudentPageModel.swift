@@ -136,7 +136,7 @@ final class StudentPageModel {
 
   func openPreview(of id: Door.StudentId, isLearning: Bool = false) {
     guard let student = now?.students.first(where: { $0.id == id }) else { return }
-    preview = StudentPreview(desk, classId, id, student.name, isLearning: isLearning)
+    preview = StudentPreview(desk, classId, id, student.name, tab: isLearning ? .learning : nil)
   }
 
   // MARK: The cards

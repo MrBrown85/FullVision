@@ -8,6 +8,9 @@ import WebKit
 @MainActor @Observable
 final class StudentPreview: NSObject, Identifiable {
   enum Phase { case opening, open, failed }
+  /// Where it opens, when not at a piece of work or their page's own start. My Learning is as it would be with Show
+  /// Overall Grade on.
+  enum Tab: String { case bulletins, learning }
 
   private(set) var phase = Phase.opening
   /// ×, Escape or a press outside the phone has closed it.
@@ -19,7 +22,7 @@ final class StudentPreview: NSObject, Identifiable {
   @ObservationIgnored private let studentId: Door.StudentId
   /// The piece of work it opens at. Nil for their page's own start.
   @ObservationIgnored private let work: Door.AssessmentId?
-  @ObservationIgnored private let isLearning: Bool
+  @ObservationIgnored private let tab: Tab?
   @ObservationIgnored private var loaded: CheckedContinuation<Bool, Never>?
   /// Opens a link the teacher has said yes to. The view's to give.
   @ObservationIgnored var follow: (URL) -> Void = { _ in }
@@ -30,13 +33,12 @@ final class StudentPreview: NSObject, Identifiable {
     self.init(desk, classId, student.id, student.name, work: work)
   }
 
-  /// `isLearning`: on My Learning, as it would be with Show Overall Grade on.
   init(
     _ desk: Desk, _ classId: Door.ClassId, _ studentId: Door.StudentId, _ name: String, work: Door.AssessmentId? = nil,
-    isLearning: Bool = false
+    tab: Tab? = nil
   ) {
     (self.desk, self.classId, self.studentId, self.name) = (desk, classId, studentId, name)
-    (self.work, self.isLearning) = (work, isLearning)
+    (self.work, self.tab) = (work, tab)
     let set = WKWebViewConfiguration()
     // Nothing of it stays on this Mac.
     set.websiteDataStore = .nonPersistent()
@@ -61,10 +63,10 @@ final class StudentPreview: NSObject, Identifiable {
       _ = try await call("for (const key in copies) localStorage.setItem(key, copies[key])", ["copies": copies])
       _ = try await view.evaluateJavaScript(script + "\n;0")
       let isOpen = try await call(
-        "return openPreviewHere(JSON.parse(memory), classId, studentId, work, isLearning)",
+        "return openPreviewHere(JSON.parse(memory), classId, studentId, work, tab)",
         [
           "memory": memory, "classId": classId.rawValue, "studentId": studentId.rawValue, "work": work?.rawValue ?? "",
-          "isLearning": isLearning,
+          "tab": tab?.rawValue ?? "",
         ])
       return isOpen as? Bool == true
     } catch { return false }

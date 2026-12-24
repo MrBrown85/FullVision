@@ -37,6 +37,45 @@ struct BulletinsTests {
     #expect(page.spoken.window.title == "FullVision — Bulletins")
   }
 
+  @Test("N5: View as Student opens on Bulletins, as the first student by last name")
+  func viewAsStudentOpensOnBulletins() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let classId = try #require(desk.classId)
+    let model = BulletinsModel(desk, classId)
+    model.preview()
+    try await until { model.previewing != nil }
+    let preview = try #require(model.previewing)
+    #expect(preview.name == (try await desk.door.readStudents(classId, order: .lastName).first?.name))
+    await preview.open()
+    #expect(preview.phase == .open)
+    let tab = try await preview.view.evaluateJavaScript(
+      "document.querySelector('[data-act=tab][aria-current=page]')?.textContent ?? ''")
+    #expect((tab as? String)?.contains(Labels.bulletins) == true, "\(String(describing: tab))")
+  }
+
+  @Test("K2: My Sentence Starters has no student list and no button to show one, and it comes back after")
+  func startersHaveNoList() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let page = PageInWindow(desk, at: .page(.observations))
+    defer { page.close() }
+    func list() -> Bool {
+      page.spoken.window.contentView?.all(NSSplitView.self).first.map {
+        !$0.isSubviewCollapsed($0.arrangedSubviews[0]) && $0.arrangedSubviews[0].frame.width > 1
+      } == true
+    }
+    func names() -> [String] { page.spoken.window.toolbar?.items.map(\.itemIdentifier.rawValue) ?? [] }
+    func button() -> Bool {
+      names().contains { $0.localizedCaseInsensitiveContains("toggleSidebar") }
+    }
+    try await until { list() }
+    #expect(button(), "\(names())")
+    desk.place = .starters
+    try await until { !list() && !button() }
+    desk.place = .page(.observations)
+    try await until { list() && button() }
+    #expect(desk.isListOpen)
+  }
+
   @Test func leadsToTheLinkedWork() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.bulletins))
     defer { page.close() }

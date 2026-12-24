@@ -102,6 +102,7 @@ struct Frame: View {
         }
       }
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+      .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
     } detail: {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
