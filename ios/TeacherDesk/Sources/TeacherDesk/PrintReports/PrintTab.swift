@@ -52,11 +52,7 @@ struct PrintTab: View {
     }
     .modifier(PrintOver(model: model, write: write, print: print))
     .focusedSceneValue(model)
-    .onKeyPress(keys: ["z"]) { press in
-      guard press.modifiers == .command else { return .ignored }
-      model.does("undoLast")
-      return .handled
-    }
+    .onCommand(Selector(("undo:"))) { model.does("undoLast") }
     .spoken(model.state?.said)
   }
 
