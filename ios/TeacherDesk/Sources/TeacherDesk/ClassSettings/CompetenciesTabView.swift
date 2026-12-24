@@ -109,7 +109,7 @@ private struct CompetencyList: View {
 
   private func rows(_ part: Rules.MapPart) -> some View {
     ForEach(part.rows, id: \.competency.id) {
-      CompetencyRow(model: model, now: now, row: $0, folder: nil, focus: focus)
+      MapRowPart(model: model, now: now, row: $0, folder: nil, focus: focus)
     }
   }
 }
@@ -162,7 +162,7 @@ private struct FolderBox: View {
       if isOpen || isOver {
         if part.rows.isEmpty { DropHere(model: model, folder: folder.id, words: Labels.dragHere) }
         ForEach(part.rows, id: \.competency.id) {
-          CompetencyRow(model: model, now: now, row: $0, folder: folder.id, focus: focus)
+          MapRowPart(model: model, now: now, row: $0, folder: folder.id, focus: focus)
         }
       }
     }

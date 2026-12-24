@@ -6,7 +6,7 @@ private typealias Act = CompetenciesModel
 
 /// A competency in the list: its colour, code, name and the first line of its wording. A press opens its card
 /// (features/class-settings/web/CompetencyRow.tsx).
-struct CompetencyRow: View {
+struct MapRowPart: View {
   let model: CompetenciesModel
   let now: Rules.MapNow
   let row: Rules.MapRow
@@ -55,7 +55,7 @@ struct CompetencyRow: View {
 
   private func head(_ competency: Door.ClassCompetency, _ isOpen: Bool) -> some View {
     HStack(spacing: Look.space2) {
-      Grip(name: "\(Labels.moveCompetency): \(competency.name)", carries: competency.id.rawValue) {
+      MoveGrip(name: "\(Labels.moveCompetency): \(competency.name)", carries: competency.id.rawValue) {
         model.press(Act.act($0 < 0 ? .up : .down, [competency.id]))
       }
       HStack(spacing: Look.space2) {
@@ -90,7 +90,7 @@ struct CompetencyRow: View {
 }
 
 /// Dragged, or moved with ↑ and ↓.
-struct Grip: View {
+struct MoveGrip: View {
   let name: String
   let carries: String
   let step: (Int) -> Void
@@ -195,7 +195,7 @@ private struct CompetencyCard: View {
       Text(Labels.iCanStatements).fontWeight(.medium)
       ForEach(Array(competency.iCan.enumerated()), id: \.offset) { at, statement in
         HStack(spacing: Look.space2) {
-          Grip(name: "\(Labels.moveICan) \(at + 1)", carries: "ican \(at)") {
+          MoveGrip(name: "\(Labels.moveICan) \(at + 1)", carries: "ican \(at)") {
             model.place(iCan: at, of: id, to: at + $0)
           }
           SavedField(
