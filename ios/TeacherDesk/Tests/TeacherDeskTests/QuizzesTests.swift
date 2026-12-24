@@ -1,0 +1,175 @@
+import Foundation
+import ImageIO
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.QuizzesLabels
+
+/// What grading a quiz and making one save on the Mac (docs/plans/quizzes-parity.md).
+@MainActor
+struct QuizzesTests {
+  private let mac: OneMac
+  init() throws { mac = try OneMac() }
+
+  /// The sample class's quiz with answers to grade.
+  private func open(_ desk: Desk) async throws -> QuizModel {
+    let classId = try #require(desk.classId)
+    let asked = Rules.RowAsked(
+      windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
+    let inbox = try #require(try await desk.door.rules.readMiddleRow(classId, asked: asked).inbox)
+    let quiz = try #require(inbox.view.stacks.first(where: \.isQuiz))
+    let model = QuizModel(desk, QuizLink(classId: classId, id: quiz.assessmentId))
+    model.tryAgain()
+    try await until { model.page != nil && model.hasAsked }
+    return model
+  }
+
+  /// Presses `button` on what the page asks.
+  private func answer(_ model: QuizModel, _ button: String) async throws {
+    try await until { model.talking.asked != nil }
+    let asked = try #require(model.talking.asked)
+    model.talking.answer(asked, Door.TalkAnswer(button: button, on: [], picked: [:]))
+    try await until { model.talking.asked == nil }
+  }
+
+  // Confirm saves the suggested grades only once it is answered Yes, and its Undo takes them all back.
+  @Test func confirmSavesOnlyOnYesAndUndoTakesItBack() async throws {
+    let model = try await open(try await PageInWindow.demoDesk(mac))
+    let before = try #require(model.page)
+    try #require(!before.bar.confirm.isEmpty, "The sample quiz has nothing to confirm.")
+    model.confirm()
+    try await answer(model, "cancel")
+    await model.finish()
+    #expect(model.page == before)
+    model.confirm()
+    try await answer(model, "yes")
+    await model.finish()
+    #expect(model.page?.bar.did.isEmpty == false)
+    #expect(model.page?.bar.confirm != before.bar.confirm)
+    model.undoConfirm()
+    await model.finish()
+    #expect(model.page?.bar.confirm == before.bar.confirm)
+    #expect(model.page?.picks == before.picks)
+  }
+
+  // Points typed for an answer are saved, held to what the question is worth, and words change nothing.
+  @Test func typedPointsAreHeldToWhatTheQuestionIsWorth() async throws {
+    let model = try await open(try await PageInWindow.demoDesk(mac))
+    let picks = try #require(model.page?.picks)
+    var found: Rules.QuizAnswerShown?
+    for pick in picks where found == nil {
+      model.open(Door.StudentId(rawValue: pick.id))
+      await model.finish()
+      found = model.page?.student?.answers.first { $0.points != nil }
+    }
+    let answer = try #require(found)
+    func now() -> Rules.QuizPointsBox? { model.page?.student?.answers.first { $0.id == answer.id }?.points }
+    func type(_ words: String) async throws {
+      let points = try #require(now())
+      let shown = try #require(model.page?.student?.answers.first { $0.id == answer.id })
+      let box = model.box(for: shown, points)
+      model.boxes.binding(to: box, saved: points.text).wrappedValue = words
+      model.boxes.leave(box)
+      await model.finish()
+    }
+    let worth = try #require(now()).worth
+    try await type("\(worth + 50)")
+    #expect(now().flatMap { Double($0.text) } == worth)
+    try await type("lots")
+    #expect(now().flatMap { Double($0.text) } == worth)
+  }
+
+  // New Quiz: what is typed is saved with its assessment, whose points are its questions' own, and opens again as it was.
+  @Test func aQuizMadeOnTheFormIsSavedWithItsAssessment() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    desk.makeQuiz()
+    try await until { desk.making?.shown.hasQuiz == true }
+    let form = try #require(desk.making)
+    let maker = QuizMaker(form)
+    try await until {
+      await maker.read()
+      return maker.shown?.question != nil
+    }
+    form.save(.create)
+    try await until {
+      await maker.read()
+      return maker.shown?.question?.problems.isEmpty == false
+    }
+    #expect(!form.isDone, "A quiz with nothing written was saved.")
+
+    maker.did(.prompt, "What melts?")
+    maker.did(.kind, "true_false")
+    maker.did(.isTrue, true)
+    maker.did(.points, "3")
+    form.score(by: "points")
+    try await until {
+      await maker.read()
+      return maker.shown?.question?.points == "3" && form.shown.scoring.points == "3"
+    }
+    #expect(form.shown.pointsSetBy.isEmpty == false)
+    try await Task.sleep(for: .milliseconds(600))
+    form.save(.create)
+    try await until { form.isDone }
+    let id = try #require(desk.newest)
+    desk.making = nil
+
+    desk.editAssessment(id)
+    try await until { desk.making != nil }
+    let again = QuizMaker(try #require(desk.making))
+    try await until {
+      await again.read()
+      return again.shown?.isHere == true
+    }
+    again.list(.open, try #require(again.shown?.rows.first).key)
+    try await until { again.shown?.question != nil }
+    let question = try #require(again.shown?.question)
+    #expect(question.prompt == "What melts?")
+    #expect(question.kind == .true_false && question.isTrue == "yes" && question.points == "3")
+  }
+
+  // A photo is made smaller to the web's own limits, and says nothing of where it was taken.
+  @Test func aPictureIsMadeSmallerAndKeepsNoPlace() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let limits = try await desk.door.rules.quizPictureLimits()
+    let photo = try #require(Photo.taken(wide: 3000, high: 2000))
+    #expect(Photo.place(photo) != nil)
+    let made = try QuizPictureFile.made(photo, limits).get()
+    #expect(Photo.size(made) == CGSize(width: 1600, height: 1067))
+    #expect(Photo.place(made) == nil)
+    #expect(Double(made.count) <= limits.bytes)
+    let small = try #require(Photo.taken(wide: 300, high: 200))
+    #expect(Photo.size(try QuizPictureFile.made(small, limits).get()) == CGSize(width: 300, height: 200))
+    #expect(throws: QuizPictureFile.Refused.type) { try QuizPictureFile.made(Data("words".utf8), limits).get() }
+  }
+}
+
+/// A photo with the place it was taken in it.
+private enum Photo {
+  static func taken(wide: Int, high: Int) -> Data? {
+    let made = NSMutableData()
+    guard
+      let canvas = CGContext(
+        data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue), let image = canvas.makeImage(),
+      let file = CGImageDestinationCreateWithData(made, "public.jpeg" as CFString, 1, nil)
+    else { return nil }
+    let place: [CFString: Any] = [kCGImagePropertyGPSLatitude: 49.1, kCGImagePropertyGPSLatitudeRef: "N"]
+    CGImageDestinationAddImage(file, image, [kCGImagePropertyGPSDictionary: place] as CFDictionary)
+    return CGImageDestinationFinalize(file) ? made as Data : nil
+  }
+
+  private static func about(_ data: Data) -> [CFString: Any]? {
+    CGImageSourceCreateWithData(data as CFData, nil).flatMap {
+      CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any]
+    }
+  }
+  static func place(_ data: Data) -> Any? { about(data)?[kCGImagePropertyGPSDictionary] }
+  static func size(_ data: Data) -> CGSize? {
+    guard let wide = about(data)?[kCGImagePropertyPixelWidth] as? Int,
+      let high = about(data)?[kCGImagePropertyPixelHeight] as? Int
+    else { return nil }
+    return CGSize(width: wide, height: high)
+  }
+}

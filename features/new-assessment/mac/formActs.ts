@@ -13,6 +13,8 @@ import type { FilesRead } from '../../../data-api/handouts.ts';
 import { holdPdf, readFiles } from '../../../data-api/handouts.ts';
 import type { PickedFile } from '../../../data-api/pickedFiles.ts';
 import { fileFrom, pagesFrom } from '../../../data-api/pickedFiles.ts';
+import { quizStartsOnPoints } from '../../../data-api/quizMaking.ts';
+import { quizOnForm } from '../../../data-api/quizOnForm.ts';
 import { readRubrics } from '../../../data-api/newAssessment.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { HandInAsked, WorkKind } from '../../../data-api/workAsked.ts';
@@ -42,6 +44,7 @@ import {
 import { withLeftOut } from '../model/together.ts';
 import type { FormShown } from './form.ts';
 import { readFormShown } from './form.ts';
+import { quizOpened } from './quizOn.ts';
 import { sayHandouts } from './work.ts';
 
 /** What the form is opened for. Each part is '' for none. */
@@ -53,22 +56,38 @@ export interface FormAsked {
   readonly competencies: readonly string[];
   readonly assigned: string;
   readonly due: string;
+  /** New Quiz. */
+  readonly isQuiz: boolean;
 }
+
+const startsQuiz = (classId: ClassId) => ({
+  quizScoring: quizStartsOnPoints(classId) ? ('points' as const) : ('competencies' as const),
+});
 
 /** Null for work that is no longer in the class. A new one opens on a blank rubric. */
 export function formOpened(asked: FormAsked): FormShown | null {
-  const { classId, edit, rubric, competencies, assigned, due } = asked;
+  const { classId, edit, rubric, competencies, assigned, due, isQuiz } = asked;
   const rubricId = readRubrics(classId).find(({ id }) => id === rubric)?.id ?? null;
-  const link = { rubricId, competencyIds: competencies.map(toCompetencyId), assigned, due };
+  const link = {
+    rubricId,
+    competencyIds: competencies.map(toCompetencyId),
+    assigned,
+    due,
+    ...(isQuiz && startsQuiz(classId)),
+  };
   const work: AssessmentId | null = edit ? assessmentIdNow(toAssessmentId(edit)) : null;
   const form = work ? openEdit(classId, work) : openForm(classId, link);
   if (!form) return null;
   holdForm(form);
+  quizOpened(form);
   sayHandouts('');
   return readFormShown();
 }
 
-export const formDropped = (): void => dropForm();
+export function formDropped(): void {
+  quizOnForm().drop();
+  dropForm();
+}
 
 type Changes = Partial<AssessmentDraft>;
 type Does = (draft: AssessmentDraft, text: string, classId: ClassId) => Changes;

@@ -42,17 +42,19 @@ final class NewAssessmentModel: Identifiable {
     var assigned = ""
     var due = ""
     var isAtClasses = false
+    var isQuiz = false
   }
 
   /// Nil for work that is no longer in the class.
   static func open(_ classId: Door.ClassId, _ asked: Asked, _ desk: Desk) async -> NewAssessmentModel? {
     let form = Rules.FormAsked(
       classId: classId, edit: asked.edit?.rawValue ?? "", rubric: asked.rubric?.rawValue ?? "",
-      competencies: asked.competencies.map(\.rawValue), assigned: asked.assigned, due: asked.due)
+      competencies: asked.competencies.map(\.rawValue), assigned: asked.assigned, due: asked.due,
+      isQuiz: asked.isQuiz)
     guard let shown = (try? await desk.door.rules.formOpened(form)) ?? nil else { return nil }
     let model = NewAssessmentModel(shown, asked, desk)
     // A new one opens on a blank rubric, with the keyboard still in the title.
-    if !shown.isEdit, shown.scoring.rubric == nil { await model.openBlank() }
+    if !shown.isEdit, !asked.isQuiz, shown.scoring.rubric == nil { await model.openBlank() }
     return model
   }
 
@@ -162,6 +164,9 @@ extension Desk {
     openForm(
       NewAssessmentModel.Asked(rubric: rubric, competencies: competencies, assigned: assigned, due: due))
   }
+
+  /// New Quiz: the same form, with a quiz on it.
+  func makeQuiz() { openForm(NewAssessmentModel.Asked(isQuiz: true)) }
 
   /// Opens the form on work to change. `atClasses`: at its classes, to copy it to another.
   func editAssessment(_ id: Door.AssessmentId, atClasses: Bool = false) {

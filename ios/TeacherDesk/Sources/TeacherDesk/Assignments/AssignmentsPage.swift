@@ -191,7 +191,7 @@ private struct MakeFirst: View {
 
   var body: some View {
     HStack(spacing: Look.space2) {
-      if mayMakeQuiz { Link("+ \(Labels.quiz)", destination: model.newQuiz).buttonStyle(.bordered) }
+      if mayMakeQuiz { Button("+ \(Labels.quiz)") { model.desk.makeQuiz() }.buttonStyle(.bordered) }
       Button("+ \(Labels.makeAssessment)") { model.desk.makeAssessment() }.buttonStyle(.borderedProminent)
     }
     .padding(.bottom, Look.space8)

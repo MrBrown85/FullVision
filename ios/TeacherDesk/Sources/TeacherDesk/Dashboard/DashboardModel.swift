@@ -82,7 +82,7 @@ final class DashboardModel {
     if let ask = first.ask {
       await openGrader(ask)
     } else if let quiz = first.quiz {
-      openAssignment(quiz)
+      openQuiz(quiz)
     } else {
       toInbox += 1
     }

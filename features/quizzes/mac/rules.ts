@@ -24,3 +24,18 @@ export {
 } from './acts.ts';
 export { quizConfirming, quizCounting, quizForEveryone, quizReopening, quizShowing, quizUpdating } from './asks.ts';
 export { quizNotice, readQuizLine, readQuizPage, readQuizTitle } from './page.ts';
+export {
+  quizAnswerTested,
+  quizBlankMade,
+  quizKeepingMine,
+  quizListDid,
+  quizPictureChosen,
+  quizPictureLimits,
+  quizPictureRefused,
+  quizQuestionDid,
+  quizQuestionRemoving,
+  quizSettingDid,
+  quizTakingOff,
+  quizWordingWanted,
+} from './makerActs.ts';
+export { readQuizMaker } from './makerShown.ts';

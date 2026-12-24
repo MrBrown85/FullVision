@@ -90,7 +90,8 @@ struct FormScoring: View {
         .labelsHidden()
         .fixedSize()
       }
-      FormNote(problem: model.problem(at: "points"))
+      .disabled(!model.shown.pointsSetBy.isEmpty)
+      FormNote(problem: model.problem(at: "points"), hint: model.shown.pointsSetBy)
     }
   }
 

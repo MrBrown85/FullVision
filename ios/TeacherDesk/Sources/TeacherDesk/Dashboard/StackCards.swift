@@ -61,7 +61,7 @@ struct StackCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       Button {
-        if says.isQuiz { row.page.openAssignment(says.assessmentId) } else { row.open(says.assessmentId) }
+        if says.isQuiz { row.page.openQuiz(says.assessmentId) } else { row.open(says.assessmentId) }
       } label: {
         face
       }

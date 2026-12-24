@@ -113,7 +113,6 @@ struct WorkToolbar: View {
 /// + New Assessment, and the other ways where there are any.
 private struct MakeWork: View {
   let model: AssignmentsModel
-  @Environment(\.openURL) private var openURL
 
   var body: some View {
     let (list, hasOthers) = (model.shown, model.page?.hasOthers == true)
@@ -122,7 +121,7 @@ private struct MakeWork: View {
       Group {
         if list.mayMakeQuiz || hasOthers {
           Menu("+ \(Labels.makeAssessment)") {
-            if list.mayMakeQuiz { Button(Labels.quiz) { openURL(model.newQuiz) } }
+            if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
             if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
           } primaryAction: {
             make()
