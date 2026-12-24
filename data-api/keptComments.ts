@@ -3,7 +3,8 @@
 import { may } from './access.ts';
 import { kept, keptForStudent } from './changes.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
-import { RubricComments } from './layer.ts';
+import './layer.ts';
+import { RubricComments } from '../shared/rubric-comments.ts';
 import { rubricOf } from './marking.ts';
 import type { Saved } from './marks.ts';
 

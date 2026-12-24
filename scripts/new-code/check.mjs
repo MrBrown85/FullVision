@@ -1,5 +1,5 @@
-// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, features/ and ui/ only; the
-// app in teacher/, teacher-mobile/, s/ and shared/ keeps its own checks.
+// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, features/ and ui/;
+// the app in teacher/, teacher-mobile/, s/ and shared/ keeps its own checks.
 //
 //   node scripts/new-code/check.mjs          everything, as a pull request runs it
 //   node scripts/new-code/check.mjs --fast   all but unused code, as an edit and a commit run it
@@ -61,7 +61,9 @@ export async function checkNewCode({ root: folder = REPO, fast = false } = {}) {
   if (!files.length) return [];
   const dirs = DIRS.filter(d => files.some(f => f.startsWith(d + '/')));
   const has = re => files.some(f => re.test(f));
-  const jobs = { Files: async () => structureProblems(root, files).join('\n') };
+  const jobs = {
+    Files: async () => structureProblems(root, files).join('\n'),
+  };
   if (has(/\.tsx?$/)) {
     jobs.Types = () => types(root, 'tsconfig.new-code.json');
     jobs.Lint = () =>

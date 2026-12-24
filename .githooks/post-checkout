@@ -1,0 +1,5 @@
+#!/bin/sh
+# git's third word is 1 for a branch or commit checked out, 0 for a file. post-merge is the one beside this file: a new
+# worktree is made with these hooks, and an older commit in it has none. A checkout or a new worktree never fails here.
+[ "$3" = 1 ] && [ -x "$(dirname "$0")/post-merge" ] && "$(dirname "$0")/post-merge"
+exit 0

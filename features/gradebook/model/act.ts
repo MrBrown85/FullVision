@@ -103,6 +103,18 @@ export function toldOf(cell: Pick<Cell, 'classId'>, words: string, door: Pick<Ac
   return change && { words, undoes: { change } };
 }
 
+/** Clears a score, and offers back what that changed. Nothing changed is nothing to say, and nothing to undo. */
+export function clearedBy(
+  cell: Cell,
+  clears: () => Saved,
+  door: Pick<Acts, 'lastChange' | 'readStudents'>,
+): { readonly saved: Saved; readonly told: Told | null } {
+  const before = door.lastChange(cell.classId);
+  const saved = clears();
+  const isChanged = door.lastChange(cell.classId) !== before;
+  return { saved, told: isChanged ? toldOf(cell, clearedWords(nameOf(cell, door)), door) : null };
+}
+
 /** A student's name, for what is said of their row or their score. */
 export const nameOf = (
   { classId, studentId }: Pick<Cell, 'classId' | 'studentId'>,
@@ -137,13 +149,14 @@ function inScores(cell: Cell, assessment: Assessment, key: string | null, door: 
 
 function clear(at: RowCell, row: Column, assessment: Assessment, door: Acts): Pressed {
   if (!door.hasScore(at)) return TAKEN;
-  const saved =
+  const clears = () =>
     assessment.scoring === 'points'
       ? door.typePoints(at, null)
       : assessment.scoring === 'complete'
         ? door.typeComplete(at, null)
         : door.typeRowLevel(at, row.rowId, null);
-  return { ...after(saved, false), told: saved.saved ? toldOf(at, clearedWords(nameOf(at, door)), door) : null };
+  const { saved, told } = clearedBy(at, clears, door);
+  return { ...after(saved, false), told };
 }
 
 /** A level or a mark saves at once and goes down. + and − stay. */

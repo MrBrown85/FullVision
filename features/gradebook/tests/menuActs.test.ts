@@ -37,7 +37,7 @@ function door(more: Partial<MenuActs> = {}): MenuActs {
     markBlankCells: vi.fn(() => 2),
     unmarkBlankCells: vi.fn(),
     readClassFigure: () => ({ text: '3.1', level: 3, word: '', fill: 0 }),
-    lastChange: () => toChangeId('change-3'),
+    lastChange: vi.fn(() => toChangeId('change-3')).mockReturnValueOnce(toChangeId('change-2')),
     ...more,
   };
 }

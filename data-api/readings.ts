@@ -4,8 +4,8 @@ import { readingLevel } from './benchmark.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import './layer.ts';
 import {
-  courseToday,
   DIBELS_CUTS,
   DIBELS_PERIOD_NAMES,
   dibelsAccuracy,
@@ -13,10 +13,10 @@ import {
   dibelsMazeAdjusted,
   dibelsPeriodFor,
   formatPoints,
-  getDibelsScore,
-  Grader,
-  loadDibelsScores,
-} from './layer.ts';
+} from '../shared/constants.ts';
+import { getDibelsScore, loadDibelsScores } from '../shared/data-dibels.ts';
+import { courseToday } from '../shared/data.ts';
+import { Grader } from '../shared/grader.ts';
 import type { Cell, Saved } from './marks.ts';
 import { refusal, save } from './marks.ts';
 import { undoably } from './typed.ts';

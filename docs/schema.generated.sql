@@ -1522,7 +1522,7 @@ table public.report_issue (rls on)
   student_count integer not null default 0
   created_at timestamp with time zone not null default now()
   constraint report_issue_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
-  constraint report_issue_form_check CHECK (((form IS NULL) OR ((jsonb_typeof(form) = 'object'::text) AND (COALESCE(jsonb_typeof((form -> 'front'::text)), ''::text) = 'array'::text))))
+  constraint report_issue_form_check CHECK (((form IS NULL) OR ((jsonb_typeof(form) = 'object'::text) AND ((COALESCE(jsonb_typeof((form -> 'front'::text)), ''::text) = 'array'::text) OR (COALESCE(jsonb_typeof((form -> 'one'::text)), ''::text) = 'object'::text)))))
   constraint report_issue_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.teacher(id) ON DELETE SET NULL
   constraint report_issue_paper_check CHECK ((paper = ANY (ARRAY['letter'::text, 'legal'::text])))
   constraint report_issue_pkey PRIMARY KEY (id)

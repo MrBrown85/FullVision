@@ -25,6 +25,8 @@ fi
 # The teacher app: its build packs the web's data layer with Node (npm ci first). Its screen tests wait on a real app,
 # and a slow CI Mac missed a wait in a different one each run: a test that fails runs once more.
 if [ "$APP" != students ]; then
+  # TeacherKit's own Swift for the door, which is never committed.
+  node ../scripts/door-swift.mjs
   xcodebuild test -project TeacherApp.xcodeproj -scheme TeacherApp -destination "platform=iOS Simulator,name=$NAME" \
     -derivedDataPath build -skipPackagePluginValidation -retry-tests-on-failure -test-iterations 2 -quiet "$@"
 fi

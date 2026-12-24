@@ -4,6 +4,8 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 **A change to any of this in today's app adds or edits its line here in the same pull request.**
 
+**Its tests:** `e2e/new-{sign-in,expired-sign-in,settings,help,report,icon-count,download-all-my-data,leaving,whole-app}.spec.js`, `features/{settings,help,report}/tests/*.ts`, `tests/sign-out-takes-back.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{SignIn,Settings,WholeApp,Report,IconCount,AllMyData,Leaving,Desk}*.swift`.
+
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. n/a: the Mac app has no such thing. Its menus are macOS's own (A4), one copy runs at a time (B6), an email's link opens in the browser (C10, C11, C14, D6), and Demo Mode has a store of its own, so opening it erases nothing (H2). Its Help is the help site, by Colin's answer 5 (G1 to G10), and it is no phone (J3). **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
 
 **Today's desktop app has no Settings page.** It has an account menu, a Help panel and the sign-in page. The page tabs, the student list and the sync dot are the frame's own and are not listed. Archiving, deleting, backing up and restoring a class belong to Class Settings.
@@ -16,7 +18,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
 | A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` | ✓   | ✓   | `ui` `renderDock`                |
 | A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   | ✓   | n/a | `ui` (after `_populateDockUser`) |
-| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   | ✓   | `ui` `openHelpFromMenu`          |
+| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   |     | `ui` `openHelpFromMenu`          |
 
 ## Sign Out
 
@@ -211,5 +213,5 @@ Colin answered the five questions on 2026-12-22 (`docs/decisions/2026-12-22-sett
 
 ## The Size of It
 
-- **Lines in the list:** 84, of which 6 are the phone's.
+- **Lines in the list:** 91, of which 6 are the phone's and need no tick. The web is to have the other 85, and 82 are ticked. 18 of those don't apply to the Mac, which is to have 67; 64 are ticked.
 - **Today's code:** roughly 5,400 lines. Thirteen files that do only this hold 3,953 (Download All My Data is 1,308 of them); the rest, about 1,450, is parts of `teacher/ui.ts` and `shared/supabase.ts`. The styles in `teacher/styles.css` and the help articles are not counted.

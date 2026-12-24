@@ -7,16 +7,13 @@ import { readAssessment } from './assessments.ts';
 import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import {
-  displayNameFirst,
-  getStudents,
-  Grader,
-  GraderWork,
-  GradeState,
-  QuizPiece,
-  takeBackIds,
-  takeBackReturn,
-} from './layer.ts';
+import './layer.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
+import { displayNameFirst } from '../shared/data-utilities.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { Grader, GraderWork } from '../shared/grader.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { dropChange, lastChange, remember } from './undo.ts';
@@ -126,7 +123,7 @@ export function returnGrade(cell: Cell): boolean {
 }
 
 /** Returns the drafts these students hold on the work. They are counted again first, so an answer given late returns what is
- * waiting now. Answers whether there was any. */
+ * waiting now. One on its way back stays returned. Answers whether there was any. */
 export function returnGrades(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean {
   if (!may(classId, 'edit') || !holdsGrades(classId)) return false;
   const waiting = GraderWork.draftsIn(classId, assessmentId, [...studentIds]);
