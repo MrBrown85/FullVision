@@ -369,6 +369,13 @@ for (const [width, font] of SIZES) {
       } else await next();
       await expect(nameShown(page)).toHaveText('Sam Blackwood');
       expect(await height()).toBe(tall);
+      await foot(page)
+        .getByRole('button', { name: /^Return(ed.*)?$/ })
+        .click();
+      await page.getByRole('menuitem', { name: 'Take Back' }).click();
+      await expect(message.getByRole('button', { name: 'Undo' })).toBeVisible();
+      expect(await height()).toBe(tall);
+      expect(await isClear()).toBe(true);
     });
 
   test(`a benchmark’s page stays as tall from student to student, ${width} wide, ${font} font`, async ({ page }) => {
