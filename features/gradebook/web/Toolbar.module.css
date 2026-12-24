@@ -11,10 +11,6 @@
   background: var(--surface);
 }
 
-.class {
-  max-width: 100%;
-}
-
 .more {
   flex: none;
   margin-left: auto;

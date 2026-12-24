@@ -7,7 +7,8 @@ import { WITHOUT_LIST } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { PickedKeeper } from './usePicked.tsx';
-import { useRosterPanel } from './useRosterPanel.ts';
+import { ListOpen, useRosterPanel } from './useRosterPanel.ts';
+import { ShownClass, useShownClass } from './useShownClass.ts';
 
 /** What is round every page: the top bar, the student list and Help. */
 export function Frame() {
@@ -16,11 +17,13 @@ export function Frame() {
   const list = useRosterPanel();
   const page = useLocation({ select: ({ pathname }) => pathname });
   const hasList = !WITHOUT_LIST.includes(page);
+  // The Dashboard keeps the class that was open until the next has loaded, and so does the list beside it.
+  const shownId = useShownClass(page === '/dashboard');
   const beside = hasList && (
     <>
-      {classId && (
+      {shownId && classId && (
         <div className={css['list']} data-open={list.isOpen}>
-          <Sidebar classId={classId} />
+          <Sidebar classId={shownId} picked={classId} />
         </div>
       )}
       {list.isOver && <div className={css['behind']} onPointerDown={list.close} />}
@@ -29,7 +32,9 @@ export function Frame() {
   return (
     <PickedKeeper>
       <Shell isListOpen={hasList ? list.isOpen : null} onToggleList={list.toggle} beside={beside} isWaiting={isWaiting}>
-        {classId ? <Outlet /> : <NoClasses />}
+        <ListOpen value={list.isOpen}>
+          <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
+        </ListOpen>
       </Shell>
     </PickedKeeper>
   );

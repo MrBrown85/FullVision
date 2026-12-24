@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import hidden from '../../../ui/Hidden.module.css';
 import type { Show } from '../model/waiting.ts';
 import { cleared } from '../model/filters.ts';
 import type { View } from '../model/gridColumns.ts';
@@ -52,7 +53,7 @@ export function Gradebook(props: Props) {
   };
   return (
     <div className={css['page']}>
-      <h1 className={css['title']}>Gradebook</h1>
+      <h1 className={hidden['heard']}>Gradebook</h1>
       <Toolbar {...props} view={view} onView={setView} onPreview={setPreview} />
       {page.empty ? (
         <EmptyPage text={page.empty.text}>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
-import { readClassProblem, readClassState } from '../../../data-api/classes.ts';
+import { readClassProblem, readClassState, showYear } from '../../../data-api/classes.ts';
 import { readCompetencies, readModules } from '../../../data-api/competencies.ts';
 import { readNewestFirst } from '../../../data-api/gradebook.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -17,7 +17,7 @@ import { chips, filteredWork, shownAssessments, shownStudents } from '../model/f
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
-import { FIRST_CHOICES, showYear } from '../model/sheet.ts';
+import { FIRST_CHOICES } from '../model/sheet.ts';
 import type { Show } from '../model/waiting.ts';
 import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
 import { readLink, useLink } from './useLink.ts';
@@ -28,7 +28,7 @@ function useChoices(classId: ClassId) {
   const [search, setSearch] = useState(FIRST_CHOICES.search);
   const [filters, setFilters] = useState<Filters>(() => linkedFilters(readLink(), classId, readCompetencies(classId)));
   const [chosen, setChosen] = useState<Show>(FIRST_CHOICES.show);
-  useLink(classId, filters.students);
+  useLink(classId, filters);
   return { order, setOrder, search, setSearch, filters, setFilters, chosen, setChosen };
 }
 

@@ -4,8 +4,8 @@ import { readPicker } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { openClass } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { ClassPicker } from '../../../ui/ClassPicker.tsx';
 import { FilterChips } from '../../../ui/FilterChips.tsx';
-import { Picker } from '../../../ui/Picker.tsx';
 import { SearchFilter } from '../../../ui/SearchFilter.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { hasFilters } from '../model/filters.ts';
@@ -49,16 +49,7 @@ export function Toolbar(props: {
   const filter = useRef<HTMLButtonElement>(null);
   return (
     <div className={css['bar']}>
-      <div className={css['class']}>
-        <Picker
-          label="Select course"
-          choices={classes}
-          chosen={classId}
-          onChoose={id => {
-            openClass(id).catch(reportError);
-          }}
-        />
-      </div>
+      <ClassPicker classes={classes} chosen={classId} open={openClass} />
       <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
       <Search page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
