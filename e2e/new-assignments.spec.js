@@ -26,7 +26,7 @@ test.describe('in Demo Mode', () => {
     await expect(cards(page).first()).toBeVisible();
   });
 
-  test('lists the class’s work in its module folders, with what each card says (A15 D3 D4 D7 D13 D14 D16 F1 F7)', async ({
+  test('lists the class’s work in its module folders, with what each card says (A15 D4 D7 D13 D14 D16 F1 F7)', async ({
     page,
   }) => {
     await expect(page).toHaveTitle('FullVision — Assignments');
@@ -212,7 +212,7 @@ test('a class’s page never shows another class’s work, and a class with none
   await expect(card(page, 'Haiku').getByRole('link')).toHaveAttribute('href', TODAYS + 'second&open=b2');
 
   await classes(page).selectOption('Third Class');
-  await expect(page.getByText('No Assessments Yet')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'No Assessments Yet' })).toBeVisible();
   await expect(page.getByText('Create your first assessment to start grading.')).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
 
@@ -252,8 +252,8 @@ test('an open card stays open, with the keyboard on it, when the server names ne
 
 const CID = 'e2e00000-0000-4000-8000-000000000001';
 
-/** A signed-in teacher's class, as this device kept it. */
-async function openSignedIn(page, parts, failing = false) {
+/** A signed-in teacher's class, as this device kept it. `server`: a script, and what it is given, that changes the stand-in server. */
+async function openSignedIn(page, parts, failing = false, server = null) {
   await mockAuth(page);
   await page.addInitScript(
     ([cid, course, student, kept, isFailing]) => {
@@ -266,8 +266,98 @@ async function openSignedIn(page, parts, failing = false) {
     },
     [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: 'e2e00000-0000-4000-8000-000000000002' }, parts, failing],
   );
+  if (server) await page.addInitScript(...server);
   await page.goto(NEW_APP + '/assignments');
 }
+
+test('counts work students send while the class is open, as the page opens and as a card does (D14)', async ({
+  page,
+}) => {
+  const LAB = 'e2e00000-0000-4000-8000-000000000004';
+  const ALICE = 'e2e00000-0000-4000-8000-000000000002';
+  await page.clock.install({ time: new Date('2026-10-16T19:00:00Z') });
+  await openSignedIn(page, {
+    assessments: [work(LAB, 'Lab')],
+    courseconfig: { student_page_enabled: true, return_grades: 'on_return', send_work: true },
+    'bundle-meta': { studentPage: true },
+  });
+  await expect(card(page, 'Lab')).toBeVisible();
+  await expect(card(page, 'Lab')).not.toContainText('To Grade');
+  await page.evaluate(
+    ([lab, alice]) => {
+      const { rpc } = window._supabase;
+      const at = '2026-10-16T18:00:00Z';
+      const sent = { id: 'e2e00000-0000-4000-8000-000000000007', assessment_id: lab, enrollment_id: alice, version: 1 };
+      const data = {
+        course: { send_work: true },
+        assessments: [{ id: lab, students_send: 'photos', group_work: 'each' }],
+        submissions: [
+          { ...sent, state: 'sent', sent_by: 'student', on_paper: false, sent_at: at, created_at: at, files: [] },
+        ],
+        uploads: [],
+      };
+      window._supabase.rpc = (name, params) =>
+        name === 'list_course_submissions_since' ? Promise.resolve({ data, error: null }) : rpc(name, params);
+    },
+    [LAB, ALICE],
+  );
+  await page.clock.fastForward(31_000);
+  await opener(page, 'Lab').click();
+  await expect(card(page, 'Lab')).toContainText('1 To Grade');
+});
+
+test('asks for a quiz’s answers once its class has come, though the page was open before it (D14)', async ({
+  page,
+}) => {
+  const QUIZ = 'e2e00000-0000-4000-8000-000000000004';
+  const holdClass = quiz => {
+    localStorage.setItem('fv-build-quizzes', '1');
+    localStorage.setItem('fv-build-quizCard', '1');
+    const { rpc } = window._supabase;
+    const released = new Promise(resolve => (window.__release = resolve));
+    const work = {
+      ...{ course: { send_work: true }, submissions: [], uploads: [] },
+      assessments: [{ id: quiz, students_send: 'nothing', group_work: 'each' }],
+    };
+    window._supabase.rpc = (name, params) => {
+      if (name === 'get_class_bundle') return released.then(() => rpc(name, params));
+      return name === 'list_course_submissions_since'
+        ? Promise.resolve({ data: work, error: null })
+        : rpc(name, params);
+    };
+  };
+  const askedFor = () =>
+    page.evaluate(() =>
+      window.__e2eRpcLog.filter(({ name }) => name === 'list_quiz').map(({ params }) => params.p_assessment_id),
+    );
+  const kept = {
+    assessments: [work(QUIZ, 'Tide Quiz')],
+    courseconfig: { student_page_enabled: true, return_grades: 'on_return', send_work: true },
+    'bundle-meta': { studentPage: true },
+  };
+  await openSignedIn(page, kept, false, [holdClass, QUIZ]);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true })).toBeVisible();
+  expect(await askedFor()).not.toContain(QUIZ);
+  await page.evaluate(() => window.__release());
+  await expect.poll(askedFor).toContain(QUIZ);
+});
+
+test('says aloud that the class is coming, then what came, each once (D26)', async ({ page }) => {
+  const holdClass = () => {
+    const { rpc } = window._supabase;
+    const released = new Promise(resolve => (window.__release = resolve));
+    window._supabase.rpc = (name, params) =>
+      name === 'get_class_bundle' ? released.then(() => rpc(name, params)) : rpc(name, params);
+  };
+  await openSignedIn(page, {}, false, [holdClass]);
+  // The words alone: not the buttons under them, and in one place that is there before they change.
+  const spoken = page.getByRole('main').getByRole('status');
+  await expect(spoken).toHaveText('Checking for updates…');
+  await spoken.evaluate(el => (el.dataset.same = 'yes'));
+  await page.evaluate(() => window.__release());
+  await expect(spoken).toHaveText(/^No Assessments Yet/);
+  await expect(spoken).toHaveAttribute('data-same', 'yes');
+});
 
 test('a folder closed is saved with the teacher’s settings, for every device (F9)', async ({ page }) => {
   const UNIT = 'e2e00000-0000-4000-8000-000000000003';
