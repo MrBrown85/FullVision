@@ -22,6 +22,9 @@ export const madeWork = (title: string, more: Partial<Assignment> = {}): Assignm
   coreCompetencies: [],
   together: null,
   counts: { missing: 0, toGrade: 0, toReturn: 0, returned: 0 },
+  categoryId: null,
+  seek: title.toLowerCase(),
+  isUngraded: false,
   ...more,
 });
 
