@@ -9,7 +9,7 @@ import { Owed } from './Owed.tsx';
 
 /** Who the student is, the work they owe, their grade, and Write Comments. */
 export function Header(props: { readonly shown: StudentPageShown; readonly commentsPage: string }) {
-  const { student, tags, figures } = props.shown;
+  const { student, tags, facts, figures } = props.shown;
   const { level, letter } = figures;
   return (
     <header className={css['header']}>
@@ -25,9 +25,15 @@ export function Header(props: { readonly shown: StudentPageShown; readonly comme
             ))}
           </div>
           <div className={css['facts']}>
-            {student.pronouns && <span>{student.pronouns}</span>}
-            {student.number && <StudentNumber number={student.number} />}
-            {figures.birthday && <span title={LABELS.birthday}>{figures.birthday}</span>}
+            {facts.map(({ kind, text }) =>
+              kind === 'number' ? (
+                <StudentNumber key={kind} number={text} />
+              ) : (
+                <span key={kind} title={kind === 'birthday' ? LABELS.birthday : undefined}>
+                  {text}
+                </span>
+              ),
+            )}
           </div>
         </div>
       </div>

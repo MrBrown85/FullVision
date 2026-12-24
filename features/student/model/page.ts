@@ -12,8 +12,8 @@ import type { StudentFigures } from '../../../data-api/studentPage.ts';
 import { readLastTab, readStudentFigures } from '../../../data-api/studentPage.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import type { StudentTag } from './header.ts';
-import { commentsAddress, pageAddress, tagsOf } from './header.ts';
+import type { StudentFact, StudentTag } from './header.ts';
+import { commentsAddress, factsOf, pageAddress, tagsOf } from './header.ts';
 import type { StudentPageLink, StudentTab, StudentTabId } from './tabs.ts';
 import { openTab, tabsOf } from './tabs.ts';
 
@@ -27,6 +27,8 @@ export interface StudentPageShown {
   readonly student: Student;
   /** Beside the name, in order. */
   readonly tags: readonly StudentTag[];
+  /** Under it, in order. */
+  readonly facts: readonly StudentFact[];
   readonly figures: StudentFigures;
   readonly tabs: readonly StudentTab[];
   readonly tab: StudentTabId;
@@ -67,6 +69,7 @@ function shownOf(classId: ClassId, studentId: StudentId, isWhole: boolean, link:
   return {
     student,
     tags: tagsOf(student.designations),
+    facts: factsOf(student, figures.birthday),
     figures: isWhole ? figures : { ...figures, ...knownGrade(figures) },
     tabs: tabsOf(figures, isWhole),
     tab: openTab({ tab, observation, last, hasWork: figures.work !== null, hadWork: hadWork === 'yes' }),

@@ -13,7 +13,7 @@ import { showYear } from '../data-api/classes.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { readStudents } from '../data-api/students.ts';
 import { readStudentFigures } from '../data-api/studentPage.ts';
-import { tagsOf } from '../features/student/model/header.ts';
+import { factsOf, tagsOf } from '../features/student/model/header.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
 import { LABELS } from '../features/student/model/labels.ts';
 import { tabsOf } from '../features/student/model/tabs.ts';
@@ -333,7 +333,7 @@ function rebuilt(cid, sid) {
     tags: tags.filter(({ code }) => code).map(tag => [`${tag.code} ${tag.words}`, tag.tip, tag.kind === 'low']),
     isIep: tags.some(({ kind }) => kind === 'iep'),
     isModified: tags.some(({ kind }) => kind === 'modified'),
-    facts: [student.pronouns, student.number, figures.birthday].filter(Boolean),
+    facts: factsOf(student, figures.birthday).map(({ text }) => text),
     owed: [missing, excused, late].map(titles => titles.join('\n') || null),
     level: level && [level.text, level.word, level.level],
     letter: letter && [letter.text, letter.percent],

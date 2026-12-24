@@ -1,6 +1,6 @@
 // What stands round a student's name, in order, and the pages of today's FullVision that open from there.
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { Designation } from '../../../data-api/students.ts';
+import type { Designation, Student } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
 
 /** low: a low-incidence designation. */
@@ -32,6 +32,16 @@ export function tagsOf(designations: readonly Designation[]): readonly StudentTa
     tags.push({ kind: 'modified', code: '', words: LABELS.modified, tip: '' });
   return tags;
 }
+
+export interface StudentFact {
+  readonly kind: 'pronouns' | 'number' | 'birthday';
+  readonly text: string;
+}
+const fact = (kind: StudentFact['kind'], text: string): StudentFact => ({ kind, text });
+
+/** The line under the name: those that are set, in order. */
+export const factsOf = ({ pronouns, number }: Student, birthday: string): readonly StudentFact[] =>
+  [fact('pronouns', pronouns), fact('number', number), fact('birthday', birthday)].filter(({ text }) => text);
 
 /** Write Comments in today's FullVision. */
 export const commentsAddress = (classId: ClassId, id: StudentId): string =>
