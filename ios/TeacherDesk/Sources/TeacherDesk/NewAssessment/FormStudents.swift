@@ -126,12 +126,13 @@ private struct TeamsPart: View {
       }
       if let count = teams.groupCount {
         HStack(spacing: Look.space2) {
-          Stepper("\(Labels.groupCount): \(Int(count))") {
+          Text("\(Labels.groupCount): \(Int(count))")
+          Stepper(Labels.groupCount) {
             does(.more)
           } onDecrement: {
             does(.fewer)
           }
-          .fixedSize()
+          .labelsHidden()
           Text(teams.sizes).foregroundStyle(Look.text2)
         }
       }

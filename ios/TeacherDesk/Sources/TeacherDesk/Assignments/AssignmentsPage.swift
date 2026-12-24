@@ -54,6 +54,7 @@ struct AssignmentsPage: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
+    .environment(\.isNarrowPage, size.width < 900)
     .background(WindowFound { window = $0 })
     .onChange(of: model.sheet) {
       guard let id = model.sheet else { return }
@@ -212,6 +213,11 @@ private struct NoMatch: View {
     }
     .padding(.vertical, Look.space12)
   }
+}
+
+extension EnvironmentValues {
+  /// Too narrow for a student's name, score, status and comment on one line.
+  @Entry var isNarrowPage = false
 }
 
 /// What opens over the page.
