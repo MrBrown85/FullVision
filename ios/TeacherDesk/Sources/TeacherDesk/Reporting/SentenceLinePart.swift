@@ -140,14 +140,15 @@ private struct SentenceLine: View {
 /// Return, or leaving it, keeps the change. Escape puts the sentence back.
 private struct EditSentence: View {
   @State var text: String
-  /// Nil for Escape.
+  private let was: String
+  /// Nil for Escape, and for words left as they were: newer ones may have come from another device.
   let done: (String?) -> Void
   @State private var isOver = false
   @FocusState private var hasKeyboard: Bool
 
   init(text: String, done: @escaping (String?) -> Void) {
     _text = State(initialValue: text)
-    self.done = done
+    (self.done, was) = (done, text)
   }
 
   var body: some View {
@@ -170,7 +171,7 @@ private struct EditSentence: View {
   private func end(_ typed: String?) {
     guard !isOver else { return }
     isOver = true
-    done(typed)
+    done(typed == was ? nil : typed)
   }
 }
 

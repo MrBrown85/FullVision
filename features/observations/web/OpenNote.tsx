@@ -18,6 +18,8 @@ export function OpenNote(props: {
   readonly classId: ClassId;
   readonly about?: About;
   readonly pressed?: Pressed | null;
+  /** What the empty box says, in place of its own hint. */
+  readonly hint?: string;
   readonly onEditStarters: () => void;
 }) {
   const { classId, about = NOBODY, pressed } = props;
@@ -40,6 +42,7 @@ export function OpenNote(props: {
       <NoteStrip
         classId={classId}
         writing={writing}
+        hint={props.hint}
         onEditStarters={props.onEditStarters}
         onFlag={flag}
         onFlagged={writing.focus}

@@ -49,10 +49,11 @@ private struct LineEditor: View {
   @State var text: String
   let save: (String) -> Void
   let close: () -> Void
+  private let was: String
   @FocusState private var hasKeyboard: Bool
 
   init(label: String, text: String, save: @escaping (String) -> Void, close: @escaping () -> Void) {
-    (self.label, self.save, self.close) = (label, save, close)
+    (self.label, self.save, self.close, was) = (label, save, close, text)
     _text = State(initialValue: text)
   }
 
@@ -67,8 +68,9 @@ private struct LineEditor: View {
     .onAppear { hasKeyboard = true }
   }
 
+  /// With nothing changed it only closes: a newer line may have come from another device.
   private func end() {
-    save(text)
+    if text != was { save(text) }
     close()
   }
 }

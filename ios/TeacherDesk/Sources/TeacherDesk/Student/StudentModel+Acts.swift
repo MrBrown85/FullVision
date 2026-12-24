@@ -138,6 +138,8 @@ extension StudentModel {
   func saveLevel() async {
     guard let typed = visit.setting, let id = student?.id else { return }
     let visit = visit
+    // Saved unchanged, it only closes: a newer one may have come from another device.
+    guard !typed.isLeftAsItWas else { return visit.setting = nil }
     do {
       let problem = try await rules.levelSaved(
         classId, studentId: id, id: typed.id, level: typed.level, reason: typed.reason)

@@ -640,3 +640,32 @@ test('signed in, a tab press asks again for what students sent, once it is old (
   await expect.poll(asks).toBe(2);
   await page.close();
 });
+
+test('a save the server refuses shows on the sync dot and nowhere else, and stays on the page (AC4)', async ({
+  browser,
+}) => {
+  const page = await signedIn(browser);
+  await page.goto(at({ id: SID, course: CID }));
+  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+  const dot = page.getByRole('navigation', { name: 'Main navigation' }).locator('button[aria-disabled]');
+  await expect(dot).toHaveAccessibleName('All changes saved');
+  await page.evaluate(() => {
+    const { rpc } = window._supabase;
+    window.refused = [];
+    window._supabase.rpc = async (name, params) => {
+      if (!JSON.stringify(params ?? {}).includes('Refused')) return rpc(name, params);
+      window.refused.push(name);
+      return { data: null, error: { message: 'no', code: '22023' }, status: 400 };
+    };
+  });
+  await page.getByRole('button', { name: 'Edit Student', exact: true }).click();
+  await page.getByLabel(/^Last Name/).fill('Refused');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dot).toHaveAttribute('aria-disabled', 'false');
+  await expect(dot).not.toHaveAccessibleName('All changes saved');
+  expect(await page.evaluate(() => window.refused.length)).toBeGreaterThan(0);
+  await expect(heading(page)).toContainText('Refused');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.close();
+});

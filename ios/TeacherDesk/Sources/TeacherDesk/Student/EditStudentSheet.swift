@@ -26,7 +26,8 @@ final class StudentEdited: Identifiable {
 
   func save(_ classId: Door.ClassId, _ desk: Desk) async {
     do {
-      problem = try await desk.door.rules.detailsSaved(classId, studentId: studentId, typed: typed)
+      problem = try await desk.door.rules.detailsSaved(
+        classId, studentId: studentId, typed: typed, from: choices.details)
       isDone = problem == nil
     } catch { problem = .notSaved }
   }
