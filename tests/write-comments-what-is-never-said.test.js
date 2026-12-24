@@ -115,13 +115,20 @@ it('offers “close to” only on six dated pieces (K40)', () => {
 
 it('is silent about marks that fell (K42)', () => {
   const place = at(LETTER, 'Noor');
-  setMarks(place, i => (i < 6 ? 4 : 2));
+  // Down within the term and since the last report, with one skill that stays strong enough to praise.
+  setMarks(place, (i, tag) => (tag === 't1' || i < 8 ? 4 : 2));
+  const tells =
+    /\b(fell|fall|fallen|drop|dropped|declin\w*|slip\w*|decreas\w*|lower|worse|down|since the last report|improved|rose|risen|grew|grown|stronger|climb\w*|used to)\b/i;
   for (const rows of pressed(place, 8)) {
     expect(rows.length).toBeGreaterThan(3);
-    expect(textOf(rows)).not.toMatch(
-      /\b(fell|fall|fallen|drop|dropped|declin\w*|slip\w*|decreas\w*|lower|worse|down|earlier|since|improved|used to)\b/i,
-    );
+    expect(textOf(rows)).not.toMatch(tells);
   }
+  // Nor is any sentence that says so offered as true of her: Generate takes only those.
+  const fitting = ['grade', 'bestPiece', 'strengths', 'nextStep'].flatMap(part =>
+    readBank(readDesk(place), { part, isAll: false, search: '' }, '').cases.flatMap(({ lines }) => lines),
+  );
+  expect(fitting.length).toBeGreaterThan(20);
+  expect(fitting.map(({ text }) => text).filter(text => tells.test(text))).toEqual([]);
 });
 
 it('with no skill to work from, the next step is the subject’s own and rests on nothing of the student’s (K49)', () => {
@@ -203,4 +210,17 @@ it('an IE comment’s problem is missing work, then no marks, then few marks, th
   expect(said[1]).toMatch(/no marks yet|none has a mark|not yet have a mark/);
   expect(said[2]).toMatch(/\b(one|1) of the 12\b/);
   expect(said[3]).toMatch(/below 50%/);
+});
+
+it('says “the work she has submitted” only when a fifth of the work or more is missing (K58)', () => {
+  const place = at(LETTER, 'Noor');
+  setMarks(place, (_, tag) => (tag === 't1' ? 4 : 3));
+  const isTold = missing => {
+    _cache.statuses[LETTER] = Object.fromEntries(missing.map(i => [`${place.studentId}:a${i}`, 'NS']));
+    changed();
+    const { cases } = readBank(readDesk(place), { part: 'strengths', isAll: false, search: 'she has submitted' }, '');
+    return cases.length > 0;
+  };
+  // Of twelve pieces.
+  expect([[0], [0, 2], [0, 2, 3]].map(isTold)).toEqual([false, false, true]);
 });

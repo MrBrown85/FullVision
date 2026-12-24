@@ -330,10 +330,14 @@ test('changing class saves what is being typed, puts the message away, and comes
   await expect(comment(page)).toContainText('He draws.');
 });
 
-test('nothing is drafted until the wording that says which topics are sensitive has come (K56)', async ({ page }) => {
-  await page.route(/bank-sets/, route => route.abort());
-  await openDemo(page);
-  await page.goto(`${NEW_APP}/reports?course=sci8&tab=questionnaire&student=st1`);
-  await expect(page.getByText('The sentence bank didn’t load.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Generate / })).toHaveCount(0);
+test.describe('with the course wording out of reach', () => {
+  test.use({ serviceWorkers: 'block' }); // it answers in place of the network
+
+  test('nothing is drafted until the wording that says which topics are sensitive has come (K56)', async ({ page }) => {
+    await page.route(/bank-sets/, route => route.abort());
+    await openDemo(page);
+    await page.goto(`${NEW_APP}/reports?course=sci8&tab=questionnaire&student=st1`);
+    await expect(page.getByText('The sentence bank didn’t load.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Generate / })).toHaveCount(0);
+  });
 });
