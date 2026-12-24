@@ -226,6 +226,10 @@ export function readListed(classId: ClassId, student: StudentId | null): WorkLis
 }
 
 /** The whole page, for what the teacher has asked of it. */
-export const readWorkList = keptAsked((classId: ClassId, asked: WorkAsked): WorkList =>
+export function readWorkList(classId: ClassId, asked: WorkAsked): WorkList {
+  return listNow(classId, asked);
+}
+
+const listNow = keptAsked((classId: ClassId, asked: WorkAsked): WorkList =>
   listOf(readListed(classId, asked.student), asked),
 );

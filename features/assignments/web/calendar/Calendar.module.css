@@ -2,6 +2,7 @@
   --weekend: 96px;
   --row: 24px;
   --head: 28px;
+  --bar-none: color-mix(in srgb, var(--text-3) 60%, var(--surface));
 
   padding: var(--space-3) var(--space-3) var(--space-6);
   color-scheme: light dark;
@@ -216,9 +217,9 @@ button.number:hover {
 }
 
 .lanes > * {
-  --bar-tint: color-mix(in srgb, var(--bar, var(--text-3)) 24%, var(--surface));
-  --bar-stripe: color-mix(in srgb, var(--bar, var(--text-3)) 9%, var(--surface));
-  --bar-ink: color-mix(in srgb, var(--bar, var(--text-3)) 65%, var(--text));
+  --bar-tint: color-mix(in srgb, var(--bar, var(--bar-none)) 24%, var(--surface));
+  --bar-stripe: color-mix(in srgb, var(--bar, var(--bar-none)) 9%, var(--surface));
+  --bar-ink: color-mix(in srgb, var(--bar, var(--bar-none)) 65%, var(--text));
 }
 
 .piece {
@@ -251,7 +252,7 @@ button.number:hover {
 
 .bar[data-start] {
   margin-left: 2px;
-  border-left: 3px solid var(--bar, var(--text-3));
+  border-left: 3px solid var(--bar, var(--bar-none));
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
 
@@ -263,7 +264,7 @@ button.number:hover {
 
 .bar[data-end='open'] {
   margin-right: 2px;
-  border-right: 2px dashed var(--bar, var(--text-3));
+  border-right: 2px dashed var(--bar, var(--bar-none));
 }
 
 .bar:hover {
@@ -336,7 +337,7 @@ button.number:hover {
 
 .ghost {
   height: var(--row);
-  border: 1px dashed var(--bar, var(--text-3));
+  border: 1px dashed var(--bar, var(--bar-none));
   border-radius: var(--radius-sm);
 }
 
@@ -480,9 +481,9 @@ button.number:hover {
   flex: none;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--bar, var(--text-3));
+  border: 2px solid var(--bar, var(--bar-none));
   border-radius: var(--radius-xs);
-  background: var(--bar, var(--text-3));
+  background: var(--bar, var(--bar-none));
 }
 
 .swatch[data-open] {
@@ -510,7 +511,7 @@ button.number:hover {
 
 .keySwatch {
   border: 0;
-  background: color-mix(in srgb, var(--text-3) 24%, var(--surface));
+  background: color-mix(in srgb, var(--bar-none) 24%, var(--surface));
 }
 
 .keySwatch[data-look='none'] {
