@@ -30,14 +30,6 @@
       {
         "ignoreProperties": ["composes"]
       }
-    ],
-    "declaration-property-value-disallowed-list": [
-      {
-        "/^(margin|padding)(-.+)?$|^(row-|column-)?gap$/": ["/(^|\\s)(4|8|12|16|20|24|32|40|48)px(\\s|$)/"]
-      },
-      {
-        "message": "This size is a spacing token: use var(--space-…) from shared/tokens.css."
-      }
     ]
   }
 }

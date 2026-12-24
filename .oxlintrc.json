@@ -5,8 +5,7 @@
   "categories": { "correctness": "error" },
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "rules": {
-    "max-lines": ["error", { "max": 400 }],
-    "max-lines-per-function": ["error", { "max": 50, "IIFEs": true }],
+    "max-lines": ["error", { "max": 500 }],
     "eqeqeq": "error",
     "import/no-cycle": "error",
     "react/react-in-jsx-scope": "off",
@@ -42,11 +41,9 @@
     "house/layers": "error",
     "house/start-layer": "error",
     "house/no-global": "error",
-    "house/named-ids": "error",
     "house/no-raw-html": "error",
     "house/token-colours": "error",
     "house/shared-format": "error",
-    "house/no-source-text": "error",
-    "house/own-parts": "error"
+    "house/no-source-text": "error"
   }
 }

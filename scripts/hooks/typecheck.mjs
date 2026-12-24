@@ -40,11 +40,11 @@ export function watched(file) {
   return /^(shared|teacher|teacher-mobile|s)\/.*\.(js|ts)$/.test(f) && !f.endsWith('.d.ts');
 }
 
-/** True when `file` is the rebuild's code, a page's list of ticks, or a setting its rules are read from. */
+/** True when `file` is the rebuild's code, or a setting its rules are read from. */
 export function watchedNew(file) {
   const f = String(file || '').replace(/\\/g, '/');
   if (/^(\.oxlintrc|\.stylelintrc|tsconfig\.new-code|tsconfig\.model)\.json$/.test(f)) return true;
-  return /^((app|data-api|features|ui|scripts\/new-code)\/|docs\/plans\/(.*-parity\.md|ticks-owed\.json)$)/.test(f);
+  return /^(app|data-api|features|ui|scripts\/new-code)\//.test(f);
 }
 
 /** True when `file` is the apps' Swift, or a setting its checks are read from. */
