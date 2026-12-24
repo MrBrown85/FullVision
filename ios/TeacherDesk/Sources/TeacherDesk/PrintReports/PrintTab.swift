@@ -67,7 +67,7 @@ struct PrintTab: View {
       if let state = model.state { CanvasHead(state: state, model: model, isNarrow: isNarrow) }
       ZStack {
         CanvasShown(canvas: model.canvas)
-          .opacity(model.state == nil || isEmpty ? 0 : 1)
+          .opacity(isEmpty ? 0 : 1)
           .accessibilityHidden(isEmpty)
         if model.hasFailed {
           NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) { Task { await model.open() } }

@@ -15,10 +15,15 @@ function useRoom(pane: Pane) {
   useEffect(() => {
     const at = pane.current;
     if (!at) return undefined;
-    const watch = new ResizeObserver(([entry]) => {
-      if (entry) setRoom({ width: entry.contentRect.width, height: at.clientHeight - 2 * EDGE });
-    });
+    const measure = () => {
+      const { paddingLeft, paddingRight } = getComputedStyle(at);
+      const width = at.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+      setRoom({ width, height: at.clientHeight - 2 * EDGE });
+    };
+    const watch = new ResizeObserver(measure);
     watch.observe(at);
+    // Not left to the watch alone: Safari's engine says nothing of a page it isn't showing yet, and the Mac app opens on one.
+    measure();
     return () => watch.disconnect();
   }, [pane]);
   return room;

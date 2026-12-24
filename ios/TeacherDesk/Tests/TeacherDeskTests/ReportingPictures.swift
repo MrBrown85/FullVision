@@ -19,11 +19,13 @@ extension GradebookPictures {
     let (page, _) = try await comments(look)
     defer { page.close() }
     let name = look == .aqua ? "light" : "dark"
-    try await page.shows(Rules.ReportingLabels.generate)
+    try await page.shows(Rules.ReportingLabels.teacherComment)
     try await Task.sleep(for: .seconds(2))
     try take(page.spoken.window, "comments-\(name)")
     for box in ["Grade", "Best Piece", "Strength", "Observations", "Next Step", "For the Class"] {
-      if let title = page.spoken.words.first(where: { $0.hasPrefix(box) }) { try? page.spoken.press(title) }
+      let title = page.spoken.words.first { $0.hasPrefix("\(box),") }
+      if let title { try? page.spoken.press(title) }
+      try await Task.sleep(for: .milliseconds(300))
     }
     try await Task.sleep(for: .seconds(2))
     try take(page.spoken.window, "comments-open-\(name)")
@@ -32,7 +34,7 @@ extension GradebookPictures {
   @Test(.enabled(if: folder != nil)) func takesWriteCommentsNarrow() async throws {
     let (page, _) = try await comments(.aqua, width: 1000)
     defer { page.close() }
-    try await page.shows(Rules.ReportingLabels.generate)
+    try await page.shows(Rules.ReportingLabels.teacherComment)
     try await Task.sleep(for: .seconds(2))
     try take(page.spoken.window, "comments-narrow")
   }
@@ -74,9 +76,29 @@ extension GradebookPictures {
     let pages = try await web.takeSnapshot(configuration: nil)
     let data = try #require(pages.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
     try write(data, "print-pages-\(name)")
-    try page.spoken.press(Rules.PrintReportsLabels.printReports)
-    try await Task.sleep(for: .seconds(4))
-    if let box = page.spoken.window.attachedSheet { try take(box, "print-box-\(name)") }
+  }
+
+  @Test(.enabled(if: folder != nil)) func takesThePrintBox() async throws {
+    let desk = try await PageInWindow.demoDesk(try OneMac())
+    let sci8 = Door.ClassId(rawValue: "sci8")
+    let model = PrintReportsModel(desk, sci8, report: try await desk.door.readReportShown(sci8))
+    let pages = PageInWindow(desk, showing: CanvasShown(canvas: model.canvas), size: NSSize(width: 900, height: 900))
+    defer { pages.close() }
+    await model.open()
+    try await until { model.state?.line.isEmpty == false }
+    await model.print(in: PrintPanel { _, _ in false })
+    try await until { (model.state?.box?.pages ?? 0) > 0 }
+    let box = PageInWindow(
+      desk, showing: ReportsPrintBox(model: model) { _ in }, size: NSSize(width: 900, height: 640))
+    try await Task.sleep(for: .seconds(3))
+    try take(box.spoken.window, "print-box")
+    box.close()
+    await model.canvas.does("chooseWork")
+    try await until { model.state?.choosing != nil }
+    let work = PageInWindow(desk, showing: ChooseWork(model: model), size: NSSize(width: 560, height: 620))
+    try await Task.sleep(for: .seconds(1))
+    try take(work.spoken.window, "print-choose")
+    work.close()
   }
 
   private func webView(in view: NSView?) -> WKWebView? {

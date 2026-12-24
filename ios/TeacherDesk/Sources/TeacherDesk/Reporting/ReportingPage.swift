@@ -91,7 +91,6 @@ struct ReportingBar<Tools: View>: View {
       .fixedSize()
       .help(desk.isPrintingReports ? Labels.printReportsTip : Labels.writeCommentsTip)
       tools
-      Spacer(minLength: 0)
     }
     .frame(minHeight: 26)
     .padding(.horizontal, Look.space3)
