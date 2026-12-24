@@ -201,7 +201,10 @@ test.describe('in Demo Mode', () => {
   test('Back finds a class by the id it had before the server named it, with another class open since', async ({
     page,
   }) => {
-    await page.evaluate(() => window._onCourseCreated({ localId: 'sci8' }, 'e2e00000-0000-4000-8000-000000000020'));
+    await page.evaluate(() => {
+      const { entryId } = window._registerPendingCreate('sci8', 'course', 'sci8', 'create_course');
+      window._onCreateLanded(entryId, 'e2e00000-0000-4000-8000-000000000020');
+    });
     await expect(rows(page).first()).toBeVisible();
     await button(page, 'Account menu').click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
