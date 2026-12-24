@@ -27,6 +27,7 @@ final class ObservationsModel {
   /// Who was flagged from it, said once it has closed.
   private(set) var flagged: (students: [Door.Student], words: String)?
   @ObservationIgnored private var isOpening = false
+  @ObservationIgnored private var hasAskedForOlder = false
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
@@ -36,11 +37,19 @@ final class ObservationsModel {
   func read() async {
     let rules = desk.door.rules
     if typeNames.isEmpty { await readTypes(rules) }
+    await askForOlder()
     let none = Rules.NoteFilters(
       search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
     let asked = Rules.FeedAsked(limit: limit, uncovered: Array(uncovered), filters: none)
     guard let now = try? await rules.readObservations(classId, asked: asked), !Task.isCancelled else { return }
     if shown != now { shown = now }
+  }
+
+  /// Asks for the older notes this Mac may lack, once each visit, when the class is here (web/useFeed.ts, useOlder).
+  private func askForOlder() async {
+    guard !hasAskedForOlder, (try? await desk.door.readClassState(classId)) == .here, !Task.isCancelled else { return }
+    hasAskedForOlder = true
+    try? await desk.door.askForOlder(classId)
   }
 
   /// A card has its type's id. The names are Add Observation's.
@@ -60,7 +69,7 @@ final class ObservationsModel {
 
   func showMore() { limit += Self.step }
 
-  /// Asks again for a class, or its older notes, that didn't load.
+  /// Asks again for a class, or its older notes, that didn't load: the door's own Try Again asks for both.
   func tryAgain() async { try? await desk.door.trySavingAgain() }
 
   // MARK: Add Observation

@@ -124,6 +124,72 @@ struct ObservationsTests {
     #expect(!page.has("Didn’t Load"))
   }
 
+  // Once each visit, not on a redraw, and again on Try Again. The class asks for itself once as it loads.
+  @Test func olderNotesAreAskedForOnceEachVisit() async throws {
+    try serve([], total: 600)
+    refuseOlder()
+    let desk = try await mac.signedIn()
+    try await until { asks == 1 && !desk.isLocked }
+    let page = ObservationsInWindow(desk)
+    defer { page.close() }
+    try await until { asks == 2 }
+    // Never that there are none, while older ones are owed.
+    try await page.shows("Observations Didn’t Load")
+    #expect(!page.has("No Observations Yet"))
+    page.model?.showMore()
+    await desk.shown()
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(asks == 2)
+    desk.place = .page(.gradebook)
+    try await until { !page.has("Didn’t Load") }
+    desk.place = .page(.observations)
+    try await until { asks == 3 }
+    try await page.shows("Observations Didn’t Load")
+    try answerOlder()
+    try page.spoken.press(Labels.tryAgain)
+    try await page.shows("Long ago.")
+    #expect(asks > 3)
+  }
+
+  @Test func olderNotesWaitForTheClass() async throws {
+    try serve([], hasOther: true)
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    try await page.shows("No Observations Yet")
+    try serve([Note("The newest.")], hasOther: true, total: 600)
+    try answerOlder()
+    mac.server.hold("get_class_bundle")
+    let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
+    let opening = Task { await page.desk.openClass(next) }
+    try await until { page.desk.classId == next && page.model?.classId == next }
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(asks == 0)
+    mac.server.letGo("get_class_bundle")
+    await opening.value
+    try await page.shows("Long ago.")
+  }
+
+  @Test func olderNotesOfTheLastClassNeverShowOnTheNext() async throws {
+    try serve([Note("The newest.")], hasOther: true, total: 600)
+    try answerOlder()
+    mac.server.hold("get_observations")
+    let page = try await ObservationsInWindow.signedIn(mac)
+    defer { page.close() }
+    try await page.shows("The newest.")
+    let first = try #require(page.desk.classId)
+    try serve([Note("Only in the second.")], hasOther: true)
+    await page.desk.openClass(try #require(page.desk.classes.map(\.id).first { $0 != first }))
+    try await page.shows("Only in the second.")
+    mac.server.letGo("get_observations")
+    let model = ObservationsModel(page.desk, first)
+    try await until {
+      await model.read()
+      return model.cards.contains { $0.text == "Long ago." }
+    }
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(page.has("Only in the second.") && !page.has("Long ago.") && !page.has("The newest."))
+  }
+
   @Test func anotherClassShowsNothingOfTheLast() async throws {
     try serve([Note("Only in the first.")], hasOther: true)
     let page = try await ObservationsInWindow.signedIn(mac)
@@ -187,23 +253,38 @@ struct ObservationsTests {
     }
   }
 
-  /// The stand-in server's class with these notes, each about the next of its students.
-  private func serve(_ notes: [Note], hasOther: Bool = false) throws {
+  /// The stand-in server's class with these notes, each about the next of its students. `total` when it has older ones.
+  private func serve(_ notes: [Note], hasOther: Bool = false, total: Int? = nil) throws {
     let one = try OneClassChanged()
-    let students = one.list("students").compactMap { $0["enrollment_id"] }
-    let start = Date(timeIntervalSince1970: 1_796_148_000)
-    let rows: [[String: Any]] = notes.enumerated().map { index, note in
-      let time = start.addingTimeInterval(Double(note.minute) * 60).ISO8601Format()
-      return [
-        "id": String(format: "0b000000-0000-4000-8000-%012d", index), "body": note.text, "sentiment": note.type,
-        "created_at": time, "observed_at": time, "enrollment_ids": [students[index % students.count]],
-      ]
-    }
+    let rows = try rows(notes)
     let kept = try Data(contentsOf: OneMac.pack.appending(path: "answers.json"))
     let answers = try #require(JSONSerialization.jsonObject(with: kept) as? [String: Any])
     var bundle = try #require(answers["get_class_bundle"] as? [String: Any])
-    bundle["observations"] = ["observations": rows, "follow_ups": [Any](), "total": rows.count] as [String: Any]
+    let served: [String: Any] = ["observations": rows, "follow_ups": [Any](), "total": total ?? rows.count]
+    bundle["observations"] = served
     mac.server.answer("get_class_bundle", bundle)
     mac.server.answer("list_teacher_courses", [one.course] + (hasOther ? [one.another(2, "Another Class")] : []))
+  }
+
+  private func rows(_ notes: [Note], from: Int = 0) throws -> [[String: Any]] {
+    let students = try OneClassChanged().list("students").compactMap { $0["enrollment_id"] }
+    let start = Date(timeIntervalSince1970: 1_796_148_000)
+    return notes.enumerated().map { index, note in
+      let time = start.addingTimeInterval(Double(note.minute) * 60).ISO8601Format()
+      return [
+        "id": String(format: "0b000000-0000-4000-8000-%012d", from + index), "body": note.text,
+        "sentiment": note.type, "created_at": time, "observed_at": time,
+        "enrollment_ids": [students[index % students.count]],
+      ]
+    }
+  }
+
+  /// How often the server was asked for older notes.
+  private var asks: Int { mac.server.count("get_observations") }
+  private func refuseOlder() { mac.server.refuse("get_observations", 500, #"{"message":"Failed to fetch"}"#) }
+  private func answerOlder() throws {
+    mac.server.allow("get_observations")
+    let older = try rows([Note("Long ago.", minute: -9000)], from: 900)
+    mac.server.answer("get_observations", ["observations": older, "follow_ups": [Any](), "has_more": false])
   }
 }
