@@ -9,6 +9,7 @@ import {
   formatFactor,
   formatShortDate,
   getAssessmentWeight,
+  getAssessments,
   getAssignedAssessments,
   getCategories,
   getRubricById,
@@ -134,6 +135,9 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
 export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
   listOf(getAssignedAssessments(classId)).map(piece => toAssessment(classId, piece)),
 );
+
+/** How many there are, with the drafts `readAssessments` leaves out. */
+export const readAssessmentCount = kept((classId: ClassId): number => listOf(getAssessments(classId)).length);
 
 export const readAssessment = kept(
   (classId: ClassId, assessmentId: AssessmentId): Assessment | null =>

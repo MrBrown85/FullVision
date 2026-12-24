@@ -17,8 +17,10 @@ extension Rules {
   public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
+  public typealias ClassState = Door.ClassState
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias Designation = Door.Designation
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -43,7 +45,11 @@ extension Rules {
   public typealias StarterId = Door.StarterId
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
+  public typealias StudentDetail = Door.StudentDetail
   public typealias StudentId = Door.StudentId
+  public typealias StudentRefusal = Door.StudentRefusal
+  public typealias StudentRow = Door.StudentRow
+  public typealias StudentSort = Door.StudentSort
   public typealias TagGroup = Door.TagGroup
   public typealias TagId = Door.TagId
   public typealias TrendPoint = Door.TrendPoint
@@ -90,6 +96,11 @@ extension Rules {
     public let level: Double
     public let levelName: String
     public let move: ReadingMove?
+  }
+
+  public struct BlockChoice: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
   }
 
   public struct Box: Decodable, Hashable, Sendable {
@@ -194,6 +205,11 @@ extension Rules {
     public let fill: Double
   }
 
+  public struct ClassTab: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+  }
+
   public struct CompletionPart: Decodable, Hashable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
       case complete
@@ -216,6 +232,12 @@ extension Rules {
     public let text: String
     public let done: String
     public let failed: String
+  }
+
+  public struct DesignationCell: Decodable, Hashable, Sendable {
+    public let others: [Designation]
+    public let needsIep: Bool
+    public let isModified: Bool
   }
 
   public struct DotShown: Decodable, Hashable, Sendable {
@@ -487,6 +509,11 @@ extension Rules {
     }
   }
 
+  public struct Places: Decodable, Hashable, Sendable {
+    public let all: [String]
+    public let shown: [String]
+  }
+
   public struct Pressed: Decodable, Hashable, Sendable {
     public let isTaken: Bool
     public let box: Box?
@@ -622,6 +649,17 @@ extension Rules {
   public struct ReadingShown: Decodable, Hashable, Sendable {
     public let windows: [WindowShown]
     public let moves: MovesShown?
+  }
+
+  public struct Refused: Codable, Hashable, Sendable {
+    public var what: StudentDetail?
+    public var reason: StudentRefusal
+    public var over: String
+    public init(what: StudentDetail?, reason: StudentRefusal, over: String) {
+      self.what = what
+      self.reason = reason
+      self.over = over
+    }
   }
 
   public struct ReportTyped: Decodable, Hashable, Sendable {
@@ -834,6 +872,12 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public struct StudentBox: Decodable, Hashable, Sendable, Identifiable {
+    public let id: StudentDetail
+    public let head: String
+    public let says: String
+  }
+
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -841,6 +885,20 @@ extension Rules {
     public let levelName: String
     public let move: ReadingMove?
     public let student: Student
+  }
+
+  public struct StudentTab: Decodable, Hashable, Sendable {
+    public enum Shows: String, Codable, CaseIterable, Sendable {
+      case notLoaded = "not loaded"
+      case addStudents = "add students"
+      case table
+    }
+    public let shows: Shows
+    public let canChange: Bool
+    public let rows: [StudentRow]
+    public let places: Places
+    public let note: String
+    public let says: String
   }
 
   public struct StudentsListed: Decodable, Hashable, Sendable {
@@ -1014,6 +1072,57 @@ extension Rules {
     public static let record = "Record an Observation"
   }
 
+  public enum ClassSettingsLabels {
+    public static let classSettings = "Class Settings"
+    public static let classes = "Classes"
+    public static let newClass = "+ New Class"
+    public static let archived = "Archived"
+    public static let restore = "Restore from Backup"
+    public static let openGradebook = "Open Gradebook"
+    public static let classActions = "Class Actions"
+    public static let classActionsTip = "Class Actions, in Today’s FullVision"
+    public static let loading = "Loading this class…"
+    public static let offline = "This class needs a connection to open the first time after the update."
+    public static let failed = "This Class Didn’t Load"
+    public static let tryAgain = "Try Again"
+    public static let tryingAgain = "Trying Again…"
+    public static let notBuilt = "This tab isn’t in the new FullVision yet."
+    public static let openInToday = "Open It in Today’s FullVision"
+    public static let classDetails = "Class Details"
+    public static let className = "Class Name"
+    public static let gradeLevel = "Grade Level"
+    public static let none = "None"
+    public static let changeInToday = "Change in Today’s FullVision"
+    public static let block = "Block"
+    public static let otherBlock = "Other Block or Group"
+    public static let otherBlockExample = "Other, e.g. Lunch club"
+    public static let description = "Description"
+    public static let descriptionExample = "Optional course description…"
+    public static let lateWork = "Late Work Policy"
+    public static let lateWorkExample = "e.g. Late assignments lose 10% per day, up to 3 days."
+    public static let lateWorkHint = "Optional. Printed reports with a Score Distribution block show it."
+    public static let needsName = "A class needs a name."
+    public static let cantChange = "This class can’t be changed."
+    public static let findStudent = "Find a Student"
+    public static let clearSearch = "Clear Search"
+    public static let scrollSideways = "Scroll sideways for more columns."
+    public static let importRoster = "Import Roster"
+    public static let addStudent = "Add Student"
+    public static let addYourStudents = "Add Your Students"
+    public static let aboutLists = "A class list from MyEducation BC goes in as it is, and so does any spreadsheet saved as CSV."
+    public static let getList = "Get a Class List From MyEducation BC"
+    public static let noStudents = "No students in this class yet."
+    public static let designations = "Designations"
+    public static let addDesignation = "Add a designation"
+    public static let remove = "Remove"
+    public static let iep = "IEP"
+    public static let modified = "MOD"
+    public static let ell = "ELL"
+    public static let englishLearner = "English language learner"
+    public static let needsFirstName = "First name is required."
+    public static let notSaved = "The change was not saved. Try again."
+  }
+
   public enum GradebookLabels {
     public static let scores = "Scores"
     public static let competencies = "Competencies"
@@ -1146,6 +1255,8 @@ extension Rules {
 /// Every rule a screen asks for, by its own name. What each does is said there.
 extension Rules {
   public func averageCardAt(_ classId: ClassId, assessmentId: AssessmentId) async throws -> AverageCardShown? { try await ask("averageCardAt", classId, assessmentId) }
+  public func blockChoices() async throws -> [BlockChoice] { try await ask("blockChoices") }
+  public func blockChosen(_ block: String, typedBeside: String) async throws -> String { try await ask("blockChosen", block, typedBeside) }
   public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
@@ -1153,8 +1264,9 @@ extension Rules {
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
-  public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
-  public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func classLine(_ of: ClassDetails, state: ClassState) async throws -> String { try await ask("classLine", of, state) }
+  public func classTabs() async throws -> [ClassTab] { try await ask("classTabs") }
+  public func designationCell(_ of: StudentRow) async throws -> DesignationCell { try await ask("designationCell", of) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
@@ -1165,6 +1277,7 @@ extension Rules {
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func longestBlock() async throws -> Double { try await ask("longestBlock") }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
@@ -1173,19 +1286,27 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func otherBlock(_ block: String) async throws -> String { try await ask("otherBlock", block) }
+  public func readClassHeader(_ classId: ClassId) async throws -> String { try await ask("readClassHeader", classId) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func readStudentTab(_ classId: ClassId, order: StudentSort, all: [String], shown: [String], find: String) async throws -> StudentTab { try await ask("readStudentTab", classId, order, all, shown, find) }
+  public func refusalSays(_ reasons: [StudentRefusal]) async throws -> String { try await ask("refusalSays", reasons) }
+  public func refusalsAfter(_ refusals: [Refused], row: StudentRow, what: StudentDetail?, reason: StudentRefusal?) async throws -> [Refused] { try await ask("refusalsAfter", refusals, row, what, reason) }
+  public func refusalsLeft(_ refusals: [Refused], row: StudentRow) async throws -> [Refused] { try await ask("refusalsLeft", refusals, row) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func says(_ what: String, of: StudentRow) async throws -> String { try await ask("says", what, of) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func studentBoxes() async throws -> [StudentBox] { try await ask("studentBoxes") }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }

@@ -8,6 +8,7 @@
 | `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
 | `readClassState` (`classes.ts`)                              | Whether a class has loaded, for every page. Only `here` and `offline` let one say there is none; the other three can't     |
 | `classDetails.ts`                                            | Every class, archived ones too, read without opening it: its details, and saving what is typed there                       |
+| `classStudents.ts`                                           | The students in Class Settings' table, and changing one's details and designations                                         |
 | `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
 | `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |

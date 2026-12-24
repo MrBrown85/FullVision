@@ -192,7 +192,14 @@ export {
   wholePercent,
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
-export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
+export {
+  _AVATAR_COLORS,
+  BC_DESIGNATIONS,
+  designationInfo,
+  isScoreEntered,
+  PROF_CODES,
+  PRONOUNS_OPTIONS,
+} from '../shared/constants.ts';
 export {
   CORE_COMPETENCIES,
   DIBELS_LEVELS,
@@ -216,7 +223,7 @@ export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT }
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
-export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -265,7 +272,7 @@ export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflec
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { _saveScoresOnce } from '../shared/data-local-copies.ts';
-export { getStudents } from '../shared/data-roster.ts';
+export { getStudents, saveStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
   getCompletionMark,
@@ -289,6 +296,7 @@ export {
   displayName,
   displayNameFirst,
   formatShortDate,
+  fullName,
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';

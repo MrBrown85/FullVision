@@ -23,7 +23,7 @@
 }
 
 .new {
-  composes: outline from '../../../ui/Button.module.css';
+  composes: tinted from '../../../ui/Button.module.css';
 }
 
 .lists {
@@ -123,5 +123,12 @@
     max-height: 40vh;
     border-right: 0;
     border-bottom: 1px solid var(--divider-subtle);
+  }
+}
+
+/* Forced colours take the chosen class's fill away. A line down its side: the outline is the keyboard's. */
+@media (forced-colors: active) {
+  .row[aria-current] {
+    border-left: 2px solid Highlight;
   }
 }

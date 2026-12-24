@@ -37,6 +37,7 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
+import { readPronouns, saveStudentDetail, setDesignation } from '../../data-api/classStudents.ts';
 import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
@@ -178,6 +179,7 @@ globalThis.FullVisionDoor = {
   readOverall,
   readPicker,
   readPointsShown,
+  readPronouns,
   readResultRows,
   readReturned,
   readRoster,
@@ -211,8 +213,10 @@ globalThis.FullVisionDoor = {
   restoreAccount,
   returnGrades,
   saveClassDetail,
+  saveStudentDetail,
   setComment,
   setComplete,
+  setDesignation,
   setFlagged,
   setLevel,
   setNamesWidth,

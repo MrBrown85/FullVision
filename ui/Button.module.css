@@ -1,5 +1,6 @@
 /* The buttons in a page's bars. A page's own rule takes one with `composes`, and adds only where it goes. */
 .main,
+.tinted,
 .outline {
   display: inline-flex;
   flex: none;
@@ -26,6 +27,19 @@
   background: var(--btn-hover-blue);
 }
 
+/* Beside it, the next most used. */
+.tinted {
+  padding: 0 var(--space-3);
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tinted:hover:where(:not(:disabled)) {
+  filter: brightness(0.95);
+}
+
 .outline {
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
@@ -45,6 +59,7 @@
 }
 
 .main:disabled,
+.tinted:disabled,
 .outline:disabled {
   opacity: 0.45;
   cursor: default;
