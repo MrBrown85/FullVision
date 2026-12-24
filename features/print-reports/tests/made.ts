@@ -49,6 +49,7 @@ export const madeCompetency = (id: string, level: number | null): ReportCompeten
   now: level ? `Word ${level} · ${level * 25}%` : '',
   word: level ? `Word ${level}` : '',
   sortsBy: level,
+  ranksBy: level,
   before: '',
   beforeWord: '',
   change: '—',

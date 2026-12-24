@@ -22,13 +22,11 @@ export function markText(
 }
 type Mark = Pick<ReportWork, 'score' | 'outOf' | 'percent'>;
 
-/** Those that print the same as the one at the end, three at most: by the figure in a Letter class, else as they print. */
+/** The one at the end and those that print the same as it, three at most, so what is said of one is true of them all. */
 function tied(card: ReportCard, rows: readonly StandingOf[], end: 'highest' | 'lowest'): readonly StandingOf[] {
-  const ranked = [...rows].sort((a, b) => (b.sortsBy ?? 0) - (a.sortsBy ?? 0));
+  const ranked = [...rows].sort((a, b) => (b.ranksBy ?? 0) - (a.ranksBy ?? 0));
   if (end === 'lowest') ranked.reverse();
-  const isLetter = card.gradingStyle === 'letter';
-  const isSame = (row: StandingOf) => (isLetter ? row.now === ranked[0]?.now : row.sortsBy === ranked[0]?.sortsBy);
-  return (isLetter ? ranked : rows).filter(isSame).slice(0, 3);
+  return (card.gradingStyle === 'letter' ? ranked : rows).filter(({ now }) => now === ranked[0]?.now).slice(0, 3);
 }
 
 const inWords = (names: readonly string[]): string =>
@@ -55,7 +53,8 @@ export function facts(card: ReportCard, choices: CompetencyChoices): readonly Fa
   const rows = standingsShown(card, choices).filter(({ sortsBy }) => sortsBy !== null);
   if (!choices.lines || !rows.length) return [];
   const [highest, lowest] = [tied(card, rows, 'highest'), tied(card, rows, 'lowest')];
-  const differ = rows.length > 1 && !lowest.some(row => highest.includes(row));
+  const reads = (row?: StandingOf) => (card.gradingStyle === 'letter' ? row?.now : row?.word);
+  const differ = reads(highest[0]) !== reads(lowest[0]);
   const isOff = ({ id }: StandingOf) => [...choices.leftOff, ...choices.foldersLeftOff].some(off => off === id);
   /** None when any competency it names is left off. */
   const lineOf = (title: string, named: readonly StandingOf[], work: string): readonly Fact[] =>
