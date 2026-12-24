@@ -4,6 +4,8 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
+import '../shared/recording-model.ts';
+import '../shared/data-recordings-live.ts';
 import { RecordingData } from '../shared/data-recordings.ts';
 
 /** By assessment, for work that takes a recording: how many minutes of listening are still to grade. */

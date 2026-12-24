@@ -5,6 +5,10 @@ import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { countAsking, refreshAsking } from '../shared/data-teams.ts';
+// The halves it answers through, for Demo Mode and signed in, each made with it already there.
+import '../shared/team-groups.ts';
+import '../shared/data-teams-demo.ts';
+import '../shared/data-teams-live.ts';
 
 /** By assessment, how many are asking. One nobody asks about isn't in it. */
 export const readGroupsAsking = kept((classId: ClassId): Readonly<Record<string, number>> =>

@@ -1,3 +1,4 @@
+import { duplicateWork } from '../../../../data-api/classCopies.ts';
 import { dayWords } from '../../../../data-api/dayNumbers.ts';
 import { readModules } from '../../../../data-api/competencies.ts';
 import { readLateWork } from '../../../../data-api/lateWork.ts';
@@ -29,6 +30,7 @@ export function BarMenu(props: {
     const { history, move } = page;
     if (id === 'reopen') history.push(lateChosen(classId, piece, 'keep'));
     else if (id === 'open') ways.go(ways.editPage(piece.id));
+    else if (id === 'duplicate') duplicateWork(classId, piece.id);
     else if (id === 'later') move(piece, 'move', 7);
     else if (id === 'earlier') move(piece, 'move', -7);
     else if (id === 'removeDue') move(piece, 'noDue', 0);
@@ -58,6 +60,7 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
     [
       ...(isClosed(classId, piece.id) ? [{ id: 'reopen', name: LABELS.reopen, isStrong: true }] : []),
       { id: 'open', name: LABELS.open, icon: 'edit' as const },
+      { id: 'duplicate', name: LABELS.duplicate, icon: 'copy' as const },
     ],
     [
       ...(piece.takesWork && d !== null && late

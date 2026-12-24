@@ -48,7 +48,7 @@ test.describe('in Demo Mode', () => {
     await expect(tipped(quiz, 'Scored in points.')).toHaveText('10 Points');
     await expect(tipped(quiz, '1 student labelled Missing')).toHaveText('1 Missing');
     await expect(card(page, 'Light Refraction Lab')).toContainText(
-      new RegExp(`Pair${DAY} → ${DAY}4 To Grade2 To Return`),
+      new RegExp(`Group${DAY} → ${DAY}4 To Grade2 To Return`),
     );
     await expect(tipped(card(page, 'Light Refraction Lab'), 'The rubric used to grade this work.')).toBeVisible();
 

@@ -58,6 +58,9 @@ export function useCalendar() {
 
 export type CalendarPage = ReturnType<typeof useCalendar>;
 
+export const barOf = (id: AssessmentId): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-bar="${CSS.escape(id)}"]`);
+
 const TYPING = 'input, textarea, select, [role=dialog], [role=alertdialog]';
 
 /** Every change made in this visit, newest last. Undo, and ⌘Z or Ctrl and Z, step back through them one at a time. */
@@ -73,6 +76,9 @@ function useHistory(select: (id: AssessmentId | null) => void) {
     undoChange(last.change);
     setNote(isStanding ? '' : `Not undone: “${last.title}” was changed since.`);
     if (last.piece) select(last.piece);
+    // While there is more to undo the keyboard stays on Undo.
+    const bar = made.length === 1 && last.piece;
+    if (bar) requestAnimationFrame(() => barOf(bar)?.focus({ preventScroll: true }));
   };
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (undoKey(event) !== 'undo' || !last) return;

@@ -121,3 +121,6 @@ export function stackWork(classId: ClassId, one: AssessmentId, other: Assessment
   if (module) moveWorkTo(classId, [one, other], module);
   return module;
 }
+
+/** What a module nobody gave a colour is drawn in. */
+export const FIRST_COLOUR = MODULE_COLOURS[0];

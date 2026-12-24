@@ -10,6 +10,7 @@ import { Bar, Track } from './Bar.tsx';
 import type { MenuAt } from './Calendar.tsx';
 import css from './Calendar.module.css';
 import type { CalendarPage } from './useCalendar.ts';
+import { barOf } from './useCalendar.ts';
 import type { DragDays } from './useDragDays.ts';
 import { useDragDays } from './useDragDays.ts';
 
@@ -38,7 +39,7 @@ export function Grid({ page, onMenu, onNew }: Props) {
     if (!drag.isClick() || !selected) return;
     const id = selected.id;
     select(null);
-    if ('key' in event) document.querySelector<HTMLElement>(`[data-bar="${CSS.escape(id)}"]`)?.focus();
+    if ('key' in event) barOf(id)?.focus();
   };
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape and a press on an empty day let the bar go

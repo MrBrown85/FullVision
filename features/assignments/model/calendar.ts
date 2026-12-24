@@ -13,6 +13,7 @@ import { classTakesWork } from '../../../data-api/showLists.ts';
 import { sendsOn } from '../../../data-api/workChanges.ts';
 import type { WorkDates } from '../../../data-api/workDates.ts';
 import { storedDates } from '../../../data-api/workDates.ts';
+import { FIRST_COLOUR } from '../../../data-api/workOrder.ts';
 import { termEndOf } from '../../../data-api/lateWork.ts';
 import { keptAsked } from '../../../data-api/changes.ts';
 import type { WorkAsked } from './asked.ts';
@@ -102,8 +103,12 @@ function pieceFrom(
   };
 }
 
+/** One nobody gave a colour takes the first. */
+const modulesOf = (classId: ClassId) =>
+  readModules(classId).map(module => ({ ...module, colour: module.colour || FIRST_COLOUR }));
+
 function piecesOf(classId: ClassId, work: readonly Assignment[]): readonly CalendarPiece[] {
-  const colours = new Map<string, string>(readModules(classId).map(({ id, colour }) => [id, colour]));
+  const colours = new Map<string, string>(modulesOf(classId).map(({ id, colour }) => [id, colour]));
   return work.flatMap(each => {
     const dates = storedDates(classId, each.id);
     return (dates && pieceFrom(classId, each, dates, colours)) ?? [];
@@ -159,7 +164,7 @@ function monthOf(classId: ClassId, month: string, asked: WorkAsked): CalendarMon
     name: monthName(month),
     days: daysOf(classId, grid),
     pieces: bars,
-    modules: readModules(classId)
+    modules: modulesOf(classId)
       .filter(({ id }) => all.some(({ moduleId }) => moduleId === id))
       .map(module => ({ ...module, isHidden: modules.includes(module.id) })),
     noDue: all.some(({ due }) => !due) ? { isHidden: isNoDue } : null,

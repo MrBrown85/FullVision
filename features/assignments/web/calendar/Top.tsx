@@ -142,11 +142,14 @@ function Late({ page, piece }: { readonly page: CalendarPage; readonly piece: Ca
           id={`u|${piece.id}`}
           label={LABELS.lastDay}
           day={late.until}
-          min={iso(piece.d)}
+          min={isGiving ? iso(piece.d) : ''}
           isFirst={isGiving}
           onLeave={day => {
             setGiving(false);
-            if (day) page.history.push(lateChosen(classId, piece, 'until', day));
+            if (!day) return;
+            // A last day on the due date, or before it, is none.
+            const isNone = day <= iso(piece.d);
+            page.history.push(lateChosen(classId, piece, isNone ? 'stop' : 'until', isNone ? '' : day));
           }}
         />
       )}
