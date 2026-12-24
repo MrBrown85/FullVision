@@ -28,26 +28,17 @@ struct WritingRow: View {
   /// The words keep a size to read at, and grow with the zoom.
   private var zoom: Double { (look.laid?.zoom ?? 100) / 100 }
 
+  /// Where the comments go. In Side by Side, and with none, there is no room for them.
+  private var cards: Rules.WorkLaid.Cards { pins.cards.isEmpty ? .hidden : look.laid?.cards ?? .hidden }
+  private var size: Rules.Room? { cards == .beside ? look.laid?.narrower : look.laid?.writing }
+
   var body: some View {
-    let laid = look.laid
-    let cards = pins.cards.isEmpty ? .hidden : laid?.cards ?? .hidden
-    let size = cards == .beside ? laid?.narrower : laid?.writing
-    let row =
-      cards == .under
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space2))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
+    let width: CGFloat = size?.width ?? 480
     row {
-      VStack(alignment: .leading, spacing: Look.space2) {
-        if !writing.by.isEmpty {
-          Text(writing.by).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
-        }
-        WordFile(cell: cell, id: writing.id, door: grader.desk.door)
-        sheet(least: size?.height ?? 480)
-      }
-      .frame(width: size?.width ?? 480)
+      whole.frame(width: width)
       if cards != .hidden {
         PinCards(pins: pins, places: places, isUnder: cards == .under, inset: 32 * zoom)
-          .frame(width: cards == .under ? size?.width : 248)
+          .frame(width: cards == .under ? width : 248)
       }
     }
     .foregroundStyle(Look.text)
@@ -55,6 +46,22 @@ struct WritingRow: View {
     .accessibilityLabel(writing.by.isEmpty ? Labels.writing : writing.by)
     .task(id: tries) { await open() }
     .onChange(of: zoom) { words = opened.map { WrittenWords($0.blocks, zoom: zoom) } }
+  }
+
+  private var row: AnyLayout {
+    cards == .under
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space2))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
+  }
+
+  private var whole: some View {
+    VStack(alignment: .leading, spacing: Look.space2) {
+      if !writing.by.isEmpty {
+        Text(writing.by).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+      }
+      WordFile(cell: cell, id: writing.id, door: grader.desk.door)
+      sheet(least: size?.height ?? 480)
+    }
   }
 
   private func sheet(least: Double) -> some View {

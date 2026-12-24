@@ -111,6 +111,17 @@ extension Grader {
     }
   }
 
+  /// Unsubmit asks first, and then puts back the work it asked about.
+  func unsubmit(_ cell: Door.Cell, _ asks: Door.UnsubmitAsk) {
+    let words = MenuQuestion.Words(
+      title: asks.title, message: asks.message, yes: Rules.GraderLabels.unsubmit, isDanger: asks.isDanger,
+      no: Rules.GraderLabels.keepIt)
+    asked = MenuQuestion(question: words) { [self] in
+      try? await desk.door.unsubmit(cell)
+      await read()
+    }
+  }
+
   // MARK: Return
 
   /// Return, Return & Next, Return N Graded or Take Back, for the page it was pressed on. Some ask first.

@@ -311,7 +311,7 @@ extension WorkDocument {
       for (part, to) in papers {
         guard let was = from.papers[part] else { continue }
         let size = CGSize(width: mix(was.size.width, to.size.width), height: mix(was.size.height, to.size.height))
-        now.papers[part] = (size, mix(was.turn, to.turn))
+        now.papers[part] = (size, was.turn + (to.turn - was.turn) * share)
       }
       return now
     }
