@@ -1,7 +1,7 @@
 // What students wrote in a class's reflections. These are their own words and self-ratings: none is a grade, and none
 // is averaged.
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsIfAny, fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -43,7 +43,7 @@ export interface Sent {
 const reasonOf = (why: unknown, core: string): string => (typeof why === 'string' ? why : textOf(fieldsOf(why)[core]));
 
 function stepsOf(answer: Readonly<Record<string, unknown>>): readonly StepGiven[] {
-  const { levels, why } = fieldsOf(answer['json']);
+  const { levels, why } = fieldsIfAny(answer['json']);
   const cores = Object.keys(fieldsOf(levels));
   if (!cores.length)
     return [{ core: '', step: numberOf(answer['num']) ?? 0, why: reasonOf(why, '') || textOf(answer['text']) }];
@@ -58,7 +58,8 @@ function givenOf(value: unknown): Given {
   const asText = { num: numberOf(answer['num']), text: words, json: null };
   const table = list || !json ? StudentVoice.likertOf(asText) : json;
   const columns = Object.entries(fieldsOf(table)).map(
-    ([statement, column]) => [statement, textOf(column).trim()] as const,
+    // What isn't one word a statement is another kind of question's answer.
+    ([statement, column]) => [statement, typeof column === 'object' ? '' : textOf(column).trim()] as const,
   );
   return {
     words: words || (list ?? []).filter(Boolean).join(', '),

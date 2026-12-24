@@ -75,3 +75,19 @@ test('works the same where a blocker stops the reports', async ({ page }) => {
   await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
+
+test('a student who came in the wrong shape shows as a blank, and is told by the field alone', async ({ page }) => {
+  const sent = await reportsFrom(page);
+  await page.goto(NEW_APP + '/login.html?demo=1');
+  await expect(roster(page)).toHaveCount(27);
+  await page.evaluate(() => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    students[0].pronouns = { said: 'Maya Okafor' };
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+  });
+  await page.reload();
+  await expect(roster(page)).toHaveCount(27);
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toContain('The field \\"pronouns\\" came as a set of fields, not words.');
+  expect(sent[0]).not.toMatch(/Maya|Okafor/);
+});
