@@ -7,6 +7,9 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import { clockOf } from './classClock.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
 import { toHandInId, toPageId, toStudentId } from './ids.ts';
+import './layer.ts';
+import { RecordingData } from '../shared/data-recordings.ts';
+import { getRevisionRequest } from '../shared/data-revisions.ts';
 import {
   _workCourseRow,
   _workOnServer,
@@ -14,22 +17,19 @@ import {
   getAssessmentStudentWork,
   getGroupSubmissions,
   getGroupWorkFiles,
-  getRevisionRequest,
   getStudentWorkGroup,
   openStudentWorkPage,
-  RecordingData,
   refreshStudentWork,
-} from './layer.ts';
-import {
-  _isUuid,
-  courseToday,
-  formatShortDate,
-  getReturnSettings,
-  getStudentSubmission,
-  GraderWork,
-  inDemoMode,
-} from './layer.ts';
-import { WritingModel, WritingWork } from './layer.ts';
+} from '../shared/data-student-work.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getStudentSubmission } from '../shared/data-student-work.ts';
+import { _isUuid, formatShortDate } from '../shared/data-utilities.ts';
+import { courseToday } from '../shared/data.ts';
+import { GraderWork } from '../shared/grader.ts';
+import './layer.ts';
+import { WritingModel } from '../shared/writing-model.ts';
+import { WritingWork } from '../shared/writing-work.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 

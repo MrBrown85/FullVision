@@ -1,7 +1,8 @@
 // The day and the time where a class is, whatever zone the computer is in.
 import { fieldsOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
-import { COURSES } from './layer.ts';
+import './layer.ts';
+import { COURSES } from '../shared/data.ts';
 
 function clockIn(timeZone: string) {
   return {

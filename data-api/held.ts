@@ -4,29 +4,25 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { givenNow } from './given.ts';
 import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
+import './layer.ts';
+import { cellEntries, putCellBack } from '../shared/cell-copy.ts';
+import { isPointsScored, isScoreEntered } from '../shared/constants.ts';
+import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
+import { DIBELS_PERIODS, getDibelsScore } from '../shared/data-dibels.ts';
+import { getTagById } from '../shared/data-learning-map.ts';
+import { getScoreComment, getScoreReportNote } from '../shared/data-report-notes.ts';
+import { getRubricCheckIds } from '../shared/data-rubrics.ts';
 import {
   _groupWrite,
   _holdsGroupCopy,
   _syncGroupFrom,
   backToGroupGradeSource,
-  cellEntries,
-  DIBELS_PERIODS,
-  getAssessments,
   getAssignmentStatus,
   getAssignmentStatuses,
-  getDibelsScore,
-  getRubricCheckIds,
-  getScoreComment,
-  getScoreReportNote,
-  getTagById,
-  Grader,
   isGradedSeparately,
   isGroupWithheld,
-  isPointsScored,
-  isScoreEntered,
-  putCellBack,
-  saveAssessments,
-} from './layer.ts';
+} from '../shared/data-scoring.ts';
+import { Grader } from '../shared/grader.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { isSame } from './same.ts';

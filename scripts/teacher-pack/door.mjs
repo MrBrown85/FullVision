@@ -1,5 +1,6 @@
 // The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
 // signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
+// A page adds what only it asks for in features/<page>/mac/door.ts, not here.
 import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
@@ -51,7 +52,6 @@ import {
   setRubricColumns,
   setTitlesHeight,
 } from '../../data-api/gradebook.ts';
-import { setLevelWords } from '../../data-api/grading.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import {
   pointsProblem,
@@ -83,7 +83,6 @@ import {
   takeBackNow,
   takeBackSoon,
 } from '../../data-api/returns.ts';
-import { pickWindow } from '../../data-api/readings.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -100,7 +99,6 @@ import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGr
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
-import { letGo, lookForHandIns, openPicture, openWriting } from '../../data-api/studentWork.ts';
 import {
   clearScore,
   hasScore,
@@ -111,17 +109,7 @@ import {
   typeRowLevel,
 } from '../../data-api/typed.ts';
 import { isTooOld } from '../../data-api/updated.ts';
-import {
-  beginUndo,
-  canUndo,
-  canUndoSince,
-  lastChange,
-  redoLast,
-  redoSince,
-  undoChange,
-  undoLast,
-  undoSince,
-} from '../../data-api/undo.ts';
+import { canUndo, lastChange, redoLast, undoChange, undoLast } from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
@@ -129,9 +117,7 @@ globalThis.FullVisionDoor = {
   addObservation,
   addStarter,
   addTag,
-  beginUndo,
   canUndo,
-  canUndoSince,
   clearScore,
   countToGrade,
   dataVersion,
@@ -147,8 +133,6 @@ globalThis.FullVisionDoor = {
   isTooOld,
   keepReturned,
   lastChange,
-  letGo,
-  lookForHandIns,
   lookForQuizzes,
   makeAllMyData,
   markBlankCells,
@@ -158,10 +142,7 @@ globalThis.FullVisionDoor = {
   openClassId,
   openDemo,
   openFullVision,
-  openPicture,
   openSignedIn,
-  openWriting,
-  pickWindow,
   pointsProblem,
   pointsTyped,
   readAccount,
@@ -226,7 +207,6 @@ globalThis.FullVisionDoor = {
   readTrend,
   readWaiting,
   redoLast,
-  redoSince,
   resetDemo,
   restoreAccount,
   returnGrades,
@@ -235,7 +215,6 @@ globalThis.FullVisionDoor = {
   setComplete,
   setFlagged,
   setLevel,
-  setLevelWords,
   setNamesWidth,
   setNewestFirst,
   setPoints,
@@ -258,10 +237,13 @@ globalThis.FullVisionDoor = {
   typeRowLevel,
   undoChange,
   undoLast,
-  undoSince,
   unmarkBlankCells,
   unmarkRowCells,
 };
+Object.assign(
+  globalThis.FullVisionDoor,
+  ...Object.values(import.meta.glob('../../features/*/mac/door.ts', { eager: true })),
+);
 
 onChange(news => {
   const host = globalThis.FullVisionHost;

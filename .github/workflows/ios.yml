@@ -1,6 +1,6 @@
 # The iPhone apps (ios/), the students' and the teachers', and the teachers' Mac app: builds them and runs their tests,
-# only for a change they can feel. The teacher apps pack the web's data layer and page rules (scripts/build-teacher-pack.mjs
-# and build-door-pack.mjs), so a change to what goes in a pack runs the Mac app and the teachers' iPhone app too.
+# only for a change they can feel. The teacher apps pack the web's data layer and page rules, so a change to a file a pack
+# holds runs the Mac app and the teachers' iPhone app too: scripts/ios-changes.mjs asks the packs which files those are.
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
 #
@@ -9,10 +9,15 @@
 # they run after the merge, on main, and every night; a red run there is fixed next, as with the browser tests
 # (Colin, Dec 22 2026: "do both", the short check and his own Mac).
 #
+# After a merge the Mac app's check runs again only if the files differ from those the pull request's passed on
+# (Colin, Dec 23 2026: "Yes, the Mac job only"): iphone-app keeps the tree's name, scripts/mac-repeat.mjs looks for it.
+#
 # Where the Mac jobs run is the repository variable MAC_RUNNER: `self-hosted` is Colin's own Mac, registered as a
 # runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
 # so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
 # external contributors" stays on while MAC_RUNNER is self-hosted.
+# mac-app alone reads MAC_APP_RUNNER first, a runner's label: its tests take over twice as long on GitHub's Macs, so it can
+# run on Colin's while the other jobs run on GitHub's.
 # The Mac has five runners, so the jobs run side by side, and each names a simulator of its own in FV_SIMULATOR
 # (its .env file): two jobs cannot share one.
 # A pull request from a fork runs on GitHub's Macs whatever the variable says; the setting is what stops a fork that
@@ -23,25 +28,6 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths:
-      [
-        'ios/**',
-        'docs/api/**',
-        'assets/sample-*/**',
-        'scripts/teacher-pack/**',
-        'scripts/build-teacher-pack.mjs',
-        'scripts/build-door-pack.mjs',
-        'data-api/**',
-        'features/*/model/**',
-        'shared/**',
-        'teacher/**',
-        'teacher-mobile/**',
-        's/bulletins-view.ts',
-        'vendor/supabase.min.js',
-        'curriculum_by_course.json',
-        'tests/eval-fixture.js',
-        '.github/workflows/ios.yml',
-      ]
   schedule:
     - cron: '30 10 * * *'
   workflow_dispatch:
@@ -57,41 +43,55 @@ jobs:
   ios-changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       students: ${{ steps.diff.outputs.students }}
       teacher: ${{ steps.diff.outputs.teacher }}
+      tree: ${{ steps.diff.outputs.tree }}
+      mac: ${{ steps.repeat.outputs.mac || steps.diff.outputs.teacher }}
+      stands_on: ${{ steps.repeat.outputs.stands_on }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
 
-      - name: Does the pull request touch the apps?
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (the script builds the packs, to see what they hold)
+        run: npm ci
+
+      # The checkout is the merge, so its first parent is what main was before it. A nightly run or one by hand runs all.
+      - name: Does the change reach the apps?
         id: diff
         run: |
           set -euo pipefail
-          students=true
-          teacher=true
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            # The checkout is the merge into the base, so its first parent is the base.
-            git diff --name-only HEAD^1 HEAD > changed.txt
-            app='^(ios/|docs/api/|assets/sample-|\.github/workflows/ios\.yml$)'
-            # What the teacher apps pack as they build, and the class the Mac's tests are served.
-            pack='^(scripts/teacher-pack/|scripts/build-(teacher|door)-pack\.mjs$|data-api/|features/[^/]+/model/|shared/'
-            pack+='|teacher/|teacher-mobile/|s/bulletins-view\.ts$|vendor/supabase\.min\.js$|curriculum_by_course\.json$'
-            pack+='|tests/eval-fixture\.js$)'
-            grep -q -E "$app" changed.txt || students=false
-            grep -q -E "$app|$pack" changed.txt || teacher=false
-          fi
-          echo "students=$students" | tee -a "$GITHUB_OUTPUT"
-          echo "teacher=$teacher" | tee -a "$GITHUB_OUTPUT"
+          case "${{ github.event_name }}" in
+            pull_request | push) git diff --name-only HEAD^1 HEAD | node scripts/ios-changes.mjs ;;
+            *) printf 'students=true\nteacher=true\n' ;;
+          esac | tee -a "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Did the pull request's Mac job pass on these very files?
+        id: repeat
+        if: github.event_name == 'push' && steps.diff.outputs.teacher == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/mac-repeat.mjs | tee -a "$GITHUB_OUTPUT"
 
   mac-app:
     needs: ios-changes
-    if: needs.ios-changes.outputs.teacher == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
-    # A run is about nine minutes, and may wait for another's to end first (ios/test-mac.sh).
-    timeout-minutes: 40
+    if: needs.ios-changes.outputs.mac == 'true'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_APP_RUNNER || vars.MAC_RUNNER || 'macos-26' }}
+    # Getting ready, the longest wait for a turn, and the tests: each step's own limit ends one that hangs.
+    # The time a job waits for a free runner is not in it.
+    timeout-minutes: 80
     steps:
       - &checkout
         name: Check out repository
@@ -113,9 +113,26 @@ jobs:
         run: npm ci
 
       - name: Format and SwiftLint
+        timeout-minutes: 5
         run: bash ios/lint.sh
 
+      # Two runs at once on one Mac starve each other until tests give up (Dec 23 2026), and one Mac can have five
+      # runners. The turn is the lock ios/test-mac.sh takes, taken here so that waiting is not counted against the tests,
+      # and held until this job's own process ($PPID) is gone, however the job ends. Four runs of nine minutes may be ahead.
+      - name: Wait for a turn on this Mac
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 40
+        run: |
+          turn="$RUNNER_TEMP/mac-tests-turn"
+          rm -f "$turn"
+          lockf -k /tmp/fullvision-mac-tests.lock \
+            bash -c 'touch "$1"; while kill -0 "$2"; do sleep 2; done' hold "$turn" "$PPID" </dev/null >/dev/null 2>&1 &
+          until [ -e "$turn" ]; do kill -0 $!; sleep 2; done
+          echo FV_MAC_TESTS_TURN=1 >> "$GITHUB_ENV"
+
+      # About nine minutes on a Mac that has built it before; the first build on a new one fetches and compiles it all.
       - name: Test and build the Mac app
+        timeout-minutes: 30
         run: bash ios/test-mac.sh
 
   students-app:
@@ -209,15 +226,33 @@ jobs:
         env:
           STUDENTS: ${{ needs.ios-changes.outputs.students }}
           TEACHER: ${{ needs.ios-changes.outputs.teacher }}
+          MAC: ${{ needs.ios-changes.outputs.mac }}
+          STANDS_ON: ${{ needs.ios-changes.outputs.stands_on }}
         run: |
           echo '${{ toJSON(needs) }}'
           test "${{ needs.ios-changes.result }}" = success
           ran() { if [ "$1" = true ]; then echo success; else echo skipped; fi; }
           test "${{ needs.students-app.result }}" = "$(ran "$STUDENTS")"
-          test "${{ needs.mac-app.result }}" = "$(ran "$TEACHER")"
+          test "${{ needs.mac-app.result }}" = "$(ran "$MAC")"
+          if [ "$MAC" != "$TEACHER" ]; then
+            test -n "$STANDS_ON"
+            echo "::notice::mac-app did not run again: it passed on these very files in $STANDS_ON"
+          fi
           quick=$TEACHER
           [ "${{ github.event_name }}" = pull_request ] || quick=false
           all=$TEACHER
           [ "${{ github.event_name }}" = pull_request ] && all=false
           test "${{ needs.teachers-app.result }}" = "$(ran "$quick")"
           test "${{ needs.teachers-app-all.result }}" = "$(ran "$all")"
+
+      # What main's run looks for after the merge.
+      - name: Keep the name of the files the Mac job passed on
+        if: github.event_name == 'pull_request' && needs.mac-app.result == 'success'
+        run: echo "${{ needs.ios-changes.outputs.tree }}" > tree.txt
+      - if: github.event_name == 'pull_request' && needs.mac-app.result == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-app-passed-${{ needs.ios-changes.outputs.tree }}
+          path: tree.txt
+          overwrite: true

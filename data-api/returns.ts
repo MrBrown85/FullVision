@@ -7,18 +7,14 @@ import { readAssessment } from './assessments.ts';
 import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import {
-  courseDayOf,
-  displayNameFirst,
-  formatShortDate,
-  getStudents,
-  Grader,
-  GraderWork,
-  GradeState,
-  QuizPiece,
-  takeBackIds,
-  takeBackReturn,
-} from './layer.ts';
+import './layer.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
+import { displayNameFirst, formatShortDate } from '../shared/data-utilities.ts';
+import { courseDayOf } from '../shared/data.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { Grader, GraderWork } from '../shared/grader.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { dropChange, lastChange, remember } from './undo.ts';
@@ -115,10 +111,10 @@ export const returnWords = (count: number) => ({
   question: textOf(GradeState.returnQuestion(count)), // "Return 3 Grades Now?"
 });
 
-/** One on its way back goes back first. */
+/** One of these on its way back stays returned: the Return is the newer choice. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
-  takeBackNow();
-  Grader.returnGrades(classId, assessmentId, [...students]);
+  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]))['enrollment_ids'];
+  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
 }
 
 /** Returns the one grade that is open, with its group's, and answers whether it was waiting. Returned so, a quiz goes even
@@ -131,7 +127,7 @@ export function returnGrade(cell: Cell): boolean {
 }
 
 /** Returns the drafts these students hold on the work. They are counted again first, so an answer given late returns what is
- * waiting now. Answers whether there was any. */
+ * waiting now. One on its way back stays returned. Answers whether there was any. */
 export function returnGrades(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean {
   if (!may(classId, 'edit') || !holdsGrades(classId)) return false;
   const waiting = GraderWork.draftsIn(classId, assessmentId, [...studentIds]);

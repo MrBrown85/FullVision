@@ -38,14 +38,14 @@ extension GradebookModel {
     if said?.isRefusal != true { said = nil }
   }
 
-  /// Says a few words beside a cell. A refusal goes by itself after six seconds, as on the web (web/useTip.ts).
+  /// Says a few words beside a cell. A refusal goes by itself after `saysFor`.
   func say(_ words: String, at score: ScoreAt, isRefusal: Bool) {
     let saying = CellSaid(words: words, at: score, isRefusal: isRefusal)
     said = saying
     quieting?.cancel()
     guard isRefusal else { return }
-    quieting = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(6))
+    quieting = Task { [weak self, saysFor] in
+      try? await Task.sleep(for: saysFor)
       if !Task.isCancelled, self?.said == saying { self?.said = nil }
     }
   }
@@ -203,12 +203,12 @@ extension GradebookModel {
 
   // MARK: Undo
 
-  /// Shows what was done, with its Undo, for ten seconds (ui/UndoMessage.tsx).
+  /// Shows what was done, with its Undo, for as long as `tellsFor`.
   func tell(_ told: Rules.Told, undo: (@MainActor () async -> Void)? = nil) {
     (self.told, undoTold) = (told, undo)
     forgetting?.cancel()
-    forgetting = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(10))
+    forgetting = Task { [weak self, tellsFor] in
+      try? await Task.sleep(for: tellsFor)
       if !Task.isCancelled, self?.told == told { self?.told = nil }
     }
   }

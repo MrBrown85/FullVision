@@ -6,20 +6,13 @@ import type { ClassClock } from './classClock.ts';
 import { clockOf } from './classClock.ts';
 import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
-import {
-  _classStateText,
-  _olderObservationsLoading,
-  courseLoadFailed,
-  courseToday,
-  getAllQuickObs,
-  getTermRatings,
-  isPrivateObservation,
-  isReflectionObservation,
-  REFLECTION_OBS_CONTEXT,
-} from './layer.ts';
+import './layer.ts';
+import { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
+import { _olderObservationsLoading, getAllQuickObs } from '../shared/data-observations.ts';
+import { getTermRatings } from '../shared/data-term-ratings.ts';
+import { courseToday } from '../shared/data.ts';
 import type { ObservationContext, ObservationType, Tag } from './observations.ts';
 import { CONTEXTS, toTag, TYPES } from './observations.ts';
-import { isLocked } from './open.ts';
 
 /** A note about one student. One written for several is a note for each. */
 export interface ClassObservation {
@@ -141,12 +134,3 @@ export function readMayHaveOlder(classId: ClassId): boolean {
 
 /** Today, where the class is: "2026-10-16". */
 export const readToday = (classId: ClassId): string => courseToday(classId);
-
-/** here: all that is known of. coming: a class is opening. failed: they could not be loaded. */
-export type NotesState = 'here' | 'coming' | 'failed';
-
-/** Whether the class's notes are here. Until they are, having none says nothing. `trySavingAgain` asks for them again. */
-export function readObservationsState(classId: ClassId): NotesState {
-  if (_classStateText(classId) || courseLoadFailed(classId)) return 'failed';
-  return isLocked() ? 'coming' : 'here';
-}

@@ -1,0 +1,26 @@
+{
+  "group": "IE Deadline",
+  "note": "{ieDeadline} is the date the teacher picked; nothing is drafted until one is. The deadline picker finds this sentence in a saved comment and changes the date in it.",
+  "sets": {
+    "approved": {
+      "sentences": [
+        {
+          "id": "ie07",
+          "text": "The deadline to replace this IE with a grade is {ieDeadline}.",
+          "needs": ["ieDeadline"],
+          "when": { "path": "ie" },
+          "claims": ["ie", "deadline"],
+          "src": "new"
+        }
+      ]
+    },
+    "more": {
+      "every": { "needs": ["ieDeadline"], "when": { "path": "ie" }, "claims": ["ie", "deadline"], "src": "new" },
+      "sentences": [
+        { "id": "ie36", "text": "{He} [has|have] until {ieDeadline} to replace this IE with a grade." },
+        { "id": "ie37", "text": "{ieDeadline} is the deadline for replacing this IE with a grade." },
+        { "id": "ie38", "text": "Work submitted by {ieDeadline} can replace this IE with a grade." }
+      ]
+    }
+  }
+}
