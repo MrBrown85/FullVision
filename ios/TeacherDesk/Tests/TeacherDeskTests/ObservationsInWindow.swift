@@ -47,6 +47,16 @@ final class ObservationsInWindow {
     return part.perform(name)?.takeUnretainedValue() as? String
   }
 
+  func putKeyboard(on name: String) throws {
+    func named(_ part: NSObject) -> NSObject? {
+      func has(_ what: String) -> Bool { part.responds(to: NSSelectorFromString(what)) }
+      if has("accessibilityLabel"), part.value(forKey: "accessibilityLabel") as? String == name { return part }
+      let inside = has("accessibilityChildren") ? part.value(forKey: "accessibilityChildren") as? [NSObject] : nil
+      return inside?.lazy.compactMap(named).first
+    }
+    try #require(named(spoken.window)).setValue(true, forKey: "accessibilityFocused")
+  }
+
   func close() { spoken.close() }
 
   /// What the rules say of the open class now, with nothing uncovered.

@@ -173,10 +173,9 @@ struct ObservationsFilterTests {
     model.filter { try await $0.contextTicked($1, context: .independent) }
     let (type, context) = ("\(Labels.removeFilter): Growth", "\(Labels.removeFilter): Independent")
     try await page.shows(context)
-    let window = page.spoken.window
-    window.makeFirstResponder(nil)
-    for _ in 0..<40 where page.keyboardOn != type { try page.spoken.key("\t", 48) }
-    try #require(page.keyboardOn == type)
+    // Not by Tab, which passes buttons by unless the Mac is set to stop at them.
+    try page.putKeyboard(on: type)
+    try await until { page.keyboardOn == type }
     try page.spoken.key(" ", 49)
     try await until { page.keyboardOn == context }
     try page.spoken.key(" ", 49)
