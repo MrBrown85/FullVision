@@ -22,6 +22,10 @@ function noteClass(made) {
   note('a class of one', made.size === 1);
   note('a withdrawn student', made.withdrawn && made.size > 2);
   note('a term in view', made.termInView && made.terms !== 'none');
+  note('a custom scale', made.scale);
+  note('grades ' + made.returns, made.size && made.pieces.length);
+  note('another time zone', made.timezone !== 'America/Vancouver');
+  note('Semester 2', made.terms === 'Semester 2');
   note('a level set by hand', made.size && made.overrides[0]);
   made.pieces.forEach((piece, i) => {
     if (!made.size || !scoresOn(piece, i, 0).length) return;
@@ -39,6 +43,7 @@ function noteClass(made) {
 const CLASSES = [
   ...['proficiency', 'letter', 'both', 'average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'],
   ...['an empty class', 'a class of one', 'a withdrawn student', 'a term in view', 'a level set by hand'],
+  ...['a custom scale', 'grades held', 'grades returned', 'another time zone', 'Semester 2'],
   ...['proficiency', 'points', 'complete', 'rubric', 'quiz'].map(kind => 'scored ' + kind),
   ...[
     'a draft with a mark',
@@ -70,7 +75,7 @@ it(`names each grade a new grade level moves, on ${RUNS} made-up classes (O4, O5
       DashClassManager.handleBlur({ dataset: { actionBlur: 'cmUpdateGrade' }, value: grade, style: {}, focus() {} });
       expect(COURSES[cid].gradeLevel).toBe(grade.trim());
     };
-    const { moves } = askThenSave(made, cid => movesOfGradeLevel(cid, grade), today);
+    const { moves } = await askThenSave(made, cid => movesOfGradeLevel(cid, grade), today);
     noteClass(made);
     note('a grade moved', moves.length);
     note(

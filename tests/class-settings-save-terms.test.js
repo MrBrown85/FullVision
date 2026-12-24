@@ -4,7 +4,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { saveTerms } from '../data-api/saveTerms.ts';
+import { movesOfTerms, planTerms, saveTerms } from '../data-api/saveTerms.ts';
 import { termsSavedSays } from '../features/class-settings/model/askTerms.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
@@ -57,6 +57,7 @@ beforeEach(() => {
   server.calls.length = 0;
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   window.v2Queue.clear();
   await vi.runOnlyPendingTimersAsync();
   for (const id of ALL) {
@@ -64,6 +65,8 @@ afterEach(async () => {
     for (const of of [
       _cache.students,
       _cache.courseConfigs,
+      _cache.assessments,
+      _cache.scores,
       _classVersion,
       _classFresh,
       _classLoads,
@@ -79,12 +82,16 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-/** Saves to all three, and waits for the server's answers. */
-async function saveToAll() {
-  const answer = saveTerms(ONE, TYPED, [TWO, THREE]);
-  await vi.advanceTimersByTimeAsync(60_000);
-  return answer;
+/** Reads them and works out the question, as far as the server lets it in that time. */
+async function planFor(terms, also, ms = 60_000) {
+  let plan = 'still reading';
+  void planTerms(ONE, terms, also).then(read => (plan = read));
+  await vi.advanceTimersByTimeAsync(ms);
+  expect(plan).not.toBe('still reading');
+  return plan;
 }
+/** To all three. The teacher says yes. */
+const saveToAll = async () => saveTerms(await planFor(TYPED, [TWO, THREE]));
 const patches = () =>
   server.calls.filter(({ name }) => name === 'update_course').map(({ params }) => [params.p_course_id, params.p_patch]);
 const termsOf = id => getCourseConfig(id).reportingTerms;
@@ -104,11 +111,7 @@ it.each([
   ['never loaded on this device', true],
 ])('names a class that can’t be loaded, leaves it as it was and still saves the others: %s', async (_, isNew) => {
   bundle[TWO] = REFUSED;
-  if (isNew) {
-    ClassCopies.remove('students', TWO);
-    for (const of of [_cache.students, _cache.courseConfigs, _classVersion, _classLoads]) delete of[TWO];
-    delete _serverState.courseConfigs[TWO];
-  }
+  if (isNew) forget(TWO);
   const before = JSON.stringify(_cache.courseConfigs[TWO] ?? {});
   const answer = await saveToAll();
   expect(answer).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'not loaded' }] });
@@ -117,35 +120,111 @@ it.each([
   expect(termsSavedSays(answer)).toEqual(['Saved in Math 8, Math 10.', `Not saved in Math 9. ${NOT_LOADED}`]);
 });
 
-it('gives up on a class whose check never ends, and saves the rest', async () => {
-  bundle[THREE] = new Promise(() => {});
-  const answer = await saveToAll();
-  expect(answer).toEqual({ saved: [ONE, TWO], notSaved: [{ classId: THREE, why: 'not loaded' }] });
-  expect(termsOf(THREE)).toEqual(OLD);
-});
+/** This device has never had it. */
+function forget(id) {
+  ClassCopies.remove('students', id);
+  for (const of of [_cache.students, _cache.courseConfigs, _classVersion, _classLoads]) delete of[id];
+  delete _serverState.courseConfigs[id];
+}
 
-it('saves none until all are read, and asks before the page is left', async () => {
-  let answerTwo;
-  bundle[TWO] = new Promise(resolve => (answerTwo = resolve));
-  const answer = saveTerms(ONE, TYPED, [TWO, THREE]);
-  await vi.advanceTimersByTimeAsync(5000);
-  expect(ALL.map(termsOf)).toEqual([OLD, OLD, OLD]);
-  expect(_autoUpdate.held.size).toBe(1);
-  answerTwo(CURRENT);
-  await vi.advanceTimersByTimeAsync(5000);
-  expect((await answer).saved).toEqual(ALL);
+it.each([
+  ['with a copy on this device', false],
+  ['never loaded on this device', true],
+])('gives up on a class that never answers, and saves the rest: %s', async (_, isNew) => {
+  bundle[TWO] = new Promise(() => {});
+  if (isNew) forget(TWO);
+  expect(await saveToAll()).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'not loaded' }] });
+  expect(patches().map(([id]) => id)).toEqual([ONE, THREE]);
   expect(_autoUpdate.held.size).toBe(0);
 });
 
-it('saves nothing anywhere when the app won’t take the terms, or the class isn’t here', async () => {
+it('doesn’t save a class whose load fails, though it was checked before', async () => {
+  _classFresh[TWO] = true;
+  vi.spyOn(window.v2Queue, 'ready').mockRejectedValue(new Error('no storage'));
+  const answer = saveTerms(await planFor(TYPED, [TWO]));
+  expect(answer).toEqual({ saved: [ONE], notSaved: [{ classId: TWO, why: 'not loaded' }] });
+  expect(termsOf(TWO)).toEqual(OLD);
+});
+
+it('saves nothing until all are read and the teacher is asked, and asks before the page is left', async () => {
+  let answerTwo;
+  bundle[TWO] = new Promise(resolve => (answerTwo = resolve));
+  const plan = planTerms(ONE, TYPED, [TWO, THREE]);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(_autoUpdate.held.size).toBe(1);
+  answerTwo(CURRENT);
+  await vi.advanceTimersByTimeAsync(5000);
+  const read = await plan;
+  expect(_autoUpdate.held.size).toBe(0);
+  expect(ALL.map(termsOf)).toEqual([OLD, OLD, OLD]);
+  expect(patches()).toEqual([]);
+  expect(saveTerms(read).saved).toEqual(ALL);
+});
+
+const ENDED = [{ number: 1, name: 'Fall', starts: '2026-09-08', ends: '2026-12-01' }];
+/** One student in a Letter class, at this percent. */
+function mark(id, percent) {
+  Object.assign(COURSES[id], { gradingSystem: 'letter' });
+  _cache.students[id] = [{ id: 's1', firstName: 'Ana', lastName: 'Ruiz', designations: [] }];
+  _cache.assessments[id] = [
+    { id: 'a1', title: 'Lab', date: '2026-10-01', scoreMode: 'points', maxPoints: 100, tagIds: [], isDraft: false },
+  ];
+  const score = { assessmentId: 'a1', tagId: UNLINKED_TAG_ID, score: percent, mod: 0, type: 'summative', note: '' };
+  _cache.scores[id] = { s1: [{ ...score, date: '2026-10-01' }] };
+  clearProfCache();
+}
+
+it('works the question out from the marks that came in the read', async () => {
+  mark(TWO, 80);
+  let answerTwo;
+  bundle[TWO] = new Promise(resolve => (answerTwo = resolve));
+  const asked = planTerms(ONE, ENDED, [TWO]);
+  await vi.advanceTimersByTimeAsync(2000);
+  mark(TWO, 40);
+  answerTwo(CURRENT);
+  await vi.advanceTimersByTimeAsync(2000);
+  const { moves } = (await asked).classes[1];
+  expect(moves.map(({ from, to }) => [from, to])).toContainEqual(['IE 40%', 'F 40%']);
+});
+
+it('doesn’t save a class where other grades would change now than the teacher was asked about', async () => {
+  mark(TWO, 80);
+  const plan = await planFor(ENDED, [TWO, THREE]);
+  expect(plan.classes[1].moves).toEqual([]);
+  mark(TWO, 40);
+  const answer = saveTerms(plan);
+  expect(answer).toEqual({ saved: [ONE, THREE], notSaved: [{ classId: TWO, why: 'changed' }] });
+  expect(termsOf(TWO)).toEqual(OLD);
+  const why = 'Other grades would change now than you were asked about, so its terms were left as they were.';
+  expect(termsSavedSays(answer)).toEqual(['Saved in Math 8, Math 10.', `Not saved in Math 9. ${why}`]);
+});
+
+it('doesn’t save a class that came in after the question was worked out', async () => {
+  let answerTwo;
+  bundle[TWO] = new Promise(resolve => (answerTwo = resolve));
+  const plan = await planFor(TYPED, [TWO]);
+  expect(plan.classes[1].moves).toBeNull();
+  answerTwo(CURRENT);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(movesOfTerms(TWO, TYPED), 'it is here now').toEqual([]);
+  expect(saveTerms(plan).notSaved).toEqual([{ classId: TWO, why: 'not loaded' }]);
+  expect(termsOf(TWO)).toEqual(OLD);
+});
+
+it('saves nothing anywhere when the class itself isn’t saved, and names every one', async () => {
   const wrong = [{ ...TYPED[0], ends: '2026-01-01' }];
-  const why = 'not taken';
-  const answer = saveTerms(ONE, wrong, [TWO]);
-  await vi.advanceTimersByTimeAsync(5000);
-  expect(await answer).toEqual({ saved: [], notSaved: [{ classId: ONE, why }] });
-  const nobody = saveTerms('nobody’s', TYPED, [TWO]);
-  await vi.advanceTimersByTimeAsync(5000);
-  expect((await nobody).saved).toEqual([]);
+  const answer = saveTerms(await planFor(wrong, [TWO, THREE]));
+  expect(answer.saved).toEqual([]);
+  expect(answer.notSaved.map(({ classId, why }) => [classId, why])).toEqual([
+    [ONE, 'not taken'],
+    [TWO, 'not tried'],
+    [THREE, 'not tried'],
+  ]);
+  expect(termsSavedSays(answer)).toEqual([
+    'Not saved in Math 8. The terms have a problem.',
+    'Not saved in Math 9.',
+    'Not saved in Math 10.',
+  ]);
   expect(patches()).toEqual([]);
 });
 

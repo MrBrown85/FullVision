@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { toClassId } from '../../../data-api/ids.ts';
-import { saveTerms } from '../../../data-api/saveTerms.ts';
+import { planTerms, saveTerms } from '../../../data-api/saveTerms.ts';
 import { askTerms, termsSavedSays } from '../model/askTerms.ts';
 
 const one = toClassId('c1');
@@ -11,14 +11,19 @@ it('says which classes took the terms and which did not, and nothing when all di
   const said = termsSavedSays({ saved: [one], notSaved: [{ classId: two, why: 'not loaded' }] });
   expect(said[0]).toMatch(/^Saved in /);
   expect(said[1]).toMatch(/^Not saved in .*It couldn’t be loaded, so its terms were left as they were\.$/);
-  expect(termsSavedSays({ saved: [], notSaved: [{ classId: one, why: 'not taken' }] })).toHaveLength(1);
+  const none = termsSavedSays({ saved: [], notSaved: [one, two].map(classId => ({ classId, why: 'not tried' })) });
+  expect(none).toHaveLength(2);
 });
 
 it('saves nothing to a class that isn’t theirs, nor to the others asked for with it', async () => {
-  const why = 'not allowed';
-  expect(await saveTerms(one, [], [two])).toEqual({ saved: [], notSaved: [{ classId: one, why }] });
+  const plan = await planTerms(one, [], [two]);
+  const notSaved = [
+    { classId: one, why: 'not allowed' },
+    { classId: two, why: 'not tried' },
+  ];
+  expect(saveTerms(plan)).toEqual({ saved: [], notSaved });
 });
 
 it('asks nothing of no classes', () => {
-  expect(askTerms([], [])).toBeNull();
+  expect(askTerms({ terms: [], classes: [] })).toBeNull();
 });

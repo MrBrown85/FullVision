@@ -70,10 +70,24 @@ afterEach(() => {
   globalThis.document = kept;
 });
 
+/** A second difference: today's page looks for saved reports under 4, and the app keeps them under 'term-4', so it never says
+    what becomes of them (X14, X15). Here it is given them where it looks, and the two say the same. */
+function whereTodayLooks(cid, read) {
+  const kept = _cache.termRatings[cid];
+  const byNumber = of =>
+    Object.fromEntries(Object.entries(of).map(([term, each]) => [term.replace('term-', ''), each]));
+  _cache.termRatings[cid] = Object.fromEntries(Object.entries(kept).map(([id, of]) => [id, byNumber(of)]));
+  try {
+    return read();
+  } finally {
+    _cache.termRatings[cid] = kept;
+  }
+}
+
 /** Today's section, as Class Settings draws it. */
 function todays(cid) {
   const { document } = parseHTML(
-    `<!DOCTYPE html><html><body>${CmTerms._cmRenderReportingTermsField(cid)}</body></html>`,
+    `<!DOCTYPE html><html><body>${whereTodayLooks(cid, () => CmTerms._cmRenderReportingTermsField(cid))}</body></html>`,
   );
   return document;
 }
@@ -250,7 +264,7 @@ const note = shown => {
       REACHED.add(says.endsWith('needs a name.') ? 'no name' : says.replace(/^.* (needs|ends before|overlap).*/, '$1'));
 };
 
-/** The one difference: Save Terms is not greyed when only Also Use In changed (class-settings-parity.md, "Bugs today, not to
+/** The one other difference: Save Terms is not greyed when only Also Use In changed (class-settings-parity.md, "Bugs today, not to
     copy"). Everything today can save, the new one can. */
 function expectedOf(today, draft) {
   const isAlsoOnly = !draft.isChanged && today.also.some(([, , isOn]) => isOn);
@@ -274,8 +288,8 @@ function seed(cid, saved, ratings) {
 
 const RATINGS = [
   {},
-  { s1: { 1: { dims: {} }, 4: { dims: {} } }, s2: { 1: { dims: {} }, 2: null } },
-  { s1: { 3: { dims: {} } } },
+  { s1: { 'term-1': { narrative: 'A' }, 'term-4': { narrative: 'B' } }, s2: { 'term-1': { narrative: 'C' } } },
+  { s1: { 'term-3': { narrative: 'D' } } },
 ];
 
 it(
@@ -324,4 +338,14 @@ it('gives another class these terms, but never an empty set of them (X16)', () =
   expect(alsoSaved('alsoTo', draft)).toEqual(['c2']);
   const none = draftRules.removeTerm(draftRules.removeTerm(draft, 0), 0);
   expect(alsoSaved('alsoTo', none)).toEqual([]);
+});
+
+it('says what becomes of saved reports, which today’s page never does (X14, X15)', () => {
+  seed('kept', typedTerms, RATINGS[1]);
+  const says = readTermsTab('kept', draftRules.editTerms(draftRules.startTerms(readTermsFrom('kept')))).kept;
+  expect(says).toEqual([
+    'Report 4 has 1 saved report. They stay saved and come back if this class has a Term 4 again.',
+  ]);
+  CmTerms.cmTermEdit?.();
+  expect(CmTerms._cmRenderReportingTermsField('kept')).not.toContain('saved report.');
 });

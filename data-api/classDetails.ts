@@ -112,5 +112,5 @@ export function saveClassDetail(classId: ClassId, detail: TypedDetail, typed: st
 }
 
 /** Whose grades would change with this grade level: Show the % As follows it until a teacher sets it. */
-export const movesOfGradeLevel = (classId: ClassId, typed: string): readonly GradeMove[] =>
+export const movesOfGradeLevel = (classId: ClassId, typed: string): readonly GradeMove[] | null =>
   gradeMoves(classId, { course: { gradeLevel: typed.trim() } });

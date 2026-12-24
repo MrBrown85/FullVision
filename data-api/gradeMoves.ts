@@ -80,8 +80,17 @@ function everyGrade(classId: ClassId, students: readonly StudentId[]): Shown {
   return new Map(termsNow(classId).map(term => [term, readAsOfTerm(classId, term, read)]));
 }
 
-/** Ask only of a class that has loaded. A report only one side has is left out: there is nothing to compare it with. */
-export function gradeMoves(classId: ClassId, change: ClassChange): readonly GradeMove[] {
+/** Whether its settings are in memory. Until they are, each read makes new ones, and a change put in them is lost. */
+export function hasSettings(classId: ClassId): boolean {
+  const one: unknown = getCourseConfig(classId);
+  const again: unknown = getCourseConfig(classId);
+  return one === again;
+}
+
+/** Ask only of a class that has loaded. Null when it can't be told. A report only one side has is left out: there is nothing
+    to compare it with. */
+export function gradeMoves(classId: ClassId, change: ClassChange): readonly GradeMove[] | null {
+  if (change.settings && !hasSettings(classId)) return null;
   const students = readStudents(classId, 'lastName');
   const ids = students.map(({ id }) => id);
   // The term in view is put back once the class's own terms are.

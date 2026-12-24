@@ -38,9 +38,20 @@ export const TERMS = {
     ['Term 1', '2026-09-08', '2026-10-15'],
     ['Term 2', '2026-10-16', '2026-11-30'],
   ],
+  'Semester 2': [
+    ['Term 3', '2026-11-16', '2027-04-15', 3],
+    ['Term 4', '2027-04-16', '2027-06-30', 4],
+  ],
 };
 export const termsOf = rows =>
-  rows.map(([label, starts_on, ends_on], i) => ({ ordinal: i + 1, label, starts_on, ends_on }));
+  rows.map(([label, starts_on, ends_on, number], i) => ({ ordinal: number ?? i + 1, label, starts_on, ends_on }));
+
+/** Counts As, set by the teacher: a grade of 40% reads as Developing, not Emerging. */
+const SCALE = {
+  boundaries: [90, 70, 40, 0].map((min, i) => ({ min, proficiency: 4 - i })),
+  percents: { 4: 95, 3: 80, 2: 60, 1: 40 },
+  labels: null,
+};
 
 export const madeUpClass = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
@@ -54,7 +65,10 @@ export const madeUpClass = fc.record({
   courses: fc.constantFrom('one', 'two', 'two, equally'),
   folder: fc.constantFrom('none', 'as one', 'apart'),
   terms: fc.constantFrom(...Object.keys(TERMS)),
-  termInView: fc.constantFrom(null, null, 1, 2),
+  termInView: fc.constantFrom(null, null, 1, 2, 3, 4),
+  scale: fc.constantFrom(null, null, SCALE),
+  returns: fc.constantFrom('page off', 'held', 'returned', 'some of each'),
+  timezone: fc.constantFrom('America/Vancouver', 'America/Vancouver', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'),
   pieces: fc.array(piece, { maxLength: 6 }),
 });
 
@@ -80,8 +94,9 @@ export function scoresOn({ kind, tagIds, isPair, date, marks }, i, s) {
 }
 
 function seedSettings(cid, made) {
-  const { gradingSystem, gradeLevel, calcMethod, courses, folder, terms, roundPercent } = made;
-  COURSES[cid] = { id: cid, name: 'Science', gradingSystem, gradeLevel, calcMethod };
+  const { gradingSystem, gradeLevel, calcMethod, courses, folder, terms, roundPercent, scale, returns, timezone } =
+    made;
+  COURSES[cid] = { id: cid, name: 'Science', gradingSystem, gradeLevel, calcMethod, timezone };
   _cache.learningMaps[cid] = {
     _customized: true,
     subjects: [
@@ -104,6 +119,8 @@ function seedSettings(cid, made) {
     foldersCountAsOne: folder === 'as one',
     reportingTerms: termsOf(TERMS[terms]),
     ...(roundPercent !== undefined && { roundPercent }),
+    ...(scale && { gradingScale: scale }),
+    ...(returns !== 'page off' && { student_page_enabled: true, return_grades: 'on_return' }),
   };
   const criteria = TAGS.map((id, i) => ({ id: 'C' + id, name: id, competencyId: id, tagIds: [id], displayOrder: i }));
   _cache.rubrics[cid] = [{ id: 'R1', name: 'Lab', criteria }];
@@ -135,6 +152,13 @@ export function seedClass(cid, made) {
     if (made.overrides[s]) _cache.overrides[cid][id] = { secT1: { level: made.overrides[s], reason: 'Seen' } };
     if (made.bases[s]) _cache.termRatings[cid][id] = { 'term-1': { reportingBasis: made.bases[s] } };
   });
+  // Held from students or returned to them: the teacher's own grade counts both.
+  const isHeld = s => made.returns === 'held' || (made.returns === 'some of each' && s % 2 === 0);
+  const row = s => (isHeld(s) ? { is_draft: true } : { is_draft: false, returned_at: '2026-12-01T00:00:00Z' });
+  _cache.gradeReturns[cid] =
+    made.returns === 'page off'
+      ? {}
+      : Object.fromEntries(made.pieces.map((_, i) => ['a' + i, Object.fromEntries(ids.map((id, s) => [id, row(s)]))]));
   setActiveTerm(cid, made.termInView);
   clearProfCache();
   if (made.withdrawn && made.size > 2) withdrawStudent(cid, 's2');
@@ -153,16 +177,16 @@ export function gradesShown(cid) {
 }
 
 /** The grades that differ between the two, as `gradeMoves` answers them. */
-const differing = (before, after) =>
+export const differing = (before, after) =>
   Object.keys(before)
     .filter(key => key in after && before[key] !== after[key])
     .map(key => [key, before[key], after[key]])
     .sort();
-const asked = moves => moves.map(({ term, studentId, from, to }) => [`${term} ${studentId}`, from, to]).sort();
+export const asked = moves => moves.map(({ term, studentId, from, to }) => [`${term} ${studentId}`, from, to]).sort();
 
 let classes = 0;
 /** What the page would say, then today's save, and what it did: the two must name the same grades. */
-export function askThenSave(made, ask, save) {
+export async function askThenSave(made, ask, save) {
   const cid = 'moves' + classes++; // a new class each time: nothing kept from the last one
   seedClass(cid, made);
   const [before, stored, inView] = [
@@ -170,11 +194,11 @@ export function askThenSave(made, ask, save) {
     JSON.stringify([COURSES[cid], getCourseConfig(cid)]),
     getActiveTerm(cid),
   ];
-  const moves = ask(cid);
+  const moves = await ask(cid);
   expect(JSON.stringify([COURSES[cid], getCourseConfig(cid)]), 'asking saves nothing').toBe(stored);
   expect(getActiveTerm(cid)).toEqual(inView);
   expect(gradesShown(cid), 'asking leaves every grade as it was').toEqual(before);
-  save(cid);
+  await save(cid);
   const did = differing(before, gradesShown(cid));
   expect(asked(moves)).toEqual(did);
   return { cid, moves };

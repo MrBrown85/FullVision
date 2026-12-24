@@ -94,6 +94,7 @@ export const LABELS = {
   alsoUseIn: 'Also Use In',
   alsoHint: 'Save gives those classes these terms too. Their saved reports stay with their report numbers.',
   termsNotLoaded: 'It couldn’t be loaded, so its terms were left as they were.',
+  termsMoved: 'Other grades would change now than you were asked about, so its terms were left as they were.',
   termsWrong: 'The terms have a problem.',
   changeTerms: 'Change the Terms?',
   aboutTermGrades:
