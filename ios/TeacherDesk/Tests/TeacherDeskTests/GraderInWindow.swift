@@ -114,7 +114,7 @@ final class GraderInWindow {
     try click(at: grid.heads.convert(onTitle, to: nil), count, in: window)
   }
 
-  private func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
+  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       NSApplication.shared.sendEvent(try mouse(type, at: at, count, in: window))
     }

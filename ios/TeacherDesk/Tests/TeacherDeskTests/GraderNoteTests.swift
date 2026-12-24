@@ -47,14 +47,14 @@ extension GraderTests {
     let (grader, sheet) = try await page.withNoteTool()
     let had = try await page.notes().kept
     try await page.write("First", on: sheet, x: 0.6)
-    try await page.write("Not this", on: sheet, x: 0.3)
+    try await page.write("Not this", on: sheet, x: 0.3, y: 0.6)
     try await until { try await page.notes().kept == had + ["First"] }
     try page.press("Escape")
     try await until { grader.work.look.note == nil }
-    try await page.write("Nor this", on: sheet, x: 0.4)
+    try await page.write("Nor this", on: sheet, x: 0.4, y: 0.6)
     try page.click(Labels.cancel)
     try await until { grader.work.look.note == nil }
-    try await page.write("  ", on: sheet, x: 0.5)
+    try await page.write("  ", on: sheet, x: 0.5, y: 0.6)
     grader.close()
     try await page.isClosed()
     #expect(try await page.notes().kept == had + ["First"])
@@ -67,16 +67,18 @@ extension GraderInWindow {
     let grader = try await open("sci8a1") { !$0.pages.isEmpty && $0.markUp != nil }
     let sheets: () -> [SheetView] = { self.sheet?.contentView?.all(SheetView.self) ?? [] }
     try await until { sheets().first?.picture != nil && sheets().first?.frame.width ?? 0 > 100 }
+    window.gives(try #require(sheet))
     grader.work.look.toggleTools()
     grader.work.look.pick(.note)
     return (grader, try #require(sheets().first))
   }
 
-  /// Presses the page there with the Note tool, and types in the box that opens.
-  fileprivate func write(_ words: String, on page: SheetView, x: Double) async throws {
+  /// Clicks the page there with the Note tool, and types in the box that opens.
+  fileprivate func write(_ words: String, on page: SheetView, x: Double, y: Double = 0.3) async throws {
     let look = try #require(grader).work.look
-    look.press(on: page, at: Door.PagePoint(x: x, y: 0.3))
-    try await until { look.note?.at.x == x && look.scroll?.isWriting == true && look.noteText.isEmpty }
+    try click(at: page.convert(page.point(of: Door.PagePoint(x: x, y: y)), to: nil), 1, in: try #require(sheet))
+    let isThere = { abs((look.note?.at.x ?? 0) - x) < 0.01 && abs((look.note?.at.y ?? 0) - y) < 0.01 }
+    try await until { isThere() && look.scroll?.isWriting == true && look.noteText.isEmpty }
     try press(words.map(String.init))
     try await until { look.noteText == words }
   }

@@ -177,7 +177,7 @@ extension NSWindow {
   /// Told as macOS tells them: this one that it is no longer in front, and then the next that it is. An app that isn't in
   /// front sends its keys to the window it last made key, whatever window they name, so `makeKey` is what a click on the
   /// window does: without it, the keys typed after coming back went to the window that was left.
-  fileprivate func gives(_ next: NSWindow) {
+  func gives(_ next: NSWindow) {
     resignKey()
     next.makeKey()
     next.becomeKey()
