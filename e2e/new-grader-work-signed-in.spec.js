@@ -3,7 +3,11 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { grader, grid, openGrader, step } from './new-grader.js';
+import { FONTS, useFont } from './wide-font.js';
 import { ALICE, server, workSeed } from './work-stand-in.js';
+
+// The wide font is a style the page's own rules would refuse.
+test.use({ bypassCSP: true });
 
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 const pictures = page => side(page).getByRole('img');
@@ -184,4 +188,145 @@ test('opened before the list of work comes, the page keeps its height and says n
   await grader(page).getByRole('button', { name: 'Done' }).click();
   await openGrader(page, 'Alice Anderson', 'Piece 1');
   expect(await height()).toBeLessThan(700);
+});
+
+/** On this device the class takes no work. The server's list, which waits for `window.__come`, says it does, with work in
+    from Alice and none from Bob. */
+const listComesLate = () => {
+  window.__answers.get_class_bundle = came => {
+    if (came.data?.gradebook) came.data.gradebook.course.send_work = false;
+    return came;
+  };
+  const come = new Promise(go => (window.__come = go));
+  window.__answers.list_course_submissions_since = ({ data }) =>
+    come.then(() => ({
+      data: { ...data, submissions: [{ ...data.submissions[0], sent_by: 'teacher' }] },
+      error: null,
+    }));
+};
+const chipOf = (page, words) => grader(page).locator('header').getByRole('button', { name: words });
+
+test('work that comes after the page opened has its chip open it, and moves nothing until then (A6 B9)', async ({
+  page,
+}) => {
+  await open(page, { answers: listComesLate });
+  await openGrader(page, 'Alice Anderson', 'Piece 1');
+  const levels = grader(page).getByRole('group', { name: 'Level' });
+  const before = [await grader(page).boundingBox(), await levels.boundingBox()];
+  await expect(grader(page).locator('header button[aria-expanded="false"]')).toHaveCount(0);
+  await page.evaluate(() => window.__come());
+  const chip = chipOf(page, /^Added by you Nov 5/);
+  await expect(chip).toHaveText('Added by You Nov 5');
+  await expect(chip).toHaveAttribute('aria-expanded', 'false');
+  await expect(chip.locator('svg')).toHaveCount(1);
+  await expect(side(page)).toHaveCount(0);
+  expect([await grader(page).boundingBox(), await levels.boundingBox()]).toEqual(before);
+  await chip.hover();
+  const line = page.getByText(/^Added by you Nov 5, .+ · 1 photo$/);
+  await expect(line).toBeVisible();
+
+  await chip.click();
+  await expect(pictures(page)).toHaveCount(1);
+  await expect(line).toHaveCount(0);
+  await expect(chip).toBeFocused();
+  // Open, it is as on any other page: no arrow, and a press gives its line.
+  await expect(chip).not.toHaveAttribute('aria-expanded');
+  await expect(chip.locator('svg')).toHaveCount(0);
+  await chip.click();
+  await expect(line).toBeVisible();
+  await expect(side(page)).toHaveCount(1);
+});
+
+test('the chip opens nothing where nothing is in, or where the work already has its half', async ({ page }) => {
+  await open(page, { answers: listComesLate });
+  await openGrader(page, 'Bob Baker', 'Piece 1');
+  await page.evaluate(() => window.__come());
+  const notIn = chipOf(page, /^Not In/);
+  await expect(notIn).toBeVisible();
+  await expect(notIn).not.toHaveAttribute('aria-expanded');
+  await notIn.click();
+  await expect(side(page)).toHaveCount(0);
+  await step(page, 'Previous').click();
+  await expect(pictures(page)).toHaveCount(1);
+  await expect(chipOf(page, /^Added by you/)).not.toHaveAttribute('aria-expanded');
+});
+
+test('on a phone the chip that opens work covers nothing beside it, and nothing covers it', async ({ page }) => {
+  await open(page, { answers: listComesLate });
+  await openGrader(page, 'Alice Anderson', 'Piece 1');
+  await page.evaluate(() => window.__come());
+  const bar = grader(page).locator('header');
+  const chip = chipOf(page, /^Added by you/);
+  await expect(chip).toHaveAttribute('aria-expanded', 'false');
+  const buttons = [chip, step(page, 'Previous'), step(page, 'Next'), bar.getByRole('button', { name: 'Done' })];
+  /** At its middle and near each end. */
+  const isOnTop = part =>
+    part.evaluate(each => {
+      const { left, top, width, height } = each.getBoundingClientRect();
+      return [left + 4, left + width / 2, left + width - 4].map(x =>
+        each.contains(document.elementFromPoint(x, top + height / 2)),
+      );
+    });
+  const all = [true, true, true];
+  for (const width of [400, 320])
+    for (const font of FONTS) {
+      await page.setViewportSize({ width, height: 720 });
+      await useFont(page, font);
+      const at = `${width} ${font}`;
+      expect(await Promise.all(buttons.map(isOnTop)), at).toEqual([all, all, all, all]);
+      expect(await isOnTop(bar.getByText('1 of 2', { exact: true })), at).toEqual(all);
+      // Its arrow is whole, however little room the words have.
+      const [inside, arrow] = [await chip.boundingBox(), await chip.locator('svg').boundingBox()];
+      expect(arrow.width, at).toBe(10);
+      expect(arrow.x + arrow.width, at).toBeLessThanOrEqual(inside.x + inside.width);
+    }
+  await chip.click();
+  await expect(pictures(page)).toHaveCount(1);
+});
+
+test('at 600 px the chip that says what came in stays, and Late goes (B23)', async ({ page }) => {
+  const seed = workSeed(1);
+  seed.assessments[0].dueDate = '2026-11-04';
+  await open(page, { seed });
+  await openGrader(page, 'Alice Anderson', 'Piece 1');
+  const bar = grader(page).locator('header');
+  await page.setViewportSize({ width: 601, height: 900 });
+  await expect(bar.getByText('Handed In Nov 5')).toBeVisible();
+  await expect(bar.getByText('Late', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(bar.getByText('Handed In Nov 5')).toBeVisible();
+  await expect(bar.getByText('Late', { exact: true })).toBeHidden();
+});
+
+for (const key of ['Enter', 'Space'])
+  test(`${key} on the chip opens the work too`, async ({ page }) => {
+    await open(page, { answers: listComesLate });
+    await openGrader(page, 'Alice Anderson', 'Piece 1');
+    await page.evaluate(() => window.__come());
+    const chip = chipOf(page, /^Added by you/);
+    await expect(chip).toHaveAttribute('aria-expanded', 'false');
+    await chip.press(key);
+    await expect(pictures(page)).toHaveCount(1);
+    await expect(chip).toBeFocused();
+    await expect(page.getByText(/^Added by you Nov 5, .+ · 1 photo$/)).toHaveCount(0);
+  });
+
+test.describe('by finger', () => {
+  test.use({ hasTouch: true });
+
+  test('one tap on the chip opens the work, and leaves no line over it', async ({ page }) => {
+    await open(page, { answers: listComesLate });
+    await openGrader(page, 'Alice Anderson', 'Piece 1');
+    await page.setViewportSize({ width: 400, height: 720 });
+    await page.evaluate(() => window.__come());
+    const chip = chipOf(page, /^Added by you/);
+    await expect(chip).toHaveAttribute('aria-expanded', 'false');
+    await chip.tap();
+    await expect(pictures(page)).toHaveCount(1);
+    await expect(page.getByText(/^Added by you Nov 5, .+ · 1 photo$/)).toHaveCount(0);
+    // It is open once: a tap now gives the line, and the work stays.
+    await chip.tap();
+    await expect(page.getByText(/^Added by you Nov 5, .+ · 1 photo$/)).toBeVisible();
+    await expect(pictures(page)).toHaveCount(1);
+  });
 });

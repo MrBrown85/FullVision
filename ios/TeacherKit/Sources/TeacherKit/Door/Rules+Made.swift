@@ -549,6 +549,7 @@ extension Rules {
 
   public struct GraderWorkSide: Decodable, Hashable, Sendable {
     public let load: StudentWorkLoad
+    public let isIn: Bool
     public let chip: WorkChip?
     public let late: String
     public let said: String

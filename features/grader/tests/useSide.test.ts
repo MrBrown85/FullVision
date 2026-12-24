@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Side } from '../web/useSide.ts';
-import { sideNow } from '../web/useSide.ts';
+import { sideNow, sideOpened } from '../web/useSide.ts';
 
 const opened = (isBeside: boolean, tryAgain: Side['tryAgain'] = 'none') => ({
   key: 'ana',
@@ -32,4 +32,11 @@ it('remembers that work had its half, for the next student with none', () => {
   expect(next).toEqual({ ...opened(false), key: 'ben', wasBeside: true });
   expect(sideNow(next, 'cy', false).wasBeside).toBe(true);
   expect(sideNow(opened(false), 'ben', false).wasBeside).toBe(false);
+});
+
+it('opens for work that came late when the teacher asks, and stays open on that grade', () => {
+  const asked = sideOpened(sideNow(opened(false), 'ana', true));
+  expect(asked).toEqual(opened(true));
+  expect(sideNow(asked, 'ana', true)).toBe(asked);
+  expect(sideNow(asked, 'ben', false)).toEqual({ ...opened(false), key: 'ben', wasBeside: true });
 });

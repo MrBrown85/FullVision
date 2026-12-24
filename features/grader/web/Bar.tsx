@@ -11,7 +11,13 @@ import type { Grading } from './useGrader.ts';
 import { WorkChips } from './WorkChips.tsx';
 
 /** Whose grade it is, on what, and Done. */
-export function Bar(props: { readonly grading: Grading; readonly shown: GraderShown; readonly hasWords: boolean }) {
+export function Bar(props: {
+  readonly grading: Grading;
+  readonly shown: GraderShown;
+  readonly hasWords: boolean;
+  /** Where work is in and has no half of the page: the class's list came after the page opened. */
+  readonly onOpenWork: (() => void) | undefined;
+}) {
   const { bar, show, offersLevelWords } = props.shown;
   const { goTo, close } = props.grading;
   const levelWords = {
@@ -33,7 +39,7 @@ export function Bar(props: { readonly grading: Grading; readonly shown: GraderSh
             {LABELS.needsCategory}
           </span>
         )}
-        {props.shown.work && <WorkChips work={props.shown.work} />}
+        {props.shown.work && <WorkChips work={props.shown.work} onOpen={props.onOpenWork} />}
       </div>
       <div className={css['what']}>
         <Heading slot="title" className={css['title'] ?? ''}>

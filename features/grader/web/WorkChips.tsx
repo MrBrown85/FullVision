@@ -1,14 +1,18 @@
 import { useRef, useState } from 'react';
 import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import type { GraderWorkSide } from '../model/studentWork.ts';
 import css from './WorkChips.module.css';
 
 const GAP = 6;
 const place: Place = (chip, tip) => centredAt(chip.bottom + GAP, chip, tip);
 
-/** What came in, and how late. The first gives its whole line to the pointer, the keyboard or a tap. */
-export function WorkChips({ work: { chip, late } }: { readonly work: GraderWorkSide }) {
+/** What came in, and how late. The first gives its whole line to the pointer, the keyboard or a tap. With `onOpen` a press
+    opens the work instead. */
+export function WorkChips(props: { readonly work: GraderWorkSide; readonly onOpen: (() => void) | undefined }) {
+  const { chip, late } = props.work;
+  const { onOpen } = props;
   const button = useRef<HTMLButtonElement>(null);
   const [isOpen, setOpen] = useState(false);
   return (
@@ -19,13 +23,18 @@ export function WorkChips({ work: { chip, late } }: { readonly work: GraderWorkS
           type="button"
           className={css['chip']}
           aria-label={chip.line}
+          aria-expanded={onOpen && false}
           onPointerEnter={() => setOpen(true)}
           onPointerLeave={({ pointerType }) => pointerType === 'mouse' && setOpen(false)}
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(!onOpen);
+            onOpen?.();
+          }}
         >
-          {chip.words}
+          <span className={css['words']}>{chip.words}</span>
+          {onOpen && <Icon name="chevron" />}
         </button>
       )}
       {late && <span className={css['late']}>{late}</span>}

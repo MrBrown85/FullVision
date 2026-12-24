@@ -9,6 +9,25 @@
   white-space: nowrap;
 }
 
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.chip[aria-expanded]:hover {
+  background: var(--overlay-pressed);
+}
+
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip svg {
+  flex: none;
+}
+
 .late {
   background: var(--score-2-bg);
   color: var(--score-2-text);
@@ -24,9 +43,7 @@
   .chip {
     grid-row: 2;
     grid-column: 3;
-    overflow: hidden;
     max-width: 100%;
-    text-overflow: ellipsis;
   }
 
   .late {

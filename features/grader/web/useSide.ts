@@ -21,7 +21,11 @@ export function sideNow(was: Side, key: string, hasWork: boolean): Side {
   return was.tryAgain === 'answered' ? { ...was, tryAgain: 'none' } : was;
 }
 
-export function useSide(classId: ClassId, key: string, hasWork: boolean) {
+/** The teacher asked for the work, so the levels may move to make room for it. */
+export const sideOpened = (was: Side): Side => ({ ...was, isBeside: true, wasBeside: true });
+
+export function useSide(classId: ClassId, key: string, work: { readonly isIn: boolean } | null) {
+  const hasWork = work !== null;
   const [kept, setKept] = useState<Side>({ key, isBeside: hasWork, wasBeside: hasWork, tryAgain: 'none' });
   const now = sideNow(kept, key, hasWork);
   if (now !== kept) setKept(now);
@@ -30,5 +34,7 @@ export function useSide(classId: ClassId, key: string, hasWork: boolean) {
     setKept(was => ({ ...was, tryAgain: 'asked' }));
     lookAgain(classId).then(answered, answered);
   };
-  return { isBeside: now.isBeside, wasBeside: now.wasBeside, tryAgain };
+  const { isBeside, wasBeside } = now;
+  const openWork = !isBeside && work?.isIn ? () => setKept(sideOpened) : undefined;
+  return { isBeside, wasBeside, tryAgain, openWork };
 }

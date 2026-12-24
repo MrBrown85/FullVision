@@ -179,6 +179,13 @@ it('says nothing was handed in where the page kept room for work, once that is k
   expect(shown('nothing', { hasRowsApart: () => true })).toBe('');
 });
 
+it('knows whether theirs is in, whatever of it shows', () => {
+  expect(sent()?.isIn).toBe(true);
+  expect(sent({ how: 'paper', pages: [] })?.isIn).toBe(true);
+  expect(side({})?.isIn).toBe(false);
+  expect(side({ isOtherIn: true })?.isIn).toBe(false);
+});
+
 it('says to grade paper from the paper (F9)', () => {
   expect(sent({ how: 'paper', pages: [] })?.said).toBe('Handed in on paper. Grade it from the paper.');
 });

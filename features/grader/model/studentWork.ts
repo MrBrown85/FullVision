@@ -42,6 +42,8 @@ interface WorkNote {
 export interface GraderWorkSide {
   /** reading, failed: the class's work isn't here, and `said` says so over whatever is. */
   readonly load: StudentWorkLoad;
+  /** Theirs is in, whatever of it shows here. */
+  readonly isIn: boolean;
   /** Null while it isn't known. */
   readonly chip: WorkChip | null;
   /** "Late", or "7 Days Late". '' for neither. */
@@ -147,6 +149,7 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
   const pages = sent?.pages ?? [];
   return {
     load,
+    isIn: sent !== null,
     chip,
     late: lateOf(work, chip, status),
     said: saidOf(work, whose),

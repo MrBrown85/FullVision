@@ -49,7 +49,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
   const { studentId, assessmentId, classId } = shown.cell;
-  const { isBeside, wasBeside, tryAgain } = useSide(classId, `${studentId} ${assessmentId}`, shown.work !== null);
+  const { isBeside, wasBeside, tryAgain, openWork } = useSide(classId, `${studentId} ${assessmentId}`, shown.work);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   // Whoever is open: a piece shows work for all of the class or for nobody.
   const isShort = !wasBeside && SHORT.includes(shown.kind);
@@ -67,7 +67,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
       data-short={isShort || undefined}
     >
       <Dialog ref={page} className={css['page'] ?? ''}>
-        <Bar grading={grading} shown={shown} hasWords={hasWords} />
+        <Bar grading={grading} shown={shown} hasWords={hasWords} onOpenWork={openWork} />
         <div className={css['sides']}>
           {isBeside && <WorkSide shown={shown} pictures={pictures} />}
           <div className={css['grading']}>
