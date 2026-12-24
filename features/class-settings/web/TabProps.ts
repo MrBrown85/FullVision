@@ -24,6 +24,8 @@ export interface TabProps {
   readonly say: Say;
   /** Leaving the tab, the class or the page waits for this to say yes. Null lets it go. */
   readonly onGuard: (mayLeave: (() => Promise<boolean>) | null) => void;
+  /** A step that takes the tab's place, as Re-link does: the path at the top then names the class. */
+  readonly onStep: (isIn: boolean) => void;
   /** Another of the class's tabs. */
   readonly onTab: (tab: TabId) => void;
   readonly onOpenStudent: (studentId: StudentId) => void;

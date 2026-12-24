@@ -27,8 +27,10 @@ export interface CompetencyChoices {
   readonly withNoEvidence: boolean;
   /** Off when the report has a Course Grade line, which says the same. */
   readonly overall: boolean;
-  /** A Both class's percent beside each word. */
+  /** A Both class's percent beside each word. A Letter class's, which prints without it only beside its word. */
   readonly percent: boolean;
+  /** A Letter class's Proficiency Word, beside each percent. */
+  readonly word: boolean;
   /** The Change column. */
   readonly change: boolean;
   /** How many pieces of work each rests on. */
@@ -55,6 +57,8 @@ export interface AssessmentChoices {
   /** Score and Out Of, a Letter class's. */
   readonly score: boolean;
   readonly percent: boolean;
+  /** A Letter class's Proficiency Word, in one column. */
+  readonly word: boolean;
   readonly categoryGrades: boolean;
   /** Only Missing Work lists these too, so a missing piece can't be hidden. */
   readonly leftOff: readonly AssessmentId[];
@@ -82,6 +86,7 @@ export const firstReportChoices = (): ReportChoices => ({
     withNoEvidence: true,
     overall: true,
     percent: true,
+    word: false,
     change: true,
     pieces: true,
     lines: true,
@@ -101,6 +106,7 @@ export const firstReportChoices = (): ReportChoices => ({
     category: true,
     score: true,
     percent: true,
+    word: false,
     categoryGrades: true,
     leftOff: [],
   },
@@ -131,6 +137,7 @@ function competenciesChosen(...[setup, card, studentId]: Asked): CompetencyChoic
     withNoEvidence: chosen(setup, 'proficiency', 'noEvidence') !== 'hide',
     overall: isShown('overall') && !isPartOn(setup, 'course-grade', studentId),
     percent: isShown('score'),
+    word: isShown('word'),
     change: isShown('change'),
     pieces: isShown('assessed'),
     lines: isShown('facts'),
@@ -159,6 +166,7 @@ function assessmentsChosen(...[setup, card, studentId]: Asked): AssessmentChoice
     category: isOn('category'),
     score: isOn('score'),
     percent: isOn('percent'),
+    word: isOn('word'),
     categoryGrades: isOn('catGrade'),
     leftOff: work.filter(({ id }) => off.includes(id)).map(({ id }) => id),
   };

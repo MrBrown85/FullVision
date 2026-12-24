@@ -264,6 +264,9 @@ export function makeChoices(seed, CID) {
     name: pick(['preferred', 'first']),
     studentPageCode: yes(0.5),
   };
+  // Drawn last, so the classes and choices above are the ones each number has always made.
+  competencies.word = COURSES[CID].gradingSystem === 'letter' && yes(0.5);
+  assessments.word = COURSES[CID].gradingSystem === 'letter' && yes(0.5);
   const model = ReportOne.fromSetup('report-card');
   model.options = {
     header: {
@@ -283,7 +286,7 @@ export function makeChoices(seed, CID) {
       change: competencies.change,
       assessed: competencies.pieces,
       facts: competencies.lines,
-      word: false,
+      word: competencies.word,
     },
     assessments: {
       ...assessments,
