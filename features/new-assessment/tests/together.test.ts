@@ -56,4 +56,6 @@ it('says who, and how many in each (L1, L7)', () => {
   expect(chosenWords(students, withLeftOut(ALONE, ids)).names).toBe('No students chosen.');
   expect(chosenWords(students, withLeftOut(ALONE, ids.slice(1))).names).toBe('Student 0.');
   expect(sizeWords({ ...groups, groupCount: 4 }, 30)).toBe('2 groups of 7, 2 of 8 · 30 students');
+  const made = { ...groups, groups: [ids.slice(0, 1), ids.slice(1, 3), ids.slice(3, 5), []] };
+  expect(sizeWords(made, 7)).toBe('1 group of 1, 2 of 2 · 5 students');
 });
