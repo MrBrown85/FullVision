@@ -57,8 +57,8 @@ struct BulletinCard: View {
 
 extension Door.BulletinLink {
   /// The address to open: the rules' own, letter for letter, once `|`, `[` and `]` after the site are in code. A browser
-  /// leaves those as they are and Swift does not take them. Nil when Swift would write it another way or go to another
-  /// site, and then it is shown and can't be pressed.
+  /// leaves those as they are and Swift does not take them. Nil when Swift's address isn't that one, and then the link is
+  /// shown and can't be pressed.
   var opens: URL? {
     guard let start = href.range(of: "://")?.upperBound, let end = href[start...].firstIndex(of: "/") else {
       return nil
