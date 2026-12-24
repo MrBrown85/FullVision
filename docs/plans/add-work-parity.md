@@ -479,9 +479,9 @@ The rebuild does the right thing instead. None is fixed here. The file is in `te
 | 21  | Tab can leave the page, and Split the Scan, for what is hidden behind. Only the full-size page holds it                                                                                                                                 | `add-work-class.ts` 203, `add-work-split.ts` 328; compare `add-work-page-view.ts` 107 | Likely: nothing in either file holds it |
 
 - Fault 1: Replace Them waits for internet and asks once more.
-- Fault 2: a late refusal turns the row from Added to Not Added, and the files are kept until the server answers. After the teacher has left the page, they stay on that computer: the sync dot shows a problem, and the row says so the next time Add Work opens for that assessment there (the owner, Dec 23).
-- D2: photos for a student marked as handed in on paper wait for internet too (the owner, Dec 23).
-- The words for a refused save, Replace Photos and a name that could be a date are approved (the owner, Dec 23). Any change needs his yes again.
+- Fault 2: a late refusal turns the row from Added to Not Added, and the files are kept until the server answers (Colin, Dec 23: "Yes, fix today's app"). After the teacher has left the page, they stay on that computer: the sync dot shows a problem, and the row says so the next time Add Work opens for that assessment there (Colin, Dec 23: "Keep them on this computer").
+- D2: photos for a student marked as handed in on paper wait for internet too (Colin, Dec 23: "Yes, wait too").
+- The words for a refused save, Replace Photos and a name that could be a date are approved (Colin, Dec 23, shown each in full: "Approve"). Any change needs his yes again.
 
 Files dropped on one of the Inbox's own controls being lost is a Dashboard fault, in `dashboard-parity.md`.
 
