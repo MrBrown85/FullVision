@@ -37,7 +37,7 @@ enum MadePages {
   }
 
   /// Upright, whichever way the camera was held.
-  private static func photo(_ data: Data) -> Page? {
+  static func photo(_ data: Data) -> Page? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
@@ -68,7 +68,8 @@ enum MadePages {
     return .made(.pdf, pages)
   }
 
-  private static func drawn(_ sheet: CGPDFPage) -> Page? {
+  /// A page of a PDF.
+  static func drawn(_ sheet: CGPDFPage) -> Page? {
     let crop = sheet.getBoxRect(.cropBox)
     let isTurned = sheet.rotationAngle % 180 != 0
     let shape = isTurned ? CGSize(width: crop.height, height: crop.width) : crop.size
@@ -113,7 +114,7 @@ enum MadePages {
     return context.makeImage()
   }
 
-  private static func jpeg(_ image: CGImage, _ quality: Double) -> Data? {
+  static func jpeg(_ image: CGImage, _ quality: Double) -> Data? {
     let data = NSMutableData()
     guard let made = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
       return nil

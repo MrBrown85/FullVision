@@ -110,12 +110,12 @@ export function columnsOf(
 }
 
 /** Something a save will do, or won't. `who` is said first, in bold. */
-export interface Note {
+export interface TeamNote {
   readonly who: string;
   readonly words: string;
 }
 
-export function notesOf(work: TeamWork, { teams }: Draft, students: readonly Student[]): readonly Note[] {
+export function notesOf(work: TeamWork, { teams }: Draft, students: readonly Student[]): readonly TeamNote[] {
   const firstName = (id: StudentId) => nameOr(students.find(student => student.id === id)?.shortName);
   const joined = readJoined(work, teams).map(ids => joinedNote(work, ids, firstName));
   const held = work.studentIds.filter(id => work.own[id]?.isGraded);
@@ -136,7 +136,7 @@ export function notesOf(work: TeamWork, { teams }: Draft, students: readonly Stu
 }
 
 /** Students who each started, put together: what becomes of their work. */
-function joinedNote({ own }: TeamWork, ids: readonly StudentId[], nameOf: (id: StudentId) => string): Note {
+function joinedNote({ own }: TeamWork, ids: readonly StudentId[], nameOf: (id: StudentId) => string): TeamNote {
   const names = ids.map(nameOf);
   const isRecorded = ids.every(id => (own[id]?.parts ?? 0) > 0);
   const [what, joins, after] = isRecorded
@@ -158,7 +158,7 @@ function heldNote(
   held: readonly StudentId[],
   students: readonly Student[],
   nameOf: (id: StudentId) => string,
-): Note {
+): TeamNote {
   const [only] = held;
   if (held.length > 3) return { who: `${held.length} students`, words: 'are graded, so they stay where they are.' };
   if (!only || held.length > 1)
@@ -167,4 +167,18 @@ function heldNote(
   const [stays, own] = STAYS[pronouns] ?? ['they stay', 'their'];
   const isAlone = !teams.some(team => team.length > 1 && team.includes(only));
   return { who: nameOf(only), words: `is graded, so ${stays} ${isAlone ? `on ${own} own.` : `with ${own} group.`}` };
+}
+
+/** Each other group, New Group, and Not in a Group. */
+export function movesFrom(
+  columns: readonly Column[],
+  at: Column['at'],
+): readonly { readonly name: string; readonly to: MoveTo }[] {
+  const others = columns.filter(column => column.at !== at).map(({ name, at: to }) => ({ name, to }));
+  const isNone = ({ to }: { readonly to: MoveTo }) => to === 'none';
+  return [
+    ...others.filter(other => !isNone(other)),
+    { name: LABELS.newGroup, to: 'new' },
+    ...others.filter(other => isNone(other)),
+  ];
 }
