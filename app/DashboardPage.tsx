@@ -28,7 +28,9 @@ export function DashboardPage() {
   const kept = usePicks();
   useTitle('FullVision — Dashboard');
   // The page before this one may have been scrolled, in the same box.
-  useEffect(() => document.getElementById('main')?.scrollTo({ top: 0, behavior: 'instant' }), []);
+  useEffect(() => {
+    document.getElementById('main')?.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
   useLayoutEffect(() => {
     if (!isOpening) leaveArchived();
   }, [isOpening, classId]);

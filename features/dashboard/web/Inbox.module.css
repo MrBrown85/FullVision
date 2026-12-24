@@ -11,7 +11,13 @@
 
 .tile[data-line] {
   justify-content: center;
-  padding-block: 0;
+  padding: 0 var(--space-4);
+}
+
+/* Room for the chips. */
+.tile[data-line] .head,
+.tile[data-line] .acts {
+  gap: var(--space-2);
 }
 
 .head {
@@ -92,7 +98,6 @@
 .chips {
   display: flex;
   flex: 1 1 0;
-  justify-content: flex-end;
   gap: var(--space-2);
   min-width: 0;
   height: 36px;
@@ -104,6 +109,7 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
+  max-width: 250px;
   height: 36px;
   padding: 0 14px;
   border: 1.5px dashed var(--text-3);
@@ -118,9 +124,14 @@
   display: none;
 }
 
+/* At the right, where there is room to spare. */
+.chips button:first-child {
+  margin-left: auto;
+}
+
 /* About nine letters. */
 .chips button[data-short] span {
-  max-width: 78px;
+  max-width: 9ch;
 }
 
 .chips button:hover {
