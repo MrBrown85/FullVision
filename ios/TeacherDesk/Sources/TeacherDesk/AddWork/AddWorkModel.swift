@@ -293,6 +293,11 @@ final class AddWorkModel {
     let place = Rules.GraderPlace(
       classId: classId, assessmentId: assessmentId, studentId: first, order: asked.studentIds, byGroup: false,
       opened: nil, show: .all)
-    Task { grader = await Grader.open(place, desk) }
+    Task {
+      grader = await Grader.open(place, desk)
+      guard desk.work === self else { return }
+      // Quitting and signing out save what is being typed in it.
+      desk.finish = { [weak grader] in await grader?.finish() }
+    }
   }
 }

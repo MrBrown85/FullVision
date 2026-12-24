@@ -8,6 +8,8 @@ import TeacherKit
 final class WorkLook {
   /// A note not saved yet.
   struct NewNote: Equatable {
+    let id: Door.MarkId
+    let classId: Door.ClassId
     let page: Door.PageId
     let at: Door.PagePoint
     /// Its box goes to the left of its pin, toward the page's middle.
@@ -32,6 +34,8 @@ final class WorkLook {
   private(set) var tool = Rules.MarkTool.pen
   private(set) var ink = Door.Ink.red
   private(set) var note: NewNote? { didSet { if note != oldValue { scroll?.changesTool() } } }
+  /// What its box holds. It is kept however the box goes, but by Cancel or Escape.
+  @ObservationIgnored var noteText = ""
   /// Space is held, which makes any tool the Hand.
   var isSpace = false { didSet { if isSpace != oldValue { scroll?.changesTool() } } }
   /// Comment was pressed on the bar with nothing selected: the next press on a sentence pins to it.
@@ -62,16 +66,20 @@ final class WorkLook {
   func follow(_ shown: Rules.GraderShown) {
     let work = shown.work
     let isAnother = shown.workCell != cell || pages.map(\.id) != work?.pages.map(\.id) ?? []
+    let kept = isAnother ? leaveNote() : nil
     (cell, pages, writings) = (shown.workCell, work?.pages ?? [], work?.writings ?? [])
-    if isAnother { (note, stroke, isPicking) = (nil, nil, false) }
+    if isAnother { (stroke, isPicking) = (nil, false) }
     // With no pages to mark they go away, and the next student with some opens without them.
     if isDown, work?.markUp == nil { isDown = false }
-    if isAnother { begin() } else { Task { await readMarks() } }
+    if isAnother { begin(after: kept) } else { Task { await readMarks() } }
     lay()
   }
 
   /// Another piece: Mark Up is away, and the fit kept is back.
-  func beginPiece() { (isDown, opened, note, stroke) = (false, nil, nil, nil) }
+  func beginPiece() {
+    leaveNote()
+    (isDown, opened, stroke) = (false, nil, nil)
+  }
 
   // MARK: Fit and zoom
 
@@ -156,19 +164,23 @@ final class WorkLook {
 
   /// They come down on a red Pen.
   func toggleTools() {
-    (isDown, tool, ink, note) = (!isDown, .pen, .red, nil)
-    begin()
+    let kept = leaveNote()
+    (isDown, tool, ink) = (!isDown, .pen, .red)
+    begin(after: kept)
   }
 
   func pick(_ tool: Rules.MarkTool) {
-    (self.tool, note) = (tool, nil)
+    leaveNote()
+    self.tool = tool
     scroll?.changesTool()
   }
   func pick(_ ink: Door.Ink) { self.ink = ink }
 
-  private func begin() {
+  /// `kept`: the note left as the last marks go.
+  private func begin(after kept: Task<Void, Never>?) {
     scroll?.changesTool()
     Task { [cell, isDown] in
+      await kept?.value
       // Another device's newest come with it.
       try? await rules.marksBegun(cell, isDown: isDown)
       await readMarks()
@@ -208,9 +220,13 @@ final class WorkLook {
   /// The pointer is pressed on a page with a tool in hand.
   func press(on sheet: SheetView, at place: Door.PagePoint) {
     if tool == .note {
-      Task { [page = sheet.page] in
+      leaveNote()
+      Task { [page = sheet.page, classId = cell.classId] in
         let isLeft = try? await rules.isLeftward(place, turn: turns[page] ?? 0)
-        if isDown, tool == .note { note = NewNote(page: page, at: place, isLeft: isLeft ?? false) }
+        guard isDown, tool == .note, pages.contains(where: { $0.id == page }) else { return }
+        leaveNote()
+        noteText = ""
+        note = NewNote(id: Self.newId(), classId: classId, page: page, at: place, isLeft: isLeft ?? false)
       }
       return
     }
@@ -236,13 +252,23 @@ final class WorkLook {
     mark(done) { try await $0.strokeDone($1, stroke: done, id: Self.newId()) }
   }
 
-  /// False when there were no words to keep.
-  func keepNote(_ text: String) -> Bool {
-    guard let note, text.contains(where: { !$0.isWhitespace }) else { return false }
-    let typed = Rules.NoteTyped(page: note.page, id: Self.newId(), at: note.at, text: text)
-    self.note = nil
-    mark { try await $0.noteKept($1, typed: typed) }
+  /// Save Note. False when there were no words to keep.
+  func saveNote() -> Bool {
+    guard noteText.contains(where: { !$0.isWhitespace }) else { return false }
+    leaveNote()
     return true
+  }
+
+  /// Its box goes, and what is typed in it is kept. Done once the marks have it: a Return then takes it along.
+  @discardableResult
+  func leaveNote() -> Task<Void, Never>? {
+    guard let note else { return nil }
+    self.note = nil
+    guard noteText.contains(where: { !$0.isWhitespace }) else { return nil }
+    let typed = Rules.NoteTyped(page: note.page, id: note.id, at: note.at, text: noteText)
+    let kept = Task { [rules] in _ = try? await rules.noteKept(note.classId, typed: typed) }
+    mark { _, _ in await kept.value }
+    return kept
   }
   func dropNote() { note = nil }
 

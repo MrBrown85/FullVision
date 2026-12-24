@@ -57,7 +57,9 @@ private struct AddWorkBody: View {
     }
     .talks(model.talking)
     .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
-    .sheet(item: $model.grader) { GraderSheet(grader: $0, room: room) }
+    .sheet(item: $model.grader) { grader in
+      GraderSheet(grader: grader, room: room).onDisappear { Task { await grader.finish() } }
+    }
     .alert(
       model.leaving?.title ?? "",
       isPresented: Binding {

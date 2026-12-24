@@ -230,13 +230,13 @@ final class Grader: Identifiable {
     if case .answer(let id) = box { return answers[id] = text }
     guard text != (drawn == place ? self.text(in: box) : was) else { return }
     if let typed, typed.box != box || typed.place != drawn {
-      leave()
+      leaveBox()
       self.typed = nil
     }
     typed = Typed(box: box, place: drawn, text: text, was: typed?.was ?? was)
     resting?.cancel()
     // The page has gone on to the next student since: nothing will leave this box again.
-    if drawn != place { return leave() }
+    if drawn != place { return leaveBox() }
     guard box == .comment, let rest = shown.comment?.savesAfter else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
@@ -250,8 +250,13 @@ final class Grader: Identifiable {
     inTurn { [self] in await load(place) }
   }
 
-  /// Saves the box being typed in, for the student it was typed for.
+  /// Saves the box being typed in, for the student it was typed for, and a note half typed on the work.
   func leave() {
+    if let kept = work.look.leaveNote() { inTurn { await kept.value } }
+    leaveBox()
+  }
+
+  private func leaveBox() {
     resting?.cancel()
     guard typed != nil else { return }
     save()
@@ -327,7 +332,7 @@ final class Grader: Identifiable {
   func went(to now: Focus?) {
     if now != focus { grey = "" }
     focus = now
-    if let typed, now != .box(typed.box) { leave() }
+    if let typed, now != .box(typed.box) { leaveBox() }
   }
 
   /// Saves the box still being typed in, and waits for all that was asked: the app is quitting, or the teacher is

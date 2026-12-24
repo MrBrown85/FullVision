@@ -18,7 +18,7 @@ import {
   markKeyDoes,
   markUnder,
   notesIn,
-  noteAt,
+  noteLeft,
   NOTHING_MARKED,
   PIN,
   SIGN,
@@ -200,7 +200,7 @@ export function strokeDone(classId: ClassId, stroke: Stroke, id: MarkId, door: M
   put(classId, stroke.page, settled, door);
 }
 
-/** A note as it is kept. */
+/** A note as it is kept. Its id is its own from when its box opens. */
 export interface NoteTyped {
   readonly page: PageId;
   readonly id: MarkId;
@@ -208,10 +208,10 @@ export interface NoteTyped {
   readonly text: string;
 }
 
+/** Saved, or its box left half typed. */
 export function noteKept(classId: ClassId, typed: NoteTyped, door: MarkDoor = DOOR): void {
-  const { page, id, at, text } = typed;
-  const note = noteAt(id, at, text);
-  if (note) put(classId, page, [...marksOf(classId, page, door), note], door);
+  const next = noteLeft(marksOf(classId, typed.page, door), typed, typed.text);
+  if (next) put(classId, typed.page, next, door);
 }
 
 export const markRemoved = (classId: ClassId, page: PageId, id: MarkId, door: MarkDoor = DOOR): void =>

@@ -63,7 +63,7 @@ struct NewNoteBox: View {
         .padding(.horizontal, NoteBox.pin - 12)
         .accessibilityHidden(true)
       VStack(alignment: .trailing, spacing: Look.space2) {
-        TextField(Labels.writeNote, text: $text, axis: .vertical)
+        TextField(Labels.writeNote, text: typed, axis: .vertical)
           .textFieldStyle(.plain)
           .lineLimit(3...8)
           .focused($isIn)
@@ -90,8 +90,17 @@ struct NewNoteBox: View {
     .onAppear { DispatchQueue.main.async { isIn = true } }
   }
 
+  /// The look has each letter as it is typed, to keep if the box goes.
+  private var typed: Binding<String> {
+    Binding {
+      text
+    } set: {
+      (text, look.noteText) = ($0, String($0.prefix(Self.longest)))
+    }
+  }
+
   private func save() {
-    if look.keepNote(text) { leave() } else { isIn = true }
+    if look.saveNote() { leave() } else { isIn = true }
   }
 
   private func drop() {

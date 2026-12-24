@@ -5,16 +5,11 @@ import { toMarkId, toPageId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import type { InkLine, PageMark, PagePoint } from '../../../../data-api/pageMarks.ts';
 import { readLines, settled } from '../../../../data-api/pageMarks.ts';
-import type { MarkTool } from '../../model/markUp.ts';
-import { lineFrom, lineTo, markUnder, noteAt, placeOn, signAt, without } from '../../model/markUp.ts';
+import type { MarkTool, NewNote } from '../../model/markUp.ts';
+import { lineFrom, lineTo, markUnder, noteLeft, placeOn, signAt, without } from '../../model/markUp.ts';
 import { useMarked } from './useMarked.ts';
+import type { AlsoLeave } from '../useTyped.ts';
 import type { Tools } from './useTools.ts';
-
-/** A note not saved yet. */
-export interface NewNote {
-  readonly page: PageId;
-  readonly at: PagePoint;
-}
 
 /** What a press has begun: a line, or the marks the Eraser has gone over. */
 interface Stroke {
@@ -89,7 +84,7 @@ function useStroke(tools: Tools, marks: Marks, onNote: (note: NewNote) => void) 
       if (!at || tools.tool === 'hand') return;
       event.preventDefault();
       if (tools.tool === 'note') {
-        onNote({ page: at.page, at: at.at });
+        onNote({ id: newId(), page: at.page, at: at.at });
         return;
       }
       const begun = begin(tools, at, marks);
@@ -113,8 +108,9 @@ function useStroke(tools: Tools, marks: Marks, onNote: (note: NewNote) => void) 
   };
 }
 
-/** Marks on the pages: what the tool in hand does where it is pressed. */
-export function useMarking(cell: Cell, tools: Tools) {
+/** Marks on the pages: what the tool in hand does where it is pressed. `alsoLeave`: what is half typed is saved with the
+    Grader's own boxes, before a Return or whatever takes the page away. */
+export function useMarking(cell: Cell, tools: Tools, alsoLeave: AlsoLeave) {
   const { isDown } = tools;
   const { marksOf, put, ...kept } = useMarked(cell, isDown);
   const [note, setNote] = useState<NewNote | null>(null);
@@ -123,7 +119,6 @@ export function useMarking(cell: Cell, tools: Tools) {
     ...kept,
     pointer,
     tools,
-    /** Another tool drops the note being written. */
     pick: (tool: MarkTool) => {
       setNote(null);
       tools.pick(tool);
@@ -136,14 +131,14 @@ export function useMarking(cell: Cell, tools: Tools) {
       return stroke.line ? [...marks, stroke.line] : without(marks, stroke.erased);
     },
     remove: (page: PageId, id: MarkId) => put(page, without(marksOf(page), [id])),
-    dropNote: () => setNote(null),
-    /** Answers whether there was one to save. */
-    saveNote: (typed: string): boolean => {
-      const made = note && noteAt(newId(), note.at, typed);
-      if (!note || !made) return false;
-      put(note.page, [...marksOf(note.page), made]);
-      setNote(null);
-      return true;
+    alsoLeave,
+    /** Its box goes. The words are the box's to keep first. */
+    closeNote: () => setNote(null),
+    /** Answers whether there were words to keep. */
+    keepNote: (one: NewNote, typed: string): boolean => {
+      const next = noteLeft(marksOf(one.page), one, typed);
+      if (next) put(one.page, next);
+      return next !== null;
     },
   };
 }
