@@ -6,7 +6,7 @@ import Testing
 
 /// A student's work on the Mac: what is marked on it, added to it and said of it is saved, for that student alone.
 extension GraderTests {
-  @Test("H1 H6 H10 H12 T9: a mark is saved as it is made, Undo takes it off, and Escape puts the tools away first")
+  @Test("H1 H10 H12 T9: a mark is saved as it is made, Undo takes it off, and Escape puts the tools away first")
   func marksAPage() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -40,7 +40,7 @@ extension GraderTests {
     #expect(page.sheet != nil)
   }
 
-  @Test("F11 F12 B18 B19: a photo goes in for that student, a file that is none says why, and Unsubmit asks first")
+  @Test("F11 B18: a photo goes in for that student, a file that is none says why, and Unsubmit asks first")
   func addsWork() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -71,7 +71,7 @@ extension GraderTests {
     try await until { grader.shown.work?.add != nil }
   }
 
-  @Test("J9 J26 J30: a comment at a moment is saved with the recording, for the student who sent it")
+  @Test("J26: a comment at a moment is saved with the recording, for the student who sent it")
   func commentsOnARecording() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }

@@ -18,7 +18,7 @@ extension GraderTests {
     return (try #require(rows.firstIndex(of: "st17")), try #require(rows.firstIndex(of: "st16")))
   }
 
-  @Test("P13 P14 P18 T8: a level or a comment on a student's line is theirs alone, and the other rows go to the group")
+  @Test("P13 P14 T8: a level or a comment on a student's line is theirs alone, and the other rows go to the group")
   func gradesRowByRow() async throws {
     let page = try await GraderInWindow(mac, setUp: Self.eachStudent)
     defer { page.close() }
