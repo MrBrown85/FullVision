@@ -95,7 +95,13 @@
 }
 
 .other {
-  composes: tinted from '../../../ui/Button.module.css';
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.return > .other {
+  color: var(--btn-tint-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* A narrow foot, by its own width: beside the student's work it is 559 px until the window is too narrow for that. Where the
@@ -160,5 +166,48 @@
     flex: 1;
     justify-content: flex-end;
     order: 0;
+  }
+}
+
+/* Returned is a green mark beside the grade, and Take Back is on it. */
+.foot .stands[data-returned] {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  text-align: left;
+  order: 0;
+  min-height: var(--control-h);
+}
+
+.foot .grade:has(+ [data-returned]) {
+  flex: 0 1 auto;
+}
+
+.returned,
+.stands[data-returned] > button {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.stands[data-returned] > button:hover {
+  background: color-mix(in srgb, var(--score-3-text) 14%, var(--score-3-bg));
+}
+
+/* On two rows the first is as low as the mark, so the grading keeps its room. */
+@container (width < 559px) {
+  .row:has(> [data-returned] + .return) {
+    row-gap: var(--space-1);
+  }
+
+  .row:has(> .return) > .stands[data-returned],
+  .row:has(> .return) > .grade:has(+ [data-returned]) {
+    min-height: 24px;
+    line-height: 24px;
   }
 }

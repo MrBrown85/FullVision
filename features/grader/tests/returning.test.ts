@@ -25,6 +25,7 @@ it('says Draft, with Return & Next, and what the student still sees (Q1, Q4, Q7)
     mark: 'Draft',
     words: 'Saved. Not returned yet.',
     stillSees: '',
+    isReturned: false,
     button: { action: 'returnNext', label: 'Return & Next', tip: LABELS.returnNextTip, isOff: false, isMain: true },
     menu: [{ action: 'return', label: 'Return' }],
   });
@@ -133,7 +134,12 @@ it('offers Return for Revision, and while one is out says so, with its own Take 
   };
   const actions = (...given: Parameters<typeof foot>) => foot(...given)?.menu.map(({ action }) => action);
   expect(actions({}, null, true)).toEqual(['return', 'revise']);
-  expect(actions({ stands: 'returned', canTakeBack: true }, 'returned', true)).toEqual(['revise', 'takeBack']);
+  // Once returned it has the button, and Take Back is on the green mark.
+  expect(foot({ stands: 'returned', canTakeBack: true }, 'returned', true)).toMatchObject({
+    isReturned: true,
+    button: { action: 'revise', isMain: false },
+    menu: [{ action: 'takeBack' }],
+  });
   expect(foot({ stands: 'revising' }, 'open')).toMatchObject({
     words: 'Returned for Revision · Revise by Tue, Nov 10',
     button: null,
