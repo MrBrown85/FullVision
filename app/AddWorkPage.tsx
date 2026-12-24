@@ -10,6 +10,7 @@ import { useDoor } from '../data-api/useDoor.ts';
 import type { GradeInOrder } from '../features/add-work/model/done.ts';
 import { AddWork } from '../features/add-work/web/AddWork.tsx';
 import { useAddWork } from '../features/add-work/web/useAddWork.ts';
+import { handedFiles } from './handedFiles.ts';
 import { NoClasses } from './NoClasses.tsx';
 import { Shell } from './Shell.tsx';
 import { useGrading } from './useGrading.tsx';
@@ -49,7 +50,8 @@ export function AddWorkPage() {
 
 function ForAssessment(first: { readonly classId: ClassId; readonly assessmentId: AssessmentId }) {
   const router = useRouter();
-  const work = useAddWork(first);
+  const [handed] = useState(handedFiles.take);
+  const work = useAddWork(first, handed);
   const [grading, setGrading] = useState<(GradeInOrder & { readonly opener: HTMLElement }) | null>(null);
   useBlocker({
     // Help opening beside it, or the Grader over it, is a move too, to the same page.

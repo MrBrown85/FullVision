@@ -48,6 +48,11 @@
   font-size: var(--text-xs);
 }
 
+/* A long title is cut in the box, and whole in its list. */
+.for select {
+  max-width: 170px;
+}
+
 @media (forced-colors: active) {
   .file {
     border: 1px solid CanvasText;

@@ -17,7 +17,7 @@ export function Pieces({ split }: { readonly split: Split }) {
   const [viewed, setViewed] = useState<Viewed | null>(null);
   const topOf = useTops(page.pieces.map(({ first }) => pages.get(first)));
   const acts = usePieceActs(list, split, setViewed);
-  useGlide(list, '[data-sheet]', '[data-piece]');
+  useGlide(list, '[data-sheet]', 'data-piece');
   return (
     <div className={css['scroll']}>
       <div ref={list} className={css['grid']} role="list" aria-label={LABELS.pieces}>

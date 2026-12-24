@@ -5,13 +5,13 @@ interface Spot {
   readonly left: number;
   readonly top: number;
   /** What it was in. */
-  readonly home: Element | null;
+  readonly home: string | null | undefined;
 }
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** What went to another place glides there from where it was. With Reduce Motion it fades. `what` is each thing that can
- * move, by its data attribute, and `home` the places they are in. */
+ * move, by its data attribute, and `home` the attribute that names the place it is in. */
 export function useGlide(list: RefObject<HTMLElement | null>, what: string, home: string): void {
   const last = useRef<ReadonlyMap<string, Spot>>(new Map());
   useLayoutEffect(() => {
@@ -22,7 +22,11 @@ export function useGlide(list: RefObject<HTMLElement | null>, what: string, home
     for (const element of inside.querySelectorAll<HTMLElement>(what)) {
       const id = Object.values(element.dataset)[0] ?? '';
       const { left, top } = element.getBoundingClientRect();
-      const spot = { left: left - origin.left, top: top - origin.top, home: element.closest(home) };
+      const spot = {
+        left: left - origin.left,
+        top: top - origin.top,
+        home: element.closest(`[${home}]`)?.getAttribute(home),
+      };
       const was = last.current.get(id);
       now.set(id, spot);
       if (!was || was.home === spot.home) continue;

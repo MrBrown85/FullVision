@@ -67,12 +67,11 @@ export function useDrops({ mayTake, onFiles, onFile, onLooking }: Takes): Over |
     if (!at || !data) return;
     const own = data.types.includes('Files') ? '' : data.getData(PLACED) || data.getData(WAITING);
     if (own && at.studentId) return onFile(own, at.studentId);
-    // Asked for now: a browser gives up a folder only during the drop itself.
-    const entries = [...data.items].flatMap(item => item.webkitGetAsEntry() ?? []);
-    if (!entries.some(entry => entry.isDirectory)) return onFiles(foundFrom([...data.files]), at.studentId);
+    const files = droppedIn(data);
+    if (!(files instanceof Promise)) return onFiles(files, at.studentId);
     // A folder is never one student's, wherever it lands.
     onLooking(true);
-    filesIn(entries)
+    files
       .then(found)
       .catch(reportError)
       .finally(() => onLooking(false));
@@ -100,6 +99,13 @@ export function useDrops({ mayTake, onFiles, onFile, onLooking }: Takes): Over |
     };
   }, []);
   return over;
+}
+
+/** What a drop holds. A folder's files take a moment to find, and a browser gives up a folder only during the drop itself,
+ * so this is asked then. */
+export function droppedIn(data: DataTransfer): readonly Dropped[] | Promise<readonly Dropped[]> {
+  const entries = [...data.items].flatMap(item => item.webkitGetAsEntry() ?? []);
+  return entries.some(entry => entry.isDirectory) ? filesIn(entries) : foundFrom([...data.files]);
 }
 
 /** One more than are read at a time, so the page knows there were more. */

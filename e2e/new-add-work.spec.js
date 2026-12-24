@@ -224,7 +224,10 @@ test.describe('in Demo Mode', () => {
     // Every piece in view, to drag a page between two.
     await page.setViewportSize({ width: 1280, height: 1400 });
     const [first, second] = await page.getByRole('rowheader').allTextContents();
-    await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', await pages(browser, 6));
+    const pdf = await pages(browser, 6);
+    // The PDF reader draws only on a page that is in front.
+    await page.bringToFront();
+    await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     await expect(page.getByRole('heading', { name: 'Split the Scan' })).toBeVisible();
     await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible();
     await button(page, 'One more page per student').click();

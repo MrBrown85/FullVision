@@ -21,7 +21,7 @@ export function Students(props: {
 }) {
   const { page, adding, isGrid, over } = props;
   const list = useRef<HTMLDivElement>(null);
-  useGlide(list, '[data-placed]', '[data-student]');
+  useGlide(list, '[data-placed]', 'data-student');
   const Student = isGrid ? StudentCard : StudentRow;
   const all = page.rows.map(row => (
     <Student

@@ -1,16 +1,41 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
+import type { Dropped, droppedIn } from './drops.ts';
 import { useAdding } from './useAdding.ts';
 
+/** Files dropped for the class on the page before this one, as `droppedIn` has them. */
+export type Handed = ReturnType<typeof droppedIn> | null;
+
+/** They arrive as if dropped here, once there is a class to match them to. */
+function useHanded(handed: Handed, { page, give, setIsLooking }: ReturnType<typeof useAdding>): void {
+  const [isTaken, setIsTaken] = useState(false);
+  const isDue = handed !== null && !isTaken && !page.nobody;
+  const take = useEffectEvent((files: readonly Dropped[]) => give(files, null));
+  useEffect(() => {
+    if (!isDue) return;
+    const land = async () => {
+      setIsTaken(true);
+      setIsLooking(true);
+      try {
+        take(await handed);
+      } finally {
+        setIsLooking(false);
+      }
+    };
+    land().catch(reportError);
+  }, [isDue, handed, setIsLooking]);
+}
+
 /** The whole of Add Work for the Class: the files, the scan over them, and what leaving now would lose. */
-export function useAddWork(first: WorkPlace) {
+export function useAddWork(first: WorkPlace, handed: Handed) {
   const [scan, setScan] = useState<File | null>(null);
   /** What closing the scan would lose, which Split the Scan says. */
   const [scanLoses, setScanLoses] = useState('');
   const adding = useAdding(first, setScan);
+  useHanded(handed, adding);
   const { box, ask } = useQuestion();
   const chooser = useRef<HTMLDivElement>(null);
   const closeScan = () => {
