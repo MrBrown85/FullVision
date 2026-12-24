@@ -14,6 +14,7 @@ public struct DeskCommands: Commands {
         Button(page.name) { desk.place = .page(page) }.keyboardShortcut(key(index))
       }
       .disabled(desk.phase != .open)
+      GradebookViewActions(desk: desk)
       Divider()
     }
     CommandMenu("Class") {
@@ -29,9 +30,16 @@ public struct DeskCommands: Commands {
           Toggle(choice.name, isOn: isOpen)
         }
       }
+      DashboardActions(desk: desk)
+      AssignmentsActions(desk: desk)
+      BulletinsActions(desk: desk)
+      ObservationsActions(desk: desk)
+      ReportingActions(desk: desk)
+      StudentActions(desk: desk)
     }
     CommandGroup(replacing: .importExport) {
       DownloadAllMyData().environment(desk).disabled(desk.phase != .open)
+      GradebookFileActions(desk: desk)
     }
     CommandGroup(after: .textEditing) {
       Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil)
