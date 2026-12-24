@@ -217,6 +217,8 @@ An open card says what its chips mean, on every device: a Core Competency's full
 | G41 | On rubric work, a competency on the work that the rubric doesn't score has a row under "Competencies Not in the Rubric", with a level of its own. A group's goes to every member **(review)**         | `e/assignments-group-rows` (that it shows)                                        | ✓   |     |
 | G42 | A criterion's comment counts its characters, "150 / 500", and turns amber past 140: what fits on a quarter sheet                                                                                      | `e/criterion-comment`                                                             |     |     |
 | G43 | Under a group's comment, Line for One Student gives any member a line of their own, "Hannah Only:", on their sheet and page alone. The group's comment never replaces it **(review)**                 | `e/criterion-comment`                                                             | ✓   |     |
+| G44 | On work that takes a recording, an open card has a player for each student or group: play, the waveform to press or move along by key, the parts, the speed, Open in Grader and "2 Also Sent"         | None found                                                                        |     |     |
+| G45 | Listen to All plays every recording still to grade, one after another, in a bar that names whose it is and has Next. A group's plays once                                                             | None found                                                                        |     |     |
 
 ## Returning From a Card
 

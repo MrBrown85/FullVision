@@ -25,7 +25,7 @@ beforeAll(async () => {
 });
 
 // teacher/assign-audio-model.ts, queue: "a pair or group's recording is listed once".
-it('Listen to All plays a pair’s recording once, and nobody’s who sent none (D30)', () => {
+it('Listen to All plays a pair’s recording once, and nobody’s who sent none (G45)', () => {
   expect(toListenTo(classId, talk, those)).toEqual(['s1', 's3']);
   expect(readRecordingShown(classId, toStudentId('s2'), talk)).toMatchObject({ owner: 's1', length: 60_000 });
   expect(readRecordingShown(classId, toStudentId('s4'), talk)).toBeNull();

@@ -192,6 +192,33 @@
   border-radius: 8px;
 }
 
+/* Under the ten. */
+.custom {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.custom > input {
+  composes: edge from '../../../ui/TextBox.module.css';
+  height: 28px;
+  border-radius: 7px;
+}
+
+.custom > [type='color'] {
+  width: 36px;
+  padding: 2px;
+}
+
+.custom > [type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
 .swatches button[aria-pressed='true'] {
   box-shadow:
     0 0 0 2px var(--surface),
