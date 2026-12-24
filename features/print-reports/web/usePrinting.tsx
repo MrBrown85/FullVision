@@ -1,0 +1,163 @@
+import type { ReactNode, RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import type { StudentId } from '../../../data-api/ids.ts';
+import { keepCopy, markOfPages, readCopies, readPrinted } from '../../../data-api/reportCopies.ts';
+import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
+import { draftsLeftOut, isUpToDate, returnDrafts } from '../../../data-api/reportPrint.ts';
+import { readClassSetup, saveClassSetup } from '../../../data-api/reportSetup.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import { useQuestion } from '../../../ui/useQuestion.tsx';
+import { LABELS, WORDS } from '../model/labels.ts';
+import type { PrintWho, ToPrint, Who } from '../model/printing.ts';
+import { changedSince, fileName, printed } from '../model/printing.ts';
+import { choose } from '../model/setup.ts';
+import { copyPages } from './copyPages.ts';
+import type { DraftsAnswer } from './DraftsQuestion.tsx';
+import { printPage } from './printPage.ts';
+import type { PrintReportsPage } from './usePrintReports.ts';
+
+/** What was printed, once the browser's print box has closed. */
+export interface Printed {
+  /** The copy kept of it. */
+  readonly copyId: string;
+  readonly students: readonly StudentId[];
+  readonly who: Who;
+}
+
+export interface Printing {
+  readonly who: Who;
+  readonly setWho: (who: Who) => void;
+  readonly from: PrintWho;
+  /** Those the choice prints. */
+  readonly students: readonly ToPrint[];
+  /** The pages are not all laid out yet, so nothing can print. */
+  readonly isCounting: boolean;
+  readonly setName: (name: 'preferred' | 'first') => void;
+  readonly paper: RefObject<HTMLDivElement | null>;
+  readonly print: () => void;
+  /** The drafts asked about, and the answer. */
+  readonly asked: DraftsLeftOut | null;
+  readonly answer: (answer: DraftsAnswer) => void;
+  /** Those grades couldn't be returned, so nothing printed. */
+  readonly hasFailed: boolean;
+  /** Whether to print what this device has. */
+  readonly question: ReactNode;
+  /** Cancel: the Name goes back to what the class had. */
+  readonly close: () => void;
+}
+
+const STALE = { title: LABELS.printReports, message: WORDS.printAnyway, yes: LABELS.print };
+
+/** Leaving the page closes the box, and nothing prints after it. */
+function useIsOpen(): () => boolean {
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  return () => isOpen.current;
+}
+
+/** Each student's pages in the Print box, as a copy keeps them. */
+const pagesOf = (paper: HTMLElement | null): ReadonlyMap<string, string> =>
+  new Map(
+    [...(paper?.querySelectorAll<HTMLElement>('[data-student]') ?? [])].map(at => [
+      at.dataset['student'] ?? '',
+      copyPages(at),
+    ]),
+  );
+
+/** The marks of everyone's pages as they would print now. Null until they are laid out. */
+function useMarks(page: PrintReportsPage, paper: RefObject<HTMLDivElement | null>) {
+  const [marks, setMarks] = useState<ReadonlyMap<StudentId, string> | null>(null);
+  const { filled, isWhole, picked } = page;
+  useEffect(() => {
+    if (!isWhole) return undefined;
+    // After the box is on the screen: it takes a moment for a whole class.
+    const timer = setTimeout(() => {
+      const pages = pagesOf(paper.current);
+      setMarks(new Map(picked.map(({ id }) => [id, markOfPages(pages.get(id) ?? '')])));
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [filled, isWhole, picked, paper]);
+  return marks;
+}
+
+/** Whose reports the box prints. */
+function useWho(page: PrintReportsPage, paper: RefObject<HTMLDivElement | null>) {
+  const { classId, report, inOrder: picked, view, shown } = page;
+  const [opened] = useState(view === 'one' ? shown : null);
+  const [who, setWho] = useState<Who>(opened ? 'one' : 'all');
+  const marks = useMarks(page, paper);
+  const before = useDoor(() => readPrinted(classId, String(report)));
+  const last = useDoor(() => readCopies(classId, String(report))[0]?.name ?? '');
+  const from: PrintWho = { shown: opened, picked, changed: marks ? changedSince(marks, before) : [], last };
+  return { who, setWho, from, students: printed(from, who) };
+}
+
+/** Prints these students' reports from the data as it is now, and keeps exactly those pages. Null when nothing did. */
+async function printThese(page: PrintReportsPage, students: readonly ToPrint[], paper: RefObject<HTMLElement | null>) {
+  const { classId, report, reportName } = page;
+  const filled = flushSync(() => page.fillNow());
+  const pages = pagesOf(paper.current);
+  const kept = students.flatMap(({ id, name }) => {
+    const [html, of] = [pages.get(id), filled.get(id)];
+    return html && of ? [{ studentId: id, name, sheets: of.fit.sheets, html }] : [];
+  });
+  // Never some of them: one whose pages aren't there wouldn't be missed until the papers were handed out.
+  if (!kept.length || kept.length < students.length) return null;
+  const [first] = [...filled.values()];
+  await printPage(fileName(students, first?.report.feedback.className ?? '', reportName));
+  return keepCopy({ classId, report, reportName, paper: page.paper, setup: page.setup, students: kept });
+}
+
+export function usePrinting(
+  page: PrintReportsPage,
+  onPrinted: (printed: Printed) => void,
+  onClose: () => void,
+): Printing {
+  const { classId, report } = page;
+  const paper = useRef<HTMLDivElement>(null);
+  const whose = useWho(page, paper);
+  const { who, students } = whose;
+  const [setupBefore] = useState(() => readClassSetup(classId).saved);
+  const [asked, setAsked] = useState<DraftsLeftOut | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  const { box: question, ask } = useQuestion();
+  const isOpen = useIsOpen();
+  const printNow = async () => {
+    const isSure = (await isUpToDate(classId)) || (isOpen() && (await ask(STALE)));
+    const copyId = isSure && isOpen() ? await printThese(page, students, paper) : null;
+    if (copyId !== null) onPrinted({ copyId, students: students.map(({ id }) => id), who });
+  };
+  return {
+    ...whose,
+    isCounting: !page.isWhole,
+    setName: name => saveClassSetup(classId, choose(page.setup, 'header', 'name', name)),
+    paper,
+    print: () => {
+      setHasFailed(false);
+      const ids = students.map(({ id }) => id);
+      const drafts = draftsLeftOut(classId, report, ids);
+      if (drafts) setAsked(drafts);
+      else printNow().catch(reportError);
+    },
+    asked,
+    answer: answer => {
+      setAsked(null);
+      if (answer === 'cancel' || !asked) return;
+      if (answer === 'return' && !returnDrafts(classId, asked)) setHasFailed(true);
+      else printNow().catch(reportError);
+    },
+    hasFailed,
+    question,
+    close: () => {
+      if (JSON.stringify(readClassSetup(classId).saved) !== JSON.stringify(setupBefore))
+        saveClassSetup(classId, setupBefore);
+      onClose();
+    },
+  };
+}

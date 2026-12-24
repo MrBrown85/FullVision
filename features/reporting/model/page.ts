@@ -11,7 +11,7 @@ import {
   readReportShown,
   readSupports,
 } from '../../../data-api/reportComments.ts';
-import { readRoster } from '../../../data-api/roster.ts';
+import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { ReadyCount } from './comments.ts';
 import { readyOf } from './comments.ts';
@@ -22,7 +22,7 @@ import { emptyOf, NO_STUDENTS, NOT_FOUND } from './empty.ts';
 const DOOR = {
   readClassState,
   readHasCourses,
-  readRoster,
+  readReportRoster,
   readLastStudent,
   readReports,
   readReportShown,
@@ -31,15 +31,11 @@ const DOOR = {
 };
 export type Reads = typeof DOOR;
 
-interface CommentStudent {
+interface CommentStudent extends CommentsBeside {
   readonly student: Student;
   readonly comment: StudentComment;
   /** "she/her", "ELL", "IEP" */
   readonly facts: readonly string[];
-  /** Whose comment ↑ opens, null for nobody. */
-  readonly above: StudentId | null;
-  /** Whose comment ↓ opens. Past the last, null, is Print Reports. */
-  readonly below: StudentId | null;
 }
 
 export interface WriteCommentsPage {
@@ -58,6 +54,23 @@ export interface WriteCommentsPage {
   readonly empty: NothingToRead;
 }
 
+interface CommentsBeside {
+  /** Whose comment ↑ opens, null for nobody. */
+  readonly above: StudentId | null;
+  /** Whose comment ↓ opens. Past the last, null, is Print Reports. */
+  readonly below: StudentId | null;
+}
+
+/** The students each side of one, passing over those a filter hides. */
+export function besideOf(
+  students: readonly Student[],
+  at: number,
+  isIn: (student: StudentId) => boolean = () => true,
+): CommentsBeside {
+  const near = (side: readonly Student[]) => side.find(({ id }) => isIn(id))?.id ?? null;
+  return { above: near(students.slice(0, at).reverse()), below: near(students.slice(at + 1)) };
+}
+
 /** The student an address names, '' for none. A class just opened may still have the last one's address, which names
     nobody here. One just made keeps its own, though the server has given it another id since. */
 export const studentAsked = (classId: ClassId, course: string, student: string): string =>
@@ -67,7 +80,8 @@ export const studentAsked = (classId: ClassId, course: string, student: string):
 export function readWriteComments(classId: ClassId, asked: string, door: Reads = DOOR): WriteCommentsPage {
   const state = door.readClassState(classId);
   const isKnown = state === 'here' || state === 'offline';
-  const students = door.readRoster(classId);
+  const report = door.readReportShown(classId);
+  const students = door.readReportRoster(classId, report);
   const wanted = asked || door.readLastStudent(classId);
   const id = wanted && studentIdNow(toStudentId(wanted));
   // Nobody else opens in place of the one asked for. The first may stand in for the last one open, once it is known gone.
@@ -76,7 +90,6 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
   const place = at < 0 && mayBeFirst ? 0 : at;
   const student = students[place];
   const isMissing = isKnown && !student && students.length > 0;
-  const report = door.readReportShown(classId);
   const comments = door.readComments(classId, report);
   const comment = student && comments.find(({ studentId }) => studentId === student.id);
   return {
@@ -90,8 +103,7 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
             student,
             comment,
             facts: [student.pronouns, ...door.readSupports(classId, student.id)].filter(Boolean),
-            above: students[place - 1]?.id ?? null,
-            below: students[place + 1]?.id ?? null,
+            ...besideOf(students, place),
           }
         : null,
     isSettled: student !== undefined || (isKnown && !asked),

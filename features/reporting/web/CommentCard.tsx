@@ -1,79 +1,138 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import { useCopied } from '../../../ui/useCopied.ts';
+import { generate } from '../model/act.ts';
+import { gapAt, partNear } from '../model/bank.ts';
+import { basisSwitch } from '../model/basis.ts';
+import type { CommentOnCard } from '../model/comments.ts';
 import { cardOf } from '../model/comments.ts';
-import type { NothingToRead } from '../model/empty.ts';
+import { hasNoMarks } from '../model/generate.ts';
+import { countRated } from '../model/habits.ts';
 import { LABELS } from '../model/labels.ts';
+import type { PartId } from '../model/bank.ts';
+import { BasisBar } from './BasisBar.tsx';
 import css from './CommentCard.module.css';
-import { InPlace } from './InPlace.tsx';
+import { ApprovedChanges, HabitNote, TwinNote } from './CommentNotes.tsx';
+import { CommentText } from './CommentText.tsx';
 import { useKeys } from './useKeys.ts';
+import { useWriting } from './writing.ts';
 
-/** The Teacher Comment, to read: this report's, and the ones before it. */
+/** The Teacher Comment: this report's, to write, and the ones before it, to read. */
 export function CommentCard(props: {
   readonly comment: StudentComment;
   readonly reports: readonly Report[];
-  /** Said of a comment that may not have loaded. */
-  readonly notKnown: NothingToRead;
-  readonly todayPage: string;
+  readonly tab: string;
+  readonly onTab: (tab: string) => void;
+  /** Opens the Comment Bank to put a sentence after this many. */
+  readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
 }) {
-  const [tab, setTab] = useState('');
-  const card = cardOf(props.comment, props.reports, tab, props.notKnown);
+  const card = cardOf(props.comment, props.reports, props.tab);
+  const { earlier, tabs, approved } = card;
   return (
-    <Card title={LABELS.teacherComment}>
-      {(card.approved || card.tabs.length > 0) && (
+    <Card title={LABELS.teacherComment} beside={!earlier && <GenerateButton />}>
+      {(approved || tabs.length > 0) && (
         <div className={css['top']}>
-          {card.tabs.length > 0 && (
-            <Segments label={LABELS.report} kind="tabs" segments={card.tabs} chosen={card.chosen} onChoose={setTab} />
+          {tabs.length > 0 && (
+            <Segments label={LABELS.report} kind="tabs" segments={tabs} chosen={card.chosen} onChoose={props.onTab} />
           )}
-          {card.approved && (
+          {approved && (
             <span className={css['approved']} title={LABELS.approvedTip}>
-              {card.approved}
+              {approved}
             </span>
           )}
         </div>
       )}
-      {card.earlier && <p>{card.earlier}</p>}
-      {card.empty && <InPlace empty={card.empty} />}
-      {card.mayHaveOldPronouns && (
-        <p>
-          {LABELS.oldPronouns}{' '}
-          <a className={css['link']} href={props.todayPage}>
-            {LABELS.updateIt}
-          </a>
-        </p>
-      )}
-      {card.paragraphs.length > 0 && (
-        <div className={css['words']}>
-          {card.paragraphs.map((words, i) => (
-            <p key={i}>{words}</p>
-          ))}
-        </div>
-      )}
-      {card.copies && <Foot text={card.copies} count={card.count} />}
+      {earlier ? <Earlier card={card} /> : <ThisReport approvedOn={props.comment.approvedOn} onBank={props.onBank} />}
     </Card>
   );
 }
 
-function Foot({ text, count }: { readonly text: string; readonly count: string }) {
-  const [isCopied, setIsCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard.writeText(text).then(() => setIsCopied(true), reportError);
+const Earlier = ({ card }: { readonly card: CommentOnCard }) => (
+  <>
+    <p>{card.earlier}</p>
+    <div className={css['words']}>
+      {card.paragraphs.map((words, i) => (
+        <p key={i}>{words}</p>
+      ))}
+    </div>
+  </>
+);
+
+function GenerateButton() {
+  const { desk, tell } = useWriting();
+  const isAgain = desk.words !== '';
+  const press = () => {
+    const told = generate(desk);
+    if (told !== 'noMarks') tell(told);
   };
-  useEffect(() => {
-    if (!isCopied) return undefined;
-    const timer = setTimeout(() => setIsCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [isCopied]);
+  return (
+    <button
+      type="button"
+      className={css[isAgain ? 'again' : 'generate']}
+      title={isAgain ? LABELS.generateAgainTip : LABELS.generateTip}
+      disabled={hasNoMarks(desk.facts)}
+      onClick={press}
+    >
+      {isAgain ? LABELS.generateAgain : LABELS.generate}
+    </button>
+  );
+}
+
+function ThisReport(props: {
+  readonly approvedOn: string;
+  readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
+}) {
+  const { desk, studentName, picked } = useWriting();
+  const [caret, setCaret] = useState<number | null>(null);
+  const basis = basisSwitch(desk);
+  const openBank = (opener: HTMLElement) => {
+    const gap = caret === null ? desk.rows.length : gapAt(desk.rows, caret);
+    setCaret(null);
+    props.onBank(partNear(desk.rows, gap, picked), gap, opener);
+  };
+  return (
+    <>
+      <ApprovedChanges approvedOn={props.approvedOn} />
+      {basis && <BasisBar basis={basis} />}
+      <TwinNote />
+      {hasNoMarks(desk.facts) && (
+        <p role="status" className={css['none']}>
+          {`No marked work for ${studentName} yet, so there is nothing to draft from. You can write the comment yourself.`}
+        </p>
+      )}
+      <CommentText onCaret={setCaret} />
+      {!desk.words && <p className={css['rated']}>{`${countRated(desk)} ${LABELS.habitsRated}`}</p>}
+      <HabitNote />
+      {desk.words && <Foot onBank={openBank} />}
+    </>
+  );
+}
+
+function Foot({ onBank }: { readonly onBank: (opener: HTMLElement) => void }) {
+  const { words } = useWriting().desk;
+  const [isCopied, copy] = useCopied(words);
   useKeys(event => {
     if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.key.toLowerCase() !== 'c') return;
     event.preventDefault();
     copy();
   });
+  const count = words.length;
   return (
     <div className={css['foot']}>
-      <span>{count}</span>
+      <span className={css['count']}>
+        {`${count.toLocaleString('en-CA')} ${count === 1 ? 'character' : 'characters'}`}
+      </span>
+      <button
+        type="button"
+        className={css['bank']}
+        title={LABELS.commentBankTip}
+        onClick={event => onBank(event.currentTarget)}
+      >
+        {LABELS.commentBank}
+      </button>
       <button type="button" className={css['copy']} title={LABELS.copyTip} onClick={copy}>
         <Icon name="copy" />
         <span aria-live="polite">{isCopied ? LABELS.copied : LABELS.copy}</span>

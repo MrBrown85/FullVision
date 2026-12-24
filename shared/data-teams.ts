@@ -108,3 +108,26 @@ export async function readTeamsAsking(cid: string): Promise<unknown> {
 /* The same two, typed for data-api/. */
 export const countAsking = (cid: string, aid: string): number => Number(TeamRequests.count(cid, aid)) || 0;
 export const refreshAsking = (cid: string): Promise<unknown> => Promise.resolve(TeamRequests.refresh(cid));
+
+/* What the new app's Groups Asking and Change Groups ask (data-api/groupsAsking.ts, changeGroups.ts). */
+export const answerTeam = (
+  cid: string,
+  aid: string,
+  team: string,
+  answer: 'ok' | 'no',
+  askedAt: string,
+): Promise<unknown> => TeamRequests.answer(cid, aid, team, answer, askedAt);
+export const okEveryTeam = (cid: string, aid: string): Promise<unknown> => TeamRequests.okAll(cid, aid);
+export const changeTeams = (cid: string, aid: string, groups: string[][]): Promise<unknown> =>
+  TeamRequests.changeGroups(cid, aid, groups);
+export const teamsMade = (cid: string, aid: string): unknown => TeamRequests.madeByStudents(cid, aid);
+/** The students of each group a save of `asked` would make whose own work it joins, the first one's first. */
+export function joinedTeams(
+  before: string[][],
+  asked: string[][],
+  isGraded: (sid: string) => boolean,
+  hasStarted: (sid: string) => boolean,
+): string[][] {
+  const { groups } = window.TeamGroups.plan(before, asked, isGraded);
+  return window.TeamGroups.joinedParts(before, groups, hasStarted).map(joined => joined.order);
+}

@@ -12,7 +12,13 @@ const LOADING: NothingToRead = { title: LABELS.loading, hint: '', canTryAgain: f
 const FAILED: NothingToRead = { title: LABELS.notLoaded, hint: LABELS.notLoadedHint, canTryAgain: true };
 export const NO_STUDENTS: NothingToRead = { title: LABELS.noStudents, hint: '', canTryAgain: false };
 export const NOT_FOUND: NothingToRead = { title: LABELS.notFound, hint: LABELS.notFoundHint, canTryAgain: false };
-export const NO_COMMENT: NothingToRead = { title: LABELS.noComment, hint: LABELS.noCommentHint, canTryAgain: false };
+
+const LOADING_BANK: NothingToRead = { title: LABELS.loadingBank, hint: '', canTryAgain: false };
+const BANK_FAILED: NothingToRead = { title: LABELS.bankFailed, hint: '', canTryAgain: false };
+
+/** While a student is there and their comment isn't: the sentences, or the class's returned grades, are on their way. */
+export const waitingFor = (bank: 'loading' | 'here' | 'failed'): NothingToRead =>
+  ({ loading: LOADING_BANK, here: LOADING, failed: BANK_FAILED })[bank];
 
 /** `none` may be said only of a class that is all here, or of this device's copy with no internet. */
 export function emptyOf(state: ClassState, none: NothingToRead): NothingToRead {

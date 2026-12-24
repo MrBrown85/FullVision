@@ -1,0 +1,32 @@
+.title {
+  padding: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.list {
+  border-radius: 10px;
+  background: var(--bg);
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.list .line + .line {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.line strong {
+  flex: 0 0 140px;
+}
+
+.line > :nth-child(2) {
+  flex: 1;
+}
