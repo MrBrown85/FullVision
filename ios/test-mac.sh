@@ -9,6 +9,8 @@ case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *) [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ;;
 esac
 node scripts/build-door-pack.mjs --out ios/build/door-pack
+# The Swift that asks the pack, which is never committed.
+node scripts/door-swift.mjs
 # The one class the tests' server knows (TeacherKitTests/OneClass.swift).
 node --input-type=module - <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';

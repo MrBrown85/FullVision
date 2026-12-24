@@ -8,9 +8,11 @@
     "scripts/teacher-pack/door.mjs",
     "scripts/teacher-pack/rules.mjs",
     "scripts/teacher-pack/report-page.mjs",
+    "features/*/mac/*.ts",
     "e2e-visual/gradebook-match/gradebook.match.js",
     "tests/gradebook-odd-*.test.js",
-    "tests/class-results-odd-classes.test.js"
+    "tests/class-results-odd-classes.test.js",
+    "tests/quizzes-*.test.js"
   ],
   "project": ["{app,data-api,features,ui}/**/*.{ts,tsx,css}"],
   "ignoreDependencies": [
