@@ -16,7 +16,7 @@ extension GradebookPictures {
     try take(page.spoken.window, "bulletins-\(Int(width))-\(look.rawValue)")
   }
 
-  /// What it says with the Student Page off, with none posted, and when they didn't load.
+  /// What it says when they didn't load, with none posted, and with the Student Page off.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesBulletinsWithNothingToShow(_ look: NSAppearance.Name) async throws {
     let mac = try OneMac()
@@ -25,9 +25,15 @@ extension GradebookPictures {
     defer { page.close() }
     try await page.shows(Shared.tryAgain)
     try take(page.spoken.window, "bulletins-failed-\(look.rawValue)")
-    mac.bulletins([], isPageOn: false)
+    mac.bulletins([])
     mac.server.allow("list_bulletins")
     try page.spoken.press(Shared.tryAgain)
+    try await until { try await page.bulletinsRules().state == .here }
+    let none = try #require(try await page.bulletinsRules().feed.empty)
+    try await page.shows(none.title)
+    try take(page.spoken.window, "bulletins-none-\(look.rawValue)")
+    mac.bulletins([], isPageOn: false)
+    try await page.desk.door.refreshBulletins(#require(page.desk.classId))
     try await page.shows(Rules.BulletinsLabels.pageOff)
     try take(page.spoken.window, "bulletins-off-\(look.rawValue)")
   }
