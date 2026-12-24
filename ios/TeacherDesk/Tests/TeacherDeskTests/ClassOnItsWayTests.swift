@@ -46,17 +46,26 @@ struct ClassOnItsWayTests {
     defer { lines.close() }
     let settings = Rules.DashboardLabels.classSettings
     try await until { lines.spoken.canPress(settings) }
+    // The keyboard is in the grid, on a score that a level typed now would change.
+    grid.window?.makeFirstResponder(grid)
+    try await until { grid.window?.firstResponder === grid }
+    guard case .score(let at)? = grid.shown.chosen(at: Rules.Place(row: 0, column: Double(column))) else {
+      throw CancellationError()
+    }
+    let isFour = try await desk.door.readMark(at.cell).levels.values.contains { $0.level == 4 }
     let (was, sent) = (try await kept(old, desk), saves)
 
     let asked = mac.server.count("get_class_bundle")
     let opening = Task { await desk.openClass(next) }
     try await until { mac.server.count("get_class_bundle") > asked }
+    try await Task.sleep(for: .milliseconds(200))  // for the page to be drawn as it now is
     let box = grid.cells.box(1, column)
-    try page.press("4")
+    try page.press(isFour ? "1" : "4")
     try page.click(grid.cells.convert(NSPoint(x: box.midX, y: box.midY), to: nil))
     try page.press(row: 1)
     try await Task.sleep(for: .milliseconds(300))
-    #expect(desk.classId == old && grid.field == nil)
+    #expect(desk.classId == old && grid.field == nil && grid.model.grading == nil)
+    #expect(try await kept(old, desk) == was)
     #expect(desk.place == .page(.gradebook))
     #expect(!lines.spoken.canPress(settings))
     #expect(saves == sent)
