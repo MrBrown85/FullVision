@@ -1543,9 +1543,9 @@ export function getRubricAssessmentScore(
 
 /* A rubric assessment's points for one student, for the course %: each
    scored criterion's value out of its top value, times its weight. Excused
-   is null; not submitted is 0 out of every criterion's top value.
+   is null; not submitted is 0 out of every criterion's top value, unless `kept` asks for the grade under Missing.
    Undefined when the assessment isn't rubric-scored. */
-export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment) {
+export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry: CalcEntry) {
     return entry.assessmentId === assessment.id;
   });
@@ -1553,7 +1553,7 @@ export function _rubricAssessmentPoints(cid: string, studentId: string, assessme
   if (scored === undefined) return undefined;
   var status = _scoreRead.status(cid, studentId, assessment.id);
   if (status === 'EXC') return null;
-  if (status === 'NS') {
+  if (status === 'NS' && !kept) {
     var full = _rubricFullPoints(cid, assessment).possible;
     return full > 0 ? { earned: 0, possible: full } : null;
   }
@@ -1976,15 +1976,15 @@ export function isScoreOutOfRange(
    3+ = 83.3%). Each assessment's points earned and possible are multiplied
    by its Factor (4/6 at 4x counts as 16/24). Returns { pct, count }
    (count = graded assessments), or null when nothing in the group is graded.
-   calcMode 'percent' (a category set to Average of Percentages,
-   categoryCalcMode): each assessment becomes its own percent first, and the
-   percents are averaged, each counted its Factor times, so a 20-point
-   rubric and an 8-point one count the same. */
+   calcMode 'percent' (a category set to Average of Percentages, categoryCalcMode): each assessment becomes its own
+   percent first, and the percents are averaged, each counted its Factor times, so a 20-point rubric and an 8-point
+   one count the same. `kept`: a rubric's grade under Missing, not its 0 (only for showing that grade). */
 export function getAssessmentGroupPercentage(
   cid: string,
   studentId: string,
   assessments: CalcAssessment[],
   calcMode?: string,
+  kept?: boolean,
 ) {
   var averaged = calcMode === 'percent';
   var earned = 0;
@@ -1993,7 +1993,7 @@ export function getAssessmentGroupPercentage(
   var factors = 0;
   var count = 0;
   (assessments || []).forEach(function (assessment) {
-    var pts = _assessmentEarnedPossible(cid, studentId, assessment);
+    var pts = _assessmentEarnedPossible(cid, studentId, assessment, kept);
     if (!pts) return;
     var factor = getAssessmentWeight(assessment);
     if (averaged) {
@@ -2131,9 +2131,9 @@ export function _categoryMode(category: FvCategory) {
    or null when it doesn't count (not graded, excused). Points work counts
    its points, rubric work its criteria's points (6 of 10 = 60%), not a
    level; other proficiency work its level as points out of 4. */
-export function _assessmentEarnedPossible(cid: string, studentId: string, assessment: CalcAssessment) {
+export function _assessmentEarnedPossible(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   if (isPointsScored(assessment)) return _assessmentPoints(cid, studentId, assessment) || null;
-  var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment);
+  var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment, kept);
   if (rubricPts !== undefined) return rubricPts || null;
   var level = getAssessmentOverallScore(cid, studentId, assessment.id);
   if (level == null) return null;
@@ -3856,7 +3856,7 @@ export function assessmentCellValue(cid: string, sid: string, assessment: CalcAs
       out.text = formatPoints(val);
       return out;
     }
-    var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a]) : null;
+    var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a], undefined, ignoreStatus) : null;
     out.percent = own && own.pct != null ? own.pct : levelToPercent(cid, val);
     out.percentText = _wholePercent(out.percent as number) + '%';
     out.text = _levelAtPercent(cid, val, out.percent as number);
