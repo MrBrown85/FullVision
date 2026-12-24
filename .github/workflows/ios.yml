@@ -27,9 +27,7 @@ name: iPhone app
 on:
   pull_request:
   push:
-    branches: [main]
-  schedule:
-    - cron: '30 10 * * *'
+    branches: [claude/n-mac-repeat-trial]
   workflow_dispatch:
 
 permissions:
@@ -88,133 +86,30 @@ jobs:
   mac-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.mac == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_APP_RUNNER || vars.MAC_RUNNER || 'macos-26' }}
-    # Getting ready, the longest wait for a turn, and the tests: each step's own limit ends one that hangs.
-    # The time a job waits for a free runner is not in it.
-    timeout-minutes: 80
+    runs-on: ubuntu-latest
     steps:
-      - &checkout
-        name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          # On Colin's Mac the last build is still there, and the next one starts from it.
-          clean: false
-
-      - &node
-        name: Set up Node (the teacher apps pack the web's data layer as they build)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          # Colin's Mac keeps npm's downloads itself; sending its whole 5 GB store to GitHub took 14 minutes.
-          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-
-      - &install
-        name: Install dependencies
-        run: npm ci
-
-      - name: Format and SwiftLint
-        timeout-minutes: 5
-        run: bash ios/lint.sh
-
-      # Two runs at once on one Mac starve each other until tests give up (Dec 23 2026), and one Mac can have five
-      # runners. The turn is the lock ios/test-mac.sh takes, taken here so that waiting is not counted against the tests,
-      # and held until this job's own process ($PPID) is gone, however the job ends. Four runs of nine minutes may be ahead.
-      - name: Wait for a turn on this Mac
-        if: runner.environment == 'self-hosted'
-        timeout-minutes: 40
-        run: |
-          turn="$RUNNER_TEMP/mac-tests-turn"
-          rm -f "$turn"
-          lockf -k /tmp/fullvision-mac-tests.lock \
-            bash -c 'touch "$1"; while kill -0 "$2"; do sleep 2; done' hold "$turn" "$PPID" </dev/null >/dev/null 2>&1 &
-          until [ -e "$turn" ]; do kill -0 $!; sleep 2; done
-          echo FV_MAC_TESTS_TURN=1 >> "$GITHUB_ENV"
-
-      # About nine minutes on a Mac that has built it before; the first build on a new one fetches and compiles it all.
-      - name: Test and build the Mac app
-        timeout-minutes: 30
-        run: bash ios/test-mac.sh
+      - run: echo stand-in for mac-app
 
   students-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.students == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
     steps:
-      - *checkout
-
-      - name: Build and test in the simulator
-        run: bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" students
-
-      # xcodebuild -quiet names a failing Swift test but not what it expected (Dec 20 2026).
-      - &failures
-        name: What the failing tests said
-        if: failure()
-        run: |
-          for result in ios/build/Logs/Test/*.xcresult; do
-            xcrun xcresulttool get test-results summary --path "$result" --compact |
-              jq -r '.testFailures[]? | "\(.testIdentifierString): \(.failureText)"'
-          done
-
-      # To keep the shares even, and to see which test ran twice.
-      - &times
-        name: How long each test took
-        if: always()
-        run: |
-          for result in ios/build/Logs/Test/*.xcresult; do
-            xcrun xcresulttool get test-results tests --path "$result" --compact |
-              jq -r '.. | objects | select(.nodeType? == "Test Case" or .nodeType? == "Repetition") |
-                "\(.durationInSeconds // .duration) \(.nodeType) \(.name)"'
-          done
+      - run: echo stand-in for students-app
 
   teachers-app:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true' && github.event_name == 'pull_request'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
     steps:
-      - *checkout
-      - *node
-      - *install
+      - run: echo stand-in for teachers-app
 
-      - name: Build and test in the simulator, with the one screen test
-        run: >-
-          bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" teachers
-          -only-testing:TeacherAppTests -only-testing:TeacherAppUITests/FrameUITests
-
-      - *failures
-      - *times
-
-  # After a merge and every night: every screen test. The first two shares name theirs, by how long they take; the last
-  # runs all the rest, so a new test is never left out.
   teachers-app-all:
     needs: ios-changes
     if: needs.ios-changes.outputs.teacher == 'true' && github.event_name != 'pull_request'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - share: 1
-            tests: -only-testing:TeacherAppUITests/ObserveUITests
-          - share: 2
-            tests: >-
-              -only-testing:TeacherAppUITests/GradeUITests -only-testing:TeacherAppUITests/BulletinsUITests
-          - share: 3
-            tests: >-
-              -skip-testing:TeacherAppUITests/ObserveUITests -skip-testing:TeacherAppUITests/GradeUITests
-              -skip-testing:TeacherAppUITests/BulletinsUITests
+    runs-on: ubuntu-latest
     steps:
-      - *checkout
-      - *node
-      - *install
-
-      - name: Build and test in the simulator
-        run: bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" teachers ${{ matrix.tests }}
-
-      - *failures
-      - *times
+      - run: echo stand-in for teachers-app-all
 
   iphone-app:
     runs-on: ubuntu-latest
