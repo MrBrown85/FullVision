@@ -20,7 +20,7 @@ final class ObservationsModel {
   let classId: Door.ClassId
   private(set) var shown: Rules.ObservationsPage?
   private(set) var typeNames: [Rules.ObservationType: String] = [:]
-  private(set) var limit = step
+  private(set) var limit = ObservationsModel.step
   /// The private notes the teacher is showing, by card.
   private(set) var uncovered: Set<String> = []
   /// Add Observation, while it is open.
