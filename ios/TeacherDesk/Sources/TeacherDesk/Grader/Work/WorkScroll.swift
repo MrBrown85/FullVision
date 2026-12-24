@@ -21,6 +21,8 @@ final class WorkScroll: NSScrollView {
   private var gliding: Timer?
   /// The work has been put at its top, in the middle, for the student it is of.
   private var hasBegun = false
+  /// Where it was put as it opened. Work nobody has moved stays at its top.
+  private var rest = NSPoint.zero
   private var wheel = (sum: 0.0, seen: Date.distantPast, free: Date.distantPast)
   private var spread = 1.0
 
@@ -70,9 +72,18 @@ final class WorkScroll: NSScrollView {
       sheets.apply(to)
       hasBegun = true
       go(to: NSPoint(x: laid.spare.width, y: laid.spare.height))
+      rest = contentView.bounds.origin
       return
     }
-    if spot == nil, contentView.bounds.origin != .zero { hold(at: nil, glides: false) }
+    if spot == nil {
+      if contentView.bounds.origin == rest, gliding == nil {
+        sheets.apply(to)
+        go(to: NSPoint(x: laid.spare.width, y: laid.spare.height))
+        rest = contentView.bounds.origin
+        return
+      }
+      hold(at: nil, glides: false)
+    }
     let isCalm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     guard glides, !isCalm, window != nil else {
       // A glide under way goes on to where the work now belongs.

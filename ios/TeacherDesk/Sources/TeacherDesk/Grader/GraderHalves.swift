@@ -64,7 +64,7 @@ struct GraderHalves<Grading: View>: View {
         .overlay {
           if isOver { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.dividerStrong) }
         }
-        .overlay(alignment: .leading) { if !isOver { Divider() } }
+        .overlay(alignment: .leading) { if !isOver { Look.dividerStrong.frame(width: 1) } }
         .shadow(color: .black.opacity(isOver ? 0.18 : 0), radius: 16, y: 6)
         .overlay(alignment: .leading) { EdgeHandle(edge: edge, focus: focus).offset(x: -EdgeHandle.width / 2) }
         .padding(isOver ? Self.offEdge : 0)

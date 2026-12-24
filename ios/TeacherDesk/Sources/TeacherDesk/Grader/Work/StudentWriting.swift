@@ -80,10 +80,9 @@ struct WritingRow: View {
     .padding(.horizontal, 36 * zoom)
     .padding(.vertical, 32 * zoom)
     .frame(maxWidth: .infinity, minHeight: least, alignment: .topLeading)
-    .background(.white)
     // Paper, white with dark words by night too.
     .environment(\.colorScheme, .light)
-    .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+    .background { Color.white.shadow(color: .black.opacity(0.12), radius: 6, y: 2) }
   }
 
   private func open() async {

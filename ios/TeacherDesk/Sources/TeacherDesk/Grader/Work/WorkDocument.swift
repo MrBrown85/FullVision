@@ -120,7 +120,6 @@ final class WorkDocument: NSView {
     func put(_ view: NSView, _ size: CGSize, x: CGFloat? = nil, gap: CGFloat) {
       plan.frames[ObjectIdentifier(view)] = NSRect(
         x: (x ?? middle - size.width / 2).rounded(), y: y, width: size.width, height: size.height)
-      widest = max(widest, size.width)
       y += size.height > 0 ? size.height + gap : 0
     }
     put(whose, CGSize(width: seen.width - laid.covered, height: whose.tall), gap: gap)
@@ -148,7 +147,10 @@ final class WorkDocument: NSView {
         y = start + (here.map(\.size.height).max() ?? 0) + gap
       }
     } else {
-      for part in parts { put(part.view, part.size, gap: gap) }
+      for part in parts {
+        put(part.view, part.size, gap: gap)
+        widest = max(widest, part.size.width)
+      }
     }
     put(under, CGSize(width: min(640, seen.width - laid.covered - 2 * edge), height: under.tall), gap: gap)
     let spare = 2 * laid.spare.width

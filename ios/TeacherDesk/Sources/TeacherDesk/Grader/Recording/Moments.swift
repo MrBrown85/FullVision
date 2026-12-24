@@ -170,7 +170,10 @@ private struct MomentRow: View {
         .monospacedDigit()
         .disabled(shown.card == nil)
         .accessibilityLabel("Play from \(moment.time)")
-      if !name.isEmpty { Chip(words: name).frame(maxWidth: 180, alignment: .leading) }
+      if !name.isEmpty {
+        Chip(words: name).frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: true, vertical: false).help(
+          name)
+      }
       TextField(
         "Your comment at \(moment.time)",
         text: Binding {

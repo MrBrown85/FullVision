@@ -84,7 +84,7 @@ final class WorkLook {
 
   /// `glides`: a zoom, a fit or a turn, which is eased. A resized window fits again at once.
   private func lay(again isAgain: Bool = false, glides: Bool = false) {
-    guard pane.width > 0, count > 0 else { return }
+    guard pane.width > 0 else { return }
     let asks = Rules.WorkToLay(
       pane: Rules.Room(width: pane.width, height: pane.height), barHeight: barHeight, covered: covered,
       pages: pages.map {

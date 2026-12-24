@@ -67,6 +67,7 @@ extension GradebookPictures {
     try take(sheet, "grader-work-marks-\(name)")
     look.toggleTools()
     look.rotate()
+    try await Task.sleep(for: .milliseconds(400))
     look.zoom(isIn: true)
     grader.work.edge.swapPlace()
     try await Task.sleep(for: .seconds(1))
