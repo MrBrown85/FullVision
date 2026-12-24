@@ -22,7 +22,6 @@ export interface Ways {
   readonly editPage: (id: AssessmentId) => string;
   readonly copyPage: (id: AssessmentId) => string;
   readonly addWorkPage: (id: AssessmentId) => string;
-  readonly todayPage: (id: AssessmentId) => string;
   readonly go: (page: string) => void;
 }
 

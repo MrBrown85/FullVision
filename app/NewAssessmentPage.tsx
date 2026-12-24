@@ -31,7 +31,7 @@ import { useTitle } from './useTitle.ts';
 /** A new assessment for the class the address names, or the open one, or with `edit` one of its own to change. It stays
     that class's while it is filled in. */
 export function NewAssessmentPage() {
-  const { course, edit, competencies, assigned, due, rubric, quiz } = useSearch({
+  const { course, edit, competencies, assigned, due, rubric, quiz, copy } = useSearch({
     from: `/frame${NEW_ASSESSMENT_PAGE}`,
   });
   const answer = useClassFor(course);
@@ -52,15 +52,18 @@ export function NewAssessmentPage() {
     ...(quiz && { quizScoring: quizStartsOnPoints(classId) ? ('points' as const) : ('competencies' as const) }),
   };
   if (!edit) return <ForClass key={classId} classId={classId} link={link} edit={null} />;
-  return <ToEdit key={`${classId}|${edit}`} classId={classId} id={toAssessmentId(edit)} />;
+  return (
+    <ToEdit key={`${classId}|${edit}`} classId={classId} id={toAssessmentId(edit)} isToCopy={copy !== undefined} />
+  );
 }
 
 /** Work to change, once its class is here. One no longer in the class goes to the class's list. */
-function ToEdit({ classId, id }: { readonly classId: ClassId; readonly id: AssessmentId }) {
+function ToEdit(props: { readonly classId: ClassId; readonly id: AssessmentId; readonly isToCopy: boolean }) {
+  const { classId, id, isToCopy } = props;
   const now = useDoor(() => assessmentIdNow(id));
   const isThere = useDoor(() => readOpened(classId, now) !== null);
   const isHere = useDoor(() => isWhole(classId));
-  if (isThere) return <ForClass classId={classId} link={NO_LINK} edit={now} />;
+  if (isThere) return <ForClass classId={classId} link={NO_LINK} edit={now} isToCopy={isToCopy} />;
   return isHere ? <Navigate to="/assignments" replace /> : <Opening />;
 }
 

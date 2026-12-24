@@ -41,7 +41,6 @@ export type MenuDoes =
   | 'moveTo'
   | 'unassign'
   | 'takeBack'
-  | 'today'
   | 'delete';
 
 export interface MenuLine {
@@ -166,7 +165,6 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
       ...(isDraft ? [] : [line('unassign', LABELS.unassign, off)]),
       ...(returned.length ? [line('takeBack', LABELS.takeBack)] : []),
     ],
-    [line('today', LABELS.openInTodays)],
     [line('delete', LABELS.delete, { isDanger: true })],
   ].filter(group => group.length);
 }
