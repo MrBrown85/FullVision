@@ -51,7 +51,7 @@ final class StartersModel {
   /// False from the door: this Mac has no room to keep it.
   private func act(_ does: @escaping (Door) async throws -> Bool) {
     Task {
-      isFull = await (try? does(desk.door)) == false
+      isFull = (try? await does(desk.door)) == false
       try? await read()
     }
   }

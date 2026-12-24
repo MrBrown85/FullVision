@@ -103,15 +103,15 @@ struct StudentWriting: View {
     var font = Font.system(size: run.raised == .none ? size : size * 0.75)
     if run.isBold || isHeading { font = font.bold() }
     if run.isItalic { font = font.italic() }
-    words.font = font
+    words.swiftUI.font = font
     // A link's words only: it is never one to follow.
-    if run.isUnderlined || run.isLink { words.underlineStyle = .single }
+    if run.isUnderlined || run.isLink { words.swiftUI.underlineStyle = .single }
     switch run.raised {
-    case .sup: words.baselineOffset = size * 0.35
-    case .sub: words.baselineOffset = -size * 0.15
+    case .sup: words.swiftUI.baselineOffset = size * 0.35
+    case .sub: words.swiftUI.baselineOffset = -size * 0.15
     case .none: break
     }
-    words.backgroundColor = highlight(run.highlight)
+    words.swiftUI.backgroundColor = highlight(run.highlight)
     return words
   }
 

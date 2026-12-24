@@ -96,7 +96,7 @@ final class StudentWork {
     guard let address = try? await door.openPicture(page.cell, pageId: page.id, size: page.size) else { return nil }
     let data = door.take(address)
     try? await door.letGo(address)
-    return data.flatMap(NSImage.init)
+    return data.flatMap { NSImage(data: $0) }
   }
 
   private func makeRoom() {
@@ -116,8 +116,8 @@ final class StudentWork {
       while own.contains(where: { if case .opening = picture($0) { true } else { false } }) {
         guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
       }
-      for page in (try? await door.rules.nearPages(place)) ?? [] where !Task.isCancelled {
-        let page = Page(cell: page.cell, id: page.id, size: .page)
+      for one in (try? await door.rules.nearPages(place)) ?? [] where !Task.isCancelled {
+        let page = Page(cell: one.cell, id: one.id, size: .page)
         if pictures[page] == nil { ask(page) }
       }
     }
