@@ -127,11 +127,22 @@ const said = ({ name, words, note }) => [name, `${words}${note}`].map(each => ea
 
 it('Progress in One Area and Next Steps say what today’s do, of the same competency (S27 S28 S29 S30 U6)', () => {
   const whys = new Set();
+  /** In a quarter of them the teacher has picked the area in Write Comments. */
+  const pickArea = (CID, seed) => {
+    if (seed % 4 !== 1) return;
+    for (const { id } of getStudents(CID))
+      for (const n of [1, 2])
+        (_cache.termRatings[CID][id] ??= {})[`term-${n}`] = {
+          reportingBasis: 'grade',
+          focusSectionId: `s${(seed % 5) + 1}`,
+        };
+  };
   for (let seed = 1; seed <= 90; seed++) {
     // No categories: today’s Start of Term counts work in a 0% one, a fault that isn’t copied.
     const CID = makeClass(seed, { terms: 'own', style: STYLES[seed % 3], hasCategories: false, drafts: null });
     // Nor any DIBELS, which today’s lists among a competency’s scores and nowhere else on the report.
     _cache.assessments[CID] = getAssessments(CID).filter(({ scoreMode }) => scoreMode !== 'dibels');
+    pickArea(CID, seed);
     writeOn(CID, seed);
     for (const report of [1, 2])
       for (const student of getStudents(CID)) {
@@ -172,5 +183,9 @@ it('Progress in One Area and Next Steps say what today’s do, of the same compe
         expect(lines[told.length] ?? '', about).not.toMatch(/^Latest:/);
       }
   }
-  expect([...whys].filter(Boolean).sort()).toEqual(['Focus area (biggest change)', 'Focus area (lowest now)']);
+  expect([...whys].filter(Boolean).sort()).toEqual([
+    'Focus area',
+    'Focus area (biggest change)',
+    'Focus area (lowest now)',
+  ]);
 });

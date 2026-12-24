@@ -17,7 +17,7 @@ import { draftsLeftOut, returnDrafts } from '../data-api/reportPrint.ts';
 import { readReportBadges } from '../data-api/reportRoster.ts';
 import { readReportSaid } from '../data-api/reportSaid.ts';
 import { readStudentReport } from '../features/print-reports/model/report.ts';
-import { attendance } from '../features/print-reports/model/said.ts';
+import { attendance, ownWords } from '../features/print-reports/model/said.ts';
 import { choose, setRowsOff, switchPart } from '../features/print-reports/model/setup.ts';
 import { madeSetup } from '../features/print-reports/tests/made.ts';
 
@@ -163,10 +163,17 @@ it('asks only about work the report counts, with a partner graded together who i
   noteChoice();
   expect(draftsLeftOut(CID, 1, ['st1']).pieces.map(({ assessmentId }) => assessmentId)).toEqual([early.id]);
 
-  const fails = vi.spyOn(Grader, 'returnGrades').mockReturnValue(null);
-  expect(returnDrafts(CID, left)).toBe(false);
+  // The first is returned and the second refused: it says so, and the first stays returned.
+  const both = draftsLeftOut(CID, 2, ['st1']);
+  expect(both.count).toBe(3);
+  const { returnGrades } = Grader;
+  const fails = vi.spyOn(Grader, 'returnGrades').mockReturnValue(null).mockImplementationOnce(returnGrades);
+  expect(returnDrafts(CID, both)).toBe(false);
   fails.mockRestore();
   noteChoice();
+  expect(both.pieces.map(({ assessmentId }) => GradeState.stateOf(CID, 'st1', assessmentId)).sort()).toEqual(
+    [GradeState.DRAFT, GradeState.RETURNED].sort(),
+  );
   expect(returnDrafts(CID, left)).toBe(true);
   expect(GradeState.stateOf(CID, 'st3', late.id)).toBe(GradeState.DRAFT);
 });
@@ -233,4 +240,23 @@ it('gives the student page no report comment, attendance, work habits or approva
   saveAttendance(placeOf('st1'), 41, 17);
   upsertTermRating(CID, 'st1', `term-${REPORT}`, { habits: { ready: 1, others: 1 }, reportingBasis: 'ie' });
   expect(page()).toBe(before);
+});
+
+it('prints the student’s next step for the course goal, else for the Core Competency, and neither with Goal and Check-In off (U10 U24)', async () => {
+  const setup = madeSetup('conference-pack');
+  const key = `gb-responses-${CID}`;
+  const all = JSON.parse(localStorage.getItem(key));
+  const [{ answers }] = all['q-demo-goal'].st1;
+  const printed = (to = setup) => {
+    localStorage.setItem(key, JSON.stringify(all));
+    noteChoice();
+    return ownWords(readReportSaid(CID, 'st1', 1), 'Cece', to);
+  };
+  const stepIn = ({ goal }) => goal.find(({ name }) => name === "What I'll do next")?.words;
+  answers['q-demo-goal-5'] = { num: null, text: 'Set a timer.', json: null };
+  expect(stepIn(printed())).toBe(`“${answers['q-demo-goal-2'].text}”`);
+  delete answers['q-demo-goal-2'];
+  expect(stepIn(printed())).toBe('“Set a timer.”');
+  const { core, goal } = printed(choose(setup, 'self-assessment', 'goal', false));
+  expect([core.length, goal]).toEqual([2, []]);
 });
