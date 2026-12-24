@@ -21,7 +21,7 @@ export interface WorkTold {
 }
 
 export interface WorkAnswer {
-  /** Asked before anything is done. Its yes is '' where there is nothing to do, and the box only says so. */
+  /** Asked before anything is done. */
   readonly question: Question | null;
   readonly told: WorkTold | null;
   /** A card to open: a copy just made, or one graded another way. */
@@ -38,9 +38,11 @@ export const opens = (id: AssessmentId | null): WorkAnswer => ({ ...NOTHING, ope
 
 type Asked = Omit<Question, 'isDanger'> & { readonly isDanger?: boolean };
 
-/** Goes ahead when there is nothing to ask, or it was answered Yes. */
+/** Goes ahead when there is nothing to ask, or it was answered Yes. With no yes there is nothing to do, and the box only
+ * says so. */
 export function askedFirst(question: Asked | null, isSure: boolean, go: () => WorkAnswer): WorkAnswer {
+  if (question?.yes === '' && isSure) return NOTHING;
   if (!question || isSure) return go();
   const { title, message, yes, isDanger = false } = question;
-  return { ...NOTHING, question: { title, message, yes, isDanger } };
+  return { ...NOTHING, question: { title, message, yes: yes || 'OK', isDanger } };
 }

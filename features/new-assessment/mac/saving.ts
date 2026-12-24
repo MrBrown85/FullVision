@@ -55,13 +55,13 @@ async function saved(talk: Talk, as: SaveAs): Promise<Saved | null> {
 let left: SavedWork | null = null;
 
 /** Ends with "saved", "another" for a fresh form, or '' when it stopped. */
-export const formSaving = (as: SaveAs): string =>
+export const formSaving = (way: SaveAs): string =>
   startTalk(async talk => {
     const form = heldForm()?.form;
-    const done = await saved(talk, as);
+    const done = await saved(talk, way);
     if (!form || !done) return '';
     left = savedWork(form.classId, form.draft, done);
-    if (as !== 'another') {
+    if (way !== 'another') {
       dropForm();
       return `saved ${done.id}`;
     }

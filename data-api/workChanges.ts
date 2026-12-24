@@ -100,7 +100,7 @@ function write(classId: ClassId, field: WorkField, to: ReadonlyMap<AssessmentId,
 }
 
 /** Whether a value can be saved in this field: a title, a date assigned and a Factor can't be emptied. */
-export const canBe = (field: WorkField, value: string): boolean =>
+const canBe = (field: WorkField, value: string): boolean =>
   (field !== 'title' && field !== 'assigned') || value.trim() !== '';
 
 /** What to ask before the change, or null to go ahead. */

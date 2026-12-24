@@ -1,0 +1,50 @@
+import TeacherKit
+
+/// What is pressed in an open card. Each is the page rules' (features/assignments/mac/acts.ts), in the order asked.
+extension AssignmentsModel {
+  private func mark(_ act: @escaping @MainActor (Rules) async throws -> Rules.WorkTold?) {
+    inTurn { [self] in if let told = (try? await act(rules)) ?? nil { tell(told) } }
+  }
+
+  private func isByCompetency(_ cell: Door.Cell) -> Bool {
+    page?.asked.byCompetency.contains(cell.assessmentId) == true && grading[cell.assessmentId]?.fills.isEmpty == true
+  }
+
+  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
+    let isBy = isByCompetency(cell)
+    mark { try await $0.cardLevelPicked(cell, rowId: row, key: level, byCompetency: isBy) }
+  }
+
+  func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
+    let isBy = isByCompetency(cell)
+    mark { try await $0.cardSignPicked(cell, rowId: row, sign: sign, byCompetency: isBy) }
+  }
+
+  func clear(_ row: Door.RowId, for cell: Door.Cell) {
+    mark { try await $0.cardLevelCleared(cell, rowId: row) }
+  }
+
+  func tick(_ check: Door.CheckId, _ isOn: Bool, on row: Door.RowId, for cell: Door.Cell) {
+    mark { try await $0.cardBoxTicked(cell, rowId: row, checkId: check, isOn: isOn) }
+  }
+
+  func setStatus(_ status: Door.Status, on cell: Door.Cell) {
+    mark { try await $0.cardStatusPicked(cell, status: status) }
+  }
+
+  func complete(_ isComplete: Bool, on cell: Door.Cell) {
+    mark { try await $0.cardMarkPicked(cell, isComplete: isComplete) }
+  }
+
+  func fill(_ cell: Door.Cell, _ level: Double?) { mark { try await $0.cardRowFilled(cell, key: level) } }
+
+  /// A block's own Return. A comment still being typed is saved first, and goes with the grade.
+  func giveBack(_ cell: Door.Cell, _ called: String) {
+    mark { [boxes] in
+      await boxes.finish()
+      return try await $0.cardBlockReturned(cell, called: called)
+    }
+  }
+
+  func gradeSeparately(_ cell: Door.Cell) { inTurn { [self] in try? await rules.cardGradeSeparately(cell) } }
+}

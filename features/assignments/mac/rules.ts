@@ -32,7 +32,8 @@ export {
   cardUnmarkedNames,
   cardUnmarkedSet,
 } from './acts.ts';
-export { cardNumberLeft, readClassSheet } from './benchmark.ts';
+export { readClassSheet } from '../web/macSheet.ts';
+export { cardNumberLeft } from './benchmark.ts';
 export { cardOrder, readOpenCard } from './card.ts';
 export { cardMenuChose } from './menu.ts';
 export { openWork, readWorkPage } from './page.ts';

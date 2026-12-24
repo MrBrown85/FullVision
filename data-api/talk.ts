@@ -36,7 +36,7 @@ export interface TalkPart {
   readonly notes: readonly string[];
 }
 
-interface TalkButton {
+export interface TalkButton {
   readonly id: string;
   readonly name: string;
   /** main: what most would press. cancel: Escape too. danger: something is lost. */
@@ -57,7 +57,7 @@ interface TalkTold {
 }
 
 /** One thing at a time: a question, something to say, or the end. */
-export interface TalkStep {
+interface TalkStep {
   readonly ask: TalkAsk | null;
   readonly told: TalkTold | null;
   /** How it ended. Null while it goes on. */

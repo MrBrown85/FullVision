@@ -6,7 +6,7 @@ import TeacherKit
 struct ResultsPanel: View {
   let results: ClassResults
   /// The page its buttons act on. SwiftUI keeps a closed panel, and the page must not stay with it.
-  weak let page: GradebookModel?
+  weak let page: (any ResultsBeside)?
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
   @State private var isWide = false
@@ -73,7 +73,7 @@ struct ResultsPanel: View {
       Wrapping(across: Look.space2, down: Look.space2) {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
           .buttonStyle(.borderedProminent)
-          .disabled(page?.shown?.sheet.rows.isEmpty != false)
+          .disabled(page?.canGradeFromResults != true)
         Link(Labels.edit, destination: work.details)
         if !shown.prints.isEmpty { Link(shown.prints, destination: work.printed) }
       }

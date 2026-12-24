@@ -91,6 +91,8 @@ interface CalendarFields {
   readonly id: AssessmentId;
   readonly title: string;
   readonly assigned: string;
+  /** The same as a whole number, as the month's days are. */
+  readonly assignedDay: number;
   readonly due: string;
   /** Late Work shows only where work is taken and there is a due date. */
   readonly hasLate: boolean;
@@ -236,6 +238,7 @@ function fieldsOf(classId: ClassId, piece: CalendarPiece): CalendarFields {
     id: piece.id,
     title: piece.title || 'Untitled',
     assigned: dayOrNone(piece.a),
+    assignedDay: piece.a,
     due: dayOrNone(piece.d),
     hasLate,
     late: late?.late ?? '',
