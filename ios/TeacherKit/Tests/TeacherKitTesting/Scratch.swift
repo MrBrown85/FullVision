@@ -34,7 +34,8 @@ public enum Scratch {
   }
 
   private final class Folder: Sendable {
-    static let key = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
+    /// Only its address is used, and it is never written to.
+    nonisolated(unsafe) static let key = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
     let url: URL
     init(_ url: URL) { self.url = url }
     deinit { try? FileManager.default.removeItem(at: url) }
