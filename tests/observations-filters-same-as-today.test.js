@@ -112,8 +112,9 @@ function madeNotes(roll) {
     // One dated note in eight was written up later: it is about a day up to twenty days before.
     const observed = roll(8) ? at : new Date(2026, 10, 18 - daysBack - 1 - roll(20), 12);
     if (!isUndated) note.date = localDay(observed);
-    if (type === 'concern' && roll(2)) note.followUps = [{ date: localDay(at), kind: 'resolved', text: '' }];
-    if (type === 'concern' && roll(3) === 0) note.followUps = [{ date: localDay(at), kind: 'called_home', text: '' }];
+    if (type === 'concern' && roll(2)) note.followUps = [{ id: 'fu', date: localDay(at), kind: 'resolved', text: '' }];
+    if (type === 'concern' && roll(3) === 0)
+      note.followUps = [{ id: 'fu', date: localDay(at), kind: 'called_home', text: '' }];
     if (roll(6) === 0) note.assignmentContext = roll(2) ? { assessmentTitle: 'Titration Lab' } : { assessmentId: 'a1' };
     // One note in ten is for two or three students: one id, one time, a copy each.
     const first = roll(STUDENTS.length);

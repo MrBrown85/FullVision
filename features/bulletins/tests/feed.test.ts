@@ -2,28 +2,13 @@
 // names the lines of docs/plans/observations-bulletins-parity.md it proves.
 import { expect, it } from 'vitest';
 import type { Bulletin } from '../../../data-api/bulletins.ts';
-import { toBulletinId } from '../../../data-api/ids.ts';
-import { feedOf, readersWords } from '../model/feed.ts';
+import { feedOf, readersWords, writtenAt } from '../model/feed.ts';
+import { madeBulletin, madeFile } from './made.ts';
 
 const TODAY = '2026-11-17'; // a Tuesday
 const at = (day: string, time = '10:15'): string => new Date(`${day}T${time}`).toISOString();
-const bulletin = (more: Partial<Bulletin> = {}): Bulletin => ({
-  id: toBulletinId('one'),
-  kind: 'announcement',
-  words: 'Bring a calculator.',
-  link: null,
-  files: [],
-  isPinned: false,
-  pinnedUntil: '',
-  posted: at(TODAY),
-  state: 'posted',
-  seen: null,
-  reactions: '',
-  work: null,
-  ...more,
-});
 const only = (more: Partial<Bulletin>) => {
-  const [section] = feedOf('here', [bulletin(more)], TODAY).sections;
+  const [section] = feedOf('here', [madeBulletin(more)], TODAY).sections;
   return { name: section?.name, ...section?.cards[0] };
 };
 
@@ -57,8 +42,12 @@ it('says none are posted only when it knows (M9 M10 M11)', () => {
 });
 
 it('counts a file’s pages', () => {
-  const files = [1, 12].map(pages => ({ kind: 'pdf' as const, name: 'Reading', pages }));
+  const files = [1, 12].map(madeFile);
   expect(only({ files }).files?.map(({ pages }) => pages)).toEqual(['1 Page', '12 Pages']);
+  expect(only({ files }).files?.map(({ pictures, more }) => [pictures, more])).toEqual([
+    [1, ''],
+    [4, '+8 more'],
+  ]);
 });
 
 it('says why no student has one', () => {
@@ -76,4 +65,20 @@ it('names one or two paused students, and counts more, or ones it has no names f
   expect(said(3, ['Ana', 'Ben', 'Cy']).paused).toBe('3 Not Counted (Page Paused)');
   expect(said(1, []).paused).toBe('1 Not Counted (Page Paused)');
   expect(said(0, [])).toEqual({ withoutCard: '', paused: '' });
+});
+
+it('shows one not sent yet though the others did not come (R3)', () => {
+  const { sections, empty } = feedOf('failed', [madeBulletin({ state: 'waiting' })], TODAY);
+  expect(sections[0]?.cards[0]?.problem).toBe('Not Sent Yet');
+  expect(empty?.title).toBe('Bulletins Didn’t Load');
+});
+
+it('says when one that came back was written (R8)', () => {
+  const days = [TODAY, '2026-11-16', '2026-11-15', '2026-05-01'];
+  expect(days.map(day => writtenAt(at(day, '12:17'), TODAY))).toEqual([
+    '12:17 p.m.',
+    'yesterday at 12:17 p.m.',
+    'Sunday at 12:17 p.m.',
+    'Fri, May 1 at 12:17 p.m.',
+  ]);
 });

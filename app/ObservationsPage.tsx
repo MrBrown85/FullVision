@@ -1,10 +1,12 @@
+import { useNavigate } from '@tanstack/react-router';
+import { useEffect, useEffectEvent } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Observations } from '../features/observations/web/Observations.tsx';
-import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { STARTERS_PAGE, todayAt } from './pages.ts';
+import { STARTERS_PAGE } from './pages.ts';
+import { useAskedOnce } from './useAskedOnce.ts';
 import { usePicking } from './usePicked.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -12,26 +14,31 @@ import { useTitle } from './useTitle.ts';
     private note hidden again. */
 export function ObservationsPage() {
   const classId = useDoor(openClassId);
+  const { isOpening, asks } = useAskedOnce('/observations');
   useTitle('FullVision — Observations');
-  return classId && <ClassObservations key={classId} classId={classId} />;
+  if (isOpening) return null;
+  return classId && <ClassObservations key={classId} classId={classId} asks={asks} />;
 }
 
-function ClassObservations({ classId }: { readonly classId: ClassId }) {
-  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
-  const [students, setStudents] = usePicking(classId);
-  const everyone = useDoor(() => readStudents(classId, 'lastName'));
-  /** A new note starts with the students picked in the class list. */
-  const picked = everyone.filter(({ id }) => students.includes(id));
+function ClassObservations({ classId, asks }: { readonly classId: ClassId; readonly asks: URLSearchParams | null }) {
+  const { picked, pressed, setPicked, press } = usePicking(classId);
+  const navigate = useNavigate();
+  const named = asks?.get('student') ?? '';
+  const student = useDoor(() => readStudents(classId, 'lastName').find(({ id }) => id === named));
+  /** A link that names a student does what a press on the name does, once the class is here. */
+  const pick = useEffectEvent(() => student && press([student.id], false));
+  const isHere = student !== undefined;
+  useEffect(() => {
+    if (isHere) pick();
+  }, [isHere, asks]);
   return (
-    <>
-      <Observations
-        classId={classId}
-        todayPage={todayAt('/observations', { course: classId })}
-        students={students}
-        onStudents={setStudents}
-        onAdd={opener => observe({ students: picked, assessment: null, canChange: true }, () => opener.focus())}
-      />
-      {box}
-    </>
+    <Observations
+      classId={classId}
+      students={picked}
+      onStudents={setPicked}
+      pressed={pressed}
+      asked={asks?.get('ob') ?? null}
+      onEditStarters={() => void navigate({ to: STARTERS_PAGE }).catch(reportError)}
+    />
   );
 }

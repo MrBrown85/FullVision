@@ -1,0 +1,120 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+  padding: var(--space-4) var(--space-3);
+  border-top: 1px solid var(--divider-medium);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) 6px;
+  font-size: var(--text-base);
+}
+
+.head b {
+  color: var(--text);
+  font-size: var(--text-2xl);
+  line-height: 1;
+}
+
+.bar {
+  flex-basis: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--active), var(--active)) no-repeat var(--seg-track);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-3) 14px 14px;
+  border: 1px solid var(--divider-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.name {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.count {
+  margin-left: var(--space-1);
+  padding: 1px 7px;
+  border-radius: var(--radius-xl);
+  background: var(--seg-track);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  background: var(--seg-track);
+  color: var(--text);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.person:disabled {
+  cursor: default;
+}
+
+.person[aria-pressed]:hover {
+  border-color: var(--border-2);
+}
+
+.person[aria-pressed='true'] {
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+/* Its own colours are taken away here, so the chosen ones take the system's. */
+@media (forced-colors: active) {
+  .person[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}
+
+.remind,
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.notes a {
+  color: var(--link);
+}
